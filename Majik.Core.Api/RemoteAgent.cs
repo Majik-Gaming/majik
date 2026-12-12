@@ -8,6 +8,7 @@ using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -387,8 +388,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 {
                     throw new ManaPaymentRefusedException(ToDto(why));
                 }
-                _pendingPayment = null;
-                complete = Done<Majik.Core.Payments.PaymentAnswer>(tcs, answer);
+                complete = Done<PaymentAnswer>(tcs, answer);
                 break;
             }
             case CancelCastCommand when tcs is not TaskCompletionSource<Majik.Core.Payments.PaymentAnswer>:
@@ -407,8 +407,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 // (must be a ChooseManaCommand awaiting) is enforced by
                 // _pendingKinds in Submit — a CancelCastCommand sent at
                 // any other prompt is rejected before reaching here.
-                _pendingPayment = null;
-                complete = Done<Majik.Core.Payments.PaymentAnswer>(tcs, Majik.Core.Payments.PaymentAnswer.Cancelled);
+                complete = Done<PaymentAnswer>(tcs, PaymentAnswer.Cancelled);
                 break;
             case ActivateManaAbilityCommand ama:
             {
@@ -1092,7 +1091,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// <remarks>A person reads the reversal notice and chooses again.</remarks>
     public bool RepromptsAfterReversal => true;
 
-    public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
+    public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default) =>
+        PresentTargets(ctx, request, null, ct);
+
+    private Task<IReadOnlyList<object>> PresentTargets(GameContext? ctx, TargetRequest request,
+        ReviewEditor<IReadOnlyList<object>>? review, CancellationToken ct, bool canBackOut = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (_pending != null)
@@ -1165,7 +1168,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
         try
         {
-            return Prompt<IReadOnlyList<object>>(ct, WithCancel(CastInProgress(ctx), typeof(ChooseTargetsCommand)));
+            return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)));
         }
         catch
         {
@@ -1215,20 +1218,21 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     }
 
     private Task<IReadOnlyList<object>> ChooseCoreAsync(
-        GameContext ctx,
+        GameContext? ctx,
         ChoiceRequest req,
         CancellationToken ct,
         Func<object, string?>? label,
         Func<PromptPayload, PromptPayload>? decorate,
         bool cancellable = false,
-        Func<IReadOnlyList<object>, DecisionCheck>? judge = null)
+        Func<IReadOnlyList<object>, DecisionCheck>? judge = null,
+        ReviewEditor<IReadOnlyList<object>>? review = null)
     {
         ArgumentNullException.ThrowIfNull(req);
         if (_pending != null)
         {
             throw new InvalidOperationException("A prompt is already pending.");
         }
-        var live = req.ResolveCandidates(ctx);
+        var live = req.ResolveCandidates(ctx!);
         _pendingChoiceCandidates = live;
         _pendingChoiceKind = req.Kind;
         Judge(judge ?? new DeclarativeChoice(_player, Asks(DecisionReason.Declarative), req with { Candidates = live }).Check);
@@ -1269,7 +1273,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingPayload = decorate?.Invoke(payload) ?? payload;
         try
         {
-            return Prompt<IReadOnlyList<object>>(ct, WithCancel(cancellable, typeof(ChoiceCommand)));
+            return PromptWithReview(review, ct, WithCancel(cancellable, typeof(ChoiceCommand)), keepWireJudge: true);
         }
         catch
         {
@@ -1287,14 +1291,18 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// can tell, the mana-affordable <see cref="PromptDto.MaxX"/> hint (see
     /// <see cref="AffordableMaxX"/>).
     /// </summary>
-    public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
+    public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default) =>
+        PresentNumber(ctx, source, null, null, ct);
+
+    private Task<int> PresentNumber(GameContext? ctx, ICard? source, ChooseNumber? number, ReviewEditor<int>? review,
+        CancellationToken ct)
     {
         if (_pending != null)
         {
             throw new InvalidOperationException("A prompt is already pending.");
         }
         Judge<int>(new ChooseNumber(_player, Asks(DecisionReason.X)).Check);
-        _pendingPayload = new PromptPayload(MinX: 0, MaxX: AffordableMaxX(ctx, source));
+        _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max ?? AffordableMaxX(ctx, source));
         try
         {
             // Cancellable only while casting: the dispatcher announces a cast's
@@ -1304,8 +1312,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             // the battlefield otherwise (an upkeep
             // payment) or on the stack resolving (Harnessed Lightning) is not.
             var casting = CastInProgress(ctx)  // a cast, or announcing an activation
-                || source.Zone is not (Majik.Core.Zones.ZoneType.Battlefield or Majik.Core.Zones.ZoneType.Stack);
-            return Prompt<int>(ct, WithCancel(casting, typeof(ChooseXCommand)));
+                || source is not null && source.Zone is not (Majik.Core.Zones.ZoneType.Battlefield or Majik.Core.Zones.ZoneType.Stack);
+            return PromptWithReview(review, ct, WithCancel(casting, typeof(ChooseXCommand)));
         }
         catch
         {
@@ -1383,7 +1391,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         IReadOnlyList<string> modes,
         IReadOnlyList<string?> unavailableReasons,
         IReadOnlyList<Majik.Core.Cards.BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default) => PresentMode(ctx, modes, unavailableReasons, null, ct);
+
+    private Task<int> PresentMode(GameContext? ctx, IReadOnlyList<string> modes,
+        IReadOnlyList<string?>? unavailableReasons, ReviewEditor<int>? review, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(modes);
         if (_pending != null)
@@ -1392,14 +1403,14 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         }
         var asked = new ChooseOption(_player, Asks(DecisionReason.Modes), modes)
         {
-            Unavailable = Enforced(unavailableReasons, modes.Count, min: 1),
+            Unavailable = unavailableReasons is null ? null : Enforced(unavailableReasons, modes.Count, min: 1),
         };
         Judge<int>(index => asked.Check([index]));
         _pendingPayload = new PromptPayload(
             ModeOptions: ModeRows(modes, unavailableReasons), MinModes: 1, MaxModes: 1);
         try
         {
-            return Prompt<int>(ct, WithCancel(CastInProgress(ctx), typeof(ChooseModeCommand)));
+            return PromptWithReview(review, ct, WithCancel(CastInProgress(ctx), typeof(ChooseModeCommand)));
         }
         catch
         {
@@ -1448,17 +1459,20 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// <summary>The multi-mode twin of <see cref="ChooseModeAmongAsync"/>: a
     /// mode that can't be chosen ships <c>IsChoosable = false</c> with its
     /// reason, and a ChoiceCommand picking it is rejected (prompt left pending).</summary>
-    public async Task<IReadOnlyList<int>> ChooseModesAmongAsync(
+    public Task<IReadOnlyList<int>> ChooseModesAmongAsync(
         GameContext ctx,
         IReadOnlyList<string> modes,
         int minModes,
         int maxModes,
         IReadOnlyList<string?> unavailableReasons,
         IReadOnlyList<Majik.Core.Cards.BotIntent>? modeIntents = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default) => PresentModes(ctx, modes, minModes, maxModes, unavailableReasons, null, ct);
+
+    private async Task<IReadOnlyList<int>> PresentModes(GameContext? ctx, IReadOnlyList<string> modes, int minModes,
+        int maxModes, IReadOnlyList<string?>? unavailableReasons, ReviewEditor<IReadOnlyList<object>>? review, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(modes);
-        var min = Math.Max(1, minModes);
+        var min = review is null ? Math.Max(1, minModes) : minModes;
         var max = Math.Min(maxModes, modes.Count);
         var req = new ChoiceRequest(
             ChoiceKind.PickN,
@@ -1470,12 +1484,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             Optional: false);
         var asked = new ChooseOption(_player, Asks(DecisionReason.Modes), modes, min, max)
         {
-            Unavailable = Enforced(unavailableReasons, modes.Count, min),
+            Unavailable = unavailableReasons is null ? null : Enforced(unavailableReasons, modes.Count, min),
         };
         var chosen = await ChooseCoreAsync(ctx, req, ct, cancellable: CastInProgress(ctx),
             label: o => o is int i && i >= 0 && i < modes.Count ? modes[i] : null,
             decorate: p => p with { ModeOptions = ModeRows(modes, unavailableReasons), MinModes = min, MaxModes = max },
-            judge: picked => asked.Check(picked.Cast<int>().ToList())).ConfigureAwait(false);
+            judge: picked => asked.Check(picked.Cast<int>().ToList()), review: review).ConfigureAwait(false);
 
         // Every accepted answer was validated (distinct offered ids, count in
         // [min, max]). The one unvalidated result is the empty decline handed
@@ -1486,7 +1500,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         return chosen.Cast<int>().ToList();
     }
 
-    public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
+    public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine,
+        CancellationToken ct = default) => PresentTriggerOrder(mine, null, ct);
+
+    private Task<IReadOnlyList<ITriggeredAbility>> PresentTriggerOrder(IReadOnlyList<ITriggeredAbility> mine,
+        ReviewEditor<IReadOnlyList<ITriggeredAbility>>? review, CancellationToken ct)
     {
         // CR 603.3b — stash the engine-provided list so the eventual
         // OrderTriggersCommand can translate its ids back into the matching
@@ -1507,7 +1525,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         try
         {
             // A closed seat (CR 104.3a) keeps the order listed.
-            return Prompt<IReadOnlyList<ITriggeredAbility>>(() => mine, ct, typeof(OrderTriggersCommand));
+            return PromptWithReview(review, ct, [typeof(OrderTriggersCommand)], () => mine);
         }
         catch
         {
@@ -1566,7 +1584,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// engine's proposal and what a plan of the player's own can name, on
     /// <see cref="PromptDto.ManaPayment"/>.</summary>
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
-        GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
+        GameContext ctx, PaymentRequest request, CancellationToken ct = default) => PresentPayment(request, null, ct);
+
+    private Task<PaymentAnswer> PresentPayment(PaymentRequest request, ReviewEditor<PaymentAnswer>? review, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (_pending != null) throw new InvalidOperationException("A prompt is already pending.");
@@ -1616,10 +1636,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             // CR 601.2 / CR 727 — CancelCastCommand is offered alongside
             // ChooseManaCommand at the cost-payment prompt so the remote
             // (human) player can back out before any mana is spent.
-            return Prompt<Majik.Core.Payments.PaymentAnswer>(ct, typeof(ChooseManaCommand), typeof(CancelCastCommand));
+            return PromptWithReview(review, ct, [typeof(ChooseManaCommand), typeof(CancelCastCommand)]);
         }
         catch
         {
+            _pendingPayment = null;
+            _pendingJudge = null;
             _pendingPayload = null;
             throw;
         }
@@ -2307,17 +2329,89 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // CR 104.3a, 800.4a. Closing a required prompt can start correction
         // with its decline answer. Report closure even for kinds with no editor.
         if (IsClosed) throw new CorrectionSeatClosedException();
-        if ((Decision)correction.Decision is DeclareAttackers attack)
+        Decision decision = correction.Decision;
+        if (decision is DeclareAttackers attack)
             return (Task<TAnswer>)(object)PresentAttack(attack.Request, attack.Eligible,
                 (DecisionCorrection<CombatPlan>)(object)correction, ct);
-        if ((Decision)correction.Decision is DeclareBlockers block)
+        if (decision is DeclareBlockers block)
             return (Task<TAnswer>)(object)PresentBlock(block.Request,
                 (DecisionCorrection<BlockPlan>)(object)correction, ct);
-        if ((Decision)correction.Decision is not Distribute split
-            || (split.Combat?.Source ?? split.Context.Source) is not { } source)
-            throw new UnsupportedCorrectionException(correction.Decision);
-        var division = (DecisionCorrection<IReadOnlyList<int>>)(object)correction;
-        return (Task<TAnswer>)(object)PresentDivision(source, split.Total, split.Recipients, split.Combat, division, ct);
+        if (decision is Distribute split && (split.Combat?.Source ?? split.Context.Source) is { } source)
+            return (Task<TAnswer>)(object)PresentDivision(source, split.Total, split.Recipients, split.Combat,
+                (DecisionCorrection<IReadOnlyList<int>>)(object)correction, ct);
+
+        var view = decision.Context.View;
+        return decision switch
+        {
+            ChooseNumber number => As(PresentNumber(view, number.Context.Source, number,
+                Editor<int, int>(answer => answer, n => n.ToString()), ct)),
+            ChooseTargets targets => As(PresentTargets(view, targets.Request,
+                Editor<IReadOnlyList<object>, IReadOnlyList<object>>(answer => answer, selected =>
+                    targets.MayBackOut && selected.Count < targets.Request.MinTargets
+                        ? "cancel the announcement" : DescribeSelection(selected)), ct, canBackOut: targets.MayBackOut)),
+            ChooseOrder<ITriggeredAbility> order => As(PresentTriggerOrder(order.Items,
+                Editor<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>(answer => answer,
+                    list => DescribeList(list.Select(t => DescribeTrigger(t, t.Id).Text))), ct)),
+            Pay pay => As(PresentPayment(pay.Request, Editor<PaymentAnswer, PaymentAnswer>(answer => answer,
+                answer => answer == PaymentAnswer.Cancelled ? "cancel payment" : "the displayed mana plan"), ct)),
+            ChooseOption option when option.Piles is null => As(CorrectOptions(option,
+                (DecisionCorrection<IReadOnlyList<int>>)(object)correction, ct)),
+            DeclarativeChoice choice => As(ChooseCoreAsync(view, choice.Request, ct, null, null,
+                choice.Request.Cancellable, review: Editor<IReadOnlyList<object>, IReadOnlyList<object>>(a => a, DescribeSelection))),
+            IChoiceShaped choice when (decision.Via ?? AgentDecider.RouteOf(decision))
+                is PromptMethod.Choose or PromptMethod.ChooseAndOrderFromHand =>
+                CorrectByRequest(choice),
+            _ => throw new UnsupportedCorrectionException(decision),
+        };
+
+        static Task<TAnswer> As<TResult>(Task<TResult> task) => (Task<TAnswer>)(object)task;
+
+        ReviewEditor<TWire> Editor<TWire, TResult>(Func<TWire, TResult> map, Func<TResult, string> describe) =>
+            MakeEditor((DecisionCorrection<TResult>)(object)correction, map, describe);
+
+        async Task<TAnswer> CorrectByRequest(IChoiceShaped choice)
+        {
+            TAnswer Read(IReadOnlyList<object> items) => (TAnswer)choice.AnswerFrom(items)!;
+            var request = choice.AsRequest();
+            var review = MakeEditor<IReadOnlyList<object>, TAnswer>(correction, Read,
+                answer => answer is System.Collections.IEnumerable items and not string ? DescribeSelection(items.Cast<object>())
+                    : answer is null ? "no selection" : DescribeChoiceOption(answer, 0, null).Label);
+            return Read(await ChooseCoreAsync(view, request, ct, null, null, request.Cancellable, review: review)
+                .ConfigureAwait(false));
+        }
+    }
+
+    private async Task<IReadOnlyList<int>> CorrectOptions(ChooseOption option,
+        DecisionCorrection<IReadOnlyList<int>> correction, CancellationToken ct)
+    {
+        string Describe(IReadOnlyList<int> selected) => DescribeList(selected.Select(i => option.Options[i]));
+        var view = option.Context.Reason == DecisionReason.ReplacementOrder ? null : option.Context.View;
+        var (min, max) = option.SelectionBounds();
+        if (min == 1 && option is { Min: 1, Max: 1 }
+            && option.Via is not (PromptMethod.ChooseModes or PromptMethod.ChooseModesAmong))
+            return [await PresentMode(view, option.Options, option.Unavailable,
+                MakeEditor(correction, (int index) => [index], Describe), ct).ConfigureAwait(false)];
+
+        return await PresentModes(view, option.Options, min, max, option.Unavailable,
+            MakeEditor(correction, (IReadOnlyList<object> items) => items.Cast<int>().ToArray(), Describe), ct)
+            .ConfigureAwait(false);
+    }
+
+    private string DescribeSelection(IEnumerable<object> items) =>
+        DescribeList(items.Select(item => DescribeChoiceOption(item, 0, null).Label));
+
+    private static string DescribeList(IEnumerable<string> items) =>
+        string.Join(", ", items) is { Length: > 0 } list ? list : "no selection";
+
+    private sealed record ReviewEditor<T>(string Notice, Func<T, DecisionCheck> Check);
+
+    private static ReviewEditor<TWire> MakeEditor<TWire, TAnswer>(DecisionCorrection<TAnswer> correction,
+        Func<TWire, TAnswer> map, Func<TAnswer, string> describe)
+    {
+        var instruction = correction.Proposal is { } proposed
+            ? $"Confirm or edit the proposal ({describe(proposed.Answer)})."
+            : "Enter a legal answer.";
+        return new($"{correction.Reason.TrimEnd('.')}. {instruction}", answer => correction.Check(map(answer)));
     }
 
     private Task<IReadOnlyList<int>> PresentDivision(
@@ -2381,6 +2475,18 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
     private Task<T> Prompt<T>(CancellationToken ct, params Type[] acceptedKinds) =>
         Prompt<T>(whenClosed: null, ct, acceptedKinds);
+
+    private Task<T> PromptWithReview<T>(ReviewEditor<T>? review, CancellationToken ct, Type[] acceptedKinds,
+        Func<T>? whenClosed = null, bool keepWireJudge = false)
+    {
+        if (review is null) return Prompt(whenClosed, ct, acceptedKinds);
+        Judge(ReviewJudge(review, keepWireJudge ? _pendingJudge : null));
+        _pendingPayload = (_pendingPayload ?? new PromptPayload()) with { Notice = review.Notice };
+        return Prompt<T>(static () => throw new CorrectionSeatClosedException(), ct, clearOnCancellation: true, acceptedKinds);
+
+        static Func<T, DecisionCheck> ReviewJudge(ReviewEditor<T> editor, Func<object?, DecisionCheck>? wireJudge) =>
+            answer => wireJudge?.Invoke(answer) is { IsLegal: false } refused ? refused : editor.Check(answer);
+    }
 
     private Task<T> PromptCorrection<T>(CancellationToken ct, Type acceptedKind) =>
         Prompt<T>(static () => throw new CorrectionSeatClosedException(), ct, clearOnCancellation: true, acceptedKind);
@@ -2687,6 +2793,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingChoiceCandidates = null;
         _pendingChoiceKind = null;
         _pendingTargetCandidates = null;
+        _pendingPayment = null;
         _pendingDamageDivisionTargets = null;
         _pendingJudge = null;
         _pendingPayload = null;

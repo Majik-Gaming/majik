@@ -122,6 +122,9 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
         }
     }
 
+    internal override IReadOnlyList<object> SuggestCorrection(IReadOnlyList<object> refused) =>
+        Terms?.OnIllegal == OnIllegalTargets.ReverseAction ? Fallback : Corrected(refused);
+
     /// <summary>CR 601.2c / 602.2b — a cast or activation without the targets
     /// it needs is reversed.</summary>
     internal override IReadOnlyList<object> Accepted(IReadOnlyList<object> answer) =>

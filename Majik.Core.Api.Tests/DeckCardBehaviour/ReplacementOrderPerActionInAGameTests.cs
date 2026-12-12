@@ -24,6 +24,7 @@ public sealed class ReplacementOrderPerActionInAGameTests
     [Theory]
     [InlineData(0, 18)] // Gisela first: 3 -> 1 -> 2
     [InlineData(1, 17)] // Furnace first: 3 -> 6 -> 3
+    [InlineData(2, 18)] // Refused index, then choose the first order.
     public async Task Damage_ThePlayerBeingDealtItOrdersTheReplacements(int answer, int life)
     {
         var t = LiveTable.Create(
@@ -32,10 +33,16 @@ public sealed class ReplacementOrderPerActionInAGameTests
         var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
         t.PreferTargets.Add(t.Bob.Id);
         t.ModeAnswer = answer;
+        t.Observe = p =>
+        {
+            if (p.ModeOptions?.Count == 2) t.Bob.LifeTotal.Should().Be(20);
+        };
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(bolt)));
 
-        t.Problems.Should().BeEmpty();
+        if (answer == 2)
+            t.Problems.Should().ContainSingle().Which.Should().Contain("there is no option 2");
+        else t.Problems.Should().BeEmpty();
         var order = OrderPrompts(t).Should().ContainSingle().Subject;
         order.PlayerId.Should().Be(t.Bob.Id, "the affected player, not the caster (CR 616.1)");
         order.ModeOptions!.Select(o => o.Text).Should().Equal(
@@ -45,6 +52,32 @@ public sealed class ReplacementOrderPerActionInAGameTests
     }
 
     // ---- life gain ---------------------------------------------------------
+
+    [Fact]
+    public async Task ARefusedOrderDoesNotConsumeAOneUseShield()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Lightning Bolt", "Lightning Bolt"], Battlefield: ["Mountain", "Mountain", "Furnace of Rath"]),
+            new Seat());
+        var prevented = new List<int>();
+        t.Facade.Game.Services.Replacements.Register(
+            new PreventNextDamageFromChosenSourceShield(t.Bob, (amount, _) => prevented.Add(amount)));
+        t.PreferTargets.Add(t.Bob.Id);
+        t.ModeAnswer = 2;
+        t.Observe = p =>
+        {
+            if (p.ModeOptions?.Count == 2) prevented.Should().BeEmpty();
+        };
+        await t.RunAsync(_ => t.IsMain && t.StackCount == 0 &&
+            t.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == "Lightning Bolt") is { } bolt
+            ? LiveTable.Cast(bolt) : null);
+
+        t.Problems.Should().ContainSingle().Which.Should().Contain("there is no option 2");
+        OrderPrompts(t).Should().ContainSingle();
+        prevented.Should().ContainSingle().Which.Should().BeOneOf(3, 6);
+        t.Bob.LifeTotal.Should().Be(14);
+    }
+
 
     // Kitchen Finks gains 2 when it returns. Two Boon Reflections: the order
     // makes no difference. Sunspine Lynx: nothing is gained, so there is no

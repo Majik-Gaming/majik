@@ -186,12 +186,19 @@ public sealed record ChooseOption(Player For, DecisionContext Context, IReadOnly
 
     private IEnumerable<int> AvailableOptions => Enumerable.Range(0, Count).Where(Available);
 
+    // CR 700.2. The correction editor must offer the same counts as the judge,
+    // including zero when all the modes are unavailable.
+    internal (int Min, int Max) SelectionBounds()
+    {
+        var available = AvailableOptions.Count();
+        var atLeast = Math.Clamp(Min, 0, available);
+        return (atLeast, Math.Clamp(Max, atLeast, available));
+    }
+
     public override DecisionCheck Check(IReadOnlyList<int> answer)
     {
         if (answer is null) return DecisionCheck.Illegal("no answer");
-        var available = AvailableOptions.Count();
-        var atLeast = Math.Clamp(Min, 0, available);
-        var atMost = Math.Clamp(Max, atLeast, available);
+        var (atLeast, atMost) = SelectionBounds();
         if (answer.Count < atLeast || answer.Count > atMost)
             return DecisionCheck.Illegal($"{answer.Count} chosen, between {atLeast} and {atMost} allowed");
         var seen = new HashSet<int>();
