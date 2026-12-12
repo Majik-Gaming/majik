@@ -76,13 +76,19 @@ public class Player
 
     /// <summary>
     /// This player loses the game (CR 104.3): they leave it, by the game's one
-    /// procedure (CR 104.5, 800.4a), at once. A player of no game (a unit
+    /// procedure (CR 104.5, 800.4a). Engine losses are immediate. An external
+    /// multiplayer request is applied at intake. A player of no game (a unit
     /// harness) is only flagged. Idempotent.
     /// </summary>
     public void MarkLost()
     {
         if (_hasLost) return;
-        if (Game is { } game) game.Leave(this, Majik.Core.Game.LeaveReason.Lost);
+        if (Game is { } game)
+        {
+            if (game.Players.Count > 2 && !ReferenceEquals(Majik.Core.Game.EngineFlow.Current, game))
+                _ = game.RequestDeparture(this, Majik.Core.Game.LeaveReason.Lost);
+            else game.Leave(this, Majik.Core.Game.LeaveReason.Lost);
+        }
         else _hasLost = true;
     }
 
