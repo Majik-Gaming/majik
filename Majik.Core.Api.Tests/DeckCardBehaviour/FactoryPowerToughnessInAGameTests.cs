@@ -335,6 +335,22 @@ public sealed class FactoryPowerToughnessInAGameTests
     }
 
     [Fact]
+    public async Task BoarReturningBeforeItsActivationResolvesDoesNotGainHaste()
+    {
+        using var game = new TestGame();
+        var boar = (Permanent)game.Place(game.Alice, "Flinthoof Boar");
+        game.AddMana(game.Alice, "R");
+        (await game.ActivateAsync(game.Alice, boar.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        game.Services.Zones.MoveCard(boar, ZoneType.Battlefield, ZoneType.Exile);
+        game.Services.Zones.MoveCard(boar, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+
+        await game.ResolveAsync();
+
+        boar.Zone.Should().Be(ZoneType.Battlefield);
+        boar.HasEffectiveKeyword("Haste").Should().BeFalse("CR 400.7 makes the returning Boar a new object");
+    }
+
+    [Fact]
     [Validates("Grim Flayer", 1)]
     [Validates("Grim Flayer", 2)]
     public async Task FlayerTramplesOverABlockerAndSurveilsOnlyAfterHittingThePlayer()

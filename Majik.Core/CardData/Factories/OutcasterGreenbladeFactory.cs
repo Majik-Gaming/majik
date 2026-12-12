@@ -3,7 +3,6 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -26,30 +25,13 @@ public static class OutcasterGreenbladeFactory
 
         Permanent source = card;
         var search = new Effect("Search for a basic land or Desert", ctx =>
-            SearchAsync(ctx.You(ctx.Source ?? source), ctx));
+            LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(ctx.Source ?? source),
+                static card => (card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic))
+                    || card.HasSubtype(CardSubtype.Desert),
+                "basic land card or Desert card to put into your hand", CardName, "outcaster-greenblade"));
         card.AddAbility(new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
             effects: [search], activeZones: [ZoneType.Battlefield]));
         return card;
-    }
-
-    private static async ValueTask SearchAsync(Player player, ResolutionContext ctx)
-    {
-        var candidates = player.Zones.Library.GetCards().Where(static card => (card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic))
-            || card.HasSubtype(CardSubtype.Desert)).ToList();
-        var pick = await LibrarySearch.PromptOnlyAsync(ctx, player, candidates, "basic land card or Desert card to put into your hand", CardName)
-            .ConfigureAwait(false);
-        if (pick is not null)
-        {
-            if ((ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(player)) is { } zones)
-                await zones.MoveCardToAsync(pick, ZoneType.Hand, ctx, player).ConfigureAwait(false);
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-        LibraryShuffle.ShuffleLibrary(player, "outcaster-greenblade");
     }
 
     public static int CountDeserts(Player controller)

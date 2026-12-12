@@ -32,6 +32,7 @@ public static class FlinthoofBoarFactory
         var haste = Effect.WithContext("This creature gains haste until end of turn", ctx =>
         {
             var bearer = ctx.Source as Permanent ?? source;
+            if (!ctx.SourceIsStillThatPermanent(bearer)) return; // CR 400.7
             ResolvingGame.Effects(ctx, bearer.ActiveEffects)?.Register(AbilityEffects.GrantUntilEndOfTurn(bearer, Haste));
         });
         card.AddAbility(new ActivatedAbility(card, owner, costs: [new ManaCostCost(HasteCost)], effects: [haste]));

@@ -55,7 +55,6 @@ hand-add	CardData/Factories/NaduWingedWisdomFactory.cs	1
 hand-add	CardData/Factories/NarsetParterOfVeilsFactory.cs	1
 hand-add	CardData/Factories/NecropotenceFactory.cs	1
 hand-add	CardData/Factories/OpenTheArmoryFactory.cs	1
-hand-add	CardData/Factories/OutcasterGreenbladeFactory.cs	1
 hand-add	CardData/Factories/OvalchaseDaredevilFactory.cs	1
 hand-add	CardData/Factories/OverlordOfTheBalemurkFactory.cs	1
 hand-add	CardData/Factories/PatientNaturalistFactory.cs	1
@@ -76,7 +75,6 @@ hand-add	CardData/Factories/SeaGateOracleFactory.cs	2
 hand-add	CardData/Factories/SilundiVisionFactory.cs	1
 hand-add	CardData/Factories/SleightOfHandFactory.cs	1
 hand-add	CardData/Factories/SpellseekerFactory.cs	1
-hand-add	CardData/Factories/SpineseekerCentipedeFactory.cs	1
 hand-add	CardData/Factories/SqueeGoblinNabobFactory.cs	1
 hand-add	CardData/Factories/StargazeFactory.cs	1
 hand-add	CardData/Factories/SteelshaperApprenticeFactory.cs	1
