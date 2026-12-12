@@ -467,13 +467,13 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     internal override ContinuousEffect? CloneForSim(
         Permanent clonedSource, Func<IReadOnlyList<Player>>? clonedPlayers) =>
-        // The cloner rebinds the grant and a data-only rule's required ability. RuleBinding can hold live callbacks.
+        // The cloner rebinds the grant and the required ability. RuleBinding can hold live callbacks.
         Rule is null or { UsesSelector: true }
             ? new DefinedStaticEffect(_def, _layer, clonedSource, _namesSource, Grant)
             {
                 SelfGrant = SelfGrant,
                 Rule = Rule,
-                RequiredAbility = _layer == Layer.Rules ? RequiredAbility : null,
+                RequiredAbility = RequiredAbility,
             }
             : null;
 }

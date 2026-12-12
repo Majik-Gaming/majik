@@ -1,0 +1,6 @@
+card	line	proved by	text
+Foriysian Totem	hash	e25020a472917ba1	
+Foriysian Totem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Foriysian Totem	1	GrantedBlockingInAGameTests.TotemTapsForRedMana, family:tap-for-mana(R)	{T}: Add {R}.
+Foriysian Totem	2	GrantedBlockingInAGameTests.TheAnimatedTotemCanBlockTwoAndRevertsAtCleanup	{4}{R}: This artifact becomes a 4/4 red Giant artifact creature with trample until end of turn.
+Foriysian Totem	3	GrantedBlockingInAGameTests.TheAnimatedTotemCanBlockTwoAndRevertsAtCleanup, family:creature-blocking-grant(1)	As long as this artifact is a creature, it can block an additional creature each combat.
