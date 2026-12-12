@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -81,12 +82,14 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
         var checkedLines = 0;
         foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
-            if (row.OracleText is not { } text || !text.Contains(" until end of turn.", StringComparison.Ordinal)
-                || ImplementedCardNames.HasRealFactory(row.Name) || !OracleActivatedAbilityBinder.HasMultiplePrintedActivations(text)) continue;
+            if (row.OracleText is not { } text || ImplementedCardNames.HasRealFactory(row.Name)) continue;
+            var usesEndOfTurn = text.Contains(" until end of turn.", StringComparison.Ordinal)
+                && OracleActivatedAbilityBinder.HasMultiplePrintedActivations(text);
             var expected = PrintedLines.Of(row)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
                 .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal && p.Text.Contains(':')
-                    && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))
+                    && (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
+                        || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))))
                 .Select(p => (p.Text, Frame: Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _)))
                 .Where(p => p.Frame is not null).ToList();
             if (expected.Count == 0 || game.Game.CreateCard(game.Alice, row.Name) is not Permanent source) continue;

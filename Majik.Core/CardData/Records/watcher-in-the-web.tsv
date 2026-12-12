@@ -1,0 +1,5 @@
+card	line	proved by	text
+Watcher in the Web	hash	c1a4c27c92d689d8	
+Watcher in the Web	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spider 2/5
+Watcher in the Web	1	family:combat-keyword(reach)	Reach
+Watcher in the Web	2	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(7)	This creature can block an additional seven creatures each combat.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight of Sorrows	hash	5744f99790c2120e	
+Knight of Sorrows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Knight 3/3
+Knight of Sorrows	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block an additional creature each combat.
+Knight of Sorrows	2	-	Afterlife 1

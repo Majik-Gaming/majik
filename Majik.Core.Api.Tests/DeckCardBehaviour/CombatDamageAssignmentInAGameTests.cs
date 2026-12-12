@@ -124,8 +124,7 @@ public sealed class CombatDamageAssignmentInAGameTests
             new(bears.InstanceId, table.Bob.Id),
         ]) : null;
         table.Blocks.Add((guard.InstanceId, wurm.InstanceId));
-        // #5571: arrange the Knight's additional block after the declaration.
-        table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => LiveAttack.Block(guard, bears));
+        table.Blocks.Add((guard.InstanceId, bears.InstanceId));
 
         var asked = new List<PromptDto>();
         table.DivisionAnswer = p => p.DamageDivisionView is { SourceCardName: "Craw Wurm" }
@@ -161,7 +160,7 @@ public sealed class CombatDamageAssignmentInAGameTests
         table.Attack.Add(wurm.InstanceId);
         table.Attack.Add(bears.InstanceId);
         table.Blocks.Add((guard.InstanceId, wurm.InstanceId));
-        table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => LiveAttack.Block(guard, bears));
+        table.Blocks.Add((guard.InstanceId, bears.InstanceId));
 
         var asked = new List<PromptDto>();
         table.DivisionAnswer = p => p.DamageDivisionView?.SourceCardName switch
@@ -208,7 +207,7 @@ public sealed class CombatDamageAssignmentInAGameTests
         ]) : null;
         table.Blocks.Add((knight.InstanceId, wurm.InstanceId));
         table.Blocks.Add((memnite.InstanceId, bears.InstanceId));
-        table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => LiveAttack.Block(knight, bears));
+        table.Blocks.Add((knight.InstanceId, bears.InstanceId));
         var wurmPrompts = new List<PromptDto>();
         var bearsPrompts = new List<PromptDto>();
         table.DivisionAnswer = p => p.DamageDivisionView?.SourceCardName switch
@@ -247,7 +246,7 @@ public sealed class CombatDamageAssignmentInAGameTests
         table.Attack.Add(giant.InstanceId);
         table.Blocks.Add((knight.InstanceId, trampler.InstanceId));
         table.Blocks.Add((bears.InstanceId, giant.InstanceId));
-        table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => LiveAttack.Block(knight, giant));
+        table.Blocks.Add((knight.InstanceId, giant.InstanceId));
         var damageDealt = false;
         table.Facade.EventBus.Subscribe<CombatDamageDealtEvent>(_ => damageDealt = true);
 
@@ -303,12 +302,8 @@ public sealed class CombatDamageAssignmentInAGameTests
         ]);
         table.Blocks.Add((guard.InstanceId, wurm.InstanceId));
         table.Blocks.Add((knight.InstanceId, memnite.InstanceId));
-        // #5571: both blockers can also block the Baloth.
-        table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ =>
-        {
-            LiveAttack.Block(guard, baloth);
-            LiveAttack.Block(knight, baloth);
-        });
+        table.Blocks.Add((guard.InstanceId, baloth.InstanceId));
+        table.Blocks.Add((knight.InstanceId, baloth.InstanceId));
 
         var wurmPrompts = new List<PromptDto>();
         var balothPrompts = new List<PromptDto>();

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luminous Guardian	hash	e55ef180dc6bebcf	
+Luminous Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Nomad 1/4
+Luminous Guardian	1	-	{W}: This creature gets +0/+1 until end of turn.
+Luminous Guardian	2	PrintedBlockingCapacityInAGameTests.TwoPaidActivationsAddAndExpire	{2}: This creature can block an additional creature this turn.

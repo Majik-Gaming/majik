@@ -43,6 +43,8 @@ public class DefinitionRecordsTests
         (typeof(CostDef.Discard), () => new CostDef.Discard(1)),
         (typeof(EffectDef.ModifyPt), () => EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX)),
         (typeof(EffectDef.GrantKeywords), () => EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach")),
+        (typeof(EffectDef.BlockCapacityThisTurn), () => new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1)),
+        (typeof(EffectDef.Untap), () => new EffectDef.Untap(new Affected.Target(0))),
         (typeof(EffectDef.Sequence), () => new EffectDef.Sequence(Seq.Of(
             EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(1), QuantityDef.Of(1)),
             EffectDef.Grant(new Affected.ThisObject(), "Flying")))),

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coastline Chimera	hash	22365707bdc50e2c	
+Coastline Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Chimera 1/5
+Coastline Chimera	1	family:combat-keyword(flying)	Flying
+Coastline Chimera	2	PrintedBlockingCapacityInAGameTests.TwoPaidActivationsAddAndExpire	{1}{W}: This creature can block an additional creature this turn.

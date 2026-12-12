@@ -202,9 +202,16 @@ public class CopiedDefinitionCardsGuardTests
             switch (frame)
             {
                 case ActivatedAbilityDef activated:
-                    copy.Abilities.OfType<ActivatedAbility>()
-                        .Count(a => ReferenceEquals(a.Definition, activated) && ReferenceEquals(a.Source, copy))
-                        .Should().BeGreaterThanOrEqualTo(1, $"{what}: the activated ability is the copy's own");
+                    ObserveActivation(activated);
+                    break;
+                case PrintedTransformCreatureFaces.PrintedActivation printed:
+                    ObserveActivation(printed.Ability);
+                    break;
+                case RuleEffects.BlockPermission permission:
+                    copy.ActiveEffects!.RegisteredEffects.Where(effect => effect is IDefinedEffect defined
+                            && ReferenceEquals(defined.Anchor, copy) && defined.Def.Equals(permission.Definition)
+                            && effect.IsLive())
+                        .Should().ContainSingle($"{what}: the copy has its own live blocking permission");
                     break;
                 case AsEntersChoiceDef:
                     expectedReplacements++;
@@ -216,5 +223,10 @@ public class CopiedDefinitionCardsGuardTests
         }
 
         replacementsMade.Should().Be(expectedReplacements, $"{what}: the replacements its frames make, and no other");
+
+        void ObserveActivation(ActivatedAbilityDef activated) =>
+            copy.Abilities.OfType<ActivatedAbility>()
+                .Count(a => ReferenceEquals(a.Definition, activated) && ReferenceEquals(a.Source, copy))
+                .Should().BeGreaterThanOrEqualTo(1, $"{what}: the activated ability is the copy's own");
     }
 }

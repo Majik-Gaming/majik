@@ -62,7 +62,7 @@ public static class RuleEffects
             Layer.Rules, target, whileOnBattlefield: true);
     }
 
-    private sealed record BlockPermission(ContinuousEffectDef Definition) : FrameDef
+    internal sealed record BlockPermission(ContinuousEffectDef Definition) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) =>
             context.WhileOnBattlefield(this,
