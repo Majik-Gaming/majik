@@ -157,10 +157,10 @@ public class OutcasterGreenbladeFactoryTests
     /// </summary>
     private Creature EnterGreenblade(ContinuousEffectsService continuous, IEventBus bus)
     {
-        var greenblade = OutcasterGreenbladeFactory.Create(_alice, continuous, bus);
+        var greenblade = OutcasterGreenbladeFactory.Create(_alice);
+        greenblade.ActiveEffects = continuous;
         _alice.Zones.Battlefield.AddCard(greenblade);
         greenblade.SetZone(ZoneType.Battlefield);
-        greenblade.ActiveEffects = continuous;
         bus.Publish(new CardMovedEvent(greenblade, ZoneType.Stack, ZoneType.Battlefield));
         return greenblade;
     }

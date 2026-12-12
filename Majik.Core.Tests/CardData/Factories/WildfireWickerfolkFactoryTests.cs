@@ -53,7 +53,8 @@ public class WildfireWickerfolkFactoryTests
 
     private Creature CreateAndMoveToBattlefield(EventBus bus, ContinuousEffectsService effects)
     {
-        var wf = WildfireWickerfolkFactory.Create(_alice, bus, effects);
+        var wf = WildfireWickerfolkFactory.Create(_alice);
+        wf.ActiveEffects = effects;
         wf.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(wf, ZoneType.Hand, ZoneType.Battlefield));
         return wf;
@@ -143,7 +144,8 @@ public class WildfireWickerfolkFactoryTests
         var bus = new EventBus();
         var effects = new ContinuousEffectsService();
 
-        var wf = WildfireWickerfolkFactory.Create(_alice, bus, effects);
+        var wf = WildfireWickerfolkFactory.Create(_alice);
+        wf.ActiveEffects = effects;
         wf.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(wf, ZoneType.Hand, ZoneType.Battlefield));
 

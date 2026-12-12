@@ -64,7 +64,7 @@ public class GhituLavarunnerFactoryTests
 
     private Creature WireLavarunner(Player owner)
     {
-        var card = GhituLavarunnerFactory.Create(owner, _effects, _bus);
+        var card = GhituLavarunnerFactory.Create(owner);
         card.ActiveEffects = _effects;
         return card;
     }

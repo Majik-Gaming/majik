@@ -70,9 +70,9 @@ public class GoblinTombRaiderFactoryTests
         var effects = new ContinuousEffectsService();
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var raider = GoblinTombRaiderFactory.Create(_alice, effects, bus);
-        zones.MoveCard(raider, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var raider = GoblinTombRaiderFactory.Create(_alice);
         raider.ActiveEffects = effects;
+        zones.MoveCard(raider, ZoneType.Library, ZoneType.Battlefield, _alice);
         return raider;
     }
 

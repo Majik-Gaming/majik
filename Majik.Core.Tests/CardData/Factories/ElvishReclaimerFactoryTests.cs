@@ -71,7 +71,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void Pump_BelowThreshold_IsBaseStatLine()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         // Two lands < 3 → no pump.
@@ -87,7 +88,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void Pump_AtThreshold_IsThreeFour()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _alice.Zones.Graveyard.AddCard(new Land("Forest", subtypes: new[] { CardSubtype.Forest }));
@@ -103,7 +105,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void Pump_AboveThreshold_StillFlatPlusTwoPlusTwo()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         for (int i = 0; i < 6; i++)
@@ -121,7 +124,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void Pump_NonLandsAndOpponentGraveyard_DoNotCount()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         // Two real lands + non-lands in Alice's graveyard = still 2 lands < 3.
@@ -174,7 +178,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void FetchResolution_SacsAnyLand_TutorsLandTapped_Shuffles()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         // Any land may be sacrificed — not gated to Forest/Plains.
@@ -207,7 +212,8 @@ public class ElvishReclaimerFactoryTests
     [Fact]
     public void FetchResolution_NoOp_WhenNoLandToSacrifice()
     {
-        var card = ElvishReclaimerFactory.Create(_alice, _effects, _bus, _zones);
+        var card = ElvishReclaimerFactory.Create(_alice);
+        card.ActiveEffects = _effects;
         _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         // No land on the battlefield to sacrifice — closure no-ops.
