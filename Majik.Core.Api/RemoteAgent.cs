@@ -26,7 +26,7 @@ namespace Majik.Core.Api;
 /// engine's current expectation.
 /// </summary>
 public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPickScreen, Majik.Core.Decisions.IEntryPromptScreen,
-    ICorrectionDecider
+    ICorrectionDecider, IPendingDecision
 {
     private readonly Player _player;
     private readonly Func<Guid, ICard?>? _cardLookup;
@@ -166,7 +166,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 $"Command targets player {command.PlayerId} but this agent is for player {_player.Id}.");
         }
 
-        lock (_player.Game?.InputGate ?? _closeLock)
+        Action complete;
+        var game = _player.Game;
+        lock (game?.InputGate ?? _closeLock)
         lock (_closeLock)
         {
             // CR 104.3a — once a concession closed the seats, nothing is
@@ -179,7 +181,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     "This seat accepts no further commands: its player conceded, or the game is over.");
             }
 
-            if (_pending == null || _pendingKinds == null)
+            if (_pending == null || _pendingKinds == null || game?.Services.Decisions.IsOpen(_pendingAttempt) == false)
             {
                 throw new InvalidOperationException(
                     "Agent has no pending prompt; nothing to resolve.");
@@ -196,20 +198,17 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             // answer throws here with the prompt, its stashes and its payload
             // untouched, so the client can correct it and the engine keeps
             // waiting on the same prompt (PromptRequested is not re-fired).
-            var complete = Resolve(_pending, command, _pendingTriggerOrder, _pendingLibraryCandidates,
+            complete = Resolve(_pending, command, _pendingTriggerOrder, _pendingLibraryCandidates,
                 _pendingSurveilPeeked, _pendingScryPeeked, _pendingRevealedEligible,
                 _pendingChoiceCandidates, _pendingChoiceKind, _pendingTargetCandidates,
                 _pendingDamageDivisionTargets, out var selected);
 
             accepted?.Invoke(selected);
 
-            // Valid: retire the prompt, then hand the engine its answer — still
-            // under the lock, so a concurrent Close can't slip in between. The
-            // answer only completes a RunContinuationsAsynchronously TCS: no
-            // engine code runs here.
+            game?.Services.Decisions.Accept(_pendingAttempt);
             ClearPendingState();
-            complete();
         }
+        complete();
     }
 
     /// <summary>
@@ -2400,53 +2399,31 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     {
         if (!ct.CanBeCanceled) ct = GameCancellation;
 
-        TaskCompletionSource<T> tcs;
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var game = _player.Game;
+        var channel = game?.Services.Decisions;
+        var gate = game?.InputGate ?? _closeLock;
         int accepted;
         PromptPayload? payload;
-        var game = _player.Game;
-        var interrupted = false;
-        var replayIndex = 0;
-        lock (game?.InputGate ?? _closeLock)
+        long attempt;
+        Action? wake = null;
+        lock (gate)
         lock (_closeLock)
         {
             if (_pending != null)
-            {
                 throw new InvalidOperationException("A prompt is already pending.");
-            }
 
-            tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (_closed)
-            {
-                // CR 104.3a — the game is over (a player conceded): nobody is
-                // asked anything any more. Answer with the decline value so the
-                // engine runs straight to its game-over gate.
-                ClearPendingState();
-                Decline(tcs, whenClosed);
-                return tcs.Task;
-            }
-
-            // Freeze the single mixed prefix before Submit can append this
-            // prompt's answer, even if it arrives before prompt fan-out.
+            // Freeze the mixed prefix before a racing submission can append.
             accepted = HostLog?.Count ?? 0;
+            attempt = channel?.AttemptFor(this) ?? 0;
+            _pendingAttempt = attempt;
             _pending = tcs;
             _pendingKinds = acceptedKinds;
-            _entryWait = _entryPrompt.Value is not null;
-            _pendingAbort = () =>
+            _pendingAbort = error =>
             {
-                if (_closed) Decline(tcs, whenClosed);
-                else tcs.TrySetException(new DepartureWake(replayIndex));
+                if (error is null) Decline(tcs, whenClosed);
+                else tcs.TrySetException(error);
             };
-            if (!clearOnCancellation && _entryPrompt.Value is null) ct.Register(() => tcs.TrySetCanceled(ct));
-            else ct.Register(() =>
-            {
-                lock (_closeLock)
-                {
-                    if (ReferenceEquals(_pending, tcs)) ClearPendingState();
-                    tcs.TrySetCanceled(ct);
-                }
-            });
-            // Captured with the prompt: an answer clears _pendingPayload, and
-            // one can arrive as soon as the first observer has seen the prompt.
             payload = _pendingPayload;
             if (_entryPrompt.Value is { } entry)
             {
@@ -2460,34 +2437,70 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 _notice = null;
             }
 
-            // Replay reaches the same attempt on the engine flow. An entry
-            // interruption belongs to its post-wait checkpoint. Wake its
-            // existing retry owner without publishing the obsolete question.
-            if (game is not null && !_closed)
+            if (_closed)
+                wake = DetachPending(null);
+            else if (channel?.IsOpen(attempt) == false)
+                wake = DetachPending(new DecisionInterrupted());
+            else if (game is not null && attempt == 0)
             {
-                var point = game.LastDeparturePoint;
-                if (_entryWait)
-                    point = new(point.Ordinal + 1, DepartureBoundary.Entry);
-                replayIndex = game.ReplayDeparture?.Invoke(point, 0) ?? 0;
-                if (_entryWait && replayIndex != 0) return tcs.Task;
-                interrupted = WakeForDeparture(replayIndex != 0);
+                // Procedures without a retry owner retain the terminal wake.
+                var replayIndex = game.ReplayDeparture?.Invoke(game.LastDeparturePoint, 0) ?? 0;
+                wake = DetachForDeparture(replayIndex);
             }
         }
 
-        if (interrupted) return DeliverUnlessClosed(tcs.Task, whenClosed);
+        if (wake is not null)
+        {
+            wake();
+            return tcs.Task.Exception?.InnerException is DepartureWake
+                ? DeliverUnlessClosed(tcs.Task, whenClosed) : tcs.Task;
+        }
 
-        // The facade publishes its state snapshot, builds the one PromptDto
-        // from the captured payload, fans it out, and only then releases
-        // waiting submitters.
-        try { PromptRaised?.Invoke(acceptedKinds, payload, accepted); }
-        catch { /* a facade fault must not abort the engine */ }
+        // Registration may call back synchronously. A late cancellation must
+        // neither clear the next prompt nor cancel an answer already accepted.
+        clearOnCancellation |= attempt != 0;
+        var registration = ct.Register(() =>
+        {
+            lock (_player.Game?.InputGate ?? _closeLock)
+            lock (_closeLock)
+            {
+                if (!ReferenceEquals(_pending, tcs)) return;
+                if (clearOnCancellation) ClearPendingState();
+            }
+            tcs.TrySetCanceled(ct);
+        });
 
-        // Observers are external code: run them off the engine flow so work
-        // they start never counts as the engine (GameFacade reads).
-        try { GameFacade.RunOffEngineFlow(() => PromptRequested?.Invoke(acceptedKinds)); }
-        catch { /* observer fault must not abort the engine */ }
+        if (ct.CanBeCanceled)
+        {
+            lock (gate)
+            lock (_closeLock)
+            {
+                if (ReferenceEquals(_pending, tcs)) _pendingCancellation = registration;
+                else registration.Unregister();
+            }
+        }
 
+        if (CanPublish(attempt))
+        {
+            try { PromptRaised?.Invoke(acceptedKinds, payload, accepted); }
+            catch { /* a facade fault must not abort the engine */ }
+        }
+        // A facade subscriber can itself have retired the offer.
+        if (CanPublish(attempt))
+        {
+            try { GameFacade.RunOffEngineFlow(() => PromptRequested?.Invoke(acceptedKinds)); }
+            catch { /* observer fault must not abort the engine */ }
+        }
         return DeliverUnlessClosed(tcs.Task, whenClosed);
+    }
+
+    private bool CanPublish(long attempt)
+    {
+        if (attempt == 0) return true;
+        var game = _player.Game!;
+        lock (game.InputGate)
+        lock (_closeLock)
+            return _pendingAttempt == attempt && _pending is not null && game.Services.Decisions.IsOpen(attempt);
     }
 
     private readonly AsyncLocal<Majik.Core.Decisions.DecisionContext?> _entryPrompt = new();
@@ -2505,7 +2518,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             // mandatory choice takes its first legal option (CR 104.3a, 614.12).
             return !IsClosed || decision.Check(answer).IsLegal ? answer : decision.Fallback;
         }
-        catch (Exception unanswered) when (IsClosed && unanswered is not OperationCanceledException)
+        catch (Exception unanswered) when (IsClosed && unanswered is not (OperationCanceledException or DecisionInterrupted))
         {
             return decision.Fallback;
         }
@@ -2521,24 +2534,36 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
     private readonly object _closeLock = new();
     private bool _closed;
-    private Action? _pendingAbort;
-    private bool _entryWait;
+    private Action<Exception?>? _pendingAbort;
+    private CancellationTokenRegistration _pendingCancellation;
+    private long _pendingAttempt;
     private sealed class DepartureWake(int input) : Exception
     {
         public int Input { get; } = input;
     }
 
-    // Under the game's input gate. Wake only an unanswered attempt. An
-    // accepted answer has already retired its prompt and keeps its place.
-    internal bool WakeForDeparture(bool replay = false)
+    // InputGate is held before the seat lock. The detached completion
+    // belongs to this prompt only and is signalled outside both locks.
+    Action? IPendingDecision.Detach(long attempt)
+    {
+        lock (_closeLock)
+            return _pendingAttempt == attempt && _pending is not null ? DetachPending(new DecisionInterrupted()) : null;
+    }
+
+    internal Action? DetachForDeparture(int replayIndex = 0)
     {
         lock (_closeLock)
         {
-            if (_pendingAbort is null || _entryWait || (!replay && !_player.Game!.EndsWait(_player))) return false;
-            _pendingAbort(); // Only signals the asynchronous completion.
-            ClearPendingState();
-            return true;
+            if (_pendingAbort is null || _pendingAttempt != 0 || (replayIndex == 0 && !_player.Game!.EndsWait(_player))) return null;
+            return DetachPending(new DepartureWake(replayIndex));
         }
+    }
+
+    private Action DetachPending(Exception? error)
+    {
+        var wake = _pendingAbort!;
+        ClearPendingState();
+        return () => wake(error);
     }
 
     /// <summary>True once <see cref="Close"/> ran: every prompt is answered
@@ -2562,7 +2587,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         {
             // Test seam: hold the engine between the answer's acceptance and
             // its pickup, then deliver exactly as below.
-            if (BeforeAnswerPickupForTest is { } hold)
+            if (t.IsCompletedSuccessfully && BeforeAnswerPickupForTest is { } hold)
             {
                 hold().ContinueWith(_ => Hand(t), CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -2594,13 +2619,21 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 _ = LeaveAsync(wake.Input);
                 return;
             }
-            if (IsClosed && t.IsCompletedSuccessfully)
+            // A terminal two-seat close still declines. For a registered
+            // multiplayer attempt, submission already won the input gate.
+            if (IsClosed && t.IsCompletedSuccessfully && !AcceptedBeforeClose())
             {
                 Decline(delivered, whenClosed);
                 return;
             }
             delivered.TrySetFromTask(t);
         }
+    }
+
+    private bool AcceptedBeforeClose()
+    {
+        if (_player.Game is not { Players.Count: > 2 } game) return false;
+        lock (game.InputGate) return game.Services.Decisions.AcceptedBy(this);
     }
 
     /// <summary>Test seam: awaited after an answer is accepted and before the
@@ -2616,11 +2649,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// </summary>
     internal static void CloseAll(IReadOnlyList<RemoteAgent> agents, Action whileClosing)
     {
-        var aborts = new List<Action>();
+        var aborts = new List<Action<Exception?>>();
         CloseLocked(agents, 0, whileClosing, aborts);
-        foreach (var abort in aborts) abort();
+        foreach (var abort in aborts) abort(null);
 
-        static void CloseLocked(IReadOnlyList<RemoteAgent> agents, int index, Action whileClosing, List<Action> aborts)
+        static void CloseLocked(IReadOnlyList<RemoteAgent> agents, int index, Action whileClosing, List<Action<Exception?>> aborts)
         {
             if (index == agents.Count)
             {
@@ -2653,7 +2686,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// </summary>
     public void Close()
     {
-        Action? abort;
+        Action<Exception?>? abort;
         lock (_closeLock)
         {
             if (_closed) return;
@@ -2661,7 +2694,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             abort = _pendingAbort;
             RetirePrompt();
         }
-        abort?.Invoke();
+        abort?.Invoke(null);
     }
 
     // What makes the seat answerable. All a close may clear (#4176): it comes
@@ -2672,6 +2705,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pending = null;
         _pendingKinds = null;
         _pendingAbort = null;
+        _pendingCancellation.Unregister();
+        _pendingCancellation = default;
     }
 
     // The whole prompt, once nobody is building it: its answer is accepted (the
@@ -2679,6 +2714,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     private void ClearPendingState()
     {
         RetirePrompt();
+        _pendingAttempt = 0;
         _pendingTriggerOrder = null;
         _pendingLibraryCandidates = null;
         _pendingSurveilPeeked = null;
@@ -2692,6 +2728,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingPayload = null;
         _pendingAttack = null;
         _pendingBlock = null;
+        _pendingPayment = null;
+        _pendingUnits.Clear();
+        _pendingPhyrexianPips = Array.Empty<Majik.Core.ValueObjects.ManaColor>();
         _pendingCastOptions = null;
         _pendingPriorityContext = null;
         _pendingDoors = null;

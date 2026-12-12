@@ -29,7 +29,13 @@ public sealed class SiegeProtectorReplayTests
                 script.Add(record);
                 return Task.CompletedTask;
             }));
+            var entries = 0;
+            live.Game.Services.Decisions.Decided += row =>
+            {
+                if (row.Decision.Context.Entering is not null) entries++;
+            };
             var siege = (Battle)await live.EnterAsync(live.Alice, Gobakhan);
+            entries.Should().Be(1, "the recording adapter forwards the same entry attempt");
             chosen = siege.BattleProtectorId!.Value;
             chosen.Should().Be(live.Carol.Id);
         }

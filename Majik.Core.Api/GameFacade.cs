@@ -399,7 +399,9 @@ public sealed partial class GameFacade : IDisposable
             game.EndIdle = ExitEngineRunning;
             game.WakeDeparture = () =>
             {
-                foreach (var seat in _seats) seat.Remote.WakeForDeparture();
+                foreach (var seat in _seats)
+                    if (seat.Remote.DetachForDeparture() is { } wake) return wake;
+                return null;
             };
         }
 
@@ -1688,6 +1690,7 @@ public sealed partial class GameFacade : IDisposable
         lock (_promptSubscribers) observers = _promptSubscribers.ToArray();
         foreach (var observer in observers)
         {
+            if (_game.Services.Decisions.OfferWithdrawn) break;
             try { RunOffEngineFlow(() => observer(prompt)); }
             catch { /* one observer's fault must not starve the others or the engine */ }
         }

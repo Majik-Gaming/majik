@@ -139,8 +139,22 @@ internal sealed class EntryBatch(EntryAnswers given)
             // A choice already made for this event stands while it is still legal.
             if (batch is null || !batch.Given.TryKeep(decision, entrant, out var response))
             {
-                response = await AskUntilConcessionAsync(offered, ct).ConfigureAwait(false);
+                var game = chooser.Game;
+                if (game?.EntryCheckpoint() is { } before)
+                    throw await RestartAsync(game, before, ct).ConfigureAwait(false);
+
+                try { response = await decisions.Ask(offered, ct).ConfigureAwait(false); }
+                catch (DecisionInterrupted) when (game is not null)
+                {
+                    if (game.EntryCheckpoint() is not { } interrupted) throw;
+                    throw await RestartAsync(game, interrupted, ct).ConfigureAwait(false);
+                }
+
+                // An answer accepted before a departure still belongs to the
+                // event. Keep it on the retry if its choice remains legal.
                 batch?.Given.Note(decision, entrant, response);
+                if (game?.EntryCheckpoint() is { } after)
+                    throw await RestartAsync(game, after, ct).ConfigureAwait(false);
             }
             if (batch is not null && PublicAnswer(decision, response) is { } label)
             {
@@ -151,29 +165,11 @@ internal sealed class EntryBatch(EntryAnswers given)
             return response;
         }
 
-        private async Task<T> AskUntilConcessionAsync<T>(Decision<T> decision, CancellationToken ct)
+        private static async Task<EntryBoardChanged> RestartAsync(Game.Game game, Game.DeparturePoint point, CancellationToken ct)
         {
-            if (decision.For.Game is not { } game)
-                return await decisions.Ask(decision, ct).ConfigureAwait(false);
-            var point = game.Checkpoint(Game.DepartureBoundary.Entry);
-            var concession = game.WaitForEntryConcession();
-            using var answerToken = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            if (!concession.IsCompleted)
-            {
-                var answer = decisions.Ask(decision, answerToken.Token);
-                if (!answer.IsCompleted) await Task.WhenAny(answer, concession).ConfigureAwait(false);
-                point = game.Checkpoint(Game.DepartureBoundary.Entry);
-                if (!concession.IsCompleted) return await answer.ConfigureAwait(false);
-
-                // Close the obsolete prompt before the departure can open another one.
-                answerToken.Cancel();
-                try { await answer.ConfigureAwait(false); }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
-                catch (UnansweredEntryDecisionException) { }
-            }
             ct.ThrowIfCancellationRequested();
             await game.Services.Zones.TakeUpEntryConcessionsAsync(game, point, ct).ConfigureAwait(false);
-            throw new EntryBoardChanged();
+            return new EntryBoardChanged();
         }
 
         // Rule 101.4b. A later chooser knows every public choice made before: what was

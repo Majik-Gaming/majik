@@ -127,6 +127,9 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
 
     /// <summary>The prospective entrant when a replacement is making an entry choice.</summary>
     public ICard? Entering { get; init; }
+    // Only procedures that can rebuild their offer own interruption.
+    internal DepartureBoundary? RetryBoundary => Entering is null ? null : DepartureBoundary.Entry;
+
     internal string? EarlierEntryChoices { get; init; }
     private readonly string? _sourceName;
 

@@ -208,12 +208,133 @@ public sealed class DecisionChannel : IDecisions
         return Judged(decider, kind, Policy.For(kind), decision, NextSequence(), ct);
     }
 
+    // A recording adapter delegates the same question to its inner seat.
+    // The caller of the adapter owns registration and judgement.
+    internal Task<T> ForwardEntry<T>(IPlayerAgent agent, Decision<T> decision, CancellationToken ct)
+    {
+        var inner = DeciderOf(agent);
+        if (inner is AgentDecider { Agent: IPendingDecision seat } && decision.For.Game is { } game)
+        {
+            lock (game.InputGate)
+            {
+                if (_interrupted) throw new DecisionInterrupted();
+                _pending = seat;
+            }
+        }
+        return Dispatch(inner, decision, ct);
+    }
+
+    private static Task<T> Dispatch<T>(IDecider decider, Decision<T> decision, CancellationToken ct) =>
+        decider.Decide(decision, ct);
+
     /// <summary>Review a declaration after its payment was reversed, using
     /// the agent already routed to the effective chooser (CR 722.1).</summary>
     internal Task<TAnswer> ReviewOf<TAnswer>(
         IPlayerAgent agent, Decision<TAnswer> decision, string reason, CancellationToken ct) =>
         AwaitCorrection(DeciderOf(agent), agent.Kind, Policy.For(agent.Kind), decision, NextSequence(),
             reason, decision.Fallback, attempt: 1, ct);
+
+    // The engine asks one question at a time. The input gate also orders
+    // registration, publication and acceptance against a departure. The
+    // attempt's existing checkpoint ordinal is its identity, even on retry.
+    private long _attempt;
+    private bool _interrupted;
+    internal bool OfferWithdrawn => Volatile.Read(ref _interrupted);
+    private bool _accepted;
+    private IPendingDecision? _pending;
+    private CancellationTokenSource? _operation;
+    private CancellationTokenRegistration _caller;
+    private CancellationTokenSource? _spare;
+
+    private long Begin(Decision decision, IDecider decider, int number, Game.DeparturePhase phase,
+        CancellationToken ct, out CancellationToken token)
+    {
+        token = ct;
+        Interlocked.Increment(ref _put);
+        var game = decision.For.Game;
+        if (game is null) return 0;
+        if (decision.Context.RetryBoundary is not { } boundary)
+        {
+            game.BeginDecisionAttempt(number, phase);
+            return 0;
+        }
+
+        ct.ThrowIfCancellationRequested();
+        long id;
+        CancellationTokenSource? operation;
+        lock (game.InputGate)
+        {
+            game.BeginDecisionAttempt(number, phase);
+            id = game.LastDeparturePoint.Ordinal;
+            // Replay records intake at the owner's checkpoint following the
+            // wait. Do not expose the obsolete offer or call a synchronous bot.
+            game.ReplayDeparture?.Invoke(new(id + 1, boundary), 0);
+            if (game.HasPendingConcession) throw new DecisionInterrupted();
+            _attempt = id;
+            _accepted = _interrupted = false;
+            // A remote can detach its own pending completion. For other
+            // deciders reuse the game's cancellation source until interrupted.
+            _pending = (decider as AgentDecider)?.Agent as IPendingDecision;
+            operation = _operation = _pending is null ? _spare ?? new() : null;
+            if (operation is not null) _spare = null;
+        }
+        if (operation is not null)
+        {
+            token = operation.Token;
+            if (ct.CanBeCanceled)
+                _caller = ct.UnsafeRegister(static state => ((CancellationTokenSource)state!).Cancel(), operation);
+        }
+        return id;
+    }
+
+    // Under InputGate. Only the bound seat can publish or accept this
+    // attempt, even if another seat independently opens the same prompt.
+    internal long AttemptFor(IPendingDecision seat) => ReferenceEquals(seat, _pending) ? _attempt : 0;
+
+    internal bool IsOpen(long id) => id == 0 || (id == _attempt && !_interrupted && !_accepted);
+
+    internal void Accept(long id)
+    {
+        if (id == 0) return;
+        _accepted = true;
+    }
+
+    internal bool AcceptedBy(IPendingDecision seat) => _accepted && ReferenceEquals(seat, _pending);
+
+    // Under InputGate. Only the returned completion may run on the
+    // requester's flow and it runs after releasing both locks.
+    internal Action? Interrupt()
+    {
+        if (_attempt == 0 || _accepted || _interrupted) return null;
+        _interrupted = true;
+        if (_pending?.Detach(_attempt) is { } wake) return wake;
+        if (_operation is not { } operation) return null;
+        _operation = null;
+        return operation.Cancel;
+    }
+
+    private void Finish(Decision decision, long id, CancellationToken ct)
+    {
+        if (id == 0) return;
+        // Join the obsolete operation before the owner rebuilds its view.
+        // A late answer, refusal or close cannot become a fallback.
+        _caller.Dispose();
+        _caller = default;
+        bool interrupted;
+        lock (decision.For.Game!.InputGate)
+        {
+            if (_attempt != id) throw new InvalidOperationException("Decision attempt ownership changed during dispatch.");
+            interrupted = _interrupted;
+            _attempt = 0;
+            _interrupted = false;
+            _pending = null;
+            if (_operation is { } source && source.TryReset()) _spare = source;
+            _operation = null;
+        }
+        if (!interrupted) return;
+        ct.ThrowIfCancellationRequested();
+        throw new DecisionInterrupted();
+    }
 
     private async Task<TAnswer> Judged<TAnswer>(
         IDecider decider,
@@ -234,9 +355,10 @@ public sealed class DecisionChannel : IDecisions
             using var limit = policy.Timeout is { } allowed ? TimeLimit(allowed, ct) : null;
             try
             {
-                Interlocked.Increment(ref _put);
-                decision.For.Game?.BeginDecisionAttempt(refusals + 1, Game.DeparturePhase.Attempt);
-                answer = decision.Read(await decider.Decide(decision, limit?.Token ?? ct).ConfigureAwait(false));
+                var id = Begin(decision, decider, refusals + 1, Game.DeparturePhase.Attempt, limit?.Token ?? ct, out var token);
+                try { answer = await Dispatch(decider, decision, token).ConfigureAwait(false); }
+                finally { Finish(decision, id, ct); }
+                answer = decision.Read(answer);
             }
             catch (UnansweredDecisionException)
             {
@@ -293,9 +415,10 @@ public sealed class DecisionChannel : IDecisions
         TAnswer answer;
         try
         {
-            Interlocked.Increment(ref _put);
-            decision.For.Game?.BeginDecisionAttempt(attempt, Game.DeparturePhase.Correction);
-            answer = decision.Read(await interactive.Correct(correction, limit?.Token ?? ct).ConfigureAwait(false));
+            var id = Begin(decision, decider, attempt, Game.DeparturePhase.Correction, limit?.Token ?? ct, out var token);
+            try { answer = await interactive.Correct(correction, token).ConfigureAwait(false); }
+            finally { Finish(decision, id, ct); }
+            answer = decision.Read(answer);
         }
         catch (CorrectionSeatClosedException)
         {
@@ -387,3 +510,10 @@ internal sealed class ChannelAgents(DecisionChannel channel, IReadOnlyDictionary
 
 internal sealed class UnansweredEntryDecisionException(Player player, AnswerOrigin origin)
     : InvalidOperationException($"Entry choice for {player.Name} was unanswered ({origin}).");
+
+internal interface IPendingDecision
+{
+    Action? Detach(long attempt);
+}
+
+internal sealed class DecisionInterrupted : Exception;

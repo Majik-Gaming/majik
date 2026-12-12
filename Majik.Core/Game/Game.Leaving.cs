@@ -23,11 +23,10 @@ public sealed partial class Game
     internal object InputGate => _concessions;
     internal DeparturePoint LastDeparturePoint { get; private set; }
     internal Func<DeparturePoint, int, int>? ReplayDeparture { get; set; }
-    internal Action? WakeDeparture { get; set; }
+    internal Func<Action?>? WakeDeparture { get; set; }
     internal Action? BeginIdle { get; set; }
     internal Action? EndIdle { get; set; }
     internal Action<DepartureInput>? RecordDeparture { get; set; }
-    private TaskCompletionSource? _entryConcession;
 
     /// <summary>The number of the turn in progress; 0 before the first turn.
     /// Set by the turn as it begins.</summary>
@@ -291,23 +290,29 @@ public sealed partial class Game
 
     internal Task QueueDeparture(Player player, LeaveReason reason)
     {
+        Task applied;
+        Action? wake;
+        lock (InputGate) applied = EnqueueDeparture(player, reason, out wake);
+        wake?.Invoke();
+        return applied;
+    }
+
+    // Caller holds InputGate. Retire the exact offer before another input
+    // can win, but never run a cancellation callback under the gate.
+    private Task EnqueueDeparture(Player player, LeaveReason reason, out Action? wake)
+    {
         RequireSeated(player);
         var seat = 0;
         while (!ReferenceEquals(Players[seat], player)) seat++;
-        TaskCompletionSource applied;
-        lock (InputGate)
-        {
-            // Keep the request through PlayerLost and immediate returns. A
-            // reentrant duplicate joins exactly the same completion.
-            if (_requested?[seat] is { } pending) return pending.Task;
-            if (player.HasLost || _fixed || Players.Count(p => !p.HasLost) < 2) return Task.CompletedTask;
-            _requested ??= new TaskCompletionSource?[Players.Count];
-            _requested[seat] = applied = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            _concessions.Enqueue(new(seat, reason, applied));
-            // RunContinuationsAsynchronously ensures no preparation runs here.
-            _entryConcession?.TrySetResult();
-            _entryConcession = null;
-        }
+        wake = null;
+        // Keep the request through PlayerLost and immediate returns. A
+        // reentrant duplicate joins exactly the same completion.
+        if (_requested?[seat] is { } pending) return pending.Task;
+        if (player.HasLost || _fixed || Players.Count(p => !p.HasLost) < 2) return Task.CompletedTask;
+        _requested ??= new TaskCompletionSource?[Players.Count];
+        var applied = _requested[seat] = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _concessions.Enqueue(new(seat, reason, applied));
+        wake = Services.Decisions.Interrupt();
         return applied.Task;
     }
 
@@ -346,13 +351,6 @@ public sealed partial class Game
         get { lock (InputGate) return _concessions.Count > 0; }
     }
 
-    internal Task WaitForEntryConcession()
-    {
-        lock (InputGate)
-            return _concessions.Count != 0 ? Task.CompletedTask
-                : (_entryConcession ??= new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
-    }
-
     // Reserve these points even before the corresponding procedure owns
     // retries. Moving an existing drain into an unprepared procedure would
     // let it use an offer made against the old board.
@@ -364,11 +362,16 @@ public sealed partial class Game
 
     internal DeparturePoint Checkpoint(DepartureBoundary boundary)
     {
+        lock (InputGate) return AdvanceCheckpoint(boundary);
+    }
+
+    internal DeparturePoint? EntryCheckpoint()
+    {
         lock (InputGate)
         {
-            var point = AdvanceCheckpoint(boundary);
-            if (boundary == DepartureBoundary.Entry) ReplayDeparture?.Invoke(point, 0);
-            return point;
+            var point = AdvanceCheckpoint(DepartureBoundary.Entry);
+            ReplayDeparture?.Invoke(point, 0);
+            return _concessions.Count != 0 ? point : null;
         }
     }
 
