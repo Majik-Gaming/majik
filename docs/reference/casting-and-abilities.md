@@ -22,9 +22,11 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 When a spell becomes cast (CR 601.2i), its occurrence keeps a value record of
 the printed definition or printing and resolver route, the ordered modes and
 paid choices. The spell holds X, target incarnations, division, the gift
-recipient and its stack exit flags. An explicit fork restores the original
-entry IDs and maps the operands, then binds the same printed program with its
-own stack, players and services. Normal resolution rechecks the held targets
+recipient and its stack exit flags. Forks share the immutable record, restore
+the original entry IDs and map the operands. Each fork binds the program with
+its own stack, players and services. Complete templates from the same immutable
+pool without additional payments can wait until the first target request or
+resolution to build their local effects. Normal resolution rechecks the held targets
 (CR 608.2b). A missing program or required operand appears in the stack copy
 report. This report also covers spell compositions and rules copies whose
 program producers have yet to be migrated.

@@ -158,6 +158,9 @@ internal sealed class SimRebinder
     [
         typeof(Majik.Core.CardData.ICardRepository),
         typeof(Majik.Core.ValueObjects.ManaCost),
+        // Only the captured program strips planner witnesses, restrictions and riders.
+        // A general PaymentPlan can still hold objects from the game.
+        typeof(Majik.Core.Spells.SpellProgram),
         typeof(MemberInfo),
         typeof(Module),
         typeof(Assembly),

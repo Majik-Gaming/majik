@@ -372,7 +372,7 @@ public class Stack
                     target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
             }
             if (shell is Spell { Program: { } program } bound && reasons == StackCopyReason.MissingSpellProgram
-                && program.Bind(bound, services))
+                && program.Restore(bound, services))
                 reasons = StackCopyReason.None;
             if (reasons != StackCopyReason.None)
                 (issues ??= ImmutableArray.CreateBuilder<StackCopyIssue>()).Add(new(ordinal, id, kind, reasons));
@@ -429,7 +429,8 @@ public class Stack
         new(card, controller, original.Id, original.Timestamp)
         {
             SourceObject = original.SourceObject,
-            Program = original.Program?.ForFork(),
+            // CR 601.2i: the announcement is immutable. Bind only its game-local operands anew.
+            Program = original.Program,
             ExileWhenLeavesStack = original.ExileWhenLeavesStack,
             ReturnToHandOnResolution = original.ReturnToHandOnResolution,
             ChosenX = original.ChosenX,

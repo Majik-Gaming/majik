@@ -19,7 +19,8 @@ namespace Majik.Core.Spells;
 /// Legacy binds retain the printing and resolver route selected at announcement.</summary>
 internal readonly record struct SpellProgramOrigin(
     FaceDef? Face = null, string? LookupName = null, string? PrintingId = null,
-    ScryfallCardFactory.SpellDefinitionSource Route = ScryfallCardFactory.SpellDefinitionSource.None);
+    ScryfallCardFactory.SpellDefinitionSource Route = ScryfallCardFactory.SpellDefinitionSource.None,
+    bool SharedTemplate = false);
 
 /// <summary>CR 601.2 and 608.2: the announced inputs for one spell. The stack retains the entry
 /// ID and the spell retains its held operands. This record retains only cast values and the
@@ -58,13 +59,19 @@ internal sealed record SpellProgram(
             proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value);
     }
 
-    /// <summary>Keep the occurrence's own choices and payment data in the copy.</summary>
-    internal SpellProgram ForFork() => this with
+    internal bool Restore(Spell spell, GameServices services)
     {
-        Modes = ImmutableArray.Create(Modes.AsSpan()),
-        Mana = PaidMana(Mana, shareEmpty: false),
-        Additional = ImmutableArray.Create(Additional.AsSpan()),
-    };
+        // The same read-only seed and full service set select the same complete template.
+        // Wait until the occurrence is queried or resolves to allocate its local requests
+        // and builder. Other repositories and costs must be checked before permitting play.
+        if (Origin.SharedTemplate && Additional.IsEmpty
+            && services.SpellProgramCards is EmbeddedCardRepository { UsesSharedSeed: true })
+        {
+            spell.DeferCastEffects(services);
+            return true;
+        }
+        return Bind(spell, services);
+    }
 
     internal bool Bind(Spell spell, GameServices services)
     {
@@ -95,10 +102,10 @@ internal sealed record SpellProgram(
 
     // The choices and provenance of spent mana are values. Planner witnesses and spend-time
     // callbacks have already done their work (CR 106.6, 601.2h).
-    private static PaymentPlan PaidMana(PaymentPlan plan, bool shareEmpty = true)
+    private static PaymentPlan PaidMana(PaymentPlan plan)
     {
         if (plan.Activations.IsEmpty && plan.Assignments.IsEmpty && plan.Other.IsEmpty)
-            return shareEmpty ? PaymentPlan.Empty : new([], [], []);
+            return PaymentPlan.Empty;
         return new PaymentPlan(
             [.. plan.Activations.Select(use => new ManaAbilityUse(use.Source, use.Ability) { Output = use.Output })],
             [.. plan.Assignments.Select(part => new UnitAssignment(

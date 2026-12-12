@@ -266,7 +266,10 @@ public sealed class ScryfallCardFactory
 
         (SpellDefinition, SpellDefinitionSource) Selected(SpellDefinition definition, SpellDefinitionSource route) =>
             (captureOrigin && !string.IsNullOrEmpty(entity.ScryfallId)
-                ? definition with { ProgramOrigin = new(LookupName: name, PrintingId: entity.ScryfallId, Route: route) }
+                ? definition with { ProgramOrigin = new(LookupName: name, PrintingId: entity.ScryfallId, Route: route,
+                    SharedTemplate: route == SpellDefinitionSource.Template && _repo is EmbeddedCardRepository { UsesSharedSeed: true }
+                        && stack != null && _effects != null && _replacements != null && _triggers != null
+                        && _eventBus != null && _zones != null) }
                 : definition, route);
 
         // CR 608.3 / 608.2 — the spell-template registry binds an oracle text

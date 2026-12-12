@@ -76,6 +76,7 @@ public class DividedSpellForkTests
 
         var copy = StackForkKnownGapsTests.Fork(live.Game);
         var spell = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
+        Assert.Same(Assert.IsType<Spell>(live.Services.Stack.Top).Program, spell.Program);
         spell.Program!.Modes.Should().Equal(3, 1);
         spell.HeldTargetsForChange().Slots[1].Should().ContainSingle()
             .Which.Chosen.Should().BeSameAs(copy.State.CardMap[bear.InstanceId]);
@@ -129,6 +130,10 @@ public class DividedSpellForkTests
         spells[0].ChosenX.Should().Be(3);
         spells[1].WasKicked.Should().BeTrue();
         spells[1].TimesKicked.Should().Be(1);
+        var kicked = Assert.IsType<Spell>(live.Services.Stack.Top);
+        Assert.NotNull(kicked.Program);
+        Assert.Same(kicked.Program, spells[1].Program);
+        Assert.NotSame(kicked.RetargetRequests, spells[1].RetargetRequests);
         using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
 
         copy.State.PlayerFor(live.Carol).LifeTotal.Should().Be(17);
@@ -228,6 +233,86 @@ public class DividedSpellForkTests
     }
 
     [Fact]
+    public async Task Template_RedirectUsesOnlyTheForkAndMissingPrintingRefusesPlay()
+    {
+        using var live = new TestGame(carol: new());
+        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        live.AddMana(live.Alice, "R");
+        Assert.True(await live.CastAsync(live.Alice, shock, live.Bob));
+        var original = Assert.IsType<Spell>(live.Services.Stack.Top);
+        Assert.True(original.Program!.Origin.SharedTemplate);
+
+        var missing = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent(),
+            live.Services.Stack, live.Services.TurnState, new EmbeddedCardRepository(() => []));
+        Assert.Equal(StackCopyReason.MissingSpellProgram, Assert.Single(missing.State.StackCopyIssues).Reasons);
+        Assert.Throws<IncompleteStackCopyException>(() => missing.Driver);
+
+        var fork = StackForkKnownGapsTests.Fork(live.Game);
+        var spell = Assert.IsType<Spell>(fork.Game.Services.Stack.Top);
+        using (fork.Driver.Open())
+        {
+            // CR 115.7: a redirect can be the first use of the destination's target requirements.
+            Assert.True(spell.TryRedirectTarget(0, fork.State.PlayerFor(live.Carol)));
+            Assert.NotSame(original.RetargetRequests, spell.RetargetRequests);
+            await fork.Driver.PriorityRoundAsync();
+        }
+        Assert.Equal(18, fork.State.PlayerFor(live.Carol).LifeTotal);
+        Assert.Equal(20, fork.State.PlayerFor(live.Bob).LifeTotal);
+        Assert.Same(live.Bob, Assert.Single(original.ChosenTargets));
+    }
+
+    [Fact]
+    public async Task BlinkedTarget_RemainsIllegalInChildAndSibling()
+    {
+        using var live = new TestGame(carol: new());
+        var bear = live.Place(live.Carol, "Grizzly Bears");
+        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        live.AddMana(live.Alice, "R");
+        Assert.True(await live.CastAsync(live.Alice, shock, bear));
+        live.Leave(bear, ZoneType.Exile);
+        live.Services.Zones.MoveCard(bear, ZoneType.Exile, ZoneType.Battlefield, live.Carol);
+
+        var fork = StackForkKnownGapsTests.Fork(live.Game);
+        var child = StackForkKnownGapsTests.Fork(fork.Game);
+        foreach (var copy in new[] { child, fork, StackForkKnownGapsTests.Fork(live.Game) })
+        {
+            // CR 400.7, 608.2b: a fork must not take a fresh stamp for the returned creature.
+            var spell = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
+            Assert.False(spell.IsTargetLegal(0));
+            using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+            Assert.Equal(ZoneType.Battlefield, copy.State.CardMap[bear.InstanceId].Zone);
+            Assert.Equal(ZoneType.Graveyard, copy.State.CardMap[shock.InstanceId].Zone);
+        }
+        Assert.Equal(ZoneType.Stack, shock.Zone);
+    }
+
+    [Fact]
+    public async Task RulesCopyAfterOriginalLeaves_RemainsInspectionOnly()
+    {
+        using var live = new TestGame(carol: new());
+        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        live.AddMana(live.Alice, "R");
+        Assert.True(await live.CastAsync(live.Alice, shock, live.Carol));
+        var stack = live.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        Majik.Core.Services.SpellCopier.PushCopyOfTopSpell(stack, original, live.Bob);
+        var duplicate = Assert.IsType<Spell>(stack.Top);
+        Assert.True(stack.Remove(original));
+        live.Services.Zones.MoveCard(shock, ZoneType.Stack, ZoneType.Graveyard, live.Alice);
+
+        // CR 707.10: only the copy survives. It needs its own program in step 3b.
+        var fork = StackForkKnownGapsTests.Fork(live.Game);
+        var restored = Assert.IsType<Spell>(fork.Game.Services.Stack.Top);
+        Assert.True(restored.IsCopy);
+        Assert.Equal(duplicate.Id, restored.Id);
+        Assert.Same(fork.State.PlayerFor(live.Bob), restored.Controller);
+        Assert.Equal(StackCopyReason.MissingSpellProgram, Assert.Single(fork.State.StackCopyIssues).Reasons);
+        Assert.Throws<IncompleteStackCopyException>(() => fork.Driver);
+        await live.ResolveAsync();
+        Assert.Equal(18, live.Carol.LifeTotal);
+    }
+
+    [Fact]
     public async Task Counterspell_CountersTheLowerShockOnceInEachDriverStack()
     {
         using var live = new TestGame(carol: new());
@@ -252,6 +337,13 @@ public class DividedSpellForkTests
             view.Count.Should().Be(2);
             copy.State.StackCopyIssues.Should().BeEmpty();
             var source = copy == child ? fork.Game : live.Game;
+            var sourceSpells = source.Services.Stack.GetAll().Cast<Spell>().ToArray();
+            for (int i = 0; i < spells.Length; i++)
+            {
+                Assert.NotNull(sourceSpells[i].Program);
+                Assert.Same(sourceSpells[i].Program, spells[i].Program);
+                Assert.NotSame(sourceSpells[i].Card, spells[i].Card);
+            }
             GameGraph.Of(copy.Game).SharedWith(GameGraph.Of(source)).Should().BeEmpty();
             spells[1].HeldTargetsForChange().Slots.Single().Single().StackObject.Should().Be(spells[0].Id);
 

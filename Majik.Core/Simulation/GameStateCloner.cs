@@ -33,8 +33,8 @@ public static class GameStateCloner
     /// (<see cref="GameBuilder.BuildCopy"/>): the copied players are seated in
     /// it and their behaviour reaches its services only.
     ///
-    /// <para><b>Stack cloning scope:</b> spells keep their targets and announced X
-    /// and carry no effects. Inherent rules triggers carry their firing. Card abilities
+    /// <para><b>Stack cloning scope:</b> spells keep their targets and announced X.
+    /// Supported programs rebuild effects locally. Inherent rules triggers carry their firing. Card abilities
     /// already on the stack need reconstruction (#5533).</para>
     ///
     /// <para><b>TurnState Guid keys:</b> <see cref="Player.Id"/> is NOT preserved
