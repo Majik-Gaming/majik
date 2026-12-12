@@ -17,6 +17,31 @@ namespace Majik.Core.Api.Tests;
 [Trait("Category", "Guard")]
 public sealed class TriggerOrderRecoveryTests
 {
+    [Fact]
+    public async Task DuplicateOrderLeavesTwoDeathTriggersFromTheDepartedSourcePending()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Day of Judgment"], Battlefield: ["Plains", "Plains", "Plains", "Plains", "Blood Artist"]),
+            new Seat(Battlefield: ["Grizzly Bears"]));
+        var artist = table.In(table.Alice, ZoneType.Battlefield, "Blood Artist");
+        var spell = table.In(table.Alice, ZoneType.Hand, "Day of Judgment");
+        table.PreferTargets.Add(table.Bob.Id);
+        table.OrderAnswer = prompt =>
+        {
+            artist.Zone.Should().Be(ZoneType.Graveyard);
+            table.Bob.LifeTotal.Should().Be(20);
+            var entries = prompt.TriggerOptions!;
+            entries.Should().HaveCount(2).And.OnlyContain(e => e.SourceInstanceId == artist.InstanceId);
+            return new OrderTriggersCommand([entries[0].TriggerId, entries[0].TriggerId]);
+        };
+        using var facade = table.Facade;
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(spell)));
+        table.Problems.Should().ContainSingle().Which.Should().Contain("same option twice");
+        table.Prompts.Where(p => p.TriggerOptions is not null).Should().ContainSingle();
+        table.Bob.LifeTotal.Should().Be(18);
+        table.Alice.LifeTotal.Should().Be(22);
+    }
+
     [Theory]
     [InlineData(false, false, false, false)]
     [InlineData(true, false, true, false)]
@@ -189,6 +214,14 @@ public sealed class TriggerOrderRecoveryTests
             {
                 entries.Should().HaveCount(count);
                 JsonSerializer.Serialize(prompt, JsonSerializerOptions.Web).Should().NotContain("triggerEntries");
+                var remote = game.RemoteAgentOf(prompt.PlayerId);
+                var offer = remote.PendingPayload;
+                var before = game.Log.Count;
+                await Assert.ThrowsAsync<InvalidOperationException>(() => game.SubmitAsync(
+                    new OrderTriggersCommand(entries.Select(_ => entries[0].TriggerId).ToArray()) { PlayerId = prompt.PlayerId }));
+                remote.PendingPayload.Should().BeSameAs(offer);
+                game.Log.Count.Should().Be(before);
+                effects.Should().BeEmpty();
                 var choices = repeat ? new[] { entries[1], entries[2], entries[0] } : entries.Reverse().ToArray();
                 answer = new OrderTriggersCommand(choices.Select(e => e.TriggerId).ToArray());
             }

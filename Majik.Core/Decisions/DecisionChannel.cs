@@ -389,7 +389,7 @@ public sealed class DecisionChannel : IDecisions
                     continue;
                 }
                 return await AwaitCorrection(decider, kind, policy, decision, sequence, check.Problem!,
-                    decision.Corrected(answer), refusals + 1, ct).ConfigureAwait(false);
+                    decision.SuggestCorrection(answer), refusals + 1, ct).ConfigureAwait(false);
             }
             if (refusals++ < decision.AsksAgain) continue;
             // A defect of the seat's program. The diagnostic lets hosts and tests report it.
@@ -423,7 +423,7 @@ public sealed class DecisionChannel : IDecisions
         catch (CorrectionSeatClosedException)
         {
             ct.ThrowIfCancellationRequested();
-            if (proposal is not { } legal || !decision.Check(legal.Answer).IsLegal) throw;
+            if (decision.ClosedCorrection(proposal) is not { } legal || !decision.Check(legal.Answer).IsLegal) throw;
             return Take(decision, legal.Answer, AnswerOrigin.FallbackSeatClosed, sequence);
         }
         catch (OperationCanceledException) when (limit is { IsCancellationRequested: true } && !ct.IsCancellationRequested)

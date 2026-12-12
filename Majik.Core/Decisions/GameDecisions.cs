@@ -60,6 +60,9 @@ public sealed record Pay(Player For, DecisionContext Context, PaymentRequest Req
     /// resolving is then not paid, CR 118.3).</summary>
     public override PaymentAnswer Fallback =>
         Request.AutoPayAvailable ? PaymentAnswer.Proposed : PaymentAnswer.Cancelled;
+
+    internal override DecisionProposal<PaymentAnswer>? ClosedCorrection(DecisionProposal<PaymentAnswer>? proposal) =>
+        new(PaymentAnswer.Cancelled);
 }
 
 /// <summary>

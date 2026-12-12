@@ -4,10 +4,14 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,6 +22,43 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class CombatDamageReviewTests
 {
     private const int Seed = 5584;
+
+    [Fact]
+    public async Task CombatForksDivideTheirOwnDamageWhileTheLiveReviewWaits()
+    {
+        using var facade = TwoBlockers();
+        using var prompts = new CombatPrompts(facade);
+        var review = await ReachPromptLimit(facade, prompts);
+        var source = facade.Alice.Zones.Battlefield.GetCards().Single();
+        var channel = facade.Game.Services.Decisions;
+        var remote = facade.RemoteAgentOf(review.PlayerId);
+        var offer = remote.PendingPayload;
+        var before = (channel.Asked, channel.IllegalAnswers(SeatKind.Remote), facade.Log.Count);
+        foreach (var first in new[] { 1, 4 })
+        {
+            var attack = new ScriptedAgent { PlainAnswers = true };
+            var block = new ScriptedAgent { PlainAnswers = true };
+            var fork = SandboxGame.From(facade.Seats, new GameRandom(Seed), p => p.Name == facade.Alice.Name ? attack : block);
+            var alice = fork.State.PlayerFor(facade.Alice);
+            var bob = fork.State.PlayerFor(facade.Bob);
+            var attacker = alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single();
+            using (fork.Game.EnterScope()) attacker.Untap();
+            attack.QueueAttackers(eligible => new CombatPlan([new(eligible.Single(), bob)]));
+            block.QueueBlockers(new BlockPlan(bob.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Select(b => new BlockerDeclaration(b, attacker)).ToArray()));
+            attack.QueueCombatDamage(first, 5 - first);
+            var damage = new List<CombatDamageDealtEvent>();
+            fork.Bus.Subscribe<CombatDamageDealtEvent>(e => { if (e.SourceCard?.Name == source.Name) damage.Add(e); });
+            await fork.ResumeAsync(PhaseStateType.Combat, alice, 1, 1).WaitAsync(HangGuard.Bound);
+            damage.Select(e => e.Amount).Should().Equal(first, 5 - first);
+            damage.Should().OnlyContain(e => ReferenceEquals(e.SourceCard, attacker));
+            attacker.Should().NotBeSameAs(source);
+            fork.Game.Services.Decisions.IllegalAnswers(SeatKind.Bot).Should().Be(0);
+            (channel.Asked, channel.IllegalAnswers(SeatKind.Remote), facade.Log.Count).Should().Be(before);
+            remote.PendingPayload.Should().BeSameAs(offer);
+            CheckUndamaged(facade, prompts);
+        }
+    }
 
     [Theory]
     [InlineData(false)]
