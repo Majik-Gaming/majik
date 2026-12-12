@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thoughtweft Trio	hash	94212f16a68965ef	
+Thoughtweft Trio	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Kithkin Soldier 5/5
+Thoughtweft Trio	1	-	First strike, vigilance
+Thoughtweft Trio	2	-	Champion a Kithkin
+Thoughtweft Trio	3	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block any number of creatures.

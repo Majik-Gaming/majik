@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spike-Tailed Ceratops	hash	43536a234d63c4c6	
+Spike-Tailed Ceratops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dinosaur 4/4
+Spike-Tailed Ceratops	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

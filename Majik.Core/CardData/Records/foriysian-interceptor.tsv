@@ -1,0 +1,6 @@
+card	line	proved by	text
+Foriysian Interceptor	hash	daa37d3793653d73	
+Foriysian Interceptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 0/5
+Foriysian Interceptor	1	family:flash(this)	Flash
+Foriysian Interceptor	2	family:combat-keyword(defender)	Defender
+Foriysian Interceptor	3	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

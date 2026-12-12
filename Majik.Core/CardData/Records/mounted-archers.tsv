@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mounted Archers	hash	77c619e31a787dba	
+Mounted Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier Archer 2/3
+Mounted Archers	1	family:combat-keyword(reach)	Reach
+Mounted Archers	2	PrintedBlockingCapacityInAGameTests.TwoPaidActivationsAddAndExpire	{W}: This creature can block an additional creature this turn.

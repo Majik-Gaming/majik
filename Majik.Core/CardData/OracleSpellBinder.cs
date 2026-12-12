@@ -127,6 +127,7 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Counters.PutMinusCounterTemplate(),
             new SpellTemplates.Templates.Counters.CreaturesGetPlusCounterTemplate(),
             new SpellTemplates.Templates.Counters.PumpCreatureTemplate(),
+            new SpellTemplates.Templates.Misc.BlockCapacityTemplate(),
             new SpellTemplates.Templates.Counters.DebuffCreatureTemplate(),
             new SpellTemplates.Templates.Counters.VarPumpPerCreatureTemplate(),
             new SpellTemplates.Templates.Counters.SameNamePumpTemplate(),
