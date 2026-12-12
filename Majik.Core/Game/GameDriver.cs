@@ -423,7 +423,7 @@ public sealed class GameDriver
 
         var result = await RunTurnLoopAsync(startingIndex, startingPlayer, maxTurns, ct);
         if (!ownsResult || _game!.Players.Count <= 2) return result;
-        await _game.FixDeparturesAsync().ConfigureAwait(false);
+        await _game.FixDeparturesAsync(ct).ConfigureAwait(false);
         var standing = _game.Standing;
         return result with { Standing = standing, Winner = standing.Winner };
     }

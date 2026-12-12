@@ -94,7 +94,7 @@ public sealed partial class Game
         if (idle is not null) _ = SettleIdleAsync(idle);
     }
 
-    internal async ValueTask FixDeparturesAsync()
+    internal async ValueTask FixDeparturesAsync(CancellationToken ct)
     {
         while (true)
         {
@@ -109,7 +109,7 @@ public sealed partial class Game
                     return;
                 }
             }
-            await DrainDeparturesAsync(point, CancellationToken.None).ConfigureAwait(false);
+            await DrainDeparturesAsync(point, ct).ConfigureAwait(false);
         }
     }
 

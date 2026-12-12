@@ -627,7 +627,7 @@ public sealed partial class GameFacade : IDisposable
         // PromptRequested → PulsePromptSignal completes the captured TCS.
         var settled = _nextPromptSignal.Task;
         // Single-round path (test-only — production drives StartFullGameAsync).
-        _loopTask = StartRun(fullGame: false, () => RunSingleRoundAsync(ct));
+        _loopTask = StartRun(fullGame: false, ct, () => RunSingleRoundAsync(ct));
         await WaitForPromptOrLoopAsync(settled, _loopTask, ct).ConfigureAwait(false);
     }
 
@@ -781,9 +781,6 @@ public sealed partial class GameFacade : IDisposable
         }
 
         Driver = driver;
-        _gameCancellation = ct;
-        foreach (var seat in _seats)
-            seat.Remote.GameCancellation = ct;
 
         var settled = _nextPromptSignal.Task;
         // CR 103.2 / 103.4 / 103.7 — the starting player is decided UPSTREAM
@@ -793,7 +790,7 @@ public sealed partial class GameFacade : IDisposable
         // (index 0) instead of re-rolling at random; the random flip is only
         // a fallback for callers (bot-vs-bot sims) that don't specify a
         // starting player.
-        _fullGameTask = StartRun(fullGame: true, () =>
+        _fullGameTask = StartRun(fullGame: true, ct, () =>
             RunDriverAsync(driver.RunGameAsync(maxTurns, startingPlayerIndex: 0, ct: ct), orderedPlayers[0]));
         return WaitForPromptOrLoopAsync(settled, _fullGameTask, ct);
     }
@@ -836,7 +833,7 @@ public sealed partial class GameFacade : IDisposable
             }
             // CR 104.3a — a concession the run stopped before taking up.
             BeforeGameResultForTest?.Invoke();
-            await _game.FixDeparturesAsync().ConfigureAwait(false);
+            await _game.FixDeparturesAsync(_gameCancellation).ConfigureAwait(false);
             result = FixGameResult(result);
             AfterGameResultForTest?.Invoke();
             PublishConcessionLoss();
@@ -1530,8 +1527,12 @@ public sealed partial class GameFacade : IDisposable
     /// assigning <see cref="_run"/> first so every facade call an observer makes inside the
     /// start call (submit, start/replace guards) already sees that a run exists and when it ends
     /// (#5266). The completion mirrors the run's outcome (fault, cancellation, success).</summary>
-    private TTask StartRun<TTask>(bool fullGame, Func<TTask> start) where TTask : Task
+    private TTask StartRun<TTask>(bool fullGame, CancellationToken ct, Func<TTask> start) where TTask : Task
     {
+        _gameCancellation = ct;
+        foreach (var seat in _seats)
+            seat.Remote.GameCancellation = ct;
+
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _run = new StartedRun(ended.Task, fullGame);
         var run = StartOnEngineFlow(start);

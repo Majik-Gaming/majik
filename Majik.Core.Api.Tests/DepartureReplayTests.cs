@@ -116,25 +116,44 @@ public sealed class DepartureReplayTests
         Assert.Equal(Position(table), Position(copy));
     }
 
+    private static GameFacade ReturnTable()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Plague Engineer"]),
+            new Seat(Battlefield: ["Banishing Light"]), new Seat());
+        var light = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Banishing Light");
+        var engineer = table.In(table.Alice, ZoneType.Battlefield, "Plague Engineer");
+        using var scope = table.Facade.Game.EnterScope();
+        table.Facade.Zones.MoveCard(engineer, engineer.Zone, ZoneType.Exile);
+        (light.LiveState.ReturnsOnDeparture ??= [])
+            .Add(new(engineer, table.Alice, ZoneType.Battlefield, TrackedObject.Of(engineer)));
+        return table.Facade;
+    }
+
+    [Fact]
+    public async Task CancellingAnImmediateReturnReleasesTheInterruptedRunAndItsWaiters()
+    {
+        using var table = ReturnTable();
+        using var stop = new CancellationTokenSource();
+        await table.StartFullGameAsync(firstPlayerSlot: 1, rng: new GameRandom(Seed), ct: stop.Token);
+        foreach (var seat in new[] { 1, 2, 0 }) await Keep(table, seat);
+        Assert.True(table.BobAgent().HasPending);
+        var returned = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(p => returned.TrySetResult(p.PlayerId));
+        var leaving = table.ConcedeAsync(table.Bob.Id);
+        Assert.Equal(table.Alice.Id, await returned.Task.WaitAsync(HangGuard.Bound));
+        var duplicate = table.ConcedeAsync(table.Bob.Id);
+        await stop.CancelAsync();
+        Assert.False(table.AliceAgent().HasPending);
+        foreach (var task in new[] { table.FullGameTask!, leaving, duplicate })
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task.WaitAsync(HangGuard.Bound));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ReplayFollowsAnImmediateReturnDuringDeparture(bool terminal)
     {
-        static GameFacade Build()
-        {
-            var table = LiveTable.Create(new Seat(Battlefield: ["Plague Engineer"]),
-                new Seat(Battlefield: ["Banishing Light"]), new Seat());
-            var light = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Banishing Light");
-            var engineer = table.In(table.Alice, ZoneType.Battlefield, "Plague Engineer");
-            using var scope = table.Facade.Game.EnterScope();
-            table.Facade.Zones.MoveCard(engineer, engineer.Zone, ZoneType.Exile);
-            (light.LiveState.ReturnsOnDeparture ??= [])
-                .Add(new(engineer, table.Alice, ZoneType.Battlefield, TrackedObject.Of(engineer)));
-            return table.Facade;
-        }
-
-        using var table = Build();
+        using var table = ReturnTable();
         await table.StartFullGameAsync(rng: new GameRandom(Seed));
         for (var i = 0; i < 3; i++) await Keep(table, i);
         var left = table.ConcedeAsync(table.Bob.Id);
@@ -151,7 +170,7 @@ public sealed class DepartureReplayTests
             Assert.False(duplicate.IsCompleted);
         }
         var saved = Save(table);
-        using var copy = await GameFacade.FromSnapshot(saved, Build).WaitAsync(HangGuard.Bound);
+        using var copy = await GameFacade.FromSnapshot(saved, ReturnTable).WaitAsync(HangGuard.Bound);
         Assert.Equal(Position(table), Position(copy));
         Assert.Equal(Inputs(table), Inputs(copy));
         if (!terminal)

@@ -2538,7 +2538,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             try
             {
                 var game = _player.Game!;
-                await game.DrainDeparturesAsync(game.LastDeparturePoint, CancellationToken.None).ConfigureAwait(false);
+                await game.DrainDeparturesAsync(game.LastDeparturePoint, GameCancellation).ConfigureAwait(false);
                 // The final loss can occur inside an immediate return at a
                 // different checkpoint. Validate the wake after the whole drain.
                 if (input != 0 && !IsClosed)
