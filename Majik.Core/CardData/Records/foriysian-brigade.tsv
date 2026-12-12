@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foriysian Brigade	hash	f3b9481e1def3cc6	
+Foriysian Brigade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/4
+Foriysian Brigade	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

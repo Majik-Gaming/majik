@@ -1,0 +1,4 @@
+card	line	proved by	text
+Give No Ground	hash	14a429f54c4835e7	
+Give No Ground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Give No Ground	1	PrintedBlockingCapacityInAGameTests.ResolvedSpellGrantsCapacityFromTheGraveyard	Target creature gets +2/+6 until end of turn and can block any number of creatures this turn.

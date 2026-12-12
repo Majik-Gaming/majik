@@ -16,15 +16,6 @@ namespace Majik.Core.Api.Tests;
 
 public partial class CombatDeclarationInAGameTests
 {
-    private static Permanent PutCapacity(LiveTable t, string name, int? additional)
-    {
-        var blocker = (Permanent)t.In(t.Bob, ZoneType.Battlefield, name);
-        var effects = t.Bob.Game!.Services.Effects;
-        effects.Register(additional is { } n ? RuleEffects.AdditionalBlocksThisTurn(blocker, n)
-            : RuleEffects.UnlimitedBlocksThisTurn(blocker));
-        return blocker;
-    }
-
     private static IReadOnlyList<AttackerDeclarationDto> AttackWithAll(LiveTable t) =>
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Select(a => new AttackerDeclarationDto(a.InstanceId, t.Bob.Id)).ToArray();
@@ -53,7 +44,6 @@ public partial class CombatDeclarationInAGameTests
             },
             t =>
             {
-                PutCapacity(t, "Knight of Sorrows", 1);
                 t.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => declarations++);
                 t.Facade.EventBus.Subscribe<CreatureBlocksEvent>(e => committed.Add((e.Blocker.InstanceId, e.BlockedAttacker.InstanceId)));
             });
@@ -74,8 +64,7 @@ public partial class CombatDeclarationInAGameTests
     {
         var (table, run) = await Play(new Seat(Battlefield: Enumerable.Repeat("Grizzly Bears", 5).ToArray()),
             new Seat(Battlefield: ["Palace Guard"]), AttackWithAll, null,
-            t => Pairs(t, "Palace Guard", Enumerable.Range(0, count).ToArray()),
-            setup: t => PutCapacity(t, "Palace Guard", null));
+            t => Pairs(t, "Palace Guard", Enumerable.Range(0, count).ToArray()));
         using var facade = table.Facade;
         run.Problems.Should().BeEmpty();
         run.Refusals.Should().BeEmpty();
@@ -95,7 +84,6 @@ public partial class CombatDeclarationInAGameTests
             new Seat(Battlefield: helper ? ["Knight of Sorrows", "Grizzly Bears"] : ["Knight of Sorrows"]),
             AttackWithAll, null, _ => [], _ => prompt!.DefaultBlocks!, t =>
             {
-                PutCapacity(t, "Knight of Sorrows", 1);
                 var creatures = t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
                 foreach (var attacker in creatures)
                     attacker.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", attacker, t.Alice));
@@ -120,7 +108,7 @@ public partial class CombatDeclarationInAGameTests
             new Seat(Battlefield: ["Palace Guard", "Grizzly Bears"]), AttackWithAll, null,
             t => Pairs(t, "Palace Guard", 0, 1), _ => prompt!.DefaultBlocks!, t =>
             {
-                var blocker = PutCapacity(t, "Palace Guard", null);
+                var blocker = (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Palace Guard");
                 t.Bob.Game!.Services.Effects.Register(RuleEffects.BlockEachAttackerThisTurn(blocker));
                 var lure = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Mirran Crusader");
                 lure.AddAbility(new KeywordAbility("MustBeBlockedByAllAble", lure, t.Alice));
@@ -152,7 +140,6 @@ public partial class CombatDeclarationInAGameTests
                 return [];
             }, t =>
             {
-                PutCapacity(t, "Knight of Sorrows", 1);
                 mana = t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(l => l.Name == "Wastes").ToArray();
                 var costs = t.Bob.Game!.Services.AttackRestrictions;
                 if (blockerWide) costs.Register(BlockCost.PerBlocker(_ => 1));
@@ -173,7 +160,11 @@ public partial class CombatDeclarationInAGameTests
     {
         var (table, run) = await Play(new Seat(Battlefield: ["Grizzly Bears", "Centaur Courser"]),
             new Seat(Battlefield: ["Mogg Flunkies"]), AttackWithAll, null,
-            t => Pairs(t, "Mogg Flunkies", 0, 1), setup: t => PutCapacity(t, "Mogg Flunkies", 1));
+            t => Pairs(t, "Mogg Flunkies", 0, 1), setup: t =>
+            {
+                var blocker = (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Mogg Flunkies");
+                t.Bob.Game!.Services.Effects.Register(RuleEffects.AdditionalBlocksThisTurn(blocker, 1));
+            });
         using var facade = table.Facade;
         run.Refusals.Should().ContainSingle().Which.Should().Contain("alone");
         run.Problems.Should().BeEmpty();
@@ -188,7 +179,7 @@ public partial class CombatDeclarationInAGameTests
                 Battlefield: ["Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"]),
             new Seat(Battlefield: ["Palace Guard", "Gideon Jura"]), new Seat(Battlefield: ["Centaur Courser"]));
         using var facade = table.Facade;
-        var guard = PutCapacity(table, "Palace Guard", null);
+        var guard = table.In(table.Bob, ZoneType.Battlefield, "Palace Guard");
         var attackers = table.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Grizzly Bears")
             .Select(c => c.InstanceId).ToArray();
         var walker = Id(table, table.Bob, "Gideon Jura");
@@ -225,7 +216,7 @@ public partial class CombatDeclarationInAGameTests
         {
             var t = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Grizzly Bears"]),
                 new Seat(Battlefield: ["Palace Guard"]));
-            var guard = PutCapacity(t, "Palace Guard", count - 1);
+            var guard = t.In(t.Bob, ZoneType.Battlefield, "Palace Guard");
             var attackers = AttackWithAll(t).Select(a => a.AttackerInstanceId).ToArray();
             t.Attack.AddRange(attackers);
             t.Blocks.AddRange(attackers.Reverse().Take(count).Select(a => (guard.InstanceId, a)));
@@ -261,7 +252,7 @@ public partial class CombatDeclarationInAGameTests
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Centaur Courser"]),
             new Seat(Battlefield: ["Palace Guard"]), new Seat(Battlefield: ["Grizzly Bears"]));
         using var facade = table.Facade;
-        var guard = PutCapacity(table, "Palace Guard", null);
+        var guard = table.In(table.Bob, ZoneType.Battlefield, "Palace Guard");
         var bears = Id(table, table.Alice, "Grizzly Bears");
         var courser = Id(table, table.Alice, "Centaur Courser");
         table.AttackAnswer = p => p.PlayerId == table.Alice.Id

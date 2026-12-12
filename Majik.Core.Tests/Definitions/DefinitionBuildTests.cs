@@ -223,11 +223,17 @@ public class DefinitionBuildTests
             built.Definition.Should().BeSameAs(definition, name);
             built.Name.Should().Be(name);
             var frames = definition.Faces[0].Abilities.OfType<FrameDef>().ToList();
+            var activations = frames.Select(frame => frame is PrintedTransformCreatureFaces.PrintedActivation printed
+                ? printed.Ability : frame).OfType<ActivatedAbilityDef>();
             built.Abilities.OfType<ActivatedAbility>().Select(a => (AbilityDef?)a.Definition)
-                .Should().Equal(frames.OfType<ActivatedAbilityDef>().Cast<AbilityDef?>(), name);
+                .Should().Equal(activations.Cast<AbilityDef?>(), name);
             built.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
-            built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility, name);
+            // CR 611.3a: each printed blocking permission has its own removable static ability.
+            built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
+                .HaveCount(frames.OfType<RuleEffects.BlockPermission>().Count(), name);
+            built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility
+                || a is FrameBuildContext.StaticAbility, name);
             (_game.Services.Replacements.Count - replacementsBefore)
                 .Should().Be(frames.OfType<AsEntersChoiceDef>().Count(), $"{name}: only the replacements its records made");
 

@@ -1197,6 +1197,14 @@ public static class OracleActivatedAbilityBinder
                 continue;
             }
 
+            if (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
+                && CardText.Grammar.Engine.Start().Read<Majik.Core.Definitions.ActivatedAbilityDef>(
+                    CardText.NodeKind.Ability, new CardText.Phrase(line)) is { } blocking)
+            {
+                result.Add(blocking.Bind(bearer, controller, line));
+                continue;
+            }
+
             if (TryBuildSelfPump(line, selfName, bearer, controller) is { } selfPump)
             {
                 result.Add(selfPump);
@@ -1517,7 +1525,8 @@ public static class OracleActivatedAbilityBinder
             if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
-            var frame = (useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal)
+            var frame = CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
+                || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
                 ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(line, entity, out _)
                 : null;
             // Restricted timing, additional costs and calculated X may use the older self-pump reading.

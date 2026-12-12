@@ -26,6 +26,7 @@ public sealed class FrameBuildContext
 {
     private readonly IFrameHost? _host;
     private readonly Card _card;
+    private readonly ContinuousEffectsService? _effects;
     internal FaceParagraph? SourceParagraph { private get; set; }
     internal int FaceOrdinal { get; }
 
@@ -40,10 +41,11 @@ public sealed class FrameBuildContext
     /// <summary>The card being built, or the permanent that is the copy.</summary>
     public ICard Card => _card;
 
-    internal FrameBuildContext(Card card, int faceOrdinal)
+    internal FrameBuildContext(Card card, int faceOrdinal, ContinuousEffectsService? effects = null)
     {
         _card = card;
         FaceOrdinal = faceOrdinal;
+        _effects = effects;
     }
 
     private readonly CardBuildContext? _build;
@@ -134,19 +136,20 @@ public sealed class FrameBuildContext
     {
         var maxSpeed = _maxSpeed;
         var requirement = maxSpeed || requireAbility ? Add(new StaticAbility()) : null;
+        var service = _effects ?? Build.Services.Effects;
         WhileOnBattlefield(() =>
         {
             var effects = build((Permanent)Card);
-            using var change = Majik.Core.Primitives.Fx.ChangeTogether(Build.Services.Effects);
+            using var change = Majik.Core.Primitives.Fx.ChangeTogether(service);
             foreach (var effect in effects)
             {
                 if (requirement is not null) effect.RequiredAbility = (_card, requirement);
-                Build.Services.Effects.Register(effect);
+                service.Register(effect);
             }
             return () =>
             {
-                using var removal = Build.Services.Effects.ChangeTogether();
-                foreach (var effect in effects) Build.Services.Effects.Unregister(effect);
+                using var removal = service.ChangeTogether();
+                foreach (var effect in effects) service.Unregister(effect);
             };
         }, maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame, rebindAfterEffects: requireAbility);
     }

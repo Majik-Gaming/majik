@@ -1,0 +1,8 @@
+card	line	proved by	text
+Tangleclaw Werewolf // Fibrous Entangler	hash	5b1bbf0afa209095	
+Tangleclaw Werewolf // Fibrous Entangler	0	-	(no mana cost) Creature — Werewolf Horror // Creature — Eldrazi Werewolf
+Tangleclaw Werewolf // Fibrous Entangler	1	PrintedBlockingCapacityInAGameTests.TangleclawHasItsFrontFacePermission	Tangleclaw Werewolf: This creature can block an additional creature each combat.
+Tangleclaw Werewolf // Fibrous Entangler	2	-	Tangleclaw Werewolf: {6}{G}: Transform this creature.
+Tangleclaw Werewolf // Fibrous Entangler	3	-	Fibrous Entangler: Vigilance
+Tangleclaw Werewolf // Fibrous Entangler	4	-	Fibrous Entangler: This creature must be blocked if able.
+Tangleclaw Werewolf // Fibrous Entangler	5	PrintedBlockingCapacityInAGameTests.FibrousEntanglerHasItsOwnPermissionAfterTransforming	Fibrous Entangler: This creature can block an additional creature each combat.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selesnya Sagittars	hash	11bb5d62a438cbf4	
+Selesnya Sagittars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Creature — Elf Archer 2/5
+Selesnya Sagittars	1	family:combat-keyword(reach)	Reach
+Selesnya Sagittars	2	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

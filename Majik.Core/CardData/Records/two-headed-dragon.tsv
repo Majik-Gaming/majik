@@ -1,0 +1,7 @@
+card	line	proved by	text
+Two-Headed Dragon	hash	0dd1879349293afd	
+Two-Headed Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 4/4
+Two-Headed Dragon	1	-	Flying
+Two-Headed Dragon	2	-	Menace
+Two-Headed Dragon	3	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block an additional creature each combat.
+Two-Headed Dragon	4	-	{1}{R}: This creature gets +2/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ironfist Crusher	hash	26cbd724cdd054d2	
+Ironfist Crusher	0	-	{4}{W} Creature — Human Soldier 2/4
+Ironfist Crusher	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block any number of creatures.
+Ironfist Crusher	2	-	Morph {3}{W}
