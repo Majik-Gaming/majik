@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -18,6 +19,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Tests.Simulation;
 
@@ -111,6 +113,51 @@ public sealed class StackForkKnownGapsTests
     }
 
     [Fact]
+    public async Task CascadedLivingEnd_ReturnsEachSeatsCreaturesInTheFork()
+    {
+        using var live = new TestGame(carol: new());
+        var buried = live.Players.Select(seat => live.Place(seat, "Colossal Dreadmaw", ZoneType.Graveyard)).ToArray();
+        var living = live.Players.Select(seat => live.Place(seat, "Grizzly Bears")).ToArray();
+        var outburst = live.Place(live.Alice, "Violent Outburst", ZoneType.Hand);
+        var livingEnd = live.Place(live.Alice, "Living End", ZoneType.Library);
+        live.AddMana(live.Alice, "1RG");
+        live.Script(live.Alice).QueueYesNo(true);
+
+        SandboxGame? fork = null;
+        IReadOnlyList<Guid>? ids = null;
+        live.Services.EventBus.Subscribe<SpellCastEvent>(cast =>
+        {
+            if (cast.Spell is not Spell spell || !ReferenceEquals(spell.Card, livingEnd)) return;
+            spell.WasFreeCast.Should().BeTrue();
+            live.Services.Stack.Count.Should().Be(2);
+            ids = live.Services.Stack.GetEntryIds();
+            fork = Fork(live.Game);
+        });
+        (await live.CastAsync(live.Alice, outburst)).Should().BeTrue();
+        await live.ResolveAsync();
+        foreach (var card in buried) card.Zone.Should().Be(ZoneType.Battlefield);
+        foreach (var card in living) card.Zone.Should().Be(ZoneType.Graveyard);
+
+        // CR 702.85a, 608.2c: fork after the free cast and before its three clauses.
+        var copy = Assert.IsType<SandboxGame>(fork);
+        copy.State.StackCopyIssues.Should().BeEmpty();
+        copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids!);
+        var restored = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
+        restored.WasFreeCast.Should().BeTrue();
+        restored.Card.Should().BeSameAs(copy.State.CardMap[livingEnd.InstanceId]);
+        foreach (var card in buried) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+        foreach (var card in living) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Battlefield);
+        var parent = Fingerprint(live.Game);
+
+        using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+
+        foreach (var card in buried) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Battlefield);
+        foreach (var card in living) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+        restored.Card.Zone.Should().Be(ZoneType.Graveyard);
+        Fingerprint(live.Game).Should().Be(parent);
+    }
+
+    [Fact]
     [StackWitness(typeof(DelayedTriggeredAbility))]
     public async Task OtherworldlyJourney_LosesItsWaitingReturn_KnownGap5533()
     {
@@ -196,9 +243,7 @@ public sealed class StackForkKnownGapsTests
         {
             copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids[0], ids[2]);
             copy.State.StackCopyIssues.Should().Equal(
-                new StackCopyIssue(0, ids[0], StackCopyKind.Spell, StackCopyReason.MissingSpellProgram),
-                new StackCopyIssue(1, ids[1], StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
-                new StackCopyIssue(2, ids[2], StackCopyKind.Spell, StackCopyReason.MissingSpellProgram));
+                new StackCopyIssue(1, ids[1], StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger));
             Pump(copy.Game, source).Power.Should().Be(1);
         });
         await live.ResolveAsync();

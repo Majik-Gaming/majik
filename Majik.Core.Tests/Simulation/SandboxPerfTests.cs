@@ -111,6 +111,54 @@ public sealed class SandboxPerfTests
     }
 
     [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task SeededLiveCasts_ReportProcessCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (int seats in new[] { 2, 3 })
+        foreach (int seed in new[] { 103, 271 })
+        {
+            async Task<string?> Play(bool fingerprint = false)
+            {
+                using var game = new TestGame(carol: seats == 3 ? new() : null, seed: seed);
+                for (int turn = 1; turn <= 6; turn++)
+                {
+                    var caster = game.Players[(turn - 1) % seats];
+                    var opponent = game.Players[turn % seats];
+                    game.SetTurn(caster, turn: turn);
+                    var shock = game.Place(caster, "Shock", ZoneType.Hand);
+                    game.AddMana(caster, "R");
+                    Assert.True(await game.CastAsync(caster, shock, opponent));
+                    if (turn % 2 == 0)
+                    {
+                        var counter = game.Place(opponent, "Counterspell", ZoneType.Hand);
+                        game.AddMana(opponent, "UU");
+                        Assert.True(await game.CastAsync(opponent, counter, game.Services.Stack.Top!));
+                    }
+                    await game.ResolveAsync();
+                }
+                return fingerprint
+                    ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StateFingerprint.Of(
+                        game.Players, game.Services.Stack, game.Services.Triggers.PendingCount,
+                        includeStackIdentity: true))))[..16]
+                    : null;
+            }
+
+            for (int i = 0; i < 80; i++) await Play();
+            string? digest = await Play(fingerprint: true);
+            const int games = 600;
+            var beforeBytes = GC.GetTotalAllocatedBytes(precise: true);
+            var beforeCpu = process.TotalProcessorTime;
+            for (int i = 0; i < games; i++) await Play();
+            double cpuMs = (process.TotalProcessorTime - beforeCpu).TotalMilliseconds / games;
+            long bytes = (GC.GetTotalAllocatedBytes(precise: true) - beforeBytes) / games;
+            _out.WriteLine(FormattableString.Invariant(
+                $"[FORK-PERF] six-turn-live-casts seats={seats} entries=0 seed={seed} depth=0 n={games} cpuMs={cpuMs:F4} bytes={bytes} fingerprint={digest}"));
+        }
+    }
+
+    [Fact]
     public void Bench_CloneAndRollout_ReportsCost()
     {
         var (alice, bob) = BuildRepresentativeMidGameBoard();

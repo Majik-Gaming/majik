@@ -17,6 +17,20 @@ Where a spell may be cast from is judged at 601.2a by `Game/Casting/CastFrom.cs`
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
 
+### Spell programs in simulations
+
+When a spell becomes cast (CR 601.2i), its occurrence keeps a value record of
+the printed definition or printing and resolver route, the ordered modes and
+paid choices. The spell holds X, target incarnations, division, the gift
+recipient and its stack exit flags. Forks share the immutable record, restore
+the original entry IDs and map the operands. Each fork binds the program with
+its own stack, players and services. Complete templates from the same immutable
+pool without additional payments can wait until the first target request or
+resolution to build their local effects. Normal resolution rechecks the held targets
+(CR 608.2b). A missing program or required operand appears in the stack copy
+report. This report also covers spell compositions and rules copies whose
+program producers have yet to be migrated.
+
 ### Announced X
 
 The cast or activation proposal owns the announced number until it puts its object on the stack (CR 107.3, 601.2b, 602.2b). Target selection uses the proposal. A target recheck, mana value on the stack, resolution, and copies read the stack object's choice (CR 202.3e, 608.2b, 707.10). Rules that read an unannounced X use zero. Activation offers with a mana-value-X target test the candidate mana values through the payment planner. The resolving permanent spell passes X through its battlefield entry, including when a copy resolves as a token. Entry replacements and ensuing triggers capture that entry's X (CR 107.3m).

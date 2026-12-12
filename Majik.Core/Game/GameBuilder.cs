@@ -135,7 +135,7 @@ public static class GameBuilder
         // Composed BEFORE the players are copied: every service the copied
         // behaviour captured becomes the copy's own.
         IReadOnlyList<Player> copies = [];
-        var services = ComposeServices(() => copies, cards);
+        var services = ComposeServices(() => copies, cards, source?.Services.SpellProgramCards);
         // Everything ambient is the copy's while it is made: a copied card
         // that is given an id, a timestamp or "the game's" service as it is
         // built or placed takes the copy's, and the source game's id sequence,
@@ -172,6 +172,11 @@ public static class GameBuilder
             if (player.Speed > 0) Keywords.SpeedRules.RegisterTrigger(player, services.Triggers);
         // CR 903.9b — the copy's own, over its own Commander state.
         CommanderReturnReplacement.Register(game);
+        // CR 601.2 and 608.2 — rebuild the announced stack programs after the
+        // destination seats, object memory and services have been installed.
+        if (liveStack is not null)
+            services.Stack.RestoreFrom(liveStack, state.CardMap, state.PlayerMap, state.Rebinder,
+                services);
         if (source is not null) CarryTriggers(source, services, state);
         return (game, state);
     }
@@ -263,7 +268,7 @@ public static class GameBuilder
     /// between.</param>
     internal static GameServices ComposeServices(
         Func<IReadOnlyList<Player>> players,
-        ICardRepository? cards)
+        ICardRepository? cards, ICardRepository? inheritedSpellProgramCards = null)
     {
         var bus = new EventBus();
         var replacements = new ReplacementBus();
@@ -286,7 +291,10 @@ public static class GameBuilder
 
         return new GameServices(effects, replacements, triggers, bus, zones, stack, players,
             attackRestrictions, sba, resolver, combat, new LandDropTracker(),
-            new ControlPlayerRegistry(), new ExtraTurnQueue(), priority, new TurnState(), cards);
+            new ControlPlayerRegistry(), new ExtraTurnQueue(), priority, new TurnState(), cards)
+        {
+            SpellProgramCards = cards ?? inheritedSpellProgramCards,
+        };
     }
 
     /// <summary>

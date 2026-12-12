@@ -93,6 +93,10 @@ public sealed class GameServices
     /// for a game of hand-made cards.</summary>
     public ICardRepository? Cards { get; }
 
+    // An explicit fork can read its original printing even when no casts from the pool
+    // are enabled for the destination driver. Retain that data source for child forks.
+    internal ICardRepository? SpellProgramCards { get; init; }
+
     /// <summary>The tally of the turn being played (creatures that died, cards
     /// drawn, …), kept up to date by the game's driver. For text that asks about
     /// "this turn" where there is no resolving <see cref="GameContext"/> to read
