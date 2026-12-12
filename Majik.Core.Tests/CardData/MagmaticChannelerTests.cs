@@ -130,7 +130,8 @@ public class MagmaticChannelerTests
     {
         var bus = new EventBus();
         var effects = new ContinuousEffectsService(bus);
-        var card = MagmaticChannelerFactory.Create(_alice, bus, effects);
+        var card = MagmaticChannelerFactory.Create(_alice);
+        card.ActiveEffects = effects;
         SeatOnBattlefield(card, bus);
 
         SeedGraveyardWithSpells(_alice, instants: 3, sorceries: 0);
@@ -144,7 +145,8 @@ public class MagmaticChannelerTests
     {
         var bus = new EventBus();
         var effects = new ContinuousEffectsService(bus);
-        var card = MagmaticChannelerFactory.Create(_alice, bus, effects);
+        var card = MagmaticChannelerFactory.Create(_alice);
+        card.ActiveEffects = effects;
         SeatOnBattlefield(card, bus);
 
         SeedGraveyardWithSpells(_alice, instants: 2, sorceries: 2);
@@ -159,7 +161,7 @@ public class MagmaticChannelerTests
     public void Resolve_ExilesTopTwo_StampsPlayGrantOnChosen()
     {
         var bus = new EventBus();
-        var card = MagmaticChannelerFactory.Create(_alice, bus, effects: null);
+        var card = MagmaticChannelerFactory.Create(_alice, bus);
         SeatOnBattlefield(card, bus);
 
         var first = new Instant("Bolt", "{R}") { Owner = _alice };
@@ -185,7 +187,7 @@ public class MagmaticChannelerTests
     public void Resolve_PlayGrant_ClearsAtCleanup()
     {
         var bus = new EventBus();
-        var card = MagmaticChannelerFactory.Create(_alice, bus, effects: null);
+        var card = MagmaticChannelerFactory.Create(_alice, bus);
         SeatOnBattlefield(card, bus);
 
         var first = new Instant("Bolt", "{R}") { Owner = _alice };

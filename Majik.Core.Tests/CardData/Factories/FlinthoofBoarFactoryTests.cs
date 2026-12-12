@@ -98,9 +98,9 @@ public class FlinthoofBoarFactoryTests
         effects = new ContinuousEffectsService();
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var boar = FlinthoofBoarFactory.Create(_alice, effects, bus);
-        zones.MoveCard(boar, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var boar = FlinthoofBoarFactory.Create(_alice);
         boar.ActiveEffects = effects;
+        zones.MoveCard(boar, ZoneType.Library, ZoneType.Battlefield, _alice);
         return boar;
     }
 

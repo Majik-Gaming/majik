@@ -71,9 +71,9 @@ public class CourtHomunculusFactoryTests
         var effects = new ContinuousEffectsService();
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var ch = CourtHomunculusFactory.Create(_alice, effects, bus);
-        zones.MoveCard(ch, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var ch = CourtHomunculusFactory.Create(_alice);
         ch.ActiveEffects = effects;
+        zones.MoveCard(ch, ZoneType.Library, ZoneType.Battlefield, _alice);
         return (ch, effects);
     }
 

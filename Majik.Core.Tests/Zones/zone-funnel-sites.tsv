@@ -220,7 +220,6 @@ set-after-add	CardData/Factories/LilianasTriumphFactory.cs	1
 set-after-add	CardData/Factories/LongRoadHomeFactory.cs	1
 set-after-add	CardData/Factories/LootExuberantExplorerFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
-set-after-add	CardData/Factories/MagmaticChannelerFactory.cs	1
 set-after-add	CardData/Factories/MarchOfRecklessJoyFactory.cs	1
 set-after-add	CardData/Factories/MaskOfMemoryFactory.cs	1
 set-after-add	CardData/Factories/MindRotFactory.cs	1

@@ -51,7 +51,8 @@ public class SpineseekerCentipedeFactoryTests
 
     private Creature CreateOnBattlefield(EventBus bus, ContinuousEffectsService effects)
     {
-        var c = SpineseekerCentipedeFactory.Create(_alice, bus, triggers: null, effects: effects);
+        var c = SpineseekerCentipedeFactory.Create(_alice);
+        c.ActiveEffects = effects;
         c.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield));
         return c;
