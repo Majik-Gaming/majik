@@ -104,6 +104,7 @@ internal static partial class PrintedTransformCreatureFaces
                 new EffectDef.TransformSelf(), TimingDef.AnyTime), line);
         if (tap is not null) return new TapTransform(tap.Text, line);
         if (LifeThreshold(text) is { } life) return new EndStepTransform(life, line);
+        if (CardText.Families.PrintedSelfBlockingFamily.Frame(line) is { } blocks) return blocks;
         if (CardText.Families.AffectedLinkedFamily.ReadSetter(line, printed) is { } setter) return setter;
         if (line == SpeedRules.MaxSpeedPrefix + GraveyardCastPermissionDef.Wording)
             return new MaxSpeedDef(new GraveyardCastPermissionDef());

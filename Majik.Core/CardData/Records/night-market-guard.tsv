@@ -1,0 +1,4 @@
+card	line	proved by	text
+Night Market Guard	hash	cc6cf2c7284f750e	
+Night Market Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 3/1
+Night Market Guard	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

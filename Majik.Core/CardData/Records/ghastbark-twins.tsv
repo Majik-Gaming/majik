@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghastbark Twins	hash	8a0d9df0ec933788	
+Ghastbark Twins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Treefolk 7/7
+Ghastbark Twins	1	family:combat-keyword(trample)	Trample
+Ghastbark Twins	2	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

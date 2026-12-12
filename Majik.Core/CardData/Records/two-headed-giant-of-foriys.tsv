@@ -1,0 +1,5 @@
+card	line	proved by	text
+Two-Headed Giant of Foriys	hash	3c45c04cd63df618	
+Two-Headed Giant of Foriys	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Giant 4/4
+Two-Headed Giant of Foriys	1	family:combat-keyword(trample)	Trample
+Two-Headed Giant of Foriys	2	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(1)	This creature can block an additional creature each combat.

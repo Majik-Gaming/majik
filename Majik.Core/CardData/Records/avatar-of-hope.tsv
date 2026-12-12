@@ -1,0 +1,6 @@
+card	line	proved by	text
+Avatar of Hope	hash	e268a0aca5367214	
+Avatar of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Creature — Avatar 4/9
+Avatar of Hope	1	-	If you have 3 or less life, this spell costs {6} less to cast.
+Avatar of Hope	2	-	Flying
+Avatar of Hope	3	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block any number of creatures.

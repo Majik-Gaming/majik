@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anurid Swarmsnapper	hash	f53915d52c6b37a4	
+Anurid Swarmsnapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Frog Beast 1/4
+Anurid Swarmsnapper	1	family:combat-keyword(reach)	Reach
+Anurid Swarmsnapper	2	PrintedBlockingCapacityInAGameTests.TwoPaidActivationsAddAndExpire	{1}{G}: This creature can block an additional creature this turn.

@@ -32,13 +32,16 @@ public sealed record SpellDef : IDefinitionData
 
     /// <summary>The spell the engine casts, for <paramref name="card"/> printed with
     /// <paramref name="printed"/>.</summary>
-    internal SpellDefinition ToSpellDefinition(ICard card, PrintedFace printed)
+    internal SpellDefinition ToSpellDefinition(ICard card, PrintedFace printed) =>
+        ToSpellDefinition(card, printed.Name, printed.ManaCost);
+
+    internal SpellDefinition ToSpellDefinition(ICard? card, string name, string? manaCost)
     {
         var effect = Effect;
         // What was chosen as the spell was cast (CR 601.2b-c, 700.2) is the cast's parameters: the
         // effect reads them through its context, as a template's effect reads them.
         IReadOnlyList<IEffect> Effects(ChosenSpellParams chosen) =>
-            [new Effect($"{card.Name}: spell", resolution => effect.Resolve(new EffectContext(
+            [new Effect($"{card?.Name ?? name}: spell", resolution => effect.Resolve(new EffectContext(
                 resolution with
                 {
                     ChosenTargets = chosen.Targets,
@@ -46,7 +49,7 @@ public sealed record SpellDef : IDefinitionData
                     ChosenX = chosen.X,
                 },
                 card)))];
-        var hasX = ManaCost.Parse(printed.ManaCost).HasX;
+        var hasX = ManaCost.Parse(manaCost ?? string.Empty).HasX;
 
         if (effect is not EffectDef.Modal modal)
         {

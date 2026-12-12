@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guardian of the Gateless	hash	20d69303f23db32f	
+Guardian of the Gateless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/3
+Guardian of the Gateless	1	-	Flying
+Guardian of the Gateless	2	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block any number of creatures.
+Guardian of the Gateless	3	-	Whenever this creature blocks, it gets +1/+1 until end of turn for each creature it's blocking.
