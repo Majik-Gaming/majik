@@ -2403,6 +2403,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         TaskCompletionSource<T> tcs;
         int accepted;
         PromptPayload? payload;
+        var game = _player.Game;
+        var interrupted = false;
+        var replayIndex = 0;
+        lock (game?.InputGate ?? _closeLock)
         lock (_closeLock)
         {
             if (_pending != null)
@@ -2426,7 +2430,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             accepted = HostLog?.Count ?? 0;
             _pending = tcs;
             _pendingKinds = acceptedKinds;
-            _pendingAbort = () => Decline(tcs, whenClosed);
+            _entryWait = _entryPrompt.Value is not null;
+            _pendingAbort = () =>
+            {
+                if (_closed) Decline(tcs, whenClosed);
+                else tcs.TrySetException(new DepartureWake(replayIndex));
+            };
             if (!clearOnCancellation && _entryPrompt.Value is null) ct.Register(() => tcs.TrySetCanceled(ct));
             else ct.Register(() =>
             {
@@ -2450,7 +2459,22 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 payload = (payload ?? new PromptPayload()) with { Notice = _notice };
                 _notice = null;
             }
+
+            // Replay reaches the same attempt on the engine flow. An entry
+            // interruption belongs to its post-wait checkpoint. Wake its
+            // existing retry owner without publishing the obsolete question.
+            if (game is not null && !_closed)
+            {
+                var point = game.LastDeparturePoint;
+                if (_entryWait)
+                    point = new(point.Ordinal + 1, DepartureBoundary.Entry);
+                replayIndex = game.ReplayDeparture?.Invoke(point, 0) ?? 0;
+                if (_entryWait && replayIndex != 0) return tcs.Task;
+                interrupted = WakeForDeparture(replayIndex != 0);
+            }
         }
+
+        if (interrupted) return DeliverUnlessClosed(tcs.Task, whenClosed);
 
         // The facade publishes its state snapshot, builds the one PromptDto
         // from the captured payload, fans it out, and only then releases
@@ -2498,6 +2522,24 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     private readonly object _closeLock = new();
     private bool _closed;
     private Action? _pendingAbort;
+    private bool _entryWait;
+    private sealed class DepartureWake(int input) : Exception
+    {
+        public int Input { get; } = input;
+    }
+
+    // Under the game's input gate. Wake only an unanswered attempt. An
+    // accepted answer has already retired its prompt and keeps its place.
+    internal bool WakeForDeparture(bool replay = false)
+    {
+        lock (_closeLock)
+        {
+            if (_pendingAbort is null || _entryWait || (!replay && !_player.Game!.EndsWait(_player))) return false;
+            _pendingAbort(); // Only signals the asynchronous completion.
+            ClearPendingState();
+            return true;
+        }
+    }
 
     /// <summary>True once <see cref="Close"/> ran: every prompt is answered
     /// with its decline value and no <see cref="PromptRequested"/> fires.</summary>
@@ -2530,8 +2572,28 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         return delivered.Task;
 
+        async Task LeaveAsync(int input)
+        {
+            try
+            {
+                var game = _player.Game!;
+                await game.DrainDeparturesAsync(game.LastDeparturePoint, GameCancellation).ConfigureAwait(false);
+                // The final loss can occur inside an immediate return at a
+                // different checkpoint. Validate the wake after the whole drain.
+                if (input != 0 && !IsClosed)
+                    throw new InvalidOperationException($"Recovery failed at command {input}: departure did not close this wait.");
+                Decline(delivered, whenClosed);
+            }
+            catch (Exception error) { delivered.TrySetException(error); }
+        }
+
         void Hand(Task<T> t)
         {
+            if (t.Exception?.InnerException is DepartureWake wake)
+            {
+                _ = LeaveAsync(wake.Input);
+                return;
+            }
             if (IsClosed && t.IsCompletedSuccessfully)
             {
                 Decline(delivered, whenClosed);
