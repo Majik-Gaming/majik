@@ -10,6 +10,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -161,7 +162,7 @@ public class MagmaticChannelerTests
     public void Resolve_ExilesTopTwo_StampsPlayGrantOnChosen()
     {
         var bus = new EventBus();
-        var card = MagmaticChannelerFactory.Create(_alice, bus);
+        var card = MagmaticChannelerFactory.Create(_alice);
         SeatOnBattlefield(card, bus);
 
         var first = new Instant("Bolt", "{R}") { Owner = _alice };
@@ -184,23 +185,20 @@ public class MagmaticChannelerTests
     }
 
     [Fact]
-    public void Resolve_PlayGrant_ClearsAtCleanup()
+    public async Task Resolve_PlayGrant_ClearsAtCleanup()
     {
-        var bus = new EventBus();
-        var card = MagmaticChannelerFactory.Create(_alice, bus);
-        SeatOnBattlefield(card, bus);
+        using var game = new TestGame(alice: new(Deck: ["Lightning Bolt", "Opt"]));
+        var card = game.Place(game.Alice, "Magmatic Channeler");
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var first = game.Alice.Zones.Library.GetCards().OfType<Card>().First();
+        game.Script(game.Alice).QueueFromPile(first);
 
-        var first = new Instant("Bolt", "{R}") { Owner = _alice };
-        var second = new Instant("Bolt2", "{R}") { Owner = _alice };
-        AddToLibrary(_alice, first, second);
+        (await game.ActivateAsync(game.Alice, card.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        first.RuntimeExileCastAllowedCaster.Should().BeSameAs(game.Alice);
 
-        ExecuteActivation(card);
-        first.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
-
-        // A Cleanup step clears the "this turn" grant (CR 514.2).
-        bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
-        first.RuntimeExileCastAllowedCaster.Should().BeNull(
-            "the play-this-turn grant clears at the next Cleanup");
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        first.RuntimeExileCastAllowedCaster.Should().BeNull("the play-this-turn grant clears at cleanup");
     }
 
     [Fact]

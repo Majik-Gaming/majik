@@ -615,7 +615,6 @@ non-static card lambda	CardData/Factories/CounterfluxFactory.cs	4
 CardDef.Instant(string, string)	CardData/Factories/CounterspellFactory.cs	1
 non-static card lambda	CardData/Factories/CounterspellFactory.cs	2
 non-static card lambda	CardData/Factories/CourserOfKruphixFactory.cs	3
-ICard.HasType(CardType)	CardData/Factories/CourtHomunculusFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/CowerInFearFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/CowerInFearFactory.cs	1
 non-static card lambda	CardData/Factories/CowerInFearFactory.cs	2
@@ -1126,7 +1125,6 @@ non-static card lambda	CardData/Factories/FlashbackFactory.cs	3
 non-static card lambda	CardData/Factories/FlashfreezeFactory.cs	2
 non-static card lambda	CardData/Factories/FlickerwispFactory.cs	3
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/FlinthoofBoarFactory.cs	1
-ICard.HasSubtype(CardSubtype)	CardData/Factories/FlinthoofBoarFactory.cs	1
 non-static card lambda	CardData/Factories/FlinthoofBoarFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/FloodpitsDrownerFactory.cs	2
 non-static card lambda	CardData/Factories/FloodpitsDrownerFactory.cs	3
@@ -1319,7 +1317,6 @@ class test: Creature	CardData/Factories/GoblinSledderFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinSledderFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/GoblinSurpriseFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinSurpriseFactory.cs	3
-ICard.HasType(CardType)	CardData/Factories/GoblinTombRaiderFactory.cs	1
 Card.HasSubtype(CardSubtype)	CardData/Factories/GoblinTrashmasterFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/GoblinTrashmasterFactory.cs	1
 non-static card lambda	CardData/Factories/GoblinTrashmasterFactory.cs	2
@@ -2153,7 +2150,6 @@ CardDef.Instant(string, string)	CardData/Factories/OrimSChantFactory.cs	1
 non-static card lambda	CardData/Factories/OrimSChantFactory.cs	2
 class test: Creature	CardData/Factories/OtherworldlyJourneyFactory.cs	1
 non-static card lambda	CardData/Factories/OtherworldlyJourneyFactory.cs	4
-Card.HasSubtype(CardSubtype)	CardData/Factories/OutcasterGreenbladeFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/OutcasterGreenbladeFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/OutcasterGreenbladeFactory.cs	1
 non-static card lambda	CardData/Factories/OutcasterGreenbladeFactory.cs	1

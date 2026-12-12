@@ -3,7 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
-using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -24,10 +23,7 @@ public static class MagmaticChannelerFactory
     public const int PumpPower = 3;
     public const int PumpToughness = 1;
 
-    public static Creature Create(CardBuildContext ctx) => Create(ctx.Owner);
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    internal static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         var card = new Creature(CardName, PrintedManaCost, Power, Toughness,
             subtypes: [CardSubtype.Human, CardSubtype.Wizard]);
@@ -39,13 +35,13 @@ public static class MagmaticChannelerFactory
             static ctx => IsPumpActive(ctx.You) ? PumpToughness : 0));
 
         var dig = new Effect("Exile the top two cards and choose one to play this turn",
-            ctx => DigAsync(ctx.You(ctx.Source ?? source), ctx, eventBus));
+            ctx => DigAsync(ctx.You(ctx.Source ?? source), ctx));
         card.AddAbility(new ActivatedAbility(card, owner,
             costs: [AdditionalCost.Tap(card), new DiscardACardCost()], effects: [dig], rebindSafe: true));
         return card;
     }
 
-    private static async ValueTask DigAsync(Player player, ResolutionContext ctx, IEventBus? eventBus)
+    private static async ValueTask DigAsync(Player player, ResolutionContext ctx)
     {
         var top = player.Zones.Library.GetCards().Take(ExileCount).ToArray();
         await Fx.MoveToExileAsync(top, ctx).ConfigureAwait(false);
@@ -59,7 +55,7 @@ public static class MagmaticChannelerFactory
 
         if (chosen is Card card)
             ExilePlayPermission.GrantUntil(card, player, card.ManaCostValue, ExilePlayExpiry.EndOfTurn,
-                ResolvingGame.EventBus(ctx, eventBus));
+                ResolvingGame.EventBus(ctx, null));
     }
 
     public static bool IsPumpActive(Player controller)
