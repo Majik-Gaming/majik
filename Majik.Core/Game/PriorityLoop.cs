@@ -147,7 +147,13 @@ public sealed class PriorityLoop
     /// the winner declaration there always agree (and a 3+ player game with
     /// one casualty correctly continues).
     /// </summary>
-    private bool GameIsOver() => _players.Count(p => !p.HasLost) <= 1;
+    private bool GameIsOver()
+    {
+        var alive = 0;
+        for (var i = 0; i < _players.Count; i++)
+            if (!_players[i].HasLost && ++alive == 2) return false;
+        return true;
+    }
 
     /// <summary>
     /// Runs priority rounds until the stack is empty AND all players pass in
@@ -343,6 +349,9 @@ public sealed class PriorityLoop
                 }
 
                 activePlayer.Game?.Checkpoint(DepartureBoundary.Action);
+                // CR 104.1: the last loss can close the survivor's wait.
+                // Its decline cannot pass priority or resolve the stack.
+                if (_players.Count > 2 && GameIsOver()) return;
                 // CR 800.4a: PlayerLeft already transferred priority during
                 // the wait. Never apply a closed seat's decline to its successor.
                 if (current.HasLost) continue;

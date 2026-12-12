@@ -248,7 +248,7 @@ public sealed class GameDriver
             landDropTracker: tracker,
             // Slice 5a — forward server-side auto-pass plumbing down to
             // each per-round PriorityLoop. Null = pre-Slice-5a behaviour.
-            autoPassPrefsProvider: autoPassPrefsProvider,
+            autoPassPrefsProvider: autoPassPrefsProvider is null ? null : EngineFlow.External(autoPassPrefsProvider),
             isPassOnlyDeadWindow: isPassOnlyDeadWindow,
             clock: clock,
             controlRegistry: _controlPlayers,
@@ -456,6 +456,7 @@ public sealed class GameDriver
         foreach (var p in ApnapOrdering.Players(_players, startingPlayer))
         {
             if (_players.Count > 2 && _players.Count(seat => !seat.HasLost) <= 1) break;
+            if (_players.Count > 2 && p.HasLost) continue;
             var ctx = new GameContext(
                 p, _players, startingPlayer, 0, StepStateType.Untap,
                 new Majik.Core.Stack.Stack());

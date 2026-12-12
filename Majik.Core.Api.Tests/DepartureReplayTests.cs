@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -33,6 +35,135 @@ public sealed class DepartureReplayTests
 
     private static async Task Keep(GameFacade table, int seat) =>
         await table.SubmitAsync(new MulliganCommand(true) { PlayerId = table.Seats[seat].Id }).WaitAsync(HangGuard.Bound);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LeavingWhileOwingAMulliganCardCannotPutItBackInTheLibrary(bool atBottom)
+    {
+        using var table = Table();
+        await table.StartFullGameAsync(rng: new GameRandom(Seed));
+        for (var i = 0; i < 2; i++)
+            await table.SubmitAsync(new MulliganCommand(false) { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+        if (atBottom) await Keep(table, 0);
+        var next = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(p => next.TrySetResult(p.PlayerId));
+        await table.ConcedeAsync(table.Alice.Id).WaitAsync(HangGuard.Bound);
+        Assert.Equal(table.Bob.Id, await next.Task.WaitAsync(HangGuard.Bound));
+        Assert.Empty(table.Alice.Zones.Library.GetCards());
+        Assert.Single(Inputs(table));
+        using var copy = await GameFacade.FromSnapshot(Save(table), Table).WaitAsync(HangGuard.Bound);
+        Assert.True(copy.BobAgent().HasPending);
+        Assert.Equal(Position(table), Position(copy));
+        await table.ConcedeAsync(table.Bob.Id).WaitAsync(HangGuard.Bound);
+        await copy.ConcedeAsync(copy.Bob.Id).WaitAsync(HangGuard.Bound);
+    }
+
+    [Fact]
+    public async Task WinningDuringMulliganBottomLeavesTheSurvivorsHandAlone()
+    {
+        using var table = Table();
+        await table.StartFullGameAsync(rng: new GameRandom(Seed));
+        for (var i = 0; i < 2; i++)
+            await table.SubmitAsync(new MulliganCommand(false) { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+        await Keep(table, 0);
+        var hand = table.Alice.Zones.Hand.GetCards().ToArray();
+        table.Bob.MarkLost();
+        await table.ConcedeAsync(table.Seats[2].Id).WaitAsync(HangGuard.Bound);
+        Assert.Same(table.Alice, (await table.FullGameTask!).Winner);
+        Assert.Equal(hand, table.Alice.Zones.Hand.GetCards());
+        using var copy = await GameFacade.FromSnapshot(Save(table), Table).WaitAsync(HangGuard.Bound);
+        Assert.Equal(Position(table), Position(copy));
+    }
+
+    [Fact]
+    public async Task AutoPassProviderLossUsesExternalIntake()
+    {
+        using var table = Table();
+        bool? onFlow = null;
+        await table.StartFullGameAsync(rng: new GameRandom(Seed), autoPassPrefsProvider: _ =>
+        {
+            onFlow ??= table.IsOnEngineFlow;
+            table.Seats[2].MarkLost();
+            return null;
+        });
+        for (var i = 0; i < 3; i++) await Keep(table, i);
+        Assert.False(onFlow);
+        Assert.False(table.Seats[2].HasLost);
+        await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+        Assert.Equal(LeaveReason.Lost, Assert.Single(Inputs(table)).Reason);
+        using var copy = await GameFacade.FromSnapshot(Save(table), Table).WaitAsync(HangGuard.Bound);
+        Assert.Equal(Position(table), Position(copy));
+        await table.ConcedeAsync(table.Bob.Id).WaitAsync(HangGuard.Bound);
+        await copy.ConcedeAsync(copy.Bob.Id).WaitAsync(HangGuard.Bound);
+    }
+
+    [Fact]
+    public async Task TerminalWakeNeverPassesForTheSurvivor()
+    {
+        using var table = Table();
+        await table.StartFullGameAsync(rng: new GameRandom(Seed));
+        for (var i = 0; i < 3; i++) await Keep(table, i);
+        await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+        Assert.True(table.BobAgent().HasPending);
+        var passes = 0;
+        table.EventBus.Subscribe<PriorityPassedEvent>(_ => passes++);
+        table.Seats[2].MarkLost();
+        await table.ConcedeAsync(table.Alice.Id).WaitAsync(HangGuard.Bound);
+        Assert.Same(table.Bob, (await table.FullGameTask!).Winner);
+        Assert.Equal(0, passes);
+        using var copy = await GameFacade.FromSnapshot(Save(table), Table).WaitAsync(HangGuard.Bound);
+        Assert.Equal(Position(table), Position(copy));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplayFollowsAnImmediateReturnDuringDeparture(bool terminal)
+    {
+        static GameFacade Build()
+        {
+            var table = LiveTable.Create(new Seat(Battlefield: ["Plague Engineer"]),
+                new Seat(Battlefield: ["Banishing Light"]), new Seat());
+            var light = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Banishing Light");
+            var engineer = table.In(table.Alice, ZoneType.Battlefield, "Plague Engineer");
+            using var scope = table.Facade.Game.EnterScope();
+            table.Facade.Zones.MoveCard(engineer, engineer.Zone, ZoneType.Exile);
+            (light.LiveState.ReturnsOnDeparture ??= [])
+                .Add(new(engineer, table.Alice, ZoneType.Battlefield, TrackedObject.Of(engineer)));
+            return table.Facade;
+        }
+
+        using var table = Build();
+        await table.StartFullGameAsync(rng: new GameRandom(Seed));
+        for (var i = 0; i < 3; i++) await Keep(table, i);
+        var left = table.ConcedeAsync(table.Bob.Id);
+        var duplicate = table.ConcedeAsync(table.Bob.Id);
+        if (terminal)
+        {
+            await table.ConcedeAsync(table.Seats[2].Id).WaitAsync(HangGuard.Bound);
+            Assert.Same(table.Alice, (await table.FullGameTask!).Winner);
+        }
+        else
+        {
+            await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+            Assert.False(left.IsCompleted);
+            Assert.False(duplicate.IsCompleted);
+        }
+        var saved = Save(table);
+        using var copy = await GameFacade.FromSnapshot(saved, Build).WaitAsync(HangGuard.Bound);
+        Assert.Equal(Position(table), Position(copy));
+        Assert.Equal(Inputs(table), Inputs(copy));
+        if (!terminal)
+        {
+            foreach (var game in new[] { table, copy })
+            {
+                Assert.True(game.AliceAgent().HasPending);
+                await game.ConcedeAsync(game.Seats[2].Id).WaitAsync(HangGuard.Bound);
+            }
+        }
+        await Task.WhenAll(left, duplicate).WaitAsync(HangGuard.Bound);
+    }
 
     [Fact]
     public async Task LeavingThePriorityWaitDoesNotPassForTheNextSeat()
@@ -338,6 +469,7 @@ public sealed class DepartureReplayTests
     [Theory]
     [InlineData("seat")]
     [InlineData("ordinal")]
+    [InlineData("wrong holder")]
     [InlineData("order")]
     [InlineData("command")]
     public async Task DivergenceFailsWithItsInputIndex(string bad)
@@ -346,7 +478,8 @@ public sealed class DepartureReplayTests
         await table.StartFullGameAsync(rng: new GameRandom(Seed));
         var saved = Save(table);
         var input = new DepartureInput(bad == "seat" ? 7 : 1, LeaveReason.Conceded,
-            new(bad == "ordinal" ? 918 : 1, DepartureBoundary.PreStart), bad == "order" ? 1 : 0);
+            bad == "wrong holder" ? table.Game.LastDeparturePoint : new(bad == "ordinal" ? 918 : 1, DepartureBoundary.PreStart),
+            bad == "order" ? 1 : 0);
         GameCommand command = bad == "command" ? new MulliganCommand(true) { PlayerId = table.Bob.Id }
             : new LoggedDeparture(input);
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>

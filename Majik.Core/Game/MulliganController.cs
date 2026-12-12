@@ -36,6 +36,11 @@ public sealed class MulliganController
         if (player == null) throw new ArgumentNullException(nameof(player));
         if (agent == null) throw new ArgumentNullException(nameof(agent));
 
+        // CR 104.1, 800.4a: a multiplayer departure during a wait can
+        // remove the hand or end the game before any cards are bottomed.
+        bool Interrupted() => player.Game is { Players.Count: > 2 } game
+            && (player.HasLost || game.Players.Count(p => !p.HasLost) <= 1);
+
         var mulligansTaken = 0;
         while (true)
         {
@@ -51,6 +56,7 @@ public sealed class MulliganController
             var decision = await decisions.Ask(new ChooseMulligan(
                 player, new DecisionContext(DecisionReason.Mulligan) { View = ctx }, hand, cardsOwed), ct);
 
+            if (Interrupted()) return mulligansTaken;
             if (decision == MulliganDecision.Keep || cardsOwed >= maxMulligans)
             {
                 if (cardsOwed > 0)
@@ -58,6 +64,7 @@ public sealed class MulliganController
                     var chosen = await decisions.Ask(new ChooseSome<ICard>(
                         player, new DecisionContext(DecisionReason.MulliganBottom) { View = ctx },
                         hand, cardsOwed, cardsOwed), ct);
+                    if (Interrupted()) return mulligansTaken;
                     foreach (var c in chosen)
                     {
                         ZoneService.PutIntoLibraryForMulligan((Card)c, player);

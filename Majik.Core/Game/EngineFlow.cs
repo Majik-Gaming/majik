@@ -36,6 +36,17 @@ public static class EngineFlow
         public void Dispose() => Current = previous;
     }
 
+    // Wrap once when wiring the host, including providers called at every
+    // priority window. Work they schedule must not inherit game ownership.
+    internal static Func<T, TResult> External<T, TResult>(Func<T, TResult> callback) => arg =>
+    {
+        var previous = Current;
+        if (previous is null) return callback(arg);
+        Current = null;
+        try { return callback(arg); }
+        finally { Current = previous; }
+    };
+
     /// <summary>
     /// Invoke an external callback with the engine-flow mark cleared, restoring
     /// it afterwards. Exceptions propagate to the caller.

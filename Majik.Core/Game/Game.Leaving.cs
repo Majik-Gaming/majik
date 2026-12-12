@@ -22,7 +22,7 @@ public sealed partial class Game
     // across cleanup, event publication, prompt delivery or an await.
     internal object InputGate => _concessions;
     internal DeparturePoint LastDeparturePoint { get; private set; }
-    internal Func<DeparturePoint, int, bool>? ReplayDeparture { get; set; }
+    internal Func<DeparturePoint, int, int>? ReplayDeparture { get; set; }
     internal Action? WakeDeparture { get; set; }
     internal Action? BeginIdle { get; set; }
     internal Action? EndIdle { get; set; }

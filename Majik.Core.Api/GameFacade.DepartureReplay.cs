@@ -24,8 +24,8 @@ public sealed partial class GameFacade
             }
         }
 
-        internal InvalidOperationException Error(string reason, int? index = null) =>
-            new($"Recovery failed at command {index + 1 ?? Number} ({Next?.Command.GetType().Name}): {reason}");
+        internal InvalidOperationException Error(string reason) =>
+            new($"Recovery failed at command {Number} ({Next?.Command.GetType().Name}): {reason}");
 
         internal async Task BeforeStartAsync()
         {
@@ -50,28 +50,24 @@ public sealed partial class GameFacade
             _index++;
         }
 
-        // Called under InputGate. A second loss can arrive while the first
-        // publishes or drains returns, including after intervening commands.
-        private bool Feed(DeparturePoint point, int order)
+        // A return during this loss may itself take up the next loss.
+        // Feed just one request. The drain asks again after immediate returns.
+        // A positive result identifies the interrupted input for diagnostics.
+        private int Feed(DeparturePoint point, int order)
         {
             var game = facade._game;
-            if (Next?.Command is not LoggedDeparture first || first.Input.Point != point) return false;
+            if (Next?.Command is not LoggedDeparture marker || marker.Input.Point != point) return 0;
             // Entry preparation checks again after the interrupted wait.
-            if (game.HasPendingConcession) return true;
-            var staying = facade.Seats.Count(p => !p.HasLost);
-            for (var i = _index; i < log.Count && log[i].Command is LoggedDeparture marker
-                && marker.Input.Point == point; i++, order++)
-            {
-                var input = marker.Input;
-                if (input.Order != order || input.Reason is not (LeaveReason.Lost or LeaveReason.Conceded)
-                    || facade.Seats.Count < 3 || (uint)input.Seat >= facade.Seats.Count)
-                    throw Error("Invalid departure order, reason or seat.", i);
-                var player = facade.Seats[input.Seat];
-                if (staying-- <= 1 || player.HasLost || game.IsRequested(input.Seat))
-                    throw Error("Departure requires a live seat in a running game.", i);
-                game.QueueDeparture(player, input.Reason);
-            }
-            return true;
+            if (game.HasPendingConcession) return Number;
+            var input = marker.Input;
+            if (input.Order != order || input.Reason is not (LeaveReason.Lost or LeaveReason.Conceded)
+                || facade.Seats.Count < 3 || (uint)input.Seat >= facade.Seats.Count)
+                throw Error("Invalid departure order, reason or seat.");
+            var player = facade.Seats[input.Seat];
+            if (facade.Seats.Count(p => !p.HasLost) <= 1 || player.HasLost || game.IsRequested(input.Seat))
+                throw Error("Departure requires a live seat in a running game.");
+            game.QueueDeparture(player, input.Reason);
+            return Number;
         }
     }
 }
