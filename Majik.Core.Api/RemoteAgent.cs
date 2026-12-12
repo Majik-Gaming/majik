@@ -1472,7 +1472,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         int maxModes, IReadOnlyList<string?>? unavailableReasons, ReviewEditor<IReadOnlyList<object>>? review, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(modes);
-        var min = Math.Max(1, minModes);
+        var min = review is null ? Math.Max(1, minModes) : minModes;
         var max = Math.Min(maxModes, modes.Count);
         var req = new ChoiceRequest(
             ChoiceKind.PickN,
@@ -2358,7 +2358,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 (DecisionCorrection<IReadOnlyList<int>>)(object)correction, ct)),
             DeclarativeChoice choice => As(ChooseCoreAsync(view, choice.Request, ct, null, null,
                 choice.Request.Cancellable, review: Editor<IReadOnlyList<object>, IReadOnlyList<object>>(a => a, DescribeSelection))),
-            IChoiceShaped choice when (decision.Via ?? AgentDecider.RouteOf(decision)) == PromptMethod.Choose =>
+            IChoiceShaped choice when (decision.Via ?? AgentDecider.RouteOf(decision))
+                is PromptMethod.Choose or PromptMethod.ChooseAndOrderFromHand =>
                 CorrectByRequest(choice),
             _ => throw new UnsupportedCorrectionException(decision),
         };
@@ -2373,7 +2374,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             TAnswer Read(IReadOnlyList<object> items) => (TAnswer)choice.AnswerFrom(items)!;
             var request = choice.AsRequest();
             var review = MakeEditor<IReadOnlyList<object>, TAnswer>(correction, Read,
-                answer => answer is IEnumerable<object> items ? DescribeSelection(items)
+                answer => answer is System.Collections.IEnumerable items and not string ? DescribeSelection(items.Cast<object>())
                     : answer is null ? "no selection" : DescribeChoiceOption(answer, 0, null).Label);
             return Read(await ChooseCoreAsync(view, request, ct, null, null, request.Cancellable, review: review)
                 .ConfigureAwait(false));
@@ -2385,11 +2386,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     {
         string Describe(IReadOnlyList<int> selected) => DescribeList(selected.Select(i => option.Options[i]));
         var view = option.Context.Reason == DecisionReason.ReplacementOrder ? null : option.Context.View;
-        if (option is { Min: 1, Max: 1 })
+        var (min, max) = option.SelectionBounds();
+        if (min == 1 && option is { Min: 1, Max: 1 }
+            && option.Via is not (PromptMethod.ChooseModes or PromptMethod.ChooseModesAmong))
             return [await PresentMode(view, option.Options, option.Unavailable,
                 MakeEditor(correction, (int index) => [index], Describe), ct).ConfigureAwait(false)];
 
-        return await PresentModes(view, option.Options, option.Min, option.Max, option.Unavailable,
+        return await PresentModes(view, option.Options, min, max, option.Unavailable,
             MakeEditor(correction, (IReadOnlyList<object> items) => items.Cast<int>().ToArray(), Describe), ct)
             .ConfigureAwait(false);
     }

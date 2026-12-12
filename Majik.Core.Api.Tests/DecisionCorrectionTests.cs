@@ -57,7 +57,7 @@ public sealed class DecisionCorrectionTests
         completed.Log.Count.Should().Be(restored.Log.Count);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5615")]
+    [Fact]
     public async Task AHostCloseThatAnswersAnOpenCorrectionIsReplayedAsADeparture()
     {
         var answers = new List<int>();
@@ -65,15 +65,28 @@ public sealed class DecisionCorrectionTests
         var review = await ReachReview(facade);
         var entries = new List<DecisionLogEntry>();
         facade.Game.Services.Decisions.Decided += entries.Add;
+        // ConcedeAsync waits for the departure. The engine still has to pick
+        // up the closed answer before publishing the next stable snapshot.
+        var next = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = facade.SubscribePrompts(p => next.TrySetResult(p.PlayerId));
         await facade.ConcedeAsync(review.PlayerId).WaitAsync(HangGuard.Bound);
+        var survivor = await next.Task.WaitAsync(HangGuard.Bound);
+        survivor.Should().NotBe(review.PlayerId);
 
         entries.Where(e => e.Decision is ChooseNumber).Should().ContainSingle()
             .Which.Origin.Should().Be(AnswerOrigin.FallbackSeatClosed);
+        answers.Should().Equal(1);
         var saved = facade.SaveSnapshot();
-        saved.Log.Select(entry => entry.Command).OfType<LoggedDeparture>().Should().ContainSingle();
+        var marker = saved.Log.Select(entry => entry.Command).OfType<LoggedDeparture>().Should().ContainSingle().Which;
+        marker.Input.Point.Phase.Should().Be(DeparturePhase.Correction);
         var replayed = new List<int>();
-        using var restored = await GameFacade.FromSnapshot(saved, () => Position(replayed)).WaitAsync(HangGuard.Bound);
+        var seen = new List<PromptDto>();
+        using var restored = await GameFacade.FromSnapshot(saved, () => Position(replayed),
+            onFacadeCreated: f => f.SubscribePrompts(seen.Add)).WaitAsync(HangGuard.Bound);
         restored.Alice.HasLost.Should().BeTrue();
+        seen.Should().NotContain(p => p.MinX == 1);
+        var seat = facade.Seats.ToList().FindIndex(p => p.Id == survivor);
+        seen.Last().PlayerId.Should().Be(restored.Seats[seat].Id);
         replayed.Should().Equal(answers);
         restored.Log.Count.Should().Be(saved.Log.Count);
     }
