@@ -80,9 +80,9 @@ public class SerraAscendantFactoryTests
         var effects = new ContinuousEffectsService();
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var c = SerraAscendantFactory.Create(owner, effects, bus);
-        zones.MoveCard(c, ZoneType.Library, ZoneType.Battlefield, owner);
+        var c = SerraAscendantFactory.Create(owner);
         c.ActiveEffects = effects;
+        zones.MoveCard(c, ZoneType.Library, ZoneType.Battlefield, owner);
         return c;
     }
 

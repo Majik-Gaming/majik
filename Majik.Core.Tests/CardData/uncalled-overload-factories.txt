@@ -174,7 +174,6 @@ CoriSteelCutterFactory
 CoruscationMageFactory
 CounterbalanceFactory
 CourserOfKruphixFactory
-CourtHomunculusFactory
 CraterhoofBehemothFactory
 CreepingChillFactory
 CreepingTarPitFactory
@@ -246,7 +245,6 @@ EldraziMimicFactory
 EldraziSkyspawnerFactory
 ElectrostaticFieldFactory
 ElfhamePalaceFactory
-ElvishReclaimerFactory
 ElvishVisionaryFactory
 ElvishWarmasterFactory
 EmberheartChallengerFactory
@@ -312,7 +310,6 @@ FiligreeFamiliarFactory
 FirebrandArcherFactory
 FlamebladeAdeptFactory
 FlickerwispFactory
-FlinthoofBoarFactory
 FootHeadquartersFactory
 ForbiddenOrchardFactory
 ForsakenSanctuaryFactory
@@ -334,7 +331,6 @@ GenerousVisitorFactory
 GenesisChamberFactory
 GeralfsMessengerFactory
 GhituEncampmentFactory
-GhituLavarunnerFactory
 GibberingDescentFactory
 GildedGooseFactory
 GlaringFleshrakerFactory
@@ -359,7 +355,6 @@ GoblinPiledriverFactory
 GoblinRabblemasterFactory
 GoblinRecruiterFactory
 GoblinRingleaderFactory
-GoblinTombRaiderFactory
 GoblinWardriverFactory
 GoblinWelderFactory
 GohnTownOfRuinFactory
@@ -378,7 +373,6 @@ GravediggerFactory
 GraveyardTrespasserFactory
 GrayMerchantOfAsphodelFactory
 GraypeltRefugeFactory
-GrimFlayerFactory
 GristFactory
 GroveOfTheBurnwillowsFactory
 GruulGuildgateFactory
@@ -534,7 +528,6 @@ LurkingRoperFactory
 MabelHeirToCragflameFactory
 MagebaneLizardFactory
 MagesAttendantFactory
-MagmaticChannelerFactory
 MagmaticHellkiteFactory
 MagusOfTheMoonFactory
 MahaItsFeathersNightFactory
@@ -566,7 +559,6 @@ MetalworkColossusFactory
 MeteorGolemFactory
 MidnightReaperFactory
 MimeoplasmReveredOneFactory
-MindDrillAssailantFactory
 MindStoneFactory
 MindcrankFactory
 MindslaverFactory
@@ -641,7 +633,6 @@ OpulentPalaceFactory
 OrderlyPlazaFactory
 OriginSpellbombFactory
 OrzhovGuildgateFactory
-OutcasterGreenbladeFactory
 OutcasterTrailblazerFactory
 OvalchaseDaredevilFactory
 OvergrownFarmlandFactory
@@ -789,7 +780,6 @@ SelesnyaGuildgateFactory
 SengirVampireFactory
 SentinelOfTheNamelessCityFactory
 SepticRatsFactory
-SerraAscendantFactory
 ServantOfTheScaleFactory
 ServoSchematicFactory
 SetessanChampionFactory
@@ -859,7 +849,6 @@ SpellstutterSpriteFactory
 SphereOfTheSunsFactory
 SpikeFeederFactory
 SpikefieldCaveFactory
-SpineseekerCentipedeFactory
 SpinewoodsPaladinFactory
 SpirebluffCanalFactory
 SpiritOfTheLabyrinthFactory
@@ -1074,7 +1063,6 @@ WerewolfPackLeaderFactory
 WickTheWhorledMindFactory
 WickerfolkThresherFactory
 WildernessReclamationFactory
-WildfireWickerfolkFactory
 WildgrowthWalkerFactory
 WildwoodMentorFactory
 WindScarredCragFactory

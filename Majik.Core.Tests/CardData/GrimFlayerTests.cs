@@ -105,7 +105,8 @@ public class GrimFlayerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var gf = GrimFlayerFactory.Create(_alice, bus, triggers, effects: null);
+        var gf = GrimFlayerFactory.Create(_alice);
+        triggers.RegisterTriggeredAbility(gf.Abilities.OfType<TriggeredAbility>().Single());
         gf.SetZone(ZoneType.Battlefield);
 
         var c1 = NewCardInLibrary(_alice, "C1");
@@ -131,7 +132,8 @@ public class GrimFlayerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var gf = GrimFlayerFactory.Create(_alice, bus, triggers, effects: null);
+        var gf = GrimFlayerFactory.Create(_alice);
+        triggers.RegisterTriggeredAbility(gf.Abilities.OfType<TriggeredAbility>().Single());
         gf.SetZone(ZoneType.Battlefield);
 
         NewCardInLibrary(_alice, "Top");
@@ -150,7 +152,8 @@ public class GrimFlayerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var gf = GrimFlayerFactory.Create(_alice, bus, triggers, effects: null);
+        var gf = GrimFlayerFactory.Create(_alice);
+        triggers.RegisterTriggeredAbility(gf.Abilities.OfType<TriggeredAbility>().Single());
         gf.SetZone(ZoneType.Battlefield);
 
         var other = new Creature("Bear", "1G", 2, 2) { Owner = _alice };
@@ -165,7 +168,8 @@ public class GrimFlayerTests
 
     private Creature CreateAndMoveToBattlefield(EventBus bus, ContinuousEffectsService effects)
     {
-        var gf = GrimFlayerFactory.Create(_alice, bus, triggers: null, effects: effects);
+        var gf = GrimFlayerFactory.Create(_alice);
+        gf.ActiveEffects = effects;
         gf.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(gf, ZoneType.Hand, ZoneType.Battlefield));
         return gf;
@@ -214,7 +218,8 @@ public class GrimFlayerTests
         var bus = new EventBus();
         var effects = new ContinuousEffectsService();
 
-        var gf = GrimFlayerFactory.Create(_alice, bus, triggers: null, effects: effects);
+        var gf = GrimFlayerFactory.Create(_alice);
+        gf.ActiveEffects = effects;
         var moved = new CardMovedEvent(gf, ZoneType.Hand, ZoneType.Battlefield);
         gf.SetZone(ZoneType.Battlefield);
         bus.Publish(moved);
