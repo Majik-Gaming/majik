@@ -2,8 +2,11 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -2079,6 +2082,73 @@ public class RemoteAgentTests
 
         // Index 0 = Bob (1), index 1 = Carol (2) — re-ordered to engine slots.
         (await task).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public async Task TargetCorrectionKeepsItsOfferAfterAnIllegalEdit()
+    {
+        var agent = new RemoteAgent(_alice);
+        var decision = new ChooseTargets(_alice,
+            new(DecisionReason.Targets) { View = NewContext() },
+            new TargetRequest("target player", 1, 1, [_game.Bob, _game.Carol]));
+        var review = new DecisionCorrection<IReadOnlyList<object>>(
+            0, decision, "Choose one player.", new([_game.Bob]));
+        var pending = ((ICorrectionDecider)agent).Correct(review, CancellationToken.None);
+        var offer = agent.PendingPayload!;
+        offer.Notice.Should().Contain(_game.Bob.Name);
+        Assert.Throws<InvalidOperationException>(() => agent.Submit(new ChooseTargetsCommand([]) { PlayerId = _alice.Id }));
+        agent.PendingPayload.Should().BeSameAs(offer);
+        agent.Submit(new ChooseTargetsCommand([_game.Carol.Id]) { PlayerId = _alice.Id });
+        (await pending.WaitAsync(HangGuard.Bound)).Should().Equal(_game.Carol);
+    }
+
+    [Fact]
+    public async Task ReplacementCorrectionRefusesAnUnknownIndexAndUsesTheSubmittedOrder()
+    {
+        var agent = new RemoteAgent(_alice);
+        var decision = new ChooseOption(_alice, new(DecisionReason.ReplacementOrder), ["First order", "Second order"]);
+        var pending = ((ICorrectionDecider)agent).Correct(
+            new DecisionCorrection<IReadOnlyList<int>>(0, decision, "Order refused.", new([0])), CancellationToken.None);
+        var offer = agent.PendingPayload!;
+        offer.Notice.Should().Contain("First order");
+        Assert.Throws<InvalidOperationException>(() => agent.Submit(new ChooseModeCommand(2) { PlayerId = _alice.Id }));
+        agent.PendingPayload.Should().BeSameAs(offer);
+        agent.Submit(new ChooseModeCommand(1) { PlayerId = _alice.Id });
+        (await pending.WaitAsync(HangGuard.Bound)).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task PaymentCorrectionDeclinesOnCloseEvenWhenItCouldAutoPay()
+    {
+        using var game = LiveTable.Create(new Seat(Battlefield: ["Mountain", "Mountain"]), new Seat()).Facade;
+        var payer = game.Alice;
+        var request = TestPayments.Request(payer, "RR");
+        var agent = game.RemoteAgentOf(payer.Id);
+        var decision = new Pay(payer, new(DecisionReason.PayCost), request);
+        var channel = game.Game.Services.Decisions;
+        channel.Policy = channel.Policy with { Remote = channel.Policy.Remote with { MaxRefusals = 0 } };
+        var decided = new List<DecisionLogEntry>();
+        channel.Decided += decided.Add;
+        channel.Seat(payer, new RefusingPaymentSeat(agent), SeatKind.Remote);
+        var pending = channel.Ask(decision);
+        var offer = agent.PendingPayload!;
+        offer.ManaPayment!.Proposal.Should().NotBeNull();
+        var lands = payer.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
+        Assert.Throws<ManaPaymentRefusedException>(() =>
+            agent.Submit(new ChooseManaCommand([lands[0].InstanceId]) { PlayerId = payer.Id }));
+        agent.PendingPayload.Should().BeSameAs(offer);
+        agent.Close();
+        (await pending.WaitAsync(HangGuard.Bound)).Should().BeSameAs(PaymentAnswer.Cancelled);
+        decided.Should().ContainSingle().Which.Origin.Should().Be(AnswerOrigin.FallbackSeatClosed);
+        lands.Should().OnlyContain(l => !l.IsTapped);
+    }
+
+    private sealed class RefusingPaymentSeat(RemoteAgent remote) : IDecider, ICorrectionDecider
+    {
+        public Task<T> Decide<T>(Decision<T> decision, CancellationToken ct) => Task.FromResult(default(T)!);
+        public void NotifyRefusal(RefusedAnswer refusal) { }
+        public Task<T> Correct<T>(DecisionCorrection<T> correction, CancellationToken ct) =>
+            ((ICorrectionDecider)remote).Correct(correction, ct);
     }
 
     [Fact]
