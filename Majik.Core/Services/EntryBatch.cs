@@ -153,7 +153,7 @@ internal sealed class EntryBatch(EntryAnswers given)
                 // An answer accepted before a departure still belongs to the
                 // event. Keep it on the retry if its choice remains legal.
                 batch?.Given.Note(decision, entrant, response);
-                if (game?.EntryCheckpoint() is { } after)
+                if (game?.EntryCheckpoint(answered: true) is { } after)
                     throw await RestartAsync(game, after, ct).ConfigureAwait(false);
             }
             if (batch is not null && PublicAnswer(decision, response) is { } label)

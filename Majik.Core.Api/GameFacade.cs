@@ -1047,18 +1047,21 @@ public sealed partial class GameFacade : IDisposable
         // sees a registered prompt instead of "Agent has no pending prompt".
         var settled = _nextPromptSignal.Task;
 
-        agent.Submit(command, selected =>
-        {
-            if (command is OrderTriggersCommand order)
-            {
-                var entries = ReplayTriggerOptions(agent).ToDictionary(option => option.Id, option => option.Entry);
-                _log.Append(command, [], triggerEntries: order.StackObjectIdsInOrder.Select(id => entries[id]).ToArray());
-            }
-            else _log.Append(command, BindOperands(command, agent, selected), agent.ReplayOfferFor(command),
-                BindReferences(command, agent));
-        });
-
+        agent.Submit(command, this);
         return settled;
+    }
+
+    // Part of acceptance under the input gate and the submitting seat's
+    // lock. Bind against the pending offer before the agent retires it.
+    internal void RecordCommand(RemoteAgent agent, GameCommand command, IReadOnlyList<object>? selected)
+    {
+        if (command is OrderTriggersCommand order)
+        {
+            var entries = ReplayTriggerOptions(agent).ToDictionary(option => option.Id, option => option.Entry);
+            _log.Append(command, [], triggerEntries: order.StackObjectIdsInOrder.Select(id => entries[id]).ToArray());
+        }
+        else _log.Append(command, BindOperands(command, agent, selected), agent.ReplayOfferFor(command),
+            BindReferences(command, agent));
     }
 
     /// <summary>

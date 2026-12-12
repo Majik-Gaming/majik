@@ -157,7 +157,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
     public void Submit(GameCommand command) => Submit(command, null);
 
-    internal void Submit(GameCommand command, Action<IReadOnlyList<object>?>? accepted)
+    internal void Submit(GameCommand command, GameFacade? host)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -204,8 +204,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 _pendingChoiceCandidates, _pendingChoiceKind, _pendingTargetCandidates,
                 _pendingDamageDivisionTargets, out var selected);
 
-            accepted?.Invoke(selected);
-
+            host?.RecordCommand(this, command, selected);
             game?.Services.Decisions.Accept(_pendingAttempt);
             ClearPendingState();
         }
@@ -2521,7 +2520,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
             // Freeze the mixed prefix before a racing submission can append.
             accepted = HostLog?.Count ?? 0;
-            attempt = channel?.AttemptFor(this) ?? 0;
+            attempt = channel?.AttemptFor(this, ct) ?? 0;
             _pendingAttempt = attempt;
             _pending = tcs;
             _pendingKinds = acceptedKinds;
@@ -2592,9 +2591,19 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             catch { /* a facade fault must not abort the engine */ }
         }
         // A facade subscriber can itself have retired the offer.
-        if (CanPublish(attempt))
+        if (PromptRequested is { } subscribers && CanPublish(attempt))
         {
-            try { GameFacade.RunOffEngineFlow(() => PromptRequested?.Invoke(acceptedKinds)); }
+            try
+            {
+                GameFacade.RunOffEngineFlow(() =>
+                {
+                    foreach (var observer in Delegate.EnumerateInvocationList(subscribers))
+                    {
+                        if (!CanPublish(attempt)) break;
+                        observer(acceptedKinds);
+                    }
+                });
+            }
             catch { /* observer fault must not abort the engine */ }
         }
         return DeliverUnlessClosed(tcs.Task, whenClosed);

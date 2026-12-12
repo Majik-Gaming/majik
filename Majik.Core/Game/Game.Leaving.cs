@@ -365,11 +365,15 @@ public sealed partial class Game
         lock (InputGate) return AdvanceCheckpoint(boundary);
     }
 
-    internal DeparturePoint? EntryCheckpoint()
+    internal DeparturePoint? EntryCheckpoint(bool answered = false)
     {
         lock (InputGate)
         {
-            var point = AdvanceCheckpoint(DepartureBoundary.Entry);
+            // A bot answer lives in a separate stream. Preserve the completed
+            // attempt on the marker so replay dispatches it before the loss.
+            var point = answered
+                ? AdvanceCheckpoint(DepartureBoundary.Entry, LastDeparturePoint.Attempt, LastDeparturePoint.Phase)
+                : AdvanceCheckpoint(DepartureBoundary.Entry);
             ReplayDeparture?.Invoke(point, 0);
             return _concessions.Count != 0 ? point : null;
         }

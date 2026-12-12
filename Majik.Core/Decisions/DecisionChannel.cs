@@ -210,19 +210,8 @@ public sealed class DecisionChannel : IDecisions
 
     // A recording adapter delegates the same question to its inner seat.
     // The caller of the adapter owns registration and judgement.
-    internal Task<T> ForwardEntry<T>(IPlayerAgent agent, Decision<T> decision, CancellationToken ct)
-    {
-        var inner = DeciderOf(agent);
-        if (inner is AgentDecider { Agent: IPendingDecision seat } && decision.For.Game is { } game)
-        {
-            lock (game.InputGate)
-            {
-                if (_interrupted) throw new DecisionInterrupted();
-                _pending = seat;
-            }
-        }
-        return Dispatch(inner, decision, ct);
-    }
+    internal Task<T> ForwardEntry<T>(IPlayerAgent agent, Decision<T> decision, CancellationToken ct) =>
+        Dispatch(DeciderOf(agent), decision, ct);
 
     private static Task<T> Dispatch<T>(IDecider decider, Decision<T> decision, CancellationToken ct) =>
         decider.Decide(decision, ct);
@@ -289,13 +278,26 @@ public sealed class DecisionChannel : IDecisions
 
     // Under InputGate. Only the bound seat can publish or accept this
     // attempt, even if another seat independently opens the same prompt.
-    internal long AttemptFor(IPendingDecision seat) => ReferenceEquals(seat, _pending) ? _attempt : 0;
+    internal long AttemptFor(IPendingDecision seat, CancellationToken token)
+    {
+        // An adapter can forward just the correction to a remote editor.
+        // Bind it on publication using the operation passed to that adapter.
+        if (_pending is null && AttemptFor(token) != 0)
+            _pending = seat;
+        return ReferenceEquals(seat, _pending) ? _attempt : 0;
+    }
+
+    // A recording adapter must commit the answer before starting its
+    // asynchronous append. The append itself never runs under InputGate.
+    internal long AttemptFor(CancellationToken token) =>
+        _operation is not null && token == _operation.Token ? _attempt : 0;
 
     internal bool IsOpen(long id) => id == 0 || (id == _attempt && !_interrupted && !_accepted);
 
     internal void Accept(long id)
     {
         if (id == 0) return;
+        if (id != _attempt || _interrupted) throw new DecisionInterrupted();
         _accepted = true;
     }
 
@@ -309,7 +311,6 @@ public sealed class DecisionChannel : IDecisions
         _interrupted = true;
         if (_pending?.Detach(_attempt) is { } wake) return wake;
         if (_operation is not { } operation) return null;
-        _operation = null;
         return operation.Cancel;
     }
 
@@ -328,7 +329,8 @@ public sealed class DecisionChannel : IDecisions
             _attempt = 0;
             _interrupted = false;
             _pending = null;
-            if (_operation is { } source && source.TryReset()) _spare = source;
+            // An interrupt can still be about to invoke Cancel outside the gate.
+            if (!interrupted && _operation is { } source && source.TryReset()) _spare = source;
             _operation = null;
         }
         if (!interrupted) return;

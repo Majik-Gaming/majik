@@ -19,6 +19,78 @@ public sealed class InterruptibleDecisionTests
     private static YesNo Question(GameFacade table) =>
         new(table.Alice, new DecisionContext(DecisionReason.AsEnters, "Pay life?"));
 
+    [Fact]
+    public async Task DirectSubscribersDoNotReceiveAnOfferWithdrawnDuringFanOut()
+    {
+        using var table = GameFacade.Create(FacadeSeats.Table(3));
+        var remote = table.AliceAgent();
+        var stale = 0;
+        remote.PromptRequested += kinds => { _ = table.Game.ConcedeWhenNextChecked(table.Bob); };
+        remote.PromptRequested += _ => stale++;
+        await Assert.ThrowsAsync<EntryBoardChanged>(() => Entry(table).Ask(Question(table)).WaitAsync(HangGuard.Bound));
+        Assert.Equal(0, stale);
+        Assert.False(remote.HasPending);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task RemoteEntryReviewOrdersWithdrawalAndTheFinalEdit(bool submitFirst, bool forwardReview)
+    {
+        using var table = GameFacade.Create(FacadeSeats.Table(3));
+        var remote = table.AliceAgent();
+        var channel = table.Game.Services.Decisions;
+        var decisions = new List<DecisionLogEntry>();
+        channel.Decided += decisions.Add;
+        var question = new ChooseNumber(table.Alice, new DecisionContext(DecisionReason.X), 1, 4);
+        var attempts = 0;
+        if (forwardReview)
+        {
+            // A decider can delegate only the final review to a remote editor.
+            channel.Seat(table.Alice, new Examiner
+            {
+                Answer = _ => { attempts++; return Task.FromResult(5); },
+                Editor = remote,
+            }, SeatKind.Remote);
+        }
+        Task? edit = null;
+        using var stop = new CancellationTokenSource();
+        using var watcher = table.SubscribePrompts(prompt =>
+        {
+            if (++attempts <= 9)
+            {
+                remote.Submit(new ChooseXCommand(5) { PlayerId = table.Alice.Id });
+                return;
+            }
+            var legal = new ChooseXCommand(3) { PlayerId = table.Alice.Id };
+            if (submitFirst) edit = table.SubmitAsync(legal, stop.Token);
+            _ = table.Game.ConcedeWhenNextChecked(table.Bob);
+            if (!submitFirst) edit = table.SubmitAsync(legal, stop.Token);
+        });
+        await Assert.ThrowsAsync<EntryBoardChanged>(() => Entry(table).Ask(question).WaitAsync(HangGuard.Bound));
+        Assert.Equal(10, attempts);
+        Assert.Equal(9, channel.IllegalAnswers(SeatKind.Remote));
+        Assert.Equal(0, channel.FallbacksTaken);
+        Assert.False(remote.HasPending);
+        Assert.False(remote.IsClosed);
+        Assert.Single(table.Log.Actions, a => a.Command is LoggedDeparture);
+        if (submitFirst)
+        {
+            Assert.Equal(3, Assert.Single(decisions).Answer);
+            Assert.Single(table.Log.Actions, a => a.Command is ChooseXCommand);
+            stop.Cancel(); // No driver is running to release the submitter at the next prompt.
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => edit!);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => edit!);
+            Assert.Empty(decisions);
+            Assert.Single(table.Log.Actions);
+        }
+    }
+
     // A synchronous subscriber can submit through either surface before the
     // engine gets back from dispatch. The old pending state must already be gone.
     [Theory]
@@ -238,8 +310,10 @@ public sealed class InterruptibleDecisionTests
     private sealed class Examiner : IDecider, ICorrectionDecider
     {
         public Func<CancellationToken, Task<int>> Answer { get; set; } = null!;
+        public ICorrectionDecider? Editor { get; init; }
         public void NotifyRefusal(RefusedAnswer refusal) { }
         public Task<T> Decide<T>(Decision<T> question, CancellationToken ct) => (Task<T>)(object)Answer(ct);
-        public Task<T> Correct<T>(DecisionCorrection<T> correction, CancellationToken ct) => (Task<T>)(object)Answer(ct);
+        public Task<T> Correct<T>(DecisionCorrection<T> correction, CancellationToken ct) =>
+            Editor?.Correct(correction, ct) ?? (Task<T>)(object)Answer(ct);
     }
 }

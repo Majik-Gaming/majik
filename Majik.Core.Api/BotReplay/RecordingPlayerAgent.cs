@@ -31,8 +31,14 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
 {
     async Task<T> IEntryDecisionAgent.DecideEntryAsync<T>(Decision<T> decision, CancellationToken ct)
     {
+        var game = decision.For.Game;
+        long attempt = 0;
+        if (game is not null)
+            lock (game.InputGate) attempt = game.Services.Decisions.AttemptFor(ct);
         var prompt = BotDecisionCodec.EntryPrompt(decision);
         var answer = await IEntryDecisionAgent.DecideWith(_inner, decision, ct).ConfigureAwait(false);
+        if (game is not null)
+            lock (game.InputGate) game.Services.Decisions.Accept(attempt);
         return await RecordAsync(answer, BotDecisionKind.Entry,
             value => new EntryPayload(prompt, BotDecisionCodec.EncodeEntryAnswer(value))).ConfigureAwait(false);
     }
