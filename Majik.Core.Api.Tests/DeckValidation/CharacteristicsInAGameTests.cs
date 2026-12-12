@@ -52,6 +52,7 @@ public sealed class CharacteristicsInAGameTests
     /// They are not claimed (#4334).</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Ironfist Crusher"] = "#4859 Blocked by Majik-Gaming/majik#4859",
         ["Urza's Mine"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Power Plant"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Tower"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
@@ -147,6 +148,10 @@ public sealed class CharacteristicsInAGameTests
         if (printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#4859")]
+    public async Task IronfistCrusherCanBeCastForItsPrintedCost() =>
+        await EveryCard_HasItsPrintedCharacteristics_AndCost("Ironfist Crusher");
 
     // ── spells and nonland permanents ───────────────────────────────────
 

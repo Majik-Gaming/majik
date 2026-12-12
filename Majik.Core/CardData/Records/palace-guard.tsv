@@ -1,0 +1,4 @@
+card	line	proved by	text
+Palace Guard	hash	d1d1ddb846db1508	
+Palace Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/4
+Palace Guard	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs, family:printed-self-blocking(unlimited)	This creature can block any number of creatures.

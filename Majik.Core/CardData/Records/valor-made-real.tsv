@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valor Made Real	hash	161b82dc712859a9	
+Valor Made Real	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Valor Made Real	1	PrintedBlockingCapacityInAGameTests.ResolvedSpellGrantsCapacityFromTheGraveyard	Target creature can block any number of creatures this turn.

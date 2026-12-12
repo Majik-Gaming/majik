@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lairwatch Giant	hash	7b11bdded3a8daec	
+Lairwatch Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Giant Warrior 5/3
+Lairwatch Giant	1	PrintedBlockingCapacityInAGameTests.PrintedSelfPermissionCommitsDistinctPairs	This creature can block an additional creature each combat.
+Lairwatch Giant	2	-	Whenever this creature blocks two or more creatures, it gains first strike until end of turn.
