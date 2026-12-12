@@ -1,3 +1,4 @@
+using Majik.Core.Game;
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -304,16 +305,18 @@ public class Stack
 
     /// <summary>Restore the selected stack into this game's stack, without any live actions.</summary>
     internal void RestoreFrom(Stack source, IReadOnlyDictionary<Guid, ICard> cards,
-        IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder)
+        IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder,
+        GameServices services)
     {
         if (!source.IsEmpty)
-            RestoreEntriesFrom(source, cards, players, rebinder);
+            RestoreEntriesFrom(source, cards, players, rebinder, services);
         else if (!source.CopyIssues.IsEmpty)
             CopyIssues = ImmutableArray.Create(source.CopyIssues.AsSpan());
     }
 
     private void RestoreEntriesFrom(Stack source, IReadOnlyDictionary<Guid, ICard> cards,
-        IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder)
+        IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder,
+        GameServices services)
     {
         var objects = source._objects.ToArray(); // top first
         var ids = source._entryIds.ToArray();
@@ -337,6 +340,7 @@ public class Stack
                 byObject.Add(original, shell);
             }
             byEntry.Add(ids[i], shell);
+            if (shell is not null) Install(shell, ids[i]);
         }
 
         // A child keeps omissions that have no executable entry to enumerate.
@@ -367,7 +371,9 @@ public class Stack
                 spell.CopyTargetsInto(restored, Remap, target => new Target(target.Id, target.TargetType,
                     target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
             }
-            if (shell is not null) Install(shell, id);
+            if (shell is Spell { Program: { } program } bound && reasons == StackCopyReason.MissingSpellProgram
+                && program.Bind(bound, services))
+                reasons = StackCopyReason.None;
             if (reasons != StackCopyReason.None)
                 (issues ??= ImmutableArray.CreateBuilder<StackCopyIssue>()).Add(new(ordinal, id, kind, reasons));
 
@@ -423,6 +429,9 @@ public class Stack
         new(card, controller, original.Id, original.Timestamp)
         {
             SourceObject = original.SourceObject,
+            Program = original.Program?.ForFork(),
+            ExileWhenLeavesStack = original.ExileWhenLeavesStack,
+            ReturnToHandOnResolution = original.ReturnToHandOnResolution,
             ChosenX = original.ChosenX,
             // The receipt is immutable LKI: its ObjectRefs designate the same incarnations
             // in the destination's object memory and its view contains only values (CR 608.2h).

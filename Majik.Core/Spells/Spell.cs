@@ -27,6 +27,7 @@ public class Spell : ISpell, IHoldsObjects
     public Player Controller { get; }
     public DateTime Timestamp { get; }
     public ICard Card { get; }
+    internal SpellProgram? Program { get; set; }
     internal ModalResolution? ModalPlay { get; set; }
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<ICost> Costs => _costs.AsReadOnly();
@@ -99,6 +100,9 @@ public class Spell : ISpell, IHoldsObjects
         _rebuildEffects = rebuildEffects;
         if (rebuildEffects is not null) BuildEffects(rebuildEffects, slots, ChosenTargets.ToArray());
     }
+
+    /// <summary>Use the destination's spell body at the CR 608.2b target recheck.</summary>
+    internal void RestoreCastEffects(SpellEffectBuilder rebuildEffects) => _rebuildEffects = rebuildEffects;
 
     /// <summary>
     /// CR 707.10 — a copy has the original's targets, slot shape and target

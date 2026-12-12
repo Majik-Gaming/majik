@@ -239,7 +239,8 @@ public sealed class ScryfallCardFactory
         Player caster,
         Func<object, object> targetResolver,
         Majik.Core.Stack.Stack? stack = null,
-        ICard? card = null)
+        ICard? card = null,
+        bool captureOrigin = false)
     {
         // A definition card's spell is its SpellDef (SpellDefinitionResolverFactory asks it first).
         if (card is not null) Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the cast-time lookup by name");
@@ -261,6 +262,11 @@ public sealed class ScryfallCardFactory
 
         var entity = _repo.GetByName(name);
         if (entity == null) return (null, SpellDefinitionSource.None);
+
+        (SpellDefinition, SpellDefinitionSource) Selected(SpellDefinition definition, SpellDefinitionSource route) =>
+            (captureOrigin && !string.IsNullOrEmpty(entity.ScryfallId)
+                ? definition with { ProgramOrigin = new(LookupName: name, PrintingId: entity.ScryfallId, Route: route) }
+                : definition, route);
 
         // CR 608.3 / 608.2 — the spell-template registry binds an oracle text
         // to a RESOLUTION effect, which is only meaningful for INSTANT /
@@ -316,7 +322,7 @@ public sealed class ScryfallCardFactory
         // (SpellDefinitionPrecedenceTests) checks it over every factory definition.
         if (NamedDefinition(name, entity) is { } definition)
         {
-            return (definition(new SpellTemplates.SpellBindContext(
+            return Selected(definition(new SpellTemplates.SpellBindContext(
                 entity, caster, targetResolver, _effects, stack, _replacements,
                 _triggers, _eventBus, _zones, card, _players?.Invoke())), SpellDefinitionSource.Factory);
         }
@@ -325,7 +331,7 @@ public sealed class ScryfallCardFactory
             entity, caster, targetResolver,
             effects: _effects, stack, replacements: _replacements,
             triggers: _triggers, eventBus: _eventBus, zones: _zones, allowPartial: false, card: card);
-        if (bound is not null) return (bound, SpellDefinitionSource.Template);
+        if (bound is not null) return Selected(bound, SpellDefinitionSource.Template);
 
         // #3538 / #3847 — no template accounts for the whole text: the
         // factory's own builder, adapted to the bind context, if it has one.
@@ -339,7 +345,7 @@ public sealed class ScryfallCardFactory
                 entity, caster, targetResolver, _effects, stack, _replacements,
                 _triggers, _eventBus, _zones, card, _players?.Invoke())) is { } adaptedDefinition)
         {
-            return (adaptedDefinition, SpellDefinitionSource.Adapted);
+            return Selected(adaptedDefinition, SpellDefinitionSource.Adapted);
         }
 
         // #3538 — a listed spell keeps the template that binds part of its
@@ -350,7 +356,7 @@ public sealed class ScryfallCardFactory
                 entity, caster, targetResolver,
                 effects: _effects, stack, replacements: _replacements,
                 triggers: _triggers, eventBus: _eventBus, zones: _zones, allowPartial: true, card: card);
-            if (partial is not null) return (partial, SpellDefinitionSource.PartialTemplate);
+            if (partial is not null) return Selected(partial, SpellDefinitionSource.PartialTemplate);
         }
         return (null, SpellDefinitionSource.None);
     }

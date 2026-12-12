@@ -5,6 +5,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Spells;
 
 namespace Majik.Core.CardData;
 
@@ -73,10 +74,37 @@ public static class SpellDefinitionResolverFactory
             zones: zones,
             players: players);
 
-        return (card, caster, stk) =>
-            // A definition card's spell is its SpellDef: the one existing cast path takes it as it takes any other.
-            card is Card { Definition: { } defined }
-                ? defined.Faces[0].Spell?.ToSpellDefinition(card, defined.Faces[0].Printed)
-                : spellFactory.LookupSpellDefinition(SplitCards.PrintedName(card), caster, raw => raw, stk, card);
+        return (card, caster, stack) =>
+        {
+            // A definition card supplies its immutable printed spell and face (CR 113.3a).
+            if (card is Card { Definition: { } defined })
+            {
+                var face = defined.Faces[0];
+                return face.Spell is { } spell
+                    ? spell.ToSpellDefinition(card, face.Printed) with { ProgramOrigin = new(Face: face) }
+                    : null;
+            }
+
+            return spellFactory.LookupSpellDefinitionWithSource(SplitCards.PrintedName(card),
+                caster, static raw => raw, stack, card, captureOrigin: true).Definition;
+        };
+    }
+
+    /// <summary>Bind the same printed program to the destination card, caster, stack and services.</summary>
+    internal static SpellDefinition? Rebuild(SpellProgramOrigin origin, ICard card, Player caster,
+        GameServices services)
+    {
+        if (origin.Face is { } face)
+            return face.Spell?.ToSpellDefinition(card, face.Printed);
+        var cards = services.SpellProgramCards;
+        if (origin.LookupName is not { } name || cards?.GetByName(name) is not { } row
+            || row.ScryfallId != origin.PrintingId)
+            return null;
+
+        var factory = new ScryfallCardFactory(cards, replacements: services.Replacements, effects: services.Effects,
+            triggers: services.Triggers, eventBus: services.EventBus, zones: services.Zones, players: services.Players);
+        var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, static raw => raw,
+            services.Stack, card);
+        return source == origin.Route ? definition : null;
     }
 }

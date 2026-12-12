@@ -169,14 +169,6 @@ public static class GameStateCloner
             playerMap[p].SimCastingRestrictions = restrictions;
         services.Services.Registries.Casting = restrictions;
 
-        // Pass 3 (optional): clone the stack objects supported by the simulation.
-        Majik.Core.Stack.Stack? clonedStack = null;
-        if (liveStack is not null)
-        {
-            clonedStack = services.Services.Stack;
-            clonedStack.RestoreFrom(liveStack, cardMap, playerMap, rebinder);
-        }
-
         // Pass 4 (optional): clone the per-turn tally, remapping Guid keys.
         TurnState? clonedTurnState = null;
         if (liveTurnState != null)
@@ -337,7 +329,7 @@ public static class GameStateCloner
             PlayerMap = playerMap,
             CardMap = cardMap,
             Rebinder = rebinder,
-            Stack = clonedStack,
+            Stack = liveStack is null ? null : services.Services.Stack,
             TurnState = clonedTurnState,
             Effects = freshCes,
         };
