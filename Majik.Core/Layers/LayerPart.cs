@@ -543,6 +543,9 @@ public abstract record RuleChange
     /// <summary>CR 101.1, 509.1a — adds to block capacity. A null amount permits any number.</summary>
     internal sealed record BlockCapacity(Quantity? Additional) : RuleChange;
 
+    // CR 701.15, 611.3a — the source's controller goads the selected creatures while this applies.
+    internal sealed record Goad : RuleChange;
+
     // CR 509.1c — this object blocks each attacker this turn if able.
     internal sealed record MustBlockEachAttacker : RuleChange;
 

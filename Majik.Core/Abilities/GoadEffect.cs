@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
@@ -34,14 +35,19 @@ internal sealed record GoadEffect(DurationDef Duration) : IEffect
         return affected is null ? [] : affected;
     }
 
-    /// <summary>Clear resolved goads and report each affected object once.</summary>
+    /// <summary>Count the goaded creatures before clearing resolved goads. Static rules still apply (CR 611.3a).</summary>
     internal static IReadOnlyList<Permanent> RemoveResolved(ResolutionContext context, IEnumerable<object> selected)
     {
         if (context.Controller.Game is not { } game) return [];
         List<Permanent>? affected = null;
+        HashSet<Permanent>? seen = null;
         foreach (var item in selected)
-            if (item is Permanent creature && game.RemoveResolvedGoads(creature))
+            if (item is Permanent { Zone: ZoneType.Battlefield } creature && creature.Controller?.Game == game
+                && Game.Game.GoadersOf(creature) != 0 && creature.IsEffectivelyCreature()
+                && (seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature))
                 (affected ??= []).Add(creature);
-        return affected is null ? [] : affected;
+        if (affected is null) return [];
+        foreach (var creature in affected) game.RemoveResolvedGoads(creature);
+        return affected;
     }
 }

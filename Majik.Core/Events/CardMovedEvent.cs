@@ -24,6 +24,9 @@ public class CardMovedEvent : GameEvent
     internal ICardObservation? Departure { get; init; }
     internal ICardObservation? Arrival { get; set; }
 
+    // CR 603.10a, 701.15 — the effective goading seats before any part of the event.
+    internal uint LkiGoaders { get; init; }
+
     /// <summary>
     /// The zone the card moved from.
     /// </summary>
