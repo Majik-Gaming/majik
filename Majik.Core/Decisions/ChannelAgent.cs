@@ -33,14 +33,16 @@ internal sealed class ChannelAgent : IPlayerAgent
 
     internal static readonly IReadOnlyList<string> TwoPileNames = ["The first pile", "The second pile"];
 
-    private readonly IDecider _decider;
+    internal IDecider Decider { get; }
+    internal Player EffectiveSeat { get; }
 
-    internal ChannelAgent(DecisionChannel channel, Player seat, IPlayerAgent agent)
+    internal ChannelAgent(DecisionChannel channel, Player seat, Player effectiveSeat, IPlayerAgent agent)
     {
         Channel = channel;
         Seat = seat;
         Agent = agent;
-        _decider = channel.DeciderOf(agent);
+        EffectiveSeat = effectiveSeat;
+        Decider = channel.DeciderOf(agent);
     }
 
     /// <summary>The channel the prompts are asked through.</summary>
@@ -62,7 +64,7 @@ internal sealed class ChannelAgent : IPlayerAgent
     public void NotifyActionReversed(string reason) => Agent.NotifyActionReversed(reason);
 
     private Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct) =>
-        Channel.AskOf(_decider, Agent.Kind, decision, ct);
+        Channel.AskThrough(this, decision, ct);
 
     private static DecisionContext Cx(
         DecisionReason reason,

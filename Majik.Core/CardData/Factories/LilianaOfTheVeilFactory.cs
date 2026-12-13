@@ -248,9 +248,10 @@ public static class LilianaOfTheVeilFactory
                         IReadOnlyList<ICard> pileOne, pileTwo;
                         if (decisions.IsSeated(rc.Controller))
                         {
-                            (pileOne, pileTwo) = await decisions
-                                .TwoPilesAsync(rc.Controller, rc.Game, permanents, BotIntent.Removal)
-                                .ConfigureAwait(false);
+                            var separation = await rc.TwoPilesAsync(rc.Controller, permanents, BotIntent.Removal,
+                                opponentChooses: false, through: decisions).ConfigureAwait(false);
+                            if (separation is null) return;
+                            (pileOne, pileTwo) = separation;
                         }
                         else
                         {
@@ -262,17 +263,13 @@ public static class LilianaOfTheVeilFactory
                         // Stage 2 — player B (the target player) chooses which
                         // pile to sacrifice. No chooser agent → pile one (the
                         // CR-legal deterministic default).
-                        var chosenIndex = decisions.IsSeated(target)
-                            ? await decisions.PileAsync(
-                                target, rc.Game, pileOne, pileTwo,
-                                "Choose a pile to sacrifice",
-                                BotIntent.Removal).ConfigureAwait(false)
-                            : 0;
-                        var doomed = chosenIndex == 1 ? pileTwo : pileOne;
+                        if (target.HasLost) return;
+                        var doomed = await rc.PileToSacrificeAsync(target, pileOne, pileTwo, decisions)
+                            .ConfigureAwait(false);
 
                         // Stage 3 — CR 701.16 — the target player sacrifices
                         // every permanent in the chosen pile.
-                        await Fx.SacrificeAsync(doomed.ToList().ToList<ICard>(), rc).ConfigureAwait(false);
+                        if (doomed is not null) await Fx.SacrificeAsync(doomed, rc).ConfigureAwait(false);
                     }),
             },
             targetRequests: new[] { pileSplitTargetRequest }));

@@ -109,11 +109,33 @@ public static class ContextOpponents
     /// to ask.
     /// </summary>
     public static Task<Player?> ChooseAsync(
-        ResolutionContext ctx, Player controller, string label, BotIntent intent = BotIntent.None)
+        ResolutionContext ctx, Player controller, string label, BotIntent intent = BotIntent.None) =>
+        ChooseAsync(ctx, controller, label, forOwnCards: false, intent);
+
+    // CR 609.3, 800.4a/g. An opponent can make a surviving choice for a
+    // departed chooser, but cannot pick cards from a departed player's zones.
+    internal static Task<Player?> ChooseAsync(
+        ResolutionContext ctx, Player controller, string label, bool forOwnCards, BotIntent intent = BotIntent.None)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        return ChooseAsync(
-            ctx.Game?.AllPlayers, controller, ctx.Decisions, ctx.Game, label, intent, ctx.Ct);
+        if (forOwnCards && controller.HasLost) return Task.FromResult<Player?>(null);
+        if (controller.Game is not { Players.Count: > 2 } || ctx.Game is not { } view)
+            return ChooseAsync(ctx.Game?.AllPlayers, controller, ctx.Decisions, ctx.Game, label, intent, ctx.Ct);
+
+        var options = ApnapOrdering.Opponents(view, controller);
+        if (options.Count <= 1) return Task.FromResult(options.Count == 1 ? options[0] : null);
+        var question = ApnapDecisions.AnOpponent(controller, options, label, view.AsSeenBy(controller), intent);
+        return ctx.Decisions.Ask(question with
+        {
+            Context = ctx.ForObject(question.Context),
+            RebuildAfterDeparture = forOwnCards
+                ? static original => original.For.HasLost ? null : Rebuild(original)
+                : Rebuild,
+        }, ctx.Ct);
+
+        static Decision<Player?>? Rebuild(Decision<Player?> original) =>
+            ApnapOrdering.Opponents(original.Context.View!, original.For) is { Count: > 0 } live
+                ? (ChooseOne<Player>)original with { Options = live } : null;
     }
 
     /// <inheritdoc cref="ChooseAsync(ResolutionContext, Player, string, BotIntent)"/>

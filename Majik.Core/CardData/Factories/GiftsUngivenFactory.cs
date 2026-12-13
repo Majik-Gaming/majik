@@ -168,7 +168,7 @@ public static class GiftsUngivenFactory
             return;
         }
 
-        var toGraveyard = await ChooseOpponentGraveyardPicksAsync(controller, targetOpponent, revealed).ConfigureAwait(false);
+        var toGraveyard = await ChooseOpponentGraveyardPicksAsync(ctx, controller, targetOpponent, revealed).ConfigureAwait(false);
         SplitRevealedPile(controller, revealed, toGraveyard);
 
         // CR 701.20a — shuffle after search.
@@ -220,11 +220,11 @@ public static class GiftsUngivenFactory
     // most to the caster, since the picked cards are lost to them. With two
     // or fewer revealed, all go to the graveyard (CR 609.3).
     private static async ValueTask<List<ICard>> ChooseOpponentGraveyardPicksAsync(
-        Player caster,
+        ResolutionContext ctx, Player caster,
         Player targetOpponent,
         List<ICard> revealed) =>
         (await PickForAnotherPlayer.PickAsync(
-                ctx: null, targetOpponent, caster, revealed, OpponentGraveyardPicks,
+                ctx, targetOpponent, caster, revealed, OpponentGraveyardPicks,
                 pickedHelpThem: false,
                 label: $"{OpponentGraveyardPicks} of the revealed cards to put into {caster.Name}'s graveyard")
             .ConfigureAwait(false)).ToList();

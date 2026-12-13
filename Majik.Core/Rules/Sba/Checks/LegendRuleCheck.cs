@@ -47,21 +47,44 @@ public sealed class LegendRuleCheck : IStateBasedActionCheck
         var offers = controllers
             .Select(player => (player, offer: LegendConflictOffer.For(byController[player])))
             .Where(pair => pair.offer.Pairs.Count != 0).ToList();
-        var losers = new List<Permanent>();
-        foreach (var (controller, offer) in offers)
+        var losers = new List<(Permanent Permanent, Player? Controller)>();
+        foreach (var (controller, initial) in offers)
         {
+            var offer = initial;
             var decisions = controller is null ? null : PlayerDecisions.Of(controller);
-            var request = offer.Choice();
-            var answer = controller is not null && decisions!.IsSeated(controller)
-                ? await decisions.Ask(DeclarativeChoice.Of(controller, null, request)).ConfigureAwait(false)
-                : offer.RankedAnswer();
-            losers.AddRange(offer.Candidates.Except(answer.OfType<Permanent>()));
+            IReadOnlyList<object>? answer;
+            if (controller is not null && decisions!.IsSeated(controller))
+            {
+                var question = DeclarativeChoice.Of(controller, null, offer.Choice());
+                if (controller.Game is { Players.Count: > 2 })
+                {
+                    question = question with
+                    {
+                        Context = question.Context with { Origin = ChoiceOrigin.Rule },
+                        RebuildAfterDeparture = _ =>
+                        {
+                            if (controller.HasLost) return null;
+                            offer = LegendConflictOffer.For(Primitives.SacrificeChoice.Controlled(controller)
+                                .Where(p => p.HasEffectiveSupertype(CardSupertype.Legendary)));
+                            return offer.Pairs.Count > 0 ? DeclarativeChoice.Of(controller, null, offer.Choice()) : null;
+                        },
+                    };
+                }
+                answer = await decisions.Ask(question).ConfigureAwait(false);
+            }
+            else answer = offer.RankedAnswer();
+            if (answer is not null)
+                losers.AddRange(offer.Candidates.Except(answer.OfType<Permanent>()).Select(p => (p, controller)));
         }
-        foreach (var perm in losers)
+
+        var moved = false;
+        foreach (var (perm, controller) in losers)
         {
+            if (perm.HasLeftTheGame || perm.Zone != ZoneType.Battlefield || perm.Controller != controller) continue;
             ctx.PutIntoGraveyard(perm, $"Legend rule: {perm.Name} put into graveyard (controlled by {perm.Controller?.Name})");
+            moved = true;
         }
-        return losers.Count > 0;
+        return moved;
     }
 
     /// <summary>The prompt's description, shown to the controller.</summary>

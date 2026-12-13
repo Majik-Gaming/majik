@@ -1,7 +1,7 @@
 namespace Majik.Core.Game;
 
 /// <summary>Where the game can take up host input (CR 104.3a, 800.4a).</summary>
-public enum DepartureBoundary { PreStart, Decision, Action, Stack, StateCheck, Entry, Mana, Trigger, Settlement, Proposal }
+public enum DepartureBoundary { PreStart, Decision, Action, Stack, StateCheck, Entry, Mana, Trigger, Settlement, Proposal, ResolutionChoice }
 
 /// <summary>Distinguishes an offer from the wait it opens, including a correction.</summary>
 public enum DeparturePhase { Drain, BeforeOffer, Attempt, Correction }
