@@ -235,8 +235,11 @@ public class DefinitionBuildTests
                     or StaticKeywordGrant or GrantedCombatHit), name);
             built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
                 .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs), name);
+            // CR 601.2f: each printed cost modifier is one ability carrying its own definition.
+            built.Abilities.OfType<Majik.Core.Costs.CostModifierAbility>().Select(a => a.Definition)
+                .Should().Equal(frames.OfType<CostModifierDef>(), name);
             built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility || a is ManaAbility
-                || a is FrameBuildContext.StaticAbility, name);
+                || a is FrameBuildContext.StaticAbility || a is Majik.Core.Costs.CostModifierAbility, name);
             (_game.Services.Replacements.Count - replacementsBefore)
                 .Should().Be(frames.OfType<AsEntersChoiceDef>().Count(), $"{name}: only the replacements its records made");
 

@@ -225,6 +225,11 @@ public class CopiedDefinitionCardsGuardTests
                 case AsEntersChoiceDef:
                     expectedReplacements++;
                     break;
+                case CostModifierDef modifier:
+                    copy.Abilities.OfType<Majik.Core.Costs.CostModifierAbility>()
+                        .Count(a => ReferenceEquals(a.Definition, modifier))
+                        .Should().Be(1, $"{what}: the copy has its own cost modifier");
+                    break;
                 default:
                     Assert.Fail($"{what}: {frame.GetType().Name} has no case in this guard: say how a copy shows it.");
                     break;

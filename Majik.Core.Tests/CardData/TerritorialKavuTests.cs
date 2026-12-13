@@ -28,10 +28,8 @@ namespace Majik.Core.Tests.CardData;
 ///   - 5 basic land types → 5/5.
 ///   - Only the controller's lands count (opponent's lands don't).
 ///   - Non-basic land types (Wastes) don't count.
-/// - Attack trigger loot:
-///   - Card in hand → discard first card, then draw.
-///   - Empty hand → no-op.
-///   - Attack trigger fires only on Kavu itself (not other attackers).
+/// - The attack trigger fires only on Kavu itself (not other attackers). Its
+///   two modes are played in real games (TerritorialKavuInAGameTests).
 /// </summary>
 public class TerritorialKavuTests
 {
@@ -197,66 +195,6 @@ public class TerritorialKavuTests
     }
 
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void TerritorialKavu_AttackTrigger_WithCardInHand_DiscardsAndDraws()
-    {
-        var kavu = TerritorialKavuFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(kavu);
-        kavu.SetZone(ZoneType.Battlefield);
-
-        // Put a card in hand and a card in library.
-        var handCard = new Creature("Grizzly Bears", "1G", 2, 2);
-        handCard.SetOwner(_alice);
-        _alice.Zones.Hand.AddCard(handCard);
-
-        var libraryCard = new Creature("Hill Giant", "3R", 3, 3);
-        libraryCard.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(libraryCard);
-
-        var attackTrigger = kavu.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
-
-        // Resolve the attack trigger effect.
-        foreach (var effect in attackTrigger.Effects) effect.Execute();
-
-        // handCard should be discarded (hand → graveyard).
-        _alice.Zones.Hand.GetCards().Should().NotContain(handCard,
-            "the discarded card moves from hand to graveyard");
-        _alice.Zones.Graveyard.GetCards().Should().Contain(handCard,
-            "the discarded card ends in the graveyard");
-
-        // libraryCard should be drawn (library → hand).
-        _alice.Zones.Library.GetCards().Should().NotContain(libraryCard,
-            "the drawn card leaves the library");
-        _alice.Zones.Hand.GetCards().Should().Contain(libraryCard,
-            "the drawn card ends in hand");
-    }
-
-    [Fact]
-    public void TerritorialKavu_AttackTrigger_EmptyHand_IsNoOp()
-    {
-        var kavu = TerritorialKavuFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(kavu);
-        kavu.SetZone(ZoneType.Battlefield);
-
-        // Library has a card but hand is empty.
-        var libraryCard = new Creature("Hill Giant", "3R", 3, 3);
-        libraryCard.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(libraryCard);
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty("precondition: hand is empty");
-
-        var attackTrigger = kavu.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
-
-        var act = () => { foreach (var effect in attackTrigger.Effects) effect.Execute(); };
-
-        act.Should().NotThrow("empty-hand no-op path should not throw");
-        _alice.Zones.Library.GetCards().Should().Contain(libraryCard,
-            "no discard happened → no draw happened; library is unchanged");
-        _alice.Zones.Hand.GetCards().Should().BeEmpty("hand remains empty");
-    }
 
     [Fact]
     public void TerritorialKavu_AttackTrigger_FiresOnlyForKavuItself()

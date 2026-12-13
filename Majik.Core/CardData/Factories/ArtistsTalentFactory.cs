@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Classes;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -44,14 +46,12 @@ namespace Majik.Core.CardData.Factories;
 ///   Level-1 ability so it is unconditional (no level gate — a Class enters
 ///   at level 1 with its level-1 ability active, CR 716.2).
 ///
-/// - <b>Level 2 — cost reduction static</b> (CR 117.7): a
-///   <see cref="SpellCostReductionAbility"/> ("Noncreature spells you cast
-///   cost {1} less to cast"), gated on <see cref="ClassState.CurrentLevel"/>
-///   &gt;= 2 inside its <c>reduction</c> delegate. Lives on the Class
-///   permanent's ability list and is scanned by
-///   <see cref="CostReduction.GetEffectiveCost"/> at cast time. Generic
-///   mana only (CR 117.7c). Restricted to noncreature spells via the
-///   predicate.
+/// - <b>Level 2 — cost reduction static</b> (CR 601.2f): the printed line
+///   "Noncreature spells you cast cost {1} less to cast." as the same
+///   <see cref="CostModifierAbility"/> every filtered reducer uses, in the
+///   level 2 section of the Class (<see cref="SectionGate"/>, CR 716.2a): the
+///   permanent has it only at level 2 or more, so it is read from the Class's
+///   own level, and "you" is its current controller (CR 109.5).
 ///
 /// - <b>Level 3 — damage-increase replacement</b> (CR 614): a
 ///   <see cref="DamageIncreaseReplacement"/> (+2) registered against the
@@ -81,6 +81,9 @@ public static class ArtistsTalentFactory
     public const string Level2Cost = "{2}{R}";
     public const string Level3Cost = "{2}{R}";
     public const int DamageBonus = 2;
+
+    private static readonly CostModifierDef Level2Reduction =
+        CostModifierFamily.ReadPrinted(3, "Noncreature spells you cast cost {1} less to cast.");
 
     /// <summary>
     /// Construct Artist's Talent with no live TriggerManager / EventBus /
@@ -180,13 +183,10 @@ public static class ArtistsTalentFactory
 
         // ----------------------------------------------------------------
         // Level 2 — "Noncreature spells you cast cost {1} less to cast."
-        // (CR 117.7) Static metadata scanned by CostReduction; gated on
-        // ClassState.CurrentLevel >= 2 inside the reduction delegate.
+        // (CR 601.2f, 716.2a) Printed under the level 2 bar.
         // ----------------------------------------------------------------
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => !c.HasType(CardType.Creature),
-            reduction: (_, _) => classState.CurrentLevel >= 2 ? 1 : 0,
-            description: "Noncreature spells you cast cost {1} less to cast. (Level 2)"));
+        new FrameBuildContext(card, faceOrdinal: 0)
+            .AddSection(SectionGate.AtLevel(2), Seq.Of<FrameDef>(Level2Reduction));
 
         return card;
     }
