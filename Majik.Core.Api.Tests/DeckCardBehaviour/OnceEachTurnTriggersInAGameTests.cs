@@ -324,6 +324,39 @@ public sealed class OnceEachTurnTriggersInAGameTests
         }
     }
 
+    [Fact]
+    public async Task AFiringUndoneWithItsAction_GivesItsUseBack_SoItTriggersAgainThatTurn()
+    {
+        using var game = new TestGame(alice: Seat(), bob: Seat());
+        var (alice, bob) = (game.Alice, game.Bob);
+        Put(game, alice, "Hostile Investigator");
+        var cards = Enumerable.Range(0, 3).Select(_ => game.Place(bob, "Grizzly Bears", ZoneType.Hand)).ToList();
+        game.SetTurn(alice);
+        static int Clues(Player p) => p.Zones.Battlefield.GetCards().Count(c => c.Name == "Clue");
+        var triggers = game.Services.Triggers;
+
+        // The checkpoint a cancelled cast or activation returns to (PaidCosts).
+        var undo = triggers.RememberForReversal();
+        using (game.Game.EnterScope())
+            Primitives.Fx.DiscardCard(bob, (Card)cards[0], wasCost: false, game.Services.EventBus);
+        triggers.PendingCount.Should().Be(1, "the discard triggered it");
+        undo([]);
+        triggers.PendingCount.Should().Be(0, "no ability triggers from an undone action (CR 732.1)");
+
+        await Discard(cards[1]);
+        Clues(alice).Should().Be(1, "the undone firing used nothing, so the next discard triggers it");
+
+        await Discard(cards[2]);
+        Clues(alice).Should().Be(1, "it has now triggered this turn");
+
+        async Task Discard(ICard card)
+        {
+            using (game.Game.EnterScope())
+                Primitives.Fx.DiscardCard(bob, (Card)card, wasCost: false, game.Services.EventBus);
+            await game.ResolveAsync();
+        }
+    }
+
     // ── Line 2: the chosen return ───────────────────────────────────────
 
     private static LiveTable ReanimationTable(string[] graveyard, params string[] also) => LiveTable.Create(
