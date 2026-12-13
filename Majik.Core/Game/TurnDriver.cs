@@ -462,6 +462,8 @@ public sealed class TurnDriver
         SetTurnSeat(activePlayer, turnNumber);
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
 
+        // Resuming skips TurnStartedEvent, which normally supplies this position.
+        if (_continuousEffects is not null) _continuousEffects.ActivePlayer = activePlayer;
         var resume = NormalizeResumePhase(resumePhase);
         // A copy has its source game's combat (Game.Combat). It goes on with
         // it only when it resumes past the declaration; resumed anywhere else
