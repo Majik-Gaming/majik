@@ -1,9 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -21,8 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "When you cast this spell, you may search your library for a
 ///    colorless creature card with mana value 7 or greater, then shuffle
 ///    and put that card on top of your library.
-///    The first colorless creature spell you cast each turn costs {2}
-///    less to cast."
+///    The first creature spell you cast each turn costs {2} less to cast."
 ///
 /// ## Implemented (v1)
 /// - 5/5 Creature — Eldrazi at {6}.
@@ -44,43 +44,9 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.20a) THEN <c>InsertCardAt(0, pick)</c> so the picked card
 ///   ends up on top of an otherwise-randomized library (mirrors
 ///   <see cref="WorldlyTutorFactory"/>'s shuffle-then-place sequencing).
-/// - <b>Cost reduction — colorless creature spells cost {2} less</b>:
-///   shipped as an ALWAYS-ON <see cref="SpellCostReductionAbility"/>
-///   (not per-turn-first-cast — see deferred gap below). Predicate gates
-///   on <c>card.HasType(CardType.Creature) &amp;&amp;
-///   CardColors.GetColors(card).Count == 0</c> over the spell being
-///   cast; reduction returns 2 unconditionally. Folded into the cost-calc
-///   pipeline by <see cref="CostReduction.GetEffectiveCost"/> at cast
-///   time alongside other subtractive riders (Goblin Electromancer /
-///   Baral). CR 117.7c — coloured pips are never reduced; the {2}
-///   discount lands on the generic bucket only. Conduit's own cast does
-///   NOT discount itself (CR 117.7e — the spell being cast is on the
-///   stack at cost-calc time, not the battlefield; the rider only fires
-///   off reducers in the caster's battlefield).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Per-turn-once cost reduction</b>: the printed text says "the
-///   first colorless creature spell you cast each turn" — i.e. the
-///   reduction should fire exactly once per turn per caster. The engine
-///   currently lacks a per-turn-first-cast tracker keyed on a (predicate,
-///   player) pair: <see cref="Majik.Core.Game.TurnState"/>'s
-///   <c>SpellsCastByPlayer</c> tallies all spells with no by-type bucket,
-///   and <see cref="SpellCostReductionAbility"/> doesn't expose a usage
-///   counter or post-cast bookkeeping hook. Per the factory brief, ship
-///   the always-on -2 for colorless creature spells; the consequence is
-///   that the SECOND, THIRD, etc. colorless creature spell Conduit's
-///   controller casts each turn also enjoys the discount. Acceptable
-///   over-reduction (Eldrazi Tron rarely chains multiple {6}+ colourless
-///   creature spells in a single turn). Tighten once
-///   <c>TurnState.RecordSpellCast</c> grows a per-type bucket + a
-///   subtractive-rider usage counter.
-/// - <b>Spell-targeting predicate</b>: Conduit's own cast is not its own
-///   reducer (the rider lives on the BATTLEFIELD copy of Conduit, not the
-///   stack copy — <see cref="CostReduction.GetEffectiveCost"/> scans the
-///   caster's battlefield only). First-cast Conduit pays full {6}; a
-///   SECOND Conduit cast while the first is on the battlefield does see
-///   the {2} discount. Correct per CR 117.7 — "reducers on the
-///   battlefield".
+/// - <b>Cost reduction (CR 601.2f)</b>: the shared cost modifier, read from
+///   the printed line: {2} less for the first creature spell its controller
+///   casts each turn, of any colour.
 /// </summary>
 [CardName("Conduit of Ruin")]
 public static class ConduitOfRuinFactory
@@ -89,7 +55,8 @@ public static class ConduitOfRuinFactory
     public const string PrintedManaCost = "{6}";
     public const int Power = 5;
     public const int Toughness = 5;
-    public const int CostReductionAmount = 2;
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(2,
+        "The first creature spell you cast each turn costs {2} less to cast.");
     public const int TutorManaValueThreshold = 7;
 
     /// <summary>
@@ -106,9 +73,8 @@ public static class ConduitOfRuinFactory
     /// <see cref="TriggerManager"/>. When supplied, the cast trigger
     /// registers with the bus so a qualifying
     /// <see cref="SpellCastEvent"/> automatically queues the trigger on
-    /// the stack (CR 603.2). The cost-reduction rider is attached in both
-    /// overloads — it's static metadata read by
-    /// <see cref="CostReduction.GetEffectiveCost"/> at cast time.
+    /// the stack (CR 603.2). The cost reduction is attached in both
+    /// overloads.
     /// </summary>
     public static Creature Create(Player owner, TriggerManager? triggers)
     {
@@ -125,24 +91,7 @@ public static class ConduitOfRuinFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // Cost reduction — "The first colorless creature spell you cast
-        // each turn costs {2} less to cast."
-        // CR 117.7. Per the factory brief, the per-turn-once primitive
-        // isn't shipped yet, so v1 ships the always-on -2 for colorless
-        // creature spells the controller casts (see class xmldoc / gap).
-        // Lives on the card itself; CostReduction.GetEffectiveCost scans
-        // the caster's battlefield for SpellCostReductionAbility riders
-        // at cost-calc time. Predicate matches Creature + GetColors().Count
-        // == 0 over the SPELL being cast.
-        // ----------------------------------------------------------------
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: spell =>
-                spell != null
-                && spell.HasType(CardType.Creature)
-                && CardColors.GetColors(spell).Count == 0,
-            reduction: (_, _) => CostReductionAmount,
-            description: $"Colorless creature spells you cast cost {{{CostReductionAmount}}} less to cast"));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // ----------------------------------------------------------------
         // Cast trigger — CR 603.6a / CR 603.1.

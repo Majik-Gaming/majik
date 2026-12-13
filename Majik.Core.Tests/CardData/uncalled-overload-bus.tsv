@@ -288,7 +288,6 @@ Stoneforge Mystic	IEventBus	Factory:owner/name/args	-	-
 Stormchaser Mage	IEventBus	Factory:owner/name/args	-	-
 Stormchaser's Talent	IEventBus	Factory:owner/name/args	-	-
 Stormsplitter	IEventBus	Factory:owner/name/args	-	-
-Stormwing Entity	IEventBus	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
 Street Wraith	IEventBus	Factory:owner/name/args	LivingEnd	-
 Striped Riverwinder	IEventBus	Factory:owner/name/args	-	-
 Stromkirk Occultist	IEventBus	Factory:owner/name/args	-	-

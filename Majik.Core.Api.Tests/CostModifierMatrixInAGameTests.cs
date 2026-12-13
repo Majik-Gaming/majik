@@ -150,6 +150,7 @@ public partial class FactorySpellsInAGameTests
     // (CR 601.2f), and it starts again each turn: Alice's first Bolt on her
     // turn is {R}, her second {1}{R}, and her Bolt on Bob's turn {R} again.
     [Fact]
+    [DeckValidation.Validates("Damping Sphere", 2)]
     public async Task DampingSphere_TaxesEachOtherSpellCastThisTurn_AndResetsNextTurn()
     {
         var alice = new Seat
