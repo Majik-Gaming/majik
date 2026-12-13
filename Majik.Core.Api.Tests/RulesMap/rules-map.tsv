@@ -162,7 +162,7 @@ rule	status	mechanism	owner
 107.11	not started		
 107.12	not started		
 107.13	not started		
-107.14	proved in a game	CardDefRuntime; CounterType; GainEnergySelfEffectDef; ...	
+107.14	proved in a game	CardDefRuntime; CostedManaLine; CounterType; ...	
 107.15	not started		
 107.15a	not started		
 107.15b	not started		

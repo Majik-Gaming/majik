@@ -63,7 +63,7 @@ non-static card lambda	CardData/Factories/AdventuringGearFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/AetherChannelerFactory.cs	2
 non-static card lambda	CardData/Factories/AetherChannelerFactory.cs	1
 non-static card lambda	CardData/Factories/AetherGustFactory.cs	2
-non-static card lambda	CardData/Factories/AetherHubFactory.cs	2
+non-static card lambda	CardData/Factories/AetherHubFactory.cs	1
 class test: Creature	CardData/Factories/AetherSpellbombFactory.cs	1
 non-static card lambda	CardData/Factories/AetherSpellbombFactory.cs	2
 class test: Creature	CardData/Factories/AetherVialFactory.cs	1

@@ -39,16 +39,9 @@ namespace Majik.Core.CardData.Factories;
 ///   currently rolls into the generic bucket per
 ///   <see cref="ManaCost.Parse"/> (see ManaCost.cs:170).
 /// - <b>{T}, Pay {E}: Add one mana of any color</b> — five
-///   <see cref="ManaAbility"/> instances, one per WUBRG (same shape as
-///   Cavern of Souls / Delighted Halfling). Each carries the
-///   3-arg-plus-cost overload of <see cref="ManaAbility"/>: the
-///   <c>canActivateCheck</c> requires <c>controller.EnergyCounters &gt;= 1</c>
-///   (CR 119.4 — you can't pay a resource you don't have) AND the
-///   land to be untapped (paid by the printed {T}); the
-///   <c>additionalCostPayer</c> performs the energy spend via
-///   <see cref="Player.PayEnergy(int)"/> after the land taps. Player /
-///   bot picks whichever colour is needed when paying mana costs (the
-///   source-picker already scans abilities by produced colour).
+///   <see cref="ManaAbility"/> instances, one per WUBRG, lowered by
+///   <see cref="CostedManaLine"/> as the text of a deck-built card is
+///   (the route a game takes; this factory is not on it).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live TriggerManager wiring</b>: the single-arg factory attaches
@@ -134,33 +127,9 @@ public static class AetherHubFactory
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("C")));
 
-        // ----------------------------------------------------------------
-        // {T}, Pay {E}: Add one mana of any color
-        //   Modelled as 5 ManaAbility instances (one per WUBRG) — same
-        //   pattern as Cavern of Souls / Delighted Halfling. Each
-        //   carries:
-        //     - canActivateCheck: untapped AND controller has ≥1 energy
-        //       (CR 119.4 — you can't pay a resource you don't have)
-        //     - ManaAbilityCosts.PayEnergy(1): the ability spends one
-        //       energy before it taps
-        //   The mana picker chooses whichever colour is needed when
-        //   paying spell costs.
-        // ----------------------------------------------------------------
-        foreach (var color in new[] { "W", "U", "B", "R", "G" })
-        {
-            var mana = ManaCost.Parse(color);
-            land.AddAbility(new ManaAbility(
-                source: land,
-                controller: owner,
-                manaGenerated: mana,
-                canActivateCheck: ManaRead.Cost(() =>
-                {
-                    if (abilitySource.IsTapped) return false;
-                    var controller = abilitySource.Controller ?? owner;
-                    return controller.EnergyCounters >= 1;
-                }),
-                additionalCostPayer: ManaAbilityCosts.PayEnergy(1)));
-        }
+        // {T}, Pay {E}: Add one mana of any color — the same lowering a
+        // deck-built Aether Hub gets from its text.
+        CostedManaLine.Read("{T}, Pay {E}: Add one mana of any color.")!.Bind(land, owner);
 
         return land;
     }
