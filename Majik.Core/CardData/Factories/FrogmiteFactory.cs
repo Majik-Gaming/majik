@@ -19,8 +19,8 @@ namespace Majik.Core.CardData.Factories;
 ///   Artifact type is layered on via <see cref="Card.AddCardType"/> so
 ///   <c>HasType(Artifact)</c> + <c>HasType(Creature)</c> both pass —
 ///   same shape as <see cref="ArcboundRavagerFactory"/>.
-/// - <b>Affinity for artifacts (CR 702.40 / CR 117.7)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>).
+/// - <b>Affinity for artifacts (CR 702.41 / CR 117.7)</b>: wired via
+///   the printed cost modifier.
 ///   The cost-reducer scans the caster's battlefield at cast time
 ///   (<see cref="CostReduction.GetEffectiveCost"/>) and lowers Frogmite's
 ///   generic-mana requirement by 1 per controller-controlled artifact;
@@ -32,13 +32,16 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CostReductionAbility"/> list.
 ///
 /// The data-driven Scryfall path also picks up the reduction via the
-/// <see cref="AffinityBinder"/> regex against the reminder text; this
+/// <see cref="AffinityBinder"/> reading the printed keyword; this
 /// factory wires the same shape so <see cref="NamedCardFactory.Create"/>
 /// (test seam, no binder run) returns the fully-equipped card.
 /// </summary>
 [CardName("Frogmite")]
 public static class FrogmiteFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Frogmite";
     public const string PrintedManaCost = "{4}";
     public const int Power = 2;
@@ -63,8 +66,8 @@ public static class FrogmiteFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         return card;

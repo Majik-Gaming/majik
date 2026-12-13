@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
@@ -127,6 +128,41 @@ public class FilteredSpellReductionTests
         reshaper.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    [Theory]
+    [InlineData("Affinity for artifacts", true)]
+    [InlineData("Affinity for artifact creatures", true)]
+    [InlineData("Affinity for Swamps", true)]
+    [InlineData("This spell costs {2} less to cast for each artifact creature you control.", true)]
+    [InlineData("Affinity for artifacts and draw two cards", false)]
+    [InlineData("This spell costs {2} less to cast for each creature you control. Draw a card.", false)]
+    [InlineData("This spell costs {U} less to cast for each creature you control.", false)]
+    public void BattlefieldReductionGrammarReadsTheWholeClause(string clause, bool supported) =>
+        GrammarConsumesTheWholeClauseOrDeclinesIt(clause, supported);
+
+    [Fact]
+    public async Task BattlefieldReductionCountsEachMatchingOccurrenceAndPreservesSpecialPips()
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Blightsteel Colossus", ZoneType.Hand);
+        var clause = "This spell costs {2} less to cast for each artifact Frog you control.";
+        AffinityBinder.Bind(spell, new() { OracleText = $"{clause}\n{clause}" }).Should().BeTrue();
+        game.Place(game.Alice, "Bonesplitter");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Memnite");
+        game.Place(game.Alice, "Frogmite");
+        game.Place(game.Bob, "Frogmite");
+        var price = CostReduction.GetEffectiveCost(spell, game.Alice, game.Players,
+            Majik.Core.ValueObjects.ManaCost.Parse("{5}{C}{S}{G}"));
+        price.ToBraceString().Should().Be("{1}{C}{S}{G}");
+        game.AddMana(game.Alice, "GGGGGGG");
+        (await game.CastAsync(game.Alice, spell)).Should().BeFalse();
+        game.AddMana(game.Alice, "G");
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+        spell.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     public static TheoryData<int, int, int, string, string> ScaleCases()
     {
         var rows = new TheoryData<int, int, int, string, string>();
@@ -156,5 +192,37 @@ public class FilteredSpellReductionTests
         for (int quote = 0; quote < 1_000; ++quote) Assert.Equal(before, Price());
         game.Leave(source ?? game.Place(game.Bob, "Forest"), ZoneType.Exile);
         Assert.Equal(after, Price());
+    }
+
+    public static TheoryData<int, int, int, string> BattlefieldScaleCases()
+    {
+        var rows = new TheoryData<int, int, int, string>();
+        foreach (var seats in new[] { 2, 5 })
+        foreach (var irrelevant in new[] { 0, 10, 100 })
+        {
+            rows.Add(seats, irrelevant, 0, "{12}");
+            rows.Add(seats, irrelevant, 1, "{11}");
+            rows.Add(seats, irrelevant, 10, "{2}");
+        }
+        return rows;
+    }
+
+    [Theory]
+    [MemberData(nameof(BattlefieldScaleCases))]
+    public void RepeatedOffersReadEachBattlefieldAggregateOnce(int seats, int irrelevant, int count, string expected)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new(), erin: new());
+        var spell = game.Place(game.Alice, "Blightsteel Colossus", ZoneType.Hand);
+        foreach (var seat in game.Players)
+            for (var i = 0; i < irrelevant; ++i) game.Place(seat, "Forest");
+        var artifact = game.Place(game.Alice, "Memnite");
+        if (count > 0)
+            AffinityBinder.Bind(spell, new() { OracleText = string.Join('\n', Enumerable.Repeat(
+                "This spell costs {1} less to cast for each artifact you control.", count)) });
+        var context = game.Context();
+        string Price() => CastOptions.Candidates(game.Alice, context).Single().ManaCost.ToBraceString();
+        for (var quote = 0; quote < 1_000; ++quote) Assert.Equal(expected, Price());
+        game.Leave(artifact, ZoneType.Exile);
+        Price().Should().Be("{12}");
     }
 }

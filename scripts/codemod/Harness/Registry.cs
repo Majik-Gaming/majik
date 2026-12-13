@@ -17,5 +17,6 @@ public static class Registry
         new ZoneTriggerConditions(),
         new FilteredObjectCosts(),
         new FilteredSpellReductions(),
+        new PrintedAffinity(),
     ];
 }

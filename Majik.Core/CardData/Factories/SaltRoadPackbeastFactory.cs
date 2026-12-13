@@ -29,8 +29,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - 4/3 Creature — Beast at printed cost {5}{W} (from the JSON
 ///   <c>types</c>/<c>subtypes</c>/<c>power</c>/<c>toughness</c>).
-/// - <b>Affinity for creatures (CR 702.40 / CR 117.7)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Creature"/>),
+/// - <b>Affinity for creatures (CR 702.41 / CR 117.7)</b>: wired via
+///   the printed cost modifier,
 ///   identical in shape to <see cref="ThoughtMonitorFactory"/> /
 ///   <see cref="ThoughtcastFactory"/> but counting creatures rather than
 ///   artifacts. <see cref="CostReduction.GetEffectiveCost"/> scans the
@@ -57,6 +57,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Salt Road Packbeast")]
 public static class SaltRoadPackbeastFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for creatures");
+
     public const string CardName = "Salt Road Packbeast";
     public const string Slug = "salt-road-packbeast";
 
@@ -74,10 +77,10 @@ public static class SaltRoadPackbeastFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 702.40 / CR 117.7 — Affinity-for-creatures cost reducer +
+        // CR 702.41 / CR 117.7 — Affinity-for-creatures cost reducer +
         // keyword marker. Thought Monitor / Thoughtcast wiring, counting
         // creatures rather than artifacts.
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Creature));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         return card;

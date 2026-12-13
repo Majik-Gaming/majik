@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Self cost-reduction static (CR 117.7 / CR 601.2f)</b>: "This spell
 ///   costs {X} less to cast, where X is the total mana value of noncreature
 ///   artifacts you control." Wired via the whole-reduction
-///   (<see cref="CostReductionAbility.TotalReducer"/>) shape — the same
+///   (printed cost modifier) shape — the same
 ///   constructor Domain (Tribal Flames / Scion of Draco) uses — because the
 ///   reduction is a live tally ("total mana value of …"), not a flat
 ///   per-instance amount. The reducer is printed ON the card itself, so
@@ -90,6 +90,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Metalwork Colossus")]
 public static class MetalworkColossusFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "This spell costs {X} less to cast, where X is the total mana value of noncreature artifacts you control.");
+
     public const string CardName = "Metalwork Colossus";
     public const string Slug = "metalwork-colossus";
 
@@ -127,11 +130,7 @@ public static class MetalworkColossusFactory
         // full generic-mana reduction for the caster. Floor-at-zero is
         // enforced by CostReduction.GetEffectiveCost (CR 117.7c).
         // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: NoncreatureArtifactManaValue,
-            description:
-                "This spell costs {X} less to cast, where X is the total mana " +
-                "value of noncreature artifacts you control."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         // ----------------------------------------------------------------
         // CR 602 / CR 701.16 — "Sacrifice two artifacts: Return this card
@@ -161,29 +160,5 @@ public static class MetalworkColossusFactory
         card.AddAbility(returnAbility);
 
         return card;
-    }
-
-    /// <summary>
-    /// CR 117.7 — total mana value of noncreature artifacts the caster
-    /// controls. Pure helper exposed for tests; mirrors the tally consulted
-    /// by the printed <see cref="CostReductionAbility.TotalReducer"/>.
-    ///
-    /// A permanent counts when it has <see cref="CardType.Artifact"/> and is
-    /// NOT a <see cref="CardType.Creature"/> ("noncreature artifacts"). Mana
-    /// value is read from <see cref="Card.ManaCostValue"/> (CR 202.3); an
-    /// artifact land (mana value 0) contributes 0.
-    /// </summary>
-    public static int NoncreatureArtifactManaValue(Player caster)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-
-        var total = 0;
-        foreach (var c in caster.Zones.Battlefield.GetCards())
-        {
-            if (!c.HasType(CardType.Artifact)) continue;
-            if (c.HasType(CardType.Creature)) continue;
-            if (c is Card card) total += card.ManaCostValue.TotalValue;
-        }
-        return total;
     }
 }

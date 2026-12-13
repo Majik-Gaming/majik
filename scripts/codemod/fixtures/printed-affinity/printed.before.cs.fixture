@@ -1,0 +1,10 @@
+using Majik.Core.Costs;
+
+[CardName("Frogmite")]
+internal static class Factory
+{
+    internal static void Add(Card card)
+    {
+        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+    }
+}

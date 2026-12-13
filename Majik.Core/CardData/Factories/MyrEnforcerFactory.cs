@@ -19,20 +19,23 @@ namespace Majik.Core.CardData.Factories;
 ///   Artifact type is layered on via <see cref="Card.AddCardType"/> so
 ///   both <c>HasType(Artifact)</c> + <c>HasType(Creature)</c> pass —
 ///   same shape as <see cref="FrogmiteFactory"/> / <see cref="ArcboundRavagerFactory"/>.
-/// - <b>Affinity for artifacts (CR 702.40 / CR 117.7)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>).
+/// - <b>Affinity for artifacts (CR 702.41 / CR 117.7)</b>: wired via
+///   the printed cost modifier.
 ///   At seven artifacts the spell floors to {0} (CR 117.7c). A
 ///   <see cref="KeywordAbility"/> marker "Affinity" is also attached
 ///   for keyword-scan callers, matching <see cref="FrogmiteFactory"/>.
 ///
 /// The data-driven Scryfall path also picks up the reduction via the
-/// <see cref="AffinityBinder"/> regex against the reminder text; this
+/// <see cref="AffinityBinder"/> reading the printed keyword; this
 /// factory wires the same shape so <see cref="NamedCardFactory.Create"/>
 /// (test seam, no binder run) returns the fully-equipped card.
 /// </summary>
 [CardName("Myr Enforcer")]
 public static class MyrEnforcerFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Myr Enforcer";
     public const string PrintedManaCost = "{7}";
     public const int Power = 4;
@@ -55,8 +58,8 @@ public static class MyrEnforcerFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         return card;

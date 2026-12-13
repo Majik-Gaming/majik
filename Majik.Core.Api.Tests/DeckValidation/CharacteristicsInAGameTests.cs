@@ -4,8 +4,10 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -400,8 +402,8 @@ public sealed class CharacteristicsInAGameTests
     // ── the game ────────────────────────────────────────────────────────
 
     /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
-    /// has two creatures, and an enchantment when the spell aims at one, so a
-    /// spell with a target has one.</summary>
+    /// has creatures for targets unless they would reduce the printed price
+    /// under test, and an enchantment when the spell aims at one.</summary>
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
         var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
@@ -423,12 +425,17 @@ public sealed class CharacteristicsInAGameTests
         var blue = text.Contains("target blue permanent", StringComparison.Ordinal) ? new[] { "Merfolk Looter" } : [];
         // A spell that exiles "target card from a graveyard" has one to aim at (#4374).
         var graveyard = text.Contains("target card from a graveyard", StringComparison.Ordinal) ? new[] { "Memnite" } : [];
+        // CR 601.2f. A targetless spell that counts both battlefields needs
+        // an empty creature board to exercise its unreduced printed price.
+        var clearBoard = !text.Contains("target", StringComparison.OrdinalIgnoreCase)
+            && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.BoardAmount?.Scope == CostBoardScope.All);
+        string[] opposingCreatures = clearBoard ? [] : ["Hill Giant", "Memnite"];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : []],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
-            new Seat(Battlefield: new[] { "Hill Giant", "Memnite" }.Concat(enchantment).Concat(blue).Concat(bobAlso).ToArray(), Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
         t.PreferTargets.Add(t.Bob.Id);
         // An enters ability that divides damage among creatures has a creature of the opponent's to aim at,
         // not the card itself (#4910, Fury).

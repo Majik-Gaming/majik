@@ -30,14 +30,14 @@ namespace Majik.Core.CardData.Factories;
 ///   (mirrors <see cref="FrogmiteFactory"/> / <see cref="KappaCannoneerFactory"/>).
 /// - Blue colour identity from the UU pips.
 ///
-/// ### Affinity for artifacts (CR 702.40 / CR 117.7)
-/// Wired via <see cref="CostReductionAbility.AffinityFor(CardType.Artifact)"/>
+/// ### Affinity for artifacts (CR 702.41 / CR 117.7)
+/// Wired via the printed cost modifier
 /// — identical to Frogmite, Myr Enforcer, and Sojourner's Companion. A
 /// <see cref="KeywordAbility"/> marker "Affinity" is also attached for bot
 /// discovery (mirrors the standard pattern). Because Krang is itself an
 /// Artifact Creature, it counts as one of its own artifacts if already on
 /// the battlefield — the printed wording is "each artifact you control"
-/// (CR 702.40a), not "each other artifact".
+/// (CR 702.41a), not "each other artifact".
 ///
 /// ### ETB triggered ability with intervening-if (CR 603.1 / CR 603.4)
 /// "When Krang enters, if you have fewer than four cards in hand, draw
@@ -69,6 +69,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Krang, Master Mind")]
 public static class KrangMasterMindFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Krang, Master Mind";
     public const string PrintedManaCost = "{6}{U}{U}";
     public const int PrintedPower = 1;
@@ -113,20 +116,20 @@ public static class KrangMasterMindFactory
         // additively flag the Artifact type so HasType(Artifact) passes.
         // This also allows Krang to count itself for Affinity if already
         // on the battlefield (printed wording: "each artifact you control",
-        // not "each OTHER artifact" — CR 702.40a).
+        // not "each OTHER artifact" — CR 702.41a).
         card.AddCardType(CardType.Artifact);
 
         card.SetOwner(owner);
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
-        // Wired via CostReductionAbility.AffinityFor(Artifact) — identical
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
+        // Wired via the printed cost modifier — identical
         // shape to Frogmite, Myr Enforcer, Sojourner's Companion. The
         // KeywordAbility marker "Affinity" is attached alongside for bot
         // discovery and keyword-scan callers.
         // ----------------------------------------------------------------
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         // ----------------------------------------------------------------

@@ -33,8 +33,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 2/2 Artifact Creature — Construct at printed cost {6}{U}. The dual
 ///   Artifact + Creature typing comes from the JSON <c>types</c> array
 ///   (CR 301.1 / 302.1 — same shape as Vault Skirge / Frogmite).
-/// - <b>Affinity for artifacts (CR 702.40 / CR 117.7)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>),
+/// - <b>Affinity for artifacts (CR 702.41 / CR 117.7)</b>: wired via
+///   the printed cost modifier,
 ///   identical to <see cref="VaultSkirgeFactory"/> / <see cref="ThoughtcastFactory"/>.
 ///   <see cref="CostReduction.GetEffectiveCost"/> scans the caster's
 ///   battlefield at cast time and lowers the generic-mana component by 1
@@ -65,6 +65,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Thought Monitor")]
 public static class ThoughtMonitorFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Thought Monitor";
     public const string Slug = "thought-monitor";
 
@@ -83,9 +86,9 @@ public static class ThoughtMonitorFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 702.40 / CR 117.7 — Affinity-for-artifacts cost reducer +
+        // CR 702.41 / CR 117.7 — Affinity-for-artifacts cost reducer +
         // keyword marker. Vault Skirge / Thoughtcast wiring.
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         // CR 702.9 — Flying. KeywordAbility marker so CombatAbilities

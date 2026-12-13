@@ -1,0 +1,1 @@
+expected one matching affinity paragraph in the card record
