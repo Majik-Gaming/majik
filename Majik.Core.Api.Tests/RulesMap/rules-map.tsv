@@ -2776,13 +2776,13 @@ rule	status	mechanism	owner
 723.3d	not started		
 723.4	not started		
 723.5	not started		
-724.1	proved in a game	Game	
+724.1	proved in a game	Game; MonarchConditions	
 724.1a	not started		
 724.1b	not started		
 724.2	proved in a game	MonarchTriggers; Game	
-724.3	proved in a game	Game; MonarchChangedEvent	
+724.3	proved in a game	Game; BecomeMonarchEffect; MonarchChangeCondition; ...	
 724.4	proved in a game	Game; MonarchChangedEvent	
-724.5	not started		
+724.5	proved in a game	Game; MonarchConditions	
 724.5a	not started		
 724.5b	not started		
 724.6	not started		

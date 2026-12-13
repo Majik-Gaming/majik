@@ -52,9 +52,9 @@ The turn-start holder is recorded before `TurnStartedEvent` and carried into pha
 `MonarchConditions` supplies the live and turn-start reads. Use an intervening condition (CR 603.4)
 only for trigger text that calls for a check both on firing and at resolution. Other conditional
 instructions read the holder during resolution. `MonarchChangeCondition` binds the new holder as the
-triggering player and retains the former holder in the firing. A genuine change refreshes continuous
-effects before the change event is published (CR 724.5). `BecomeMonarchEffect` resolves for the controller,
-a legal target player or the event's recorded player.
+triggering player and retains the former holder in the firing. A genuine change invalidates layered
+characteristics and updates ability grants before the change event is published (CR 724.5).
+`BecomeMonarchEffect` resolves for the controller, a legal target player or the event's recorded player.
 
 The holder has two source-free trigger listeners (CR 724.2). The end-step listener records the player whose end step began for resolution through `Fx.DrawCardsAsync`. The combat listener records each creature that actually dealt combat damage to the holder after replacements. Each firing resolves for the creature's current controller or its last controller before it left the battlefield (CR 608.2h, 400.7). A transfer retires both listeners and keeps unresolved firings in the normal trigger and priority pipeline (CR 113.7a). A game copy restores the future listeners once and rebinds waiting and stacked firings to the copy's players and objects.
 

@@ -18,6 +18,7 @@ namespace Majik.Core.Tests.Multiplayer;
 
 public sealed class MonarchReaderTests
 {
+    // CR 724.5 — a static effect can begin applying once there's a monarch.
     [Fact]
     public void AStaticReaderDoesNothingWithoutAHolderAndFollowsTheNextHolder()
     {
@@ -57,6 +58,7 @@ public sealed class MonarchReaderTests
             Assert.Equal(new[] { first, second, third }, new[] { alice.Power, bob.Power, carol.Power });
     }
 
+    // CR 603.4 — the intervening if is tested both when firing and when resolving.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -194,12 +196,22 @@ public sealed class MonarchReaderTests
         Assert.True(MonarchConditions.Holds(table.Alice));
         await table.EnterAsync(table.Carol, copy);
         Assert.True(MonarchConditions.Holds(table.Alice));
-        table.Services.Zones.MoveCard(copy, ZoneType.Battlefield, ZoneType.Graveyard);
+        table.SetTurn(table.Alice);
+        table.Script(table.Alice).QueuePriorityAt(StepStateType.PreCombatMain, ctx =>
+        {
+            // CR 113.7a — removing the source in response leaves its trigger on the stack.
+            Assert.Same(copy, Assert.IsType<TriggeredAbility>(Assert.Single(ctx.Stack.GetAll())).Source);
+            table.Services.Zones.MoveCard(copy, ZoneType.Battlefield, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
         await table.ResolveAsync();
 
+        Assert.Equal(ZoneType.Graveyard, copy.Zone);
         Assert.True(MonarchConditions.Holds(table.Carol));
     }
 
+    // CR 707.10 — the copy is a separate resolving spell with its own controller.
     [Fact]
     public async Task ASpellCopyAndItsOriginalUseTheirOwnControllers()
     {
