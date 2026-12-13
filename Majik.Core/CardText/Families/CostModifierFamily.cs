@@ -53,7 +53,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     private static CostModifierDef? ReadClause(string line)
     {
-        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line)) is { } self) return self;
+        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line) ?? ReadHistory(line)) is { } read) return read;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -130,6 +130,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
+        if (RenderHistory(node) is { } history) return history;
         if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: not null })
         {
             if (RenderZoneReduction(node) is { } zone) return zone;

@@ -194,7 +194,6 @@ Cursecatcher	Stack	Factory:effects	-	-
 Cynical Loner	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedEffect
 Cynical Loner	TriggerManager	Factory:owner/name/args	-	effect:DefinedEffect
 Cynical Loner	ZoneService	Factory:owner/name/args	-	effect:DefinedEffect
-Damping Sphere	TurnState	Factory:owner/name/args	MonoBlackMidrange	-
 Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
 Dauntless Veteran	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -923,8 +922,6 @@ Stormscale Scion	Stack	Factory:effects	Belcher	-
 Stormscale Scion	TurnState	Factory:effects	Belcher	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Stormwing Entity	ContinuousEffectsService	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
-Stormwing Entity	TriggerManager	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
 Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
 Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-

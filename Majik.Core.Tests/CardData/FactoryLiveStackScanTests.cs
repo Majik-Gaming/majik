@@ -40,7 +40,7 @@ public class FactoryLiveStackScanTests
     // Issue 3593: storm and other turn-state readers that capture a null one.
     private static readonly string[] KnownCapturedNullTurnState =
     {
-        "BrainFreezeFactory", "DampingSphereFactory", "EmptyTheWarrensFactory", "FlusterstormFactory",
+        "BrainFreezeFactory", "EmptyTheWarrensFactory", "FlusterstormFactory",
         "GalvanicRelayFactory", "GrapeshotFactory", "HollowOneFactory", "StormscaleScionFactory",
         "TendrilsOfAgonyFactory",
     };
