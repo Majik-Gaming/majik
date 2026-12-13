@@ -14,13 +14,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Artifact, {2}, owner/controller wired.
-/// - <b>Spell-cost reduction rider (CR 117.7 / CR 601.2f)</b> wired via
-///   <see cref="SpellCostReductionAbility"/>. The predicate matches any
+/// - <b>Spell-cost reduction rider (CR 118.7 / CR 601.2f)</b> wired via
+///   <see cref="CostModifierAbility"/>. The predicate matches any
 ///   spell whose colours include white — like the rest of the Medallion
 ///   cycle, the discount applies to EVERY spell of its colour, so there is
 ///   no card-type gate.
 /// - Reduction is a flat {1} generic; coloured pips are untouched
-///   (CR 117.7c) and the bucket floors at zero inside
+///   (CR 118.7a) and the bucket floors at zero inside
 ///   <see cref="CostReduction.GetEffectiveCost"/>.
 /// - "Spells you cast" scope is enforced by
 ///   <see cref="CostReduction.GetEffectiveCost"/>: only reducers on the
@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// <c>CardDefinition</c>: the JSON ability schema (mana / activated /
 /// triggered) has no shape for a static spell-cost-reduction rider, so
 /// this card follows the Ruby Medallion / Medallion-family analogue which
-/// builds the <see cref="SpellCostReductionAbility"/> directly.
+/// builds the <see cref="CostModifierAbility"/> directly.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Colour-grant interactions</b>: effects that grant a spell extra
@@ -50,6 +50,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Pearl Medallion")]
 public static class PearlMedallionFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "White spells you cast cost {1} less to cast.");
+
     public const string CardName = "Pearl Medallion";
     public const string PrintedManaCost = "{2}";
 
@@ -68,13 +71,7 @@ public static class PearlMedallionFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "White spells you cast cost {1} less to cast." Any white
-        // spell qualifies (no card-type gate); the {1} reduction touches
-        // only generic mana (CR 117.7c), floored at zero in GetEffectiveCost.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => CardColors.GetColors(c).Contains(ManaColor.White),
-            reduction: (_, _) => 1,
-            description: "White spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

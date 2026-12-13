@@ -52,6 +52,8 @@ public abstract record ObjectFilter
     /// <summary>"With power 2 or less" (CR 208.1): the object's power, through the layers, is at most <paramref name="value"/>.</summary>
     public static ObjectFilter PowerAtMost(int value) => new PowerCompared(value, AtLeast: false);
 
+    internal static ObjectFilter PowerLessThanSource { get; } = new LowerPowerThanSource();
+
     /// <summary>"You control": the object's controller is the effect's.</summary>
     public static ObjectFilter YouControl { get; } = new ControlledByYou();
 
@@ -207,6 +209,16 @@ public abstract record ObjectFilter
             && now.Power is { } power && (AtLeast ? power >= Value : power <= Value);
 
         // CR 208.3: a noncreature permanent has no power, even if its printed card does.
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;
+    }
+
+    internal sealed record LowerPowerThanSource : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            now.Types.Contains(CardType.Creature) && now.Power is { } power
+            && scope.View.TryGet(scope.Source, out var source) && source.Types.Contains(CardType.Creature)
+            && source.Power is { } sourcePower && power < sourcePower;
+
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;
     }
 

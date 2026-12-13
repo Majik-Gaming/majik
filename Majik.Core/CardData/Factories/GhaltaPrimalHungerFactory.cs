@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Self cost-reduction static (CR 117.7 / CR 601.2f)</b>: "This spell
 ///   costs {X} less to cast, where X is the total power of creatures you
 ///   control." Wired via the whole-reduction
-///   (<see cref="CostReductionAbility.TotalReducer"/>) shape — the reduction
+///   (printed cost modifier) shape — the reduction
 ///   is a live tally ("total power of …"), not a flat per-instance amount, so
 ///   the function returns the full generic-mana reduction for the caster. The
 ///   reducer is printed ON the card itself, so
@@ -65,6 +65,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Ghalta, Primal Hunger")]
 public static class GhaltaPrimalHungerFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "This spell costs {X} less to cast, where X is the total power of creatures you control.");
+
     public const string CardName = "Ghalta, Primal Hunger";
     public const string Slug = "ghalta-primal-hunger";
 
@@ -89,40 +92,10 @@ public static class GhaltaPrimalHungerFactory
         // CR 117.7 — "This spell costs {X} less to cast, where X is the total
         // power of creatures you control."
         //
-        // Whole-reduction (TotalReducer) shape: the reduction is a live tally,
-        // not a flat per-instance amount, so the function returns the full
-        // generic-mana reduction for the caster. CR 117.7c — only the {10}
-        // generic is reduced (the {G}{G} pips are untouched); the generic
-        // floor-at-zero is enforced inside CostReduction.GetEffectiveCost.
+        // CR 601.2f — the shared cost calculation reads current power.
         // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: TotalPowerOfCreaturesYouControl,
-            description:
-                "This spell costs {X} less to cast, where X is the total " +
-                "power of creatures you control."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
-    }
-
-    /// <summary>
-    /// CR 117.7 — total power of creatures the caster controls. Pure helper
-    /// exposed for tests; mirrors the tally consulted by the printed
-    /// <see cref="CostReductionAbility.TotalReducer"/>.
-    ///
-    /// A permanent counts when it has <see cref="CardType.Creature"/> and is
-    /// on the caster's battlefield. Power is read from
-    /// <see cref="Creature.Power"/> (CR 208.1). Ghalta itself is on the stack
-    /// at cost-calc time, so it never contributes to its own discount.
-    /// </summary>
-    public static int TotalPowerOfCreaturesYouControl(Player caster)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-
-        var total = 0;
-        foreach (var c in caster.Zones.Battlefield.GetCards())
-        {
-            if (c is Creature creature) total += creature.Power;
-        }
-        return total;
     }
 }

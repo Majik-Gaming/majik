@@ -64,6 +64,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Spectral Denial")]
 public static class SpectralDenialFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "This spell costs {1} less to cast for each creature you control with power 4 or greater.");
+
     public const string CardName = "Spectral Denial";
     public const string Slug = "spectral-denial";
     public const string PrintedManaCost = "{X}{U}";
@@ -90,10 +93,7 @@ public static class SpectralDenialFactory
         // per qualifying creature); the predicate matches a battlefield card
         // that is a Creature whose live power is >= 4 (same power read as
         // BondersEnclaveFactory.ControlsCreatureWithPower4OrGreater).
-        card.AddAbility(new CostReductionAbility(
-            perInstance: 1,
-            predicate: c => c is Creature cr && cr.Power >= CostReductionPowerThreshold,
-            description: $"This spell costs {{1}} less to cast for each creature you control with power {CostReductionPowerThreshold} or greater."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

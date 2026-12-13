@@ -18,9 +18,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {4}{U}.
-/// - <b>Affinity for artifacts (CR 702.40 / CR 117.7)</b>: wired the same
+/// - <b>Affinity for artifacts (CR 702.41 / CR 117.7)</b>: wired the same
 ///   way as <see cref="FrogmiteFactory"/> / <see cref="MyrEnforcerFactory"/>
-///   via <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>).
+///   via the printed cost modifier.
 ///   The cost reducer scans the caster's battlefield at cast time
 ///   (<see cref="Costs.CostReduction.GetEffectiveCost"/>) and lowers the
 ///   generic-mana component by 1 per controller-controlled artifact;
@@ -50,6 +50,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Thoughtcast")]
 public static class ThoughtcastFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Thoughtcast";
     public const string PrintedManaCost = "{4}{U}";
 
@@ -69,8 +72,8 @@ public static class ThoughtcastFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         return card;

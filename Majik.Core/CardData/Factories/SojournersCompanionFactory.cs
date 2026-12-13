@@ -27,8 +27,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Card.AddCardType"/> additively flags the Artifact type so
 ///   <c>HasType(Artifact)</c> + <c>HasType(Creature)</c> both pass — same
 ///   shape as <see cref="FrogmiteFactory"/> / <see cref="MyrEnforcerFactory"/>.
-/// - <b>Affinity for artifacts (CR 702.40 / CR 117.7)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>).
+/// - <b>Affinity for artifacts (CR 702.41 / CR 117.7)</b>: wired via
+///   the printed cost modifier.
 ///   At six artifacts the generic floors to {0} (CR 117.7c) — same dream
 ///   as Myr Enforcer one mana cheaper, gated on the {T}+sac tutor body
 ///   instead of vanilla beats. A <see cref="KeywordAbility"/> "Affinity"
@@ -82,6 +82,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Sojourner's Companion")]
 public static class SojournersCompanionFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Sojourner's Companion";
     public const string PrintedManaCost = "{7}";
     public const string TutorActivationCost = "{2}";
@@ -139,8 +142,8 @@ public static class SojournersCompanionFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
         card.AddAbility(new KeywordAbility("Affinity", card, owner));
 
         // ----------------------------------------------------------------

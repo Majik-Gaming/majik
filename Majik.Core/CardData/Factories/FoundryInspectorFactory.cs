@@ -28,18 +28,21 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 3/2 Construct (CR 308 / 205.3m) at {3}, Artifact + Creature types.
-/// - <b>Artifact-spell cost reduction rider (CR 117.7 / CR 601.2f)</b> wired via
-///   <see cref="SpellCostReductionAbility"/>. The predicate matches any spell
+/// - <b>Artifact-spell cost reduction rider (CR 118.7 / CR 601.2f)</b> wired via
+///   <see cref="CostModifierAbility"/>. The predicate matches any spell
 ///   carrying <see cref="CardType.Artifact"/>; the reduction is a flat 1 generic
 ///   per cast. Scoped to the caster's battlefield by
 ///   <see cref="CostReduction.GetEffectiveCost"/> — only the controller of this
 ///   Foundry Inspector benefits ("spells you cast"). Coloured pips are untouched
-///   (CR 117.7c); floor-at-zero is enforced inside the cost-calc helper so a {1}
+///   (CR 118.7a); floor-at-zero is enforced inside the cost-calc helper so a {1}
 ///   artifact pays {0}. Multiple copies stack additively.
 /// </summary>
 [CardName("Foundry Inspector")]
 public static class FoundryInspectorFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Artifact spells you cast cost {1} less to cast.");
+
     public const string CardName = "Foundry Inspector";
 
     private static readonly CardDefinition Definition =
@@ -58,15 +61,7 @@ public static class FoundryInspectorFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "Artifact spells you cast cost {1} less to cast."
-        // Predicate gates on the spell carrying CardType.Artifact; reduction is
-        // a flat 1 generic. CostReduction.GetEffectiveCost scans only the
-        // caster's battlefield for this ability shape, so the "you cast" scope
-        // is enforced by the cost-calc helper.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Artifact),
-            reduction: (_, _) => 1,
-            description: "Artifact spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

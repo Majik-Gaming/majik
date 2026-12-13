@@ -85,7 +85,7 @@ public static class KeywordMarkers
         KeywordAbility => false,
         TriggeredAbility t => string.Equals(t.KeywordName, keyword, StringComparison.OrdinalIgnoreCase),
         IStaticAbility s => NamesItself(s.Description, keyword),
-        Majik.Core.Costs.CostReductionAbility c => NamesItself(c.Description, keyword),
+        Majik.Core.Costs.CostModifierAbility c => string.Equals(c.KeywordName, keyword, StringComparison.OrdinalIgnoreCase),
         _ => false,
     };
 

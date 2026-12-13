@@ -71,6 +71,7 @@ public class DefinitionRecordsTests
             Seq.Of(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,
                 EffectDef.Grant(new Affected.ThisObject(), "Flying"), TimingDef.AnyTime)))),
         (RuleEffects.AdditionalBlocks(Selector.Source, 1).GetType(), () => RuleEffects.AdditionalBlocks(Selector.Source, 1)),
+        (RuleEffects.StaticGoad(Selector.AttachedTo).GetType(), () => RuleEffects.StaticGoad(Selector.AttachedTo)),
         (typeof(PrintedMarker), () => new PrintedMarker(new PrintedKeyword("Trample", null, null))),
         (typeof(ManaWard), () => new ManaWard(new PrintedKeyword("Ward", "{3}", 3), new CostDef.Mana("{3}"))),
         (typeof(PrintedActivation), () => new PrintedActivation(new ActivatedAbilityDef(

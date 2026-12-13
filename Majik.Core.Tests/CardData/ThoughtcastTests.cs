@@ -76,7 +76,7 @@ public class ThoughtcastTests
         c.Should().BeOfType<Sorcery>();
         c.Name.Should().Be("Thoughtcast");
         c.HasType(CardType.Sorcery).Should().BeTrue();
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the Affinity-for-artifacts cost reducer is attached");
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Affinity",

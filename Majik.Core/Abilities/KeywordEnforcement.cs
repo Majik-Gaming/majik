@@ -107,7 +107,7 @@ public static class KeywordEnforcement
             KickerCostOffered => PrintedCastCosts.Kicker(card) is not null,
             BinderTrigger => card.Abilities.OfType<TriggeredAbility>()
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
-            CostReduction => card.Abilities.OfType<CostReductionAbility>()
+            CostReduction => card.Abilities.OfType<CostModifierAbility>()
                 .Any(r => string.Equals(r.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
             ProtectionRule => HasEveryQuality(card, keyword),
             CyclingAbility => card.Abilities.OfType<ActivatedAbility>().Any(a => a.Costs.OfType<DiscardSelfCost>().Any(c => c.Cycling)),

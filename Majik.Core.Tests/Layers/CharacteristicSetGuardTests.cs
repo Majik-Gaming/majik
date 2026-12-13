@@ -226,6 +226,7 @@ public sealed class CharacteristicSetGuardTests
         { "exact power and toughness", new ObjectFilter.ExactPt(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
+        { "power less than the source", ObjectFilter.PowerLessThanSource, (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "the attached host", ObjectFilter.AttachedHost, (int)(CharacteristicSet.None) },
         { "shares a creature type with the host", ObjectFilter.SharesCreatureTypeWithAttachedHost, (int)(CharacteristicSet.Subtypes) },
         { "you control one", ObjectFilter.YouControlA(Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
@@ -244,7 +245,9 @@ public sealed class CharacteristicSetGuardTests
         var selector = (ViewSelector)Selector.Permanents(filter);
         selector.Reads.Should().Be(expected, "a selector over a zone reads what its filter reads");
         string Select(EffectScope scope) => string.Join(",", selector.Select(scope));
-        var observed = Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached);
+        var observed = filter is ObjectFilter.LowerPowerThanSource
+            ? Read(Select, sourcePower: 3)
+            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
@@ -346,10 +349,12 @@ public sealed class CharacteristicSetGuardTests
     /// legendary, flying, yours and costing white mana, each characteristic is changed alone and the
     /// answer compared. The source is an Aura on that permanent.
     /// </summary>
-    private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2, bool probeIsAttachment = false)
+    private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
+        bool probeIsAttachment = false, int? sourcePower = null)
     {
         var b = new LayerBoard();
-        var source = b.Add(b.Alice, Permanent("Source", CardType.Enchantment));
+        var source = b.Add(b.Alice, sourcePower is { } power
+            ? Creature("Source", power, 2) : Permanent("Source", CardType.Enchantment));
         var probe = b.Add(b.Alice, Permanent("Source", CardType.Artifact));
         if (probeIsAttachment) b.Attach(probe, source);
         else b.Attach(source, probe);

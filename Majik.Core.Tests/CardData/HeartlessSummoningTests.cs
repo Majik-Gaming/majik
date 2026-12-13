@@ -54,7 +54,7 @@ public class HeartlessSummoningTests
         card.Owner.Should().BeSameAs(_alice);
         card.Controller.Should().BeSameAs(_alice);
 
-        card.Abilities.OfType<SpellCostReductionAbility>()
+        card.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the creature-spell cost-reduction rider is attached.");
     }
 
@@ -65,7 +65,7 @@ public class HeartlessSummoningTests
 
         card.Should().BeOfType<Enchantment>();
         card.Name.Should().Be("Heartless Summoning");
-        card.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -------------------------------------------------------------------------

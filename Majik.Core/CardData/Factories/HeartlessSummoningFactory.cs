@@ -15,13 +15,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Card identity: Enchantment, mana cost {1}{B}, owner / controller wiring.
-/// - <b>Creature-spell cost reduction (CR 117.7)</b>: registered as a
-///   <see cref="SpellCostReductionAbility"/> with
+/// - <b>Creature-spell cost reduction (CR 118.7)</b>: registered as a
+///   <see cref="CostModifierAbility"/> with
 ///   <c>predicate: c =&gt; c.HasType(CardType.Creature)</c> and
 ///   <c>reduction: 2</c>. <see cref="CostReduction.GetEffectiveCost"/>
 ///   scans the caster's battlefield for these abilities at cost-calc time
 ///   and folds the {2} reduction into the spell's generic-mana cost.
-///   Coloured pips are untouched (CR 117.7c) and the cost floors at zero.
+///   Coloured pips are untouched (CR 118.7a) and the cost floors at zero.
 ///   Two copies of Heartless Summoning stack additively to {4} less.
 /// - <b>Anthem (-1/-1) to all creatures you control</b>: registered as a
 ///   <see cref="ControllerCreatureAnthemEffect"/> static at Layer 7c
@@ -45,6 +45,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Heartless Summoning")]
 public static class HeartlessSummoningFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Creature spells you cast cost {2} less to cast.");
+
     public const string CardName = "Heartless Summoning";
     public const string Cost = "{1}{B}";
 
@@ -56,7 +59,7 @@ public static class HeartlessSummoningFactory
 
     /// <summary>
     /// Construct Heartless Summoning without live continuous-effects
-    /// wiring. The <see cref="SpellCostReductionAbility"/> is always wired
+    /// wiring. The <see cref="CostModifierAbility"/> is always wired
     /// on the card (it's consulted via the card's ability list by
     /// <see cref="CostReduction.GetEffectiveCost"/>); the -1/-1 anthem
     /// requires a live <see cref="ContinuousEffectsService"/> to take
@@ -79,13 +82,7 @@ public static class HeartlessSummoningFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "Creature spells you cast cost {2} less to cast."
-        // SpellCostReductionAbility is scanned at cost-calc time by
-        // CostReduction.GetEffectiveCost against the caster's battlefield.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Creature),
-            reduction: (_, _) => CreatureCostReduction,
-            description: "Creature spells you cast cost {2} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         if (continuousEffects != null)
         {

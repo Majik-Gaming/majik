@@ -8,6 +8,8 @@ The cast pipeline, activation, the priority offer, land plays, cancelling, and t
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
 
+`CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes and colors, including the selected face (CR 109.5, 601.2a, 715.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
+
 Filtered discard and sacrifice use the same selection in activation, additional casting, ward, and payments during resolution. An object filter sees the payer and the source, with the card's own characteristics in hand and its effective characteristics on the battlefield (CR 118.3, 701.9, 701.21). A selection may have a count, distinct slots with separate filters, and requirements on the group's names or total power. The planner reserves distinct objects across parts of the total, including mana abilities that fund it. A sequential prompt offers only objects that leave a legal way to finish the payment. The payer alone sees the hand choices. Payment rechecks the chosen object references and moves the group together. Sacrifice eligibility goes through `SacrificeChoice.CanSacrifice`.
 
 Each occurrence in the locked total has its own nomination, even when two occurrences share a cost definition. Mana abilities use their own objects at CR 601.2g. The payer chooses the remaining objects at CR 601.2h. After each mana ability resolves, the remaining mana sources must still be the same objects (CR 400.7, 605.3a). A tapped mana source can still be sacrificed, and cannot pay a second tap. The return-a-permanent and discard-X costs use the same reservations. An announced X fixes the discard count. When the choice of cards defines X, the caster may choose any subset left after the required payments.
@@ -86,6 +88,8 @@ The transition evaluates each activation condition and output against the state 
 
 A named source may appear more than once in a mana payment. An ability with a chosen sacrifice or discard asks separately for each occurrence before the first one is activated. Auto-pay still leaves those choices to the payer. A life-for-mana permission from a resolving spell lasts until cleanup, and each activation spends the life named on that permission.
 
+At a multiplayer proposal or declaration, a departure retires the pending offer. The engine checks the unfinished choice against the current board and builds any replacement offer from the live mana sources and cost objects. The cost locked under CR 601.2f, 508.1h or 509.1d carries through that retry. Completed mana activations remain in the journal and their output is available to the rest of the payment. If the action cannot finish, the journal reverses the action under CR 732.1, including its exceptions for library operations. A surviving client receives the replacement through the existing payment prompt.
+
 ## The offer is the dry run of the stages (CR 117.1; #4604)
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
@@ -146,3 +150,5 @@ If more than one of those entrants is a legal bearer, the Equipment's current co
 chooses one without targeting (Rules 301.5c and 701.3). An illegal attachment leaves the
 former bearer in place. The trigger still creates tokens if the Equipment has left the
 battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).
+
+Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).

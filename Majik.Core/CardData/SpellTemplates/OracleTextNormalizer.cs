@@ -58,10 +58,6 @@ public static class OracleTextNormalizer
         // v1 stub: reminder stripped, "If this spell was bargained" clauses
         // (when present later in the text) are out of scope.
         new(@"^\s*bargain\s*\([^)]*\)\s*", RegexOptions.IgnoreCase),
-        // Affinity for X (This spell costs {1} less to cast for each X you
-        // control.) — cost reduction keyword. Lossy: cost isn't reduced.
-        // X is any word (artifacts, Allies, Frogs, …).
-        new(@"^\s*affinity\s+for\s+\w+\s*\([^)]*\)\s*", RegexOptions.IgnoreCase),
         // Suspend N—{cost} optionally followed by a (...) reminder. Time-
         // counter alt-cast keyword; v1 doesn't enforce exile/upkeep, the
         // effect just binds for normal casting. The em-dash is the Scryfall
@@ -196,7 +192,17 @@ public static class OracleTextNormalizer
     public static string Normalize(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;
+        // CR 601.2f. The card build reads these entire paragraphs into cost modifiers.
+        // A template must still account for every remaining resolution clause.
         var s = text;
+        if (s.Contains("Affinity for ", StringComparison.Ordinal)
+            || s.Contains("This spell costs {", StringComparison.Ordinal)
+            || s.Contains("Undaunted", StringComparison.Ordinal))
+        {
+            var paragraphs = s.Split('\n');
+            s = string.Join('\n', paragraphs.Where(p =>
+                CardText.Families.CostModifierFamily.ReadSpellReduction(p.Trim()) is null));
+        }
 
         // Pass 1: curly quotes → ASCII. Done early so any subsequent regex
         // pattern can match on plain ASCII quote characters.

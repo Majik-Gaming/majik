@@ -372,7 +372,7 @@ rule	status	mechanism	owner
 118.5a	not started		
 118.6	proved in a game	ProposeTheSpell; PlayPermissions	
 118.6a	not started		
-118.7	implemented	BoastAbility; CostModifierDef; CostReductionAbility; ...	
+118.7	implemented	BoastAbility; CostModifierDef; CostModifierFamily; ...	
 118.7a	implemented	EquipCostModifiers	
 118.7b	implemented	CostReduction; CostReductionAbility	
 118.7c	implemented	CostReduction; CostReductionAbility	
@@ -433,7 +433,7 @@ rule	status	mechanism	owner
 120.3h	proved in a game	DamageFunnel	
 120.4	proved in a game	DamageFunnel	
 120.4a	not started		
-120.4b	not started		
+120.4b	implemented	MonarchTriggers	
 120.4c	not started		
 120.4d	not started		
 120.5	not started		
@@ -941,8 +941,8 @@ rule	status	mechanism	owner
 508.1d	proved in a game	CombatDeclarationRules; AttackRequest; AttackOptionDto; ...	
 508.1e	implemented	AttackRequest	
 508.1f	proved in a game	ManlandBinder; LandActivatedAbilityBinder; CombatFlow; ...	
-508.1g	proved in a game	PayPerAttackerRestriction; AttackProposal; AttackRequest; ...	
-508.1h	proved in a game	AttackRequest; AttackProposal; AttackRestriction	
+508.1g	proved in a game	PayPerAttackerRestriction; AttackDeclaring; AttackProposal; ...	
+508.1h	proved in a game	AttackRequest; AttackDeclaring; AttackProposal; ...	
 508.1i	proved in a game	ManaSpendContext; AttackRequest; DecisionReason; ...	
 508.1j	proved in a game	AttackDeclaring; AttackProposal; AttackRequest; ...	
 508.1k	proved in a game	AttackDeclaring; CombatState; Game; ...	
@@ -1012,7 +1012,7 @@ rule	status	mechanism	owner
 512.1	not started		
 513.1	proved in a game	AtBeginningOfYourEndStepTriggerDef	
 513.1a	proved in a game	OracleTriggeredAbilityBinder	
-513.2	not started		
+513.2	implemented	MonarchTriggers	
 514.1	proved in a game	TurnDriver; DiscardCostPolicy; Fx; ...	
 514.2	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; TurnDriver; ...	
 514.3	implemented	GameStateDto; TurnDriver	
@@ -1024,7 +1024,7 @@ rule	status	mechanism	owner
 601.2b	proved in a game	RemoteAgent; AnnounceChoices; CastOptions; ...	
 601.2c	proved in a game	OracleActivatedAbilityBinder; ChooseTargets; TargetRequest; ...	
 601.2d	proved in a game	ActivatedAbility; RemoteAgent; TriggeredAbility; ...	
-601.2e	proved in a game	ActionValidator; CostReduction; CastInProgress; ...	
+601.2e	proved in a game	ActionValidator; CostReduction; ActivateManaAbilities; ...	
 601.2f	proved in a game	CostReduction; HeuristicBotAgent; ManaCost; ...	
 601.2g	proved in a game	Payment; ManaPaymentResolver; ImproviseAdditionalCost; ...	
 601.2h	proved in a game	Payment; EscapeAlternativeCost; PrintedAlternativeCost; ...	
@@ -1171,7 +1171,7 @@ rule	status	mechanism	owner
 608.2e	cited elsewhere		
 608.2f	cited elsewhere		
 608.2g	proved in a game	CardDefRuntime; ResolutionContext; RevealHandTopBottomChosenTemplate; ...	
-608.2h	proved in a game	OracleActivatedAbilityBinder; Game; ResolutionContext; ...	
+608.2h	proved in a game	OracleActivatedAbilityBinder; Game; PermanentState; ...	
 608.2i	not started		
 608.2j	cited elsewhere		
 608.2k	not started		
@@ -1887,10 +1887,10 @@ rule	status	mechanism	owner
 702.39	cited elsewhere		
 702.39a	tested only		
 702.39b	not started		
-702.40	proved in a game	StormHelper; AffinityBinder	
+702.40	proved in a game	StormHelper	
 702.40a	proved in a game	StormHelper	
 702.40b	not started		
-702.41	implemented	CostReductionAbility; KeywordEnforcement; PrintedKeywordLines	
+702.41	proved in a game	CostModifierFamily; KeywordEnforcement; PrintedKeywordLines	
 702.41a	tested only		
 702.41b	not started		
 702.42	not started		
@@ -2191,7 +2191,7 @@ rule	status	mechanism	owner
 702.124k	implemented	DeckValidator	
 702.124m	proved in a game	DeckValidator	
 702.124n	implemented	DeckValidator	
-702.125	not started		
+702.125	proved in a game	CostBoardAmount; CostModifierFamily	
 702.125a	not started		
 702.125b	not started		
 702.125c	not started		
@@ -2776,13 +2776,13 @@ rule	status	mechanism	owner
 723.3d	not started		
 723.4	not started		
 723.5	not started		
-724.1	proved in a game	Game	
+724.1	proved in a game	Game; MonarchConditions	
 724.1a	not started		
 724.1b	not started		
-724.2	not started		
-724.3	proved in a game	Game; MonarchChangedEvent	
+724.2	proved in a game	MonarchTriggers; Game	
+724.3	proved in a game	Game; BecomeMonarchEffect; MonarchChangeCondition; ...	
 724.4	proved in a game	Game; MonarchChangedEvent	
-724.5	not started		
+724.5	proved in a game	Game; MonarchConditions	
 724.5a	not started		
 724.5b	not started		
 724.6	not started		
@@ -2859,7 +2859,7 @@ rule	status	mechanism	owner
 731.3c	not started		
 731.3d	not started		
 731.3e	not started		
-732.1	proved in a game	ProducedMana; Payment; Card; ...	
+732.1	proved in a game	ProducedMana; Payment; ProposalPipeline; ...	
 732.1a	not started		
 732.2	tested only		
 732.2a	not started		

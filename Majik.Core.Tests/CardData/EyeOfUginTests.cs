@@ -84,7 +84,7 @@ public class EyeOfUginTests
     {
         var land = EyeOfUginFactory.Create(_alice);
 
-        land.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1,
+        land.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the cost-reducer rider is attached");
     }
 

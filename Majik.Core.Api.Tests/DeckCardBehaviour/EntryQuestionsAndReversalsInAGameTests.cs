@@ -366,10 +366,21 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
     /// and the payment fails. Only the payment is undone: Dan and what is Dan's stay out, the
     /// creature Dan had taken is its owner's, and what Dan's own Light held returns.</summary>
     [Fact]
-    public async Task APlayerWhoLeavesDuringAPaymentThatFails_StaysOut()
+    public Task APlayerWhoLeavesDuringAPaymentThatFails_StaysOut() =>
+        CheckReversedPayment(paidLibraryCost: false, checkZoneEvents: false);
+
+    [Fact]
+    public Task AReversedPaymentKeepsAnEarlierLibraryCostAndTheDeparture() =>
+        CheckReversedPayment(paidLibraryCost: true, checkZoneEvents: false);
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5724")]
+    public Task AReversedPaymentDoesNotRepeatTheDepartureZoneEvents() =>
+        CheckReversedPayment(paidLibraryCost: true, checkZoneEvents: true);
+
+    private static async Task CheckReversedPayment(bool paidLibraryCost, bool checkZoneEvents)
     {
         var table = LiveTable.Create(
-            new Seat(Battlefield: ["Banishing Light", "Grizzly Bears", "Ornithopter"]),
+            new Seat(Hand: ["Swamp"], Battlefield: ["Banishing Light", "Grizzly Bears", "Ornithopter"]),
             new Seat(Battlefield: ["Darksteel Myr"]),
             new Seat(Battlefield: ["Plague Engineer"]),
             new Seat(Battlefield: ["Banishing Light", "Soul Warden"]));
@@ -380,8 +391,21 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
         var myr = table.In(table.Bob, ZoneType.Battlefield, "Darksteel Myr");
         var engineer = table.In(table.Carol, ZoneType.Battlefield, "Plague Engineer");
         var dansLight = (Card)table.In(dan, ZoneType.Battlefield, "Banishing Light");
-        var ability = new ActivatedAbility(bears, table.Alice, costs: [AdditionalCost.Sacrifice(light), AdditionalCost.Tap(light)]);
+        var swamp = table.In(table.Alice, ZoneType.Hand, "Swamp");
+        var costs = new List<ICost>();
+        if (paidLibraryCost) costs.Add(new PutOnLibrary(swamp));
+        costs.AddRange([AdditionalCost.Sacrifice(light), AdditionalCost.Tap(light)]);
+        var ability = new ActivatedAbility(bears, table.Alice, costs: costs);
         bears.AddAbility(ability);
+        var leaveMoves = 0;
+        var returns = 0;
+        var losses = 0;
+        table.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == dansLight && move.ToZone == ZoneType.None) leaveMoves++;
+            if (move.Card == myr && move.ToZone == ZoneType.Battlefield) returns++;
+        });
+        table.Facade.EventBus.Subscribe<PlayerLostEvent>(_ => losses++);
         Task? concession = null;
         table.CancelPrompt = prompt =>
         {
@@ -412,6 +436,23 @@ public sealed class EntryQuestionsAndReversalsInAGameTests
         engineer.Zone.Should().Be(ZoneType.Exile, "Alice's Light is back and still holds it");
         myr.Zone.Should().Be(ZoneType.Battlefield, "Dan's Light left with Dan");
         table.Bob.Zones.Battlefield.CardsView.Should().Equal(myr);
+        swamp.Zone.Should().Be(paidLibraryCost ? ZoneType.Library : ZoneType.Hand);
+        losses.Should().Be(1);
+        if (checkZoneEvents)
+        {
+            leaveMoves.Should().Be(1);
+            returns.Should().Be(1);
+        }
+    }
+
+    private sealed class PutOnLibrary(ICard card) : ICost
+    {
+        public string Description => "Put a card from your hand on top of your library";
+
+        public bool CanPay(Majik.Core.Players.Player player) => card.Zone == ZoneType.Hand;
+
+        public void Pay(Majik.Core.Players.Player player) =>
+            player.Game!.Services.Zones.MoveCard(card, ZoneType.Hand, ZoneType.Library);
     }
 
     /// <summary>CR 611.2b, 732.1 — Alice controls Bob's creature for as long as her enchantment

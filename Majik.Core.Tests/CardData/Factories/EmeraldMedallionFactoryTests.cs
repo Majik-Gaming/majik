@@ -51,7 +51,7 @@ public class EmeraldMedallionFactoryTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the green-spell cost-reduction rider is attached");
     }
     [Fact]

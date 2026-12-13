@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -9,9 +10,15 @@ public sealed partial class Game
 {
     private HashSet<Player>? _barredFromMonarch;
     private Player? _monarchTurnSeat;
+    private TriggeredAbility? _monarchEndStepDraw;
+    private TriggeredAbility? _monarchCombatDamageTransfer;
 
     /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
     public Player? Monarch { get; private set; }
+
+    internal Player? MonarchAtTurnStart { get; private set; }
+
+    internal void RecordMonarchAtTurnStart() => MonarchAtTurnStart = Monarch;
 
     /// <summary>
     /// CR 724.3, 603.2e, 101.2. Returns true only if this player becomes the monarch.
@@ -55,10 +62,22 @@ public sealed partial class Game
         var previous = Monarch;
         if (ReferenceEquals(previous, next)) return;
         Monarch = next;
-        if (!announce) return;
 
         using var scope = EnterScope();
-        Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
+        // CR 724.2, 113.7a. A change retires the old holder's listeners.
+        // Firings already waiting or on the stack keep their controller.
+        var triggers = Services.Triggers;
+        if (_monarchEndStepDraw is { } draw) triggers.RetireTriggeredAbility(draw);
+        if (_monarchCombatDamageTransfer is { } transfer) triggers.RetireTriggeredAbility(transfer);
+        _monarchEndStepDraw = next is null ? null : MonarchTriggers.EndStepDraw(next);
+        _monarchCombatDamageTransfer = next is null ? null : MonarchTriggers.CombatDamageTransfer(next);
+        if (_monarchEndStepDraw is { } futureDraw) triggers.RegisterTriggeredAbility(futureDraw);
+        if (_monarchCombatDamageTransfer is { } futureTransfer) triggers.RegisterTriggeredAbility(futureTransfer);
+
+        // CR 724.5. Invalidate cached characteristics and settle ability grants
+        // before observers and triggers read the new designation.
+        Services.Effects.BumpGeneration();
+        if (announce) Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
     }
 
     // CR 724.4. Record has marked the entire batch. Install the successor and
@@ -87,6 +106,8 @@ public sealed partial class Game
 
     internal void RestoreMonarch(Game source, ClonedGame copy)
     {
+        if (source.MonarchAtTurnStart is { } turnHolder)
+            MonarchAtTurnStart = copy.PlayerMap.GetValueOrDefault(turnHolder);
         if (source.Monarch is { } holder && copy.PlayerMap.TryGetValue(holder, out var copiedHolder))
             SetMonarch(copiedHolder, announce: false);
         if (source._monarchTurnSeat is { } turnSeat && copy.PlayerMap.TryGetValue(turnSeat, out var copiedTurnSeat))

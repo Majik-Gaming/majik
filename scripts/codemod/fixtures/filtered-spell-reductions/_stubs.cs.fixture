@@ -1,0 +1,11 @@
+namespace Majik.Core.Costs
+{
+    public sealed class SpellCostReductionAbility(System.Func<int, bool> predicate,
+        System.Func<int, int, int> reduction, string description);
+}
+
+public sealed class CardNameAttribute(string name) : System.Attribute;
+public sealed class Card
+{
+    public void AddAbility(Majik.Core.Costs.SpellCostReductionAbility ability) { }
+}
