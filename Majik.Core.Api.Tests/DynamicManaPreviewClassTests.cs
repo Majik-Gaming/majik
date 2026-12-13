@@ -1,10 +1,14 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -106,6 +110,139 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
         var card = t.In(t.Alice, ZoneType.Battlefield, name);
         var ability = card.Abilities.OfType<ManaAbility>().Single(a => a.IsDynamic);
         ability.ManaGenerated.ToBraceString().Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("Cabal Coffers", "CC", "BBB")]
+    [InlineData("Cabal Stronghold", "CCC", "BB")]
+    public Task TheCountedMode_PaysItsPrintedCost_AndCountsOnlyTheControllersSwamps(
+        string name, string payment, string expected) =>
+        CheckCountedMode(name, payment, expected);
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public Task Magus_CountsBasicAndNonbasicSwamps_AndChargesTwoMana() =>
+        CheckCountedMode("Magus of the Coffers", "CC", "BBB");
+
+    private static async Task CheckCountedMode(
+        string name, string payment, string expected)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var source = (Permanent)game.Place(game.Alice, name);
+        var ability = Assert.Single(source.Abilities.OfType<ManaAbility>(), a => a.IsDynamic);
+        game.Place(game.Bob, "Swamp");
+        game.Place(game.Carol, "Swamp");
+        game.Place(game.Alice, "Island");
+        var events = game.Record<Majik.Core.Events.ManaAbilityActivatedEvent>();
+        var action = new PriorityAction.ActivateManaAbility(source, ability);
+
+        game.AddMana(game.Alice, payment[1..]);
+        Assert.False(ability.CanActivate());
+        await game.ActAsync(game.Alice, action);
+        Assert.Equal(ManaCounts.Of(ManaCost.Parse(payment[1..])), game.Alice.ManaPool.Counts);
+        Assert.False(source.IsTapped);
+        Assert.Empty(events);
+
+        Assert.True(ability.ManaGenerated.IsZero);
+        game.Place(game.Alice, "Swamp");
+        Assert.Equal(ManaCost.Parse("B"), ability.ManaGenerated);
+        game.Place(game.Alice, "Snow-Covered Swamp");
+        game.Place(game.Alice, "Watery Grave");
+        var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+        Assert.Equal(ManaCost.Parse(expected), ability.ManaGenerated);
+        Assert.Empty(events);
+        Assert.False(source.IsTapped);
+        Assert.Equal(before, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+
+        game.AddMana(game.Alice, "C");
+        await game.ActAsync(game.Alice, action);
+        Assert.Equal(ManaCounts.Of(ManaCost.Parse(expected)), game.Alice.ManaPool.Counts);
+        Assert.True(source.IsTapped);
+        Assert.Single(events);
+        Assert.Empty(game.Services.Stack.GetAll());
+        Assert.All(game.Players.Skip(1), player => Assert.True(player.ManaPool.IsEmpty));
+    }
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public Task AStolenMagus_ReadsAndChargesTheNewController() =>
+        CheckStolenCountedSource("Magus of the Coffers", "CC");
+
+    [Theory(Skip = "Blocked by Majik-Gaming/majik#5737")]
+    [InlineData("Cabal Coffers", "CC")]
+    [InlineData("Cabal Stronghold", "CCC")]
+    public Task CoffersOrStronghold_PaymentFollowsAControlChange(string name, string payment) =>
+        CheckStolenCountedSource(name, payment);
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5737")]
+    public Task Crypt_PaymentAndGraveyardFollowAControlChange() =>
+        CheckStolenCountedSource("Crypt of Agadeem", "CC");
+
+    private static async Task CheckStolenCountedSource(string name, string payment)
+    {
+        using var game = new TestGame(carol: new());
+        var source = (Permanent)game.Place(game.Bob, name);
+        source.ChangeController(game.Alice);
+        source.ClearSummoningSickness();
+        game.Place(game.Alice, "Swamp");
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Alice, "Doomed Traveler", ZoneType.Graveyard);
+        game.Place(game.Alice, "Viscera Seer", ZoneType.Graveyard);
+        game.Place(game.Bob, "Dark Ritual", ZoneType.Graveyard);
+        game.Place(game.Bob, "Doomed Dissenter", ZoneType.Graveyard);
+        game.Place(game.Bob, "Serrated Scorpion", ZoneType.Graveyard);
+        var ability = Assert.Single(source.Abilities.OfType<ManaAbility>(), a => a.IsDynamic);
+        game.AddMana(game.Alice, payment);
+
+        Assert.Equal(ManaCost.Parse("B"), ability.ManaGenerated);
+        Assert.True(ability.CanActivate());
+        await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, ability));
+        Assert.Equal(ManaCounts.Of(ManaCost.Parse("B")), game.Alice.ManaPool.Counts);
+        Assert.True(game.Bob.ManaPool.IsEmpty);
+        Assert.True(source.IsTapped);
+    }
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public async Task Magus_PaysForASpellDuringManaPayment()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Magus of the Coffers");
+        for (var i = 0; i < 3; i++) ((Permanent)game.Place(game.Alice, "Swamp")).Tap();
+        var spell = game.Place(game.Alice, "Vampire Nighthawk", ZoneType.Hand);
+        game.AddMana(game.Alice, "CC");
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(source.IsTapped);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Assert.Equal(ZoneType.Stack, spell.Zone);
+    }
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public async Task ACopyOfMagus_UsesItsOwnTapCost_AndCanProduceZero()
+    {
+        using var game = new TestGame(carol: new());
+        var original = (Permanent)game.Place(game.Bob, "Magus of the Coffers");
+        game.Place(game.Bob, "Swamp");
+        game.Script(game.Alice).QueueFromPile(original);
+        var copy = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        var ability = Assert.Single(copy.Abilities.OfType<ManaAbility>(), a => a.IsDynamic);
+        game.AddMana(game.Alice, "CC");
+        var action = new PriorityAction.ActivateManaAbility(copy, ability);
+
+        Assert.False(ability.CanActivate());
+        await game.ActAsync(game.Alice, action);
+        Assert.Equal(ManaCounts.Of(ManaCost.Parse("CC")), game.Alice.ManaPool.Counts);
+        copy.ClearSummoningSickness();
+        Assert.True(ability.ManaGenerated.IsZero);
+        Assert.True(ability.CanActivate());
+        await game.ActAsync(game.Alice, action);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Assert.True(copy.IsTapped);
+        Assert.False(original.IsTapped);
+        Assert.False(ability.CanActivate());
+        Assert.Empty(game.Services.Stack.GetAll());
     }
 
     /// <summary>Tron assembled pays a seven-mana spell in a real game: the

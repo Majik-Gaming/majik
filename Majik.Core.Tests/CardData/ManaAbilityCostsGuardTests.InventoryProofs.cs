@@ -126,6 +126,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         Assert.Contains("missing", Assert.Single(CompareInventory([a], [], [a])));
         Assert.Contains("stale", Assert.Single(CompareInventory([], [a], [a])));
         Assert.Contains("duplicate", Assert.Single(CompareInventory([a], [a, a], [a])));
+        Assert.Contains("missing reason", Assert.Single(CompareInventory([a with { Reason = "" }], [a with { Reason = "" }], [a])));
         Assert.Empty(CompareInventory([], [], [a]));
     }
 

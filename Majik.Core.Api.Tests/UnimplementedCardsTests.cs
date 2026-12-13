@@ -381,8 +381,12 @@ public class UnimplementedCardsTests
             UnimplementedCards.TryGetCastWay(name, out var way);
             all[name].Should().Contain($"#{way.Issue}", $"{name}'s reason names its item");
         }
-        DeckCardsNotImplemented.Keys.Where(n => all.ContainsKey(n) && ForAWayToCast(n)).Should().BeEmpty("a card is listed once");
-        var byName = all.Where(r => !ForAWayToCast(r.Key))
+        bool ForAManaLine(string name) => all[name] == UnresolvedManaLines.RefusalOf(name)?.Reason;
+        foreach (var name in all.Keys.Where(ForAManaLine))
+            all[name].Should().Contain($"#{UnresolvedManaLines.TrackingIssue}", $"{name}'s mana reason names its item");
+        DeckCardsNotImplemented.Keys.Where(n => all.ContainsKey(n) && (ForAWayToCast(n) || ForAManaLine(n)))
+            .Should().BeEmpty("a card is listed once");
+        var byName = all.Where(r => !ForAWayToCast(r.Key) && !ForAManaLine(r.Key))
             .ToDictionary(r => r.Key, r => r.Value, StringComparer.Ordinal);
 
         string.Join("\n", byName.Keys.Except(DeckCardsNotImplemented.Keys).Select(n => $"{n}: {byName[n]}")).Should().BeEmpty(
