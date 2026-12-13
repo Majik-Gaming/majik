@@ -28601,7 +28601,7 @@ dd6fcf345c28	Exile this enchantment: Shuffle your graveyard into your library.	u
 dd71a4b8ea66	Whenever Radagast or another nontoken creature you control enters, look at the top X cards of your library, where X is that creature's mana value. You may reveal a creature card that doesn't share a creature type with a creature you control from among those cards and put it into your hand. Put the rest on the bottom of your library in a random order.	unique	triggered		1	1	0	0	Radagast the Brown	not started		
 dd734dbe6dd8	Whenever this creature attacks, bolster N.	unique	triggered		1	1	0	0	Dromoka Captain	not started		
 dd73de8ed92d	{M}, Sacrifice this artifact: Target creature you control gets +N/+N and gains trample until end of turn. Draw a card. Activate only as a sorcery.	unique	activated		1	1	0	0	Maze Skullbomb	not started		
-dd755dfa2d73	Each spell a player casts costs {M} more to cast for each other spell that player has cast this turn.	unique	static		1	1	1	0	Damping Sphere	implemented		
+dd755dfa2d73	Each spell a player casts costs {M} more to cast for each other spell that player has cast this turn.	unique	static		1	1	1	1	Damping Sphere	proved (own test)		
 dd75890e03b4	~ deals N damage to each creature you don't control.	candidate:dd75890e03b4	spell		2	2	0	0	Barrage of Boulders | Fang Dragon // Forktail Sweep	not started	unowned	
 dd75b5f00878	Tap enchanted land: Target blocking creature gets +N/+N until end of turn. Activate only if enchanted land is untapped.	unique	activated		1	1	0	0	Earthlore	not started		
 dd7736ec3e9c	Whenever equipped creature deals combat damage to a player, you may draw a card. If you do, discard a card.	unique	triggered		1	1	0	0	Skeleton Key	not started		
