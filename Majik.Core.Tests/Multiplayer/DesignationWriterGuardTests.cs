@@ -35,10 +35,17 @@ public sealed class DesignationWriterGuardTests
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "Majik.sln"))) root = root.Parent;
         Assert.NotNull(root);
-        var sources = Directory.EnumerateFiles(Path.Combine(root.FullName, "Majik.Core", "Game"), "*.cs")
+        var sources = Directory.EnumerateFiles(Path.Combine(root.FullName, "Majik.Core", "Game"), "*.cs",
+                SearchOption.AllDirectories)
             .Select(File.ReadAllText)
             .Select(source => CSharpSyntaxTree.ParseText(source).GetRoot())
             .ToArray();
+
+        var gameFolder = Path.Combine(root.FullName, "Majik.Core", "Game") + Path.DirectorySeparatorChar;
+        Assert.All(Directory.EnumerateFiles(Path.Combine(root.FullName, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
+                .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                    && File.ReadAllText(file).Contains("partial class Game", StringComparison.Ordinal)),
+            file => Assert.StartsWith(gameFolder, file, StringComparison.Ordinal));
 
         var assignments = sources
             .Where(source => source.DescendantNodes().OfType<ClassDeclarationSyntax>()
@@ -48,12 +55,16 @@ public sealed class DesignationWriterGuardTests
         var writer = Assert.Single(assignments).FirstAncestorOrSelf<MethodDeclarationSyntax>();
         Assert.Equal("Set", writer?.Identifier.ValueText);
 
+        // Every call named Give in the Game folder, "x.Give(...)" and "x?.Give(...)" alike: only
+        // Game reaches a designation (above), and every partial file of Game lives there.
         var givers = sources
             .SelectMany(source => source.DescendantNodes().OfType<InvocationExpressionSyntax>())
-            .Where(call => call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Give" } member
-                && member.Expression.ToString().Contains("onarch", StringComparison.Ordinal)
-                    | member.Expression.ToString().Contains("nitiative", StringComparison.Ordinal)
-                    | member.Expression.ToString().Contains("esignation", StringComparison.Ordinal))
+            .Where(call => call.Expression switch
+            {
+                MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText == "Give",
+                MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText == "Give",
+                _ => false,
+            })
             .Select(call => call.FirstAncestorOrSelf<MethodDeclarationSyntax>()?.Identifier.ValueText)
             .Order()
             .ToArray();
