@@ -450,7 +450,8 @@ public sealed class PheliaInAGameTests
         game.Bob.LifeTotal.Should().Be(18);
     }
 
-    // Regression guard: hexproof and protection already applied to this request.
+    // Regression guard: hexproof and protection already applied to this request;
+    // a land, and Phelia itself ("other"), are not offered either.
     [Fact]
     public async Task Rule702_11b_ThreeSeats_HexproofAndProtectionAreNotOffered_AndTheThirdSeatsPermanentIs()
     {
@@ -458,6 +459,7 @@ public sealed class PheliaInAGameTests
         var phelia = On(game, game.Alice, Phelia);
         On(game, game.Bob, "Slippery Bogle");
         On(game, game.Bob, "Black Knight");
+        On(game, game.Bob, "Forest");
         var carols = On(game, game.Carol, "Grizzly Bears");
         UpToGame.Attacks(game, game.Alice, game.Bob, phelia);
         game.Script(game.Alice).QueueTargets([carols]);
@@ -576,6 +578,22 @@ public sealed class DrakusethInAGameTests
         marked.Should().Equal(4);
         game.Bob.LifeTotal.Should().Be(13);
         Asked(game).Select(r => (r.MinTargets, r.MaxTargets)).Should().Equal((1, 1), (0, 2));
+    }
+
+    // Regression guard: the removed factory test dealt the first clause to a planeswalker.
+    [Fact]
+    public async Task Rule306_8_APlaneswalkerTargetLosesThatMuchLoyalty()
+    {
+        using var game = new TestGame(UpToGame.Seat(), UpToGame.Seat());
+        var drakuseth = On(game, game.Alice, Drakuseth);
+        var walker = game.Place(game.Bob, new Planeswalker("Walker", "{3}", 9));
+        var other = new Planeswalker("Other Walker", "{3}", 5);
+        game.Place(game.Bob, other);
+
+        await Attacks(game, drakuseth, [walker], [other]);
+
+        walker.Loyalty.Should().Be(5);
+        other.Loyalty.Should().Be(2);
     }
 
     [Theory]
