@@ -269,11 +269,11 @@ public partial class ZoneService
         finally { _simultaneous = preparing; }
     }
 
-    // One event's entries in APNAP order. What each entering object's own choices decide
-    // (a name, a type, a Siege's protector) is settled here, before its counters are.
+    // CR 616.1. Use the same affected player for APNAP as for replacement choices,
+    // including a departing permanent's current controller.
     private readonly record struct Preparation(PlannedMove Move, ObjectRef? Stamp, ResolutionContext Context, int Index)
     {
-        public Player? Chooser => Move.Intent.Controller ?? Move.Intent.Card.Owner;
+        public Player? Chooser => ((IReplaceableEvent)Move.Intent).AffectedPlayer;
     }
 
     private async ValueTask PrepareTogetherAsync(IReadOnlyList<PlannedMove> moves, ObjectRef?[] stamps,
