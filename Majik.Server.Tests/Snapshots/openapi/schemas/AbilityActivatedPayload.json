@@ -8,6 +8,9 @@
       "format": "uuid",
       "type": "string"
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "sourceName": {
       "type": "string"
     }

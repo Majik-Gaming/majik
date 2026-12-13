@@ -4,9 +4,15 @@
       "format": "uuid",
       "type": "string"
     },
+    "attackerIsToken": {
+      "type": "boolean"
+    },
     "blockerId": {
       "format": "uuid",
       "type": "string"
+    },
+    "blockerIsToken": {
+      "type": "boolean"
     },
     "blockerName": {
       "type": "string"

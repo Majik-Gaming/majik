@@ -27,6 +27,9 @@
         "string"
       ]
     },
+    "counteringSourceIsToken": {
+      "type": "boolean"
+    },
     "counteringStackId": {
       "format": "uuid",
       "type": [
