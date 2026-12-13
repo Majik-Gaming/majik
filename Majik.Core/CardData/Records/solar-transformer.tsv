@@ -1,0 +1,7 @@
+card	line	proved by	text
+Solar Transformer	hash	b82cfda86847ae86	
+Solar Transformer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Solar Transformer	1	EnergyManaLinesInAGameTests.SolarTransformer_EntersTappedWithThreeEnergy_AndPaysOneOnceUntapped, family:enters-tapped(this)	This artifact enters tapped.
+Solar Transformer	2	EnergyManaLinesInAGameTests.SolarTransformer_EntersTappedWithThreeEnergy_AndPaysOneOnceUntapped, EnergyManaLinesInAGameTests.TheEntryEnergy_GoesToWhoEntered_AfterTheSourceLeftOrChangedControl	When this artifact enters, you get {E}{E}{E} .
+Solar Transformer	3	EnergyManaLinesInAGameTests.WithoutEnergy_OnlyTheFreeLineMakesMana, family:tap-for-mana(C)	{T}: Add {C}.
+Solar Transformer	4	EnergyManaLinesInAGameTests.ACopyThatEnters_GetsItsOwnEnergy_AndPaysWithIt, EnergyManaLinesInAGameTests.APermanentThatBecomesACopy_HasTheAbilityAsItsOwn, EnergyManaLinesInAGameTests.SolarTransformer_EntersTappedWithThreeEnergy_AndPaysOneOnceUntapped, EnergyManaLinesInAGameTests.WithoutEnergy_OnlyTheFreeLineMakesMana	{T}, Pay {E}: Add one mana of any color.

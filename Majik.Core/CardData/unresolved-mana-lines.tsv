@@ -2,7 +2,6 @@
 Abzan Devotee		1	{1}: Add {W}, {B}, or {G}. Activate only once each turn.	no exact bound mode
 Accomplished Alchemist		2	{T}: Add X mana of any one color, where X is the amount of life you gained this turn.	unverified output expression
 Aclazotz, Deepest Betrayal // Temple of the Dead	Temple of the Dead	5	{T}: Add {B}.	no exact bound mode
-Aether Hub		3	{T}, Pay {E}: Add one mana of any color.	no exact bound mode
 Altar of the Lost		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.	unverified output expression
 Altar of the Pantheon		2	{T}: Add one mana of any color. If you control a God, a Demigod, or a legendary enchantment, you gain 1 life.	unverified restriction, condition, or rider
 Arcane Signet		1	{T}: Add one mana of any color in your commander's color identity.	unverified output expression
@@ -285,7 +284,6 @@ Scorned Villager // Moonscarred Werewolf	Scorned Villager	1	{T}: Add {G}.	no exa
 Search for Azcanta // Azcanta, the Sunken Ruin	Azcanta, the Sunken Ruin	2	{T}: Add {U}.	no exact bound mode
 Secluded Courtyard		3	{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.	no exact bound mode
 Selvala, Eager Trailblazer		3	{T}: Choose a color. Add one mana of that color for each different power among creatures you control.	unverified output expression
-Servant of the Conduit		2	{T}, Pay {E}: Add one mana of any color.	no exact bound mode
 Shaman of Forgotten Ways		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast creature spells.	unverified output expression
 Shang-Chi, Master of Kung Fu		2	{T}: Add two mana of any one color. Spend this mana only to activate abilities of creature sources.	no exact bound mode
 Shaun & Rebecca, Agents		3	{T}: Add {C}. When you do, mill two cards.	unverified restriction, condition, or rider
@@ -301,7 +299,6 @@ Skirge Familiar		2	Discard a card: Add {B}.	unverified cost component
 Skirk Prospector		1	Sacrifice a Goblin: Add {R}.	unverified cost component
 Slobad, Iron Goblin		1	{T}, Sacrifice an artifact: Add an amount of {R} equal to the sacrificed artifact's mana value. Spend this mana only to cast artifact spells or activate abilities of artifacts.	reading the sacrificed artifact's mana value and limiting the mana to artifact spells and abilities
 Smokebraider		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elementals.	unverified output expression
-Solar Transformer		4	{T}, Pay {E}: Add one mana of any color.	no exact bound mode
 Somberwald Sage		1	{T}: Add three mana of any one color. Spend this mana only to cast creature spells.	no exact bound mode
 Spectral Searchlight		1	{T}: Choose a player. That player adds one mana of any color they choose.	unverified output expression
 Spell Satchel		2	{T}, Remove a book counter from this artifact: Add {C}.	unverified cost component

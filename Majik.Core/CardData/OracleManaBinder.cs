@@ -409,6 +409,10 @@ public static class OracleManaBinder
     /// below (one line or the whole text).</summary>
     private static void BindManaText(ICard card, string text, Player controller)
     {
+        // #4074 — a line whose whole cost is lowered is bound once, here, and
+        // removed so no pattern below reads part of it.
+        if (card is Permanent costed) text = BindCostedManaLines(costed, text, controller);
+
         // #3949 — "{R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}." and the like:
         // one ability per option, each costing the line's mana. Then the line
         // is removed, so no regex below binds part of it free.
@@ -608,6 +612,21 @@ public static class OracleManaBinder
             return types.Select(t => t!.Value).ToArray();
         }
         return null;
+    }
+
+    /// <summary>Binds each line of <paramref name="text"/> that
+    /// <see cref="CostedManaLine"/> reads whole; returns the other lines.</summary>
+    private static string BindCostedManaLines(Permanent permanent, string text, Player controller)
+    {
+        // Every costed line read so far asks for energy: no work for the rest of the pool.
+        if (!text.Contains("{E}", StringComparison.Ordinal)) return text;
+        var kept = new List<string>();
+        foreach (var line in text.Split('\n'))
+        {
+            if (CostedManaLine.Read(line) is { } costed) costed.Bind(permanent, controller);
+            else kept.Add(line);
+        }
+        return string.Join('\n', kept);
     }
 
     /// <summary>
