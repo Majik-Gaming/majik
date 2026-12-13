@@ -15,6 +15,54 @@ public sealed class SiegeProtectorReplayTests
 {
     private const string Gobakhan = "Invasion of Gobakhan // Lightshield Array";
 
+    // CR 104.3a, 310.11a, 800.4a. The bot stream must agree with the
+    // departure log on which set of opponents the bot chose from.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyTheAcceptedProtectorIsRecordedAndReplayed(bool duringAppend)
+    {
+        var script = new List<BotDecisionRecord>();
+        var inputs = new List<DepartureInput>();
+        using (DeterministicIdScope.Push(new DeterministicIdSource(5628)))
+        {
+            using var live = new TestGame(carol: new(), dave: new());
+            live.Game.RecordDeparture = inputs.Add;
+            var bot = live.Script(live.Alice);
+            bot.QueueChoice(request =>
+            {
+                if (!duringAppend) _ = live.Game.ConcedeWhenNextChecked(live.Bob);
+                return [live.Carol];
+            });
+            bot.QueueChoice(_ => [live.Carol]);
+            live.SetAgent(live.Alice, new RecordingPlayerAgent(bot, record =>
+            {
+                script.Add(record);
+                if (duringAppend) _ = live.Game.ConcedeWhenNextChecked(live.Bob);
+                return Task.CompletedTask;
+            }));
+            var siege = (Battle)await live.EnterAsync(live.Alice, Gobakhan);
+            siege.BattleProtectorId.Should().Be(live.Carol.Id);
+        }
+
+        var input = Assert.Single(inputs);
+        Assert.Single(script);
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(5628));
+        using var replay = new TestGame(carol: new(), dave: new());
+        replay.Game.ReplayDeparture = (point, order) =>
+        {
+            if (point != input.Point || order != input.Order) return 0;
+            _ = replay.Game.QueueDeparture(replay.Bob, input.Reason);
+            return 1;
+        };
+        var reader = new ScriptedPlayerAgent(script);
+        replay.SetAgent(replay.Alice, reader);
+        var again = (Battle)await replay.EnterAsync(replay.Alice, Gobakhan);
+        Assert.True(replay.Bob.HasLost);
+        Assert.Equal(1, reader.Consumed);
+        again.BattleProtectorId.Should().Be(replay.Carol.Id);
+    }
+
     [Fact]
     public async Task ARecordedProtectorIsReplayedIntoAFreshGame()
     {
@@ -29,7 +77,13 @@ public sealed class SiegeProtectorReplayTests
                 script.Add(record);
                 return Task.CompletedTask;
             }));
+            var entries = 0;
+            live.Game.Services.Decisions.Decided += row =>
+            {
+                if (row.Decision.Context.Entering is not null) entries++;
+            };
             var siege = (Battle)await live.EnterAsync(live.Alice, Gobakhan);
+            entries.Should().Be(1, "the recording adapter forwards the same entry attempt");
             chosen = siege.BattleProtectorId!.Value;
             chosen.Should().Be(live.Carol.Id);
         }
