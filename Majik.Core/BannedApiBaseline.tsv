@@ -1243,8 +1243,6 @@ non-static card lambda	CardData/Factories/GingerbruteFactory.cs	2
 non-static card lambda	CardData/Factories/GisasBiddingFactory.cs	2
 non-static card lambda	CardData/Factories/GiselaBladeOfGoldnightFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/GiverOfRunesFactory.cs	1
-class test: Creature	CardData/Factories/GiverOfRunesFactory.cs	2
-non-static card lambda	CardData/Factories/GiverOfRunesFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/GlaringFleshrakerFactory.cs	1
 non-static card lambda	CardData/Factories/GlaringFleshrakerFactory.cs	4
 Card.HasType(CardType)	CardData/Factories/GlassCasketFactory.cs	1
