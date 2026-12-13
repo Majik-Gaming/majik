@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnarlroot Trapper	hash	f23c4531670d2881	
+Gnarlroot Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Elf Druid 1/1
+Gnarlroot Trapper	1	LifeManaLinesInAGameTests.GnarlrootsManaAbility_FollowsItsController_AndItsCopy, LifeManaLinesInAGameTests.GnarlrootsMana_CastsAnElfCreature_AndNothingElse	{T}, Pay 1 life: Add {G}. Spend this mana only to cast an Elf creature spell.
+Gnarlroot Trapper	2	-	{T}: Target attacking Elf you control gains deathtouch until end of turn.

@@ -103,25 +103,11 @@ public static class OracleManaBinder
         @"(?<!,\s*)\{T\}\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color\s+in\s+your\s+commander's\s+color\s+identity\.?",
         RegexOptions.IgnoreCase);
 
-    // {T}, Pay 1 life: Add {U} or {R}.  — Modern Horizons "Horizon Canopy"
-    // painless-dual cycle (Fiery Islet, Sunbaked Canyon, Silent Clearing,
-    // Nurturing Peatland, Waterlogged Grove, Horizon Canopy). The cost prefix
-    // is "{T}, Pay 1 life:" rather than a bare "{T}:", so the standard
-    // tap-for-mana regexes never match it. Each colour is bound as a separate
-    // pay-life ManaAbility (life-floor gate, CR 119.4) via HorizonLandBinder.
-    private static readonly Regex PayLifeDualManaRegex = new(
-        @"\{T\}\s*,\s*Pay\s+1\s+life\s*:\s*Add\s+(\{[WUBRGC]\})\s*or\s+(\{[WUBRGC]\})",
-        RegexOptions.IgnoreCase);
-
-    // {T}, Pay 1 life: Add one mana of any color.  — Mana Confluence
-    // (Journey into Nyx). The any-colour sibling of the Horizon Canopy
-    // pay-life dual above: the cost prefix is "{T}, Pay 1 life:" (NOT a bare
-    // {T}), so neither TapForAnyColorRegex nor the dual pay-life regex match
-    // it. Binds five pay-life ManaAbility options (one per WUBRG). The
-    // life-floor gate is the precise CR 119.4 reading — payable at exactly
-    // 1 life (drops to 0), NOT the stricter "> 1" HorizonLandBinder gate.
-    private static readonly Regex PayLifeAnyColorRegex = new(
-        @"\{T\}\s*,\s*Pay\s+1\s+life\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color\.(?:\s*Activate only if you control an (?<type>artifact)\.)?",
+    // {T}, Pay 1 life: Add one mana of any color. Activate only if you control
+    // an artifact. — Spire of Industry. A whole pay-life line is read by
+    // CostedManaLine before this; the printed condition keeps this one here.
+    private static readonly Regex ArtifactGatedPayLifeRegex = new(
+        @"\{T\}\s*,\s*Pay\s+1\s+life\s*:\s*Add\s+one\s+mana\s+of\s+any\s+color\.\s*Activate only if you control an artifact\.",
         RegexOptions.IgnoreCase);
 
     // {T}, Remove a mining counter from this land: Add one mana of any color.
@@ -182,9 +168,11 @@ public static class OracleManaBinder
     // PendingCastUncounterable → Spell.CannotBeCountered), in lock-step with
     // BoseijuWhoSheltersAllFactory. The pay-life cost prefix is
     // "{T}, Pay 2 life:" (NOT a bare {T}), so the bare tap-for-mana regexes
-    // never match it. Ports BoseijuWhoSheltersAllFactory.
+    // never match it. Ports BoseijuWhoSheltersAllFactory. The whole printed line
+    // is matched, rider included, so no other "Pay 2 life: Add {C}" line takes
+    // Boseiju's rider (#5776: Untaidake's {C}{C} once did).
     private static readonly Regex PayTwoLifeColorlessManaRegex = new(
-        @"\{T\}\s*,\s*Pay\s+2\s+life\s*:\s*Add\s+\{C\}",
+        @"\{T\}\s*,\s*Pay\s+2\s+life\s*:\s*Add\s+\{C\}\.\s*If that mana is spent on an instant or sorcery spell, that spell can't be countered\.",
         RegexOptions.IgnoreCase);
 
     // "{T}: Add one mana of the chosen color." — Sunken Citadel /
@@ -419,13 +407,6 @@ public static class OracleManaBinder
         BindManaAndTapAbilities(card, text, controller);
         text = ManaAndTapManaRegex.Replace(text, string.Empty);
 
-        // Horizon Canopy painless-dual cycle: "{T}, Pay 1 life: Add {A} or {B}."
-        // Checked before the bare-{T} regexes because the pay-life prefix is a
-        // distinct (richer) activation cost — NOT a bare {T} mana ability, so it
-        // is intentionally out of scope for ParseTapManaCosts (which only knows
-        // the source-agnostic {T}-cost mana clauses). Each colour binds as its
-        // own pay-life ManaAbility (CR 119.4 life-floor gate). Only Land cards
-        // carry this shape, so it's a no-op on non-lands.
         if (BuiltCard.AsLand(card) is Permanent payLifeLand)
         {
             // Grove of the Burnwillows — "{T}: Add {R} or {G}. Each opponent
@@ -517,36 +498,20 @@ public static class OracleManaBinder
                 return;
             }
 
-            var payLife = PayLifeDualManaRegex.Match(text);
-            if (payLife.Success)
-            {
-                var colorA = payLife.Groups[1].Value.Replace("{", "").Replace("}", "");
-                var colorB = payLife.Groups[2].Value.Replace("{", "").Replace("}", "");
-                HorizonLandBinder.AttachPayLifeMana(payLifeLand, controller, colorA);
-                HorizonLandBinder.AttachPayLifeMana(payLifeLand, controller, colorB);
-                return;
-            }
-
-            // Mana Confluence: "{T}, Pay 1 life: Add one mana of any color."
-            // Five pay-life ManaAbility options (one per WUBRG). The life-floor
-            // gate is the precise CR 119.4 reading (>= 1 — payable at exactly
-            // 1 life), distinct from HorizonLandBinder's stricter > 1 gate, so
-            // it is built inline here rather than reusing AttachPayLifeMana.
-            if (PayLifeAnyColorRegex.Match(text) is { Success: true } anyColor)
+            // Spire of Industry: five pay-life options, legal only while its
+            // controller has an artifact (CR 602.5b).
+            if (ArtifactGatedPayLifeRegex.Match(text) is { Success: true } gated)
             {
                 foreach (var color in new[] { "W", "U", "B", "R", "G" })
                 {
-                    var mana = ManaCost.Parse(color);
                     payLifeLand.AddAbility(new ManaAbility(
                         source: payLifeLand,
                         controller: controller,
-                        manaGenerated: mana,
-                        canActivateCheck: anyColor.Groups["type"].Success
-                            ? ManaRead.Battlefield(payLifeLand, cards => cards.Any(c => CurrentTypes.HasType(c, CardType.Artifact)))
-                            : ManaRead.Cost(() => !payLifeLand.IsTapped),
+                        manaGenerated: ManaCost.Parse(color),
+                        canActivateCheck: ManaRead.Battlefield(payLifeLand, cards => cards.Any(c => CurrentTypes.HasType(c, CardType.Artifact))),
                         additionalCostPayer: ManaAbilityCosts.PayLife(1)));
                 }
-                text = text.Replace(anyColor.Value, string.Empty, StringComparison.Ordinal);
+                text = text.Replace(gated.Value, string.Empty, StringComparison.Ordinal);
             }
 
             // Gemstone Mine: "{T}, Remove a mining counter from this land: Add
@@ -618,8 +583,7 @@ public static class OracleManaBinder
     /// <see cref="CostedManaLine"/> reads whole; returns the other lines.</summary>
     private static string BindCostedManaLines(Permanent permanent, string text, Player controller)
     {
-        // Every costed line read so far asks for energy: no work for the rest of the pool.
-        if (!text.Contains("{E}", StringComparison.Ordinal)) return text;
+        if (!CostedManaLine.MayBeIn(text)) return text;
         var kept = new List<string>();
         foreach (var line in text.Split('\n'))
         {

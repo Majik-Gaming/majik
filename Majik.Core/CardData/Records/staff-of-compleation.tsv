@@ -1,0 +1,8 @@
+card	line	proved by	text
+Staff of Compleation	hash	cf4a426854463d15	
+Staff of Compleation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Staff of Compleation	1	-	{T}, Pay 1 life: Destroy target permanent you own.
+Staff of Compleation	2	LifeManaLinesInAGameTests.ACopyThatEnters_PaysItsControllersLife, LifeManaLinesInAGameTests.APermanent_PaysItsPrintedLifeForOneMana_AsAPayment_NotDamage, LifeManaLinesInAGameTests.APlayerWhoCantLoseLife_CantPayIt, LifeManaLinesInAGameTests.ASpellThatNeedsLifeThePlayerLacks_IsNotCast, LifeManaLinesInAGameTests.AfterAControlChange_AtFourSeats_TheNewControllerPays, LifeManaLinesInAGameTests.LifeIsPaidDownToZero_ThenThePlayerLoses, LifeManaLinesInAGameTests.PayingForASpell_ChargesLifeOnlyWhenItsManaIsNeeded, LifeManaLinesInAGameTests.WithTooLittleLife_TheActivationIsRefused_AndNothingIsCharged	{T}, Pay 2 life: Add one mana of any color.
+Staff of Compleation	3	-	{T}, Pay 3 life: Proliferate.
+Staff of Compleation	4	-	{T}, Pay 4 life: Draw a card.
+Staff of Compleation	5	-	{5}: Untap this artifact.
