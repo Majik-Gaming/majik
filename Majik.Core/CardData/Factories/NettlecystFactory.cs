@@ -90,6 +90,7 @@ public static class NettlecystFactory
     public static int CountArtifactsAndEnchantments(Permanent equipment) => ArtifactsAndEnchantmentsYouControl.In(equipment);
 
     /// <summary>"For each artifact and/or enchantment you control".</summary>
+    /// <remarks>If phasing (CR 702.26) is added, this count must exclude phased-out permanents.</remarks>
     private static Quantity ArtifactsAndEnchantmentsYouControl =>
         Quantity.Count(Selector.Permanents((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Enchantment)) & ObjectFilter.YouControl));
 }
