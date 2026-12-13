@@ -1243,8 +1243,6 @@ non-static card lambda	CardData/Factories/GingerbruteFactory.cs	2
 non-static card lambda	CardData/Factories/GisasBiddingFactory.cs	2
 non-static card lambda	CardData/Factories/GiselaBladeOfGoldnightFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/GiverOfRunesFactory.cs	1
-class test: Creature	CardData/Factories/GiverOfRunesFactory.cs	2
-non-static card lambda	CardData/Factories/GiverOfRunesFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/GlaringFleshrakerFactory.cs	1
 non-static card lambda	CardData/Factories/GlaringFleshrakerFactory.cs	4
 Card.HasType(CardType)	CardData/Factories/GlassCasketFactory.cs	1
@@ -1598,7 +1596,7 @@ Card.HasType(CardType)	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	2
 non-static card lambda	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	6
 non-static card lambda	CardData/Factories/KaldraCompleatFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/KalitasTraitorOfGhetFactory.cs	2
-non-static card lambda	CardData/Factories/KalitasTraitorOfGhetFactory.cs	4
+non-static card lambda	CardData/Factories/KalitasTraitorOfGhetFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/KambalConsulOfAllocationFactory.cs	1
 non-static card lambda	CardData/Factories/KambalConsulOfAllocationFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/KappaCannoneerFactory.cs	1

@@ -124,9 +124,11 @@ A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAc
 
 ### Equipment entry
 
-The ordinary deck binder gives printed living weapon its enters trigger (Rule 702.92a).
-On resolution it creates the Phyrexian Germ for the player who controlled the trigger
-(Rule 603.3a). The awaited token operation applies the creation replacements and
+The ordinary deck binder gives printed living weapon, For Mirrodin!, and Job select
+the same enters trigger with a keyword-specific token (Rules 702.92a, 702.163a, 702.182a).
+The firing's controller creates a 0/0 black Phyrexian Germ Token, a 2/2 red Rebel Token,
+or a 1/1 colorless Hero Token, respectively (Rules 111.4 and 603.3a).
+The awaited token operation applies the creation replacements and
 commits one entry event before the Equipment attaches. It identifies each actual
 entrant by its battlefield incarnation (Rule 400.7).
 

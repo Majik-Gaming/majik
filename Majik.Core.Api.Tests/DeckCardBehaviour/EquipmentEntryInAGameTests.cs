@@ -1,10 +1,13 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -17,12 +20,226 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class EquipmentEntryInAGameTests
 {
+    [Fact]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, "Barbed Batterfist", "For Mirrodin!")]
+    public Task ForMirrodin_CreatesAndAttachesARedRebel() =>
+        SiblingEntry("Barbed Batterfist", "For Mirrodin!", "Rebel Token", CardSubtype.Rebel, 2, [ManaColor.Red]);
+
+    [Fact]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, "Blue Mage's Cane", "Job select")]
+    public Task JobSelect_CreatesAndAttachesAColorlessHero() =>
+        SiblingEntry("Blue Mage's Cane", "Job select", "Hero Token", CardSubtype.Hero, 1, []);
+
+    [Fact]
+    public Task JobSelect_WithReminderText_UsesTheSameTrigger() =>
+        SiblingEntry("Astrologian's Planisphere", "Job select", "Hero Token", CardSubtype.Hero, 1, []);
+
+    private static async Task SiblingEntry(string name, string keyword, string tokenName, CardSubtype subtype,
+        int size, ManaColor[] colors)
+    {
+        using var faults = EngineDiagnostics.Collect();
+        using var game = new TestGame();
+        var moves = game.Record<CardMovedEvent>();
+        var targetQuestions = new List<ChooseTargets>();
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry.Decision is ChooseTargets targets) targetQuestions.Add(targets);
+        };
+        var equipment = (Permanent)await game.EnterAsync(game.Alice, name);
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        Assert.DoesNotContain(moves, move => move.Card is Permanent { IsToken: true });
+        await StackWaiting(game);
+        Assert.Equal(keyword, Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).KeywordName);
+        await game.ResolveAsync();
+
+        var entry = Assert.Single(moves, move => move.Card is Permanent { IsToken: true });
+        Assert.Equal(ZoneType.Battlefield, entry.ToZone);
+        var token = Assert.IsType<Creature>(entry.Card);
+        Assert.Same(game.Alice, token.Controller);
+        Assert.Equal(tokenName, token.Name);
+        Assert.Equal(subtype, Assert.Single(token.Subtypes));
+        Assert.Equal((size, size), (token.BasePower, token.BaseToughness));
+        Assert.Equal(colors, CardColors.GetColors(token));
+        AssertAttached(equipment, token);
+        Assert.Empty(targetQuestions);
+        Assert.Empty(faults.Faults);
+    }
+
+    [Theory]
+    [InlineData("Bonesplitter")]
+    [InlineData("Ekthi, Contaminator Priest")]
+    public async Task OtherPrintedText_DoesNotCreateAnEquipmentEntryTrigger(string name)
+    {
+        using var game = new TestGame();
+        var moves = game.Record<CardMovedEvent>();
+        await game.EnterAsync(game.Alice, name);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+        Assert.DoesNotContain(moves, move => move.Card is Permanent { IsToken: true });
+    }
+
+    [Fact]
+    public async Task JobSelect_CreationCanBePrevented_AndStillWorksAfterTheEquipmentLeaves()
+    {
+        using var game = new TestGame();
+        var moves = game.Record<CardMovedEvent>();
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (_, _) => true, (_, _) => null, oneShot: true));
+        var prevented = (Permanent)await game.EnterAsync(game.Alice, "Blue Mage's Cane");
+        await game.ResolveAsync();
+        Assert.Null(prevented.AttachedTo);
+        Assert.DoesNotContain(moves, move => move.Card is Permanent { IsToken: true });
+
+        var removed = (Permanent)await game.EnterAsync(game.Alice, "Blue Mage's Cane");
+        await StackWaiting(game);
+        await game.Services.Zones.MoveCardAsync(removed, ZoneType.Battlefield, ZoneType.Exile, Context(game));
+        await game.ResolveAsync();
+        var hero = Assert.IsType<Creature>(Assert.Single(moves, move => move.Card.HasSubtype(CardSubtype.Hero)).Card);
+        Assert.Same(game.Alice, hero.Controller);
+        Assert.Equal(ZoneType.Battlefield, hero.Zone);
+        Assert.Empty(hero.Attachments);
+        Assert.Null(removed.AttachedTo);
+    }
+
+    [Fact]
+    public async Task TokenEntry_ResumesOnceAfterAnOpponentLeavesDuringPreparation()
+    {
+        using var faults = EngineDiagnostics.Collect();
+        var table = LiveTable.Create(new Seat(Hand: ["Barbed Batterfist"], Battlefield: ["Mountain", "Wastes"]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat());
+        var equipment = (Permanent)table.In(table.Alice, ZoneType.Hand, "Barbed Batterfist");
+        var bear = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var moves = new List<CardMovedEvent>();
+        table.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card is Permanent { IsToken: true }) moves.Add(move);
+        });
+        const string question = "Prepare the Rebel?";
+        var attempts = 0;
+        table.Facade.Game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (intent, _) => intent.ToZone == ZoneType.Battlefield && intent.Card.HasSubtype(CardSubtype.Rebel),
+            (intent, _) => intent,
+            async (intent, _, ctx) =>
+            {
+                attempts++;
+                var chooser = table.Bob.HasLost ? table.Alice : table.Bob;
+                var untapped = await ctx.Decisions.MayAsync(chooser, ctx.Game, question, BotIntent.None, null, ctx.Ct);
+                return intent with { EntersTapped = !untapped };
+            }));
+
+        Task? concession = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (prompt.Label != question || prompt.PlayerId != table.Bob.Id) return false;
+            Assert.Null(concession);
+            Assert.Empty(moves);
+            concession = table.Facade.ConcedeAsync(table.Bob.Id);
+            return true;
+        };
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(equipment)));
+        await Assert.IsAssignableFrom<Task>(concession).WaitAsync(HangGuard.Bound);
+
+        Assert.Empty(table.Problems);
+        Assert.Empty(faults.Faults);
+        Assert.Equal(2, attempts);
+        Assert.Equal(new[] { table.Bob.Id, table.Alice.Id }, table.Prompts.Where(p => p.Label == question).Select(p => p.PlayerId));
+        var departure = Assert.Single(table.Facade.SaveSnapshot().Log.Select(row => row.Command).OfType<LoggedDeparture>());
+        Assert.Equal(DepartureBoundary.Entry, departure.Input.Point.Boundary);
+        Assert.True(bear.HasLeftTheGame);
+        Assert.True(table.Bob.HasLost);
+        Assert.False(table.Carol.HasLost);
+        var rebel = Assert.IsType<Creature>(Assert.Single(moves).Card);
+        Assert.Same(table.Alice, rebel.Controller);
+        Assert.False(rebel.IsTapped);
+        AssertAttached(equipment, rebel);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AStackedFiring_OnlySurvivesIfItsControllerStays(bool ownerLeaves)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Batterskull"], Battlefield: Enumerable.Repeat("Wastes", 5).ToArray()),
+            new Seat(), new Seat());
+        var equipment = (Permanent)table.In(table.Alice, ZoneType.Hand, "Batterskull");
+        table.Facade.Game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (intent, _) => intent.ToZone == ZoneType.Battlefield && intent.Card == equipment,
+            (intent, _) => intent with { Controller = table.Bob }, step: ReplacementStep.IncomingControl));
+        var moves = new List<CardMovedEvent>();
+        table.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card is Permanent { IsToken: true }) moves.Add(move);
+        });
+
+        Task? concession = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (concession is not null || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
+                || table.Facade.LiveStack.Top is not TriggeredAbility firing) return false;
+            Assert.Equal("Living weapon", firing.KeywordName);
+            Assert.Same(table.Alice, equipment.Owner);
+            Assert.Same(table.Bob, firing.Controller);
+            var leaver = ownerLeaves ? table.Alice : table.Bob;
+            concession = table.Facade.ConcedeAsync(leaver.Id);
+            return true;
+        };
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(equipment)));
+        Assert.Empty(table.Problems);
+        await Assert.IsAssignableFrom<Task>(concession).WaitAsync(HangGuard.Bound);
+        Assert.False(table.Carol.HasLost);
+        if (ownerLeaves)
+        {
+            Assert.True(equipment.HasLeftTheGame);
+            var germ = Assert.IsType<Creature>(Assert.Single(GermEntries(moves)).Card);
+            Assert.Same(table.Bob, germ.Owner);
+            Assert.Empty(germ.Attachments);
+            AssertGermDeath(moves, germ);
+        }
+        else
+        {
+            Assert.Empty(moves);
+            Assert.Equal(0, table.StackCount);
+        }
+    }
+
+    [Fact]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, "Batterskull", "Living weapon")]
+    [Validates("Batterskull", 1)]
+    [Validates("Batterskull", 2)]
+    public async Task Batterskull_LivingWeaponAndTheEquippedBoost() =>
+        await CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching("Batterskull", 5, 4);
+
+    [Fact]
+    [Validates("Nettlecyst", 1)]
+    [Validates("Nettlecyst", 2)]
+    public async Task Nettlecyst_LivingWeaponAndTheEquippedBoost()
+    {
+        using var game = new TestGame();
+        var moves = game.Record<CardMovedEvent>();
+        var equipment = (Permanent)await game.EnterAsync(game.Alice, "Nettlecyst");
+        await game.ResolveAsync();
+        var germ = Assert.IsType<Creature>(Assert.Single(GermEntries(moves)).Card);
+        AssertGerm(germ);
+        AssertAttached(equipment, germ);
+        Assert.Equal((1, 1), (germ.GetPower(), germ.GetToughness()));
+
+        // CR 613.4c. A permanent that's both types contributes only once.
+        var both = (Permanent)await game.EnterAsync(game.Alice, "Whip of Erebos");
+        Assert.True(CurrentTypes.HasType(both, CardType.Artifact));
+        Assert.True(CurrentTypes.HasType(both, CardType.Enchantment));
+        await game.ResolveAsync();
+        Assert.Equal((2, 2), (germ.GetPower(), germ.GetToughness()));
+        await game.Services.Zones.MoveCardAsync(both, ZoneType.Battlefield, ZoneType.Exile, Context(game));
+        await game.ResolveAsync();
+        Assert.Equal((1, 1), (germ.GetPower(), germ.GetToughness()));
+    }
+
     [Theory]
     [InlineData("Flayer Husk", 1, 1)]
-    [InlineData("Batterskull", 5, 4)]
-    [InlineData("Kaldra Compleat", 7, 5)]
-    [InlineData("Nettlecyst", 3, 1)]
-    public async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int size)
+    public Task CastFlayerHusk_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int size) =>
+        CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(name, cost, size);
+
+    internal static async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int? size)
     {
         var table = LiveTable.Create(new Seat(Hand: [name],
             Battlefield: Enumerable.Repeat("Wastes", cost).ToArray()), new Seat());
@@ -57,8 +274,22 @@ public sealed class EquipmentEntryInAGameTests
         var germ = Assert.IsType<Creature>(Assert.Single(moves).Card);
         AssertGerm(germ);
         AssertAttached(equipment, germ);
-        Assert.Equal((size, size), (germ.GetPower(), germ.GetToughness()));
+        if (size is { } expected)
+            Assert.Equal((expected, expected), (germ.GetPower(), germ.GetToughness()));
+        if (name == "Batterskull")
+        {
+            Assert.True(CombatAbilities.HasVigilance(germ));
+            Assert.True(CombatAbilities.HasLifelink(germ));
+        }
+        if (name == "Kaldra Compleat")
+        {
+            Assert.True(CombatAbilities.HasFirstStrike(germ));
+            Assert.True(CombatAbilities.HasTrample(germ));
+            Assert.True(CombatAbilities.HasIndestructible(germ));
+            Assert.True(CombatAbilities.HasHaste(germ));
+        }
         Assert.DoesNotContain(table.Prompts, p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
+        Assert.DoesNotContain(table.Prompts, p => p.ExpectedKinds.Contains(nameof(ChoiceCommand)));
     }
 
     [Theory]
@@ -388,7 +619,7 @@ public sealed class EquipmentEntryInAGameTests
         game.Alice, game.Players.ToDictionary(player => player, player => (Majik.Core.Players.Agents.IPlayerAgent)game.Script(player)),
         game.Context());
 
-    private static CardMovedEvent[] GermEntries(IEnumerable<CardMovedEvent> moves) =>
+    internal static CardMovedEvent[] GermEntries(IEnumerable<CardMovedEvent> moves) =>
         moves.Where(move => IsGerm(move.Card) && move.ToZone == ZoneType.Battlefield).ToArray();
 
     private static void AssertGermDeath(List<CardMovedEvent> moves, ICard germ) =>
@@ -398,7 +629,7 @@ public sealed class EquipmentEntryInAGameTests
     private static bool IsGerm(ICard card) =>
         card is Permanent { IsToken: true } && card.HasSubtype(CardSubtype.Germ);
 
-    private static void AssertGerm(Creature germ)
+    internal static void AssertGerm(Creature germ)
     {
         Assert.Equal("Phyrexian Germ Token", germ.Name);
         Assert.True(germ.HasSubtype(CardSubtype.Phyrexian));
@@ -406,7 +637,7 @@ public sealed class EquipmentEntryInAGameTests
         Assert.Equal([Majik.Core.ValueObjects.ManaColor.Black], CardColors.GetColors(germ));
     }
 
-    private static void AssertAttached(Permanent equipment, Permanent bearer)
+    internal static void AssertAttached(Permanent equipment, Permanent bearer)
     {
         Assert.Same(bearer, equipment.AttachedTo);
         Assert.Contains(equipment, bearer.Attachments);

@@ -13482,7 +13482,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 68c098b19377	Tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.	unique	spell		1	1	0	0	Hands of Binding	not started		
 68c1ecf5cb17	+ {M} — Destroy target enchantment.	unique	spell		1	1	0	0	Requisition Raid	not started		
 68c2006e62cb	[mode] Return target instant or sorcery card from your graveyard to your hand.	unique	spell		1	1	0	0	Fantastic Elasticity	not started		
-68c22c26cb29	Equipped creature gets +N/+N for each artifact and/or enchantment you control.	unique	static		1	1	1	0	Nettlecyst	implemented		
+68c22c26cb29	Equipped creature gets +N/+N for each artifact and/or enchantment you control.	unique	static		1	1	1	1	Nettlecyst	proved (own test)		
 68c25d093d5f	Whenever an opponent casts a spell, Kaervek deals damage equal to that spell's mana value to any target.	unique	triggered		1	1	0	0	Kaervek the Merciless	not started		
 68c2e02c58b7	Morbid — At the beginning of each end step, if a creature died this turn, put a soul counter on this artifact.	unique	triggered		1	1	0	0	Séance Board	not started		
 68c505c12a27	If N or more counters would be put on an artifact or creature you control, that many plus N of each of those kinds of counters are put on that permanent instead.	unique	replacement		1	1	1	0	Winding Constrictor	implemented		
@@ -19442,7 +19442,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 972577c70196	Whenever you investigate for the first time each turn, investigate an additional time.	unique	triggered		1	1	0	0	Erdwal Illuminator	not started		
 9727796728e1	When U.S.S. Defiant enters, it and up to N target creature you control phase out.	unique	triggered		1	1	0	0	U.S.S. Defiant, Mirror Migrant	not started		
 9727cbef409b	Creatures that attacked during their controller's last turn can't attack.	unique	static		1	1	0	0	Halls of Mist	not started		
-9728a406ae39	Living weapon	candidate:9728a406ae39	keyword		19	19	3	1	Batterbone | Batterskull | Bitterthorn, Nissa's Animus	proved (own test)	unowned	
+9728a406ae39	Living weapon	candidate:9728a406ae39	keyword		19	19	3	3	Batterbone | Batterskull | Bitterthorn, Nissa's Animus	proved (own test)	unowned	
 972ee45472ef	Shuffle any number of target creature cards from your graveyard into your library.	candidate:972ee45472ef	spell		2	2	0	0	Piper's Melody | Renewing Touch	not started	unowned	
 9732ebc58e4f	{M}, {T}, Sacrifice this land: Draw N cards. Create a tapped Planet land token named New Planet with "{T}: Add N mana of any color."	unique	activated		1	1	0	0	Gaseous Anomaly	not started		
 97335de9b667	Whenever a creature an opponent controls becomes tapped, if it isn't being declared as an attacker, put a +N/+N counter on Rhoda.	unique	triggered		1	1	0	0	Rhoda, Geist Avenger	not started		
@@ -27014,7 +27014,7 @@ d0de7a03a9c8	Change the target of target activated ability with a single target.
 d0dffdbdd899	Whenever another creature you control dies, investigate.	unique	triggered		1	1	0	0	Eloise, Nephalia Sleuth	not started		
 d0e0d589ea5d	Whenever this creature is dealt damage, you gain N life.	unique	triggered		1	1	0	0	Dromad Purebred	not started		
 d0e10861cb45	{M}: This creature can't be regenerated this turn. Only your opponents may activate this ability.	candidate:d0e10861cb45	activated		2	2	0	0	Clergy of the Holy Nimbus | Knight of the Holy Nimbus	not started	unowned	
-d0e64920912c	Equipped creature gets +N/+N and has vigilance and lifelink.	candidate:d0e64920912c	static		2	2	1	0	Batterbone | Batterskull	implemented	unowned	
+d0e64920912c	Equipped creature gets +N/+N and has vigilance and lifelink.	candidate:d0e64920912c	static		2	2	1	1	Batterbone | Batterskull	proved (own test)	unowned	
 d0e7c1224ef2	Destroy target creature. Return up to N target creature card from your graveyard to your hand.	unique	spell		1	1	0	0	Lethal Protection	not started		
 d0e8789f2a82	N—N | Copy that card. You may cast the copy by paying {M} rather than paying its mana cost.	unique	static		1	1	0	0	Wizard's Spellbook	not started		
 d0eba6357519	You may play lands and cast spells with mana value N or greater from the top of your library.	unique	static		1	1	1	0	Glarb, Calamity's Augur	implemented		
