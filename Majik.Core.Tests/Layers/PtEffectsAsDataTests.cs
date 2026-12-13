@@ -60,6 +60,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.HasCounters(CounterType.Charge),
         ObjectFilter.PowerAtLeast(3),
         ObjectFilter.PowerAtMost(2),
+        ObjectFilter.PowerLessThanSource,
         ObjectFilter.AttachedHost,
         ObjectFilter.SharesCreatureTypeWithAttachedHost,
         ObjectFilter.SourceAttached,
@@ -92,7 +93,7 @@ public sealed class PtEffectsAsDataTests
     {
         using var game = new TestGame();
         var elf = game.Place(game.Alice, Creature("Elf", CardSubtype.Elf));
-        var other = game.Place(game.Alice, Creature("Other Elf", CardSubtype.Elf));
+        var other = game.Place(game.Alice, Creature("Other Elf", CardSubtype.Elf, power: 1));
         var theirs = game.Place(game.Bob, Creature("Goblin", CardSubtype.Goblin));
         theirs.IsMonstrous = true;
         var token = game.Place(game.Bob, Creature("Token", CardSubtype.Elf));
@@ -284,9 +285,9 @@ public sealed class PtEffectsAsDataTests
         declares.IsMatch("public override Layer Layer => Layer.PT_Modify;").Should().BeTrue("the scan finds one");
     }
 
-    private static Creature Creature(string name, CardSubtype subtype)
+    private static Creature Creature(string name, CardSubtype subtype, int power = 2)
     {
-        var creature = new Creature(name, "{1}{G}", 2, 2);
+        var creature = new Creature(name, "{1}{G}", power, 2);
         creature.AddSubtype(subtype);
         return creature;
     }

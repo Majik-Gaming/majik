@@ -35,6 +35,22 @@ public sealed partial class ContinuousEffectsService
 {
     private readonly List<ContinuousEffect> _effects = new();
     private readonly List<ContinuousEffect> _grantEffects = new();
+    private List<DefinedStaticEffect>? _staticGoads;
+    internal IReadOnlyList<DefinedStaticEffect>? StaticGoads => _staticGoads;
+    internal Game.Game? GoadGame { get; set; }
+
+    private void NoteStaticGoad(ContinuousEffect effect)
+    {
+        if (effect is not DefinedStaticEffect { Layer: Layer.Rules } source
+            || DefinedEffects.RuleOf(source) is not RuleChange.Goad) return;
+        if (_staticGoads is not { Count: > 0 }) GoadGame?.WatchStaticGoads();
+        (_staticGoads ??= []).Add(source);
+    }
+
+    private void ForgetStaticGoad(ContinuousEffect effect)
+    {
+        if (effect is DefinedStaticEffect source) _staticGoads?.Remove(source);
+    }
     private GrantMutation _grantInputs = GrantMutation.All;
     private HashSet<Permanent>? _desiredBearers;
 
@@ -520,6 +536,7 @@ public sealed partial class ContinuousEffectsService
         // CR 608.2h — and it may ask about its source as it is now.
         effect.NoteSourceObject();
         _effects.Add(effect);
+        NoteStaticGoad(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
         TrackSelfAbilityGrant(effect);
@@ -578,6 +595,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
+            ForgetStaticGoad(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(effect);
@@ -1280,6 +1298,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        NoteStaticGoad(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
         {
@@ -1306,6 +1325,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
+            ForgetStaticGoad(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(e);
@@ -1841,7 +1861,9 @@ public sealed partial class ContinuousEffectsService
         var chars = SeedPrintedCharacteristics(creature, SelfGrantedKeywords(creature));
         var counters = KeywordCounters.On(creature);
 
-        if (_effects.Count == 0)
+        // CR 613.11. Static goad uses the rule registry and adds no layer work
+        // to the keyword reads made while scoring each defender.
+        if (_effects.Count == 0 || _effects.Count == _staticGoads?.Count)
         {
             counters.ApplyRest(chars);
             return chars.Keywords;
