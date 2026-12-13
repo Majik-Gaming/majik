@@ -284,7 +284,6 @@ Experimental Synthesizer	ZoneService	Factory:owner/name/args	-	-
 Exquisite Blood	TriggerManager	Factory:owner/name/args	-	-
 Fable of the Mirror-Breaker	TriggerManager	FrontFactory:owner/name/args	BorosEnergy	-
 Fable of the Mirror-Breaker	ZoneService	FrontFactory:owner/name/args	BorosEnergy	-
-Faerie Mastermind	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Faerie Seer	TriggerManager	Factory:owner/name/args	-	-
 Falkenrath Noble	TriggerManager	Factory:owner/name/args	-	-
 Fallen Shinobi	TriggerManager	Factory:owner/name/args	-	-
@@ -580,8 +579,6 @@ Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
 Mirari's Wake	TriggerManager	Factory:effects	-	-
-Mischievous Mystic	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Mischievous Mystic	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
 Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
@@ -829,7 +826,6 @@ Sheltered by Ghosts	ContinuousEffectsService	Factory:owner/name/args	-	effect:De
 Sheltered by Ghosts	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
-Sheoldred, the Apocalypse	TriggerManager	Factory:owner/name/args	MonoBlackMidrange	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
 Shrine of Burning Rage	TriggerManager	Factory:effects	-	-
 Siege-Gang Commander	TriggerManager	Factory:owner/name/args	-	-

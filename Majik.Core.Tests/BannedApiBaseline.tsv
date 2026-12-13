@@ -1052,11 +1052,7 @@ new StackResolver	CardData/Factories/FaebloomTrickFactoryTests.cs	1
 new ZoneService	CardData/Factories/FaebloomTrickFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaerieMacabreFactoryTests.cs	8
 new Player	CardData/Factories/FaerieMacabreFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaerieMastermindFactoryTests.cs	6
-new EventBus	CardData/Factories/FaerieMastermindFactoryTests.cs	5
-new Player	CardData/Factories/FaerieMastermindFactoryTests.cs	2
-new Stack	CardData/Factories/FaerieMastermindFactoryTests.cs	5
-new TriggerManager	CardData/Factories/FaerieMastermindFactoryTests.cs	5
+new Player	CardData/Factories/FaerieMastermindFactoryTests.cs	1
 new Player	CardData/Factories/FaerieSeerFactoryTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaithfulMendingFactoryTests.cs	4
 new Player	CardData/Factories/FaithfulMendingFactoryTests.cs	1
@@ -2415,11 +2411,7 @@ new Player	CardData/Factories/MiscalculationFactoryTests.cs	2
 new Stack	CardData/Factories/MiscalculationFactoryTests.cs	1
 new StackResolver	CardData/Factories/MiscalculationFactoryTests.cs	1
 new ZoneService	CardData/Factories/MiscalculationFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MischievousMysticFactoryTests.cs	6
-new EventBus	CardData/Factories/MischievousMysticFactoryTests.cs	1
-new Player	CardData/Factories/MischievousMysticFactoryTests.cs	2
-new Stack	CardData/Factories/MischievousMysticFactoryTests.cs	1
-new TriggerManager	CardData/Factories/MischievousMysticFactoryTests.cs	1
+new Player	CardData/Factories/MischievousMysticFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MisdirectionFactoryTests.cs	3
 new EventBus	CardData/Factories/MisdirectionFactoryTests.cs	1
 new Player	CardData/Factories/MisdirectionFactoryTests.cs	2
@@ -5939,10 +5931,8 @@ new Player	CardData/ShardlessAgentTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ShatteredSanctumTests.cs	2
 new Player	CardData/ShatteredSanctumTests.cs	2
 new ReplacementBus	CardData/ShatteredSanctumTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SheoldredTheApocalypseTests.cs	4
-new EventBus	CardData/SheoldredTheApocalypseTests.cs	1
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SheoldredTheApocalypseTests.cs	1
 new Player	CardData/SheoldredTheApocalypseTests.cs	2
-new Stack	CardData/SheoldredTheApocalypseTests.cs	1
 new Player	CardData/ShipwreckMarshTests.cs	1
 Card.Zone.set	CardData/ShockLandBinderTests.cs	2
 new Player	CardData/ShockLandBinderTests.cs	1

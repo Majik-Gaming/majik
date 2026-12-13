@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -15,6 +16,35 @@ namespace Majik.Bot.Combat;
 /// </summary>
 internal static class SurvivalBlocks
 {
+    public static Dictionary<Permanent, int>? ExtraCapacity(
+        int attackerCount, IReadOnlyList<Permanent> blockers, ContinuousEffectsService? effects = null)
+    {
+        if (attackerCount < 2) return null;
+        Dictionary<Permanent, int>? result = null;
+        foreach (var blocker in blockers)
+        {
+            var layers = effects ?? blocker.ActiveEffects;
+            if (layers is null) continue;
+            var capacity = (int)Math.Min(attackerCount, layers.BlockingCapacity(blocker) ?? attackerCount);
+            if (capacity > 1) (result ??= new())[blocker] = capacity;
+        }
+        return result;
+    }
+
+    public static BlockPlan Cover(
+        IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, Dictionary<Permanent, int> capacity,
+        IReadOnlyList<Permanent>? lifeAttackers)
+    {
+        var blocks = new List<BlockerDeclaration>();
+        var remaining = new Dictionary<Permanent, int>(capacity);
+        var left = blockers.OrderByDescending(b => capacity.GetValueOrDefault(b, 1)).ToList();
+        var memo = new BlockLegalityMemo();
+        foreach (var attacker in attackers.OrderByDescending(a => lifeAttackers?.Contains(a) ?? true)
+                     .ThenByDescending(OpponentThreat.AttackDamage))
+            TryBlock(attacker, blocks, left, memo, remaining);
+        return new BlockPlan(blocks);
+    }
+
     /// <summary>The combat damage <paramref name="attacker"/> gets through its
     /// blockers: all of it unblocked, or with fewer blockers than may block it
     /// (menace, CR 702.111b); the excess over their toughness with trample
@@ -54,6 +84,19 @@ internal static class SurvivalBlocks
         (alreadyTaken + Taken(attackers, blocks)).Kills(player)
         || attackers.Any(a => CommanderKills(player, a, Through(a, blocks)));
 
+    public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    {
+        var harm = new OpponentThreat.Harm();
+        var through = new Dictionary<Permanent, int>();
+        // Each first-strike or regular hit applies its own toxic counters (CR 702.164c).
+        BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: (attacker, damage) =>
+        {
+            harm += OpponentThreat.HarmOf(attacker, damage);
+            through[attacker] = through.GetValueOrDefault(attacker) + damage;
+        });
+        return harm.Kills(player) || through.Any(hit => CommanderKills(player, hit.Key, hit.Value));
+    }
+
     private static bool CommanderKills(Player player, Permanent attacker, int through) =>
         through > 0
         && player.Game?.Commanders is { } commanders
@@ -70,12 +113,13 @@ internal static class SurvivalBlocks
     /// </summary>
     public static IReadOnlyList<BlockerDeclaration> Complete(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        IReadOnlyList<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken = default)
+        IReadOnlyList<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken = default,
+        Dictionary<Permanent, int>? capacity = null)
     {
         if (!Kills(player, attackers, blocks, alreadyTaken)) return blocks;
 
-        return Saving(player, attackers, blocks, spare, memo, alreadyTaken)
-            ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare), memo, alreadyTaken)
+        return Saving(player, attackers, blocks, spare, memo, alreadyTaken, capacity)
+            ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare).Distinct(), memo, alreadyTaken, capacity)
             ?? blocks;
     }
 
@@ -84,12 +128,19 @@ internal static class SurvivalBlocks
     /// or null when that cannot be done.</summary>
     private static IReadOnlyList<BlockerDeclaration>? Saving(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        IEnumerable<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken)
+        IEnumerable<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken,
+        Dictionary<Permanent, int>? capacity)
     {
         var completed = blocks.ToList();
         var left = spare
             .OrderBy(c => c.GetEffectivePower() + c.GetEffectiveToughness())
             .ToList();
+        var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
+        if (remaining is not null)
+        {
+            foreach (var block in blocks)
+                remaining[block.Blocker] = remaining.GetValueOrDefault(block.Blocker, 1) - 1;
+        }
         var open = attackers.ToList();
         while (open.Count > 0)
         {
@@ -103,7 +154,7 @@ internal static class SurvivalBlocks
                 .First();
             open.Remove(attacker);
             if (Through(attacker, completed) == 0) continue;
-            if (!TryBlock(attacker, completed, left, memo)) continue;
+            if (!TryBlock(attacker, completed, left, memo, remaining)) continue;
             if (!Kills(player, attackers, completed, alreadyTaken)) return completed;
         }
 
@@ -115,16 +166,20 @@ internal static class SurvivalBlocks
     /// many as it takes to block it (CR 509.1b), or one more when it is
     /// already blocked. False, with nothing moved, when there are too few.</summary>
     public static bool TryBlock(
-        Permanent attacker, List<BlockerDeclaration> blocks, List<Permanent> left, BlockLegalityMemo memo)
+        Permanent attacker, List<BlockerDeclaration> blocks, List<Permanent> left, BlockLegalityMemo memo,
+        Dictionary<Permanent, int>? remaining = null)
     {
         var already = blocks.Count(b => ReferenceEquals(b.Attacker, attacker));
         var needed = Math.Max(1, CombatDeclarationRules.MinBlockers(attacker) - already);
-        var chosen = left.Where(b => memo.CanBlock(b, attacker)).Take(needed).ToList();
+        var chosen = left.Where(b => memo.CanBlock(b, attacker)
+            && (remaining is null || already == 0 || !blocks.Contains(new BlockerDeclaration(b, attacker))))
+            .Take(needed).ToList();
         if (chosen.Count < needed) return false;
         foreach (var blocker in chosen)
         {
             blocks.Add(new BlockerDeclaration(blocker, attacker));
-            left.Remove(blocker);
+            if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
+                left.Remove(blocker);
         }
         return true;
     }

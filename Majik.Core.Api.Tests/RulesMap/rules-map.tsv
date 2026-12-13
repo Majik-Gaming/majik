@@ -245,7 +245,7 @@ rule	status	mechanism	owner
 111.10w	not started		
 111.10x	not started		
 111.11	not started		
-111.12	implemented	StateSnapshotter; TokenFactory	
+111.12	proved in a game	StateSnapshotter; TokenFactory	
 111.13	not started		
 112.1	proved in a game	WheneverYouCastSpellTriggerDef; CardDefRuntime; ManlandBinder; ...	
 112.1a	cited elsewhere		
@@ -452,12 +452,12 @@ rule	status	mechanism	owner
 121.3a	not started		
 121.4	tested only		
 121.5	proved in a game	LandActivatedAbilityBinder	
-121.6	cited elsewhere		
+121.6	tested only		
 121.6a	not started		
 121.6b	not started		
 121.6c	not started		
 121.7	not started		
-121.8	cited elsewhere		
+121.8	not started		
 121.9	not started		
 122.1	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; CountersService; ...	
 122.1a	proved in a game	CounterRules	
@@ -1294,7 +1294,7 @@ rule	status	mechanism	owner
 614.10	proved in a game	RevealCardFromHandReplacement; RevealedFromHandFlag; ConditionalEntersTappedBinder; ...	
 614.10a	not started		#5324
 614.10b	not started		#5324
-614.11	not started		
+614.11	tested only		
 614.11a	not started		
 614.11b	not started		
 614.12	proved in a game	ZoneService; AsEntersChoiceReplacement; OracleManaBinder; ...	
@@ -1430,7 +1430,7 @@ rule	status	mechanism	owner
 701.14c	not started		
 701.14d	not started		
 701.15	proved in a game	RemoteAgent; CardDefRuntime; CreatureDeathCheck; ...	
-701.15a	proved in a game	OracleActivatedAbilityBinder; Permanent; RegenerationShieldEffect; ...	
+701.15a	proved in a game	OracleActivatedAbilityBinder; Permanent; Game; ...	
 701.15b	proved in a game	AttackRequirement	
 701.15c	proved in a game	OracleSpellBinder; Permanent; Creature; ...	
 701.15d	not started		
@@ -2322,7 +2322,7 @@ rule	status	mechanism	owner
 702.162	implemented	CastConvertedCost; CostReduction	
 702.162a	not started		
 702.163	not started		
-702.163a	not started		
+702.163a	implemented	EquipmentEntry; KeywordBinder	
 702.164	tested only		
 702.164a	implemented	CombatAbilities	
 702.164b	proved in a game	CombatAbilities; PermanentCharacteristics	
@@ -2406,7 +2406,7 @@ rule	status	mechanism	owner
 702.181	proved in a game	MobilizeHelper	
 702.181a	implemented	KeywordBinder	
 702.182	not started		
-702.182a	not started		
+702.182a	implemented	EquipmentEntry; KeywordBinder	
 702.183	not started		
 702.183a	not started		
 702.184	not started		

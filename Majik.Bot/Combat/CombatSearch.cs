@@ -68,6 +68,10 @@ internal static class CombatSearch
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
         var memo = new BlockLegalityMemo();
+        var sharedBlocks = SurvivalBlocks.ExtraCapacity(usable.Count, oppBlockers) is not null;
+        // Spread the forecast's work over the attacker subsets; each forecast
+        // keeps space for the default and both greedy plans.
+        var forecastLimit = Math.Clamp(workBudget / (1 << usable.Count), 3, BlockCombatEval.MaxBlockPlans);
         // Capture opp's current life for the lethal-proximity ramp in CombatEval.
         int oppLifeBefore = opp.LifeTotal;
 
@@ -78,7 +82,9 @@ internal static class CombatSearch
         // Pass 1: greedy block projection over all attacker subsets.
         var (best, bestScore) = SearchSubsets(
             usable, oppBlockers, opp, weights,
-            (subset, blockers) => ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo),
+            (subset, blockers) => sharedBlocks
+                ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit)
+                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo),
             scored, deep: false);
 
         bool usedDeep = false;
@@ -86,7 +92,7 @@ internal static class CombatSearch
         // fits the budget, redo with true opponent-block enumeration. This is
         // strictly more accurate; replace best plan only when the deeper
         // score disagrees.
-        if (usable.Count <= DeepAttackerCap
+        if (!sharedBlocks && usable.Count <= DeepAttackerCap
             && oppBlockers.Count <= DeepBlockerCap
             && DeepPassWork(usable.Count, oppBlockers.Count) <= workBudget)
         {
@@ -102,6 +108,19 @@ internal static class CombatSearch
 
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
+    }
+
+    private static double ScoreSharedBlockForecast(
+        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers,
+        ArchetypeWeights weights, int limit)
+    {
+        var worst = double.PositiveInfinity;
+        foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit))
+        {
+            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers);
+            worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));
+        }
+        return worst;
     }
 
     /// <summary>The block assignments pass 2 scores: for each attacker subset

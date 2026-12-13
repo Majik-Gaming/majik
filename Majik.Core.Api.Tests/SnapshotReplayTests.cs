@@ -275,6 +275,78 @@ public class SnapshotReplayTests
         }
     }
 
+    [Fact]
+    public async Task ReplayAtScryPreservesDrawHistoryAndBothSheoldredTriggers()
+    {
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Faerie Mastermind", "Sheoldred, the Apocalypse"]),
+            new Seat(Hand: ["Opt"], Battlefield: ["Island"]),
+            new Seat()).Facade;
+
+        using var original = Position();
+        var originalPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => originalPrompts.Writer.TryWrite(p));
+        await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+
+        var opt = original.Bob.Zones.Hand.GetCards().Single(c => c.Name == "Opt");
+        var scry = await ReadScry(original, originalPrompts.Reader, opt);
+        original.Bob.CardsDrawnThisTurn.Should().Be(1);
+        original.Bob.LifeTotal.Should().Be(18);
+
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position,
+            onFacadeCreated: f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto replayScry;
+        do { replayScry = await replayPrompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (replayScry.ScryView is null);
+        replayScry.ScryView!.Select(c => c.Name).Should().Equal(scry.ScryView!.Select(c => c.Name));
+        replay.Bob.CardsDrawnThisTurn.Should().Be(1);
+
+        var aliceAtScry = original.Alice.LifeTotal;
+        var afterDraw = await FinishDraw(original, originalPrompts.Reader, scry);
+        replay.Bob.CardsDrawnThisTurn.Should().Be(1, "the restored game still waits at scry");
+        var replayAfterDraw = await FinishDraw(replay, replayPrompts.Reader, replayScry);
+        replayAfterDraw.ExpectedKinds.Should().Equal(afterDraw.ExpectedKinds);
+        Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()));
+        original.Bob.LifeTotal.Should().Be(16);
+        original.Alice.LifeTotal.Should().Be(aliceAtScry + 2, "the Mastermind draw triggered its controller's Sheoldred");
+        original.Seats[2].LifeTotal.Should().Be(20);
+
+        static async Task<PromptDto> ReadScry(GameFacade game, ChannelReader<PromptDto> reader, ICard opt)
+        {
+            while (true)
+            {
+                var prompt = await reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (prompt.ScryView is not null) return prompt;
+                var command = game.GetState().TurnNumber == 2 && game.Bob.CardsDrawnThisTurn == 1 && game.LiveStack.Count == 0
+                    && prompt.LegalActions?.CastableCardIds.Contains(opt.InstanceId) == true
+                    ? LiveTable.Cast(opt) : PassOrAnswer(game, prompt);
+                await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+        }
+
+        static async Task<PromptDto> FinishDraw(GameFacade game, ChannelReader<PromptDto> reader, PromptDto scry)
+        {
+            await game.SubmitAsync(new ChooseScryCommand([], scry.ScryView!.Select(c => c.InstanceId).ToArray())
+                { PlayerId = scry.PlayerId }).WaitAsync(HangGuard.Bound);
+            while (true)
+            {
+                var prompt = await reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (game.Bob.CardsDrawnThisTurn == 2 && game.LiveStack.Count == 0
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                    return prompt;
+                await game.SubmitAsync(PassOrAnswer(game, prompt) with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+        }
+
+        static GameCommand PassOrAnswer(GameFacade game, PromptDto prompt)
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand))) return new DeclareAttackersCommand([]);
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
+            return NextCommand(game, prompt);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
