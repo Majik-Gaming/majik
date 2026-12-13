@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Counters;
 
 namespace Majik.Core.Cards;
@@ -61,14 +62,45 @@ public sealed class PermanentState
     public bool IsFaceDown { get; internal set; }
 
     internal bool IsFlipped { get; set; }
-    internal int UnlockedDoorBits { get; set; }
+    // Only the front and back bits are used. Keep room for the lazy goad
+    // reference without growing every permanent and payment snapshot.
+    private byte _unlockedDoorBits;
+    internal int UnlockedDoorBits
+    {
+        get => _unlockedDoorBits;
+        set => _unlockedDoorBits = checked((byte)value);
+    }
     internal Guid? BattleProtectorId { get; set; }
 
     /// <summary>CR 719.3b — the solved designation: not an ability and no copiable value.</summary>
     internal bool IsSolved { get; set; }
 
-    /// <summary>CR 701.15 — ordinary goads in this game's original seat order.</summary>
-    internal uint OrdinaryGoaders { get; set; }
+    /// <summary>CR 701.15 — resolved goads in this game's original seat order.</summary>
+    private ResolvedGoads? _goads;
+    internal uint OrdinaryGoaders
+    {
+        get => _goads?.Ordinary ?? 0;
+        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Ordinary = value };
+    }
+
+    // Both rest-of-game and conditional designations use this mask. Only the
+    // conditional ones carry a binding that can end before the object leaves.
+    internal uint LastingGoaders
+    {
+        get => _goads?.Lasting ?? 0;
+        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Lasting = value };
+    }
+    internal ImmutableArray<ConditionalGoad> ConditionalGoads
+    {
+        get => _goads?.Conditions ?? [];
+        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Conditions = value };
+    }
+
+    // Share immutable state with rollback snapshots until either object changes.
+    private sealed record ResolvedGoads(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions)
+    {
+        internal static readonly ResolvedGoads Empty = new(0, 0, []);
+    }
 
     /// <summary>See <see cref="Card.FaceDownId"/>. Set exactly while
     /// <see cref="IsFaceDown"/> is.</summary>
@@ -123,7 +155,13 @@ public sealed class PermanentState
         ? ended.Host is Permanent host && host.Ref == ended.HostRef ? host : null
         : Host?.Current as Permanent;
 
-    internal void EndLinks() => _asItEnded = (Enchanted, AttachedTo?.Ref, Attachments);
+    internal void EndLinks()
+    {
+        _asItEnded = (Enchanted, AttachedTo?.Ref, Attachments);
+        // Last known information keeps the goader mask (CR 608.2h). The
+        // departed object no longer holds live duration bindings.
+        if (!ConditionalGoads.IsEmpty) ConditionalGoads = [];
+    }
 
     /// <summary>What it names as attached to it no longer is one (the object
     /// left, or was attached elsewhere).</summary>
@@ -211,3 +249,5 @@ public sealed class PermanentState
         }
     }
 }
+
+internal readonly record struct ConditionalGoad(int Seat, Effects.BoundDuration Duration);

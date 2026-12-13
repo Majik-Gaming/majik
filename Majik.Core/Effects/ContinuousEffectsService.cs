@@ -87,7 +87,6 @@ public sealed partial class ContinuousEffectsService
         = new(ReferenceEqualityComparer.Instance);
 
     private readonly IEventBus? _eventBus;
-    private readonly Action<GameEvent>? _busHandler;
 
     public ContinuousEffectsService()
     {
@@ -109,8 +108,7 @@ public sealed partial class ContinuousEffectsService
     public ContinuousEffectsService(IEventBus eventBus)
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-        _busHandler = OnBusEvent;
-        _eventBus.SubscribeAll(_busHandler);
+        _eventBus.SubscribeAll(OnBusEvent);
     }
 
     /// <summary>
@@ -244,7 +242,8 @@ public sealed partial class ContinuousEffectsService
         }
 
         // Other events (for example life changes) can affect layered power.
-        if (_powerDurations != 0 && e is not (CardMovedEvent or CardsMovedTogetherEvent)) EndFailedDurations();
+        if ((_powerDurations != 0 || OnDurationCheckpoint != null)
+            && e is not (CardMovedEvent or CardsMovedTogetherEvent)) EndFailedDurations();
     }
 
     private bool _pruning;
@@ -279,6 +278,7 @@ public sealed partial class ContinuousEffectsService
             && (kind is null || Layers.CounterRules.Keyword(kind) is not null))
             changed |= GrantMutation.Keywords;
         BumpGeneration(changed);
+        if (_counterDurations != 0 || OnDurationCheckpoint != null) EndFailedDurations();
     }
 
     // CR 208.3: a noncreature permanent has no power. Observing the layer
@@ -375,7 +375,9 @@ public sealed partial class ContinuousEffectsService
 
     private int _conditionalEffects;
     private int _powerDurations;
+    private int _counterDurations;
     private int _simultaneousDepth;
+    internal Action? OnDurationCheckpoint { get; set; }
 
     /// <summary>Rule 611.2b. The member writes of one rules event share a duration checkpoint.
     /// A nested write joins its enclosing change. Each successive instruction opens its own.</summary>
@@ -391,7 +393,8 @@ public sealed partial class ContinuousEffectsService
         {
             if (--service._simultaneousDepth != 0) return;
             if (service._startingTogether != null) service.StartGroup();
-            if (service._conditionalEffects != 0 || service._matchAfterDurations != null) service.EndFailedDurations();
+            if (service._conditionalEffects != 0 || service._matchAfterDurations != null
+                || service.OnDurationCheckpoint != null) service.EndFailedDurations();
         }
     }
 
@@ -406,7 +409,8 @@ public sealed partial class ContinuousEffectsService
     internal bool WaitForDurations(TriggerManager triggers)
     {
         if (RestoringSimulationEffects || (_simultaneousDepth == 0 && !_endingConditionalEffects)) return false;
-        if (_conditionalEffects == 0 && _matchAfterDurations is null && !_endingConditionalEffects) return false;
+        if (_conditionalEffects == 0 && _matchAfterDurations is null && !_endingConditionalEffects
+            && OnDurationCheckpoint is null) return false;
         _matchAfterDurations ??= triggers.MatchAfterDurations;
         return true;
     }
@@ -420,7 +424,7 @@ public sealed partial class ContinuousEffectsService
     internal void EndFailedDurations()
     {
         if (_simultaneousDepth != 0 || _endingConditionalEffects || RestoringSimulationEffects) return;
-        if (_conditionalEffects == 0 && _matchAfterDurations == null) return;
+        if (_conditionalEffects == 0 && _matchAfterDurations == null && OnDurationCheckpoint is null) return;
         _endingConditionalEffects = true;
         try
         {
@@ -438,6 +442,7 @@ public sealed partial class ContinuousEffectsService
                 foreach (var duration in failed) duration.End();
                 Drop(static effect => effect is DefinedEffect { Condition.Ended: true });
             }
+            OnDurationCheckpoint?.Invoke();
         }
         finally { _endingConditionalEffects = false; }
         if (_matchAfterDurations is { } match)
@@ -470,6 +475,7 @@ public sealed partial class ContinuousEffectsService
     {
         _conditionalEffects += change;
         if (duration.ReadsPower) _powerDurations += change;
+        if (duration.ReadsCounters) _counterDurations += change;
     }
 
     public void Register(ContinuousEffect effect) => Register(effect, null);

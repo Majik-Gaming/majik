@@ -76,6 +76,7 @@ internal sealed class PaidCosts
     public void Undo()
     {
         Paid();
+        _game.BeginGoadReversal();
         var kept = WhatALibraryKeeps();
         var moved = _objects.Values.Where(was => !kept.Contains(was.Card)).Where(was => was.Card.Ref != was.Object || was.Card.Zone != was.Zone).ToList();
         // Made by what is undone (a token): it is in no zone.
@@ -109,6 +110,7 @@ internal sealed class PaidCosts
         foreach (var was in moved) _game.Services.Zones.NoteMoveTakenBack(was.Card);
         foreach (var player in _inGame)
             if (player.HasLost) _game.LeaveAsItWas(player, _spells);
+        _game.EndGoadReversal(_objects.Values);
     }
 
     private static bool Changed(Zone library, ICard[] before) => !library.CardsView.SequenceEqual(before);

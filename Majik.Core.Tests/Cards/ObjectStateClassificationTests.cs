@@ -152,6 +152,11 @@ public class ObjectStateClassificationTests
             object value = type == typeof(bool) ? property.Name != "HasSummoningSickness"
                 : type == typeof(int) ? 3
                 : type == typeof(uint) ? 3u
+                : type == typeof(System.Collections.Immutable.ImmutableArray<ConditionalGoad>)
+                    ? System.Collections.Immutable.ImmutableArray.Create(new ConditionalGoad(1,
+                        new Majik.Core.Effects.BoundDuration(new Majik.Core.Layers.DurationDef.Conditional(
+                            [new(Majik.Core.Layers.DurationObject.Affected, Majik.Core.Layers.DurationState.OnBattlefield)]),
+                            null, permanent, null)))
                 : type == typeof(List<Majik.Core.Primitives.DepartureHold>) ? new List<Majik.Core.Primitives.DepartureHold>()
                 : type == typeof(DateTime) ? DateTime.UnixEpoch
                 : type == typeof(Guid) ? Guid.NewGuid()
@@ -209,6 +214,7 @@ public class ObjectStateClassificationTests
         worn.AttachedTo.Should().BeNull();
 
         var gone = bear.AsItLeft()!;
+        had[nameof(PermanentState.ConditionalGoads)] = System.Collections.Immutable.ImmutableArray<ConditionalGoad>.Empty;
         Values(gone).Where(kv => !SetAsItLeaves.Contains(kv.Key))
             .Should().BeEquivalentTo(had.Where(kv => !SetAsItLeaves.Contains(kv.Key)));
         gone.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);

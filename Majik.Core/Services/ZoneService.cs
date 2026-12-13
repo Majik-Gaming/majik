@@ -477,6 +477,7 @@ public partial class ZoneService
     /// </summary>
     internal static void TurnFaceUpInPlace(ManifestedCreature faceDown, Permanent card, Player controller)
     {
+        using var change = controller.Game?.Services.Effects.ChangeTogether();
         var battlefield = faceDown.HeldBy as Zone ?? (Zone)controller.Zones.Battlefield;
         var index = battlefield.GetCards().TakeWhile(c => !ReferenceEquals(c, faceDown)).Count();
         faceDown.KeepIdentityWhile(() =>
