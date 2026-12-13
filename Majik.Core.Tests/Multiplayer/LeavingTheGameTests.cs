@@ -8,6 +8,8 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
+using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -550,6 +552,47 @@ public sealed class LeavingTheGameTests
 public sealed class LeavingTheGameAtFourSeatsTests
 {
     private static string[] Mountains(int count) => Enumerable.Repeat("Mountain", count).ToArray();
+
+    // CR 400.7, 608.2b, 707.10, 800.4a. Each copy keeps its own choices.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CommittedTargetsAreRecheckedWithoutRetargetingAfterDeparture(bool blink)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var dave = game.Players[3];
+        var giant = (Creature)game.Place(dave, "Hill Giant");
+        var spell = game.Place(game.Alice, "Arc Trail", ZoneType.Hand);
+        game.AddMana(game.Alice, "1R");
+        Assert.True(await game.CastAsync(game.Alice, spell, giant, game.Bob));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        SpellCopier.PushCopyOfTopSpell(stack, original, game.Carol);
+        var copy = Assert.IsType<Spell>(stack.Top);
+        Assert.True(copy.TryRedirectTarget(0, game.Alice, game.Context(game.Carol)));
+        SpellCopier.PushCopyOfTopSpell(stack, copy, dave);
+        var second = Assert.IsType<Spell>(stack.Top);
+        Assert.True(second.TryRedirectTarget(0, game.Carol, game.Context(dave)));
+        SpellCopier.PushCopyOfTopSpell(stack, second, game.Bob);
+
+        game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        stack.GetAll().Should().Equal(original, copy, second);
+        if (blink)
+        {
+            game.Leave(giant, ZoneType.Exile);
+            game.Services.Zones.MoveCard(giant, ZoneType.Exile, ZoneType.Battlefield, dave);
+        }
+        var announcements = game.Record<TargetsChosenEvent>();
+        var countered = game.Record<SpellCounteredEvent>();
+        await game.ResolveAsync();
+
+        announcements.Should().BeEmpty();
+        countered.Count(e => e.Reason == SpellCounterReason.AllTargetsIllegal).Should().Be(blink ? 1 : 0);
+        giant.Damage.Should().Be(blink ? 0 : 2);
+        game.Alice.LifeTotal.Should().Be(18);
+        game.Carol.LifeTotal.Should().Be(18);
+        dave.LifeTotal.Should().Be(20);
+    }
 
     [Fact]
     public void PlayersWhoLeaveAtTheSameTime_ShareAPlace()

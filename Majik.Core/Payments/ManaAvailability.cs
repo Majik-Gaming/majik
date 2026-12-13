@@ -54,6 +54,12 @@ internal sealed class ManaAvailability
         }
     }
 
+    internal void Invalidate()
+    {
+        _sources = null;
+        _unrestrictedTaps = null;
+    }
+
     private List<Source> Sources => _sources ??= Read();
 
     private List<Source> Read()

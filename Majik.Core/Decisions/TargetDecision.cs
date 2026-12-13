@@ -31,6 +31,9 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
     /// needs is an answer, and backs the proposal out.</summary>
     public bool MayBackOut { get; init; }
 
+    internal bool RefreshCorrection { get; init; }
+    internal override string? CorrectionReason => RefreshCorrection ? "The available targets changed" : null;
+
     /// <summary>The requirement being chosen for, where the engine asks for the
     /// targets of a spell or ability.</summary>
     public TargetTerms? Terms { get; init; }

@@ -1,3 +1,4 @@
+using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -7,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Abilities;
 
@@ -692,10 +694,37 @@ public class TriggerManager
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
     }
 
-    /// <summary>#4130 — the ability (or a firing of it) is pending or on the stack.</summary>
+    /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
     private bool IsUnresolved(TriggeredAbility ability) =>
-        _pending.Any(p => ReferenceEquals(p, ability))
+        ability.BeingAnnounced || _pending.Any(p => ReferenceEquals(p, ability))
         || _stack.GetAll().Any(o => ReferenceEquals(o, ability));
+
+    // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
+    // ability again while its first firing is between the queue and the stack.
+    // Reserve the whole extracted batch, including seats still waiting to order.
+    private readonly struct Announcements : IDisposable
+    {
+        private readonly IReadOnlyList<TriggerGroup> _groups;
+
+        public Announcements(IReadOnlyList<TriggerGroup> groups)
+        {
+            _groups = groups;
+            Mark(true);
+        }
+
+        public void Dispose() => Mark(false);
+
+        private void Mark(bool announcing)
+        {
+            for (var i = 0; i < _groups.Count; i++)
+            {
+                var abilities = _groups[i].Abilities;
+                for (var j = 0; j < abilities.Count; j++)
+                    if (abilities[j] is TriggeredAbility firing)
+                        firing.BeingAnnounced = announcing;
+            }
+        }
+    }
 
     /// <summary>
     /// CR 101.4 — the game's players in turn order: what the abilities waiting
@@ -828,6 +857,7 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
+        using var announcements = new Announcements(groups);
         _pending.Clear();
 
         foreach (var group in groups)
@@ -838,169 +868,71 @@ public class TriggerManager
             // them; with nobody to answer for the controller, by timestamp.
             agents.TryGetValue(group.Controller, out var agent);
             var mine = (agent is null ? group.InTimestampOrder() : group.Abilities).ToList();
+            var game = group.Controller.Game;
+            var retryGame = TargetCollection.AnnouncementGame(group.Controller);
             if (agent != null && mine.Count > 1)
             {
-                // CR 603.3b — a player orders triggers ONLY when two or more of
-                // their triggered abilities are put on the stack at the same
-                // time. A SINGLE trigger has no ordering decision, so we must
-                // not prompt: a remote (human) agent would otherwise fire an
-                // OrderTriggersCommand prompt for one trigger that the portal
-                // can't meaningfully answer, wedging the player (the engine
-                // then rejects their PassPriority because it's still awaiting
-                // the order command). Live-play bug: a played surveil land
-                // ("Underground Mortuary") never reached its surveil prompt.
-                var ordered = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
-                    new Majik.Core.Decisions.ChooseOrder<ITriggeredAbility>(
-                        group.Controller,
-                        new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.TriggerOrder) { View = ctx },
-                        mine),
-                    ct);
-                mine = ordered.ToList();
+                // CR 603.3b. Keep an accepted order of the same firings.
+                var question = new ChooseOrder<ITriggeredAbility>(group.Controller,
+                    new DecisionContext(DecisionReason.TriggerOrder) { View = ctx }, mine)
+                    { RetryAt = retryGame is not null ? DepartureBoundary.Trigger : default };
+                while (!group.Controller.HasLost)
+                {
+                    IReadOnlyList<ITriggeredAbility>? ordered = null;
+                    try { ordered = await AgentDecisions.Of(agent).Ask(question, ct).ConfigureAwait(false); }
+                    catch (DecisionInterrupted) { }
+                    await AnnouncementCheckpoint(retryGame, ordered is not null, ct).ConfigureAwait(false);
+                    if (ordered is null) continue;
+                    mine = ordered.ToList();
+                    break;
+                }
             }
 
             foreach (var ability in mine)
             {
-                // CR 700.2d / CR 603.3 — prompt for the MODE(s) of a modal
-                // trigger ("choose one —" / "choose two —") at stack entry, the
-                // analogue of the target prompt below. The chosen mode index(es)
-                // are recorded on the ability via SetChosenModes and threaded
-                // into ResolutionContext.ChosenModes at resolve time — the
-                // engine-driven mode-choice seam the v1 modal-ETB factories
-                // (Knight of Autumn, Charming Prince) deferred. A null agent
-                // (none registered for this controller) records nothing, so the
-                // effect body falls back to its factory default — behaviour-
-                // preserving for the no-agent dispatcher path.
-                HashSet<int>? chosenModeSet = null;
-                if (ability is TriggeredAbility modal
-                    && modal.ModeRequest is { } modeReq
-                    && agent != null)
+                if (group.Controller.HasLost) break;
+                if (ability is TriggeredAbility ta)
                 {
-                    // CR 700.2 / 603.3c — a mode whose targets can't be chosen
-                    // can't be chosen. Requests tied to a mode by ModeIndex
-                    // give the same per-mode reasons a modal spell ships.
-                    var modeTagged = ModeTagged(modal);
-                    var reasons = modeTagged
-                        ? Game.SpellCastFlow.ModeUnavailableReasons(
-                            modeReq.Modes.Count, modal.TargetRequests, ctx.AsSeenBy(modal.Controller),
-                            new Targeting.TargetChooser(modal.Controller, modal.Source as Cards.ICard, X: modal.Firing.CastX ?? 0)
-                            { SourceObject = modal.SourceObject, ThatPlayer = modal.TriggeringPlayer })
-                        : new string?[modeReq.Modes.Count];
-                    if (reasons.Count(r => r == null) < Math.Max(1, modeReq.MinModes))
+                    IReadOnlyList<TargetRequest?> requests = ta.TargetRequests;
+                    if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
-                        // CR 603.3c — no legal choice of modes: the ability is
-                        // removed from the stack.
-                        continue;
+                        var tagged = ModeTagged(ta);
+                        var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, retryGame, ct).ConfigureAwait(false);
+                        if (modes.Count == 0) continue;
+                        ta.SetChosenModes(modes);
+                        if (tagged)
+                            requests = ta.TargetRequests.Select(r =>
+                                modes.Contains(r.ModeIndex!.Value) ? r.AsChosenMode() : null).ToArray();
                     }
-                    var chosenModes = await ChooseModesForTriggerAsync(
-                        agent, group.Controller, modeReq, reasons, ctx, ct);
-                    modal.SetChosenModes(chosenModes);
-                    if (modeTagged) chosenModeSet = new HashSet<int>(chosenModes);
-                }
 
-                // Prompt for targets if the concrete ability has declared any
-                // TargetRequests (Rule 603.3). Abilities without requests skip
-                // straight to the push.
-                if (ability is TriggeredAbility ta && ta.TargetRequests.Count > 0)
-                {
-                    // PLAN 01 (Slice E) — shared targeting pipeline (CR 603.3).
-                    // Triggers that compute candidates at resolution time (e.g.
-                    // opponent's creatures, your graveyard) get a fresh pool
-                    // every fire via each request's target filter. A null
-                    // agent (no agent registered for this controller) resolves
-                    // every request to an empty pick — behaviour-preserving.
-                    List<IReadOnlyList<object>> collected;
-                    // Each request's legal-candidate count (-1: unknown, or a
-                    // mode not chosen), for CR 603.3d below.
-                    var legalCounts = new List<int>(ta.TargetRequests.Count);
-                    if (chosenModeSet != null)
+                    if (requests.Count > 0)
                     {
-                        // CR 700.2 — only a chosen mode's targets are chosen;
-                        // the slots keep their request positions (factories
-                        // read ChosenTargets[requestIndex]).
-                        collected = new List<IReadOnlyList<object>>(ta.TargetRequests.Count);
-                        foreach (var req in ta.TargetRequests)
-                        {
-                            if (!chosenModeSet.Contains(req.ModeIndex!.Value))
-                            {
-                                collected.Add(Array.Empty<object>());
-                                legalCounts.Add(-1);
-                                continue;
-                            }
-                            var oneCount = new List<int>(1);
-                            var one = await Targeting.TargetCollection.CollectAsync(
-                                new[] { req.AsChosenMode() }, card: ta.Source as Cards.ICard,
-                                ctx, agent, throwOnInsufficient: false, ct, chooser: ta.Controller,
-                                legalCounts: oneCount, thatPlayer: ta.TriggeringPlayer, announcedX: ta.Firing.CastX ?? 0,
-                                sourceObject: ta.SourceObject);
-                            collected.Add(one.Count > 0 ? one[0] : Array.Empty<object>());
-                            legalCounts.Add(oneCount.Count > 0 ? oneCount[0] : -1);
-                        }
+                        var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
+                            ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
+                            thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, division: ta.DamageDivision)
+                            .ConfigureAwait(false);
+                        // Apply the old checkpoint for routes whose target
+                        // collection does not own a retry.
+                        if (retryGame is null && game is not null)
+                            await game.TakeUpConcessionsAsync(DepartureBoundary.Trigger, ct).ConfigureAwait(false);
+                        if (group.Controller.HasLost) break;
+                        if (!targets.Possible) continue; // CR 603.3d
+                        if (ta.IsReflexive && requests.Where((r, i) =>
+                                r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
+                        ta.SetChosenTargets(targets.Targets);
+                        ta.SetChosenDamageDivision(targets.Division);
                     }
                     else
                     {
-                        collected = await Targeting.TargetCollection.CollectAsync(
-                            ta.TargetRequests,
-                            card: ta.Source as Cards.ICard,
-                            ctx,
-                            agent,
-                            throwOnInsufficient: false,
-                            ct,
-                            chooser: ta.Controller,
-                            legalCounts: legalCounts,
-                            thatPlayer: ta.TriggeringPlayer, announcedX: ta.Firing.CastX ?? 0, sourceObject: ta.SourceObject);
-                    }
-                    // CR 104.3a, 800.4a, 800.4d. Closing a conceding seat releases its
-                    // prompt. Apply the departure before announcing any targets or
-                    // asking the next seat, including for groups already ordered above.
-                    if (group.Controller.Game is { } game)
-                        await game.TakeUpConcessionsAsync(DepartureBoundary.Trigger, ct).ConfigureAwait(false);
-                    if (group.Controller.HasLost) break;
-                    ta.SetChosenTargets(collected);
-
-                    // CR 603.3d — a triggered ability that needs a target and
-                    // has no legal choice is removed from the stack, whoever its
-                    // controller is (a seat with no agent included): the count is
-                    // of the legal candidates, not of the picks.
-                    if (NoLegalChoice(ta.TargetRequests, legalCounts))
-                    {
-                        continue;
-                    }
-
-                    // CR 603.3d — a reflexive trigger (CR 603.12) that needs a
-                    // target and has no legal one chosen is removed from the stack.
-                    if (ta.IsReflexive && Enumerable.Range(0, ta.TargetRequests.Count)
-                            .Any(i => ta.TargetRequests[i].MinTargets > 0
-                                && (i >= collected.Count || collected[i].Count < ta.TargetRequests[i].MinTargets)))
-                    {
-                        continue;
-                    }
-
-                    // CR 601.2d / CR 119.4 — for a "deals N damage divided as
-                    // you choose among …" TRIGGERED ability (Inferno Titan's
-                    // enters-or-attacks trigger, Fury's ETB), prompt the
-                    // controller's agent for the per-target split RIGHT AFTER
-                    // targets are chosen (Rule 603.3) — the same announcement
-                    // ordering the spell path uses (SpellCastFlow.DivideDamage
-                    // runs after CR 601.2c target collection). The normalised
-                    // split is recorded on the ability and threaded into
-                    // ResolutionContext.DamageDivision at resolve time. A null
-                    // agent (none registered) records nothing, so the effect
-                    // body falls back to an even split — behaviour-preserving
-                    // for the no-agent dispatcher path.
-                    if (ta.DamageDivision is { } divSpec
-                        && agent != null
-                        && ta.Source is Cards.ICard divSource)
-                    {
-                        var slot = divSpec.TargetSlotIndex;
-                        var divTargets = slot >= 0 && slot < collected.Count
-                            ? collected[slot]
-                            : (IReadOnlyList<object>)Array.Empty<object>();
-                        var division = await Players.Agents.DamageDivisionDefaults
-                            .PromptAsync(agent, ctx, divSource, divSpec.TotalDamage, divTargets, ct)
-                            .ConfigureAwait(false);
-                        ta.SetChosenDamageDivision(division);
+                        await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
                     }
                 }
+                else
+                {
+                    await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
+                }
+                if (group.Controller.HasLost) break;
+                if (game is { Players.Count: > 2 } && game.Players.Count(p => !p.HasLost) < 2) return true;
 
                 // CR 603.3d, 601.2c — on the stack, and its targets become
                 // targeted now (ward, "becomes the target of"). What that
@@ -1014,11 +946,40 @@ public class TriggerManager
         return true;
     }
 
-    /// <summary>CR 603.3d — some required request has fewer legal candidates
-    /// than it needs (a count of -1 is unknown and never removes).</summary>
-    internal static bool NoLegalChoice(IReadOnlyList<TargetRequest> requests, IReadOnlyList<int> legalCounts) =>
-        Enumerable.Range(0, Math.Min(requests.Count, legalCounts.Count))
-            .Any(i => requests[i].MinTargets > 0 && legalCounts[i] >= 0 && legalCounts[i] < requests[i].MinTargets);
+    private static ValueTask<bool> AnnouncementCheckpoint(Game.Game? game, bool answered, CancellationToken ct) =>
+        game?.PendingCheckpoint(DepartureBoundary.Trigger, answered) is { } point
+            ? game.DrainDeparturesAsync(point, ct) : new(false);
+
+    private static async Task<IReadOnlyList<int>> AnnounceModesAsync(
+        TriggeredAbility trigger, IPlayerAgent agent, ModeRequest request, bool tagged,
+        GameContext view, Game.Game? retryGame, CancellationToken ct)
+    {
+        var controller = trigger.Controller;
+        await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
+        var reasons = Reasons();
+        while (!controller.HasLost && reasons.Count(reason => reason is null) >= Math.Max(1, request.MinModes))
+        {
+            IReadOnlyList<int>? modes = null;
+            try
+            {
+                modes = await ChooseModesForTriggerAsync(agent, controller, request, reasons, view, retryGame is not null, ct)
+                    .ConfigureAwait(false);
+            }
+            catch (DecisionInterrupted) { }
+
+            var changed = await AnnouncementCheckpoint(retryGame, modes is not null, ct).ConfigureAwait(false);
+            if (controller.HasLost) break;
+            if (changed) reasons = Reasons();
+            if (modes is not null && modes.All(mode => reasons[mode] is null)) return modes;
+        }
+        return [];
+
+        IReadOnlyList<string?> Reasons() => tagged
+            ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
+                view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
+                { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer }, announcement: true)
+            : new string?[request.Modes.Count];
+    }
 
     private static bool ModeTagged(TriggeredAbility modal) =>
         modal.TargetRequests.Count > 0 && modal.TargetRequests.All(r => r.ModeIndex.HasValue);
@@ -1031,7 +992,7 @@ public class TriggerManager
     /// </summary>
     private static async Task<IReadOnlyList<int>> ChooseModesForTriggerAsync(
         IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
-        GameContext ctx, CancellationToken ct)
+        GameContext ctx, bool canRetry, CancellationToken ct)
     {
         try
         {
@@ -1045,10 +1006,11 @@ public class TriggerManager
                 {
                     Unavailable = unavailable,
                     Intents = req.ModeIntents,
+                    RetryAt = canRetry ? DepartureBoundary.Trigger : default,
                 },
                 ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex) when (ex is not (DecisionInterrupted or OperationCanceledException))
         {
             // Agent hard-requires a non-null context or otherwise threw — fall
             // through to the deterministic first-N default below (same posture

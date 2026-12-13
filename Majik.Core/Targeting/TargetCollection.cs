@@ -1,5 +1,9 @@
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Payments;
+using Majik.Core.Players;
+using Majik.Core.Stack;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Targeting;
@@ -35,19 +39,19 @@ public static class TargetCollection
     /// check and the cast already report).
     /// </summary>
     private static IReadOnlyList<object> OnlyCompletable(
-        IReadOnlyList<object> live, IReadOnlyList<TargetRequest> requests, int index,
-        GameContext ctx, TargetChooser who)
+        IReadOnlyList<object> live, IReadOnlyList<TargetRequest?> requests, int index,
+        GameContext ctx, TargetChooser who, LiveTargets? current)
     {
         var dependents = requests
-            .Where((r, j) => j > index && r.ControlledByRequest == index && r.MinTargets > 0)
-            .Select(r => (Request: r, Pool: TargetEvaluator.Candidates(r.Spec, ctx, who)))
+            .Where((r, j) => j > index && r is { MinTargets: > 0 } && r.ControlledByRequest == index)
+            .Select(r => (Request: r!, Pool: Candidates(r!.Spec, ctx, who, current)))
             .ToList();
         if (dependents.Count == 0) return live;
         var kept = live.Where(c =>
             ControllerNamedBy(c) is { } p
             && dependents.All(d => d.Pool.Count(o => o is Permanent perm
                 && ReferenceEquals(perm.Controller ?? perm.Owner, p)) >= d.Request.MinTargets)).ToList();
-        return kept.Count == 0 ? live : kept;
+        return kept.Count == 0 && current is null ? live : kept;
     }
 
     /// <summary>
@@ -89,7 +93,7 @@ public static class TargetCollection
     /// being chosen in all; defaults to <paramref name="requests"/>' count. Both
     /// land on the prompted request's <see cref="TargetRequest.RequirementIndex"/>
     /// and <see cref="TargetRequest.RequirementCount"/>.</param>
-    public static Task<List<IReadOnlyList<object>>> CollectAsync(
+    public static async Task<List<IReadOnlyList<object>>> CollectAsync(
         IReadOnlyList<TargetRequest> requests,
         ICard? card,
         GameContext ctx,
@@ -107,14 +111,14 @@ public static class TargetCollection
         Func<object, bool>? payable = null,
         int? announcedX = null,
         Cards.ObjectRef? sourceObject = null) =>
-        CollectCoreAsync(requests, card, ctx, agent is null ? null : Majik.Core.Decisions.AgentDecisions.Of(agent),
+        (await CollectCoreAsync(requests, card, ctx, agent is null ? null : AgentDecisions.Of(agent),
             offeredOnly: agent?.WantsSynthesizedTargetCandidates == true, throwOnInsufficient, ct, onSlotChosen,
-            labelSource, verb, chooser, legalCounts, requirementOffset, requirementTotal, thatPlayer, payable, announcedX, sourceObject);
+            labelSource, verb, chooser, legalCounts, requirementOffset, requirementTotal, thatPlayer, payable, announcedX, sourceObject).ConfigureAwait(false)).Targets;
 
     /// <summary><see cref="CollectAsync"/> for card code and what resolves for
     /// it: <paramref name="chooser"/> is asked through
     /// <paramref name="decisions"/>, null when nobody answers for them.</summary>
-    internal static Task<List<IReadOnlyList<object>>> CollectThroughAsync(
+    internal static async Task<List<IReadOnlyList<object>>> CollectThroughAsync(
         IReadOnlyList<TargetRequest> requests,
         ICard? card,
         GameContext ctx,
@@ -122,13 +126,28 @@ public static class TargetCollection
         bool throwOnInsufficient,
         CancellationToken ct,
         Majik.Core.Players.Player chooser) =>
-        CollectCoreAsync(requests, card, ctx, decisions,
+        (await CollectCoreAsync(requests, card, ctx, decisions,
             offeredOnly: decisions is not null && Majik.Core.Decisions.OfferedOnly.PicksOnlyFromOffered(decisions, chooser),
             throwOnInsufficient, ct, onSlotChosen: null, labelSource: null, verb: "cast", chooser, legalCounts: null,
-            requirementOffset: 0, requirementTotal: null, thatPlayer: null, payable: null, announcedX: null, sourceObject: null);
+            requirementOffset: 0, requirementTotal: null, thatPlayer: null, payable: null, announcedX: null, sourceObject: null).ConfigureAwait(false)).Targets;
 
-    private static async Task<List<IReadOnlyList<object>>> CollectCoreAsync(
-        IReadOnlyList<TargetRequest> requests,
+    internal static Task<Announcement> AnnounceAsync(
+        IReadOnlyList<TargetRequest?> requests, ICard? card, GameContext view, IPlayerAgent? agent,
+        Player chooser, CancellationToken ct, string? action = null, object? source = null,
+        Action<IReadOnlyList<IReadOnlyList<object>>>? progress = null, Func<object, bool>? payable = null,
+        int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
+        DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
+        IReadOnlyList<IReadOnlyList<object>>? prior = null) =>
+        CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
+            agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
+            source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
+            payable, x, incarnation, announcement: true, division, pricing, prior);
+
+    internal readonly record struct Announcement(
+        List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
+
+    private static async Task<Announcement> CollectCoreAsync(
+        IReadOnlyList<TargetRequest?> requests,
         ICard? card,
         GameContext ctx,
         Majik.Core.Decisions.IDecisions? decisions,
@@ -145,13 +164,16 @@ public static class TargetCollection
         Majik.Core.Players.Player? thatPlayer,
         Func<object, bool>? payable,
         int? announcedX,
-        Cards.ObjectRef? sourceObject)
+        ObjectRef? sourceObject,
+        bool announcement = false,
+        DamageDivisionSpec? divisionSpec = null,
+        ManaAvailability? pricing = null,
+        IReadOnlyList<IReadOnlyList<object>>? prior = null)
     {
-        var collected = new List<IReadOnlyList<object>>(requests?.Count ?? 0);
-        if (requests == null || requests.Count == 0)
-        {
-            return collected;
-        }
+        var count = requests?.Count ?? 0;
+        var collected = prior as List<IReadOnlyList<object>>
+            ?? (prior is null ? new(count) : new(prior));
+        if (count == 0 && !announcement) return new(collected, null, true);
 
         // CR 109.5 / 603.3d — "you" and "an opponent" in a request are read
         // for the player choosing. The trigger drain's context is the active
@@ -160,27 +182,86 @@ public static class TargetCollection
         // and the resolution recheck (CR 608.2b) would then reject the pick.
         if (chooser is not null) ctx = ctx.AsSeenBy(chooser);
 
-        foreach (var req in requests)
+        var controller = chooser ?? ctx.Self;
+        var game = announcement ? AnnouncementGame(controller) : null;
+        var boundary = throwOnInsufficient ? DepartureBoundary.Action : DepartureBoundary.Trigger;
+        var sourceCard = (card ?? labelSource) as Card;
+        var proposedSource = sourceCard?.Ref;
+        var who = new TargetChooser(controller, card ?? labelSource,
+            SourceIsSpell: throwOnInsufficient && verb == "cast" && card != null, X: announcedX)
+            { ThatPlayer = thatPlayer, SourceObject = sourceObject ?? proposedSource };
+
+        IReadOnlyList<DamageAllocation>? division = null;
+        LiveTargets? current = null;
+        Dictionary<Card, ObjectRef>? fixedCards = null;
+        IReadOnlyList<IReadOnlyList<HeldTarget>>? retained = null;
+        var promptIndex = requirementOffset;
+        var correctionSlot = -1;
+        var possible = true;
+        var finished = false;
+        var answered = false;
+        while (true)
         {
-            // #4601 — CR 601.2c / 602.2b / 603.3d: the candidates are the
-            // request's spec evaluated by TargetEvaluator, the one evaluation
-            // the dry run (TargetFeasibility) and the CR 608.2b recheck also
-            // read: the objects its filter picks out (its own pool or gatherer,
-            // or with neither the engine's reading of its phrase, #3667) that
-            // this spell or ability can target (CR 115.4: hexproof, shroud,
-            // protection from any quality of the source, #3982, #3892), of the
-            // kind its phrase names (CR 115.1), not the spell itself (CR 115.5:
-            // the cast path; a trigger's source card may legitimately be a
-            // spell it targets) and, for "another", not the source. The prompt
-            // offers exactly this pool, so it is also what a client highlights.
-            // A pool the engine synthesized is marked so a bot applies its
-            // label defaults within it.
+            if (game?.PendingCheckpoint(boundary, answered) is { } point)
+            {
+                // CR 400.7. Capture the incarnations before the departure can
+                // remove an object or immediately return another one.
+                var held = HeldTargets.Take(collected).Slots;
+                if (retained is not null && retained.Count > held.Count)
+                    held = [.. held, .. retained.Skip(held.Count)];
+                fixedCards ??= FixedCards(requests!);
+                var changed = await game.DrainDeparturesAsync(point, ct).ConfigureAwait(false);
+                if (controller.HasLost || game.Players.Count(p => !p.HasLost) < 2)
+                    return Abandon(collected, throwOnInsufficient, verb, card, labelSource);
+                if (changed && proposedSource is { } origin && throwOnInsufficient
+                    && (game.TryGet(origin) is null || verb == "activate" && (sourceCard?.Controller ?? sourceCard?.Owner) != controller))
+                    return Abandon(collected, true, verb, card, labelSource);
+                if (changed)
+                {
+                    current = new LiveTargets(game, fixedCards);
+                    pricing?.Invalidate();
+                    retained = held;
+                    collected = new(count);
+                    legalCounts?.Clear();
+                    promptIndex = requirementOffset;
+                    onSlotChosen?.Invoke([]);
+                    possible = true;
+                    finished = false;
+                }
+            }
+            if (finished) return new(collected, division, possible);
+            answered = false;
+
+            var index = collected.Count;
+            if (index == count || announcement && !possible)
+            {
+                if (possible && division is null && decisions is not null
+                    && divisionSpec is { TargetSlotIndex: var slot } && slot >= 0 && slot < index
+                    && (card ?? labelSource as ICard) is { } source && collected[slot].Count > 0)
+                {
+                    try
+                    {
+                        division = await DamageDivisionDefaults.PromptThroughAsync(decisions, controller, ctx, source,
+                            divisionSpec.TotalDamage, collected[slot], game is not null ? boundary : default, ct)
+                            .ConfigureAwait(false);
+                        answered = true;
+                    }
+                    catch (DecisionInterrupted) { continue; }
+                }
+                if (game is null || !answered) return new(collected, division, possible);
+                finished = true;
+                continue;
+            }
+
+            if (requests![index] is not { } req)
+            {
+                collected.Add([]);
+                legalCounts?.Add(-1);
+                continue;
+            }
+
             var spec = req.Spec;
-            var who = new TargetChooser(
-                chooser ?? ctx.Self, card ?? labelSource,
-                SourceIsSpell: throwOnInsufficient && verb == "cast" && card != null, X: announcedX)
-                { ThatPlayer = thatPlayer, SourceObject = sourceObject };
-            var live = TargetEvaluator.Candidates(spec, ctx, who);
+            var live = Candidates(spec, ctx, who, current);
             var ownPoolEmpty = req.Filter is null
                 ? req.LegalCandidates.Count == 0
                 : req.ReadsItsPhrase;
@@ -192,7 +273,8 @@ public static class TargetCollection
             if (req.DistinctFromRequest is { } other && other >= 0 && other < collected.Count)
             {
                 earlier = collected[other];
-                if (live.Count == 0) live = TargetEvaluator.Candidates(spec with { Filter = requests[other].Spec.Filter }, ctx, who);
+                if (live.Count == 0 && requests[other] is { } previousRequest)
+                    live = Candidates(spec with { Filter = previousRequest.Spec.Filter }, ctx, who, current);
                 live = live.Where(c => !earlier.Contains(c)).ToList();
             }
 
@@ -210,97 +292,168 @@ public static class TargetCollection
             // controller ("target creature that player controls") needs a legal
             // choice of its own: offer only the picks it can be completed
             // for, so no seat proposes a player who controls no such creature.
-            live = OnlyCompletable(live, requests, collected.Count, ctx, who);
+            live = OnlyCompletable(live, requests, collected.Count, ctx, who, current);
 
             // CR 601.2f-h — a total that depends on the first target: only the
             // targets whose total can be paid, while there is one.
             if (payable is not null && collected.Count == 0 && live.Where(payable).ToList() is { Count: > 0 } affordable)
                 live = affordable;
 
-            // CR 601.2c / 602.2b — an agent that can only pick from the offered
-            // pool can't answer a required request whose pool is too small: the
-            // action is illegal, so reverse it now rather than raise a prompt
-            // with no legal answer.
-            if (throwOnInsufficient && offeredOnly
-                && live.Count < req.MinTargets)
-            {
+            var poolUnknown = live.Count == 0 && ownPoolEmpty
+                && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
+            var legalCount = poolUnknown ? -1 : req.MinTargets > 1
+                ? ChooseTargets.TogetherLegal(live, req.Description).Count : live.Count;
+            var cannotBeMet = legalCount >= 0 && legalCount < req.MinTargets;
+            if (throwOnInsufficient && offeredOnly && cannotBeMet)
                 throw new InvalidOperationException(
                     $"Cannot {verb} {SourceName(card, labelSource)}: target request '{req.Description}' " +
-                    $"needs {req.MinTargets} legal target(s); there are {live.Count} ({Rule(verb)}).");
-            }
+                    $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
-            // #3982 — the prompt offers exactly the filtered pool.
             var promptReq = ReferenceEquals(live, req.LegalCandidates)
                 ? req
                 : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
             if (labelSource != null) promptReq = promptReq.WithSourceLabel(labelSource);
-            // #4349 — which requirement this prompt is, of how many (the
-            // prompt's count shape; the minimum and maximum are the request's).
             promptReq = promptReq with
             {
-                RequirementIndex = requirementOffset + collected.Count,
-                RequirementCount = requirementTotal ?? requests.Count,
+                RequirementIndex = promptIndex,
+                RequirementCount = requirementTotal ?? count,
+            };
+            var question = new ChooseTargets(controller,
+                new DecisionContext(DecisionReason.Targets, promptReq.Description)
+                {
+                    View = ctx,
+                    Intent = promptReq.Intent,
+                    SourceName = SourceName(card, labelSource),
+                },
+                promptReq)
+            {
+                RetryAt = game is not null ? boundary : default,
+                RefreshCorrection = correctionSlot == index,
+                MayBackOut = throwOnInsufficient,
+                Terms = new TargetTerms(spec, who)
+                {
+                    PoolUnknown = poolUnknown,
+                    Excluded = earlier,
+                    OnIllegal = throwOnInsufficient ? OnIllegalTargets.ReverseAction : OnIllegalTargets.AskAgainThenFill,
+                    Action = $"{verb} {SourceName(card, labelSource)}",
+                    Rule = Rule(verb),
+                },
             };
 
-            // A description the engine can't classify ("new target") with no
-            // pool of its own: the pool can't be known.
-            var poolUnknown = live.Count == 0 && ownPoolEmpty
-                && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
-            var legalCount = poolUnknown ? -1 : live.Count;
-            legalCounts?.Add(legalCount);
-            // CR 603.3d — a trigger's required target with no legal choice: the
-            // trigger is removed, so its controller is not asked.
-            var cannotBeMet = !throwOnInsufficient && legalCount >= 0 && legalCount < req.MinTargets;
-
-            // A remote seat's prompt with 0 candidates deadlocks its client
-            // (#3495): no prompt then. A bot with an empty pool still guesses
-            // from the label, and its guess is judged like any answer.
-            var asked = decisions != null && !cannotBeMet && (live.Count > 0 || !offeredOnly);
-            IReadOnlyList<object> picked = Array.Empty<object>();
-            if (asked)
+            IReadOnlyList<object> picked = [];
+            if (retained is not null && index < retained.Count)
             {
-                // #4611 — the decision carries the whole legality and judges
-                // the answer: a cast or activation it does not allow is
-                // reversed (CR 732.1), a trigger is asked again (CR 603.3d).
-                picked = (await decisions!.Ask(
-                    new Majik.Core.Decisions.ChooseTargets(
-                        who.Controller,
-                        new Majik.Core.Decisions.DecisionContext(
-                            Majik.Core.Decisions.DecisionReason.Targets, promptReq.Description)
-                        {
-                            View = ctx,
-                            Intent = promptReq.Intent,
-                            SourceName = SourceName(card, labelSource),
-                        },
-                        promptReq)
-                    {
-                        MayBackOut = throwOnInsufficient,
-                        Terms = new Majik.Core.Decisions.TargetTerms(spec, who)
-                        {
-                            PoolUnknown = poolUnknown,
-                            Excluded = earlier,
-                            OnIllegal = throwOnInsufficient
-                                ? Majik.Core.Decisions.OnIllegalTargets.ReverseAction
-                                : Majik.Core.Decisions.OnIllegalTargets.AskAgainThenFill,
-                            Action = $"{verb} {SourceName(card, labelSource)}",
-                            Rule = Rule(verb),
-                        },
-                    }, ct).ConfigureAwait(false)).ToList();
+                var previous = retained[index];
+                var picks = new List<object>(previous.Count);
+                foreach (var target in previous)
+                {
+                    if (current!.Resolve(target) is { } now) picks.Add(now);
+                }
+                if (!cannotBeMet && picks.Count == previous.Count && picks.Count >= req.MinTargets
+                    && question.Check(picks).IsLegal)
+                    picked = picks;
+                else
+                {
+                    retained = null;
+                    division = null;
+                    if (correctionSlot > index) correctionSlot = -1;
+                }
             }
-            else if (throwOnInsufficient && req.MinTargets > 0)
+
+            var kept = retained is not null && index < retained.Count;
+            if (!kept && decisions is not null && (throwOnInsufficient || !cannotBeMet)
+                && (live.Count > 0 || !offeredOnly))
+            {
+                try
+                {
+                    picked = (await decisions.Ask(question, ct).ConfigureAwait(false)).ToList();
+                    if (correctionSlot == index) correctionSlot = -1;
+                    answered = true;
+                }
+                catch (DecisionInterrupted interrupted)
+                {
+                    if (interrupted.DuringCorrection) correctionSlot = index;
+                    continue;
+                }
+            }
+            else if (!kept && throwOnInsufficient && req.MinTargets > 0)
             {
                 throw new InvalidOperationException(
                     $"Cannot {verb} {SourceName(card, labelSource)}: target request '{req.Description}' " +
                     $"needs {req.MinTargets} and nobody can be asked ({Rule(verb)}).");
             }
 
+            if (!throwOnInsufficient && cannotBeMet) possible = false;
+            legalCounts?.Add(legalCount);
             collected.Add(picked);
-            // Progress for display (the spell-being-cast snapshot): the slots
-            // chosen so far. Not read by rules code.
+            if (requirementTotal is null || req.MaxTargets > 0) promptIndex++;
             onSlotChosen?.Invoke(collected.ToArray());
         }
+    }
 
-        return collected;
+    // CR 722.6, 800.4g-h. A cached route through a different chooser needs
+    // the channel's departed-chooser procedure before it can own a retry.
+    internal static Game.Game? AnnouncementGame(Player controller) =>
+        controller.Game is { Players.Count: > 2 } game
+        && ReferenceEquals(game.Services.ControlPlayers.EffectiveDecisionMaker(controller), controller)
+            ? game : null;
+
+    private static Announcement Abandon(
+        List<IReadOnlyList<object>> collected, bool reverse, string verb, ICard? card, object? source) =>
+        reverse ? throw new InvalidOperationException(
+            $"Cannot {verb} {SourceName(card, source)}: its player or source has left ({Rule(verb)}, CR 800.4a).")
+            : new(collected, null, false);
+
+    private static IReadOnlyList<object> Candidates(
+        TargetSpec spec, GameContext view, TargetChooser who, LiveTargets? current)
+    {
+        if (current is null || spec.Filter is not (ObjectsSelector or CustomSelector))
+            return TargetEvaluator.Candidates(spec, view, who, announcement: current is null);
+        var pool = current.Filter(TargetEvaluator.Pool(spec, view, who), fixedPool: spec.Filter is ObjectsSelector);
+        return TargetEvaluator.Candidates(spec, view, who, announcement: false, pool);
+    }
+
+    private static Dictionary<Card, ObjectRef> FixedCards(IReadOnlyList<TargetRequest?> requests)
+    {
+        var cards = new Dictionary<Card, ObjectRef>();
+        foreach (var request in requests)
+            if (request?.Spec.Filter is ObjectsSelector fixedPool)
+                foreach (var target in fixedPool.Fixed)
+                    if (target is Card card) cards.TryAdd(card, card.Ref);
+        return cards;
+    }
+
+    // Created only after a departure. One walk for fixed/custom offers and
+    // the whole prefix, including exact stack entries rather than their sources.
+    private sealed class LiveTargets(Game.Game game, Dictionary<Card, ObjectRef> fixedCards)
+    {
+        private readonly Dictionary<ObjectRef, Card> _cards = game.IndexAnnouncementCards();
+        private readonly Dictionary<Guid, IStackObject> _entries = game.Services.Stack.GetEntryIds()
+            .Zip(game.Services.Stack.GetAll()).ToDictionary(pair => pair.First, pair => pair.Second);
+        private readonly HashSet<object> _stackObjects = new(
+            game.Services.Stack.GetAll(), ReferenceEqualityComparer.Instance);
+
+        public object? Resolve(HeldTarget target) => target.Object is { } reference
+            ? _cards.GetValueOrDefault(reference)
+            : Current(target.Chosen, fixedPool: false);
+
+        public IReadOnlyList<object> Filter(IReadOnlyList<object> pool, bool fixedPool)
+        {
+            var live = new List<object>(pool.Count);
+            foreach (var target in pool)
+                if (Current(target, fixedPool) is { } kept) live.Add(kept);
+            return live;
+        }
+
+        private object? Current(object target, bool fixedPool) => target switch
+        {
+            Player player => !player.HasLost && game.Players.Contains(player) ? player : null,
+            Card card => _cards.GetValueOrDefault(fixedPool ? fixedCards.GetValueOrDefault(card, card.Ref) : card.Ref),
+            StackEntry entry => _entries.TryGetValue(entry.Id, out var same)
+                && ReferenceEquals(entry.Object, same) ? entry : null,
+            IStackObject stackObject => _stackObjects.Contains(stackObject) ? stackObject : null,
+            _ => target,
+        };
     }
 
     private static string Rule(string verb) => verb == "activate" ? "CR 602.2b" : "CR 601.2c";

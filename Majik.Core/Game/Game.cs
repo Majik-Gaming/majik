@@ -325,6 +325,21 @@ public sealed partial class Game
     private static readonly ZoneType[] ZoneTypes =
         Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).ToArray();
 
+    // One walk when an interrupted announcement needs several object lookups.
+    internal Dictionary<ObjectRef, Card> IndexAnnouncementCards()
+    {
+        var cards = new Dictionary<ObjectRef, Card>();
+        foreach (var player in Players)
+        {
+            foreach (var permission in player.ManaPaymentPermissions)
+                cards.TryAdd(permission.Ref, permission);
+            foreach (var zone in ZoneTypes)
+                foreach (var item in player.Zones.GetZone(zone).CardsView)
+                    if (item is Card card) cards.TryAdd(card.Ref, card);
+        }
+        return cards;
+    }
+
     /// <summary>
     /// CR 400.7 — the card <paramref name="reference"/> names, if it is still
     /// that object: in one of this game's zones and with no zone change since

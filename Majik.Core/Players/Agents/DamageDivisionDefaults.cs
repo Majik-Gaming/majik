@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Decisions;
 
 namespace Majik.Core.Players.Agents;
 
@@ -119,6 +120,22 @@ public static class DamageDivisionDefaults
             .ChooseDamageDivisionAsync(ctx, source, totalDamage, targets, ct)
             .ConfigureAwait(false);
 
+        return Allocations(proposed, totalDamage, targets);
+    }
+
+    internal static async Task<IReadOnlyList<DamageAllocation>> PromptThroughAsync(
+        IDecisions decisions, Player controller, GameContext ctx, ICard source, int totalDamage,
+        IReadOnlyList<object> targets, DepartureBoundary retryAt, CancellationToken ct)
+    {
+        var proposed = await decisions.Ask(new Distribute(controller,
+            new DecisionContext(DecisionReason.DivideDamage) { Source = source, View = ctx },
+            totalDamage, targets) { RetryAt = retryAt }, ct).ConfigureAwait(false);
+        return Allocations(proposed, totalDamage, targets);
+    }
+
+    private static IReadOnlyList<DamageAllocation> Allocations(
+        IReadOnlyList<int>? proposed, int totalDamage, IReadOnlyList<object> targets)
+    {
         var normalized = Normalize(proposed, totalDamage, targets.Count);
 
         var allocations = new List<DamageAllocation>(targets.Count);

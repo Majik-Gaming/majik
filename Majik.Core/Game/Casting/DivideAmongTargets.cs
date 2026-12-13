@@ -25,7 +25,9 @@ internal sealed class DivideAmongTargets : ICastStage
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) => proposal;
 
     public async Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct) =>
-        proposal with
+        proposal.Definition.DamageDivision is not null && proposal.Caster.Game is { Players.Count: > 2 }
+            ? await ChooseTargets.AnnounceAsync(proposal, context, ct, divide: true).ConfigureAwait(false)
+            : proposal with
         {
             Division = await DivideDamageAsync(
                 proposal.Definition, proposal.Card, proposal.Targets, context.Agent, context.Game, ct),

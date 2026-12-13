@@ -124,7 +124,7 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public async Task<IReadOnlyList<object>> ChooseTargetsAsync(
         GameContext ctx, TargetRequest request, CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.ChooseTargetsAsync(ctx, request, ct).ConfigureAwait(false),
+            Accept(await _inner.ChooseTargetsAsync(ctx, request, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.Targets, BotDecisionCodec.EncodeTargets).ConfigureAwait(false);
 
     public async Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
@@ -138,13 +138,13 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false),
+            Accept(await _inner.ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.Mode, BotDecisionCodec.EncodeMode).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(
         GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.OrderTriggersAsync(ctx, mine, ct).ConfigureAwait(false),
+            Accept(await _inner.OrderTriggersAsync(ctx, mine, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.TriggerOrder, BotDecisionCodec.EncodeTriggerOrder).ConfigureAwait(false);
 
     public async Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
