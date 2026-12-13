@@ -68,6 +68,16 @@
         }
       ]
     },
+    "goaderIds": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    },
     "imprintedCards": {
       "items": {
         "$ref": "#/components/schemas/CardSnapshotDto"

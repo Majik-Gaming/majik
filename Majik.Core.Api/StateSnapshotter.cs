@@ -293,6 +293,8 @@ public static class StateSnapshotter
             OwnerId = card.Owner?.Id,
             IsCommander = IsShownAsCommander(card, viewer),
             IsToken = IsVisibleToken(card, viewer),
+            GoaderIds = card is Permanent { Zone: ZoneType.Battlefield, Controller.Game: { } game } permanent
+                ? game.GoaderIdsInTurnOrder(permanent) : null,
         };
 
     private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer)
