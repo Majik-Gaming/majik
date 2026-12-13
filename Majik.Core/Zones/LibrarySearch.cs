@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 
 namespace Majik.Core.Zones;
 
@@ -29,6 +30,24 @@ namespace Majik.Core.Zones;
 /// </summary>
 public static class LibrarySearch
 {
+    /// <summary>Reveal the chosen card before moving it,
+    /// then shuffle even if the search found nothing.</summary>
+    internal static async ValueTask RevealToHandAndShuffleAsync(
+        ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
+        string kindLabel, string revealReason, string shuffleReason)
+    {
+        var candidates = searcher.Zones.Library.GetCards().Where(matches).ToList();
+        var pick = await PromptOnlyAsync(ctx, searcher, candidates, kindLabel, revealReason).ConfigureAwait(false);
+        if (pick is not null)
+        {
+            if ((ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(searcher)) is { } zones)
+                await zones.MoveCardToAsync(pick, ZoneType.Hand, ctx, searcher).ConfigureAwait(false);
+            else
+                ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
+        }
+        LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
+    }
+
     /// <summary>
     /// PLAN 01 (Slice D) — async prompt-only. Reads the resolving player's
     /// agent + live game off <paramref name="ctx"/> and genuinely

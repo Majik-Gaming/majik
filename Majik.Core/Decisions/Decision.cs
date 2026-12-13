@@ -58,6 +58,12 @@ public abstract record Decision<TAnswer>(Player For, DecisionContext Context) : 
     /// answered (a combat declaration).</summary>
     internal virtual TAnswer Corrected(TAnswer refused) => Fallback;
 
+    /// <summary>What an interactive seat can review after a refusal.</summary>
+    internal virtual TAnswer SuggestCorrection(TAnswer refused) => Corrected(refused);
+
+    /// <summary>What may finish an open review when its answering seat closes.</summary>
+    internal virtual DecisionProposal<TAnswer>? ClosedCorrection(DecisionProposal<TAnswer>? proposal) => proposal;
+
     /// <summary>An answer as it is judged, where one thing can be named two
     /// ways (an ability and its entry on the stack).</summary>
     internal virtual TAnswer Read(TAnswer answer) => answer;

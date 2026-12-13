@@ -41,7 +41,8 @@ public class MindDrillAssailantTests
 
     private Creature CreateAndMoveToBattlefield(EventBus bus, ContinuousEffectsService effects)
     {
-        var mda = MindDrillAssailantFactory.Create(_alice, bus, effects);
+        var mda = MindDrillAssailantFactory.Create(_alice);
+        mda.ActiveEffects = effects;
         mda.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(mda, ZoneType.Hand, ZoneType.Battlefield));
         return mda;

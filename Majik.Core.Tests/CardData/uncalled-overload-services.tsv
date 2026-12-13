@@ -174,7 +174,6 @@ Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
 Counterbalance	Stack	Factory:owner/name/args	-	-
 Counterbalance	TriggerManager	Factory:owner/name/args	-	-
 Courser of Kruphix	TriggerManager	Factory:owner/name/args	-	-
-Court Homunculus	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalSelfPumpStaticEffect | handler:CardMovedEvent
 Craterhoof Behemoth	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	ZoneService	Factory:owner/name/args	-	-
@@ -240,8 +239,6 @@ Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
 Electrostatic Field	TriggerManager	Factory:owner/name/args	-	-
-Elvish Reclaimer	ContinuousEffectsService	Factory:owner/name/args	-	effect:ThreeLandThresholdPumpEffect | handler:CardMovedEvent
-Elvish Reclaimer	ZoneService	Factory:owner/name/args	-	effect:ThreeLandThresholdPumpEffect | handler:CardMovedEvent
 Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
@@ -324,7 +321,6 @@ Firebrand Archer	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
-Flinthoof Boar	ContinuousEffectsService	Factory:owner/name/args	-	effect:MountainSelfPumpStaticEffect | handler:CardMovedEvent
 Foundry Street Denizen	ContinuousEffectsService	Factory:owner/name/args	-	-
 Foundry Street Denizen	TriggerManager	Factory:owner/name/args	-	-
 Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
@@ -345,7 +341,6 @@ Genesis Chamber	TriggerManager	Factory:owner/name/args	-	-
 Genesis Chamber	ZoneService	Factory:owner/name/args	-	-
 Geralf's Messenger	ReplacementBus	Factory:owner/name/args	-	-
 Geralf's Messenger	TriggerManager	Factory:owner/name/args	-	-
-Ghitu Lavarunner	ContinuousEffectsService	Factory:owner/name/args	-	effect:GhituHasteStaticEffect | effect:GhituPumpStaticEffect | handler:CardMovedEvent
 Gibbering Descent	TriggerManager	Factory:owner/name/args	-	-
 Gilded Goose	TriggerManager	Factory:owner/name/args	-	-
 Gilded Goose	ZoneService	Factory:owner/name/args	-	-
@@ -379,7 +374,6 @@ Goblin Rabblemaster	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEf
 Goblin Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Goblin Recruiter	ZoneService	Factory:owner/name/args	-	-
 Goblin Ringleader	TriggerManager	Factory:owner/name/args	-	-
-Goblin Tomb Raider	ContinuousEffectsService	Factory:owner/name/args	-	effect:ArtifactHasteStaticEffect | effect:ArtifactSelfPumpStaticEffect | handler:CardMovedEvent
 Goblin Wardriver	TriggerManager	Factory:owner/name/args	-	-
 Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldspan Dragon	TriggerManager	Factory:owner/name/args	-	-
@@ -403,8 +397,6 @@ Gravedigger	TriggerManager	Factory:owner/name/args	-	-
 Gravedigger	ZoneService	Factory:owner/name/args	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
-Grim Flayer	ContinuousEffectsService	Factory:owner/name/args	-	effect:DeliriumPumpEffect | handler:CardMovedEvent
-Grim Flayer	TriggerManager	Factory:owner/name/args	-	effect:DeliriumPumpEffect | handler:CardMovedEvent
 Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
 Guardian Idol	ContinuousEffectsService	Factory:owner/name/args	-	-
 Guardian Idol	ReplacementBus	Factory:owner/name/args	-	-
@@ -549,7 +541,6 @@ Mage's Attendant	Stack	Factory:effects	-	-
 Mage's Attendant	TriggerManager	Factory:effects	-	-
 Mage's Attendant	ZoneService	Factory:effects	-	-
 Magebane Lizard	TriggerManager	Factory:owner/name/args	-	-
-Magmatic Channeler	ContinuousEffectsService	Factory:owner/name/args	-	effect:GraveyardThresholdPumpEffect | handler:CardMovedEvent
 Magmatic Hellkite	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
 Magus of the Moon	ContinuousEffectsService	Factory:owner/name/args	BorosLandDestruction	effect:DefinedStaticEffect | handler:CardMovedEvent
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -589,7 +580,6 @@ Midnight Reaper	TriggerManager	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	TriggerManager	Factory:owner/name/args	-	-
-Mind Drill Assailant	ContinuousEffectsService	Factory:owner/name/args	-	effect:ThresholdPumpEffect | handler:CardMovedEvent
 Mindcrank	TriggerManager	Factory:owner/name/args	-	-
 Mirari's Wake	TriggerManager	Factory:effects	-	-
 Mischievous Mystic	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
@@ -675,7 +665,6 @@ Omen of the Sea	TriggerManager	Factory:effects	-	-
 Omnath, Locus of Creation	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Origin Spellbomb	TriggerManager	Factory:effects	-	-
 Origin Spellbomb	ZoneService	Factory:effects	-	-
-Outcaster Greenblade	ContinuousEffectsService	Factory:owner/name/args	-	effect:DesertPumpStaticEffect | handler:CardMovedEvent
 Outcaster Trailblazer	TriggerManager	Factory:owner/name/args	-	-
 Ovalchase Daredevil	TriggerManager	Factory:owner/name/args	-	-
 Ovalchase Daredevil	ZoneService	Factory:owner/name/args	-	-
@@ -830,7 +819,6 @@ Sengir Vampire	ReplacementBus	Factory:owner/name/args	-	handler:CardMovedEvent |
 Sentinel of the Nameless City	TriggerManager	Factory:owner/name/args	LivingEnd	-
 Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-
-Serra Ascendant	ContinuousEffectsService	Factory:owner/name/args	-	effect:LifeThresholdFlyingStaticEffect | effect:LifeThresholdPumpStaticEffect | handler:CardMovedEvent
 Servant of the Scale	ReplacementBus	Factory:owner/name/args	-	-
 Servant of the Scale	TriggerManager	Factory:owner/name/args	-	-
 Servo Schematic	TriggerManager	Factory:owner/name/args	-	-
@@ -896,8 +884,6 @@ Spellstutter Sprite	Stack	Factory:owner/name/args	AzoriusBlink	-
 Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
 Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
-Spineseeker Centipede	ContinuousEffectsService	Factory:owner/name/args	-	effect:DeliriumPumpEffectx2 | handler:CardMovedEvent
-Spineseeker Centipede	TriggerManager	Factory:owner/name/args	-	effect:DeliriumPumpEffectx2 | handler:CardMovedEvent
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
 Spirit of the Labyrinth	Players	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spirited Companion	TriggerManager	Factory:owner/name/args	-	-
@@ -1149,7 +1135,6 @@ Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	ZoneService	Factory:owner/name/args	-	-
 Wickerfolk Thresher	TriggerManager	Factory:owner/name/args	-	-
 Wilderness Reclamation	TriggerManager	Factory:owner/name/args	-	-
-Wildfire Wickerfolk	ContinuousEffectsService	Factory:owner/name/args	-	effect:DeliriumGrantEffectx2 | handler:CardMovedEvent
 Wildgrowth Walker	TriggerManager	Factory:owner/name/args	-	-
 Wildwood Mentor	ContinuousEffectsService	Factory:owner/name/args	-	-
 Wildwood Mentor	TriggerManager	Factory:owner/name/args	-	-
