@@ -125,19 +125,22 @@ public static class TasigurTheGoldenFangFactory
                 if (candidates.Count == 0) return;
 
                 // "An opponent's choice": you choose which opponent (CR 102.3).
+                const string opponentPrompt = "Tasigur: choose an opponent to pick the card";
                 var opponent = opponentChooser?.Invoke()
-                    ?? await ContextOpponents.ChooseAsync(
-                        ctx.Game?.AllPlayers ?? allPlayersResolver?.Invoke(), you, ctx.Decisions, ctx.Game,
-                        "Tasigur: choose an opponent to pick the card", ct: ctx.Ct).ConfigureAwait(false);
+                    ?? await (ctx.Game is not null
+                        ? ContextOpponents.ChooseAsync(ctx, you, opponentPrompt)
+                        : ContextOpponents.ChooseAsync(allPlayersResolver?.Invoke(), you, ctx.Decisions, null,
+                            opponentPrompt, ct: ctx.Ct)).ConfigureAwait(false);
                 if (opponent == null || ReferenceEquals(opponent, you)) return;
 
                 // CR 113.3 — the opponent chooses, through their own seat, a
                 // card for you: the shared step (#3880). A bot opponent picks
                 // the card worth least to you.
-                var pick = (await PickForAnotherPlayer.PickAsync(ctx.Game, opponent, you, candidates, 1,
+                var picks = await PickForAnotherPlayer.PickAsync(ctx, opponent, you, candidates, 1,
                     pickedHelpThem: true,
-                    label: $"Tasigur: choose a nonland card in {you.Name}'s graveyard for them to return to their hand",
-                    ct: ctx.Ct).ConfigureAwait(false))[0];
+                    label: $"Tasigur: choose a nonland card in {you.Name}'s graveyard for them to return to their hand")
+                    .ConfigureAwait(false);
+                if (picks.FirstOrDefault() is not { } pick) return;
 
                 var zones = Majik.Core.Services.ZoneServiceRegistry.Get(you);
                 if (zones != null)

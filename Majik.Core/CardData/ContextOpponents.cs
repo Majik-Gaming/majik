@@ -112,8 +112,19 @@ public static class ContextOpponents
         ResolutionContext ctx, Player controller, string label, BotIntent intent = BotIntent.None)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        return ChooseAsync(
-            ctx.Game?.AllPlayers, controller, ctx.Decisions, ctx.Game, label, intent, ctx.Ct);
+        if (controller.Game is not { Players.Count: > 2 } || ctx.Game is not { } view)
+            return ChooseAsync(ctx.Game?.AllPlayers, controller, ctx.Decisions, ctx.Game, label, intent, ctx.Ct);
+
+        var options = ApnapOrdering.Opponents(view, controller);
+        if (options.Count <= 1) return Task.FromResult(options.Count == 1 ? options[0] : null);
+        var question = ApnapDecisions.AnOpponent(controller, options, label, view.AsSeenBy(controller), intent);
+        return ctx.Decisions.Ask(question with
+        {
+            Context = ctx.ForObject(question.Context),
+            RebuildAfterDeparture = original =>
+                ApnapOrdering.Opponents(view, controller) is { Count: > 0 } live
+                    ? (ChooseOne<Player>)original with { Options = live } : null,
+        }, ctx.Ct);
     }
 
     /// <inheritdoc cref="ChooseAsync(ResolutionContext, Player, string, BotIntent)"/>

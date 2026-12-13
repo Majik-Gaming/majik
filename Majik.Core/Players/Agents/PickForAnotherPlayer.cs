@@ -34,7 +34,7 @@ public static class PickForAnotherPlayer
     /// (CR 113.3): the decisions channel refuses an answer that is not
     /// <paramref name="count"/> distinct candidates.
     /// </summary>
-    public static async Task<IReadOnlyList<ICard>> PickAsync(
+    public static Task<IReadOnlyList<ICard>> PickAsync(
         GameContext? ctx,
         Player chooser,
         Player forPlayer,
@@ -42,16 +42,28 @@ public static class PickForAnotherPlayer
         int count,
         bool pickedHelpThem,
         string label,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        PickCoreAsync(ctx, chooser, forPlayer, candidates, count, pickedHelpThem, label, ct, resolution: null);
+
+    internal static Task<IReadOnlyList<ICard>> PickAsync(
+        Abilities.ResolutionContext resolution, Player chooser, Player forPlayer,
+        IReadOnlyList<ICard> candidates, int count, bool pickedHelpThem, string label) =>
+        PickCoreAsync(resolution.Game, chooser, forPlayer, candidates, count, pickedHelpThem, label, resolution.Ct,
+            resolution);
+
+    private static async Task<IReadOnlyList<ICard>> PickCoreAsync(
+        GameContext? ctx, Player chooser, Player forPlayer, IReadOnlyList<ICard> candidates, int count,
+        bool pickedHelpThem, string label, CancellationToken ct, Abilities.ResolutionContext? resolution)
     {
         ArgumentNullException.ThrowIfNull(chooser);
         ArgumentNullException.ThrowIfNull(forPlayer);
         ArgumentNullException.ThrowIfNull(candidates);
-        if (count <= 0 || candidates.Count == 0) return Array.Empty<ICard>();
+        if (count <= 0 || candidates.Count == 0) return [];
         if (candidates.Count <= count) return candidates.ToList();
 
-        var decisions = PlayerDecisions.Of(chooser);
-        if (!decisions.IsSeated(chooser)) return candidates.Take(count).ToList();
+        var canDelegate = resolution is not null && chooser.Game is { Players.Count: > 2 };
+        var decisions = canDelegate ? resolution!.Decisions : PlayerDecisions.Of(chooser);
+        if (!canDelegate && !decisions.IsSeated(chooser)) return candidates.Take(count).ToList();
 
         var request = new ChoiceRequest(
             count == 1 ? ChoiceKind.PickOne : ChoiceKind.PickN,
@@ -59,11 +71,21 @@ public static class PickForAnotherPlayer
             Candidates: candidates.Cast<object>().ToList(),
             Intent: pickedHelpThem ? BotIntent.None : BotIntent.Removal,
             ForAnother: new PickForAnother(forPlayer, pickedHelpThem));
-        var answer = await decisions.Ask(new DeclarativeChoice(
-            chooser,
-            new DecisionContext(DecisionReason.Declarative, label) { View = ctx, Intent = request.Intent },
-            request), ct).ConfigureAwait(false);
-        return answer.Cast<ICard>().ToList();
+        var context = new DecisionContext(DecisionReason.Declarative, label) { View = ctx, Intent = request.Intent };
+        var question = new DeclarativeChoice(chooser, context, request);
+        if (canDelegate)
+        {
+            var held = HeldChoiceCards.Capture(candidates);
+            question = question with
+            {
+                Context = resolution!.ForObject(
+                    context with { View = ctx?.AsSeenBy(chooser), Chooser = forPlayer }, opponentChooses: true),
+                RebuildAfterDeparture = original => held.StillHere() is { Count: > 0 } live
+                    ? (DeclarativeChoice)original with { Request = request with { Candidates = live } } : null,
+            };
+        }
+        var answer = await decisions.Ask(question, ct).ConfigureAwait(false);
+        return answer is null ? [] : answer.Cast<ICard>().ToList();
     }
 
     /// <summary>

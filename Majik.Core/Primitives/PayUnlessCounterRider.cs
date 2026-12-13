@@ -106,16 +106,15 @@ public static class PayUnlessCounterRider
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ctx);
         var others = otherCosts ?? Array.Empty<Majik.Core.Costs.ICost>();
-        // CR 118.5 — a cost of {0} (Logic Knot or Spectral Denial with X = 0)
-        // is paid by acknowledging it: the spell is not countered.
-        if (cost.TotalValue <= 0 && others.Count == 0) return true;
         var controller = target switch
         {
             ISpell s => s.Controller,
             Majik.Core.Stack.IStackObject so => so.Controller,
             _ => null,
         };
-        if (controller is null) return false;
+        // CR 800.4f takes precedence over acknowledging a cost of {0} (CR 118.5).
+        if (controller is null || controller.HasLost) return false;
+        if (cost.TotalValue <= 0 && others.Count == 0) return true;
         var offer = PaymentOffer.CounterUnless(controller, cost, target, source ?? ctx.SourceCard ?? ctx.Source, others);
         return await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false);
     }

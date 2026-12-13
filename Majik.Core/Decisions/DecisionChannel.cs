@@ -34,7 +34,7 @@ namespace Majik.Core.Decisions;
 /// <see cref="AnswerOrigin"/> and counted (<see cref="FallbacksTaken"/>), so a
 /// soak can hold the count at zero.</para>
 /// </summary>
-public sealed class DecisionChannel : IDecisions
+public sealed partial class DecisionChannel : IDecisions
 {
     private readonly AgentRegistry.Store _agents;
     private readonly ControlPlayerRegistry _control;
@@ -121,10 +121,12 @@ public sealed class DecisionChannel : IDecisions
     /// decisions now; null when nobody is seated for that player.</summary>
     public SeatKind? KindOf(Player player) => SeatFor(player)?.Kind;
 
+    internal Player EffectiveFor(Player player) => _control.EffectiveDecisionMaker(player);
+
     private (IDecider Decider, SeatKind Kind)? SeatFor(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var who = _control.EffectiveDecisionMaker(player);
+        var who = EffectiveFor(player);
         lock (_deciders)
         {
             if (_deciders.TryGetValue(who.Id, out var seated)) return seated;
@@ -149,9 +151,7 @@ public sealed class DecisionChannel : IDecisions
     public Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(decision);
-        return SeatFor(decision.For) is { } seat
-            ? AskOf(seat.Decider, seat.Kind, decision, ct)
-            : Task.FromResult(TakeFallback(decision, kind: null, AnswerOrigin.FallbackNoDecider, NextSequence()));
+        return AskAtSeat(SeatFor(decision.For), decision, ct);
     }
 
     /// <summary>
@@ -164,16 +164,21 @@ public sealed class DecisionChannel : IDecisions
     {
         ArgumentNullException.ThrowIfNull(seat);
         ArgumentNullException.ThrowIfNull(agent);
-        if (agent is ChannelAgent already && ReferenceEquals(already.Channel, this)) return agent;
+        if (agent is ChannelAgent already && ReferenceEquals(already.Channel, this))
+        {
+            if (ReferenceEquals(already.Seat, seat)) return agent;
+            agent = already.Agent;
+        }
+        var effective = EffectiveFor(seat);
         lock (_through)
         {
             // One per seat for as long as the seat keeps its agent.
             if (_through.TryGetValue(seat.Id, out var through) && ReferenceEquals(through.Agent, agent)
-                && ReferenceEquals(through.Seat, seat))
+                && ReferenceEquals(through.Seat, seat) && ReferenceEquals(through.EffectiveSeat, effective))
             {
                 return through;
             }
-            return _through[seat.Id] = new ChannelAgent(this, seat, agent);
+            return _through[seat.Id] = new ChannelAgent(this, seat, effective, agent);
         }
     }
 
@@ -205,8 +210,30 @@ public sealed class DecisionChannel : IDecisions
     {
         ArgumentNullException.ThrowIfNull(decider);
         ArgumentNullException.ThrowIfNull(decision);
-        return Judged(decider, kind, Policy.For(kind), decision, NextSequence(), ct);
+        return AskAtSeat((decider, kind), decision, ct);
     }
+
+    internal Task<T> AskThrough<T>(ChannelAgent agent, Decision<T> decision, CancellationToken ct)
+    {
+        var effective = EffectiveFor(decision.For);
+        // A resolution can keep its ChannelAgent across loss of control.
+        // In that case no decision or correction goes to the former controller.
+        return ReferenceEquals(agent.EffectiveSeat, effective)
+            ? AskAtSeat((agent.Decider, agent.Kind), decision, ct)
+            : Ask(decision, ct);
+    }
+
+    private Task<T> AskAtSeat<T>((IDecider Decider, SeatKind Kind)? seat, Decision<T> decision, CancellationToken ct) =>
+        decision.RetryAt == default && decision.Context.Entering is null
+            && decision.Context.Origin != ChoiceOrigin.Unclassified && UncommittedChoice is null
+            && decision.For.Game is { Players.Count: > 2 } game
+            ? AskWithDeparturesAsync(game, seat, decision, ct)
+            : AskOnce(seat, decision, ct);
+
+    private Task<T> AskOnce<T>((IDecider Decider, SeatKind Kind)? seat, Decision<T> decision, CancellationToken ct) =>
+        seat is { } who
+            ? Judged(who.Decider, who.Kind, Policy.For(who.Kind), decision, NextSequence(), ct)
+            : Task.FromResult(TakeFallback(decision, kind: null, AnswerOrigin.FallbackNoDecider, NextSequence()));
 
     // A recording adapter delegates the same question to its inner seat.
     // The caller of the adapter owns registration and judgement.
@@ -219,9 +246,16 @@ public sealed class DecisionChannel : IDecisions
     /// <summary>Review a declaration after its payment was reversed, using
     /// the agent already routed to the effective chooser (CR 722.1).</summary>
     internal Task<TAnswer> ReviewOf<TAnswer>(
-        IPlayerAgent agent, Decision<TAnswer> decision, string reason, CancellationToken ct) =>
-        AwaitCorrection(DeciderOf(agent), agent.Kind, Policy.For(agent.Kind), decision, NextSequence(),
-            reason, decision.Fallback, attempt: 1, ct);
+        IPlayerAgent agent, Decision<TAnswer> decision, string reason, CancellationToken ct)
+    {
+        var seat = agent is ChannelAgent through && through.EffectiveSeat != EffectiveFor(decision.For)
+            ? SeatFor(decision.For)
+            : (DeciderOf(agent), agent.Kind);
+        return seat is { } current
+            ? AwaitCorrection(current.Decider, current.Kind, Policy.For(current.Kind), decision, NextSequence(),
+                reason, decision.Fallback, attempt: 1, ct)
+            : AskOnce(null, decision, ct);
+    }
 
     // The engine asks one question at a time. The input gate also orders
     // registration, publication and acceptance against a departure. The
@@ -248,6 +282,8 @@ public sealed class DecisionChannel : IDecisions
         if (game is null) return 0;
         var owner = decision.RetryAt != default && game.Players.Count > 2
             ? decision.RetryAt : decision.Context.RetryBoundary ?? UncommittedChoice;
+        if (owner is null && decision.Context.Origin != ChoiceOrigin.Unclassified && game.Players.Count > 2)
+            owner = Game.DepartureBoundary.ResolutionChoice;
         if (owner is not { } boundary)
         {
             game.BeginDecisionAttempt(number, phase);

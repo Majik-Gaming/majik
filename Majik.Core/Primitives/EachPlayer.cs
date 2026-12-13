@@ -83,8 +83,20 @@ public static class EachPlayer
         Decision<TAnswer>? Remembered(Player player, IReadOnlyList<Answered<TAnswer>> earlier)
         {
             var decision = decisionFor(player, earlier);
-            if (decision is not null) asked[player] = decision;
-            return decision;
+            if (decision is null) return null;
+            asked[player] = decision;
+            if (player.Game is not { Players.Count: > 2 }) return decision;
+            return decision with
+            {
+                Context = rc.ForObject(decision.Context, ChoiceOrigin.EachPlayer),
+                RebuildAfterDeparture = _ =>
+                {
+                    var live = decisionFor(player, earlier.Where(a => !a.Player.HasLost).ToList());
+                    if (live is not null) asked[player] = live;
+                    else asked.Remove(player);
+                    return live;
+                },
+            };
         }
 
         IReadOnlyList<Answered<TAnswer>> answers;
@@ -102,7 +114,7 @@ public static class EachPlayer
         var judged = new List<Answered<TAnswer>>(answers.Count);
         foreach (var given in answers)
         {
-            var decision = asked[given.Player];
+            if (given.Player.HasLost || !asked.TryGetValue(given.Player, out var decision)) continue;
             judged.Add(decision.Check(given.Answer).IsLegal ? given : given with { Answer = decision.Fallback });
         }
         return judged;

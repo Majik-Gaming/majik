@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -151,6 +152,20 @@ public sealed record ResolutionContext(
         }
     }
 
+    private Player? ChoosingObjectController { get; init; }
+
+    // The subject of "its controller does ..." may differ from the resolving
+    // object's controller. The latter delegates under CR 800.4g.
+    internal DecisionContext ForObject(DecisionContext choice, ChoiceOrigin origin = ChoiceOrigin.Object,
+        bool opponentChooses = false) =>
+        choice with
+        {
+            Origin = origin,
+            ObjectController = ChoosingObjectController ?? Controller,
+            OpponentChooses = opponentChooses,
+            SourceName = choice.SourceName ?? SourceCard?.Name,
+        };
+
     private IPlayerAgent? HandedAgent(Player chooser) => ReferenceEquals(chooser, Controller) ? Agent : null;
 
     internal Services.EntryBatch? EntryBatch { get; init; }
@@ -183,7 +198,10 @@ public sealed record ResolutionContext(
     /// handed goes along only if it is that player's.
     /// </summary>
     internal ResolutionContext AsYou(Player player) =>
-        For(player, HandedAgent(player), Game, chosenTargets: null, Ct);
+        For(player, HandedAgent(player), Game, chosenTargets: null, Ct) with
+        {
+            ChoosingObjectController = ChoosingObjectController ?? Controller,
+        };
 
     /// <summary>
     /// CR 701.27f — how many times the source of the resolving ACTIVATED

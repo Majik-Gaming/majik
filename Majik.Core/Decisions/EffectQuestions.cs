@@ -27,7 +27,7 @@ internal static class EffectQuestions
             }),
             ct);
 
-    /// <summary>CR 700.2 — one mode of <paramref name="modes"/>, by index.</summary>
+    /// <summary>CR 700.2 â€” one mode of <paramref name="modes"/>, by index.</summary>
     public static async Task<int> ModeAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? intents, CancellationToken ct = default)
@@ -74,6 +74,31 @@ internal static class EffectQuestions
         return (separated.Kept, separated.Rest);
     }
 
+    /// <summary>CR 700.4 â€” a designated player separates the surviving revealed cards.</summary>
+    public static async Task<Separation?> TwoPilesAsync(
+        this Abilities.ResolutionContext resolution, Player chooser, IReadOnlyList<ICard> cards,
+        BotIntent intent, bool opponentChooses, IDecisions? through = null)
+    {
+        if (cards.Count == 0) return null;
+        var question = new Separate(chooser,
+            resolution.ForObject(new DecisionContext(DecisionReason.Piles)
+            {
+                View = resolution.Game?.AsSeenBy(chooser),
+                Intent = intent,
+            }, opponentChooses: opponentChooses),
+            cards);
+        if (chooser.Game is { Players.Count: > 2 })
+        {
+            var held = HeldChoiceCards.Capture(cards);
+            question = question with
+            {
+                RebuildAfterDeparture = original => held.StillHere() is { Count: > 0 } live
+                    ? (Separate)original with { Cards = live } : null,
+            };
+        }
+        return await (through ?? resolution.Decisions).Ask(question, resolution.Ct).ConfigureAwait(false);
+    }
+
     /// <summary>One of two piles: 0 or 1.</summary>
     public static async Task<int> PileAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> pileOne,
@@ -91,7 +116,45 @@ internal static class EffectQuestions
         return chosen is { Count: > 0 } ? chosen[0] : 0;
     }
 
-    /// <summary>CR 614.12 — a yes or no answered as a permanent enters, shown with the card.</summary>
+    /// <summary>CR 701.16 — the choice disappears if the player can no longer sacrifice either pile.</summary>
+    public static async Task<IReadOnlyList<ICard>?> PileToSacrificeAsync(
+        this Abilities.ResolutionContext resolution, Player player, IReadOnlyList<ICard> one,
+        IReadOnlyList<ICard> two, IDecisions decisions)
+    {
+        const string label = "Choose a pile to sacrifice";
+        if (!decisions.IsSeated(player)) return one;
+        if (player.Game is not { Players.Count: > 2 })
+        {
+            var index = await decisions.PileAsync(player, resolution.Game, one, two, label,
+                BotIntent.Removal, resolution.Ct).ConfigureAwait(false);
+            return index == 1 ? two : one;
+        }
+
+        var first = HeldChoiceCards.Capture(one);
+        var second = HeldChoiceCards.Capture(two);
+        var piles = new TwoPiles(one, two);
+        var question = new ChooseOption(player,
+            resolution.ForObject(new DecisionContext(DecisionReason.Pile, label)
+            {
+                View = resolution.Game?.AsSeenBy(player),
+                Intent = BotIntent.Removal,
+            }), ChannelAgent.TwoPileNames)
+        {
+            Piles = piles,
+            RebuildAfterDeparture = original =>
+            {
+                if (player.HasLost) return null;
+                IReadOnlyList<ICard> Controlled(HeldChoiceCards cards) =>
+                    cards.StillHere().Where(card => card.Controller == player).ToList();
+                piles = new TwoPiles(Controlled(first), Controlled(second));
+                return piles.One.Count + piles.Two.Count > 0 ? (ChooseOption)original with { Piles = piles } : null;
+            },
+        };
+        var chosen = await decisions.Ask(question, resolution.Ct).ConfigureAwait(false);
+        return chosen is null ? null : chosen is [1] ? piles.Two : piles.One;
+    }
+
+    /// <summary>CR 614.12 â€” a yes or no answered as a permanent enters, shown with the card.</summary>
     public static Task<bool> AsEntersAsync(
         this IDecisions decisions, Player player, GameContext? view, string question, string sourceName,
         CancellationToken ct = default) =>
@@ -104,7 +167,7 @@ internal static class EffectQuestions
             ct);
 
     /// <summary>
-    /// CR 401.4 — "look at the top <paramref name="n"/> cards of a library, then
+    /// CR 401.4 â€” "look at the top <paramref name="n"/> cards of a library, then
     /// put them back in any order". The one question of every reorder-only
     /// effect (Ponder, Halimar Depths, Architects of Will, Sensei's Divining
     /// Top): <paramref name="chooser"/> orders the cards, first on top, and
@@ -157,7 +220,7 @@ internal static class EffectQuestions
     // the controller sees the same (CR 720.1).
 
     /// <summary>
-    /// CR 701.23a — a card found by a search of <paramref name="searcher"/>'s
+    /// CR 701.23a â€” a card found by a search of <paramref name="searcher"/>'s
     /// library: they look at all of it. A candidate from elsewhere ("your
     /// library and/or graveyard") is shown with it. A search for a card with a
     /// stated quality may find nothing (CR 701.23b), as may a "you may" or an
@@ -177,7 +240,7 @@ internal static class EffectQuestions
     }
 
     /// <summary>
-    /// CR 701.20e — one of <paramref name="candidates"/> among
+    /// CR 701.20e â€” one of <paramref name="candidates"/> among
     /// <paramref name="lookedAt"/>, the cards an effect has the player look at
     /// (the top few of a library, cards revealed, milled or exiled). Only
     /// those are shown; this is not a search. <paramref name="mayDecline"/> is
@@ -225,7 +288,7 @@ internal static class EffectQuestions
         CancellationToken ct = default) =>
         decisions.Ask(HandCard(player, null, candidates, intent, optional: true, otherwise: null), ct);
 
-    /// <summary>CR 401.4 — <paramref name="count"/> cards of the player's hand,
+    /// <summary>CR 401.4 â€” <paramref name="count"/> cards of the player's hand,
     /// in the order chosen.</summary>
     public static Task<IReadOnlyList<ICard>> OrderFromHandAsync(
         this IDecisions decisions, Player player, IReadOnlyList<ICard> hand, int count, BotIntent intent,

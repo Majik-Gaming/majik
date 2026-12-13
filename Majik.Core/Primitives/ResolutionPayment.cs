@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
+using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -59,53 +60,89 @@ public static class ResolutionPayment
     {
         ArgumentNullException.ThrowIfNull(offer);
         ArgumentNullException.ThrowIfNull(ctx);
-        var payer = offer.Payer;
-        if (payer is null || payer.HasLost) return null;
+        if (offer.Payer is not { } payer || payer.HasLost) return null;
 
-        var mana = offer.Mana ?? ManaCost.Zero;
-        var subject = offer.Source ?? (offer.AtStake as ICard) ?? (offer.AtStake as Spells.ISpell)?.Card
-            ?? ctx.SourceCard ?? ctx.Source;
-        var context = PaymentContext.For(payer);
-        // CR 106.4 — neither a spell's cost nor an ability's: mana with a
-        // spend restriction does not pay it.
-        var cost = CostOf(payer, mana, offer.OtherCosts, subject?.Name, offer.Spend, subject);
-        if (!Payment.IsPayable(cost, context)) return null;
-
-        var decisions = ctx.DecisionsOf(payer);
-        // No seat to ask: the historical posture (pay from the pool if able).
-        if (decisions is null) return await Payment.PayFromPoolAsync(cost, context, ctx.Ct).ConfigureAwait(false);
-
-        var game = ctx.Game?.AsSeenBy(payer);
-        var whether = new YesNo(
-            payer,
-            new DecisionContext(DecisionReason.PayCost, offer.Question)
+        var game = payer.Game;
+        var multiplayer = game is { Players.Count: > 2 };
+        var accepted = false;
+        while (!payer.HasLost)
+        {
+            try
             {
-                View = game,
-                Intent = offer.Intent,
-                Source = offer.Source,
-            })
-        {
-            Offer = offer,
-        };
-        if (!await decisions.Ask(whether, ctx.Ct).ConfigureAwait(false)) return null;
-
-        context = context with { Decisions = decisions };
-        try
-        {
-            if (game is not null && offer.OtherCosts.Count > 0)
-                await Majik.Core.Game.SacrificeCostPrompt.ChooseForCostsAsync(
-                    offer.OtherCosts.Where(part => !ObjectPayment.ConsumesObjects(part)),
-                    payer, subject, decisions, game, ctx.Ct).ConfigureAwait(false);
-            if (subject is not null && game is not null)
-                return await Payment.PayAsync(cost, context, subject, decisions, game, ctx.Ct).ConfigureAwait(false);
-
-            return Payment.Propose(cost, context) is { } plan
-                ? await Payment.ExecuteAsync(cost, plan, context, game, ctx.Ct).ConfigureAwait(false) : null;
+                return await AskAndPayAsync().ConfigureAwait(false);
+            }
+            catch (DecisionInterrupted interrupted) when (multiplayer)
+            {
+                if (interrupted.Intake is { } point)
+                    await game!.DrainDeparturesAsync(point, ctx.Ct).ConfigureAwait(false);
+                else
+                    await game!.TakeUpConcessionsAsync(DepartureBoundary.ResolutionChoice, ctx.Ct).ConfigureAwait(false);
+                if (game.NextInTurnOrder(payer) is null) return null;
+            }
         }
-        catch (CastCancelledException)
+        return null;
+
+        async ValueTask<PaymentReceipt?> AskAndPayAsync()
         {
-            return null;
+            var mana = offer.Mana ?? ManaCost.Zero;
+            var subject = offer.Source ?? (offer.AtStake as ICard) ?? (offer.AtStake as Spells.ISpell)?.Card
+                ?? ctx.SourceCard ?? ctx.Source;
+            var context = PaymentContext.For(payer);
+            // CR 106.4 — neither a spell's cost nor an ability's: mana with a
+            // spend restriction does not pay it.
+            var cost = CostOf(payer, mana, offer.OtherCosts, subject?.Name, offer.Spend, subject);
+            if (!Payment.IsPayable(cost, context)) return null;
+
+            var decisions = ctx.DecisionsOf(payer);
+            // No seat to ask: the historical posture (pay from the pool if able).
+            if (decisions is null) return await Payment.PayFromPoolAsync(cost, context, ctx.Ct).ConfigureAwait(false);
+
+            if (multiplayer) decisions = new CostQuestions(decisions, ctx);
+            var view = ctx.Game?.AsSeenBy(payer);
+            if (!accepted)
+            {
+                var whether = new YesNo(payer, new DecisionContext(DecisionReason.PayCost, offer.Question)
+                {
+                    View = view,
+                    Intent = offer.Intent,
+                    Source = offer.Source,
+                }) { Offer = offer };
+                accepted = await decisions.Ask(whether, ctx.Ct).ConfigureAwait(false);
+                if (!accepted) return null;
+            }
+
+            context = context with { Decisions = decisions };
+            try
+            {
+                if (view is not null && offer.OtherCosts.Count > 0)
+                    await Majik.Core.Game.SacrificeCostPrompt.ChooseForCostsAsync(
+                        offer.OtherCosts.Where(part => !ObjectPayment.ConsumesObjects(part)),
+                        payer, subject, decisions, view, ctx.Ct).ConfigureAwait(false);
+                if (subject is not null && view is not null)
+                    return await Payment.PayAsync(cost, context, subject, decisions, view, ctx.Ct).ConfigureAwait(false);
+
+                return Payment.Propose(cost, context) is { } plan
+                    ? await Payment.ExecuteAsync(cost, plan, context, view, ctx.Ct).ConfigureAwait(false) : null;
+            }
+            catch (CastCancelledException)
+            {
+                return null;
+            }
         }
+    }
+
+    // This procedure rebuilds the unpaid plan and keeps any accepted consent
+    // after a departure. Payment already rolls back its provisional mana.
+    private sealed class CostQuestions(IDecisions inner, ResolutionContext resolution) : IDecisions
+    {
+        public bool IsSeated(Player player) => inner.IsSeated(player);
+
+        public Task<T> Ask<T>(Decision<T> decision, CancellationToken ct = default) =>
+            inner.Ask(decision with
+            {
+                Context = resolution.ForObject(decision.Context, ChoiceOrigin.Cost),
+                RetryAt = DepartureBoundary.ResolutionChoice,
+            }, ct);
     }
 
     /// <summary>
