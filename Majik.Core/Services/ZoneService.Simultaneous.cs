@@ -369,6 +369,8 @@ public partial class ZoneService
         var moved = new CardMovedEvent(card, from, to, lki.Controller, lki.LeftFaceDownExile)
         {
             Departure = lki.Departure,
+            LkiGoaders = from == ZoneType.Battlefield && to != ZoneType.Battlefield && card is Permanent permanent
+                ? Game.Game.GoadersOf(permanent) : 0,
             DepartingObject = (card as Card)?.Ref,
             RevealedCard = intent is not null && from != to
                 && (card is ManifestedCreature { IsFaceDown: true } && from == ZoneType.Battlefield
