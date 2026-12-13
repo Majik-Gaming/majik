@@ -148,7 +148,7 @@ public sealed class LifeManaLinesInAGameTests
 
     [Theory]
     [InlineData("Ramunap Ruins", 0, "R")]
-    [InlineData("Ifnir Deadlands", 0, "B")]
+    [InlineData("Ifnir Deadlands", 0, "B")] // regression guard
     [InlineData("Vesper Ghoul", 0, "B")]
     [InlineData("Staff of Compleation", 1, "B")]
     [InlineData("Myr Convert", 1, "G")]
@@ -210,7 +210,7 @@ public sealed class LifeManaLinesInAGameTests
     [Theory]
     [InlineData("Ramunap Ruins", 1, "R")]
     [InlineData("Ifnir Deadlands", 1, "B")]
-    [InlineData("Shefet Dunes", 1, "W")]
+    [InlineData("Shefet Dunes", 1, "W")] // regression guard
     [InlineData("Staff of Compleation", 2, "G")]
     [InlineData("Vesper Ghoul", 1, "U")]
     [InlineData("Myr Convert", 2, "R")]
@@ -330,7 +330,7 @@ public sealed class LifeManaLinesInAGameTests
 
     [Theory]
     [InlineData("Ramunap Ruins", "Goblin Guide", true, 19)]     // {R}: a life pays for it.
-    [InlineData("Ramunap Ruins", "Sol Ring", true, 20)]         // {1}: {C} is free.
+    [InlineData("Ramunap Ruins", "Sol Ring", true, 20)]         // {1}: {C} is free. // regression guard
     [InlineData("Vesper Ghoul", "Llanowar Elves", true, 19)]
     [InlineData("Staff of Compleation", "Llanowar Elves", true, 18)]
     [Validates("Ramunap Ruins", 2)]
@@ -348,6 +348,7 @@ public sealed class LifeManaLinesInAGameTests
         Assert.Equal(life, game.Alice.LifeTotal);
     }
 
+    // Regression guard: passes without this change.
     [Theory]
     [InlineData("Ramunap Ruins", "Goblin Guide", 0)]
     [InlineData("Staff of Compleation", "Llanowar Elves", 1)]
@@ -441,7 +442,7 @@ public sealed class LifeManaLinesInAGameTests
 
     [Theory]
     [InlineData("control", 2, true)]
-    [InlineData("too little life", 1, false)]
+    [InlineData("too little life", 1, false)] // regression guard
     [InlineData("copy", 2, true)]
     [Validates("Untaidake, the Cloud Keeper", 2)]
     public async Task Untaidake_FollowsItsController_AndItsCopy(string edge, int life, bool pays)
@@ -485,6 +486,7 @@ public sealed class LifeManaLinesInAGameTests
     // ── Cabal Coffers (built by its definition before this step: regression
     // guards, claiming no line while #5026 is open) ──
 
+    // Regression guard: passes without this change.
     [Theory]
     [InlineData(3, "BBB")]
     [InlineData(1, "B")]
@@ -510,6 +512,7 @@ public sealed class LifeManaLinesInAGameTests
         Assert.Equal(20, game.Alice.LifeTotal);
     }
 
+    // Regression guard: passes without this change.
     [Theory]
     [InlineData("one floating")]
     [InlineData("copy")]
