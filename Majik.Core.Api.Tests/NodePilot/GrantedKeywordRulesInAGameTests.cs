@@ -90,6 +90,16 @@ public sealed class GrantedKeywordRulesInAGameTests
         fought.Attacked(slow).Should().BeFalse();
     }
 
+    // Regression guard: the grant built the trigger before the reader accepted the word (#5694).
+    [Fact]
+    public async Task Melee_CountsThePlayerAttacked_CR702_121a()
+    {
+        using var g = CombatKeywordLinesInAGameTests.NewGame();
+        var card = Given(Put(g, g.Alice, "Grizzly Bears"), "melee");
+        var fought = await Fight(g, g.Alice, [card]);
+        fought.DealtBy(card, g.Bob).Should().Be(3, "one opponent was attacked: the 2/2 got +1/+1");
+    }
+
     [Fact]
     public async Task Lifelink_GainsLifeForDamage_CR702_15b()
     {

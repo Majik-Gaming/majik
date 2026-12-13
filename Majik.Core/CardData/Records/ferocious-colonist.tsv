@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ferocious Colonist	hash	f34f94d5b4d52ccd	
+Ferocious Colonist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Klingon Citizen 0/1
+Ferocious Colonist	1	family:combat-keyword(double strike)	Double strike
+Ferocious Colonist	2	family:melee(this)	Melee
