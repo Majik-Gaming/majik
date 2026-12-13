@@ -143,6 +143,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         vault.Abilities.OfType<ActivatedAbility>().Should().NotBeEmpty();
     }
 
+    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
     [Fact]
     public void Magus_InHandOrGraveyard_DoesNothing()
     {
@@ -301,6 +302,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
     private static ICard InGraveyard(Player player, string name) =>
         player.Zones.Graveyard.GetCards().Single(c => c.Name == name);
 
+    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
     [Theory]
     [InlineData("Lightning Bolt")]
     [InlineData("Divination")]
@@ -319,6 +321,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         InGraveyard(game.Bob, "Opt").Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
     [Fact]
     public async Task Monk_Enters_WithNoInstantOrSorceryOfItsControllers_ReturnsNothing()
     {
@@ -333,6 +336,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         InGraveyard(game.Bob, "Opt").Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
     [Fact]
     public async Task Monk_ThatLeftBeforeItsTriggerResolved_StillReturnsTheCard()
     {
@@ -502,6 +506,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(2);
     }
 
+    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
     [Theory]
     [InlineData(0, 2)]
     [InlineData(2, 3)]
