@@ -134,6 +134,16 @@ public static class TokenFactory
         await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, false, null, onEntered).ConfigureAwait(false);
     }
 
+    // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
+    internal static ZoneService.NewEntry[] PrepareNewEntries(TokenSpec spec, Player controller)
+    {
+        if (PrepareCreation(spec, controller, 1, null) is not { } intent) return [];
+        var entries = new ZoneService.NewEntry[intent.Count];
+        for (int i = 0; i < entries.Length; i++)
+            entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
+        return entries;
+    }
+
     private static Creature BuildToken(TokenSpec spec, Player controller)
     {
         var token = new Creature(
@@ -440,20 +450,7 @@ public static class TokenFactory
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        if (count <= 0) return Array.Empty<Creature>();
-
-        var intent = new TokenCreationIntent(controller, spec, count);
-
-        // #3979 — the game's bus when the caller has none (CR 614.1a).
-        replacements ??= controller.Replacements;
-        if (replacements != null)
-        {
-            var replaced = replacements.Apply(intent);
-            if (replaced == null) return Array.Empty<Creature>();
-            intent = replaced;
-        }
-
-        if (intent.Count <= 0) return Array.Empty<Creature>();
+        if (PrepareCreation(spec, controller, count, replacements) is not { } intent) return [];
 
         var minted = new List<Creature>(intent.Count);
         for (int i = 0; i < intent.Count; i++)
@@ -461,6 +458,18 @@ public static class TokenFactory
             minted.Add(Mint(intent.Spec, intent.Controller, zones, entersTapped));
         }
         return minted;
+    }
+
+    private static TokenCreationIntent? PrepareCreation(TokenSpec spec, Player controller, int count,
+        ReplacementBus? replacements)
+    {
+        if (count <= 0) return null;
+        var intent = new TokenCreationIntent(controller, spec, count);
+        // CR 614.1a. The real game's bus applies to creation even when the caller has none.
+        replacements ??= controller.Replacements;
+        if (replacements is not null)
+            return replacements.Apply(intent) is { Count: > 0 } replaced ? replaced : null;
+        return intent;
     }
 
     /// <summary>

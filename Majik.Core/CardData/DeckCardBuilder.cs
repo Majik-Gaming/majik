@@ -328,7 +328,7 @@ public static class DeckCardBuilder
             if (colors.Count > 0) concrete.SetColorIndicator(colors);
         }
 
-        OverlayAdditiveBinders(built, entity, owner, replacements, effects, factoryRegisteredReplacements);
+        OverlayAdditiveBinders(built, entity, owner, replacements, effects, zones, factoryRegisteredReplacements);
 
         return built;
     }
@@ -366,6 +366,7 @@ public static class DeckCardBuilder
         Player controller,
         ReplacementBus replacements,
         ContinuousEffectsService effects,
+        ZoneService? zones,
         bool factoryRegisteredReplacements = false)
     {
         // CR 205.1b — preserve EVERY printed card type. A [CardName] factory
@@ -437,6 +438,7 @@ public static class DeckCardBuilder
         // CR 614.1a — "If a(n) ... would be put into a graveyard ..., exile it
         // instead." for every permanent with the wording (bound once).
         GraveyardExileBinder.Bind(card, entity.OracleText, replacements);
+        WouldDieBinder.Bind(card, entity, replacements, zones);
 
         // #4141 / CR 603.5 — a "you may" triggered ability asks its controller.
         OptionalTriggerBinder.Bind(card, entity.OracleText);
@@ -519,6 +521,7 @@ public static class DeckCardBuilder
             EntersWithCountersBinder.Bind(card, entity, replacements);
             EntersAsCopyBinder.Bind(card, entity, replacements, effects);
             GraveyardExileBinder.Bind(card, entity.OracleText, replacements);
+            WouldDieBinder.Bind(card, entity, replacements, zones);
             OracleLandActivatedAbilityBinder.Bind(card, entity, controller, eventBus);
             // Generic utility-land activated abilities (scry / draw / +1/+1
             // counter / token / damage / gain-life / return-from-graveyard /

@@ -683,13 +683,30 @@ public partial class ZoneService
         Card obj, Player controller, ZoneType from = ZoneType.None, bool entersTapped = false, int plusOneCounters = 0,
         AuraEntry? auraEntry = null, Action<Permanent>? onEntered = null)
     {
-        if (NewObjectEntry(obj, controller, from, entersTapped, plusOneCounters, auraEntry) is not { } intent) return;
+        if (NewObjectEntry(obj, controller, from, entersTapped, plusOneCounters, auraEntry) is { } intent)
+            PlaceNewObject(intent, controller, onEntered);
+    }
+
+    // CR 614.6. A synchronous replacement can enlist new entries in the event being replaced.
+    internal void ContributeNewObjects(IReadOnlyList<NewEntry> entries)
+    {
+        if (_simultaneous is null)
+            throw new InvalidOperationException("New objects must join an open move event.");
+        foreach (var (obj, controller) in entries)
+            if (NewObjectEntry(obj, controller, ZoneType.None, false, 0, null) is { } intent)
+                PlaceNewObject(intent, controller, null);
+    }
+
+    private void PlaceNewObject(ZoneMoveIntent intent, Player controller, Action<Permanent>? onEntered)
+    {
+        var direct = ((Zone)controller.Zones.Battlefield, (int?)null);
         if (_simultaneous is { Batch: not null } preparing)
         {
-            preparing.Include([new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)],
-                preparing.Context!, null);
+            preparing.Include([new(intent, direct, onEntered)], preparing.Context!, null);
             return;
         }
+        var card = intent.Card;
+        var from = intent.FromZone;
         if (_replacements != null)
         {
             var replaced = _replacements.Apply(intent);
@@ -697,8 +714,7 @@ public partial class ZoneService
             if (replaced is null) return;
             intent = replaced;
         }
-        CommitMove(obj, from, intent, direct: ((Zone)controller.Zones.Battlefield, null), onEntered: onEntered,
-            requested: ZoneType.Battlefield);
+        CommitMove(card, from, intent, direct: direct, onEntered: onEntered, requested: ZoneType.Battlefield);
     }
 
     internal ValueTask PutNewObjectOntoBattlefieldAsync(Card obj, Player controller, ResolutionContext ctx,

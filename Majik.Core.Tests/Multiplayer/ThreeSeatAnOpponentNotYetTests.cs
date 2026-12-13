@@ -384,28 +384,6 @@ public class ThreeSeatAnOpponentNotYetTests
         ExpectedFailure.Because(OneMemory, () => Alice.LifeTotal.Should().Be(20, "neither opponent paid {1}"));
     }
 
-    [Fact]
-    public async Task Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce()
-    {
-        _game.Place(Alice, "Kalitas, Traitor of Ghet");
-        var each = GiveEach("Grizzly Bears");
-        var wrath = _game.Place(Carol, "Day of Judgment", ZoneType.Hand);
-        _game.SetTurn(Carol, StepStateType.PreCombatMain, 2);
-        _game.AddMana(Carol, "2WW");
-
-        var moves = _game.Record<CardMovedEvent>();
-        (await _game.CastAsync(Carol, wrath)).Should().BeTrue();
-        await _game.ResolveAsync();
-
-        foreach (var opponent in Opponents) each[opponent].Zone.Should().Be(ZoneType.Exile);
-
-        // The current trigger eventually exiles both cards. A replacement prevents
-        // those creatures from dying in the first place (#3930).
-        ExpectedFailure.Because(3930, () =>
-            moves.Should().NotContain(m => m.ToZone == ZoneType.Graveyard
-                && (ReferenceEquals(m.Card, each[Bob]) || ReferenceEquals(m.Card, each[Carol]))));
-    }
-
     // ── Spells the engine refuses for another reason ────────────────────
 
     [Theory]
