@@ -14,6 +14,9 @@
         "string"
       ]
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "permanentId": {
       "format": "uuid",
       "type": "string"

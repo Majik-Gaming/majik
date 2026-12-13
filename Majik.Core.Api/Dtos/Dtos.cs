@@ -164,7 +164,11 @@ public sealed record PlayerCandidateDto(Guid Id, string Name, int Life);
 /// is the spell's name, or the ability's description as the stack shows it
 /// ("Goblin Guide trigger"). <c>Kind</c> matches <see cref="StackObjectDto.Kind"/>:
 /// "Spell", "TriggeredAbility" or "ActivatedAbility" (CR 115.1, 113.3).</summary>
-public sealed record StackCandidateDto(Guid Id, string CardName, Guid ControllerId, string? Kind = null, CardSnapshotDto? Card = null);
+public sealed record StackCandidateDto(Guid Id, string CardName, Guid ControllerId, string? Kind = null, CardSnapshotDto? Card = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>Printed values at an ordinal in the physical card or captured copy definition.</summary>
 public sealed record PrintedFaceDto(int Ordinal, string Name, string? ManaCost, string TypeLine,
@@ -301,7 +305,12 @@ public sealed record CardSnapshotDto(
     IReadOnlyList<KeywordDto>? KeywordDetails = null,
     IReadOnlyList<PrintedFaceDto>? PrintedFaces = null,
     FaceStatusDto? FaceStatus = null,
-    Guid? BattleProtectorId = null);
+    Guid? BattleProtectorId = null)
+{
+    /// <summary>CR 111.1 — this object is a token, including a token created as a copy of a card.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 /// <summary>
 /// #5351 — one keyword of a card and where it comes from (CR 613.1f, 707.2).
@@ -426,6 +435,10 @@ public sealed record StackObjectDto(
 {
     /// <summary>The X announced for an activated or loyalty ability (CR 602.2b), if any.</summary>
     public int? ChosenX { get; init; }
+
+    /// <summary>True when the ability's visible source is a token.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
 }
 
 /// <summary>A reference to a chosen target. <see cref="Kind"/> is "Card"
@@ -436,7 +449,11 @@ public sealed record StackObjectDto(
 /// that triggered twice, CR 603.3) is listed once per entry, by each entry's
 /// id: the engine targets the ability itself, and countering it removes every
 /// entry.</summary>
-public sealed record TargetRefDto(Guid Id, string Kind);
+public sealed record TargetRefDto(Guid Id, string Kind)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 public sealed record ManaPoolDto(int Generic, int White, int Blue, int Black, int Red, int Green, int Colorless)
 {
@@ -977,7 +994,11 @@ public sealed record ManaPaymentViewDto(
     IReadOnlyList<string>? AutoPayCosts = null,
     PaymentPlanDto? Proposal = null,
     IReadOnlyList<ManaUnitDto>? Units = null,
-    IReadOnlyList<ManaAbilityOptionDto>? Abilities = null);
+    IReadOnlyList<ManaAbilityOptionDto>? Abilities = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// CR 601.2g-h — how a cost is paid, on the wire.
@@ -1052,7 +1073,11 @@ public sealed record ManaSourceOptionDto(
     string Name,
     IReadOnlyList<string> Produces,
     bool SpendsPermanent,
-    string? CostNote);
+    string? CostNote)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 /// <summary>#3916 — why auto-pay is unavailable, or why named sources were
 /// refused (<see cref="Majik.Core.Api.ManaPaymentRefusedException.Problem"/>).</summary>
@@ -1101,7 +1126,11 @@ public sealed record ChoiceOptionDto(Guid Id, string Kind, string Label);
 /// <param name="SourceName">Name of the source, or "" when unknown.</param>
 /// <param name="Text">Best human-readable description the engine has: the
 /// trigger's effect text when present, otherwise "&lt;source name&gt; trigger".</param>
-public sealed record TriggerOptionDto(Guid TriggerId, Guid? SourceInstanceId, string SourceName, string Text);
+public sealed record TriggerOptionDto(Guid TriggerId, Guid? SourceInstanceId, string SourceName, string Text)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// The specific legal actions at a priority window, shipped on
@@ -1233,7 +1262,11 @@ public sealed record DamageDivisionViewDto(
     IReadOnlyList<DamageDivisionTargetDto> Targets,
     bool Combat = false,
     bool Trample = false,
-    int MinimumPerTarget = 1);
+    int MinimumPerTarget = 1)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// One chosen damage-division target surfaced on
@@ -1255,6 +1288,9 @@ public sealed record DamageDivisionTargetDto(
     int? SuggestedAmount = null)
 {
     public int? MinimumAmount { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
 }
 
 /// <summary>

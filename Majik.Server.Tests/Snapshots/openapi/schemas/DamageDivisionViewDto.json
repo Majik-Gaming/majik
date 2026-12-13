@@ -16,6 +16,9 @@
     "sourceCardName": {
       "type": "string"
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "targets": {
       "items": {
         "$ref": "#/components/schemas/DamageDivisionTargetDto"

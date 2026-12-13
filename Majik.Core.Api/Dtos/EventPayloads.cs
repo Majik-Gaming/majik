@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Majik.Core.Api.Dtos;
 
 // PLAN 07 — Typed EventDto payload records.
@@ -70,7 +72,11 @@ public sealed record CardMovedPayload(
     Guid? RevealedCardId = null,
     CardSnapshotDto? Departure = null,
     CardSnapshotDto? Arrival = null,
-    string? RevealedName = null);
+    string? RevealedName = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 public sealed record PermanentFaceChangedPayload(Guid PermanentId, string Kind, CardSnapshotDto Before, CardSnapshotDto After);
 
@@ -167,7 +173,11 @@ public sealed record StackObjectPayload(
     string Kind,
     string Description,
     Guid? CardId = null,
-    string? CardName = null);
+    string? CardName = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// CR 119 / CR 510 — damage dealt from a source to a target. Covers
@@ -184,7 +194,14 @@ public sealed record DamageDealtPayload(
     /// <summary>The source card's name (CR 120.2: the spell, ability source or
     /// creature that dealt the damage), masked for a face-down source
     /// (CR 708.2). Null when the source is a player (no object is known).</summary>
-    string? SourceName = null);
+    string? SourceName = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TargetIsToken { get; init; }
+}
 
 /// <summary>
 /// CR 121 / CR 614 — counters placed on a permanent. Lean payload so the
@@ -196,7 +213,11 @@ public sealed record CounterAddedPayload(
     Guid TargetInstanceId,
     string CounterType,
     int Amount,
-    Guid? ControllerId = null);
+    Guid? ControllerId = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 /// <summary>
 /// CR 613 — a continuous (layer) effect entered the game's active-effects
@@ -210,7 +231,11 @@ public sealed record ContinuousEffectAddedPayload(
     Guid SourceInstanceId,
     string SourceName,
     string Layer,
-    string Description);
+    string Description)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// CR 613 — twin of <see cref="ContinuousEffectAddedPayload"/>: a continuous
@@ -221,7 +246,11 @@ public sealed record ContinuousEffectRemovedPayload(
     Guid SourceInstanceId,
     string SourceName,
     string Layer,
-    string Description);
+    string Description)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>
 /// CR 602 — an activated ability put on the stack. Carries the controller
@@ -234,7 +263,11 @@ public sealed record ContinuousEffectRemovedPayload(
 public sealed record AbilityActivatedPayload(
     Guid ControllerId,
     Guid SourceInstanceId,
-    string SourceName);
+    string SourceName)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 // Long-tail payloads for the player-facing log and animations. Each carries
 // ids plus display names so a client needs no state lookup. Display names go
@@ -248,7 +281,11 @@ public sealed record PermanentTappedPayload(
     Guid PermanentId,
     string PermanentName,
     Guid? ControllerId,
-    Guid? CausedById);
+    Guid? CausedById)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 /// <summary>CR 603.2 — a triggered ability triggered (before it is put on the
 /// stack). Dual-shape: when the source is in a zone hidden from the viewer
@@ -260,7 +297,11 @@ public sealed record TriggeredAbilityTriggeredPayload(
     Guid? SourceId = null,
     string? SourceName = null,
     string? Text = null,
-    bool? Hidden = null);
+    bool? Hidden = null)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>CR 508.1 — one declared attacker and what it attacks (a player, or
 /// a planeswalker / battle permanent).</summary>
@@ -268,7 +309,14 @@ public sealed record DeclaredAttackerPayload(
     Guid AttackerId,
     string AttackerName,
     Guid? DefendingPlayerId,
-    Guid? DefendingPermanentId);
+    Guid? DefendingPermanentId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AttackerIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DefendingPermanentIsToken { get; init; }
+}
 
 /// <summary>CR 508.8 — attackers declared (the whole declaration at once).</summary>
 public sealed record AttackersDeclaredPayload(
@@ -279,7 +327,14 @@ public sealed record AttackersDeclaredPayload(
 public sealed record DeclaredBlockerPayload(
     Guid BlockerId,
     string BlockerName,
-    Guid AttackerId);
+    Guid AttackerId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BlockerIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AttackerIsToken { get; init; }
+}
 
 /// <summary>CR 509.4 — blockers declared (the whole declaration at once).</summary>
 public sealed record BlockersDeclaredPayload(
@@ -292,7 +347,14 @@ public sealed record CreatureAttacksPayload(
     string AttackerName,
     Guid? ControllerId,
     Guid? DefendingPlayerId,
-    Guid? DefendingPermanentId);
+    Guid? DefendingPermanentId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AttackerIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DefendingPermanentIsToken { get; init; }
+}
 
 /// <summary>CR 509.1 — a single creature blocks an attacker.</summary>
 public sealed record CreatureBlocksPayload(
@@ -300,7 +362,14 @@ public sealed record CreatureBlocksPayload(
     string BlockerName,
     Guid? BlockerControllerId,
     Guid AttackerId,
-    string AttackerName);
+    string AttackerName)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BlockerIsToken { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AttackerIsToken { get; init; }
+}
 
 /// <summary>CR 701.9 — a card was discarded. Public: the card is revealed
 /// on its way to the graveyard.</summary>
@@ -335,7 +404,11 @@ public sealed record SpellCounteredPayload(
     Guid? CounteringControllerId,
     Guid? CounteringStackId = null,
     string? CounteringName = null,
-    string Reason = "CounteredByEffect");
+    string Reason = "CounteredByEffect")
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CounteringSourceIsToken { get; init; }
+}
 
 /// <summary>CR 603.4 / CR 701.6 — a triggered ability was countered or removed
 /// (e.g. its intervening-if condition was false on resolution).
@@ -348,7 +421,11 @@ public sealed record TriggeredAbilityCounteredPayload(
     Guid? SourceId,
     string SourceName,
     Guid ControllerId,
-    string Reason);
+    string Reason)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>CR 605 — a mana ability was activated. <see cref="Mana"/> is the
 /// produced mana in mana-cost notation.</summary>
@@ -356,7 +433,11 @@ public sealed record ManaAbilityActivatedPayload(
     Guid PlayerId,
     Guid? SourceId,
     string SourceName,
-    string Mana);
+    string Mana)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SourceIsToken { get; init; }
+}
 
 /// <summary>CR 119.4 — a player paid life.</summary>
 public sealed record LifePaidPayload(

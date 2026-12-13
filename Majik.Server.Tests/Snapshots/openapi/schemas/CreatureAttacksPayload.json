@@ -4,6 +4,9 @@
       "format": "uuid",
       "type": "string"
     },
+    "attackerIsToken": {
+      "type": "boolean"
+    },
     "attackerName": {
       "type": "string"
     },
@@ -20,6 +23,9 @@
         "null",
         "string"
       ]
+    },
+    "defendingPermanentIsToken": {
+      "type": "boolean"
     },
     "defendingPlayerId": {
       "format": "uuid",
