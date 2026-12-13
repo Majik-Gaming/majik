@@ -107,7 +107,7 @@ new Player	CardData/CollectedCompanyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ColossalSkyturtleTests.cs	10
 new Player	CardData/ColossalSkyturtleTests.cs	2
 new Player	CardData/ConcealedCourtyardTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	12
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	10
 new Player	CardData/ConduitOfRuinFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConjurersBaubleTests.cs	13
 new Player	CardData/ConjurersBaubleTests.cs	1
@@ -496,13 +496,8 @@ new Player	CardData/Factories/CoralMerfolkFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	3
 new Player	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriSteelCutterFactoryTests.cs	8
-new ContinuousEffectsService	CardData/Factories/CoriSteelCutterFactoryTests.cs	4
-new EventBus	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
 new Player	CardData/Factories/CoriSteelCutterFactoryTests.cs	1
-new Stack	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
-new TriggerManager	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
-new ZoneService	CardData/Factories/CoriSteelCutterFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoruscationMageFactoryTests.cs	7
 new EventBus	CardData/Factories/CoruscationMageFactoryTests.cs	7
 new Player	CardData/Factories/CoruscationMageFactoryTests.cs	2
@@ -3869,9 +3864,7 @@ new EventBus	CardData/Factories/StormsplitterTests.cs	5
 new Player	CardData/Factories/StormsplitterTests.cs	2
 new Stack	CardData/Factories/StormsplitterTests.cs	5
 new TriggerManager	CardData/Factories/StormsplitterTests.cs	5
-new ContinuousEffectsService	CardData/Factories/StormwingEntityFactoryTests.cs	1
-new EventBus	CardData/Factories/StormwingEntityFactoryTests.cs	5
-new Player	CardData/Factories/StormwingEntityFactoryTests.cs	2
+new Player	CardData/Factories/StormwingEntityFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StrangleRootGeistFactoryTests.cs	4
 new EventBus	CardData/Factories/StrangleRootGeistFactoryTests.cs	1
 new Player	CardData/Factories/StrangleRootGeistFactoryTests.cs	1

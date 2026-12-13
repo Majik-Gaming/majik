@@ -21,8 +21,7 @@ namespace Majik.Core.Tests.CardData;
 ///   "When you cast this spell, you may search your library for a
 ///    colorless creature card with mana value 7 or greater, then shuffle
 ///    and put that card on top of your library.
-///    The first colorless creature spell you cast each turn costs {2}
-///    less to cast."
+///    The first creature spell you cast each turn costs {2} less to cast."
 ///
 /// Covers:
 ///   - Identity (5/5 Creature — Eldrazi, {6}, owner / controller, colourless).
@@ -36,10 +35,9 @@ namespace Majik.Core.Tests.CardData;
 ///     - Colourless non-creature (artifact) with mv 7 → false.
 ///   - Cast trigger resolution puts a qualifying creature on top of the
 ///     library and removes it from elsewhere in the library.
-///   - SpellCostReductionAbility predicate accepts colourless creature spells
-///     and rejects coloured creature spells / colourless non-creature spells.
-///   - End-to-end cost-calc: a colourless creature spell with Conduit in
-///     play discounts {2} off generic.
+///   - The cost line leaves a noncreature spell, and everything while the Conduit
+///     is not on the battlefield, at its printed price. What it discounts is proved
+///     in Majik.Core.Api.Tests/TurnHistoryCostModifiersInAGameTests.
 /// </summary>
 public class ConduitOfRuinFactoryTests
 {
@@ -218,42 +216,6 @@ public class ConduitOfRuinFactoryTests
         // No change to library composition (still just the bolt).
         _alice.Zones.Library.GetCards().Should().ContainSingle()
             .Which.Should().BeSameAs(bolt);
-    }
-
-    [Fact]
-    public void ConduitOfRuin_CostReduction_AppliesToColorlessCreatureSpells()
-    {
-        var conduit = ConduitOfRuinFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(conduit);
-        conduit.SetZone(ZoneType.Battlefield);
-
-        // Reality Smasher — colourless creature spell ({4}{C} → mv 5).
-        var realitySmasher = new Creature("Reality Smasher", "{4}{C}", 5, 5,
-            subtypes: new[] { CardSubtype.Eldrazi });
-        realitySmasher.SetOwner(_alice);
-
-        var effective = CostReduction.GetEffectiveCost(realitySmasher, _alice);
-        // Engine parses {4}{C} into 5 generic (the {C} pip is bucketed
-        // as generic per the colourless-payment gap noted in Eldrazi
-        // Temple); Conduit discounts {2} → 3 generic remaining.
-        effective.Generic.Should().Be(3,
-            "Reality Smasher {4}{C} → 5 generic; Conduit subtracts {2}");
-    }
-
-    [Fact]
-    public void ConduitOfRuin_CostReduction_DoesNotApplyToColouredCreatureSpells()
-    {
-        var conduit = ConduitOfRuinFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(conduit);
-        conduit.SetZone(ZoneType.Battlefield);
-
-        // Coloured creature — should NOT be reduced.
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-
-        var effective = CostReduction.GetEffectiveCost(bear, _alice);
-        effective.Generic.Should().Be(1,
-            "Conduit's discount targets colourless creature spells only");
     }
 
     [Fact]

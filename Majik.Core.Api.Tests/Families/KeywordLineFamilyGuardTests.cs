@@ -177,17 +177,33 @@ public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
     /// <see cref="KeywordEnforcement"/>, which the guard of that table holds
     /// to one <c>[ProvesKeywordMechanism]</c> test each.</summary>
     [Theory]
+    [InlineData("Wings of the Guard", "Melee")]
+    [InlineData("Wings of the Guard", "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)")]
+    public void TheMeleeReader_TakesAWholeLineOnACreatureCard(string card, string line) =>
+        FamilyRegistry.LineFamily("melee").ParametersOf(Card(card), line).Should().Be("this");
+
+    [Theory]
+    [InlineData("Wings of the Guard", "Flying, melee")]                    // another keyword beside it
+    [InlineData("Wings of the Guard", "Other creatures you control have melee.")]
+    [InlineData("Wings of the Guard", "melee")]                            // not as printed
+    [InlineData("Wings of the Guard", "Melee 2")]
+    [InlineData("Glory to the Empire!", "Melee")]                          // not a creature card
+    public void TheMeleeReader_LeavesAnythingElse(string card, string line) =>
+        FamilyRegistry.LineFamily("melee").ParametersOf(Card(card), line).Should().BeNull();
+
+    [Theory]
     [InlineData(KeywordEnforcement.CyclingAbility, "Cycling")]
     [InlineData(KeywordEnforcement.Combat, "Indestructible")]
     [InlineData(KeywordEnforcement.Combat, "Infect")]
     [InlineData(KeywordEnforcement.Timing, "Flash")]
     [InlineData(KeywordEnforcement.EquipAbility, "Equip")]
+    [InlineData(KeywordEnforcement.BinderTrigger, "Melee")]
     public void EveryKeywordAFamilyReads_HasItsMechanismProof(string mechanism, string keyword) =>
         KeywordEnforcement.Rows[mechanism].Should().Contain(keyword);
 
     /// <summary>The families of a keyword's line and of a one-sentence line that many cards print (#5000).</summary>
     private static readonly IReadOnlyList<WholeLineFamily> KeywordLineFamilies =
-        [.. new[] { "cycling", "indestructible", "infect", "flash", "equip", "enters-draw", "target-creature-gets" }
+        [.. new[] { "cycling", "indestructible", "infect", "flash", "equip", "enters-draw", "target-creature-gets", "melee" }
             .Select(FamilyRegistry.LineFamily)];
 
     [Fact]

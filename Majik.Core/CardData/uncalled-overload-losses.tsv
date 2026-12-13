@@ -74,7 +74,6 @@ Splinter Twin	effect:DefinedStaticEffect
 Stasis	handler:CardMovedEvent
 Static Orb	handler:CardMovedEvent
 Sticky Fingers	effect:DefinedStaticEffect
-Stormwing Entity	handler:SpellCastEvent | handler:TurnStartedEvent
 Sulfuric Vortex	replacement:CantGainLife
 Superior Spider-Man	replacement:MindSwapReplacement
 Svyelun of Sea and Sky	effect:DefinedStaticEffect | handler:CardMovedEventx2

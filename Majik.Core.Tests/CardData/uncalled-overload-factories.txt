@@ -188,7 +188,6 @@ CuriousCadaverFactory
 CursecatcherFactory
 CynicalLonerFactory
 DalkovanEncampmentFactory
-DampingSphereFactory
 DaringWaveriderFactory
 DarkConfidantFactory
 DarkmossBridgeFactory
@@ -874,7 +873,6 @@ StormchaserMageFactory
 StormchasersTalentFactory
 StormscaleScionFactory
 StormsplitterFactory
-StormwingEntityFactory
 StrangleRootGeistFactory
 StreetWraithFactory
 StripedRiverwinderFactory

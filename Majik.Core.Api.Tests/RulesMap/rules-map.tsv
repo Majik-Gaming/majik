@@ -372,10 +372,10 @@ rule	status	mechanism	owner
 118.5a	not started		
 118.6	proved in a game	ProposeTheSpell; PlayPermissions	
 118.6a	not started		
-118.7	implemented	BoastAbility; CostModifierDef; CostModifierFamily; ...	
+118.7	proved in a game	CostModifierDef; BoastAbility; CostModifierFamily; ...	
 118.7a	proved in a game	EquipCostModifiers	
-118.7b	implemented	CostReduction; CostReductionAbility	
-118.7c	implemented	CostReduction; CostReductionAbility	
+118.7b	proved in a game	CostPips; CostReduction	
+118.7c	proved in a game	CostPips; CostReduction	
 118.7d	not started		
 118.7e	not started		
 118.7f	not started		
@@ -2166,8 +2166,8 @@ rule	status	mechanism	owner
 702.120	not started		
 702.120a	implemented	AnnounceChoices	
 702.121	proved in a game	ModalChooseOneTemplate; EscalateDiscardAdditionalCost; AnnounceChoices; ...	
-702.121a	proved in a game	CombatState; EscalateSpec; KeywordTriggers; ...	
-702.121b	proved in a game	Melee	
+702.121a	proved in a game	MeleeKeywordFamily; CombatState; EscalateSpec; ...	
+702.121b	proved in a game	MeleeKeywordFamily; Melee	
 702.122	proved in a game	CrewAndSaddle; KeywordEnforcement	
 702.122a	proved in a game	CrewAndSaddle; ITapChoiceCost; KeywordBinder; ...	
 702.122b	not started		

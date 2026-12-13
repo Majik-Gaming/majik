@@ -229,6 +229,10 @@ public class DefinitionBuildTests
                 .Should().Equal(activations.Cast<AbilityDef?>(), name);
             built.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
+            // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
+            built.Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName)
+                .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>()
+                    .Select(k => k.Name).Where(KeywordTriggers.Has), name);
             // CR 611.3a: each of these permissions or grants has its own removable static ability.
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
                 .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
@@ -239,7 +243,8 @@ public class DefinitionBuildTests
             built.Abilities.OfType<Majik.Core.Costs.CostModifierAbility>().Select(a => a.Definition)
                 .Should().Equal(frames.OfType<CostModifierDef>(), name);
             built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility || a is ManaAbility
-                || a is FrameBuildContext.StaticAbility || a is Majik.Core.Costs.CostModifierAbility, name);
+                || a is FrameBuildContext.StaticAbility || a is Majik.Core.Costs.CostModifierAbility
+                || a is TriggeredAbility, name);
             (_game.Services.Replacements.Count - replacementsBefore)
                 .Should().Be(frames.OfType<AsEntersChoiceDef>().Count(), $"{name}: only the replacements its records made");
 
