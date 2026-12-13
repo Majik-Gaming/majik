@@ -93,7 +93,7 @@ public sealed class HeldTarget
     internal HeldTarget CopyFor(Func<object, object> copyOf)
     {
         var copied = copyOf(Chosen);
-        return new HeldTarget(copied, _object is not null && copied is Card card ? _object.CopyFor(_ => card) : null);
+        return new HeldTarget(copied, _object is not null && copied is Card card ? _object.CopyFor(card) : null);
     }
 }
 
@@ -169,6 +169,16 @@ public sealed class HeldTargetList : IList<object>
         var kept = held.ToList();
         _held.Clear();
         _held.AddRange(kept);
+    }
+
+    // CR 400.7: restore each held stamp directly. Adding the remapped
+    // card to the list would take the stamp of its current incarnation.
+    internal void CopyFrom(HeldTargetList source, Func<object, object> copyOf)
+    {
+        _held.Clear();
+        _held.EnsureCapacity(source._held.Count);
+        foreach (var held in source._held)
+            _held.Add(held.CopyFor(copyOf));
     }
 
     public object this[int index]

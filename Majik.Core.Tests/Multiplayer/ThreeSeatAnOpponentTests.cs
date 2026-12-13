@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -321,6 +322,20 @@ public class ThreeSeatAnOpponentTests
         Alice.Zones.Hand.Count.Should().Be(2, "Carol is an opponent too, with a second card of her own");
         await DoAsync(() => Fx.DrawCards(Alice, 1));
         Alice.Zones.Hand.Count.Should().Be(3, "Alice's own second card draws nothing more");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Sheoldred, the Apocalypse", 3, An)]
+    public async Task SheoldredDrainsOnlyTheOpponentWhoDrew()
+    {
+        _game.Enter(Alice, "Sheoldred, the Apocalypse");
+        foreach (var player in Opponents) GiveLibrary(player, 1);
+
+        await DoAsync(() => Fx.DrawCards(Bob, 1));
+        (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 20));
+
+        await DoAsync(() => Fx.DrawCards(Carol, 1));
+        (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 18));
     }
 
     // ── Whenever an opponent loses or gains life ────────────────────────
@@ -724,7 +739,6 @@ public class ThreeSeatAnOpponentTests
     [ThreeSeatCase("Leyline of the Void", 2, An)]
     [ThreeSeatCase("Dauthi Voidwalker", 2, An)]
     [ThreeSeatCase("Valgavoth, Terror Eater", 3, An)]
-    [InlineData("Kalitas, Traitor of Ghet")] // not a proof: see #3930
     public async Task ACardBoundForEitherOpponentsGraveyard_IsExiled(string card)
     {
         _game.Place(Alice, card);
@@ -735,6 +749,40 @@ public class ThreeSeatAnOpponentTests
         each[Bob].Zone.Should().Be(ZoneType.Exile);
         each[Carol].Zone.Should().Be(ZoneType.Exile, "Carol is an opponent too");
         each[Alice].Zone.Should().Be(ZoneType.Graveyard, "Alice's graveyard is not an opponent's");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Kalitas, Traitor of Ghet", 2, An)]
+    public async Task Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce()
+    {
+        var kalitas = _game.Place(Alice, "Kalitas, Traitor of Ghet");
+        var each = GiveEach("Grizzly Bears");
+        var wrath = _game.Place(Carol, "Day of Judgment", ZoneType.Hand);
+        _game.SetTurn(Carol, StepStateType.PreCombatMain, 2);
+        _game.AddMana(Carol, "2WW");
+
+        var moves = _game.Record<CardMovedEvent>();
+        (await _game.CastAsync(Carol, wrath)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        foreach (var opponent in Opponents)
+        {
+            var bear = each[opponent];
+            opponent.Zones.Exile.GetCards().Should().Contain(bear);
+            var move = moves.Should().ContainSingle(m => ReferenceEquals(m.Card, bear)).Subject;
+            move.FromZone.Should().Be(ZoneType.Battlefield);
+            move.ToZone.Should().Be(ZoneType.Exile);
+        }
+
+        var zombies = Alice.Zones.Battlefield.GetCards().OfType<Creature>()
+            .Where(c => c.IsToken && c.HasSubtype(CardSubtype.Zombie)).ToArray();
+        zombies.Should().HaveCount(2).And.OnlyContain(c => c.Owner == Alice && c.Controller == Alice);
+        var wipe = moves.Single(m => ReferenceEquals(m.Card, kalitas)).Simultaneous;
+        wipe.Should().NotBeNull();
+        wipe!.Moves.Should().Contain(m => ReferenceEquals(m.Card, each[Alice]) && m.ToZone == ZoneType.Graveyard);
+        wipe.Moves.Count(m => zombies.Any(zombie => ReferenceEquals(zombie, m.Card))).Should().Be(2);
+        kalitas.Zone.Should().Be(ZoneType.Graveyard);
+        each[Alice].Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]

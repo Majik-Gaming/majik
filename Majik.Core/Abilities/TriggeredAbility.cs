@@ -264,6 +264,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// (<see cref="TriggerFiring"/>).
     /// </summary>
     internal TriggerFiring Firing { get; private set; }
+    internal bool BeingAnnounced { get; set; }
 
     /// <summary>
     /// CR 603.3 — "that player": the player this firing's event named, stamped
@@ -569,6 +570,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _firingStamps = new();
         _entryStamps = new();
         _firingOf = null;
+        BeingAnnounced = false;
         Firing = default;
         SourceObject = null;
         ControllerWhenTriggered = null;
@@ -609,6 +611,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy.Id = DeterministicIdScope.NewId();
         copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
         copy._resolutionState = ResolutionState.NotResolving();
+        copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
         copy._chosenModes = null;
         copy._chosenDamageDivision = null;

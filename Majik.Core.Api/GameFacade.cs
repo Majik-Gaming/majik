@@ -914,9 +914,8 @@ public sealed partial class GameFacade : IDisposable
     /// in order on the game flow, including the final loss. The leaver's
     /// seat closes (all seats when the game ends), and the
     /// <see cref="PlayerLostEvent"/> is published then. The returned task
-    /// completes after their departure and its immediate returns. A pending entry
-    /// prompt may be interrupted so the game can take up the concession and ask
-    /// a surviving seat again against the updated battlefield.</para>
+    /// completes after their departure and its immediate returns. The game can retire an
+    /// entry, priority, combat or announcement prompt and ask again with current choices.</para>
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="playerId"/> is not a seat of this game.</exception>
     public async Task ConcedeAsync(Guid playerId)
@@ -1763,6 +1762,8 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
+        if (e is MonarchChangedEvent) return;
+
         var type = e.GetType().Name;
         // Snapshot the currently-tracked turn state for the payload builder.
         // Phase labels are already first-class (PreCombatMain / PostCombatMain)

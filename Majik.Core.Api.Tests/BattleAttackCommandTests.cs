@@ -116,7 +116,7 @@ public sealed class BattleAttackCommandTests
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
-    [InlineData(true, false, Skip = "Blocked by Majik-Gaming/majik#5009")]
+    [InlineData(true, false)]
     public async Task AnOfferedBattleIsRecheckedWhenItOrItsProtectorLeaves(bool concession, bool processDeparture)
     {
         // CR 310.8b, 508.1b, 800.4a. Change the board at the suspended prompt
@@ -135,14 +135,18 @@ public sealed class BattleAttackCommandTests
         {
             if (concession)
             {
-                var left = table.Facade.ConcedeAsync(table.Carol.Id);
                 if (processDeparture)
                 {
-                    // Also check the live judge independently of concession scheduling (#5009).
-                    await engine.TakeUpConcessionsAsync(DepartureBoundary.Decision);
-                    await left.WaitAsync(HangGuard.Bound);
-                    table.Carol.HasLost.Should().BeTrue();
+                    // Exercise the live judge independently of the host queue.
+                    engine.Leave(table.Carol, LeaveReason.Conceded);
                 }
+                else
+                {
+                    await table.Facade.ConcedeAsync(table.Carol.Id).WaitAsync(HangGuard.Bound);
+                    prompt = await game.Next(p => p.AttackOptions is not null);
+                    Defenders(prompt, attacker).Should().NotContain(battle.InstanceId);
+                }
+                table.Carol.HasLost.Should().BeTrue();
             }
             else
             {

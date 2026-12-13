@@ -18,6 +18,9 @@
     "counterType": {
       "type": "string"
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "targetInstanceId": {
       "format": "uuid",
       "type": "string"

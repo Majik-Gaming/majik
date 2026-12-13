@@ -488,14 +488,17 @@ public static class CombatDamageAssignment
     /// </summary>
     internal static CombatDamageChooser Asking(
         Decisions.IDecisions decisions, Func<CombatDamageChoice, Player> who, Game.GameContext? view) =>
-        (choice, ct) => decisions.Ask(new Decisions.Distribute(
-            who(choice),
+        (choice, ct) => decisions.Ask(Question(who(choice), choice, view, retryAction: false), ct);
+
+    internal static Distribute Question(Player player, CombatDamageChoice choice, Game.GameContext? view, bool retryAction) =>
+        new(player,
             new Decisions.DecisionContext(Decisions.DecisionReason.CombatDamage) { View = view, Source = choice.Source },
             choice.Total,
             choice.Recipients.Select(r => (object)r.Target).ToList())
         {
             Combat = choice,
-        }, ct);
+            RetryAction = retryAction,
+        };
 
     private static async Task<IReadOnlyList<int>> DivideAsync(
         CombatDamageChoice choice, CombatDamageChooser? chooser, CancellationToken ct, IReadOnlyList<int>? previous = null)

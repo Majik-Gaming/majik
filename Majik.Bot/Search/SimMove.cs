@@ -63,12 +63,7 @@ public sealed class SimMove
     }
 
     internal static SimMove FromBlockPlan(BlockPlan plan)
-    {
-        var key = plan.Blockers.Count == 0
-            ? "Block:{}"
-            : $"Block:{{{string.Join(",", plan.Blockers.Select(b => $"{b.Blocker.Name}->{b.Attacker.Name}"))}}}";
-        return new SimMove(key, plan);
-    }
+        => new(Majik.Bot.Combat.BlockCombatEval.PlanKey(plan), plan);
 
     internal static SimMove FromPriorityAction(PriorityAction action)
     {

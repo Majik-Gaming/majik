@@ -33,17 +33,23 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
 
             var bearer = perm.AttachedTo;
             if (bearer is null && !perm.IsAttachedToAnObjectThatIsGone) continue;
-            // Rule 301.5c, 704.5n. Equipment can equip only another creature and
-            // cannot itself be a creature. Fortifications also obey protection.
-            if (bearer?.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, perm)
-                && (!CurrentTypes.HasSubtype(perm, CardSubtype.Equipment)
-                    || (!perm.IsEffectivelyCreature() && !ReferenceEquals(bearer, perm) && bearer.IsEffectivelyCreature()))) continue;
+            if (bearer is not null && (CurrentTypes.HasSubtype(perm, CardSubtype.Equipment)
+                    ? IsLegalEquipmentBearer(perm, bearer)
+                    : IsOnBattlefieldWithoutProtection(perm, bearer))) continue;
             perm.Unattach();
             ctx.EventBus?.Publish(new StateBasedActionExecutedEvent($"{perm.Name} unattached — illegal bearer"));
             anyExecuted = true;
         }
         return anyExecuted;
     }
+
+    /// <summary>Rule 301.5c and 702.16d. Whether an Equipment can be attached to this bearer.</summary>
+    internal static bool IsLegalEquipmentBearer(Permanent equipment, Permanent bearer) =>
+        !ReferenceEquals(equipment, bearer) && IsOnBattlefieldWithoutProtection(equipment, bearer)
+        && !equipment.IsEffectivelyCreature() && bearer.IsEffectivelyCreature();
+
+    private static bool IsOnBattlefieldWithoutProtection(Permanent attachment, Permanent bearer) =>
+        bearer.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, attachment);
 
     /// <summary>The one way a state-based action puts an Aura into its
     /// owner's graveyard (CR 704.5m; <see cref="RoleCheck"/>, 704.5y).</summary>

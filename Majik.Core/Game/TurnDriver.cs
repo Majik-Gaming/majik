@@ -264,32 +264,21 @@ public sealed class TurnDriver
             TurnState.RecordPermanentEnteredBattlefield(permanent);
         }
 
-        // Only track permanents leaving the battlefield (Rule 702.104).
-        if (e.FromZone != ZoneType.Battlefield) return;
+        if (!e.LeavesBattlefield) return;
 
-        var formerController = e.DepartedCard.Controller;
-
+        var formerController = e.LkiController;
         TurnState.RecordPermanentLeftBattlefield(formerController);
 
-        // Per-card "moved to graveyard from battlefield this turn" ledger
-        // (CR 121 — read by Faith's Reward at resolution). Only the
-        // Battlefield → Graveyard transition qualifies (Faith's Reward's
-        // printed wording is precise; exile / hand / library don't count).
-        if (e.ToZone == ZoneType.Graveyard)
+        // Rule 700.4: a creature dies only if the final destination is a graveyard.
+        var wentToGraveyard = e.ToZone == ZoneType.Graveyard;
+        if (wentToGraveyard)
         {
             TurnState.RecordPermanentMovedToGraveyard(formerController, e.ArrivedCard);
         }
 
-        // A creature dying = it had the Creature type while on the battlefield
-        // and the move destination is anywhere it ceases to be a permanent
-        // (typically Graveyard, Exile, hand, library — all qualify as "died"
-        // from a tracking standpoint; Rule 700.4 defines "dies" as battlefield → graveyard,
-        // but revolt and connive count any permanent leaving, so we record
-        // both. The creature-death counter is additionally incremented here
-        // only for cards that have the Creature type at the time they leave).
         if (e.LkiHasType(CardType.Creature))
         {
-            TurnState.RecordCreatureDied(formerController);
+            TurnState.RecordCreatureLeftBattlefield(formerController, died: wentToGraveyard);
         }
     }
 
@@ -387,10 +376,8 @@ public sealed class TurnDriver
     {
         if (activePlayer == null) throw new ArgumentNullException(nameof(activePlayer));
 
-        _currentTurnNumber = turnNumber;
         _turnCancellation = ct;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
 
         // CR 720.1 — if another player was granted control of this turn's
         // player (Mindslaver / Emrakul), promote that pending grant to
@@ -412,6 +399,7 @@ public sealed class TurnDriver
         // refers to any more.
         activePlayer.Game?.ForgetUnreferencedObjects();
 
+        activePlayer.Game?.ExpireGoads(activePlayer);
         _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
 
         // CR 305.2 — land drops reset at turn start.
@@ -470,12 +458,12 @@ public sealed class TurnDriver
     /// </summary>
     internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default, bool attackersDeclared = false)
     {
-        _currentTurnNumber = turnNumber;
         _turnCancellation = ct;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
 
+        // Resuming skips TurnStartedEvent, which normally supplies this position.
+        if (_continuousEffects is not null) _continuousEffects.ActivePlayer = activePlayer;
         var resume = NormalizeResumePhase(resumePhase);
         // A copy has its source game's combat (Game.Combat). It goes on with
         // it only when it resumes past the declaration; resumed anywhere else
@@ -515,6 +503,7 @@ public sealed class TurnDriver
     /// </summary>
     internal void TurnOfAPlayerWhoLeftWouldBegin(Player player, int turnNumber)
     {
+        player.Game?.ExpireGoads(player);
         _continuousEffects?.ExpireAtControllersNextUntap(player, turnNumber);
         // CR 720.1 — nor is that turn controlled by anyone.
         _controlRegistry?.PlayerLeft(player);
@@ -994,14 +983,21 @@ public sealed class TurnDriver
     /// nothing: a starting position, as <see cref="Game.Place"/> is for cards.</summary>
     internal void SetPosition(Player activePlayer, int turnNumber, StepStateType step)
     {
-        _currentTurnNumber = turnNumber;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
         _currentPhase = step;
         _stepInProgress = true;
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
         // The layers' "during your turn" reads whose turn it is.
         if (_continuousEffects is not null) _continuousEffects.ActivePlayer = activePlayer;
+    }
+
+    private void SetTurnSeat(Player activePlayer, int turnNumber)
+    {
+        _currentTurnNumber = turnNumber;
+        _activePlayerForStepEvents = activePlayer;
+        if (activePlayer.Game is not { } game) return;
+        game.TurnNumber = turnNumber;
+        game.SetMonarchTurnSeat(activePlayer);
     }
 
     /// <summary>The step in progress ends and <paramref name="step"/> begins,
@@ -1431,30 +1427,7 @@ public sealed class TurnDriver
 
     private async Task RunCombat(Player attacker, CancellationToken ct)
     {
-        var eligibleAttackers = attacker.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            // CR 508.1a / 613.1c — only (effectively) creatures attack. A real
-            // Creature qualifies; an animated NON-creature C# instance (a manland
-            // — a Land effectively a creature via a Layer-4 grant) does too
-            // (deferral animated-noncreature-as-combatant, 4B). A plain land /
-            // non-creature permanent is filtered out here.
-            .Where(c => c.IsEffectivelyCreature())
-            // CR 508.1c / 302.6 — eligible iff untapped AND (no summoning
-            // sickness OR has haste). Without the haste check, freshly
-            // hasted creatures (Lightning Greaves, Hexdrinker, etc.) would
-            // never be offered as attackers.
-            .Where(c => !c.IsTapped
-                && (!c.HasSummoningSickness || Majik.Core.Combat.CombatAbilities.HasHaste(c)))
-            // CR 702.3b — a defender creature can't be declared as an attacker
-            // unless an effect lets it attack this turn "as though it didn't
-            // have defender" (CR 508.1a relaxation — Nivix Cyclops). Without
-            // this filter a Wall would be offered as an attacker.
-            .Where(c => !Majik.Core.Combat.CombatAbilities.HasDefender(c)
-                || c.CanAttackAsThoughItDidntHaveDefenderThisTurn)
-            // CR 508.1c — nor one under a "can't attack" effect (Pacifism,
-            // Orim's Chant).
-            .Where(c => !Majik.Core.Combat.CombatDeclarationRules.ForbiddenToAttack(c, _continuousEffects))
-            .ToList();
+        var eligibleAttackers = CombatDeclarationRules.EligibleAttackers(attacker, _continuousEffects);
         // UX fast-path: if the active player has zero eligible attackers,
         // skip the DeclareAttackers prompt and the per-attacker plumbing
         // entirely. Full Control opts back into prompting (the human asked
@@ -1600,6 +1573,7 @@ public sealed class TurnDriver
         // 3. Mana pools empty as the step ends (CR 500.4, EndStep).
 
         // 4. "Until end of turn" continuous effects expire (CR 514.2).
+        _game?.ExpireMonarchRestrictions();
         _continuousEffects?.ExpireEndOfTurn();
         foreach (var player in _players) player.ExpireManaPaymentPermissions();
         // #4415 — and "this turn" casting restrictions (Orim's Chant).

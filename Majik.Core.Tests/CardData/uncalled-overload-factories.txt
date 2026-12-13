@@ -203,7 +203,6 @@ DeadshotMinotaurFactory
 DeathcapGladeFactory
 DeathcapMarionetteFactory
 DecreeOfPainFactory
-DefenseGridFactory
 DemonicDreadFactory
 DenOfTheBugbearFactory
 DesertCerodonFactory
@@ -278,7 +277,6 @@ ExquisiteBloodFactory
 FableOfTheMirrorBreakerFactory
 FableOfTheMirrorBreakerReflectionOfKikiJikiFactory
 FaerieConclaveFactory
-FaerieMastermindFactory
 FaerieSeerFactory
 FalkenrathNobleFactory
 FallenShinobiFactory
@@ -453,7 +451,6 @@ JwariRuinsFactory
 KabiraCrossroadsFactory
 KabiraPlateauFactory
 KaitoBaneOfNightmaresFactory
-KalitasTraitorOfGhetFactory
 KambalConsulOfAllocationFactory
 KappaCannoneerFactory
 KariZevSkyshipRaiderFactory
@@ -565,7 +562,6 @@ MindslaverFactory
 MirariWakeFactory
 MirrexFactory
 MiscalculationFactory
-MischievousMysticFactory
 MishrasBaubleFactory
 MishrasResearchDeskFactory
 MishrasSelfReplicatorFactory
@@ -606,7 +602,6 @@ NekrataalFactory
 NestInvaderFactory
 NettleDroneFactory
 NettleSentinelFactory
-NettlecystFactory
 NightshadeAssassinFactory
 NihilSpellbombFactory
 NikoLightOfHopeFactory
@@ -793,7 +788,6 @@ ShatteredSanctumFactory
 ShatterskullTheHammerPassFactory
 ShelteredByGhostsFactory
 ShelteredThicketFactory
-SheoldredTheApocalypseFactory
 SheoldredWhisperingOneFactory
 ShimmerdriftValeFactory
 ShipwreckMarshFactory

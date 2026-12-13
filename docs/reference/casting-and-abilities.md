@@ -6,6 +6,8 @@ The cast pipeline, activation, the priority offer, land plays, cancelling, and t
 
 `Majik.Core/Game/Casting/CastPipeline.cs` is the one way a spell is cast: one `ICastStage` per step 601.2a to 601.2i, each passing a `CastProposal` on. A dispatcher hands `SpellCastFlow.CastAsync` the card, the announced costs and a `CastPayment`; it computes no total and asks for no payment itself. The total is locked in at 601.2f, after targets. The player chooses mana abilities in 601.2g, then chooses the remaining objects and pays the locked total in 601.2h (`CastPipelineGuardTests`). A stage that changes the game records how to undo it in the `ProposalJournal`; any refusal reverses the journal and publishes `CastReversedEvent`, naming what CR 732.1 does not let it take back (`ProducedMana.Reverse` is the one mana-ability reversal, for casts and activations). A new cost of casting is an `IAdditionalCost` added in 601.2b (`IAddsManaToTotalCost` when it is mana, `IPaysPartOfTotal` when it pays part of the total), never a second payment.
 
+A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
+
 Filtered discard and sacrifice use the same selection in activation, additional casting, ward, and payments during resolution. An object filter sees the payer and the source, with the card's own characteristics in hand and its effective characteristics on the battlefield (CR 118.3, 701.9, 701.21). A selection may have a count, distinct slots with separate filters, and requirements on the group's names or total power. The planner reserves distinct objects across parts of the total, including mana abilities that fund it. A sequential prompt offers only objects that leave a legal way to finish the payment. The payer alone sees the hand choices. Payment rechecks the chosen object references and moves the group together. Sacrifice eligibility goes through `SacrificeChoice.CanSacrifice`.
 
 Each occurrence in the locked total has its own nomination, even when two occurrences share a cost definition. Mana abilities use their own objects at CR 601.2g. The payer chooses the remaining objects at CR 601.2h. After each mana ability resolves, the remaining mana sources must still be the same objects (CR 400.7, 605.3a). A tapped mana source can still be sacrificed, and cannot pay a second tap. The return-a-permanent and discard-X costs use the same reservations. An announced X fixes the discard count. When the choice of cards defines X, the caster may choose any subset left after the required payments.
@@ -19,17 +21,23 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 
 ### Spell programs in simulations
 
-When a spell becomes cast (CR 601.2i), its occurrence keeps a value record of
-the printed definition or printing and resolver route, the ordered modes and
-paid choices. The spell holds X, target incarnations, division, the gift
-recipient and its stack exit flags. Forks share the immutable record, restore
-the original entry IDs and map the operands. Each fork binds the program with
-its own stack, players and services. Complete templates from the same immutable
-pool without additional payments can wait until the first target request or
-resolution to build their local effects. Normal resolution rechecks the held targets
-(CR 608.2b). A missing program or required operand appears in the stack copy
-report. This report also covers spell compositions and rules copies whose
-program producers have yet to be migrated.
+When a spell becomes cast (CR 601.2i), its occurrence records the selected
+face or fused program, ordered modes and paid choices. The spell holds X,
+target incarnations and division, paid last-known information, the gift
+recipient and its stack exit flags. Forks share the immutable program, keep
+the original entry IDs and map the operands. Each fork binds the program
+with its own stack, players and services. Complete templates from the same
+immutable pool without additional payments bind on the first target request
+or at resolution, when the resolver rechecks the held targets (CR 608.2b).
+
+A rules copy uses the same program for a new occurrence under the copying
+effect's controller. The copy retains its appearance and paid choices. Any
+new target changes only its selected slot, and retained targets keep their
+original incarnations (CR 400.7, 707.10). A resolving permanent copy enters
+as a token, including an Aura attached to its legal target (CR 111.12, 608.3).
+The original spell alone moves its card on leaving the stack. Unavailable
+programs or operands appear in the stack copy report. Live splice and buyback
+casting and their fork coverage are tracked in #4868 and #4859.
 
 ### Announced X
 
@@ -123,3 +131,18 @@ After collecting a trigger's targets, the drain processes pending concessions be
 The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 707.2). Its child can trigger while present. An already-fired child resolves independently of the grant (CR 113.7a). A simulation fork preserves the pending firing with its source and controller. Reconstruction of card abilities already on the stack is tracked in #5533.
 
 A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAction.RunAsync`. The acting player orders replacements on `LibraryActionIntent` before the engine looks at their library (CR 614.5, 616.1). A converted draw uses both draw tiers. A surviving action reports its instructed count and the cards actually seen, including a positive instruction on an empty library (CR 701.22, 701.25). Simultaneous scries collect all partitions in APNAP order before moving cards.
+
+### Equipment entry
+
+The ordinary deck binder gives printed living weapon, For Mirrodin!, and Job select
+the same enters trigger with a keyword-specific token (Rules 702.92a, 702.163a, 702.182a).
+The firing's controller creates a 0/0 black Phyrexian Germ Token, a 2/2 red Rebel Token,
+or a 1/1 colorless Hero Token, respectively (Rules 111.4 and 603.3a).
+The awaited token operation applies the creation replacements and
+commits one entry event before the Equipment attaches. It identifies each actual
+entrant by its battlefield incarnation (Rule 400.7).
+
+If more than one of those entrants is a legal bearer, the Equipment's current controller
+chooses one without targeting (Rules 301.5c and 701.3). An illegal attachment leaves the
+former bearer in place. The trigger still creates tokens if the Equipment has left the
+battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).

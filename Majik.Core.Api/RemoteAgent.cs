@@ -1154,7 +1154,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 .OfType<Majik.Core.Stack.IStackObject>()
                 .Select(obj => StateSnapshotter.SnapshotStackObjectCore(obj, _player))
                 .Select(dto => new Majik.Core.Api.Dtos.StackCandidateDto(
-                    dto.Id, dto.Description, dto.ControllerId ?? Guid.Empty, dto.Kind, dto.Card))
+                    dto.Id, dto.Description, dto.ControllerId ?? Guid.Empty, dto.Kind, dto.Card)
+                {
+                    SourceIsToken = dto.SourceIsToken,
+                })
                 .ToList();
             _pendingPayload = new PromptPayload(
                 Candidates: cardSnapshots.Count > 0 ? cardSnapshots : null,
@@ -1343,7 +1346,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             var spend = Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, _player);
             return Majik.Core.Costs.CostReduction.LargestAffordableX(
                 card, _player, ctx?.AllPlayers, total => mana.CanPayWithAnySource(total, spend, card), upTo: mana.Potential,
-                alternative: ctx?.Stack.FindCast(card)?.Alternative) ?? 0;
+                alternative: ctx?.Stack.FindCast(card)?.Alternative, activePlayer: ctx?.ActivePlayer) ?? 0;
         }
         catch (InvalidOperationException)
         {
@@ -1544,7 +1547,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var sourceName = hidden ? StateSnapshotter.DisplayName(sourceCard, _player) : sourceCard?.Name ?? "";
         var text = hidden ? "triggered ability" : EventPayloadBuilder.TriggerText(trigger);
         return new TriggerOptionDto(entryId,
-            sourceCard is null ? null : StateSnapshotter.IdFor(sourceCard, _player), sourceName, text);
+            sourceCard is null ? null : StateSnapshotter.IdFor(sourceCard, _player), sourceName, text)
+        {
+            SourceIsToken = StateSnapshotter.IsVisibleToken(sourceCard, _player),
+        };
     }
 
     /// <summary>
@@ -1623,12 +1629,18 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             cost.ToBraceString(), cost.RemainingAfter(_player.ManaPool.Counts), request.AutoPayAvailable && options.AutoPayUnavailable is null,
             options.Sources.Select(o => new ManaSourceOptionDto(
                 StateSnapshotter.IdFor(o.Source, _player), StateSnapshotter.DisplayName(o.Source, _player),
-                o.Produces, o.SpendsPermanent, o.CostNote)).ToList(),
+                o.Produces, o.SpendsPermanent, o.CostNote)
+            {
+                IsToken = StateSnapshotter.IsVisibleToken(o.Source, _player),
+            }).ToList(),
             options.AutoPayUnavailable is { } why ? ToDto(why) : null,
             phyrexian, phyrexian is null ? null : _player.LifeTotal,
             options.AutoPayCosts,
             request.Proposal is { } proposal ? ToDto(proposal, keys, abilities) : null,
-            units, abilityOptions));
+            units, abilityOptions)
+        {
+            SourceIsToken = StateSnapshotter.IsVisibleToken(request.Source, _player),
+        });
         try
         {
             // CR 601.2 / CR 727 — CancelCastCommand is offered alongside
@@ -2430,6 +2442,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             SuggestedAmount: suggested?[i])
         {
             MinimumAmount = combat is null ? null : CombatDamageAssignment.MinimumAmount(combat, i),
+            IsToken = StateSnapshotter.IsVisibleToken(target as ICard, _player),
         }).ToList();
         var name = StateSnapshotter.DisplayName(source, _player);
         var label = combat is null ? $"Divide {total} damage" : $"Assign {name}'s {total} combat damage";
@@ -2451,7 +2464,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             Label: label,
             Notice: correction?.Reason,
             DamageDivisionView: new DamageDivisionViewDto(name, total, targetRows,
-                Combat: combat is not null, Trample: combat?.Trample ?? false, MinimumPerTarget: combat is null ? 1 : 0));
+                Combat: combat is not null, Trample: combat?.Trample ?? false, MinimumPerTarget: combat is null ? 1 : 0)
+            {
+                SourceIsToken = StateSnapshotter.IsVisibleToken(source, _player),
+            });
         try
         {
             if (correction is not null)

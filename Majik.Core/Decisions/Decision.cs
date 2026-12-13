@@ -39,6 +39,16 @@ public abstract record Decision(Player For, DecisionContext Context)
     /// </summary>
     internal PromptMethod? Via { get; init; }
 
+    // Set by the rule procedure that owns the offer, never by an adapter.
+    // The default leaves ownership with the surrounding procedure.
+    private readonly byte _retryAt;
+    internal DepartureBoundary RetryAt
+    {
+        get => (DepartureBoundary)_retryAt;
+        init => _retryAt = (byte)value;
+    }
+    internal bool RetryAction { init => RetryAt = value ? DepartureBoundary.Action : default; }
+
     /// <summary>Who is asked what, as a log line says it. (A record's generated
     /// text would read every property, the computed ones included.)</summary>
     public sealed override string ToString() => DecisionText.Of(this);

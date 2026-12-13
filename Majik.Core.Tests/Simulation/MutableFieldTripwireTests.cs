@@ -133,6 +133,7 @@ public sealed class MutableFieldTripwireTests
             "BattleProtectorId",        // COPIED (MemberwiseClone preserves the protector seat id)
             "UnlockedDoorBits",         // COPIED (MemberwiseClone preserves the Room designations)
             "IsSolved",                 // COPIED (MemberwiseClone preserves the Case's solved designation, CR 719.3b)
+            "OrdinaryGoaders",          // COPIED by value, then remapped to the copied game's seats
             "FaceDownId",               // COPIED (MemberwiseClone: a copy knows a face-down object by the same id; FaceDownIdCloneTests, #5008)
             "EnchantOnly",              // COPIED by Permanent.RelinkReferences and ObjectSnapshot.CopyFor.
             "PlayerHost",               // COPIED by Permanent.RelinkReferences and ObjectSnapshot.CopyFor.

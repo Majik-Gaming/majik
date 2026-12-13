@@ -166,6 +166,12 @@ public sealed class CardEntity
         ? throw new InvalidDataException(error) : CanonicalRow?.Print ??
         LazyInitializer.EnsureInitialized(ref _printedDefinition, () => SeedFaces.Read(this));
 
+    // Printed data is shared by all objects built from this row (CR 400.7).
+    private Lazy<Effects.WouldDieClause?>? _wouldDieClause;
+    internal Effects.WouldDieClause? PrintedWouldDieClause =>
+        LazyInitializer.EnsureInitialized(ref _wouldDieClause, () => new(() =>
+            WouldDieBinder.Parse(Name, OracleText ?? string.Empty))).Value;
+
     /// <summary>The card's faces; empty for a single-faced card.</summary>
     public IReadOnlyList<CardEntityFace> Faces { get; set; } = [];
 }

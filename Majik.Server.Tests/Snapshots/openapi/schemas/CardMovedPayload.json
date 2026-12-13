@@ -71,6 +71,9 @@
         "boolean"
       ]
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "manaCost": {
       "type": [
         "null",

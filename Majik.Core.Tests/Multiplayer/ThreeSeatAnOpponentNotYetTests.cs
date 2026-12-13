@@ -173,23 +173,6 @@ public class ThreeSeatAnOpponentNotYetTests
     // ── A line built for another text, or with a resolver a game leaves null ──
 
     [Fact]
-    public async Task Sheoldred_AnOpponentWhoDraws_LosesTwoLife()
-    {
-        _game.Place(Alice, "Sheoldred, the Apocalypse");
-        foreach (var player in Everyone) GiveLibrary(player, 2);
-
-        await DoAsync(() => Fx.DrawCards(Bob, 1));
-        var bobAfterHisDraw = Bob.LifeTotal;
-        await DoAsync(() => Fx.DrawCards(Carol, 1));
-
-        ExpectedFailure.Because(3735, () =>
-        {
-            bobAfterHisDraw.Should().Be(18);
-            Carol.LifeTotal.Should().Be(18, "Carol is an opponent too");
-        });
-    }
-
-    [Fact]
     public async Task FalkenrathPitFighter_ActivatesWhenTheThirdSeatLostLife()
     {
         var fighter = _game.Place(Alice, "Falkenrath Pit Fighter");
@@ -382,28 +365,6 @@ public class ThreeSeatAnOpponentNotYetTests
         await _game.ResolveAsync();
 
         ExpectedFailure.Because(OneMemory, () => Alice.LifeTotal.Should().Be(20, "neither opponent paid {1}"));
-    }
-
-    [Fact]
-    public async Task Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce()
-    {
-        _game.Place(Alice, "Kalitas, Traitor of Ghet");
-        var each = GiveEach("Grizzly Bears");
-        var wrath = _game.Place(Carol, "Day of Judgment", ZoneType.Hand);
-        _game.SetTurn(Carol, StepStateType.PreCombatMain, 2);
-        _game.AddMana(Carol, "2WW");
-
-        var moves = _game.Record<CardMovedEvent>();
-        (await _game.CastAsync(Carol, wrath)).Should().BeTrue();
-        await _game.ResolveAsync();
-
-        foreach (var opponent in Opponents) each[opponent].Zone.Should().Be(ZoneType.Exile);
-
-        // The current trigger eventually exiles both cards. A replacement prevents
-        // those creatures from dying in the first place (#3930).
-        ExpectedFailure.Because(3930, () =>
-            moves.Should().NotContain(m => m.ToZone == ZoneType.Graveyard
-                && (ReferenceEquals(m.Card, each[Bob]) || ReferenceEquals(m.Card, each[Carol]))));
     }
 
     // ── Spells the engine refuses for another reason ────────────────────

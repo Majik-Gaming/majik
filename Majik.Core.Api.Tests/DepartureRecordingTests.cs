@@ -220,7 +220,10 @@ public sealed class DepartureRecordingTests
         Assert.True(table.AliceAgent().HasPending);
         Assert.Same(prompt, table.AliceAgent().ExpectedCommandKinds);
 
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(_ => refreshed.TrySetResult());
         var live = table.ConcedeAsync(table.Seats[2].Id);
+        await refreshed.Task.WaitAsync(HangGuard.Bound);
         await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Seats[0].Id }).WaitAsync(HangGuard.Bound);
         await live.WaitAsync(HangGuard.Bound);
         Assert.Same(table.Seats[2], Assert.Single(table.Game.Departures).Player);

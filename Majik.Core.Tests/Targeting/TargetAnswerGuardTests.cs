@@ -60,9 +60,12 @@ public class TargetAnswerGuardTests
     [Fact]
     public void WhatAskedForTargets_DoesNotLookAtWhetherTheAnswerIsAllowed()
     {
-        var asks = new Regex(@"(?<answer>\w+) = \(?await [^;]*?\.Ask\(\s*new [\w.]*ChooseTargets\(", RegexOptions.Singleline);
+        var asks = new Regex(@"(?<answer>\w+) = \(?await [^;]*?\.Ask\(\s*(?:new [\w.]*ChooseTargets\(|(?<local>\w+)\s*,)", RegexOptions.Singleline);
         var sites = Sources()
-            .SelectMany(s => asks.Matches(s.Value).Select(m => (File: s.Key, Text: s.Value, Answer: m.Groups["answer"].Value)))
+            .SelectMany(s => asks.Matches(s.Value)
+                .Where(m => !m.Groups["local"].Success || Regex.IsMatch(s.Value[..m.Index],
+                    $@"\b{m.Groups["local"].Value}\s*=\s*new [\w.]*ChooseTargets\("))
+                .Select(m => (File: s.Key, Text: s.Value, Answer: m.Groups["answer"].Value)))
             .ToList();
 
         sites.Select(s => s.File).Should().BeEquivalentTo(

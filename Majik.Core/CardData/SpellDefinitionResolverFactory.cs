@@ -96,6 +96,17 @@ public static class SpellDefinitionResolverFactory
     {
         if (origin.Face is { } face)
             return face.Spell?.ToSpellDefinition(card, face.Printed);
+        if (origin.Form == SpellProgramForm.Permanent)
+            return Game.Casting.CastDefinitions.PlainPermanent;
+        if (origin.Form == SpellProgramForm.Adventure)
+            return (card as Card)?.AdventureSpec?.BuildDefinition(caster, static raw => raw);
+        if (origin.Form == SpellProgramForm.ModalBack)
+        {
+            var front = (card as Card)?.BackFaceOf ?? card as Card;
+            return front?.MdfcState?.CastableBackFace?.BuildDefinition(caster, static raw => raw,
+                services.Stack, services.Zones);
+        }
+
         var cards = services.SpellProgramCards;
         if (origin.LookupName is not { } name || cards?.GetByName(name) is not { } row
             || row.ScryfallId != origin.PrintingId)
@@ -103,6 +114,23 @@ public static class SpellDefinitionResolverFactory
 
         var factory = new ScryfallCardFactory(cards, replacements: services.Replacements, effects: services.Effects,
             triggers: services.Triggers, eventBus: services.EventBus, zones: services.Zones, players: services.Players);
+        if (origin.Route == ScryfallCardFactory.SpellDefinitionSource.SplitHalf)
+        {
+            // CR 702.102e: reuse the live composition without creating candidate face cards.
+            if (SplitCards.For(card) is not { } split) return null;
+            SpellDefinition? BindHalf(SplitCardCast.Half half) => factory.BindSplitHalf(row, split[half].Name,
+                card, caster, static raw => raw, services.Stack);
+            return origin.Form switch
+            {
+                SpellProgramForm.SplitLeft => BindHalf(SplitCardCast.Half.Left),
+                SpellProgramForm.SplitRight => BindHalf(SplitCardCast.Half.Right),
+                SpellProgramForm.Fused when BindHalf(SplitCardCast.Half.Left) is { } left
+                    && BindHalf(SplitCardCast.Half.Right) is { } right
+                    => SplitCardCast.BuildFusedDefinition(left, right, split.Left.Name, split.Right.Name),
+                _ => null,
+            };
+        }
+
         var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, static raw => raw,
             services.Stack, card);
         return source == origin.Route ? definition : null;

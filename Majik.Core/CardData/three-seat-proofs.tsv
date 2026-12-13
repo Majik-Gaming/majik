@@ -170,7 +170,7 @@ Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentV
 It That Betrays	2	an opponent	ThreeSeatAnOpponentTests.ItThatBetrays_TakesWhatEitherOpponentSacrifices	Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control.
 Jeskai Charm	1	target opponent	-	Choose one — • Put target creature on top of its owner's library. • Jeskai Charm deals 4 damage to target opponent or planeswalker. • Creatures you control get +1/+1 and gain lifelink until end of turn.
 Kaito, Bane of Nightmares	4	each opponent	ThreeSeatEachOpponentTests.Kaito_DrawsACardForEachOpponentWhoLostLifeThisTurn	0: Surveil 2. Then draw a card for each opponent who lost life this turn.
-Kalitas, Traitor of Ghet	2	an opponent	-	If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.
+Kalitas, Traitor of Ghet	2	an opponent	ThreeSeatAnOpponentTests.Kalitas_ExilesTheCreaturesOfBothOpponentsThatWouldDieAtOnce	If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.
 Kambal, Consul of Allocation	1	an opponent	ThreeSeatAnOpponentTests.Kambal_DrainsWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, that player loses 2 life and you gain 2 life.
 Karn, Scion of Urza	1	an opponent	-	+1: Reveal the top two cards of your library. An opponent chooses one of them. Put that card into your hand and exile the other with a silver counter on it.
 Karn, the Great Creator	1	an opponent	ThreeSeatAnOpponentControlsTests.KarnTheGreatCreator_NeitherOpponentActivatesAnArtifact	Activated abilities of artifacts your opponents control can't be activated.
@@ -254,7 +254,7 @@ Shaman of the Pack	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_T
 Sheltered by Ghosts	2	an opponent	-	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
 Sheoldred's Edict	1	each opponent	ThreeSeatEachOpponentTests.AModalEdict_EachOpponentSacrifices, ThreeSeatEachOpponentTests.SheoldredsEdict_EachOpponentSacrificesACreatureToken	Choose one — • Each opponent sacrifices a nontoken creature of their choice. • Each opponent sacrifices a creature token of their choice. • Each opponent sacrifices a planeswalker of their choice.
 Sheoldred, Whispering One	3	each opponent	ThreeSeatEachOpponentTests.Sheoldred_AtEachOpponentsUpkeep_ThatPlayerSacrifices	At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.
-Sheoldred, the Apocalypse	3	an opponent	-	Whenever an opponent draws a card, they lose 2 life.
+Sheoldred, the Apocalypse	3	an opponent	ThreeSeatAnOpponentTests.SheoldredDrainsOnlyTheOpponentWhoDrew	Whenever an opponent draws a card, they lose 2 life.
 Show and Tell	1	each player	-	Each player may put an artifact, creature, enchantment, or land card from their hand onto the battlefield.
 Sigarda, Host of Herons	2	an opponent	-	Spells and abilities your opponents control can't cause you to sacrifice permanents.
 Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target spell or nonland permanent an opponent controls to its owner's hand.

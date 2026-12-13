@@ -132,6 +132,11 @@ public static class KeywordBinder
                 card.AddAbility(Exalted.Build(exaltedSource, controller));
             }
 
+            // Rules 702.92a, 702.163a, 702.182a. Bind these before the creature-only triggers.
+            if (kw.Parameter is null && EquipmentEntry.PrintedToken(kw.Name) is { } entryToken
+                && card is Permanent equipment && !HasKeywordTrigger(card, kw.Name))
+                card.AddAbility(EquipmentEntry.Build(equipment, controller, kw.Name, entryToken));
+
             // #4485 — CR 702.122a / 702.171a: crew and saddle are activated
             // abilities, bound for every card that prints them.
             if (card is Permanent crewed && kw.Arg is { } needed)

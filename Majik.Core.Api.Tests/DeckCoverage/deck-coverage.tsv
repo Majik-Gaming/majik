@@ -516,7 +516,7 @@ MonoBlackMidrange	main	Inquisition of Kozilek	2	works
 MonoBlackMidrange	main	March of Wretched Sorrow	3	cannot be cast	not playable: March of Wretched Sorrow is not implemented in full: bound by a template that drops "As an additional cost to cast this spell, you may exile any number of black cards from your hand. … This spell costs {2} less to cast for each card exiled this way. ~ … or planeswalker and you gain X life." (#4236).
 MonoBlackMidrange	main	Necrodominance	4	cannot tell	line 4 If a card or token would be put into your graveyard from ...
 MonoBlackMidrange	main	Orcish Bowmasters	4	works	
-MonoBlackMidrange	main	Sheoldred, the Apocalypse	4	cannot tell	line 3 Whenever an opponent draws a card, they lose 2 life.
+MonoBlackMidrange	main	Sheoldred, the Apocalypse	4	works	
 MonoBlackMidrange	main	Soul Spike	4	cannot be cast	not playable: Soul Spike is not implemented in full: bound by a template that drops "You may exile two black cards from your hand rather than pay this spell's mana cost. ~ … and you gain 4 life." (#4236).
 MonoBlackMidrange	main	Swamp	13	works	
 MonoBlackMidrange	main	Thoughtseize	4	works	

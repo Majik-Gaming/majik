@@ -37,6 +37,8 @@ public class DefinitionRecordsTests
     private static readonly (Type Type, Func<object> Make)[] Makers =
     [
         (typeof(CostDef.Mana), () => new CostDef.Mana("{X}{B}")),
+        (typeof(CostModifierDef), () => new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Any,
+            CostCondition.OutsideCastersTurn, CostOperation.Increase, Generic: 3)),
         (typeof(CostDef.TapSelf), () => new CostDef.TapSelf()),
         (typeof(CostDef.SacrificeSelf), () => new CostDef.SacrificeSelf()),
         (typeof(CostDef.Sacrifice), () => new CostDef.Sacrifice(Artifact(), 1, "an artifact")),

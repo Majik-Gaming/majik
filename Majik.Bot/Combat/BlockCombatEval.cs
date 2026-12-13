@@ -1,117 +1,91 @@
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-// Aliased: importing all of Majik.Core.Combat would make BlockerDeclaration
-// ambiguous with Majik.Core.Players.Agents.BlockerDeclaration (the bot's type).
-using BlockLegality = Majik.Core.Combat.BlockLegality;
 
 namespace Majik.Bot.Combat;
 
-/// <summary>
-/// Direct combat-outcome evaluator for block plan selection.
-///
-/// <para>
-/// MCTS cannot reach a DeclareBlockers decision in the sandbox because the
-/// opponent agent (DeterministicBotAgent) never declares attackers, so the
-/// engine never surfaces a block prompt for the searched seat. Instead,
-/// <see cref="SearchStrategy.PickBlockers"/> uses this evaluator to score
-/// the enriched candidate set produced by
-/// <see cref="Majik.Bot.Search.SearchAgent"/> (chump, trade, gang blocks)
-/// and return the plan with the highest projected score from the defender's
-/// perspective.
-/// </para>
-///
-/// <para>
-/// Block plans are enumerated by <see cref="EnumeratePlans"/> using the same
-/// cap logic as the SearchAgent enumerator (MaxBlockMoves = 50):
-/// no-block + all 1-to-1 assignments (including chump and trade) +
-/// bounded gang-block pairs. <see cref="PickBest"/> scores each plan with a
-/// lethal-aware heuristic and returns the best.
-/// </para>
-/// </summary>
+/// <summary>Bounded block candidates shared by search, rollout, and attack forecasts.</summary>
 internal static class BlockCombatEval
 {
-    /// <summary>
-    /// Maximum block plan candidates to enumerate. Mirrors the cap in
-    /// <see cref="Majik.Bot.Search.SearchAgent"/> so the two enumerations
-    /// are in sync. 50 covers all common boards without exponential blow-up.
-    /// </summary>
-    private const int MaxBlockPlans = 50;
+    internal const int MaxBlockPlans = 50;
 
-    /// <summary>
-    /// Enumerate a bounded, diverse set of legal <see cref="BlockPlan"/>
-    /// candidates (same logic as <c>SearchAgent.BuildBlockerMoves</c>):
-    ///
-    /// <list type="number">
-    ///   <item>No-block (empty plan, always first).</item>
-    ///   <item>
-    ///     Every 1-to-1 assignment (each eligible blocker × each attacker),
-    ///     including chump blocks and trades (no survive-only filter).
-    ///   </item>
-    ///   <item>
-    ///     2-blocker gang assignments (two blockers stacked on one attacker),
-    ///     bounded per attacker.
-    ///   </item>
-    /// </list>
-    ///
-    /// Cap: <see cref="MaxBlockPlans"/>. Enumeration stops once the cap is
-    /// reached. De-duplication is by structural equality of the plan key
-    /// (blocker-name→attacker-name pairs), preventing duplicate candidates.
-    /// </summary>
+    internal static IReadOnlyList<BlockPlan> ForecastPlans(
+        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, int limit = MaxBlockPlans)
+    {
+        var services = defender.Game?.Services;
+        var request = new BlockRequest(defender, attackers, blockers, services?.Effects, services?.AttackRestrictions);
+        return EnumeratePlans(attackers, blockers, request, limit: limit);
+    }
+
     public static IReadOnlyList<BlockPlan> EnumeratePlans(
-        IReadOnlyList<Permanent> attackers,
-        IReadOnlyList<Permanent> eligibleBlockers)
+        IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers,
+        BlockRequest? request = null, bool includeGreedy = false, IReadOnlyList<Permanent>? lifeAttackers = null,
+        int limit = MaxBlockPlans)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var plans = new List<BlockPlan>();
+        var capacity = SurvivalBlocks.ExtraCapacity(attackers.Count, eligibleBlockers, request?.Effects);
+        var legalDefault = request?.Default ?? BlockPlan.None;
+        Add(legalDefault);
+        if (attackers.Count == 0 || eligibleBlockers.Count == 0) return plans;
 
-        void TryAdd(BlockPlan plan)
+        var greedy = BlockPlan.None;
+        if ((includeGreedy || capacity is not null) && (request?.Defender ?? eligibleBlockers[0].Controller) is { } defender)
         {
-            var key = PlanKey(plan);
-            if (plans.Count < MaxBlockPlans && seen.Add(key))
-                plans.Add(plan);
-        }
-
-        // Always include no-block.
-        TryAdd(BlockPlan.None);
-
-        if (attackers.Count == 0 || eligibleBlockers.Count == 0)
-            return plans;
-
-        // 1-to-1: every blocker on every attacker (chump, trade, hard-block — all included).
-        foreach (var att in attackers)
-        {
-            foreach (var blk in eligibleBlockers)
+            greedy = CombatPolicy.GreedyBlocks(defender, attackers, eligibleBlockers, capacity,
+                lifeAttackers ?? (capacity is not null ? attackers : null));
+            greedy = request?.Repair(greedy) ?? greedy;
+            if (capacity is not null)
             {
-                // CR 509.1b — only legal (blocker, attacker) pairs may block.
-                if (!BlockLegality.CanBlock(blk, att, out _)) continue;
-                TryAdd(new BlockPlan(new[] { new BlockerDeclaration(blk, att) }));
-                if (plans.Count >= MaxBlockPlans) goto done;
+                Add(greedy);
+                // Even at a safe life total, one creature can chump several
+                // attackers. Keep that option when the greedy plan preserved it.
+                var cover = SurvivalBlocks.Cover(attackers, eligibleBlockers, capacity, lifeAttackers);
+                Add(request?.Repair(cover) ?? cover);
             }
         }
 
-        // 2-blocker gang: pairs of blockers stacked on one attacker.
-        foreach (var att in attackers)
+        // Reserve the ordinary search's greedy choice at the end. Shared-block
+        // choices go first, before singles can use the remaining budget.
+        var reserve = capacity is null && greedy.Blockers.Count > 0 && !seen.Contains(PlanKey(greedy)) ? 1 : 0;
+        var attempts = plans.Count + reserve;
+        if (attempts >= limit) goto done;
+        foreach (var attacker in attackers)
         {
-            for (int i = 0; i < eligibleBlockers.Count; i++)
+            foreach (var blocker in eligibleBlockers)
             {
-                // CR 509.1b — both gang members must be legal against att.
-                if (!BlockLegality.CanBlock(eligibleBlockers[i], att, out _)) continue;
-                for (int j = i + 1; j < eligibleBlockers.Count; j++)
+                if (!BlockLegality.CanBlock(blocker, attacker, out _, request?.Effects)) continue;
+                Add(new BlockPlan([new(blocker, attacker)]));
+                if (++attempts == limit) goto done;
+            }
+        }
+
+        foreach (var attacker in attackers)
+        {
+            for (var i = 0; i < eligibleBlockers.Count; i++)
+            {
+                var first = eligibleBlockers[i];
+                if (!BlockLegality.CanBlock(first, attacker, out _, request?.Effects)) continue;
+                for (var j = i + 1; j < eligibleBlockers.Count; j++)
                 {
-                    if (!BlockLegality.CanBlock(eligibleBlockers[j], att, out _)) continue;
-                    TryAdd(new BlockPlan(new[]
-                    {
-                        new BlockerDeclaration(eligibleBlockers[i], att),
-                        new BlockerDeclaration(eligibleBlockers[j], att),
-                    }));
-                    if (plans.Count >= MaxBlockPlans) goto done;
+                    var second = eligibleBlockers[j];
+                    if (!BlockLegality.CanBlock(second, attacker, out _, request?.Effects)) continue;
+                    Add(new BlockPlan([new(first, attacker), new(second, attacker)]));
+                    if (++attempts == limit) goto done;
                 }
             }
         }
 
         done:
+        if (reserve > 0) Add(greedy);
         return plans;
+
+        void Add(BlockPlan plan)
+        {
+            if (request?.Check(plan) is null && seen.Add(PlanKey(plan))) plans.Add(plan);
+        }
     }
 
     /// <summary>
@@ -126,17 +100,20 @@ internal static class BlockCombatEval
         IReadOnlyList<BlockPlan> candidates,
         IReadOnlyList<Permanent> attackers,
         int defenderLife,
-        ArchetypeWeights weights)
+        ArchetypeWeights weights,
+        IReadOnlySet<Permanent>? lifeAttackers = null)
     {
         if (candidates.Count == 0)
             return BlockPlan.None;
 
+        var sharedDamage = candidates.Any(plan => plan.Blockers.Count > 1
+            && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -176,7 +153,23 @@ internal static class BlockCombatEval
         BlockPlan plan,
         IReadOnlyList<Permanent> allAttackers,
         int defenderLife,
-        ArchetypeWeights weights)
+        ArchetypeWeights weights,
+        bool sharedDamage,
+        IReadOnlySet<Permanent>? lifeAttackers)
+    {
+        var (through, attackersLost, blockersLost) = sharedDamage
+            ? ProjectDamage(plan, allAttackers, lifeAttackers)
+            : ProjectSingleBlocks(plan, allAttackers);
+        if (through >= defenderLife) return double.MinValue;
+        var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+            .Sum(a => a.CombatDamagePower());
+        var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
+        return weights.LifeDelta * (totalAttackPower - through) * threatScale
+             + weights.BoardPower * (attackersLost - blockersLost);
+    }
+
+    private static (int Through, int AttackersLost, int BlockersLost) ProjectSingleBlocks(
+        BlockPlan plan, IReadOnlyList<Permanent> allAttackers)
     {
         // Group blockers by attacker InstanceId for gang-block handling.
         var blockersByAttackerId = plan.Blockers
@@ -215,36 +208,78 @@ internal static class BlockCombatEval
             }
         }
 
-        // Lethal-aware: plan is fatal → score as worst possible.
-        if (unblockedDamage >= defenderLife)
-            return double.MinValue;
-
-        // Score from defender's POV: life saved - board cost + board gain.
-        // "Life saved" = damage prevented vs no-block baseline.
-        int totalAttackPower = allAttackers.Sum(a => a.CombatDamagePower());
-        int damagePrevented = totalAttackPower - unblockedDamage;
-
-        // Near-lethal scaling: the value of preventing damage scales with how
-        // dangerous the incoming attack is relative to current life. At 20 life
-        // absorbing 2 damage matters little; at 3 life absorbing 5 damage is
-        // nearly-lethal (and actually lethal, caught above). This prevents the
-        // evaluator from over-weighting chump blocks in safe life-total situations
-        // while still heavily favouring them near death.
-        //   scale = clamp(totalAttackPower / defenderLife, 0, 5)
-        // Examples: 2 atk / 20 life = 0.1 (low), 5 atk / 3 life ≈ 1.67 (high).
-        double threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0.0, 5.0);
-
-        return weights.LifeDelta * damagePrevented * threatScale
-             + weights.BoardPower * attackersKilledPower
-             - weights.BoardPower * blockersKilledPower;
+        return (unblockedDamage, attackersKilledPower, blockersKilledPower);
     }
 
-    private static string PlanKey(BlockPlan plan)
+    /// <summary>Project both damage steps with one assignment budget per
+    /// creature per step (CR 510.1d, 510.2, 510.4). Assign lethal in ascending
+    /// order of remaining toughness, combining damage from different sources.</summary>
+    internal static (int Through, int AttackersLost, int BlockersLost) ProjectDamage(
+        BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
+        Action<Permanent, int>? recordThrough = null)
+    {
+        var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
+        var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
+        var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
+        var remaining = attackers.Concat(blockers).ToDictionary(c => c, c => c.GetEffectiveToughness() - c.MarkedDamage);
+        var through = 0;
+        if (remaining.Keys.Any(StrikesFirst)) DamageStep(first: true);
+        DamageStep(first: false);
+        return (through, Lost(attackers), Lost(blockers));
+
+        int Lost(IEnumerable<Permanent> creatures)
+            => creatures.Where(c => remaining[c] <= 0).Sum(c => c.GetEffectivePower() + c.GetEffectiveToughness());
+
+        void DamageStep(bool first)
+        {
+            var dealt = new Dictionary<Permanent, int>();
+            foreach (var blocker in blockers)
+                if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
+            foreach (var attacker in attackers)
+                if (DealsDamage(attacker)) Assign(attacker, blockersByAttacker[attacker],
+                    spill: !blockersByAttacker.Contains(attacker) || CombatAbilities.HasTrample(attacker));
+            foreach (var (creature, amount) in dealt)
+                remaining[creature] -= amount;
+
+            bool DealsDamage(Permanent creature)
+                => remaining[creature] > 0 && (first ? StrikesFirst(creature)
+                    : !CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature));
+
+            void Assign(Permanent source, IEnumerable<Permanent> recipients, bool spill)
+            {
+                var power = source.CombatDamagePower();
+                if (power == 0) return;
+                var deathtouch = CombatAbilities.HasDeathtouch(source);
+                foreach (var recipient in recipients.Where(c => remaining[c] > 0)
+                             .OrderBy(c => remaining[c] - dealt.GetValueOrDefault(c)))
+                {
+                    var assigned = dealt.GetValueOrDefault(recipient);
+                    var lethal = Math.Max(0, remaining[recipient] - assigned);
+                    var damage = Math.Min(power, deathtouch ? Math.Min(1, lethal) : lethal);
+                    dealt[recipient] = assigned + (deathtouch && damage > 0 ? lethal : damage);
+                    power -= damage;
+                    if (power == 0) break;
+                }
+                if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
+                {
+                    through += power;
+                    recordThrough?.Invoke(source, power);
+                }
+            }
+        }
+
+        static bool StrikesFirst(Permanent c) => CombatAbilities.HasFirstStrike(c) || CombatAbilities.HasDoubleStrike(c);
+    }
+
+    internal static string PlanKey(BlockPlan plan)
     {
         if (plan.Blockers.Count == 0) return "Block:{}";
-        var parts = plan.Blockers
-            .OrderBy(d => d.Blocker.InstanceId)
-            .Select(d => $"{d.Blocker.Name}->{d.Attacker.Name}");
-        return $"Block:{{{string.Join(",", parts)}}}";
+        if (plan.Blockers.Count == 1)
+        {
+            var pair = plan.Blockers[0];
+            return $"Block:{{{pair.Blocker.InstanceId:N}>{pair.Attacker.InstanceId:N}}}";
+        }
+        var pairs = plan.Blockers.OrderBy(d => d.Blocker.InstanceId).ThenBy(d => d.Attacker.InstanceId);
+        return $"Block:{{{string.Join(",", pairs.Select(d => $"{d.Blocker.InstanceId:N}>{d.Attacker.InstanceId:N}"))}}}";
     }
 }

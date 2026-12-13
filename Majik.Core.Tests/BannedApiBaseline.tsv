@@ -1052,11 +1052,7 @@ new StackResolver	CardData/Factories/FaebloomTrickFactoryTests.cs	1
 new ZoneService	CardData/Factories/FaebloomTrickFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaerieMacabreFactoryTests.cs	8
 new Player	CardData/Factories/FaerieMacabreFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaerieMastermindFactoryTests.cs	6
-new EventBus	CardData/Factories/FaerieMastermindFactoryTests.cs	5
-new Player	CardData/Factories/FaerieMastermindFactoryTests.cs	2
-new Stack	CardData/Factories/FaerieMastermindFactoryTests.cs	5
-new TriggerManager	CardData/Factories/FaerieMastermindFactoryTests.cs	5
+new Player	CardData/Factories/FaerieMastermindFactoryTests.cs	1
 new Player	CardData/Factories/FaerieSeerFactoryTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FaithfulMendingFactoryTests.cs	4
 new Player	CardData/Factories/FaithfulMendingFactoryTests.cs	1
@@ -2415,11 +2411,7 @@ new Player	CardData/Factories/MiscalculationFactoryTests.cs	2
 new Stack	CardData/Factories/MiscalculationFactoryTests.cs	1
 new StackResolver	CardData/Factories/MiscalculationFactoryTests.cs	1
 new ZoneService	CardData/Factories/MiscalculationFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MischievousMysticFactoryTests.cs	6
-new EventBus	CardData/Factories/MischievousMysticFactoryTests.cs	1
-new Player	CardData/Factories/MischievousMysticFactoryTests.cs	2
-new Stack	CardData/Factories/MischievousMysticFactoryTests.cs	1
-new TriggerManager	CardData/Factories/MischievousMysticFactoryTests.cs	1
+new Player	CardData/Factories/MischievousMysticFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MisdirectionFactoryTests.cs	3
 new EventBus	CardData/Factories/MisdirectionFactoryTests.cs	1
 new Player	CardData/Factories/MisdirectionFactoryTests.cs	2
@@ -5042,12 +5034,8 @@ new Player	CardData/JaceTheMindSculptorFactoryTests.cs	2
 new ZoneService	CardData/JaceTheMindSculptorFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/JourneyersKiteTests.cs	3
 new Player	CardData/JourneyersKiteTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/KalitasTraitorOfGhetTests.cs	5
-new EventBus	CardData/KalitasTraitorOfGhetTests.cs	1
-new Player	CardData/KalitasTraitorOfGhetTests.cs	2
-new Stack	CardData/KalitasTraitorOfGhetTests.cs	1
-new TriggerManager	CardData/KalitasTraitorOfGhetTests.cs	1
-new ZoneService	CardData/KalitasTraitorOfGhetTests.cs	1
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/KalitasTraitorOfGhetTests.cs	3
+new Player	CardData/KalitasTraitorOfGhetTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/KambalConsulOfAllocationTests.cs	1
 new EventBus	CardData/KambalConsulOfAllocationTests.cs	3
 new Player	CardData/KambalConsulOfAllocationTests.cs	2
@@ -5486,7 +5474,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NettleSentinelTests.cs	
 new EventBus	CardData/NettleSentinelTests.cs	2
 new Player	CardData/NettleSentinelTests.cs	2
 Card.Zone.set	CardData/NettlecystTests.cs	9
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NettlecystTests.cs	1
 new ContinuousEffectsService	CardData/NettlecystTests.cs	2
 new Player	CardData/NettlecystTests.cs	1
 new ContinuousEffectsService	CardData/NighthawkScavengerTests.cs	1
@@ -5944,10 +5931,8 @@ new Player	CardData/ShardlessAgentTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ShatteredSanctumTests.cs	2
 new Player	CardData/ShatteredSanctumTests.cs	2
 new ReplacementBus	CardData/ShatteredSanctumTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SheoldredTheApocalypseTests.cs	4
-new EventBus	CardData/SheoldredTheApocalypseTests.cs	1
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SheoldredTheApocalypseTests.cs	1
 new Player	CardData/SheoldredTheApocalypseTests.cs	2
-new Stack	CardData/SheoldredTheApocalypseTests.cs	1
 new Player	CardData/ShipwreckMarshTests.cs	1
 Card.Zone.set	CardData/ShockLandBinderTests.cs	2
 new Player	CardData/ShockLandBinderTests.cs	1

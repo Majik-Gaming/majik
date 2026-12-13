@@ -3659,7 +3659,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 1c567da277cc	I — Search your library for a Doctor card, reveal it, put it into your hand, then shuffle.	unique	triggered		1	1	0	0	The Eleventh Hour	not started		
 1c5741bccb31	{M}, Discard a card: This creature gains trample until end of turn.	unique	activated		1	1	0	0	Crashing Centaur	not started		
 1c5a584e73eb	{M}: Put a +N/+N counter on this creature. Activate only during your upkeep.	candidate:1c5a584e73eb	activated		2	2	0	0	Balduvian Hydra | Rock Hydra	not started	unowned	
-1c5a68d54f09	{T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn.	unique	activated		1	1	1	0	Giver of Runes	implemented		
+1c5a68d54f09	{T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn.	unique	activated		1	1	1	1	Giver of Runes	proved (own test)		
 1c663105f54f	Counter up to N target spells and/or abilities.	unique	spell		1	1	0	0	Katara's Reversal	not started		
 1c6891f3dab9	Whenever a source deals damage to you, remove a filibuster counter from this creature.	unique	triggered		1	1	0	0	Azor's Elocutors	not started		
 1c69cbb07529	{T}, Sacrifice an artifact: Add an amount of {M} equal to the sacrificed artifact's mana value. Spend this mana only to cast artifact spells or activate abilities of artifacts.	unique	mana		1	1	0	0	Slobad, Iron Goblin	not started		
@@ -8266,7 +8266,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 40617ff36b22	Destroy target nonblack creature.	candidate:40617ff36b22	spell		6	6	3	0	Dark Withering | Doom Blade | Ghostly Visit	implemented	unowned	
 4068fb67cd44	Whenever a creature you control becomes tapped, you may put a quest counter on this enchantment.	unique	triggered		1	1	0	0	Quest for Renewal	not started		
 406aed82bd24	Sacrifice this enchantment: Prevent all combat damage a creature of your choice would deal this turn.	unique	activated		1	1	0	0	Ajani's Aid	not started		
-406bf9aac35c	Whenever an opponent draws their second card each turn, you draw a card.	unique	triggered		1	1	1	0	Faerie Mastermind	implemented		
+406bf9aac35c	Whenever an opponent draws their second card each turn, you draw a card.	unique	triggered		1	1	1	1	Faerie Mastermind	proved (own test)		
 406df1a80e2d	{T}, Pay N life: Add {C}. If that mana is spent on an instant or sorcery spell, that spell can't be countered.	unique	mana		1	1	1	0	Boseiju, Who Shelters All	implemented		
 4071455f724f	Create a N/N green Snake creature token, a N/N green Wolf creature token, and a N/N green Elephant creature token.	unique	spell		1	1	0	0	Bestial Menace	not started		
 4072a08f72ae	When this creature enters or dies, put a +N/+N counter on target creature.	unique	triggered		1	1	0	0	Hunting Moa	not started		
@@ -11572,7 +11572,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 59d54071cdcf	{T}: Choose target artifact card in your graveyard. You may cast that card this turn.	unique	activated		1	1	1	0	Emry, Lurker of the Loch	implemented		
 59d6c84741c7	{M}, {T}: Target creature you control gets +N/+N until end of turn. Its controller sacrifices it at the beginning of the next end step.	unique	activated		1	1	0	0	Celestial Sword	not started		
 59d77da82c15	{M}, {T}: Create an X/X green Elemental creature token, where X is the number of lands you control.	unique	activated		1	1	0	0	Budoka Gardener // Dokai, Weaver of Life	not started		
-59db1f2da991	Whenever you draw your second card each turn, create a N/N blue Faerie creature token with flying.	candidate:59db1f2da991	triggered		2	2	1	0	Improbable Alliance | Mischievous Mystic	implemented	unowned	
+59db1f2da991	Whenever you draw your second card each turn, create a N/N blue Faerie creature token with flying.	candidate:59db1f2da991	triggered		2	2	1	1	Improbable Alliance | Mischievous Mystic	proved (own test)	unowned	
 59db89b09c7e	When enchanted creature dies, its controller loses life equal to its power and you gain life equal to its toughness.	unique	triggered		1	1	0	0	Death Watch	not started		
 59dc22108606	At the beginning of combat on your turn, create a N/N blue Phyrexian Myr artifact creature token. Then you may choose a token you control. If you do, each other token you control becomes a copy of that token.	unique	triggered		1	1	0	0	Brudiclad, Telchor Engineer	not started		
 59dca0856900	{T}: Add N mana of any N color. Activate only if you control N or more lands with the same name.	unique	mana		1	1	0	0	Sceptre of Eternal Glory	not started		
@@ -13482,7 +13482,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 68c098b19377	Tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.	unique	spell		1	1	0	0	Hands of Binding	not started		
 68c1ecf5cb17	+ {M} — Destroy target enchantment.	unique	spell		1	1	0	0	Requisition Raid	not started		
 68c2006e62cb	[mode] Return target instant or sorcery card from your graveyard to your hand.	unique	spell		1	1	0	0	Fantastic Elasticity	not started		
-68c22c26cb29	Equipped creature gets +N/+N for each artifact and/or enchantment you control.	unique	static		1	1	1	0	Nettlecyst	implemented		
+68c22c26cb29	Equipped creature gets +N/+N for each artifact and/or enchantment you control.	unique	static		1	1	1	1	Nettlecyst	proved (own test)		
 68c25d093d5f	Whenever an opponent casts a spell, Kaervek deals damage equal to that spell's mana value to any target.	unique	triggered		1	1	0	0	Kaervek the Merciless	not started		
 68c2e02c58b7	Morbid — At the beginning of each end step, if a creature died this turn, put a soul counter on this artifact.	unique	triggered		1	1	0	0	Séance Board	not started		
 68c505c12a27	If N or more counters would be put on an artifact or creature you control, that many plus N of each of those kinds of counters are put on that permanent instead.	unique	replacement		1	1	1	0	Winding Constrictor	implemented		
@@ -15103,7 +15103,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7597e67466e6	Escape—{M}, Exile a land you control, Exile N other cards from your graveyard.	unique	static		1	1	0	0	Lunar Hatchling	not started		
 759b7ea9bb86	Destroy all nonartifact permanents.	unique	spell		1	1	0	0	Soulscour	not started		
 75a14a75f1a7	At the beginning of each end step, if an opponent lost N or more life this turn, you may put a quest counter on this enchantment.	unique	triggered		1	1	1	0	Bloodchief Ascension	implemented		
-75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	382	309	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
+75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	382	311	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
 75a5932955dd	I — Gain control of target creature for as long as this Saga remains on the battlefield.	unique	triggered		1	1	0	0	The Akroan War	not started		
 75a95ea48920	Affinity for planeswalkers	unique	keyword		1	1	0	0	Tomik, Wielder of Law	not started		
 75aab1bd2ae9	Whenever an opponent attacks N or more planeswalkers you control, put a loyalty counter on each planeswalker you control.	unique	triggered		1	1	0	0	Mila, Crafty Companion // Lukka, Wayward Bonder	not started		
@@ -15933,7 +15933,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7c06677f6682	III — Put target creature or planeswalker card from a graveyard onto the battlefield under your control.	unique	triggered		1	1	0	0	The Eldest Reborn	not started		
 7c0a490b283d	{M}, Discard N cards: Put an indestructible counter on Solphim.	unique	activated		1	1	0	0	Solphim, Mayhem Dominus	not started		
 7c0b79fefca1	{M}: This land becomes a copy of target creature you control until end of turn. The "legend rule" doesn't apply to permanents you control this turn.	unique	activated		1	1	0	0	Hall of Echoes	not started		
-7c0c3265a63d	Whenever you draw a card, you gain N life.	candidate:7c0c3265a63d	triggered		2	2	1	0	Horizon Chimera | Sheoldred, the Apocalypse	implemented	unowned	
+7c0c3265a63d	Whenever you draw a card, you gain N life.	candidate:7c0c3265a63d	triggered		2	2	1	1	Horizon Chimera | Sheoldred, the Apocalypse	proved (own test)	unowned	
 7c0f4aee229d	I — Create a N/N white Human Noble creature token with vanishing N and "Prevent all damage that would be dealt to this token."	unique	triggered		1	1	0	0	The Girl in the Fireplace	not started		
 7c10737caf4f	Blue creatures get +N/+N.	unique	static		1	1	0	0	Sunken City	not started		
 7c132237535b	Search your library for a nonlegendary card, put that card into your graveyard, then shuffle.	unique	spell		1	1	0	0	Unmarked Grave	not started		
@@ -19442,7 +19442,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 972577c70196	Whenever you investigate for the first time each turn, investigate an additional time.	unique	triggered		1	1	0	0	Erdwal Illuminator	not started		
 9727796728e1	When U.S.S. Defiant enters, it and up to N target creature you control phase out.	unique	triggered		1	1	0	0	U.S.S. Defiant, Mirror Migrant	not started		
 9727cbef409b	Creatures that attacked during their controller's last turn can't attack.	unique	static		1	1	0	0	Halls of Mist	not started		
-9728a406ae39	Living weapon	candidate:9728a406ae39	keyword		19	19	3	1	Batterbone | Batterskull | Bitterthorn, Nissa's Animus	proved (own test)	unowned	
+9728a406ae39	Living weapon	candidate:9728a406ae39	keyword		19	19	3	3	Batterbone | Batterskull | Bitterthorn, Nissa's Animus	proved (own test)	unowned	
 972ee45472ef	Shuffle any number of target creature cards from your graveyard into your library.	candidate:972ee45472ef	spell		2	2	0	0	Piper's Melody | Renewing Touch	not started	unowned	
 9732ebc58e4f	{M}, {T}, Sacrifice this land: Draw N cards. Create a tapped Planet land token named New Planet with "{T}: Add N mana of any color."	unique	activated		1	1	0	0	Gaseous Anomaly	not started		
 97335de9b667	Whenever a creature an opponent controls becomes tapped, if it isn't being declared as an attacker, put a +N/+N counter on Rhoda.	unique	triggered		1	1	0	0	Rhoda, Geist Avenger	not started		
@@ -19668,7 +19668,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 98f72663dc78	At the beginning of your end step, if you gained life this turn, create a N/N white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.	unique	triggered		1	1	1	0	Ocelot Pride	implemented		
 98f7d2771876	Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, put a unity counter on this enchantment.	unique	triggered		1	1	0	0	Call for Unity	not started		
 98f8434d6dcf	{T}: Add N mana of any N color. Spend this mana only to turn permanents face up.	unique	mana		1	1	0	0	Overgrown Zealot	not started		
-98f89afd845c	Each spell costs {M} more to cast except during its controller's turn.	unique	static		1	1	1	0	Defense Grid	implemented		
+98f89afd845c	Each spell costs {M} more to cast except during its controller's turn.	unique	static		1	1	1	1	Defense Grid	proved (own test)		
 98f9548e2098	{M}, Tap an untapped creature you control: Return this card from your graveyard to the battlefield tapped.	unique	activated		1	1	0	0	Purple Pentapus	not started		
 98febd5b5501	~'s power and toughness are each equal to the number of nonland permanents you control.	unique	static		1	1	0	0	Regal Bunnicorn	not started		
 9903728f4f3e	Whenever Jecht deals combat damage to a player, you may exile it, then return it to the battlefield transformed under its owner's control.	unique	triggered		1	1	0	0	Jecht, Reluctant Guardian // Braska's Final Aeon	not started		
@@ -24839,7 +24839,7 @@ c0c5058233c7	{T}: Move a shield counter from this land onto target creature. Act
 c0c7eb4151f3	When this creature enters, if it was kicked, destroy target artifact or enchantment.	unique	triggered		1	1	0	0	Kor Sanctifiers	not started		
 c0c91b4dbe3a	{T}: Until end of turn, you may cast creature spells from your graveyard by foraging in addition to paying their other costs. If you cast a spell this way, that creature enters with a finality counter on it.	unique	activated		1	1	0	0	Osteomancer Adept	not started		
 c0ca185d100b	Whenever you gain life, put N +N/+N counters on Karlov.	unique	triggered		1	1	0	0	Karlov of the Ghost Council	not started		
-c0caa366a73c	Whenever an opponent draws a card, they lose N life.	unique	triggered		1	1	1	0	Sheoldred, the Apocalypse	implemented		
+c0caa366a73c	Whenever an opponent draws a card, they lose N life.	unique	triggered		1	1	1	1	Sheoldred, the Apocalypse	proved (own test)		
 c0cd49257664	When this creature enters, it endures N.	candidate:c0cd49257664	triggered		4	4	0	0	Dusyut Earthcarver | Fortress Kin-Guard | Kin-Tree Nurturer	not started	unowned	
 c0d1fef169cc	Whenever N or more creature cards are put into your graveyard from your library, create a N/N black Zombie creature token.	unique	triggered		1	1	0	0	Sidisi, Brood Tyrant	not started		
 c0d642c16fab	{M}: Tap target creature without flying.	candidate:c0d642c16fab	activated		4	4	0	0	Cephalid Retainer | Flood | Merfolk Seastalkers	not started	unowned	
@@ -27014,7 +27014,7 @@ d0de7a03a9c8	Change the target of target activated ability with a single target.
 d0dffdbdd899	Whenever another creature you control dies, investigate.	unique	triggered		1	1	0	0	Eloise, Nephalia Sleuth	not started		
 d0e0d589ea5d	Whenever this creature is dealt damage, you gain N life.	unique	triggered		1	1	0	0	Dromad Purebred	not started		
 d0e10861cb45	{M}: This creature can't be regenerated this turn. Only your opponents may activate this ability.	candidate:d0e10861cb45	activated		2	2	0	0	Clergy of the Holy Nimbus | Knight of the Holy Nimbus	not started	unowned	
-d0e64920912c	Equipped creature gets +N/+N and has vigilance and lifelink.	candidate:d0e64920912c	static		2	2	1	0	Batterbone | Batterskull	implemented	unowned	
+d0e64920912c	Equipped creature gets +N/+N and has vigilance and lifelink.	candidate:d0e64920912c	static		2	2	1	1	Batterbone | Batterskull	proved (own test)	unowned	
 d0e7c1224ef2	Destroy target creature. Return up to N target creature card from your graveyard to your hand.	unique	spell		1	1	0	0	Lethal Protection	not started		
 d0e8789f2a82	N—N | Copy that card. You may cast the copy by paying {M} rather than paying its mana cost.	unique	static		1	1	0	0	Wizard's Spellbook	not started		
 d0eba6357519	You may play lands and cast spells with mana value N or greater from the top of your library.	unique	static		1	1	1	0	Glarb, Calamity's Augur	implemented		
@@ -31441,7 +31441,7 @@ f353bb107077	Equipped creature gets +N/+N and has hexproof and "Whenever a creat
 f355acc98d42	Whenever you discard N or more artifact cards, create a tapped Powerstone token. This ability triggers only once each turn.	unique	triggered		1	1	0	0	Urza, Powerstone Prodigy	not started		
 f355cb0f8bc9	When this enchantment enters and whenever you cast a spell from your graveyard, create a N/N blue Bird creature token with flying and "This token can block only creatures with flying."	unique	triggered		1	1	0	0	Ominous Roost	not started		
 f3573921bd89	{X}, {T}, Sacrifice this artifact: Add X mana in any combination of colors.	unique	mana		1	1	0	0	Wizard's Rockets	not started		
-f3577cb543db	Flash	flash	keyword		620	621	97	83	Aang's Iceberg | Aang, Swift Savior // Aang and La, Ocean's Fury | Aboleth Spawn	per-card games	unowned	
+f3577cb543db	Flash	flash	keyword		620	621	97	84	Aang's Iceberg | Aang, Swift Savior // Aang and La, Ocean's Fury | Aboleth Spawn	per-card games	unowned	
 f3587db01372	Bilbo can't be blocked by creatures with power N or greater.	unique	static		1	1	0	0	Bilbo, Unexpected Adventurer	not started		
 f35a05a1f3a7	[mode] Create a token that's a copy of target nonartifact creature you control.	unique	spell		1	1	0	0	Mirage Mockery	not started		
 f35aeddc3e6b	{M}: Put N +N/+N counters on this creature. Activate only as a sorcery.	unique	activated		1	1	0	0	Angry Rabble	not started		
@@ -32095,7 +32095,7 @@ f88c99bab7c7	When this creature dies, discover N.	unique	triggered		1	1	0	0	Prim
 f88e4c91c95c	This spell costs {M} less to cast if you've cast another instant or sorcery spell this turn.	unique	static		1	1	0	0	Mage Duel	not started		
 f88f1a1cd29b	Whenever a player cycles a card, return this creature to its owner's hand.	unique	triggered		1	1	0	0	Fleeting Aven	not started		
 f88fd1be12f3	Other Villains you control get +N/+N.	candidate:f88fd1be12f3	static		2	2	0	0	Doctor Octopus, Master Planner | The Masters of Evil	not started	unowned	
-f8909ff24c72	{M}: Each player draws a card.	unique	activated		1	1	1	0	Faerie Mastermind	implemented		
+f8909ff24c72	{M}: Each player draws a card.	unique	activated		1	1	1	1	Faerie Mastermind	proved (own test)		
 f89a6a0479ae	This creature crews Vehicles using its toughness rather than its power.	unique	static		1	1	0	0	Giant Ox	not started		
 f89e1ead5f39	This spell costs {M} less to cast for each different mana value among cards in your graveyard.	unique	static		1	1	0	0	Oskar, Rubbish Reclaimer	not started		
 f8a1dc82c251	At the beginning of your upkeep, you may have this creature deal N damage to target player or planeswalker.	unique	triggered		1	1	0	0	Kyren Sniper	not started		

@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData;
 /// tax, a reduction, a minimum) must be applied by the single cost calculation,
 /// <see cref="CostReduction.TotalCost"/>, which every way of casting uses. That
 /// calculation reads the cost abilities on cards (<see cref="CostReductionAbility"/>
-/// on the spell, <see cref="SpellCostIncreaseAbility"/>,
+/// on the spell, <see cref="CostModifierAbility"/>, <see cref="SpellCostIncreaseAbility"/>,
 /// <see cref="SpellCostReductionAbility"/> and <see cref="SpellCostMinimumAbility"/>
 /// on permanents). A card that changes spell costs some other way is not seen
 /// by every cast path.
@@ -160,7 +160,7 @@ public sealed class CostModifierInventoryTests
             using var game = new TestGame();
             var owner = game.Alice;
             var card = game.Game.CreateCard(owner, name);
-            if (card.Abilities.Any(a => a is CostReductionAbility or SpellCostIncreaseAbility
+            if (card.Abilities.Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
                     or SpellCostReductionAbility or SpellCostMinimumAbility))
                 return "yes";
             // A reduction paid for with an additional cost (a March's exiled

@@ -1,9 +1,12 @@
 using System.Threading.Channels;
+using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -42,6 +45,140 @@ namespace Majik.Core.Api.Tests;
 public class SnapshotReplayTests
 {
     private const int Seed = 1234;
+
+    [Fact]
+    public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken()
+    {
+        const string equipmentName = "Batterskull";
+        const string doublerName = "Anointed Procession";
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        using var original = Position();
+        var originalPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var prompts = original.SubscribePrompts(p => originalPrompts.Writer.TryWrite(p));
+        var originalMoves = RecordMoves(original);
+        try
+        {
+            await original.StartFullGameAsync(maxTurns: 30, rng: new GameRandom(Seed), ct: cancel.Token);
+            PromptDto priority;
+            while (true)
+            {
+                priority = await Read(originalPrompts.Reader);
+                if (original.LiveStack.Top is TriggeredAbility { KeywordName: "Living weapon" }
+                    && priority.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+                await Submit(original, priority, SetupCommand(original, priority));
+            }
+
+            Assert.Empty(originalMoves);
+            var snapshot = original.SaveSnapshot();
+            var expected = await Resolve(original, originalPrompts.Reader, priority, originalMoves);
+            await CheckReplay(snapshot, priority, expected, rehydrate: false);
+            await CheckReplay(snapshot, priority, expected, rehydrate: true);
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+
+        async Task CheckReplay(GameSnapshot snapshot, PromptDto priority, string expected, bool rehydrate)
+        {
+            var channel = Channel.CreateUnbounded<PromptDto>();
+            List<CardMovedEvent> moves = [];
+            void Observe(GameFacade facade)
+            {
+                facade.SubscribePrompts(p => channel.Writer.TryWrite(p));
+                moves = RecordMoves(facade);
+            }
+            using var replay = rehydrate
+                ? await GameFacade.Rehydrate(Position, Seed, snapshot.Log, snapshot.EngineBuildId,
+                    snapshot.StartingSeat ?? 0, Observe, cancel.Token).WaitAsync(HangGuard.Bound)
+                : await GameFacade.FromSnapshot(snapshot, Position, Observe, cancel.Token).WaitAsync(HangGuard.Bound);
+            Assert.Empty(moves);
+            Assert.IsType<TriggeredAbility>(replay.LiveStack.Top);
+            var pending = await Read(channel.Reader);
+            while (channel.Reader.TryRead(out var later)) pending = later;
+            Assert.Equal(priority.ExpectedKinds, pending.ExpectedKinds);
+            Assert.Equal(expected, await Resolve(replay, channel.Reader, pending, moves));
+        }
+
+        static GameFacade Position()
+        {
+            var repo = new EmbeddedCardRepository();
+            ICard Shell(string name) => DeckCardShellBuilder.Build(repo.GetByName(name)!);
+            return GameFacade.Create(new GameSetup([
+                new SeatSetup("Alice", [.. Enumerable.Repeat("Plains", 16).Select(Shell),
+                    .. Enumerable.Repeat(doublerName, 4).Select(Shell), .. Enumerable.Repeat(equipmentName, 4).Select(Shell)]),
+                new SeatSetup("Bob", Enumerable.Repeat("Plains", 24).Select(Shell).ToArray()),
+            ], repo, new GameOptions()));
+        }
+
+        static GameCommand SetupCommand(GameFacade facade, PromptDto prompt)
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
+            if (prompt.PlayerId == facade.Alice.Id && prompt.LegalActions is { } legal)
+            {
+                if (legal.PlayableLandIds.Count > 0) return new PlayLandCommand(legal.PlayableLandIds[0]);
+                var doublerInPlay = facade.Alice.Zones.Battlefield.CardsView.Any(card => card.Name == doublerName);
+                var spell = facade.Alice.Zones.Hand.CardsView.FirstOrDefault(card =>
+                    card.Name == (doublerInPlay ? equipmentName : doublerName) && legal.CastableCardIds.Contains(card.InstanceId));
+                if (spell is not null) return LiveTable.Cast(spell);
+            }
+            return NextCommand(facade, prompt);
+        }
+
+        static List<CardMovedEvent> RecordMoves(GameFacade facade)
+        {
+            var moves = new List<CardMovedEvent>();
+            facade.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move.Card is Permanent { IsToken: true } && move.Card.HasSubtype(CardSubtype.Germ)) moves.Add(move);
+            });
+            return moves;
+        }
+
+        static async Task<string> Resolve(GameFacade facade, ChannelReader<PromptDto> channel,
+            PromptDto prompt, List<CardMovedEvent> moves)
+        {
+            while (!prompt.ExpectedKinds.Contains(nameof(ChoiceCommand)))
+            {
+                await Submit(facade, prompt, new PassPriorityCommand());
+                prompt = await Read(channel);
+            }
+            var entries = EquipmentEntryInAGameTests.GermEntries(moves);
+            Assert.Equal(2, entries.Length);
+            Assert.Equal(facade.Alice.Id, prompt.PlayerId);
+            var bearer = Assert.IsType<Creature>(entries[1].Card);
+            await Submit(facade, prompt, new ChoiceCommand(prompt.ChoiceView!.Kind, [bearer.InstanceId]));
+            var next = await Read(channel);
+            Assert.Contains(nameof(PassPriorityCommand), next.ExpectedKinds);
+            var equipment = Assert.IsAssignableFrom<Permanent>(
+                Assert.Single(facade.Alice.Zones.Battlefield.CardsView, card => card.Name == equipmentName));
+            Assert.Same(facade.Alice, equipment.Controller);
+            Assert.Same(facade.Alice, bearer.Controller);
+            EquipmentEntryInAGameTests.AssertAttached(equipment, bearer);
+            var death = Assert.Single(moves, move => move.ToZone == ZoneType.Graveyard);
+            Assert.Same(entries[0].Card, death.Card);
+            Assert.Equal(3, moves.Count);
+            var fingerprint = StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+            var lines = Regex.Replace(fingerprint, "#[0-9a-f]{6}", "").Split('\n').Select(line => line.TrimEnd('\r'));
+            // With IDs removed, the two unordered zones need sorting by the remaining card state.
+            return string.Join('\n', lines.Select(line =>
+                line.StartsWith("  Hand: ", StringComparison.Ordinal) || line.StartsWith("  Battlefield: ", StringComparison.Ordinal)
+                    ? SortZone(line) : line));
+
+            static string SortZone(string line)
+            {
+                var cardsStart = line.IndexOf(':') + 2;
+                return line[..cardsStart] + string.Join(", ", line[cardsStart..].Split(", ").Order(StringComparer.Ordinal));
+            }
+        }
+
+        static Task<PromptDto> Read(ChannelReader<PromptDto> channel) =>
+            channel.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+        static Task Submit(GameFacade facade, PromptDto prompt, GameCommand command) =>
+            facade.SubmitAsync(command with { PlayerId = prompt.PlayerId });
+    }
 
     [Fact]
     public async Task SteelRestrictsTheSameBlocksAfterReplayAndAfterForkingTheRestoredGame()
@@ -135,6 +272,78 @@ public class SnapshotReplayTests
                 await facade.SubmitAsync(NextCommand(facade, prompt) with { PlayerId = prompt.PlayerId });
             }
             await game.WaitAsync(HangGuard.Bound);
+        }
+    }
+
+    [Fact]
+    public async Task ReplayAtScryPreservesDrawHistoryAndBothSheoldredTriggers()
+    {
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Faerie Mastermind", "Sheoldred, the Apocalypse"]),
+            new Seat(Hand: ["Opt"], Battlefield: ["Island"]),
+            new Seat()).Facade;
+
+        using var original = Position();
+        var originalPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => originalPrompts.Writer.TryWrite(p));
+        await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+
+        var opt = original.Bob.Zones.Hand.GetCards().Single(c => c.Name == "Opt");
+        var scry = await ReadScry(original, originalPrompts.Reader, opt);
+        original.Bob.CardsDrawnThisTurn.Should().Be(1);
+        original.Bob.LifeTotal.Should().Be(18);
+
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position,
+            onFacadeCreated: f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        PromptDto replayScry;
+        do { replayScry = await replayPrompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound); }
+        while (replayScry.ScryView is null);
+        replayScry.ScryView!.Select(c => c.Name).Should().Equal(scry.ScryView!.Select(c => c.Name));
+        replay.Bob.CardsDrawnThisTurn.Should().Be(1);
+
+        var aliceAtScry = original.Alice.LifeTotal;
+        var afterDraw = await FinishDraw(original, originalPrompts.Reader, scry);
+        replay.Bob.CardsDrawnThisTurn.Should().Be(1, "the restored game still waits at scry");
+        var replayAfterDraw = await FinishDraw(replay, replayPrompts.Reader, replayScry);
+        replayAfterDraw.ExpectedKinds.Should().Equal(afterDraw.ExpectedKinds);
+        Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()));
+        original.Bob.LifeTotal.Should().Be(16);
+        original.Alice.LifeTotal.Should().Be(aliceAtScry + 2, "the Mastermind draw triggered its controller's Sheoldred");
+        original.Seats[2].LifeTotal.Should().Be(20);
+
+        static async Task<PromptDto> ReadScry(GameFacade game, ChannelReader<PromptDto> reader, ICard opt)
+        {
+            while (true)
+            {
+                var prompt = await reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (prompt.ScryView is not null) return prompt;
+                var command = game.GetState().TurnNumber == 2 && game.Bob.CardsDrawnThisTurn == 1 && game.LiveStack.Count == 0
+                    && prompt.LegalActions?.CastableCardIds.Contains(opt.InstanceId) == true
+                    ? LiveTable.Cast(opt) : PassOrAnswer(game, prompt);
+                await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+        }
+
+        static async Task<PromptDto> FinishDraw(GameFacade game, ChannelReader<PromptDto> reader, PromptDto scry)
+        {
+            await game.SubmitAsync(new ChooseScryCommand([], scry.ScryView!.Select(c => c.InstanceId).ToArray())
+                { PlayerId = scry.PlayerId }).WaitAsync(HangGuard.Bound);
+            while (true)
+            {
+                var prompt = await reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (game.Bob.CardsDrawnThisTurn == 2 && game.LiveStack.Count == 0
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                    return prompt;
+                await game.SubmitAsync(PassOrAnswer(game, prompt) with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+        }
+
+        static GameCommand PassOrAnswer(GameFacade game, PromptDto prompt)
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand))) return new DeclareAttackersCommand([]);
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
+            return NextCommand(game, prompt);
         }
     }
 

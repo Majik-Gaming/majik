@@ -73,6 +73,24 @@ public class PromptAnswerDataTests
         (await task).Should().Be(2);
     }
 
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 1)]
+    public async Task ChooseX_PricesTheTaxFromThePromptPosition(bool onTurn, int maxX)
+    {
+        Forests(5);
+        _facade.Place(Alice, Majik.Core.CardData.NamedCardFactory.Create("Defense Grid", Alice), ZoneType.Battlefield);
+        var spell = Put(new Instant("Probe", "{X}{G}"), ZoneType.Hand);
+        // CR 601.2b,f. The prompt has a position even before the driver starts.
+        var context = new Majik.Core.Game.GameContext(Alice, _facade.Seats,
+            onTurn ? Alice : _facade.Bob, 1, null, _facade.LiveStack);
+
+        var task = _agent.ChooseXAsync(context, spell);
+        _prompts.Should().ContainSingle().Which.MaxX.Should().Be(maxX);
+        _agent.Submit(Cmd(new ChooseXCommand(maxX)));
+        (await task).Should().Be(maxX);
+    }
+
     [Fact]
     public async Task ChooseX_WithoutAnXManaCost_HasNoKnownUpperBound()
     {

@@ -155,7 +155,12 @@ public static class GameBuilder
         if (source is not null)
         {
             game.TurnNumber = source.TurnNumber;
+            // A fork can quote a cast before its turn driver resumes (CR 601.2f).
+            if (source.Services.Effects.ActivePlayer is { } active)
+                services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
             game.ReplayInstances.CopyFrom(source.ReplayInstances);
+            game.RestoreMonarch(source, state);
+            game.RestoreGoadsFrom(source, state);
         }
         // CR 608.2h — what the source game remembers of objects that are gone.
         foreach (var memory in players.Select(p => p.Memory).Distinct())

@@ -220,15 +220,22 @@ internal sealed class ChooseActivationTargets : IActivationStage
 {
     public string Rule => "601.2c";
 
-    public async Task<ActivationProposal> RunAsync(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)
+    public Task<ActivationProposal> RunAsync(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct) =>
+        AnnounceAsync(proposal, context, ct);
+
+    internal static async Task<ActivationProposal> AnnounceAsync(
+        ActivationProposal proposal, ActivationStageContext context, CancellationToken ct, bool divide = false)
     {
-        var chosen = await TargetCollection.CollectAsync(
-            proposal.What.TargetRequests, card: null, context.Game, context.Agent, throwOnInsufficient: true, ct,
-            labelSource: proposal.What.Source, verb: "activate", chooser: proposal.Activator,
-            payable: ActivationTotal.PayableTargets(proposal, new ManaAvailability(proposal.Payer)),
-            announcedX: proposal.X ?? 0).ConfigureAwait(false);
-        proposal.What.Chose(chosen);
-        return proposal with { Targets = chosen };
+        var pricing = new ManaAvailability(proposal.Payer);
+        var announced = await TargetCollection.AnnounceAsync(
+            proposal.What.TargetRequests, card: null, context.Game, context.Agent, proposal.Activator, ct,
+            action: "activate", source: proposal.What.Source, x: proposal.X ?? 0,
+            payable: ActivationTotal.PayableTargets(proposal, pricing),
+            division: divide ? proposal.What.DamageDivision : null, pricing: pricing,
+            prior: divide ? proposal.Targets : null).ConfigureAwait(false);
+        proposal.What.Chose(announced.Targets);
+        if (announced.Division is { } division) proposal.What.Divided(division);
+        return proposal with { Targets = announced.Targets, Division = announced.Division };
     }
 
     public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) =>
@@ -246,6 +253,8 @@ internal sealed class DivideActivationAmongTargets : IActivationStage
     public async Task<ActivationProposal> RunAsync(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)
     {
         if (proposal.What.DamageDivision is not { } spec || proposal.What.Source is not ICard source) return proposal;
+        if (proposal.Activator.Game is { Players.Count: > 2 })
+            return await ChooseActivationTargets.AnnounceAsync(proposal, context, ct, divide: true).ConfigureAwait(false);
         var slot = spec.TargetSlotIndex;
         var among = slot >= 0 && slot < proposal.Targets.Count ? proposal.Targets[slot] : Array.Empty<object>();
         var division = await DamageDivisionDefaults

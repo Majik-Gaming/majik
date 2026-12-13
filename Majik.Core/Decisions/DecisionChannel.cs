@@ -242,7 +242,9 @@ public sealed class DecisionChannel : IDecisions
         Interlocked.Increment(ref _put);
         var game = decision.For.Game;
         if (game is null) return 0;
-        if (decision.Context.RetryBoundary is not { } boundary)
+        var owner = decision.RetryAt != default && game.Players.Count > 2
+            ? decision.RetryAt : decision.Context.RetryBoundary;
+        if (owner is not { } boundary)
         {
             game.BeginDecisionAttempt(number, phase);
             return 0;
@@ -422,6 +424,11 @@ public sealed class DecisionChannel : IDecisions
             finally { Finish(decision, id, ct); }
             answer = decision.Read(answer);
         }
+        catch (DecisionInterrupted interrupted)
+        {
+            interrupted.DuringCorrection = true;
+            throw;
+        }
         catch (CorrectionSeatClosedException)
         {
             ct.ThrowIfCancellationRequested();
@@ -518,4 +525,7 @@ internal interface IPendingDecision
     Action? Detach(long attempt);
 }
 
-internal sealed class DecisionInterrupted : Exception;
+internal sealed class DecisionInterrupted : Exception
+{
+    internal bool DuringCorrection { get; set; }
+}
