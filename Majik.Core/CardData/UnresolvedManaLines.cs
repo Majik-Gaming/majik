@@ -7,6 +7,7 @@ namespace Majik.Core.CardData;
 internal static class UnresolvedManaLines
 {
     internal const string ResourceName = "Majik.Core.CardData.unresolved-mana-lines.tsv";
+    internal const int TrackingIssue = 4074;
 
     private sealed record Gap(string Card, string Face, int Line, string Text, string Reason)
     {
@@ -67,7 +68,7 @@ internal static class UnresolvedManaLines
             $"\"{gap.Text}\" ({gap.Reason})"));
         var reasons = string.Join(" / ", gaps.Select(gap => PlainInventoryReason(gap.Reason) ?? gap.Reason).Distinct(StringComparer.Ordinal));
         return new(
-            $"{card} is not implemented in full: unresolved mana ability text {lines} (#4074).",
+            $"{card} is not implemented in full: unresolved mana ability text {lines} (#{TrackingIssue}).",
             $"A mana ability is not supported yet ({reasons}).");
     }
 

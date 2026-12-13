@@ -363,6 +363,7 @@ public static class CardImplementation
         Add(UnchargedAdditionalCosts.DecisionIssue, "UnchargedAdditionalCosts");
         Add(FlashbackCostNotPayable, "flashback cost not payable");
         Add(AlternativeCostNotRead, "alternative cost not read");
+        Add(UnresolvedManaLines.TrackingIssue, "unresolved mana lines");
         foreach (var (name, loss) in UncalledOverloadLosses.Cards) Add(loss.Issue, $"UncalledOverloadLosses: {name}");
         return cited;
     }
