@@ -63,6 +63,44 @@ public sealed class SublimeArchangelInAGameTests
     }
 
     [Fact]
+    public async Task BothArchangelsGrantExaltedWhenOneIsACopy()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Angel, Bears, "Memnite"]), new Seat());
+        using var facade = table.Facade;
+        var angel = Find(table, table.Alice, Angel);
+        var copy = Find(table, table.Alice, Bears);
+        var memnite = Find(table, table.Alice, "Memnite");
+        var firings = ExaltedFirings(facade);
+        CopyEffects.RegisterCopy(facade.Game.Services.Effects, copy, angel);
+        table.Attack.Add(memnite.InstanceId);
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(Angel, copy.GetEffectiveName());
+        Assert.Equal(6, firings.Count);
+        foreach (var bearer in new[] { angel, copy, memnite })
+            Assert.Equal(2, firings.Count(f => f == (bearer, table.Alice)));
+        Assert.Equal(13, table.Bob.LifeTotal);
+    }
+
+    [Fact]
+    public async Task OpponentsCreatureGetsNoExaltedOnTheirTurn()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Angel]), new Seat(Battlefield: [Bears]));
+        using var facade = table.Facade;
+        var bears = Find(table, table.Bob, Bears);
+        var firings = ExaltedFirings(facade);
+        table.BobAttacks.Add((bears.InstanceId, () => table.Alice.Id));
+
+        await table.RunAsync(_ => null, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.Empty(firings);
+        Assert.Equal(18, table.Alice.LifeTotal);
+    }
+
+    [Fact]
     public async Task TwoAttackersProduceNoExaltedTriggers()
     {
         var table = LiveTable.Create(new Seat(Battlefield: [Angel, Bears]), new Seat());
