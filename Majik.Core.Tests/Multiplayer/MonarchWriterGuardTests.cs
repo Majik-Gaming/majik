@@ -38,7 +38,7 @@ public sealed class MonarchWriterGuardTests
     }
 
     [Fact]
-    public async Task TransfersKeepOneSourceFreeEndStepListenerAndClearingTheHolderRetiresIt()
+    public async Task TransfersKeepOneListenerPairAndClearingTheHolderRetiresIt()
     {
         using var table = new TestGame(carol: new(), dave: new(), erin: new());
         var game = table.Game;
@@ -49,7 +49,7 @@ public sealed class MonarchWriterGuardTests
             var holder = table.Players[transfer % table.Players.Count];
             Assert.True(game.BecomeMonarch(holder));
             Assert.False(game.BecomeMonarch(holder));
-            Assert.Equal(baseline + 1, triggers.RegisteredCount);
+            Assert.Equal(baseline + 2, triggers.RegisteredCount);
         }
 
         var leaving = game.Monarch!;
