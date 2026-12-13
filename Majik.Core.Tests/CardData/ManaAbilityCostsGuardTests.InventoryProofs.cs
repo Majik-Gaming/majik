@@ -1,0 +1,121 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.CardData;
+
+public sealed partial class ManaAbilityCostsGuardTests
+{
+    [Theory]
+    [InlineData("Aether Hub", null, "Pay {E}")]
+    [InlineData("Servant of the Conduit", null, "Pay {E}")]
+    [InlineData("Solar Transformer", null, "Pay {E}")]
+    [InlineData("Millikin", null, "Mill a card")]
+    [InlineData("Channeler Initiate", null, "counter from")]
+    [InlineData("Mana Bloom", null, "charge counter")]
+    [InlineData("Baxter Building", null, "combination")]
+    [InlineData("Orb of Dragonkind", null, "combination")]
+    [InlineData("Crypt of Agadeem", null, "for each")]
+    [InlineData("Golden Egg", null, "Sacrifice this artifact")]
+    [InlineData("Havengul Laboratory // Havengul Mystery", "Havengul Mystery", "Pay 1 life")]
+    public void InventoryReadsPreviouslySkippedPrintedModes(string card, string? face, string text)
+    {
+        var print = Repo.Search(card, implementedOnly: false, limit: int.MaxValue).Single(c => c.Name == card);
+        var lines = ReadPrintedModes(print);
+        Assert.Contains(lines, line => line.Printed.Face == face && line.Printed.Text.Contains(text));
+    }
+
+    [Theory]
+    [InlineData("0: Add {G}.")]
+    [InlineData("−1: Add {G}.")]
+    [InlineData("+1: Add {G}.")]
+    [InlineData("This creature has “{T}: Add {G}.”")]
+    [InlineData("({T}: Add {G}.)")]
+    [InlineData("{T}: Add one mana of any color that target land could produce.")]
+    [InlineData("{T}: Add {G}. Untap target land.")]
+    [InlineData("{T}: Add a charge counter.")]
+    public void InventoryExcludesNonManaAbilities(string text) =>
+        Assert.Null(ReadPrintedMode(new PrintedLine(1, text, LineSection.None, [], null), ["Example"]));
+
+    [Fact]
+    public void InventoryKeepsUnknownProductionUnresolved()
+    {
+        var printed = new PrintedLine(1, "{T}, Mill a card: Add a novel amount of mana.", LineSection.None, [], null);
+        var mode = Assert.IsType<PrintedMode>(ReadPrintedMode(printed, ["Example"]));
+        Assert.NotNull(mode.Unknown);
+        Assert.NotEmpty(CollectMissing([mode], []).Single().Reason);
+    }
+
+    [Fact]
+    public void InventoryConsumesOneExactModeOnlyOnce_AndFreeOutputCannotCoverPaidOutput()
+    {
+        using var game = new TestGame();
+        var source = game.Game.CreateCard(game.Alice, "Aether Hub");
+        var free = new ManaAbility(source, game.Alice, ManaCost.Parse("{C}"));
+        var paid = new ManaAbility(source, game.Alice, ManaCost.Parse("{C}")) { ExtraCost = new(Life: 1) };
+        PrintedMode Line(int n, string cost) => ReadPrintedMode(
+            new PrintedLine(n, cost + ": Add {C}.", LineSection.None, [], null), ["Aether Hub"])!;
+        var lines = new[] { Line(1, "{T}"), Line(2, "{T}, Pay 1 life"), Line(3, "{T}, Pay 1 life") };
+
+        Assert.Equal([2, 3], CollectMissing(lines, [free]).Select(m => m.Line.Number));
+        Assert.Equal([3], CollectMissing(lines, [free, paid]).Select(m => m.Line.Number));
+    }
+
+    [Fact]
+    public void OnceEachTurnChoicesMustShareTheirLimit()
+    {
+        using var game = new TestGame();
+        var source = game.Game.CreateCard(game.Alice, "Aether Hub");
+        var printed = new PrintedLine(1, "{T}: Add {C} or {U}. Activate only once each turn.", LineSection.None, [], null);
+        var mode = ReadPrintedMode(printed, ["Aether Hub"])!;
+        ManaAbility Choice(string pip, string key) => new(source, game.Alice, ManaCost.Parse(pip)) { OnceEachTurnLine = key };
+
+        Assert.Single(CollectMissing([mode], [Choice("{C}", "one"), Choice("{U}", "two")]));
+        Assert.Empty(CollectMissing([mode], [Choice("{C}", "one"), Choice("{U}", "one")]));
+    }
+
+    [Theory]
+    [InlineData("Ifnir Deadlands", null)]
+    [InlineData("Shefet Dunes", null)]
+    [InlineData("Agadeem's Awakening // Agadeem, the Undercrypt", "Agadeem, the Undercrypt")]
+    public void InventoryComparesTheDeckRouteAndItsModalBackFace(string name, string? face)
+    {
+        using var game = new TestGame();
+        var print = Repo.GetByName(name)!;
+        var built = game.Game.CreateCard(game.Alice, name);
+        var modes = ReadPrintedModes(print).Where(m => m.Printed.Face == face).ToList();
+        Assert.NotEmpty(modes);
+        Assert.Empty(CollectMissing(modes, FaceManaAbilities(print, built, face, game)));
+    }
+
+    [Fact]
+    public void InventoryRatchetRejectsEqualCountSwap_AndMissingRowsOnEitherSide()
+    {
+        var a = new InventoryRow(new("Example", "", 1, "{T}: Add {C}."), "no exact bound mode");
+        var b = a with { Key = a.Key with { Number = 2 } };
+        Assert.Contains("new", Assert.Single(CompareInventory([b], [b], [a])));
+        Assert.Contains("missing", Assert.Single(CompareInventory([a], [], [a])));
+        Assert.Contains("stale", Assert.Single(CompareInventory([], [a], [a])));
+        Assert.Contains("duplicate", Assert.Single(CompareInventory([a], [a, a], [a])));
+        Assert.Empty(CompareInventory([], [], [a]));
+    }
+
+    [Fact]
+    public void InventoryBootstrapRejectsMissingBaseOrInventoryInAnEstablishedTree()
+    {
+        Assert.Throws<InvalidOperationException>(() => ReadBaseInventory(null, "snapshot", inCi: true));
+        Assert.Throws<InvalidOperationException>(() => ReadBaseInventory(
+            new InventoryTree((InventoryGuardFile, "guard")), "snapshot", inCi: true));
+        Assert.Throws<InvalidOperationException>(() => ReadBaseInventory(new InventoryTree(), "edited snapshot", inCi: true));
+    }
+
+    private sealed class InventoryTree(params (string Path, string Text)[] files) : Ratchet.ITree
+    {
+        public string? Read(string path) => files.FirstOrDefault(f => f.Path == path).Text;
+        public byte[] ReadBytes(string path) => throw new NotSupportedException();
+        public IReadOnlyList<string> Files(string folder) => throw new NotSupportedException();
+    }
+}
