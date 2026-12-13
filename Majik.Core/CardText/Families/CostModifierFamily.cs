@@ -7,7 +7,7 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One battlefield ability that reduces the generic cost of spells its controller casts (CR 601.2f).</summary>
+/// <summary>Whole printed abilities that reduce the generic cost of a spell (CR 601.2f).</summary>
 public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 {
     [GeneratedRegex(@"\A(?:(?<filter>[A-Z][A-Za-z ]*) spells you cast cost|Each spell you cast that's (?<colors>[a-z ]+) costs) \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
@@ -18,13 +18,14 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     public Type NodeType => typeof(CostModifierDef);
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 109.5", "CR 118.7", "CR 601.2f"], Item = "Majik-Gaming/majik#5649", Form = ProofForm.PerCardGames,
+        Rules = ["CR 109.5", "CR 118.7", "CR 601.2f", "CR 702.41", "CR 702.125"], Item = "Majik-Gaming/majik#5649", Form = ProofForm.PerCardGames,
     };
 
     public CostModifierDef? Read(Phrase phrase, IGrammar grammar) => ReadClause(phrase.Text);
 
     private static CostModifierDef? ReadClause(string line)
     {
+        if (ReadSpellReduction(line) is { } self) return self;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -92,6 +93,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
+        if (node.BoardAmount is { } board) return RenderSpellReduction(node, board);
         if (node is not { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller,
                 Condition: CostCondition.Always, Operation: CostOperation.Reduce, Filter: { } filter, Generic: > 0 })
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");

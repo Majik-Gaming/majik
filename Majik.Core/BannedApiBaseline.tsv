@@ -2,7 +2,6 @@
 # Regenerate with: python scripts/banned-api-baseline.py --update
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/BattleCry.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/Exalted.cs	1
-non-static card lambda	CardData/AffinityBinder.cs	10
 non-static card lambda	CardData/AuraEnchantClauseParser.cs	6
 non-static card lambda	CardData/AuraSpellDefinitionBuilder.cs	2
 non-static card lambda	CardData/CardBuildContext.cs	6
@@ -1210,7 +1209,6 @@ non-static card lambda	CardData/Factories/GetLostFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/GetOutFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/GetOutFactory.cs	4
 non-static card lambda	CardData/Factories/GetOutFactory.cs	3
-class test: Creature	CardData/Factories/GhaltaPrimalHungerFactory.cs	1
 non-static card lambda	CardData/Factories/GhirapurAetherGridFactory.cs	1
 non-static card lambda	CardData/Factories/GhituEncampmentFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/GhituLavarunnerFactory.cs	2
@@ -1886,7 +1884,6 @@ ICard.HasSubtype(CardSubtype)	CardData/Factories/MerrowReejereyFactory.cs	1
 non-static card lambda	CardData/Factories/MerrowReejereyFactory.cs	2
 non-static card lambda	CardData/Factories/MetallicMimicFactory.cs	7
 non-static card lambda	CardData/Factories/MetallicRebukeFactory.cs	2
-ICard.HasType(CardType)	CardData/Factories/MetalworkColossusFactory.cs	2
 non-static card lambda	CardData/Factories/MetalworkColossusFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/MeteorGolemFactory.cs	2
 non-static card lambda	CardData/Factories/MeteorGolemFactory.cs	1
@@ -2789,8 +2786,7 @@ non-static card lambda	CardData/Factories/SparkHarvestFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SpatialContortionFactory.cs	1
 non-static card lambda	CardData/Factories/SpatialContortionFactory.cs	2
 non-static card lambda	CardData/Factories/SpawningPoolFactory.cs	3
-class test: Creature	CardData/Factories/SpectralDenialFactory.cs	1
-non-static card lambda	CardData/Factories/SpectralDenialFactory.cs	3
+non-static card lambda	CardData/Factories/SpectralDenialFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SpectralInterferenceFactory.cs	2
 non-static card lambda	CardData/Factories/SpectralInterferenceFactory.cs	2
 non-static card lambda	CardData/Factories/SpectralProcessionFactory.cs	1

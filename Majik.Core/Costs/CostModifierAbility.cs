@@ -19,4 +19,6 @@ public sealed class CostModifierAbility : IAbility
     internal CostModifierAbility(CostModifierDef definition) => Definition = definition;
 
     public CostModifierDef Definition { get; }
+
+    internal string? KeywordName => Definition.PrintedKeyword == CostKeyword.None ? null : Definition.PrintedKeyword.ToString();
 }

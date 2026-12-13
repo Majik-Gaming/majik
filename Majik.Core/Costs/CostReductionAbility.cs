@@ -65,10 +65,6 @@ public class CostReductionAbility : IAbility
 
     public string Description { get; }
 
-    /// <summary>#3963: the printed keyword this reduction is (affinity,
-    /// CR 702.41), or null. <see cref="Abilities.KeywordEnforcement"/> reads it.</summary>
-    public string? KeywordName { get; init; }
-
     /// <summary>CR 601.2f — the reduction depends on the spell's chosen
     /// targets, so its total is priced per target.</summary>
     public bool ReadsTargets { get; init; }
@@ -117,8 +113,6 @@ public class CostReductionAbility : IAbility
         Description = description ?? string.Empty;
     }
 
-    public static CostReductionAbility AffinityFor(CardType type) =>
-        new(1, c => CurrentTypes.HasType(c, type), $"Affinity for {type.ToString().ToLowerInvariant()}s") { KeywordName = "Affinity" };
 }
 
 /// <summary>
@@ -518,7 +512,7 @@ public static class CostReduction
 
         allPlayers ??= caster.Game?.Players;
         var cost = baseCost ?? ManaCost.Parse(card.ManaCost ?? "");
-        var reducers = card.Abilities.OfType<CostReductionAbility>().ToList();
+        var spellAbilities = card.Abilities;
 
         // CR 601.2f — a reduction paid for with an additional cost (a March's
         // exiled cards) joins the other reductions.
@@ -529,38 +523,52 @@ public static class CostReduction
             if (color is not { } of) totalReduction += amount;
             else (coloured ??= [])[of] = coloured.GetValueOrDefault(of) + amount;
         }
-        if (reducers.Count > 0)
+        ReducerContext? reducerContext = null;
+        CostBoardAmount? firstAmount = null;
+        var firstValue = 0;
+        Dictionary<CostBoardAmount, int>? otherAmounts = null;
+        for (var i = 0; i < spellAbilities.Count; ++i)
         {
-            var battlefield = caster.Zones.Battlefield.GetCards().ToList();
-            ReducerContext? reducerContext = null;
-            foreach (var r in reducers)
+            if (spellAbilities[i] is CostReductionAbility legacy)
             {
-                if (r.ContextReducer != null)
-                {
-                    // Board-aware whole-reduction shape (Hagra Mauling et al.).
-                    reducerContext ??= new ReducerContext(caster, allPlayers);
-                    Reduce(r.Color, Math.Max(0, r.ContextReducer(reducerContext.Value)));
-                    continue;
-                }
-
-                if (r.TotalReducer != null)
-                {
-                    // Whole-reduction shape (Domain et al.). The function
-                    // owns its semantics — distinct-basic-type counting for
-                    // Domain is computed against the caster's battlefield
-                    // and may dwarf the printed generic; floor-at-zero is
-                    // enforced below.
-                    Reduce(r.Color, Math.Max(0, r.TotalReducer(caster)));
-                    continue;
-                }
-
-                // The spell itself doesn't count toward its own Affinity
-                // discount (it's still on the stack at cost-calc time, not
-                // battlefield); excluding by InstanceId is defensive.
-                var count = battlefield.Count(c =>
-                    c.InstanceId != card.InstanceId && r.Predicate(c));
-                Reduce(r.Color, count * r.PerInstance);
+                Reduce(legacy.Color, LegacyAmount(legacy));
+                continue;
             }
+            if (spellAbilities[i] is not CostModifierAbility
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell, BoardAmount: { } amount } definition }) continue;
+
+            // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
+            int value;
+            if (firstAmount == amount)
+                value = firstValue;
+            else if (firstAmount is null)
+            {
+                firstAmount = amount;
+                firstValue = value = amount.Read(card, caster, allPlayers);
+            }
+            else
+            {
+                otherAmounts ??= [];
+                if (!otherAmounts.TryGetValue(amount, out value))
+                    otherAmounts.Add(amount, value = amount.Read(card, caster, allPlayers));
+            }
+            totalReduction += definition.Generic * value;
+        }
+
+        int LegacyAmount(CostReductionAbility modifier)
+        {
+            if (modifier.ContextReducer is { } readContext)
+            {
+                reducerContext ??= new ReducerContext(caster, allPlayers);
+                return Math.Max(0, readContext(reducerContext.Value));
+            }
+            if (modifier.TotalReducer is { } readCaster) return Math.Max(0, readCaster(caster));
+
+            var battlefield = caster.Zones.Battlefield.CardsView;
+            var count = 0;
+            for (var i = 0; i < battlefield.Count; ++i)
+                if (battlefield[i].InstanceId != card.InstanceId && modifier.Predicate(battlefield[i])) count++;
+            return count * modifier.PerInstance;
         }
 
         foreach (var red in caster.SpellCostReductions)
@@ -590,7 +598,7 @@ public static class CostReduction
                 {
                     switch (abilities[i])
                     {
-                        case CostModifierAbility modifier when modifier.Definition.Applies(
+                        case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
                             new(card, caster, permanent, activePlayer), ref spellColors):
                             if (modifier.Definition.Operation == CostOperation.Increase)
                                 totalIncrease += modifier.Definition.Generic;

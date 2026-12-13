@@ -1,0 +1,13 @@
+using Majik.Core.Costs;
+
+[CardName("Frogmite")]
+internal static class Factory
+{
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
+    internal static void Add(Card card)
+    {
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
+    }
+}
