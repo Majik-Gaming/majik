@@ -1861,7 +1861,9 @@ public sealed partial class ContinuousEffectsService
         var chars = SeedPrintedCharacteristics(creature, SelfGrantedKeywords(creature));
         var counters = KeywordCounters.On(creature);
 
-        if (_effects.Count == 0)
+        // CR 613.11. Static goad uses the rule registry and adds no layer work
+        // to the keyword reads made while scoring each defender.
+        if (_effects.Count == 0 || _effects.Count == _staticGoads?.Count)
         {
             counters.ApplyRest(chars);
             return chars.Keywords;
