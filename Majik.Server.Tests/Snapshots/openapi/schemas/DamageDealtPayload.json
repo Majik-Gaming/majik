@@ -15,6 +15,9 @@
       "format": "uuid",
       "type": "string"
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "sourceName": {
       "type": [
         "null",
@@ -26,6 +29,9 @@
       "type": "string"
     },
     "targetIsPlayer": {
+      "type": "boolean"
+    },
+    "targetIsToken": {
       "type": "boolean"
     }
   },

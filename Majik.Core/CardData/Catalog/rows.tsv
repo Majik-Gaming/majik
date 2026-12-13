@@ -3659,7 +3659,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 1c567da277cc	I — Search your library for a Doctor card, reveal it, put it into your hand, then shuffle.	unique	triggered		1	1	0	0	The Eleventh Hour	not started		
 1c5741bccb31	{M}, Discard a card: This creature gains trample until end of turn.	unique	activated		1	1	0	0	Crashing Centaur	not started		
 1c5a584e73eb	{M}: Put a +N/+N counter on this creature. Activate only during your upkeep.	candidate:1c5a584e73eb	activated		2	2	0	0	Balduvian Hydra | Rock Hydra	not started	unowned	
-1c5a68d54f09	{T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn.	unique	activated		1	1	1	0	Giver of Runes	implemented		
+1c5a68d54f09	{T}: Another target creature you control gains protection from colorless or from the color of your choice until end of turn.	unique	activated		1	1	1	1	Giver of Runes	proved (own test)		
 1c663105f54f	Counter up to N target spells and/or abilities.	unique	spell		1	1	0	0	Katara's Reversal	not started		
 1c6891f3dab9	Whenever a source deals damage to you, remove a filibuster counter from this creature.	unique	triggered		1	1	0	0	Azor's Elocutors	not started		
 1c69cbb07529	{T}, Sacrifice an artifact: Add an amount of {M} equal to the sacrificed artifact's mana value. Spend this mana only to cast artifact spells or activate abilities of artifacts.	unique	mana		1	1	0	0	Slobad, Iron Goblin	not started		

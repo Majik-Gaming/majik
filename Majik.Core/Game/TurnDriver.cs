@@ -264,32 +264,21 @@ public sealed class TurnDriver
             TurnState.RecordPermanentEnteredBattlefield(permanent);
         }
 
-        // Only track permanents leaving the battlefield (Rule 702.104).
-        if (e.FromZone != ZoneType.Battlefield) return;
+        if (!e.LeavesBattlefield) return;
 
-        var formerController = e.DepartedCard.Controller;
-
+        var formerController = e.LkiController;
         TurnState.RecordPermanentLeftBattlefield(formerController);
 
-        // Per-card "moved to graveyard from battlefield this turn" ledger
-        // (CR 121 — read by Faith's Reward at resolution). Only the
-        // Battlefield → Graveyard transition qualifies (Faith's Reward's
-        // printed wording is precise; exile / hand / library don't count).
-        if (e.ToZone == ZoneType.Graveyard)
+        // Rule 700.4: a creature dies only if the final destination is a graveyard.
+        var wentToGraveyard = e.ToZone == ZoneType.Graveyard;
+        if (wentToGraveyard)
         {
             TurnState.RecordPermanentMovedToGraveyard(formerController, e.ArrivedCard);
         }
 
-        // A creature dying = it had the Creature type while on the battlefield
-        // and the move destination is anywhere it ceases to be a permanent
-        // (typically Graveyard, Exile, hand, library — all qualify as "died"
-        // from a tracking standpoint; Rule 700.4 defines "dies" as battlefield → graveyard,
-        // but revolt and connive count any permanent leaving, so we record
-        // both. The creature-death counter is additionally incremented here
-        // only for cards that have the Creature type at the time they leave).
         if (e.LkiHasType(CardType.Creature))
         {
-            TurnState.RecordCreatureDied(formerController);
+            TurnState.RecordCreatureLeftBattlefield(formerController, died: wentToGraveyard);
         }
     }
 

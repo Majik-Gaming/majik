@@ -245,7 +245,7 @@ rule	status	mechanism	owner
 111.10w	not started		
 111.10x	not started		
 111.11	not started		
-111.12	implemented	TokenFactory	
+111.12	implemented	StateSnapshotter; TokenFactory	
 111.13	not started		
 112.1	proved in a game	WheneverYouCastSpellTriggerDef; CardDefRuntime; ManlandBinder; ...	
 112.1a	cited elsewhere		
@@ -1352,7 +1352,7 @@ rule	status	mechanism	owner
 700.3b	not started		
 700.3c	not started		
 700.3d	not started		
-700.4	proved in a game	CardDefRuntime; WheneverAnotherPermanentDiesTriggerDef; BlitzFactory; ...	
+700.4	proved in a game	CardDefRuntime; TurnState; WheneverAnotherPermanentDiesTriggerDef; ...	
 700.5	proved in a game	Devotion; CounterSpellFactory; CounterUnlessPayTemplate; ...	
 700.5a	not started		
 700.6	proved in a game	CardDefRuntime; IPlayerAgent; Triggers; ...	
@@ -1375,7 +1375,7 @@ rule	status	mechanism	owner
 701.1	not started		
 701.2	not started		
 701.2a	not started		
-701.3	implemented	EquipActivatedAbility	
+701.3	implemented	EquipActivatedAbility; EquipmentEntry	
 701.3a	tested only		
 701.3b	proved in a game	Permanent	
 701.3c	not started		
@@ -2066,7 +2066,7 @@ rule	status	mechanism	owner
 702.91a	proved in a game	BattleCry; KeywordBinder	
 702.91b	cited elsewhere		
 702.92	cited elsewhere		
-702.92a	tested only		
+702.92a	proved in a game	EquipmentEntry; KeywordBinder	
 702.93	proved in a game	UndyingFactory; KeywordBinder; PersistFactory	
 702.93a	proved in a game	CreatureSacrificeActivationPolicy	
 702.94	proved in a game	Card; MiracleAlternativeCost; Fx; ...	
@@ -2111,9 +2111,9 @@ rule	status	mechanism	owner
 702.103e	proved in a game	BestowKeyword	
 702.103f	proved in a game	BestowKeyword	
 702.103g	not started		
-702.104	implemented	TurnDriver; TurnState	
+702.104	implemented	TurnState	
 702.104a	implemented	RevoltEntersWithCountersReplacement; TurnState	
-702.104b	implemented	ConniveTargetEffectDef; TurnState	
+702.104b	implemented	ConniveTargetEffectDef	
 702.105	tested only		
 702.105a	tested only		
 702.105b	cited elsewhere		

@@ -6,6 +6,9 @@
         "string"
       ]
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "name": {
       "type": "string"
     },

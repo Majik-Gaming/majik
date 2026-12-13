@@ -5478,7 +5478,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NettleSentinelTests.cs	
 new EventBus	CardData/NettleSentinelTests.cs	2
 new Player	CardData/NettleSentinelTests.cs	2
 Card.Zone.set	CardData/NettlecystTests.cs	9
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NettlecystTests.cs	1
 new ContinuousEffectsService	CardData/NettlecystTests.cs	2
 new Player	CardData/NettlecystTests.cs	1
 new ContinuousEffectsService	CardData/NighthawkScavengerTests.cs	1
