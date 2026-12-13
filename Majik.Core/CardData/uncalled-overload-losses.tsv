@@ -38,7 +38,6 @@ Golgari Grave-Troll	replacement:LambdaReplacement`1
 Hammer of Nazahn	effect:DefinedStaticEffectx2
 Leonin Arbiter	effect:DefinedStaticEffect
 Mabel, Heir to Cragflame	effect:DefinedStaticEffect
-Magus of the Moon	effect:DefinedStaticEffect | handler:CardMovedEvent
 Maha, Its Feathers Night	effect:DefinedStaticEffect
 Mana Vault	handler:CardMovedEvent
 Marauding Mako	handler:CardMovedEvent
@@ -53,8 +52,6 @@ Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Pelt Collector	effect:PeltCollectorTrampleEffect
-Pinnacle Monk	ability:TriggeredAbility
-Quantum Riddler	handler:CardMovedEvent | replacement:QuantumRiddlerDrawCountReplacement
 Questing Beast	effect:DefinedEffect
 Rattlechains	handler:CardMovedEvent
 Razzle-Dazzler	handler:TurnStartedEvent

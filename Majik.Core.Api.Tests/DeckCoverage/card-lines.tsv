@@ -326,7 +326,7 @@ Lush Portico	1	Static	present	entered tapped	This land enters tapped.
 Lush Portico	2	Triggered	present	triggered ability	When this land enters, surveil 1.
 Lórien Revealed	1	SpellText	judged by the cast	spell text: judged by the cast	Draw three cards.
 Lórien Revealed	2	Keyword:Cycling	present	activated: resolved and changed the game	Islandcycling {1}
-Magus of the Moon	1	Static	cannot tell	the permanent never reached the battlefield	Nonbasic lands are Mountains.
+Magus of the Moon	1	Static	present	static ability or continuous effect	Nonbasic lands are Mountains.
 Mana Tithe	1	SpellText	judged by the cast	spell text: judged by the cast	Counter target spell unless its controller pays {1}.
 Manamorphose	1	SpellText	judged by the cast	spell text: judged by the cast	Add two mana in any combination of colors.
 Manamorphose	2	SpellText	judged by the cast	spell text: judged by the cast	Draw a card.

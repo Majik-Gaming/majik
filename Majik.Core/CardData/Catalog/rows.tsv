@@ -2528,7 +2528,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 1336dd485ab0	+N: Tap target permanent. It doesn't untap during its controller's next untap step.	unique	activated		1	1	0	0	Tamiyo, the Moon Sage	not started		
 13376ca6ece6	You may sacrifice a nontoken green creature rather than pay this spell's mana cost.	unique	static		1	1	1	1	Flare of Cultivation	proved (own test)		
 13380db56ad0	{M}, {T}: Each player draws a card, then discards a card.	unique	activated		1	1	1	0	Geier Reach Sanitarium	implemented		
-13388a24375e	Nonbasic lands are Mountains.	candidate:13388a24375e	static		2	2	2	0	Blood Moon | Magus of the Moon	implemented	unowned	
+13388a24375e	Nonbasic lands are Mountains.	candidate:13388a24375e	static		2	2	2	1	Blood Moon | Magus of the Moon	proved (own test)	unowned	
 133a0f0bbf23	Destroy target artifact or enchantment if its mana value is less than or equal to the number of cards in your hand.	unique	spell		1	1	0	0	Rending Vines	not started		
 133dc5324f19	Target creature gets -N/-N until end of turn. Create a N/N green Saproling creature token.	unique	spell		1	1	0	0	Fungal Infection	not started		
 133ea9b6ccc1	−N: Return target artifact card from your graveyard to your hand.	unique	activated		1	1	0	0	Tezzeret, Master of the Bridge	not started		
@@ -19194,7 +19194,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 954294556351	{X}, {T}: Remove all +N/+N counters from this creature and put X +N/+N counters on it.	unique	activated		1	1	0	0	Anthroplasm	not started		
 95475f70a6cb	[mode] Counter target spell unless its controller pays twice {X}.	unique	spell		1	1	0	0	Thassa's Intervention	not started		
 954a82cef2f2	When this creature enters, pay {E}{E} . If you can't, return this creature to its owner's hand and you get {E}.	unique	triggered		1	1	0	0	Greenbelt Rampager	not started		
-954aa7dc40bb	When this creature enters, draw a card.	enters-draw	triggered		47	47	28	27	Arctic Wolves | Baleful Strix | Carven Caryatid	per-card games	unowned	
+954aa7dc40bb	When this creature enters, draw a card.	enters-draw	triggered		47	47	28	28	Arctic Wolves | Baleful Strix | Carven Caryatid	per-card games	unowned	
 954be478e839	This artifact has all activated abilities of all lands on the battlefield.	unique	static		1	1	0	0	Manascape Refractor	not started		
 954f2896f3bf	Other Dragons you control get +N/+N.	unique	static		1	1	1	0	Stormscale Scion	implemented		
 95500db1955e	{M}, {T}: Double the number of time counters on ~.	unique	activated		1	1	0	0	The Millennium Calendar	not started		
@@ -26141,7 +26141,7 @@ ca79c7327552	~'s power and toughness are each equal to N minus the highest life 
 ca7a2ddf431c	Target creature gains double strike until end of turn.	candidate:ca7a2ddf431c	spell		8	8	3	0	Assault Strobe | Critical Hit | Double Cleave	implemented	unowned	
 ca7a39794a5f	Enchanted creature has double strike as long as it's an enchantment. Otherwise, prevent all damage that would be dealt by enchanted creature.	unique	replacement		1	1	0	0	Armament of Nyx	not started		
 ca7b2ec4b9d0	Artifacts you control have ward {M}.	unique	static		1	1	0	0	Elder Owyn Lyons	not started		
-ca7c28106ea3	Prowess	candidate:ca7c28106ea3	keyword		94	96	12	3	Abbot of Keral Keep | Agent of Atlas | Aisha of Sparks and Smoke	proved (own test)	unowned	
+ca7c28106ea3	Prowess	candidate:ca7c28106ea3	keyword		94	96	12	4	Abbot of Keral Keep | Agent of Atlas | Aisha of Sparks and Smoke	proved (own test)	unowned	
 ca80f76221af	~ deals N damage to target creature or planeswalker. If you control N or more snow permanents, it deals N damage instead.	unique	replacement		1	1	0	0	Frost Bite	not started		
 ca81521207a9	{M}, {T}, Sacrifice a creature: ~ deals N damage to any target.	unique	activated		1	1	0	0	Keldon Necropolis	not started		
 ca82cf96adea	{M}, {T}: Exile target instant or sorcery spell that targets you.	unique	activated		1	1	0	0	Shell of the Last Kappa	not started		
@@ -27690,7 +27690,7 @@ d63947d84e79	Whenever Isareth attacks, you may pay {X}. When you do, return targ
 d63a62597680	Cowards can't block Warriors.	candidate:d63a62597680	static		3	3	0	0	Boldwyr Intimidator | Gornog, the Red Reaper | Kargan Intimidator	not started	unowned	
 d63b9f82d2da	When this creature enters, create a Lander token. At the beginning of the end step on your next turn, sacrifice that token.	unique	triggered		1	1	0	0	Kav Landseeker	not started		
 d63ca5776177	Each noncreature spell you cast has conspire.	unique	static		1	1	0	0	Raiding Schemes	not started		
-d63d8d1d0844	As long as you have N or fewer cards in hand, if you would draw N or more cards, you draw that many cards plus N instead.	unique	replacement		1	1	1	0	Quantum Riddler	implemented		
+d63d8d1d0844	As long as you have N or fewer cards in hand, if you would draw N or more cards, you draw that many cards plus N instead.	unique	replacement		1	1	1	1	Quantum Riddler	proved (own test)		
 d63fc28c479a	When this creature enters, you may sacrifice another creature. When you do, this creature deals damage equal to that creature's power to any target.	unique	triggered		1	1	1	0	Heart-Piercer Manticore	implemented		
 d63fde874654	Each player may shuffle their hand and graveyard into their library. Each player who does draws N cards. Exile ~.	unique	spell		1	1	0	0	Step Between Worlds	not started		
 d64192df4bb3	Multicolored creatures you control have deathtouch.	unique	static		1	1	0	0	Maze Abomination	not started		
@@ -28594,7 +28594,7 @@ dd6328aad7a4	If a source would deal damage to an opponent, it deals double that 
 dd6557b2083d	Creatures attacking you get -N/-N.	unique	static		1	1	0	0	Boarded Window	not started		
 dd65c6524126	Craft with Island {M}	unique	keyword		1	1	0	0	Waterlogged Hulk // Watertight Gondola	not started		
 dd663250baec	Choose an opponent. Return a creature card from your graveyard to the battlefield, then that player returns a creature card from their graveyard to the battlefield.	unique	spell		1	1	0	0	Infernal Offering	not started		
-dd6988418854	When this creature enters, return target instant or sorcery card from your graveyard to your hand.	candidate:dd6988418854	triggered		8	8	2	0	Archaeomancer | Ardent Elementalist | Izzet Chronarch	implemented	unowned	
+dd6988418854	When this creature enters, return target instant or sorcery card from your graveyard to your hand.	candidate:dd6988418854	triggered		8	8	2	1	Archaeomancer | Ardent Elementalist | Izzet Chronarch	proved (own test)	unowned	
 dd6a851d2f88	[mode] Put a +N/+N counter on each of up to N target creatures.	candidate:dd6a851d2f88	spell		2	2	0	0	Unbounded Potential | White Widow, Free Agent	not started	unowned	
 dd6e7e2f91b3	{M}: Search your library for a legendary permanent card with mana value less than Sisay's power, put that card onto the battlefield, then shuffle.	unique	activated		1	1	0	0	Sisay, Weatherlight Captain	not started		
 dd6fcf345c28	Exile this enchantment: Shuffle your graveyard into your library.	unique	activated		1	1	0	0	Enhanced Surveillance	not started		

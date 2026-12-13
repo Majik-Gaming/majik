@@ -4,11 +4,10 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -27,9 +26,9 @@ namespace Majik.Core.Tests.CardData;
 ///   owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatcher.
 /// - Flying + Warp keyword markers attached.
-/// - Conditional additional-draw replacement (CR 614.12) — "draw that many
-///   plus one instead" while hand &lt;= 1, riding the DrawCountIntent
-///   quantity tier of the ReplacementBus; ETB/LTB lifecycle.
+/// - Conditional additional-draw replacement (CR 614.1a) — "draw that many
+///   plus one instead" while hand &lt;= 1, on the draw instruction's count;
+///   gone when it leaves the battlefield.
 /// - ETB triggered ability shape (TriggeredAbility on
 ///   <see cref="CardMovedEvent"/> to battlefield).
 /// - ETB trigger resolution: controller draws a card.
@@ -37,15 +36,6 @@ namespace Majik.Core.Tests.CardData;
 public class QuantumRiddlerTests
 {
     private readonly Player _alice = new("Alice", 20);
-
-    private static Card NewCardInLibrary(Player owner, string name = "LibraryCard")
-    {
-        var c = new Card(name, "");
-        c.SetOwner(owner);
-        owner.Zones.Library.AddCard(c);
-        c.SetZone(ZoneType.Library);
-        return c;
-    }
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
@@ -97,54 +87,40 @@ public class QuantumRiddlerTests
     // you draw that many cards plus one instead."
     // -----------------------------------------------------------------------
 
-    private static Card AddCardToHand(Player owner, string name = "HandCard")
-    {
-        var c = new Card(name, "");
-        c.SetOwner(owner);
-        owner.Zones.Hand.AddCard(c);
-        c.SetZone(ZoneType.Hand);
-        return c;
-    }
+    private static void AddCardToHand(TestGame game, string name) => game.Place(game.Alice, name, ZoneType.Hand);
+
+    private static Card NewCardInLibrary(TestGame game, string name) =>
+        game.Place(game.Alice, new Card(name, ""), ZoneType.Library);
 
     [Fact]
     public void QuantumRiddler_WithEmptyHand_DrawOne_DrawsTwoInstead()
     {
         // Hand size 0 (<= 1), Quantum Riddler on battlefield: a draw-1
-        // instruction yields two cards (CR 614.12 — "draw that many plus
+        // instruction yields two cards (CR 614.1a — "draw that many plus
         // one instead").
-        var bus = new EventBus();
-        _alice.AttachReplacementBus(new ReplacementBus());
+        using var game = new TestGame();
+        game.Place(game.Alice, "Quantum Riddler");
+        var c1 = NewCardInLibrary(game, "L1");
+        var c2 = NewCardInLibrary(game, "L2");
 
-        var riddler = QuantumRiddlerFactory.Create(_alice, bus, triggers: null);
-        riddler.SetZone(ZoneType.Battlefield);
-        bus.Publish(new CardMovedEvent(riddler, ZoneType.Library, ZoneType.Battlefield));
+        var drawn = Fx.DrawCards(game.Alice, 1);
 
-        var c1 = NewCardInLibrary(_alice, "L1");
-        var c2 = NewCardInLibrary(_alice, "L2");
-
-        var drawn = Fx.DrawCards(_alice, 1);
-
-        drawn.Should().HaveCount(2, "hand was empty (<= 1) so draw-1 becomes draw-2 (CR 614.12)");
-        _alice.Zones.Hand.GetCards().Should().BeEquivalentTo(new[] { c1, c2 });
+        drawn.Should().HaveCount(2, "hand was empty (<= 1) so draw-1 becomes draw-2");
+        game.Alice.Zones.Hand.GetCards().Should().BeEquivalentTo(new[] { c1, c2 });
     }
 
     [Fact]
     public void QuantumRiddler_WithTwoCardsInHand_DrawOne_DrawsOneOnly()
     {
         // Hand size 2 (> 1): clause inactive, draw-1 stays draw-1.
-        var bus = new EventBus();
-        _alice.AttachReplacementBus(new ReplacementBus());
-        AddCardToHand(_alice, "H1");
-        AddCardToHand(_alice, "H2");
+        using var game = new TestGame();
+        AddCardToHand(game, "Wastes");
+        AddCardToHand(game, "Wastes");
+        game.Place(game.Alice, "Quantum Riddler");
+        NewCardInLibrary(game, "L1");
+        NewCardInLibrary(game, "L2");
 
-        var riddler = QuantumRiddlerFactory.Create(_alice, bus, triggers: null);
-        riddler.SetZone(ZoneType.Battlefield);
-        bus.Publish(new CardMovedEvent(riddler, ZoneType.Library, ZoneType.Battlefield));
-
-        NewCardInLibrary(_alice, "L1");
-        NewCardInLibrary(_alice, "L2");
-
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCards(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "hand has 2 cards (> 1) so the +1 clause is inactive");
     }
@@ -152,16 +128,12 @@ public class QuantumRiddlerTests
     [Fact]
     public void QuantumRiddler_OffBattlefield_DoesNotModifyDraw()
     {
-        var bus = new EventBus();
-        _alice.AttachReplacementBus(new ReplacementBus());
+        using var game = new TestGame();
+        game.Place(game.Alice, "Quantum Riddler", ZoneType.Graveyard);
+        NewCardInLibrary(game, "L1");
+        NewCardInLibrary(game, "L2");
 
-        var riddler = QuantumRiddlerFactory.Create(_alice, bus, triggers: null);
-        // Never moves to the battlefield → replacement inactive.
-
-        NewCardInLibrary(_alice, "L1");
-        NewCardInLibrary(_alice, "L2");
-
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCards(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "Quantum Riddler is not on the battlefield");
     }
@@ -169,21 +141,13 @@ public class QuantumRiddlerTests
     [Fact]
     public void QuantumRiddler_LeftBattlefield_StopsModifyingDraw()
     {
-        var bus = new EventBus();
-        _alice.AttachReplacementBus(new ReplacementBus());
+        using var game = new TestGame();
+        var riddler = game.Place(game.Alice, "Quantum Riddler");
+        game.Leave(riddler, ZoneType.Graveyard);
+        NewCardInLibrary(game, "L1");
+        NewCardInLibrary(game, "L2");
 
-        var riddler = QuantumRiddlerFactory.Create(_alice, bus, triggers: null);
-        riddler.SetZone(ZoneType.Battlefield);
-        bus.Publish(new CardMovedEvent(riddler, ZoneType.Library, ZoneType.Battlefield));
-
-        // Now leaves the battlefield.
-        riddler.SetZone(ZoneType.Graveyard);
-        bus.Publish(new CardMovedEvent(riddler, ZoneType.Battlefield, ZoneType.Graveyard));
-
-        NewCardInLibrary(_alice, "L1");
-        NewCardInLibrary(_alice, "L2");
-
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCards(game.Alice, 1);
 
         drawn.Should().HaveCount(1, "Quantum Riddler left the battlefield → replacement unregistered");
     }
@@ -202,25 +166,18 @@ public class QuantumRiddlerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void QuantumRiddler_Etb_DrawsTopOfLibraryIntoHand()
+    public async Task QuantumRiddler_Etb_DrawsTopOfLibraryIntoHand()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
+        using var game = new TestGame();
+        // Two cards held, so the draw replacement does not add a second draw.
+        AddCardToHand(game, "Wastes");
+        AddCardToHand(game, "Wastes");
+        var top = NewCardInLibrary(game, "LibraryCard");
 
-        var riddler = QuantumRiddlerFactory.Create(_alice, bus, triggers);
-        riddler.SetZone(ZoneType.Battlefield);
+        game.Enter(game.Alice, "Quantum Riddler");
+        await game.ResolveAsync();
 
-        var top = NewCardInLibrary(_alice);
-
-        // Simulate Quantum Riddler entering the battlefield.
-        bus.Publish(new CardMovedEvent(riddler, ZoneType.Library, ZoneType.Battlefield));
-
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(top);
-        _alice.Zones.Library.GetCards().Should().BeEmpty();
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(3).And.Contain(top);
+        game.Alice.Zones.Library.GetCards().Should().BeEmpty();
     }
 }

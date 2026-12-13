@@ -57,6 +57,7 @@ public sealed class CharacteristicsInAGameTests
         ["Hagra Mauling // Hagra Broodpit"] = "#5744 Blocked by Majik-Gaming/majik#5744",
         ["Ironfist Crusher"] = "#4859 Blocked by Majik-Gaming/majik#4859",
         ["Lotus Bloom"] = "#5740 Blocked by Majik-Gaming/majik#5740",
+        ["Quantum Riddler"] = "#4162 Warp is never offered, so the card is refused and cannot be cast",
         ["Urza's Mine"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Power Plant"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Tower"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
@@ -164,6 +165,10 @@ public sealed class CharacteristicsInAGameTests
     [Fact(Skip = "Blocked by Majik-Gaming/majik#5740")]
     public Task LotusBloomHasNoPayablePrintedManaCost() =>
         EveryCard_HasItsPrintedCharacteristics_AndCost("Lotus Bloom");
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#4162")]
+    public Task QuantumRiddler_HasItsPrintedCharacteristicsAndCost() =>
+        EveryCard_HasItsPrintedCharacteristics_AndCost("Quantum Riddler");
 
     // ── spells and nonland permanents ───────────────────────────────────
 
