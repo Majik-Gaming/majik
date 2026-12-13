@@ -34,10 +34,10 @@ public sealed class BuildContextAurasInAGameTests
 
     private static readonly string[] Library = ["Memnite", "Forest", "Island", "Swamp"];
 
-    private static TestGame ThreeSeats() =>
+    internal static TestGame ThreeSeats() =>
         new(alice: new(Deck: Library), bob: new(Deck: Library), carol: new(Deck: Library));
 
-    private static Permanent On(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
+    internal static Permanent On(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     private static Permanent Host(TestGame game, Player player, string aura) =>
         On(game, player, aura == Blight ? "Grizzly Bears" : "Mountain");
@@ -477,7 +477,7 @@ public sealed class BuildContextAurasInAGameTests
 
     // ---- X7, X8: copies (CR 707) ----
 
-    private static async Task<Permanent> CopyToken(TestGame game, Permanent original)
+    internal static async Task<Permanent> CopyToken(TestGame game, Permanent original)
     {
         Permanent? token = null;
         game.PushSpell(game.Alice, game.Game.CreateCard(game.Alice, "Opt"), new Effect("Copy", async ctx =>

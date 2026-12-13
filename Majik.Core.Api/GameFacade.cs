@@ -1762,7 +1762,7 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
-        if (e is MonarchChangedEvent) return;
+        if (e is MonarchChangedEvent or InitiativeTakenEvent) return;
 
         var type = e.GetType().Name;
         // Snapshot the currently-tracked turn state for the payload builder.

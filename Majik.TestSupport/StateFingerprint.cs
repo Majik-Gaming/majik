@@ -9,7 +9,8 @@ namespace Majik.TestSupport;
 /// The game state a reversed action must restore (CR 732.1), as text: equal
 /// before and after, and readable when it is not. Life and counters, floating
 /// mana, every zone in order (hand and battlefield by identity, CR 402.3),
-/// what each permanent carries, the monarch, the stack and the waiting triggers.
+/// what each permanent carries, the monarch and the initiative, the stack and
+/// the waiting triggers.
 /// </summary>
 public static class StateFingerprint
 {
@@ -27,6 +28,7 @@ public static class StateFingerprint
         {
             text.Append(player.Name);
             if (player.Game?.Monarch == player) text.Append(" (monarch)");
+            if (player.Game?.Initiative == player) text.Append(" (initiative)");
             text.Append(": life ").Append(player.LifeTotal)
                 .Append(", poison ").Append(player.PoisonCounters)
                 .Append(", energy ").Append(player.EnergyCounters)

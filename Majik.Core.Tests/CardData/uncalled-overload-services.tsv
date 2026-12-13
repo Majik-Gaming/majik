@@ -24,9 +24,6 @@ Amped Raptor	TriggerManager	Factory:owner/name/args	-	-
 Amulet of Vigor	TriggerManager	Factory:owner/name/args	-	-
 Anim Pakal, Thousandth Moon	ReplacementBus	Factory:owner/name/args	-	-
 Anim Pakal, Thousandth Moon	TriggerManager	Factory:owner/name/args	-	-
-Animate Dead	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Animate Dead	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Animate Dead	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Animation Module	ReplacementBus	Factory:owner/name/args	-	-
 Animation Module	TriggerManager	Factory:owner/name/args	-	-
 Animation Module	ZoneService	Factory:owner/name/args	-	-
@@ -140,9 +137,6 @@ Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
 Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
-Cartouche of Solidarity	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Cartouche of Solidarity	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Cartouche of Solidarity	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Cast Out	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
@@ -193,7 +187,6 @@ Cursecatcher	Stack	Factory:effects	-	-
 Cynical Loner	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedEffect
 Cynical Loner	TriggerManager	Factory:owner/name/args	-	effect:DefinedEffect
 Cynical Loner	ZoneService	Factory:owner/name/args	-	effect:DefinedEffect
-Damping Sphere	TurnState	Factory:owner/name/args	MonoBlackMidrange	-
 Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
 Dauntless Veteran	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -920,8 +913,6 @@ Stormscale Scion	Stack	Factory:effects	Belcher	-
 Stormscale Scion	TurnState	Factory:effects	Belcher	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Stormwing Entity	ContinuousEffectsService	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
-Stormwing Entity	TriggerManager	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
 Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
 Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
@@ -983,9 +974,6 @@ Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
 Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Tersa Lightshatter	TriggerManager	Factory:owner/name/args	-	-
-Tezzeret's Touch	ContinuousEffectsService	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
-Tezzeret's Touch	TriggerManager	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
-Tezzeret's Touch	ZoneService	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
 Tezzeret, Agent of Bolas	ContinuousEffectsService	Factory:owner/name/args	-	-
 Thalia's Lancers	TriggerManager	Factory:owner/name/args	-	-
 Thalia's Lieutenant	ReplacementBus	Factory:owner/name/args	-	-

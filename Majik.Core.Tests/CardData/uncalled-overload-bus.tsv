@@ -5,7 +5,6 @@ Aether Spellbomb	IEventBus	Factory:effects	-	-
 Aether Vial	IEventBus	Factory:owner/name/args	AzoriusBlink	-
 Agatha's Soul Cauldron	IEventBus	Factory:effects	Yawg	-
 Anim Pakal, Thousandth Moon	IEventBus	Factory:owner/name/args	-	-
-Animate Dead	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Animation Module	IEventBus	Factory:owner/name/args	-	-
 Architects of Will	IEventBus	Factory:owner/name/args	-	-
 Archmage of Runes	IEventBus	Factory:owner/name/args	-	-
@@ -286,7 +285,6 @@ Stoneforge Mystic	IEventBus	Factory:owner/name/args	-	-
 Stormchaser Mage	IEventBus	Factory:owner/name/args	-	-
 Stormchaser's Talent	IEventBus	Factory:owner/name/args	-	-
 Stormsplitter	IEventBus	Factory:owner/name/args	-	-
-Stormwing Entity	IEventBus	Factory:owner/name/args	-	handler:SpellCastEvent | handler:TurnStartedEvent
 Street Wraith	IEventBus	Factory:owner/name/args	LivingEnd	-
 Striped Riverwinder	IEventBus	Factory:owner/name/args	-	-
 Stromkirk Occultist	IEventBus	Factory:owner/name/args	-	-
@@ -297,7 +295,6 @@ Svyelun of Sea and Sky	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticE
 Sweltering Suns	IEventBus	Factory:owner/name/args	-	-
 Sword of Feast and Famine	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Tersa Lightshatter	IEventBus	Factory:owner/name/args	-	-
-Tezzeret's Touch	IEventBus	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
 The Goose Mother	IEventBus	Factory:owner/name/args	-	-
 The Huntsman's Redemption	IEventBus	Factory:owner/name/args	-	-
 The Legend of Roku	IEventBus	FrontFactory:owner/name/args	BorosEnergy	-

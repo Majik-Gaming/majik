@@ -418,6 +418,7 @@ public sealed class CharacteristicsInAGameTests
             ? new[] { "Wastes" } : [];
         var fodder = text.Contains("Target creature you control fights", StringComparison.Ordinal)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
+            || text.Contains("Enchant creature you control", StringComparison.Ordinal)
             ? new[] { "Memnite" } : [];
         // A God shows its printed types only with its devotion (CR 700.5).
         var devotion = text.Contains("your devotion to white is less than five", StringComparison.Ordinal)
@@ -429,7 +430,9 @@ public sealed class CharacteristicsInAGameTests
         // A spell that destroys "target blue permanent" has one to aim at (#4374).
         var blue = text.Contains("target blue permanent", StringComparison.Ordinal) ? new[] { "Merfolk Looter" } : [];
         // A spell that exiles "target card from a graveyard" has one to aim at (#4374).
-        var graveyard = text.Contains("target card from a graveyard", StringComparison.Ordinal) ? new[] { "Memnite" } : [];
+        // An Aura that enchants a creature card in a graveyard has one there (CR 303.4a).
+        var graveyard = text.Contains("target card from a graveyard", StringComparison.Ordinal)
+            || text.Contains("Enchant creature card in a graveyard", StringComparison.Ordinal) ? new[] { "Memnite" } : [];
         // CR 601.2f. A targetless spell that counts both battlefields needs
         // an empty creature board to exercise its unreduced printed price.
         var clearBoard = !text.Contains("target", StringComparison.OrdinalIgnoreCase)

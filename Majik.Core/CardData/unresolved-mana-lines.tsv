@@ -20,7 +20,6 @@ Baylen, the Haymaker		1	Tap two untapped tokens you control: Add one mana of any
 Beyeen Veil // Beyeen Coast	Beyeen Coast	3	{T}: Add {U}.	no exact bound mode
 Blazemire Verge		2	{T}: Add {R}. Activate only if you control a Swamp or a Mountain.	unverified restriction, condition, or rider
 Bleachbone Verge		2	{T}: Add {W}. Activate only if you control a Plains or a Swamp.	unverified restriction, condition, or rider
-Blightsoil Druid		1	{T}, Pay 1 life: Add {G}.	no exact bound mode
 Bloodsoaked Insight // Sanguine Morass	Sanguine Morass	4	{T}: Add {B} or {R}.	no exact bound mode
 Bloom Tender		1	Vivid — {T}: For each color among permanents you control, add one mana of that color.	unverified output expression
 Boseiju, Who Shelters All		2	{T}, Pay 2 life: Add {C}. If that mana is spent on an instant or sorcery spell, that spell can't be countered.	unverified restriction, condition, or rider
@@ -113,7 +112,6 @@ Gleaming Bastion		2	{T}: Add {W} or {U}. Activate only if this land entered this
 Glittering Stockpile		1	{T}: Add {R}. Put a stash counter on this artifact.	putting a stash counter on the source when it taps for red
 Glittering Stockpile		2	{T}, Sacrifice this artifact: Add X mana of any one color, where X is the number of stash counters on this artifact.	using the stash counters on the sacrificed source to add mana of one color
 Gloomlake Verge		2	{T}: Add {B}. Activate only if you control an Island or a Swamp.	unverified restriction, condition, or rider
-Gnarlroot Trapper		1	{T}, Pay 1 life: Add {G}. Spend this mana only to cast an Elf creature spell.	no exact bound mode
 Golden Egg		2	{1}, {T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
 Golden Guardian // Gold-Forge Garrison	Gold-Forge Garrison	3	{T}: Add two mana of any one color.	no exact bound mode
 Goldhound		3	{T}, Sacrifice this creature: Add one mana of any color.	no exact bound mode
@@ -132,8 +130,6 @@ Gyre Sage		2	{T}: Add {G} for each +1/+1 counter on this creature.	unverified ou
 Hadana's Climb // Winged Temple of Orazca	Winged Temple of Orazca	2	{T}: Add one mana of any color.	no exact bound mode
 Hall of the Bandit Lord		2	{T}, Pay 3 life: Add {C}. If that mana is spent on a creature spell, it gains haste.	unverified restriction, condition, or rider
 Harabaz Druid		1	{T}: Add X mana of any one color, where X is the number of Allies you control.	unverified output expression
-Hashep Oasis		2	{T}, Pay 1 life: Add {G}.	no exact bound mode
-Haunted Screen		2	{T}, Pay 1 life: Add {G}, {U}, or {R}.	no exact bound mode
 Helga, Skittish Seer		2	{T}: Add X mana of any one color, where X is Helga's power. Spend this mana only to cast creature spells with mana value 4 or greater or creature spells with {X} in their mana costs.	unverified output expression
 Heraldic Banner		3	{T}: Add one mana of the chosen color.	unverified output expression
 Heritage Druid		1	Tap three untapped Elves you control: Add {G}{G}{G}.	unverified cost component
@@ -151,7 +147,6 @@ Interdimensional Web Watch		2	{T}: Add two mana in any combination of colors. Sp
 Interplanar Beacon		3	{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells.	choosing two mana of different colors and limiting it to planeswalker spells
 Intrepid Stablemaster		3	{T}: Add two mana of any one color. Spend this mana only to cast Mount or Vehicle spells.	no exact bound mode
 Invasion of Zendikar // Awakened Skyclave	Awakened Skyclave	4	{T}: Add one mana of any color.	no exact bound mode
-Ipnu Rivulet		2	{T}, Pay 1 life: Add {U}.	no exact bound mode
 Ishgard, the Holy See // Faith & Grief	Ishgard, the Holy See	2	{T}: Add {W}.	no exact bound mode
 Ixalli's Lorekeeper		1	{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source.	no exact bound mode
 Jack-o'-Lantern		2	{1}, Exile this card from your graveyard: Add one mana of any color.	unverified cost component
@@ -206,7 +201,6 @@ Mox Amber		1	{T}: Add one mana of any color among legendary creatures and planes
 Mox Jasper		1	{T}: Add one mana of any color. Activate only if you control a Dragon.	unverified restriction, condition, or rider
 Mox Opal		1	Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.	unverified restriction, condition, or rider
 Muraganda Raceway		3	Max speed — {T}: Add {C}{C}.	no exact bound mode
-Myr Convert		2	{T}, Pay 2 life: Add one mana of any color.	no exact bound mode
 Mystic Skull // Mystic Monstrosity	Mystic Skull	1	{1}, {T}: Add one mana of any color.	no exact bound mode
 Naga Vitalist		1	{T}: Add one mana of any type that a land you control could produce.	unverified output expression
 Night Market		2	{T}: Add one mana of the chosen color.	unverified output expression
@@ -254,7 +248,6 @@ Pyromancer's Goggles		1	{T}: Add {R}. When that mana is spent to cast a red inst
 Qarsi Deceiver		1	{T}: Add {C}. Spend this mana only to cast a face-down creature spell, pay a mana cost to turn a manifested creature face up, or pay a morph cost.	no exact bound mode
 Rainveil Rejuvenator		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Ramos, Dragon Engine		3	Remove five +1/+1 counters from Ramos: Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Activate only once each turn.	unverified cost component
-Ramunap Ruins		2	{T}, Pay 1 life: Add {R}.	no exact bound mode
 Raucous Audience		1	{T}: Add {G}. If you control a creature with power 4 or greater, add {G}{G} instead.	unverified restriction, condition, or rider
 Redshift, Rocketeer Chief		2	{T}: Add X mana of any one color, where X is Redshift's power. Spend this mana only to activate abilities.	unverified output expression
 Reflecting Pool		1	{T}: Add one mana of any type that a land you control could produce.	unverified output expression
@@ -306,7 +299,6 @@ Sphere of the Suns		2	{T}, Remove a charge counter from this artifact: Add one m
 Spire of Industry		2	{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.	unverified restriction, condition, or rider
 Springjack Pasture		3	{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life.	choosing how many Goats to sacrifice for mana of one color and the same amount of life
 Springleaf Drum		1	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
-Staff of Compleation		2	{T}, Pay 2 life: Add one mana of any color.	no exact bound mode
 Star Compass		2	{T}: Add one mana of any color that a basic land you control could produce.	unverified output expression
 Stonework Packbeast		2	{2}: Add one mana of any color.	no exact bound mode
 Storm the Vault // Vault of Catlacan	Vault of Catlacan	3	{T}: Add one mana of any color.	no exact bound mode
@@ -367,7 +359,6 @@ Ugin's Labyrinth		2	{T}: Add {C}. If a card is exiled with this land, add {C}{C}
 Umara Wizard // Umara Skyfalls	Umara Skyfalls	3	{T}: Add {U}.	no exact bound mode
 Unblinking Observer		1	{T}: Add {U}. Spend this mana only to pay a disturb cost or cast an instant or sorcery spell.	no exact bound mode
 Uncharted Haven		2	{T}: Add one mana of the chosen color.	unverified output expression
-Untaidake, the Cloud Keeper		2	{T}, Pay 2 life: Add {C}{C}. Spend this mana only to cast legendary spells.	no exact bound mode
 Urn of Godfire		1	{2}: Add one mana of any color.	no exact bound mode
 Urza's Mine		1	{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead.	unverified restriction, condition, or rider
 Urza's Power Plant		1	{T}: Add {C}. If you control an Urza's Mine and an Urza's Tower, add {C}{C} instead.	unverified restriction, condition, or rider
@@ -380,7 +371,6 @@ Valleymaker		2	{T}, Sacrifice a Forest: Choose a player. That player adds {G}{G}
 Vance's Blasting Cannons // Spitfire Bastion	Spitfire Bastion	3	{T}: Add {R}.	no exact bound mode
 Vedalken Engineer		1	{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.	no exact bound mode
 Verdant Eidolon		1	{G}, Sacrifice this creature: Add three mana of any one color.	paying green mana and sacrificing the source for three mana of one color
-Vesper Ghoul		1	{T}, Pay 1 life: Add one mana of any color.	no exact bound mode
 Vessel of Volatility		1	{1}{R}, Sacrifice this enchantment: Add {R}{R}{R}{R}.	no exact bound mode
 Villainous Hideout		2	{T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.	no exact bound mode
 Viridian Joiner		1	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression

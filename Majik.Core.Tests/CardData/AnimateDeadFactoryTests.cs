@@ -26,10 +26,7 @@ namespace Majik.Core.Tests.CardData;
 /// - SpellDefinition target shape: creature CARDs in graveyards.
 /// - Resolve effect reanimates the chosen creature + auto-attaches the aura.
 /// - LTB trigger sacrifices the attached creature on leave-battlefield.
-/// - Static -1/-0 boost via AttachedBoostEffect at Layer 7c.
 /// </summary>
-// Animate Dead is not in the card data, so no game can build it by name: these
-// tests call its factory, with the game's services where they pass one.
 public class AnimateDeadFactoryTests
 {
     private readonly TestGame _game = new();
@@ -110,30 +107,6 @@ public class AnimateDeadFactoryTests
         giant.Controller.Should().BeSameAs(_game.Alice);
         aura.Enchanted.Should().BeSameAs(giant);
         aura.Zone.Should().Be(ZoneType.Battlefield);
-    }
-
-    [Fact]
-    public void AnimateDead_StaticMinusOneZero_AppliesViaContinuousEffects()
-    {
-        var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
-        var effects = _game.Services.Effects;
-
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        _game.Place(alice, bear);
-
-        var aura = AnimateDeadFactory.Create(
-            alice, continuousEffects: effects, zoneService: null, eventBus: bus, triggers: null);
-
-        // Put the aura on the battlefield and attach to the bear so the
-        // AttachedBoostEffect's IsActive predicate evaluates true.
-        _game.Place(alice, aura);
-        aura.AttachTo(bear);
-
-        var chars = effects.Compute(bear);
-
-        chars.Power.Should().Be(1, "Grizzly Bears base 2 power minus 1 from Animate Dead = 1");
-        chars.Toughness.Should().Be(2, "Grizzly Bears base 2 toughness; -0 leaves it unchanged");
     }
 
     [Fact]
