@@ -1423,30 +1423,7 @@ public sealed class TurnDriver
 
     private async Task RunCombat(Player attacker, CancellationToken ct)
     {
-        var eligibleAttackers = attacker.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            // CR 508.1a / 613.1c — only (effectively) creatures attack. A real
-            // Creature qualifies; an animated NON-creature C# instance (a manland
-            // — a Land effectively a creature via a Layer-4 grant) does too
-            // (deferral animated-noncreature-as-combatant, 4B). A plain land /
-            // non-creature permanent is filtered out here.
-            .Where(c => c.IsEffectivelyCreature())
-            // CR 508.1c / 302.6 — eligible iff untapped AND (no summoning
-            // sickness OR has haste). Without the haste check, freshly
-            // hasted creatures (Lightning Greaves, Hexdrinker, etc.) would
-            // never be offered as attackers.
-            .Where(c => !c.IsTapped
-                && (!c.HasSummoningSickness || Majik.Core.Combat.CombatAbilities.HasHaste(c)))
-            // CR 702.3b — a defender creature can't be declared as an attacker
-            // unless an effect lets it attack this turn "as though it didn't
-            // have defender" (CR 508.1a relaxation — Nivix Cyclops). Without
-            // this filter a Wall would be offered as an attacker.
-            .Where(c => !Majik.Core.Combat.CombatAbilities.HasDefender(c)
-                || c.CanAttackAsThoughItDidntHaveDefenderThisTurn)
-            // CR 508.1c — nor one under a "can't attack" effect (Pacifism,
-            // Orim's Chant).
-            .Where(c => !Majik.Core.Combat.CombatDeclarationRules.ForbiddenToAttack(c, _continuousEffects))
-            .ToList();
+        var eligibleAttackers = CombatDeclarationRules.EligibleAttackers(attacker, _continuousEffects);
         // UX fast-path: if the active player has zero eligible attackers,
         // skip the DeclareAttackers prompt and the per-attacker plumbing
         // entirely. Full Control opts back into prompting (the human asked

@@ -366,15 +366,15 @@ public sealed partial class Game
         lock (InputGate) return AdvanceCheckpoint(boundary);
     }
 
-    internal DeparturePoint? EntryCheckpoint(bool answered = false)
+    internal DeparturePoint? PendingCheckpoint(DepartureBoundary boundary, bool answered = false)
     {
         lock (InputGate)
         {
             // A bot answer lives in a separate stream. Preserve the completed
             // attempt on the marker so replay dispatches it before the loss.
             var point = answered
-                ? AdvanceCheckpoint(DepartureBoundary.Entry, LastDeparturePoint.Attempt, LastDeparturePoint.Phase)
-                : AdvanceCheckpoint(DepartureBoundary.Entry);
+                ? AdvanceCheckpoint(boundary, LastDeparturePoint.Attempt, LastDeparturePoint.Phase)
+                : AdvanceCheckpoint(boundary);
             ReplayDeparture?.Invoke(point, 0);
             return _concessions.Count != 0 ? point : null;
         }
@@ -391,14 +391,7 @@ public sealed partial class Game
 
     internal ValueTask<bool> TakeUpConcessionsAsync(DepartureBoundary boundary, CancellationToken ct = default)
     {
-        DeparturePoint point;
-        lock (InputGate)
-        {
-            point = AdvanceCheckpoint(boundary);
-            ReplayDeparture?.Invoke(point, 0);
-            if (_concessions.Count == 0) return new(false);
-        }
-        return DrainDeparturesAsync(point, ct);
+        return PendingCheckpoint(boundary) is { } point ? DrainDeparturesAsync(point, ct) : new(false);
     }
 
     // CR 104.1, 104.2a, 800.4a. Once a winner exists, settle the remaining

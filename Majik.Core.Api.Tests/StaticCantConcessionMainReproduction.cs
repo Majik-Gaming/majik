@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests;
 
 public sealed class StaticCantConcessionMainReproduction
 {
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5009 (concession refreshes pending declarations)")]
+    [Fact]
     public async Task ConcedingAuraOwnerRefreshesSurvivingDefendersBlockPrompt()
     {
         var table = LiveTable.Create(
@@ -33,10 +33,14 @@ public sealed class StaticCantConcessionMainReproduction
         table.Facade.EventBus.Subscribe<BlockersDeclaredEvent>(_ => order.Add("blocks"));
         table.Facade.EventBus.Subscribe<PlayerLostEvent>(_ => order.Add("loss"));
         Task? concession = null;
-        table.Observe = prompt =>
+        table.CancelPrompt = prompt =>
         {
             if (prompt.PlayerId == table.Bob.Id && prompt.BlockOptions is not null && concession is null)
+            {
                 concession = table.Facade.ConcedeAsync(table.Carol.Id);
+                return true;
+            }
+            return false;
         };
 
         await table.RunAsync(_ => null);
@@ -44,6 +48,7 @@ public sealed class StaticCantConcessionMainReproduction
         table.Problems.Should().BeEmpty();
         concession.Should().NotBeNull();
         await concession!.WaitAsync(HangGuard.Bound);
+        order.Should().Equal("loss", "blocks");
         var options = table.Prompts.Where(p => p.PlayerId == table.Bob.Id && p.BlockOptions is not null).ToArray();
         options.First().BlockOptions!.Single(o => o.BlockerId == bear.InstanceId).AttackerIds.Should().Equal(giant.InstanceId);
         options.Last().BlockOptions!.Single(o => o.BlockerId == bear.InstanceId).AttackerIds.Should()
@@ -73,14 +78,14 @@ public sealed class StaticCantConcessionMainReproduction
         table.Attack.Add(attacker.InstanceId);
         var leaver = bearerLeaves ? table.Bob : facade.Seats[3];
         Task? concession = null;
-        table.Observe = prompt =>
+        table.CancelPrompt = prompt =>
         {
-            if (prompt.PlayerId != table.Bob.Id || prompt.BlockOptions is null || concession is not null) return;
+            if (prompt.PlayerId != table.Bob.Id || prompt.BlockOptions is null || concession is not null) return false;
             prompt.EligibleBlockerIds.Should().Contain(free.InstanceId).And.NotContain(bearer.InstanceId);
             prompt.BlockOptions.Single(o => o.BlockerId == free.InstanceId).AttackerIds.Should().Contain(attacker.InstanceId);
             concession = facade.ConcedeAsync(leaver.Id);
+            return true;
         };
-        table.CancelPrompt = p => bearerLeaves && p.PlayerId == leaver.Id && p.BlockOptions is not null;
 
         await table.RunAsync(_ => null, maxTurns: 2);
 

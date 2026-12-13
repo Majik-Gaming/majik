@@ -94,7 +94,6 @@ public static class UnprovedThreeSeatLines
         ["Hampering Snare|1"] = 5069,
         ["Howler's Heavy|2"] = 5069,
         ["Ice Flan|1"] = 5069,
-        ["Kalitas, Traitor of Ghet|2"] = 3930,
         ["Karn, Scion of Urza|1"] = 4687,
         ["Kaya's Guile|1"] = 4043,
         ["Landscaper Colos|1"] = 5069,

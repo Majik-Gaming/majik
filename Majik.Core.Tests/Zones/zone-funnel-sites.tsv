@@ -204,7 +204,6 @@ set-after-add	CardData/Factories/IntiSeneschalOfTheSunFactory.cs	1
 set-after-add	CardData/Factories/IsochronScepterFactory.cs	1
 set-after-add	CardData/Factories/IzzetCharmFactory.cs	1
 set-after-add	CardData/Factories/JourneyToNowhereFactory.cs	1
-set-after-add	CardData/Factories/KalitasTraitorOfGhetFactory.cs	1
 set-after-add	CardData/Factories/KarnLiberatedFactory.cs	1
 set-after-add	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 set-after-add	CardData/Factories/KolaghansCommandFactory.cs	1

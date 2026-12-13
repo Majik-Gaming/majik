@@ -94,8 +94,9 @@ public sealed class GameFacadeLeavingTests
         // seat is being asked: the game takes it up as it goes on.
         var result = await table.PlayAsync(maxTurns: 2 * seats, before: prompt =>
         {
-            if (conceded is null && IsPriorityOf(prompt, table.Seats[0])) conceded = facade.ConcedeAsync(conceder.Id);
-            return Task.FromResult(false);
+            if (conceded is not null || !IsPriorityOf(prompt, table.Seats[0])) return Task.FromResult(false);
+            conceded = facade.ConcedeAsync(conceder.Id);
+            return Task.FromResult(true);
         });
 
         await conceded!.WaitAsync(Timeout);
@@ -144,7 +145,7 @@ public sealed class GameFacadeLeavingTests
             if (secondConceded is null && IsPriorityOf(prompt, first))
             {
                 secondConceded = facade.ConcedeAsync(second.Id);
-                return false;
+                return true;
             }
             // Turn 4 is the first seat's again (the second seat's turn did not
             // begin): now the third seat concedes, and the game is over.
@@ -317,6 +318,7 @@ public sealed class GameFacadeLeavingTests
                     if (e is { FromZone: ZoneType.Battlefield, ToZone: ZoneType.Graveyard }) deaths.Add(e.Card.Name);
                 });
                 conceded = facade.ConcedeAsync(bob.Id);
+                return true;
             }
             return false;
         });

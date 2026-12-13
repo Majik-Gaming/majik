@@ -14,7 +14,7 @@ namespace Majik.Core.Decisions;
 /// <see cref="AgentDecider"/> sends a decision. Gone with <c>IPlayerAgent</c>
 /// (step 8.6).
 /// </summary>
-internal enum PromptMethod
+internal enum PromptMethod : short
 {
     ChoosePriorityAction,
     ChooseMulligan,
