@@ -24452,7 +24452,7 @@ bdc3f2cbdfac	{M}: This creature has base power and toughness N/N until end of tu
 bdc47deb4b5e	{T}: Add {U} or {C}{U}. Spend this mana only to pay cumulative upkeep costs.	unique	mana		1	1	0	0	Adarkar Unicorn	not started		
 bdc66868bfed	At the beginning of the upkeep of enchanted creature's controller, this Aura deals X damage to that player, where X is the number of infection counters on this Aura.	unique	triggered		1	1	0	0	Festering Wound	not started		
 bdc71ec2e40f	Return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands.	unique	spell		1	1	1	0	Echoing Truth	implemented		
-bdc7ce090fdd	Artifact creatures you control have "Whenever this creature deals combat damage to a player, draw a card."	unique	static		1	1	0	0	Co-Option Adjutant	not started		
+bdc7ce090fdd	Artifact creatures you control have "Whenever this creature deals combat damage to a player, draw a card."	unique	static		1	1	1	1	Co-Option Adjutant	proved (own test)		
 bdcacdc18f6a	Delirium — This spell costs {M} less to cast as long as there are N or more card types among cards in your graveyard.	unique	static		1	1	0	0	Drag to the Roots	not started	#4890	
 bdd11800f446	When this Spacecraft enters, surveil N.	unique	triggered		1	1	0	0	Wurmwall Sweeper	not started		
 bdd11af06c62	Counter target creature spell. You create a Treasure token.	unique	spell		1	1	0	0	Hornswoggle	not started		

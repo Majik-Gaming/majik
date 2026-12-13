@@ -75,6 +75,7 @@ public class DefinitionRecordsTests
             Seq.Of<CostDef>(new CostDef.Mana("{1}")), default, new EffectDef.TransformSelf(), TimingDef.AnyTime),
             "{1}: Transform this creature.")),
         (typeof(StaticKeywordGrant), () => new StaticKeywordGrant(ObjectFilter.Is(CardType.Creature), "Vigilance")),
+        (typeof(GrantedCombatHit), () => new GrantedCombatHit(ObjectFilter.Is(CardType.Creature), 1)),
         (typeof(TapMana), () => new TapMana(Seq.Of("{C}{C}"))),
         (typeof(BinderActivation), () => new BinderActivation(
             "{T}: This creature deals 1 damage to any target.", "Face")),
