@@ -990,7 +990,6 @@ non-static card lambda	CardData/Factories/FadingHopeFactory.cs	2
 non-static card lambda	CardData/Factories/FaebloomTrickFactory.cs	3
 non-static card lambda	CardData/Factories/FaerieConclaveFactory.cs	1
 non-static card lambda	CardData/Factories/FaerieMacabreFactory.cs	1
-non-static card lambda	CardData/Factories/FaerieMastermindFactory.cs	4
 non-static card lambda	CardData/Factories/FaerieSeerFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/FaithfulMendingFactory.cs	1
 non-static card lambda	CardData/Factories/FaithfulMendingFactory.cs	1
@@ -1936,7 +1935,6 @@ non-static card lambda	CardData/Factories/MirrodinsCoreFactory.cs	4
 class test: Creature	CardData/Factories/MirrorpoolFactory.cs	1
 non-static card lambda	CardData/Factories/MirrorpoolFactory.cs	2
 non-static card lambda	CardData/Factories/MiscalculationFactory.cs	2
-non-static card lambda	CardData/Factories/MischievousMysticFactory.cs	3
 CardDef.Instant(string, string)	CardData/Factories/MisdirectionFactory.cs	1
 non-static card lambda	CardData/Factories/MisdirectionFactory.cs	2
 non-static card lambda	CardData/Factories/MishrasBaubleFactory.cs	3
@@ -2646,7 +2644,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/ShefetDunes
 non-static card lambda	CardData/Factories/ShefetDunesFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/ShelteredByGhostsFactory.cs	1
 non-static card lambda	CardData/Factories/ShelteredByGhostsFactory.cs	1
-non-static card lambda	CardData/Factories/SheoldredTheApocalypseFactory.cs	1
 class test: Creature	CardData/Factories/SheoldredWhisperingOneFactory.cs	1
 non-static card lambda	CardData/Factories/SheoldredWhisperingOneFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/SheoldredsEdictFactory.cs	1

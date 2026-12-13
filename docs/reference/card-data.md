@@ -36,6 +36,12 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 
 Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. Sprawl also binds its as-enters color choice to the game's replacement bus (CR 614.12).
 
+A draw-count trigger reads the drawing player's turn history as it checks
+`CardDrawnEvent` (CR 121.2, 603.2). The history includes draws from earlier
+in the turn, even before the permanent entered. A replaced draw produces no
+draw event (CR 614.6). Abilities that act on the drawer record that player
+on the firing so the stack entry retains them through resolution.
+
 ## Keyword parsing (data side, not gameplay)
 
 `Majik.Core/CardData/Parsing/`:
