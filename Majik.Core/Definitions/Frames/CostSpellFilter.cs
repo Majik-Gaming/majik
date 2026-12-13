@@ -53,6 +53,9 @@ public abstract record CostSpellFilter
     internal sealed record Either(CostSpellFilter Left, CostSpellFilter Right, bool UsesAnd) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
-            Left.Matches(spell, ref colors) || Right.Matches(spell, ref colors);
+            // CR 205.2b. Read the current type line once for a pair of card types.
+            Left is Type first && Right is Type second
+                ? (CardTypeRules.Mask(CurrentTypes.Types(spell)) & ((1u << (int)first.Value) | (1u << (int)second.Value))) != 0
+                : Left.Matches(spell, ref colors) || Right.Matches(spell, ref colors);
     }
 }
