@@ -157,8 +157,7 @@ new ContinuousEffectsService	CardData/Factories/ArenaOfGloryFactory.cs	2
 non-static card lambda	CardData/Factories/ArenaOfGloryFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/ArmillarySphereFactory.cs	1
 non-static card lambda	CardData/Factories/ArmillarySphereFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/ArtistsTalentFactory.cs	1
-non-static card lambda	CardData/Factories/ArtistsTalentFactory.cs	5
+non-static card lambda	CardData/Factories/ArtistsTalentFactory.cs	3
 non-static card lambda	CardData/Factories/AshiokDreamRenderFactory.cs	1
 Card.HasSubtype(CardSubtype)	CardData/Factories/AsmoranomardicadaistinaculdacarFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/AsmoranomardicadaistinaculdacarFactory.cs	1
@@ -546,8 +545,6 @@ ICard.HasType(CardType)	CardData/Factories/CleansingWildfireFactory.cs	1
 non-static card lambda	CardData/Factories/CleansingWildfireFactory.cs	2
 non-static card lambda	CardData/Factories/CliffhavenVampireFactory.cs	1
 non-static card lambda	CardData/Factories/ClingToDustFactory.cs	2
-ICard.HasType(CardType)	CardData/Factories/CloudKeyFactory.cs	1
-non-static card lambda	CardData/Factories/CloudKeyFactory.cs	2
 non-static card lambda	CardData/Factories/CloudkinSeerFactory.cs	1
 non-static card lambda	CardData/Factories/CloudshiftFactory.cs	2
 non-static card lambda	CardData/Factories/CoalitionRelicFactory.cs	3
