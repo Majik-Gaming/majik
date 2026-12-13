@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -222,34 +221,29 @@ public sealed class MeleeGuardTests(ITestOutputHelper output)
 
     // ── One builder (G9) ────────────────────────────────────────────────
 
-    /// <summary>Factories that wire exalted themselves, with their count of calls. Shrink-only:
-    /// each passes its own attacking-creatures source, or (Sublime Archangel) grants the instances.</summary>
-    private static readonly Dictionary<string, int> OwnExalted = new(StringComparer.Ordinal)
-    {
-        ["ArdentPleaFactory.cs"] = 1,
-        ["CathedralOfWarFactory.cs"] = 1,
-        ["IgnobleHierarchFactory.cs"] = 1,
-        ["NobleHierarchFactory.cs"] = 1,
-        ["SublimeArchangelFactory.cs"] = 2,
-    };
+    /// <summary>The calls of a keyword trigger's own builder outside <see cref="KeywordTriggers"/>, by file and builder.
+    /// Melee and battle cry have none. The factories that wire exalted with their own reading of the combat (Ardent
+    /// Plea, Cathedral of War, the Hierarchs) or grant its instances (Sublime Archangel) only shrink: the count is
+    /// compared with main (<see cref="Ratchet"/>).</summary>
+    private static Dictionary<string, int> Builders(Ratchet.ITree tree) =>
+        tree.MatchingFiles("Majik.Core", @"(Melee|Exalted|BattleCry)\.Build")
+            .Where(path => path.EndsWith(".cs", StringComparison.Ordinal)
+                && !path.EndsWith("/KeywordTriggers.cs", StringComparison.Ordinal))
+            .SelectMany(path => (tree.Read(path) ?? "").Split('\n')
+                .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                .SelectMany(line => Regex.Matches(line, @"\b(Melee|Exalted|BattleCry)\.Build\b"))
+                .Select(match => $"{path}:{match.Groups[1].Value}"))
+            .GroupBy(key => key, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
     [Fact]
     public void ATriggeredKeywordIsBuiltInOnePlace()
     {
-        var core = Path.Combine(RepoRoot(), "Majik.Core");
-        var calls = Directory.EnumerateFiles(core, "*.cs", SearchOption.AllDirectories)
-            .Where(f => Path.GetFileName(f) != "KeywordTriggers.cs")
-            .SelectMany(f => File.ReadLines(f)
-                .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal))
-                .SelectMany(l => Regex.Matches(l, @"\b(Melee|Exalted|BattleCry)\.Build\b"))
-                .Select(m => (File: Path.GetFileName(f), Builder: m.Groups[1].Value)))
-            .ToList();
+        var calls = Builders(Ratchet.Working);
+        output.WriteLine(string.Join("\n", calls.Select(kv => $"{kv.Key} {kv.Value}")));
 
-        calls.Where(c => c.Builder != "Exalted").Should().BeEmpty("use KeywordTriggers.Build");
-        calls.GroupBy(c => c.File).ToDictionary(g => g.Key, g => g.Count())
-            .Should().BeEquivalentTo(OwnExalted, "use KeywordTriggers.Build; a removed call leaves the list");
+        calls.Keys.Where(key => !key.EndsWith(":Exalted", StringComparison.Ordinal))
+            .Should().BeEmpty("use KeywordTriggers.Build");
+        Ratchet.Rises("keyword-trigger-builders", Builders).Should().BeEmpty("use KeywordTriggers.Build");
     }
-
-    private static string RepoRoot([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 }
