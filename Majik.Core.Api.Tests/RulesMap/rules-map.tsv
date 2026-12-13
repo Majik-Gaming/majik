@@ -2888,10 +2888,10 @@ rule	status	mechanism	owner
 800.4c	proved in a game	ContinuousEffectsService; ControlGrant	
 800.4d	proved in a game	TriggerManager; Zone; ZoneService; ...	
 800.4e	proved in a game	CombatFlow	
-800.4f	not started		
-800.4g	implemented	ControlAwareAgentMap; TargetCollection	
-800.4h	implemented	ControlAwareAgentMap; Game; TargetCollection	
-800.4i	not started		
+800.4f	implemented	ChoiceOrigin; DecisionChannel; PayUnlessCounterRider	
+800.4g	implemented	ChoiceOrigin; DecisionChannel; ResolutionContext; ...	
+800.4h	implemented	ChoiceOrigin; Game; TargetCollection	
+800.4i	implemented	DecisionChannel	
 800.4j	proved in a game	Game; TurnDriver; PriorityManager	
 800.4k	proved in a game	ControlPlayerRegistry; GameDriver; TurnDriver	
 800.4m	proved in a game	Game; GameDriver; TurnDriver	

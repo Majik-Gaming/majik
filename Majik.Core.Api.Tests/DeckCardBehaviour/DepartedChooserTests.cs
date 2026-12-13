@@ -1,6 +1,9 @@
+using System.Text.RegularExpressions;
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -8,6 +11,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Random;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -243,46 +247,81 @@ public sealed class DepartedChooserTests
     [Fact]
     public async Task TasigursOpponentCanLeaveWhileChoosingTheCard()
     {
-        var table = LiveTable.Create(
+        static LiveTable Setup() => LiveTable.Create(
             new Seat(Battlefield: ["Tasigur, the Golden Fang", "Island", "Island", "Island", "Island"],
                 Graveyard: ["Memnite", "Lightning Bolt"]),
             new Seat(), new Seat(), new Seat());
+
+        var table = Setup();
         using var facade = table.Facade;
         var dan = facade.Seats[3];
         var tasigur = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Tasigur, the Golden Fang");
         var bolt = table.In(table.Alice, ZoneType.Graveyard, "Lightning Bolt");
         var ability = tasigur.EffectiveAbilities.OfType<IActivatedAbility>().Single();
-        var departures = new List<Task>();
         var cardOffers = new List<Guid>();
         var sent = false;
-        table.CancelPrompt = prompt =>
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        using var timeout = new CancellationTokenSource(HangGuard.Bound);
+        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(5739), ct: timeout.Token);
+        var run = facade.FullGameTask!;
+        while (!run.IsCompleted)
         {
-            if (prompt.Candidates?.Any(card => card.InstanceId == bolt.InstanceId) != true
-                || prompt.ChoiceView is null) return false;
-            cardOffers.Add(prompt.PlayerId);
-            if (prompt.PlayerId != table.Bob.Id) return false;
-            departures.Add(facade.ConcedeAsync(table.Bob.Id));
-            return true;
-        };
-        table.ChoiceAnswer = prompt =>
-        {
-            var choices = prompt.ChoiceOptions!;
-            var id = choices.Any(o => o.Id == table.Bob.Id) ? table.Bob.Id
-                : choices.Any(o => o.Id == dan.Id) ? dan.Id : bolt.InstanceId;
-            return new ChoiceCommand(prompt.ChoiceView!.Kind, [id]);
-        };
+            var read = prompts.Reader.ReadAsync(timeout.Token).AsTask();
+            if (await Task.WhenAny(read, run) == run) break;
+            var prompt = await read;
+            GameCommand answer;
+            if (prompt.ChoiceView is { } choice)
+            {
+                var options = prompt.ChoiceOptions!;
+                if (prompt.Label?.StartsWith("Tasigur: choose a nonland card", StringComparison.Ordinal) == true)
+                {
+                    cardOffers.Add(prompt.PlayerId);
+                    if (prompt.PlayerId == table.Bob.Id)
+                    {
+                        await facade.ConcedeAsync(table.Bob.Id).WaitAsync(timeout.Token);
+                        continue;
+                    }
+                    answer = new ChoiceCommand(choice.Kind, [bolt.InstanceId]);
+                }
+                else if (prompt.PlayerCandidates is { Count: > 0 })
+                {
+                    var opponent = options.Any(o => o.Id == table.Bob.Id) ? table.Bob : dan;
+                    answer = new ChoiceCommand(choice.Kind, [opponent.Id]);
+                }
+                else
+                    answer = new ChoiceCommand(choice.Kind,
+                        options.Where(o => o.Id != bolt.InstanceId).Take(choice.Min).Select(o => o.Id).ToList());
+            }
+            else if (!sent && prompt.PlayerId == table.Alice.Id
+                && prompt.ExpectedKinds.Contains(nameof(ActivateAbilityCommand)))
+            {
+                sent = true;
+                answer = new ActivateAbilityCommand(tasigur.InstanceId, ability.Id);
+            }
+            else if (prompt.ExpectedKinds.Contains(nameof(MulliganCommand)))
+                answer = new MulliganCommand(Keep: true);
+            else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                answer = new ChooseManaCommand([]);
+            else if (prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)))
+                answer = new DeclareAttackersCommand([]);
+            else
+                answer = new PassPriorityCommand();
 
-        await table.RunAsync(table.InMain(() =>
-        {
-            if (sent) return null;
-            sent = true;
-            return new ActivateAbilityCommand(tasigur.InstanceId, ability.Id);
-        })).WaitAsync(HangGuard.Bound);
-        await Task.WhenAll(departures).WaitAsync(HangGuard.Bound);
-        table.Problems.Should().BeEmpty();
+            await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(timeout.Token);
+        }
+        await run.WaitAsync(timeout.Token);
         cardOffers.Should().Equal(table.Bob.Id, dan.Id);
         bolt.Zone.Should().Be(ZoneType.Hand);
         facade.Game.Services.Decisions.FallbacksTaken.Should().Be(0);
+
+        using var replay = await GameFacade.FromSnapshot(facade.SaveSnapshot(), () => Setup().Facade)
+            .WaitAsync(HangGuard.Bound);
+        static string StateOf(GameFacade game) => Regex.Replace(StateFingerprint.Of(game.Seats,
+            game.Game.Services.Stack, game.Game.Services.Triggers.PendingCount), "#[0-9a-f]{6}", "");
+        StateOf(replay).Should().Be(StateOf(facade));
+        replay.Game.Departures.Select(d => (d.Player.Name, d.Reason, d.Turn))
+            .Should().Equal(facade.Game.Departures.Select(d => (d.Player.Name, d.Reason, d.Turn)));
     }
 
     [Fact]
