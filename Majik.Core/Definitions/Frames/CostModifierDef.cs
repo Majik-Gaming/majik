@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.ValueObjects;
 
@@ -24,6 +25,10 @@ public sealed record CostModifierDef(
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
 
+    // CR 607.2d. "Of the chosen type" reads the face's as-enters choice of a card type.
+    internal override IEnumerable<LinkDef> Reads =>
+        Filter is CostSpellFilter.ChosenType ? [new LinkDef.Chosen(ChoiceSlot.CardType)] : [];
+
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Generic);
@@ -40,7 +45,11 @@ public sealed record CostModifierDef(
     {
         CostCondition.OutsideCastersTurn => !ReferenceEquals(context.Caster, context.RequireActivePlayer()),
         CostCondition.Always => ReferenceEquals(context.Caster, context.Source.Controller)
-            && Filter!.Matches(context.Spell, ref colors),
+            && (Filter is CostSpellFilter.ChosenType ? IsOfChosenType(context) : Filter!.Matches(context.Spell, ref colors)),
         _ => throw new NotSupportedException($"Unsupported cost condition: {Condition}"),
     };
+
+    // CR 607.2d, 400.7 — the choice this object made as it entered; with none made, nothing is of it.
+    private static bool IsOfChosenType(in CostModifierContext context) =>
+        (context.Source as Card)?.ChoicesMade?.CardType is { } chosen && CurrentTypes.HasType(context.Spell, chosen);
 }

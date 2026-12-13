@@ -47,17 +47,6 @@ public sealed class CostModifierInventoryTests
     [
     ];
 
-    /// <summary>
-    /// Implemented cards that give their cost ability only after a choice
-    /// made in the game, so the card built for a deck cannot show it. Each is
-    /// covered by its own test.
-    /// </summary>
-    private static readonly IReadOnlyDictionary<string, string> RegisteredOnChoice = new Dictionary<string, string>
-    {
-        // CR 117.7: "Spells you cast of the chosen type cost {1} less to cast."
-        ["Cloud Key"] = "a SpellCostReductionAbility for the type chosen as it enters",
-    };
-
     // A tax or a reduction of a spell's cost: "... cost(s) {1} more to cast",
     // "This spell costs {X} less to cast". Ability costs ("to activate") are
     // not spell costs and are left out.
@@ -88,7 +77,7 @@ public sealed class CostModifierInventoryTests
         text.Should().Be(expected, $"the inventory is generated from the card data; {GeneratedTables.HowToRegenerate("costs")}");
 
         var unregistered = rows.Where(r => r.Implemented && !r.Registered.StartsWith("yes", StringComparison.Ordinal))
-            .Select(r => r.Name).Except(RegisteredOnChoice.Keys).ToList();
+            .Select(r => r.Name).ToList();
         unregistered.Except(KnownUnregistered).Should().BeEmpty(
             "an implemented card that changes what a spell costs must give one of the cost abilities the single calculation reads (CR 601.2f, issue 3779)");
         KnownUnregistered.Except(unregistered).Should().BeEmpty(
@@ -159,7 +148,8 @@ public sealed class CostModifierInventoryTests
             using var game = new TestGame();
             var owner = game.Alice;
             var card = game.Game.CreateCard(owner, name);
-            if (card.Abilities.Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
+            // Every ability of the card, a Class level's too (CR 716.2a): gated is still registered.
+            if ((card is Card built ? built.AbilitiesOfEveryFace : card.Abilities).Any(a => a is CostModifierAbility or CostReductionAbility or SpellCostIncreaseAbility
                     or SpellCostReductionAbility or SpellCostMinimumAbility))
                 return "yes";
             // A reduction paid for with an additional cost (a March's exiled

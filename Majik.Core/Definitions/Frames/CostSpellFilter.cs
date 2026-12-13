@@ -11,6 +11,14 @@ public abstract record CostSpellFilter
 
     internal abstract bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors);
 
+    // CR 607.2d. "Of the chosen type": the card type the source's as-enters choice named. It is a
+    // link, so the modifier reads it from its source (CostModifierDef.Applies), not from the spell.
+    internal sealed record ChosenType : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            throw new InvalidOperationException("The chosen type is read from the source of the modifier (CR 607.2d).");
+    }
+
     internal sealed record Type(CardType Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>

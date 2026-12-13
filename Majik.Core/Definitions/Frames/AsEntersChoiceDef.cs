@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -8,7 +9,9 @@ namespace Majik.Core.Definitions;
 /// ability of the same object reads (<see cref="LinkDef.Chosen"/>, CR 607.2d). "Another"
 /// is the filter's other-than-source term. It is the setter half of the pair rule. The
 /// replacement it makes (<see cref="AsEntersChoiceReplacement"/>) asks the controller through the
-/// existing pick-one decision, and only a choice of a creature is built yet.
+/// existing pick-one decision. A choice of a creature offers what <see cref="Among"/> picks; a
+/// choice of a card type ("choose artifact, creature, enchantment, instant, or sorcery") offers
+/// the printed <see cref="CardTypes"/>. The other slots are not built yet.
 /// </summary>
 public sealed record AsEntersChoiceDef : FrameDef
 {
@@ -21,9 +24,23 @@ public sealed record AsEntersChoiceDef : FrameDef
         Prompt = prompt;
     }
 
+    /// <summary>A choice of one of the card types the line names (CR 205.2a).</summary>
+    public AsEntersChoiceDef(Seq<CardType> cardTypes, string prompt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
+        if (cardTypes.Count == 0) throw new ArgumentException("A choice of a card type names its types.", nameof(cardTypes));
+        Slot = ChoiceSlot.CardType;
+        CardTypes = cardTypes;
+        Prompt = prompt;
+    }
+
     public ChoiceSlot Slot { get; }
 
-    public ObjectFilter Among { get; }
+    /// <summary>The permanents a choice of a creature offers; null for another slot.</summary>
+    public ObjectFilter? Among { get; }
+
+    /// <summary>The types a choice of a card type offers; empty for another slot.</summary>
+    public Seq<CardType> CardTypes { get; }
 
     public string Prompt { get; }
 
@@ -31,9 +48,9 @@ public sealed record AsEntersChoiceDef : FrameDef
 
     internal override void Materialize(FrameBuildContext context)
     {
-        // Fail closed: only a choice of a creature is built; the other slots offer other
-        // candidates (types, names, colours) and come with the first card that needs one.
-        if (Slot != ChoiceSlot.Creature)
+        // Fail closed: the other slots offer other candidates (creature types, names, colours)
+        // and come with the first card that needs one.
+        if (Slot switch { ChoiceSlot.Creature => Among is null, ChoiceSlot.CardType => CardTypes.Count == 0, _ => true })
             throw new NotSupportedException($"{context.Card.Name}: an as-enters choice of {Slot} is not built yet.");
         context.Replace(new AsEntersChoiceReplacement((Cards.Card)context.Card, this, context.Build.Services.Zones, context.Build.Services.Replacements));
     }
