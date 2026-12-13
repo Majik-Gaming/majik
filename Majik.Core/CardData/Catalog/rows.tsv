@@ -17586,7 +17586,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 88c4ece140f8	Whenever this Vehicle attacks, put a +N/+N counter on it.	unique	triggered		1	1	0	0	Untethered Express	not started		
 88c7ef4a25a0	[mode] You draw N cards and you lose N life.	candidate:88c7ef4a25a0	spell		3	3	0	0	Abzan Charm | Gruesome Realization | Promise of Power	not started	unowned	
 88c81fcb4ab6	{T}: Add {R}{R}. Spend this mana only to activate power-up abilities.	unique	mana		1	1	0	0	Quinjet Technician	not started		
-88c92d960996	Spells you cast of the chosen type cost {M} less to cast.	candidate:88c92d960996	static		4	4	1	0	Cloud Key | Gathering Stone | Stenn, Paranoid Partisan	implemented	unowned	
+88c92d960996	Spells you cast of the chosen type cost {M} less to cast.	candidate:88c92d960996	static		4	4	1	1	Cloud Key | Gathering Stone | Stenn, Paranoid Partisan	proved (own test)	unowned	
 88c92f24a3f7	Destroy target attacking creature with power N or less.	unique	spell		1	1	0	0	Terashi's Verdict	not started		
 88c9e7862386	Whenever an opponent sacrifices a noncreature token, that player gets N poison counters.	unique	triggered		1	1	0	0	Bloodroot Apothecary	not started		
 88cc37af6ce1	Equipped creature gets +N/+N and has mentor.	unique	static		1	1	0	0	Aegis of the Legion	not started		
@@ -30500,7 +30500,7 @@ ec92b01b95b0	Squirrels you control get +N/+N for each acorn counter on this arti
 ec942e508b45	{M}, {T}: Add {B}{B}, {B}{R}, or {M}.	filter-mana	mana		1	1	1	1	Graven Cairns	per-card games	unowned	
 ec95633cc2fa	Sacrifice this creature: Destroy target enchantment.	candidate:ec95633cc2fa	activated		4	4	0	0	Felidar Cub | Kami of Ancient Law | Keening Apparition	not started	unowned	
 ec96f17c478e	~ deals N damage to target creature. Excess damage is dealt to that creature's controller instead.	candidate:ec96f17c478e	replacement		2	2	0	0	Flame Spill | Pigment Storm	not started	unowned	
-ec9b352bbe05	As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.	unique	replacement		1	1	1	0	Cloud Key	implemented		
+ec9b352bbe05	As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.	unique	replacement		1	1	1	1	Cloud Key	proved (own test)		
 ec9d7acc1a26	This creature gets +N/+N as long as there's a Lesson card in your graveyard.	unique	static		1	1	0	0	First-Time Flyer	not started		
 ec9f7a0f80bc	Reveal cards from the top of your library until you reveal a nonland permanent card. You may put that card onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library in a random order.	unique	spell		1	1	0	0	Genesis Storm	not started		
 eca156e45aa0	When this creature dies, you may put N +N/+N counters on target land you control. If you do, that land becomes a N/N Elemental creature with haste that's still a land.	unique	triggered		1	1	0	0	Cyclone Sire	not started		
@@ -30729,7 +30729,7 @@ ee252a92f361	Target opponent skips all combat phases of their next turn.	unique	
 ee27370e1827	{M}, {T}, Sacrifice another creature or artifact: Incubate N.	unique	activated		1	1	0	0	Compleated Huntmaster	not started		
 ee273a047c20	When this enchantment enters, exile up to N target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain N life.	candidate:ee273a047c20	triggered		2	2	0	0	Liminal Hold | Prayer of Binding	not started	unowned	
 ee28948c65f4	Reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in any order. Clash with an opponent. If you win, return ~ to its owner's hand.	unique	spell		1	1	1	0	Recross the Paths	implemented		
-ee28d69a7611	[class level N] Noncreature spells you cast cost {M} less to cast.	unique	static		1	1	1	0	Artist's Talent	implemented		
+ee28d69a7611	[class level N] Noncreature spells you cast cost {M} less to cast.	unique	static		1	1	1	1	Artist's Talent	proved (own test)		
 ee299550535b	Whenever you cast your second spell each turn, copy it. If you've completed a dungeon, copy that spell twice instead. You may choose new targets for the copies.	unique	triggered		1	1	0	0	Tomb of Horrors Adventurer	not started		
 ee29b333688f	[mode] Exile the top card of your library. Until the end of your next turn, you may play that card.	unique	static		1	1	0	0	Breya's Apprentice	not started		
 ee2c362b1414	Each other Angel you control enters with an additional +N/+N counter on it for each Angel you already control.	unique	replacement		1	1	0	0	Giada, Font of Hope	not started		

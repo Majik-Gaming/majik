@@ -11,8 +11,8 @@ namespace Majik.Core.Definitions;
 /// <summary>
 /// CR 614.12 — the replacement effect an <see cref="AsEntersChoiceDef"/> makes: as the card's
 /// own move onto the battlefield happens, its controller chooses one object the
-/// definition's filter picks (CR 109.5, 614.12), and the pick is written on the entering
-/// permanent object (<c>ChoiceSlots</c>), which a link reads (CR 607.2d). The move itself
+/// definition's filter picks, or one of its printed card types (CR 109.5, 614.12), and the
+/// pick is written on the entering permanent object (<c>ChoiceSlots</c>), which a link reads (CR 607.2d). The move itself
 /// is not changed. With no candidate, nothing is chosen and the link reads nothing. A
 /// move that cannot ask (no decision context) leaves nothing chosen and is reported like
 /// the other as-enters choices (#3929).
@@ -92,24 +92,33 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
 
     // "Another creature you control": the permanents on the battlefield the filter matches,
     // read for the entering card, which is not on the battlefield yet (CR 614.12).
+    // A card type: the types the line names, in printed order.
     private List<object> Candidates(Player chooser)
     {
+        if (_choice.Slot == ChoiceSlot.CardType) return [.. _choice.CardTypes.Select(type => (object)type)];
         var scope = new LiveScope(_card as Permanent, chooser, null);
         return chooser.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(permanent => LiveDefinition.Matches(_choice.Among, scope, permanent))
+            .Where(permanent => LiveDefinition.Matches(_choice.Among!, scope, permanent))
             .Cast<object>().ToList();
     }
 
     private Decisions.DeclarativeChoice Question(Player chooser, List<object> candidates, Majik.Core.Game.GameContext? view = null) =>
         Decisions.DeclarativeChoice.Of(
             chooser, view,
-            new ChoiceRequest(ChoiceKind.PickOne, _choice.Prompt, Min: 1, Max: 1, candidates, Intent: BotIntent.Protection));
+            new ChoiceRequest(ChoiceKind.PickOne, _choice.Prompt, Min: 1, Max: 1, candidates,
+                Intent: _choice.Slot == ChoiceSlot.Creature ? BotIntent.Protection : BotIntent.None));
 
-    private void Write(IReadOnlyList<object> picked) => _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref;
+    private void Write(IReadOnlyList<object> picked)
+    {
+        if (_choice.Slot == ChoiceSlot.CardType) _card.ChoicesToWrite.CardType = (Cards.Types.CardType)picked[0];
+        else _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref;
+    }
 
     // The choice belongs to one object (CR 400.7): a move that skips this replacement leaves none.
     private void Clear()
     {
-        if (_card.ChoicesMade is { } made) made.Creature = null;
+        if (_card.ChoicesMade is not { } made) return;
+        if (_choice.Slot == ChoiceSlot.CardType) made.CardType = null;
+        else made.Creature = null;
     }
 }

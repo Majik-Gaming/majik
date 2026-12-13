@@ -57,13 +57,17 @@ public abstract partial record EffectDef
         }
 
         /// <summary>One keyword given to one permanent until end of turn (CR 613.1f). Protection is an ability object
-        /// that the protection rules read (CR 702.16), so it is given as one; the other keywords are read by name.</summary>
+        /// that the protection rules read (CR 702.16), and a keyword that is a triggered ability is one that triggers
+        /// (<see cref="Abilities.KeywordTriggers"/>), so each is given as one; the other keywords are read by name.</summary>
         internal static void GrantTo(Cards.Permanent creature, string keyword)
         {
             const string protection = "protection from ";
-            creature.ActiveEffects!.Register(keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)
-                ? AbilityEffects.Gains(creature, GrantedAbility.Protection(keyword[protection.Length..]))
-                : AbilityEffects.GrantUntilEndOfTurn(creature, keyword));
+            creature.ActiveEffects!.Register(
+                keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)
+                    ? AbilityEffects.Gains(creature, GrantedAbility.Protection(keyword[protection.Length..]))
+                : Abilities.KeywordTriggers.Has(keyword)
+                    ? AbilityEffects.Gains(creature, GrantedAbility.Keyword(keyword))
+                    : AbilityEffects.GrantUntilEndOfTurn(creature, keyword));
         }
     }
 }

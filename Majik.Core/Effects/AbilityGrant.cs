@@ -14,12 +14,20 @@ namespace Majik.Core.Effects;
 /// </summary>
 public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyList<IAbility>> Build)
 {
-    /// <summary>"Has [keyword]", with its number when it has one ("ward {1}").</summary>
+    /// <summary>"Has [keyword]", with its number when it has one ("ward {1}"). A
+    /// keyword that is a triggered ability (<see cref="KeywordTriggers"/>: melee,
+    /// exalted, battle cry) comes with that ability, the bearer's own (CR 113.8).</summary>
     public static GrantedAbility Keyword(string name, int? value = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Keyword required", nameof(name));
+        var triggers = value is null && KeywordTriggers.Has(name);
         return new(new AbilityDef.Keyword(name) { Value = value },
-            bearer => [new KeywordAbility(name, bearer, bearer.Controller ?? bearer.Owner!, arg: value)]);
+            bearer =>
+            {
+                var you = bearer.Controller ?? bearer.Owner!;
+                var marker = new KeywordAbility(name, bearer, you, arg: value);
+                return triggers ? [marker, KeywordTriggers.Build(name, bearer, you)] : [marker];
+            });
     }
 
     /// <summary>"Has protection from [quality]" (CR 702.16).</summary>
