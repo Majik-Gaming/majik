@@ -231,6 +231,7 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
     }
 
     // CR 601.2f. Every offer rereads the Keys of the table, and a removed Key is gone at the next one.
+    // The row with no Key (keys = 0) is a control and a regression guard: it passes on main too.
     [Theory]
     [InlineData(2, 0, 1, "{G}")]
     [InlineData(2, 100, 10, "{G}")]
@@ -355,7 +356,9 @@ public sealed class ChosenTypeCostModifiersInAGameTests(ITestOutputHelper output
         await Refused(game.Bob, Spell(game.Bob, "Divination"), "1U", "the Talent left the battlefield");
     }
 
-    /// <summary>CR 707.2, 716.2d — the level is not copiable: a copy of a level 2 Talent is level 1.</summary>
+    /// <summary>CR 707.2, 716.2d — the level is not copiable: a copy of a level 2 Talent is level 1.
+    /// A regression guard: it passes on main too. A copy of a factory-built Class cannot level up yet
+    /// (Majik-Gaming/majik#5777).</summary>
     [Fact]
     public async Task ArtistsTalent_ACopyOfALevelTwoTalent_IsLevelOne()
     {
