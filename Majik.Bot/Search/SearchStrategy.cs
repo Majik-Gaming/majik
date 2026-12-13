@@ -554,7 +554,12 @@ internal sealed class SearchStrategy : IBotStrategy
         Player self,
         IReadOnlyList<Permanent> attackers,
         IReadOnlyList<Permanent> eligible)
-        => Majik.Bot.Combat.LegalBlocks.Ensure(PickBlockersUnchecked(ctx, self, attackers, eligible), attackers, eligible);
+    {
+        var plan = PickBlockersUnchecked(ctx, self, attackers, eligible);
+        return ctx.BlockDeclaration is null
+            ? LegalBlocks.Ensure(plan, attackers, eligible)
+            : LegalBlocks.Ensure(ctx, plan);
+    }
 
     private BlockPlan PickBlockersUnchecked(
         GameContext ctx,
@@ -566,7 +571,7 @@ internal sealed class SearchStrategy : IBotStrategy
             return BlockPlan.None;
 
         if (!_rootBlockSearch)
-            return EvalBlocks(attackers, eligible, self);
+            return EvalBlocks(ctx, attackers, eligible, self);
 
         // The search plays out the game's combat in copies of the game, and a
         // copy has the combat its source has (Game.Combat). Asked about an
@@ -591,7 +596,7 @@ internal sealed class SearchStrategy : IBotStrategy
         // Starvation guard: a bounded wait that times out degrades THIS pick to
         // the eval decision instead of stalling the match indefinitely.
         if (_gate is { } gate && !gate.TryEnter())
-            return EvalBlocks(attackers, eligible, self);
+            return EvalBlocks(ctx, attackers, eligible, self);
 
         SimMove chosen;
         try
@@ -601,7 +606,7 @@ internal sealed class SearchStrategy : IBotStrategy
         catch
         {
             // Any search failure → fall back to the eval path for correctness.
-            return EvalBlocks(attackers, eligible, self);
+            return EvalBlocks(ctx, attackers, eligible, self);
         }
         finally
         {
@@ -614,7 +619,7 @@ internal sealed class SearchStrategy : IBotStrategy
         // search answered a different question — fall back rather than
         // misapply it.
         if (chosen.BlockPlan == null)
-            return EvalBlocks(attackers, eligible, self);
+            return EvalBlocks(ctx, attackers, eligible, self);
 
         // Explicit empty plan = the search deliberately chose NOT to block
         // (distinct from null above).
@@ -628,7 +633,7 @@ internal sealed class SearchStrategy : IBotStrategy
         // for a legal move): treat that as a remap failure and fall back.
         var remapped = SearchAgent.RemapBlockPlan(chosen.BlockPlan, attackers, eligible);
         return remapped.Blockers.Count == 0
-            ? EvalBlocks(attackers, eligible, self)
+            ? EvalBlocks(ctx, attackers, eligible, self)
             : remapped;
     }
 
@@ -642,12 +647,14 @@ internal sealed class SearchStrategy : IBotStrategy
     /// kill-switch path; also what rollout opponents keep using.
     /// </summary>
     private BlockPlan EvalBlocks(
+        GameContext ctx,
         IReadOnlyList<Permanent> attackers,
         IReadOnlyList<Permanent> eligible,
         Player self)
     {
         // Enumerate the enriched candidate set (includes chump, trade, gang blocks).
-        var candidates = BlockCombatEval.EnumeratePlans(attackers, eligible);
+        var candidates = BlockCombatEval.EnumeratePlans(attackers, eligible, ctx.BlockDeclaration,
+            lifeAttackers: attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList());
 
         // Score each candidate and pick the best.
         return BlockCombatEval.PickBest(candidates, attackers, self.LifeTotal, _weights);
