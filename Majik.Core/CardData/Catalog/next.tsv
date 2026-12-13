@@ -2328,7 +2328,7 @@ rank	unit	kind	completes	share	cards	lines	owner	unit text
 2327	node:3a768f5e9209	candidate node	0	6.002	35	35		keyword: Daybound
 2328	node:40bff4a67b12	candidate node	0	6.002	35	35		keyword: Nightbound
 2329	family:enters-tapped-unless-more-other-lands	family	0	6.000	15	15	unowned	enters-tapped-unless-more-other-lands
-2330	row:2e24eb8ac337	candidate row	0	6.000	13	13	unowned	Melee
+2330	family:melee	family	0	6.000	13	13	unowned	melee
 2331	row:857e59ba575f	candidate row	0	6.000	12	12	unowned	Jump-start
 2332	row:b109db74e5ff	candidate row	0	6.000	12	12	unowned	{M}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {M} to end this effect.
 2333	node:eb5faee1181c	candidate node	0	5.992	41	41		condition: you attacked <DUR>
