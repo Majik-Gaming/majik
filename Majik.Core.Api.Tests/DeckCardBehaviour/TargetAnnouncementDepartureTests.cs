@@ -117,7 +117,7 @@ public sealed class TargetAnnouncementDepartureTests
         table.TargetAnswer = p => new ChooseTargetsCommand(
             p.PlayerCandidates is { Count: > 0 } ? [leaving is null ? table.Bob.Id : table.Carol.Id] : [returned.InstanceId]);
 
-        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         var prompts = table.Prompts.Where(p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))).ToList();
@@ -150,7 +150,7 @@ public sealed class TargetAnnouncementDepartureTests
             return true;
         };
 
-        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         resolves.Should().Be(optional ? 1 : 0);
@@ -182,7 +182,7 @@ public sealed class TargetAnnouncementDepartureTests
         table.TargetAnswer = _ => new ChooseTargetsCommand([leaving is null ? bear.InstanceId : goblin.InstanceId, elves.InstanceId]);
         table.DivisionAnswer = _ => new ChooseDamageDivisionCommand([new(goblin.InstanceId, 1), new(elves.InstanceId, 2)]);
 
-        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         var divisions = table.Prompts.Where(p => p.DamageDivisionView is not null).ToList();
@@ -214,7 +214,7 @@ public sealed class TargetAnnouncementDepartureTests
             return true;
         };
 
-        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         resolutions.Should().BeEquivalentTo(["first", "second"]);
@@ -242,7 +242,7 @@ public sealed class TargetAnnouncementDepartureTests
             return true;
         };
 
-        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
         await leaving!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         var modes = table.Prompts.Where(p => p.ModeOptions is not null).ToList();
@@ -325,14 +325,13 @@ public sealed class TargetAnnouncementDepartureTests
         facade.EventBus.Subscribe<PlayerLostEvent>(_ => left = true);
         live.CancelPrompt = prompt => left && following.TrySetResult(prompt);
         var run = live.RunAsync(_ => null);
-        var bound = TimeSpan.FromSeconds(20);
         try
         {
-            await appending.Task.WaitAsync(bound);
+            await appending.Task.WaitAsync(HangGuard.Bound);
             var leaving = facade.ConcedeAsync(live.Bob.Id);
             release.TrySetResult();
-            await leaving.WaitAsync(bound);
-            (await following.Task.WaitAsync(bound)).PlayerId.Should().Be(live.Carol.Id);
+            await leaving.WaitAsync(HangGuard.Bound);
+            (await following.Task.WaitAsync(HangGuard.Bound)).PlayerId.Should().Be(live.Carol.Id);
             records.Count(record => record.Kind == BotDecisionKind.Targets).Should().Be(2);
 
             var saved = facade.SaveSnapshot();
@@ -344,7 +343,7 @@ public sealed class TargetAnnouncementDepartureTests
                 var table = MakeTable();
                 table.Facade.ReplaceAgent(table.Alice.Id, script);
                 return table.Facade;
-            }, Seed, saved.Log, saved.EngineBuildId).WaitAsync(TimeSpan.FromSeconds(20));
+            }, Seed, saved.Log, saved.EngineBuildId).WaitAsync(HangGuard.Bound);
             script.Exhausted.Should().BeTrue();
             StateOf(replay).Should().Be(StateOf(facade));
         }
@@ -355,7 +354,7 @@ public sealed class TargetAnnouncementDepartureTests
             {
                 var prompt = await following.Task;
                 await Submit(facade, prompt, Answer(facade, prompt));
-                await run.WaitAsync(bound);
+                await run.WaitAsync(HangGuard.Bound);
             }
         }
     }
