@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -37,18 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>13/13 Legendary Creature — Eldrazi at {13}</b> (mana value 13,
 ///   colourless — CR 105.2c, no coloured symbols).
-/// - <b>Graveyard cost reduction (CR 117.7)</b>: a
-///   <see cref="CostReductionAbility"/> using the
-///   <see cref="CostReductionAbility.TotalReducer"/> whole-reduction shape
-///   (same shape as <see cref="TolarianTerrorFactory"/> / Domain). The
-///   function counts the <em>distinct card types</em> present among cards in
-///   the caster's graveyard at cost-calc time (one {1} reduction per type —
-///   Artifact, Creature, Enchantment, Instant, Land, Planeswalker, Sorcery,
-///   Kindred — so the reduction is bounded by the eight card types, not the
-///   graveyard count). Coloured pips are untouched (CR 117.7c) and the
-///   generic floor-at-zero is enforced inside
-///   <see cref="CostReduction.GetEffectiveCost"/>; Emrakul has no coloured
-///   pips, so e.g. five distinct card types in the graveyard makes it {8}.
+/// - <b>Graveyard reduction (CR 205.2b, 601.2f)</b>: {1} less for each distinct card type in your graveyard.
 /// - <b>Flying (CR 702.9)</b>: <see cref="KeywordAbility"/>("Flying") marker
 ///   — combat code reads via
 ///   <see cref="Majik.Core.Combat.CombatAbilities"/> (same wiring shape as
@@ -85,6 +76,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Emrakul, the Promised End")]
 public static class EmrakulThePromisedEndFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast for each card type among cards in your graveyard.");
+
     public const string CardName = "Emrakul, the Promised End";
     public const string Slug = "emrakul-the-promised-end";
     public const int Power = 13;
@@ -107,23 +101,7 @@ public static class EmrakulThePromisedEndFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // ----------------------------------------------------------------
-        // CR 117.7 — "This spell costs {1} less to cast for each card type
-        // among cards in your graveyard." Whole-reduction shape
-        // (CostReductionAbility(totalReducer)) — count the DISTINCT card
-        // types present among the caster's graveyard cards at cost-calc
-        // time, one {1} per type, not per card. CR 117.7c — coloured
-        // pips can't reduce; the generic floor-at-zero is enforced inside
-        // CostReduction.GetEffectiveCost. Mirrors TolarianTerrorFactory /
-        // Domain's reducer shape.
-        // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: caster => caster?.Zones?.Graveyard is { } graveyard
-                ? TarmogoyfFactory.CountDistinctCardTypes(graveyard.GetCards())
-                : 0,
-            description:
-                "This spell costs {1} less to cast for each card type among " +
-                "cards in your graveyard."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // CR 702.9 — Flying marker. Combat-side reads via CombatAbilities;
         // the marker keeps the keyword-scan surface uniform.

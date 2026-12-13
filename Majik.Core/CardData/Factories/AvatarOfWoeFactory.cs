@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -53,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Conditional cost reduction</b>: "If there are ten or more creature cards
 ///   total in all graveyards, this spell costs {6} less to cast." Avatar of Woe
 ///   costs {6} less while ten or more creature cards are in all graveyards
-///   (a <see cref="CostReductionAbility"/> read by the single cost
+///   (a <see cref="CostModifierAbility"/> read by the single cost
 ///   calculation, CR 601.2f).
 ///
 /// - <b>Fear evasion</b>: the Fear keyword is stamped (inspectable / printed)
@@ -65,6 +67,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Avatar of Woe")]
 public static class AvatarOfWoeFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "If there are ten or more creature cards total in all graveyards, this spell costs {6} less to cast.");
+
     public const string CardName = "Avatar of Woe";
     public const string Slug = "avatar-of-woe";
     public const string PrintedManaCost = "{6}{B}{B}";
@@ -136,14 +141,7 @@ public static class AvatarOfWoeFactory
 
         card.AddAbility(ability);
 
-        // CR 601.2f — "If there are ten or more creature cards total in all
-        // graveyards, this spell costs {6} less to cast." Read by the single
-        // cost calculation (CostReduction.TotalCost, issue 3779) with the full
-        // player roster.
-        card.AddAbility(new CostReductionAbility(
-            contextReducer: rc => rc.AllPlayers
-                .Sum(p => p.Zones.Graveyard.GetCards().Count(c => c.HasType(CardType.Creature))) >= 10 ? 6 : 0,
-            "If there are ten or more creature cards total in all graveyards, this spell costs {6} less to cast."));
+        CostModifierFamily.Materialize(card, Reduction);
         return card;
     }
 }

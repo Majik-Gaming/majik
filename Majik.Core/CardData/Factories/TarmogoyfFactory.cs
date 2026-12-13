@@ -1,3 +1,4 @@
+using System.Numerics;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -72,15 +73,10 @@ public static class TarmogoyfFactory
     public static int CountDistinctCardTypes(IEnumerable<ICard> graveyardCards)
     {
         ArgumentNullException.ThrowIfNull(graveyardCards);
-        var types = new HashSet<CardType>();
+        uint types = 0;
         foreach (var card in graveyardCards)
-        {
-            foreach (var t in card.CardTypes)
-            {
-                types.Add(t);
-            }
-        }
-        return types.Count;
+            types |= CardTypeRules.Mask(CurrentTypes.Types(card));
+        return BitOperations.PopCount(types);
     }
 
 }

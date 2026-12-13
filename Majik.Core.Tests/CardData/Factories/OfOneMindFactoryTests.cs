@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     owner/controller). Base shape is materialised from the embedded JSON
 ///     definition via <see cref="CardDefinitionLoader.FromEmbeddedResource"/>.
 ///   - NamedCardFactory dispatch returns a Sorcery carrying the conditional
-///     <see cref="CostReductionAbility"/> (CR 117.7).
+///     <see cref="CostModifierAbility"/> (CR 117.7).
 ///   - Conditional {2} reduction (CR 117.7) — applies only when the caster
 ///     controls BOTH a Human creature AND a non-Human creature; floor-at-zero
 ///     (CR 117.7c). The {U} pip survives the reduction (only generic reduces).
@@ -79,7 +79,7 @@ public class OfOneMindFactoryTests
         card.Should().BeOfType<Sorcery>();
         card.Name.Should().Be("Of One Mind");
         card.HasType(CardType.Sorcery).Should().BeTrue();
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the conditional {2}-less cost reducer is attached");
     }
 

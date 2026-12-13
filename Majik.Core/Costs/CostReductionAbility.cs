@@ -524,9 +524,9 @@ public static class CostReduction
             else (coloured ??= [])[of] = coloured.GetValueOrDefault(of) + amount;
         }
         ReducerContext? reducerContext = null;
-        CostBoardAmount? firstAmount = null;
+        CostAmount? firstAmount = null;
         var firstValue = 0;
-        Dictionary<CostBoardAmount, int>? otherAmounts = null;
+        Dictionary<CostAmount, int>? otherAmounts = null;
         for (var i = 0; i < spellAbilities.Count; ++i)
         {
             if (spellAbilities[i] is CostReductionAbility legacy)
@@ -535,7 +535,7 @@ public static class CostReduction
                 continue;
             }
             if (spellAbilities[i] is not CostModifierAbility
-                { Definition: { Lifetime: ModifierLifetime.ThisSpell, BoardAmount: { } amount } definition }) continue;
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Amount: { } amount } definition }) continue;
 
             // CR 601.2f. Repeated occurrences stack but read identical amounts once per quote.
             int value;

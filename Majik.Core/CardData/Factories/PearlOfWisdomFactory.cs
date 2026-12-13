@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -34,16 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 ///   <see cref="CardDefinitionFactory"/> — same posture as the other
 ///   data-backed factories.
-/// - <b>Conditional cost reduction (CR 117.7 / 117.7a)</b>: a single
-///   <see cref="CostReductionAbility"/> using the
-///   <see cref="CostReductionAbility.TotalReducer"/> whole-reduction shape.
-///   At cost-calc time the closure scans the caster's battlefield
-///   (<see cref="Player.Zones"/> → Battlefield) and reduces the generic mana by
-///   {1} iff the caster controls at least one Otter
-///   (<see cref="Card.HasSubtype"/>(<see cref="CardSubtype.Otter"/>)). CR 117.7c
-///   — only the generic mana is reduced; the floor-at-zero in
-///   <see cref="CostReduction.GetEffectiveCost"/> keeps the {U} pip, so
-///   {2}{U} → {1}{U} when an Otter is controlled.
+/// - <b>Conditional reduction (CR 601.2f)</b>: {1} less if you control an Otter.
 /// - <b>Resolve effect (via <see cref="BuildResolveEffect"/>)</b>: draws two
 ///   cards top-of-library. Empty library mid-draw flags the player for the
 ///   SBA-driven loss (CR 704.5b) via
@@ -61,6 +54,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Pearl of Wisdom")]
 public static class PearlOfWisdomFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast if you control an Otter.");
+
     public const string CardName = "Pearl of Wisdom";
     public const string Slug = "pearl-of-wisdom";
 
@@ -84,37 +80,9 @@ public static class PearlOfWisdomFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Sorcery)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 117.7 / 117.7a — "This spell costs {1} less to cast if you control
-        // an Otter." Single conditional reduction; the whole-reducer closure
-        // inspects the caster's battlefield and contributes {1} iff an Otter is
-        // controlled. CR 117.7c — generic only; the {U} pip is floored by
-        // CostReduction.GetEffectiveCost so {2}{U} → {1}{U} at most.
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: ComputeReduction,
-            description: "This spell costs {1} less to cast if you control an Otter."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         return card;
-    }
-
-    /// <summary>
-    /// Caster-board reduction (CR 117.7a): {1} for controlling an Otter.
-    /// Tolerates a null roster / battlefield (shape-only + pre-board
-    /// affordability calls).
-    /// </summary>
-    private static int ComputeReduction(Player? caster)
-    {
-        var battlefield = caster?.Zones?.Battlefield;
-        if (battlefield == null) return 0;
-
-        foreach (var permanent in battlefield.GetCards())
-        {
-            if (permanent.HasSubtype(CardSubtype.Otter))
-            {
-                return OtterReduction;
-            }
-        }
-
-        return 0;
     }
 
     /// <summary>

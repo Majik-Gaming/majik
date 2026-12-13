@@ -42,7 +42,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
     // #4195: Browbeat and Risk Factor move to their adapted builders, which
     // ask the "may" the template dropped (-2).
-    private const int ImplementedCount = 71;
+    // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
+    private const int ImplementedCount = 69;
     private const int BuiltInDeckCount = 16;
     private const int KeptForTheBusCount = 39;
 

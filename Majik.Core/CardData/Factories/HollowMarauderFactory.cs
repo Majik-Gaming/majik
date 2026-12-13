@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -31,12 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// </list>
 ///
 /// Composes three analogue shapes already in the engine:
-/// - <b>Graveyard cost reduction (CR 117.7)</b> — same whole-reduction
-///   <see cref="CostReductionAbility.TotalReducer"/> shape as
-///   <see cref="TolarianTerrorFactory"/> / <see cref="DemilichFactory"/>, but
-///   counts CREATURE cards in the caster's graveyard (one-to-one). CR 117.7c —
-///   only generic mana is reduced; the {B} pip is floored by
-///   <see cref="CostReduction.GetEffectiveCost"/>.
+/// - <b>Graveyard reduction (CR 601.2f)</b>: {1} less for each creature card in your graveyard.
 /// - <b>Flying (CR 702.9)</b> — carried as a keyword on the base JSON shape.
 /// - <b>ETB target-discard + per-opponent conditional draw</b> — the
 ///   each-target-discard-then-conditional-consequence body from
@@ -77,6 +74,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Hollow Marauder")]
 public static class HollowMarauderFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast for each creature card in your graveyard.");
+
     public const string CardName = "Hollow Marauder";
     public const string Slug = "hollow-marauder";
 
@@ -115,18 +115,7 @@ public static class HollowMarauderFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // CR 117.7 — "This spell costs {1} less to cast for each creature
-        // card in your graveyard." Whole-reduction shape; counts creature
-        // cards in the caster's graveyard at cost-calc time. CR 117.7c —
-        // generic only; the {B} pip is floored at zero by
-        // CostReduction.GetEffectiveCost. Mirrors TolarianTerrorFactory.
-        // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: ComputeReduction,
-            description:
-                "This spell costs {1} less to cast for each creature card in " +
-                "your graveyard."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // ----------------------------------------------------------------
         // ETB trigger — CR 603.6a / CR 115 (target choice) / CR 701.8
@@ -160,24 +149,6 @@ public static class HollowMarauderFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         return card;
-    }
-
-    /// <summary>
-    /// Caster-graveyard reduction (CR 117.7): {1} per creature card in the
-    /// caster's graveyard. Tolerates a null roster / graveyard (shape-only +
-    /// pre-board affordability calls).
-    /// </summary>
-    private static int ComputeReduction(Player? caster)
-    {
-        var graveyard = caster?.Zones?.Graveyard;
-        if (graveyard == null) return 0;
-
-        var n = 0;
-        foreach (var g in graveyard.GetCards())
-        {
-            if (g.HasType(CardType.Creature)) n++;
-        }
-        return n;
     }
 
     // -----------------------------------------------------------------------
