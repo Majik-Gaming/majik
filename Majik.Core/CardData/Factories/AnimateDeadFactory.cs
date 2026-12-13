@@ -35,28 +35,19 @@ public static class AnimateDeadFactory
         "Enchanted creature gets -1/-0.";
 
     /// <summary>
-    /// Creates an Animate Dead with correct card identity only (no live
-    /// continuous-effects / trigger wiring). Suitable for factory-shape
-    /// / naming tests and the dispatcher path.
+    /// The card as a game builds it: "Enchanted creature gets -1/-0" (CR 613
+    /// Layer 7c) is registered while the Aura is on the battlefield (CR 611.3a).
     /// </summary>
-    public static Enchantment Create(Player owner)
-        => Create(owner, continuousEffects: null, zoneService: null, eventBus: null, triggers: null);
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            PtEffects.AttachedBoost(source, power: -1, toughness: 0));
+        return card;
+    }
 
-    /// <summary>
-    /// Creates a fully-wired Animate Dead. When
-    /// <paramref name="continuousEffects"/> is supplied, the static
-    /// -1/-0 boost (Layer 7c) is registered. When
-    /// <paramref name="eventBus"/> and <paramref name="triggers"/> are
-    /// supplied, the LTB sacrifice trigger is registered so it fires on
-    /// <see cref="CardMovedEvent"/> with <see cref="ZoneType.Battlefield"/>
-    /// in the <c>FromZone</c> slot.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? continuousEffects,
-        ZoneService? zoneService,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
+    /// <summary>The printed card with its "enters" and "leaves the battlefield" triggers.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -69,37 +60,25 @@ public static class AnimateDeadFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // -----------------------------------------------------------------
-        // Static "-1/-0" — Layer 7c P/T modification (CR 613 Layer 7c).
-        // The effect is gated on Animate Dead being on the battlefield
-        // AND having a non-null AttachedTo (AttachedBoostEffect.IsActive).
-        // -----------------------------------------------------------------
-        if (continuousEffects != null)
-        {
-            continuousEffects.Register(
-                PtEffects.AttachedBoost(card, power: -1, toughness: 0));
-        }
-
         var reanimate = new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
             effects: [new Effect("Return enchanted creature card and attach this Aura to it", async rc =>
             {
                 var source = rc.Source ?? abilitySource;
                 if (!rc.SourceIsStillThatPermanent(source) || source.Enchanted is not Permanent { Zone: ZoneType.Graveyard } host) return;
-                await ZoneService.PutOntoBattlefieldAsync(host, rc.You(source), rc, ResolvingGame.Zones(rc, zoneService));
-                if (host.Zone != ZoneType.Battlefield) return;
+                await ZoneService.PutOntoBattlefieldAsync(host, rc.You(source), rc, ResolvingGame.Zones(rc, null));
+                // CR 303.4c — the Aura now enchants only the creature this ability put onto the battlefield,
+                // also when the card could not be returned: it is then on an object it cannot enchant.
                 source.LiveState.EnchantOnly = TrackedObject.Of(host);
                 if (AuraEnchant.CanEnchant(source, host)) source.AttachAura(host);
             })]);
         card.AddAbility(reanimate);
-        triggers?.RegisterTriggeredAbility(reanimate);
 
         // -----------------------------------------------------------------
         // LTB triggered ability — CR 603.6c / CR 603.10c.
         //   "When Animate Dead leaves the battlefield, that creature's
         //    controller sacrifices it."
         // Match any FromZone == Battlefield movement, regardless of
-        // destination (CR 603.10c). v1 sacrifice = move attached creature
-        // to its owner's graveyard via ZoneService when supplied.
+        // destination (CR 603.10c).
         // -----------------------------------------------------------------
         var ltbCondition = Triggers.OnLeavesBattlefield(
             (e, _) => ReferenceEquals(e.Card, abilitySource)
@@ -120,7 +99,6 @@ public static class AnimateDeadFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(ltbAbility);
-        triggers?.RegisterTriggeredAbility(ltbAbility);
 
         return card;
     }

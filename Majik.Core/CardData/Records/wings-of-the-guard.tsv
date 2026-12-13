@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wings of the Guard	hash	b49c41499f254bba	
+Wings of the Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Wings of the Guard	1	family:combat-keyword(flying)	Flying
+Wings of the Guard	2	family:melee(this)	Melee
