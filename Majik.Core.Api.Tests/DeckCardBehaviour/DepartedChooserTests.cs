@@ -285,6 +285,49 @@ public sealed class DepartedChooserTests
         facade.Game.Services.Decisions.FallbacksTaken.Should().Be(0);
     }
 
+    [Fact]
+    public async Task TheNextSeatSelectsADelegateWhenTheResolvingObjectsControllerLeaves()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]), new Seat(), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var dan = facade.Seats[3];
+        var choices = new List<Guid>();
+        Guid? selecting = null;
+        bool? answer = null;
+        Task? departure = null;
+        table.YesNoAnswer = true;
+        Delay(table, async rc =>
+        {
+            answer = await rc.Decisions.Ask(new YesNo(rc.Controller,
+                rc.ForObject(new DecisionContext(DecisionReason.May, "Choose for the resolving object")
+                {
+                    View = rc.Game,
+                })), rc.Ct);
+        });
+        table.CancelPrompt = p =>
+        {
+            if (p.YesNoView is null) return false;
+            choices.Add(p.PlayerId);
+            if (departure is not null) return false;
+            departure = facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+        table.ChoiceAnswer = p =>
+        {
+            selecting = p.PlayerId;
+            return new ChoiceCommand(p.ChoiceView!.Kind, [dan.Id]);
+        };
+
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
+        await departure!.WaitAsync(HangGuard.Bound);
+        table.Problems.Should().BeEmpty();
+        selecting.Should().Be(table.Bob.Id);
+        choices.Should().Equal(table.Alice.Id, dan.Id);
+        answer.Should().BeTrue();
+        facade.Game.Departures.Should().ContainSingle();
+        facade.Game.Services.Decisions.FallbacksTaken.Should().Be(0);
+    }
+
     private static void Delay(LiveTable table, Func<ResolutionContext, ValueTask> resolve)
     {
         var source = table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");

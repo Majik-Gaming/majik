@@ -27,7 +27,7 @@ internal static class EffectQuestions
             }),
             ct);
 
-    /// <summary>CR 700.2 â€” one mode of <paramref name="modes"/>, by index.</summary>
+    /// <summary>CR 700.2 — one mode of <paramref name="modes"/>, by index.</summary>
     public static async Task<int> ModeAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? intents, CancellationToken ct = default)
@@ -74,7 +74,7 @@ internal static class EffectQuestions
         return (separated.Kept, separated.Rest);
     }
 
-    /// <summary>CR 700.4 â€” a designated player separates the surviving revealed cards.</summary>
+    /// <summary>CR 700.4 — a designated player separates the surviving revealed cards.</summary>
     public static async Task<Separation?> TwoPilesAsync(
         this Abilities.ResolutionContext resolution, Player chooser, IReadOnlyList<ICard> cards,
         BotIntent intent, bool opponentChooses, IDecisions? through = null)
@@ -154,7 +154,7 @@ internal static class EffectQuestions
         return chosen is null ? null : chosen is [1] ? piles.Two : piles.One;
     }
 
-    /// <summary>CR 614.12 â€” a yes or no answered as a permanent enters, shown with the card.</summary>
+    /// <summary>CR 614.12 — a yes or no answered as a permanent enters, shown with the card.</summary>
     public static Task<bool> AsEntersAsync(
         this IDecisions decisions, Player player, GameContext? view, string question, string sourceName,
         CancellationToken ct = default) =>
@@ -167,7 +167,7 @@ internal static class EffectQuestions
             ct);
 
     /// <summary>
-    /// CR 401.4 â€” "look at the top <paramref name="n"/> cards of a library, then
+    /// CR 401.4 — "look at the top <paramref name="n"/> cards of a library, then
     /// put them back in any order". The one question of every reorder-only
     /// effect (Ponder, Halimar Depths, Architects of Will, Sensei's Divining
     /// Top): <paramref name="chooser"/> orders the cards, first on top, and
@@ -220,7 +220,7 @@ internal static class EffectQuestions
     // the controller sees the same (CR 720.1).
 
     /// <summary>
-    /// CR 701.23a â€” a card found by a search of <paramref name="searcher"/>'s
+    /// CR 701.23a — a card found by a search of <paramref name="searcher"/>'s
     /// library: they look at all of it. A candidate from elsewhere ("your
     /// library and/or graveyard") is shown with it. A search for a card with a
     /// stated quality may find nothing (CR 701.23b), as may a "you may" or an
@@ -240,7 +240,7 @@ internal static class EffectQuestions
     }
 
     /// <summary>
-    /// CR 701.20e â€” one of <paramref name="candidates"/> among
+    /// CR 701.20e — one of <paramref name="candidates"/> among
     /// <paramref name="lookedAt"/>, the cards an effect has the player look at
     /// (the top few of a library, cards revealed, milled or exiled). Only
     /// those are shown; this is not a search. <paramref name="mayDecline"/> is
@@ -288,7 +288,7 @@ internal static class EffectQuestions
         CancellationToken ct = default) =>
         decisions.Ask(HandCard(player, null, candidates, intent, optional: true, otherwise: null), ct);
 
-    /// <summary>CR 401.4 â€” <paramref name="count"/> cards of the player's hand,
+    /// <summary>CR 401.4 — <paramref name="count"/> cards of the player's hand,
     /// in the order chosen.</summary>
     public static Task<IReadOnlyList<ICard>> OrderFromHandAsync(
         this IDecisions decisions, Player player, IReadOnlyList<ICard> hand, int count, BotIntent intent,

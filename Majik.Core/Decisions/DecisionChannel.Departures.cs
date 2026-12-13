@@ -47,7 +47,7 @@ public sealed partial class DecisionChannel
                 if (game.NextInTurnOrder(subject) is not { } next || game.NextInTurnOrder(next) is null)
                     return default!;
 
-                // CR 800.4gÃ¢â‚¬â€œh. The original subject still supplies any
+                // CR 800.4g and h. The original subject still supplies any
                 // information the effect asks for (CR 800.4i).
                 if (context.Origin == ChoiceOrigin.Rule)
                     delegateSeat = next;

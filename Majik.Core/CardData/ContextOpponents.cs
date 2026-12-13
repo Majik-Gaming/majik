@@ -121,8 +121,8 @@ public static class ContextOpponents
         return ctx.Decisions.Ask(question with
         {
             Context = ctx.ForObject(question.Context),
-            RebuildAfterDeparture = original =>
-                ApnapOrdering.Opponents(view, controller) is { Count: > 0 } live
+            RebuildAfterDeparture = static original =>
+                ApnapOrdering.Opponents(original.Context.View!, original.For) is { Count: > 0 } live
                     ? (ChooseOne<Player>)original with { Options = live } : null,
         }, ctx.Ct);
     }
