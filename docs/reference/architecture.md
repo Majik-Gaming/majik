@@ -49,6 +49,8 @@ The game owns its combat: `Game.Combat` (`CombatState`), null when no creature i
 
 `Game.Monarch` holds the optional monarch (CR 724.1, 724.3). A changed designation publishes one engine event with both holders. The departure batch settles succession after marking every leaver and before removing any objects (CR 724.4). The turn seat stays available for turn-order succession if the active player leaves (CR 800.4j). This-turn restrictions expire at cleanup (CR 514.2). Game copies remap the holder, restrictions and turn seat to their own players.
 
+The holder has one source-free end-step draw listener (CR 724.2). It matches the start of the holder's end step and records that player for resolution through `Fx.DrawCardsAsync`. A transfer retires the old listener and keeps its unresolved firings in the normal trigger and priority pipeline (CR 113.7a). A game copy restores the future listener once and rebinds each waiting or stacked draw to the copied participants.
+
 ## Event bus
 `IEventBus` / `EventBus` in `Majik.Core/Events/`. Public `GameEvent` subclasses (`CardDrawnEvent`, `LifeChangedEvent`, `TurnStartedEvent`, `StepStartedEvent`, `PhaseStateChangedEvent`). `GameStateChangedEvent` (Initializing/Mulligan/Playing/GameOver) is defined and mapped for the wire, but nothing publishes it; the phase/step channel is `PhaseStateChangedEvent` / `StepStartedEvent`. Domain-internal events under `Majik.Core/Domain/DomainEvents/` (`SpellCastEvent`, `PriorityPassedEvent`, `StackObjectResolvedEvent`). Engine is UI-agnostic — clients subscribe.
 
