@@ -30,6 +30,7 @@ namespace Majik.Core.CardData;
 /// <item>an Aura that is not among the <see cref="UnimplementedCards.ProvedAuras"/>: an Aura spell
 /// targets and attaches (#4191), and each Aura's own text is proved one by one (#4895);</item>
 /// <item><see cref="NewCards"/>: a card new to the pool with no card definition (#4633);</item>
+/// <item><see cref="UnresolvedManaLines"/>: a printed mana ability with an unresolved cost or effect (#4074);</item>
 /// <item>a vanilla shell with no factory: rules text and no engine object at all;</item>
 /// <item><see cref="CardRecords"/>: a card whose printed lines are not each proved in a real
 /// game, with a card definition or without one (owner decision, 2026-12-07, #4884; #4937). So a
@@ -94,12 +95,6 @@ public static class CardImplementation
                 $"{card.Name} is not implemented in full: its text as an Aura is not proved in a real game (#{UnimplementedCards.AurasNotProved}).",
                 "This Aura is not supported yet.");
         }
-        if (card.IsVanillaShell && !ImplementedCardNames.Contains(card.Name))
-        {
-            return new(
-                $"{card.Name} is not implemented: the engine does not run its rules text.",
-                "Its rules text is not supported yet.");
-        }
         // A sorcery with a Saga back is no Permanent object, and its chapters are refused too.
         if (card is Card saga
             && (saga is Permanent { SagaState: not null } || saga.PrintedDefinition?.Faces.Any(f =>
@@ -130,6 +125,13 @@ public static class CardImplementation
             return new(
                 $"{card.Name} is not implemented in full: its alternative cost is never offered ('{unread}', #{AlternativeCostNotRead}).",
                 $"Its alternative cost is not supported yet: \"{unread}\".");
+        }
+        if (UnresolvedManaLines.RefusalOf(ProofName(card)) is { } mana) return mana;
+        if (card.IsVanillaShell && !ImplementedCardNames.Contains(card.Name))
+        {
+            return new(
+                $"{card.Name} is not implemented: the engine does not run its rules text.",
+                "Its rules text is not supported yet.");
         }
         return null;
     }
@@ -191,6 +193,11 @@ public static class CardImplementation
         if (!backFace || card is not Card { MdfcState: { } mdfc }) return IsPlayable(card, out reason);
         // The back face is no card of its own: the record is the card's (#4884).
         if (!IsPlayable(mdfc.BackFaceName, row: null, out reason)) return false;
+        if (UnresolvedManaLines.RefusalOfFace(ProofName(card), mdfc.BackFaceName) is { } mana)
+        {
+            reason = mana.Reason;
+            return false;
+        }
         if (NotProvedRefusalInItsGame(card) is not { } notProved) return true;
         reason = notProved.Reason;
         return false;

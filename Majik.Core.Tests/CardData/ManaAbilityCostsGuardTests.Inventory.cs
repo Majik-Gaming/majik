@@ -74,8 +74,11 @@ public sealed partial class ManaAbilityCostsGuardTests
                 foreach (var face in ReadPrintedModes(entity, printed).GroupBy(m => m.Printed.Face))
                 {
                     var abilities = FaceManaAbilities(entity, card, face.Key, game);
-                    foreach (var (line, reason) in CollectMissing(face, abilities))
-                        rows.Add(new(new(entity.Name, line.Face ?? "", line.Number, line.Text), reason));
+                    foreach (var (line, reason) in CollectMissing(face, abilities, entity.Name))
+                    {
+                        var key = new LineKey(entity.Name, line.Face ?? "", line.Number, line.Text);
+                        rows.Add(new(key, AuditedGaps.GetValueOrDefault(key, reason)));
+                    }
                 }
             }
             catch (Exception error)
@@ -104,7 +107,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         var problems = CompareInventory(computed, ParseInventory(current), baseline);
         Assert.True(problems.Length == 0, string.Join("\n", problems));
         Assert.Equal(generated, current.ReplaceLineEndings("\n"));
-        using var embedded = typeof(Card).Assembly.GetManifestResourceStream("Majik.Core.CardData.unresolved-mana-lines.tsv");
+        using var embedded = typeof(Card).Assembly.GetManifestResourceStream(UnresolvedManaLines.ResourceName);
         Assert.NotNull(embedded);
         using var reader = new StreamReader(embedded);
         Assert.Equal(generated, reader.ReadToEnd().ReplaceLineEndings("\n"));
@@ -233,11 +236,20 @@ public sealed partial class ManaAbilityCostsGuardTests
     }
 
     private static IEnumerable<(PrintedLine Line, string Reason)> CollectMissing(IEnumerable<PrintedMode> printed,
-        IEnumerable<IManaAbility> bound)
+        IEnumerable<IManaAbility> bound, string? cardName = null)
     {
         var remaining = bound.ToList();
         foreach (var mode in printed)
         {
+            if (IsProvedSwampCount(cardName, mode.Printed))
+            {
+                var index = remaining.FindIndex(ability => MatchesProvedSwampCount(mode, ability));
+                if (index >= 0)
+                {
+                    remaining.RemoveAt(index);
+                    continue;
+                }
+            }
             if (mode.Unknown is { } unknown)
             {
                 yield return (mode.Printed, unknown);
@@ -246,11 +258,12 @@ public sealed partial class ManaAbilityCostsGuardTests
 
             // Consume all choices together or none. The multiset is per face;
             // two printed modes with identical outputs still need two bindings.
+            var provedSelfSacrifice = IsProvedSelfSacrifice(cardName, mode.Printed);
             var matched = Enumerable.Range(0, remaining.Count)
                 .GroupBy(i => mode.Once ? TurnLimit(remaining[i]) : null)
                 .Select(group =>
                 {
-                    var choices = MatchChoices(mode, remaining, group);
+                    var choices = MatchChoices(mode, remaining, group, provedSelfSacrifice);
                     // A shared limit belongs to one printed mode. Extra bindings under it
                     // cannot account for a second independent printed activation.
                     return mode.Once && group.Count() != mode.Outputs.Length && choices.Count == mode.Outputs.Length
@@ -268,12 +281,15 @@ public sealed partial class ManaAbilityCostsGuardTests
         }
     }
 
-    private static List<int> MatchChoices(PrintedMode mode, List<IManaAbility> remaining, IEnumerable<int> group)
+    private static List<int> MatchChoices(PrintedMode mode, List<IManaAbility> remaining, IEnumerable<int> group,
+        bool provedSelfSacrifice)
     {
         var matched = new List<int>();
         foreach (var expected in mode.Outputs)
         {
-            var index = group.FirstOrDefault(i => !matched.Contains(i) && Matches(mode, remaining[i], expected), -1);
+            var index = group.FirstOrDefault(i => !matched.Contains(i) && remaining[i] is not ManaAbility { IsDynamic: true }
+                && MatchesCostsAndConditions(mode, remaining[i], provedSelfSacrifice)
+                && remaining[i].ManaGenerated.Equals(expected), -1);
             if (index >= 0) matched.Add(index);
         }
         return matched;
@@ -281,22 +297,22 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private static string? TurnLimit(IManaAbility ability) => (ability as ManaAbility)?.OnceEachTurnLine;
 
-    private static bool Matches(PrintedMode mode, IManaAbility bound, ManaCost output)
+    private static bool MatchesCostsAndConditions(PrintedMode mode, IManaAbility bound, bool provedSelfSacrifice)
     {
-        if (bound is ManaAbility { IsDynamic: true } or ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }
+        if (bound is ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }
             or ManaAbility { HasOpaqueCondition: true }) return false;
         var cost = bound.ExtraCost;
         return bound.TapsAsCost == mode.Tap && Equals(cost?.Mana, mode.Mana)
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage
             && (cost?.Energy ?? 0) == mode.Energy && MatchesCostNote(mode, cost?.Other)
             && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, Opaque: false, OnlyTaps: false, SacrificesWhenEmpty: false }
-            && !ManaCostIsUndeclared(bound)
+            && (!ManaCostIsUndeclared(bound) || provedSelfSacrifice)
             && bound.CostSacrificesOrDiscards == mode.Sacrifice && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
             && (TurnLimit(bound) is not null) == mode.Once
             && NormaliseSpendScope(bound.SpendRestriction?.Description) == mode.SpellOrAbilityScope
             && (bound.SpendRestriction?.AbilityPredicate is not null) == mode.AbilitySpend
             && bound.SpendRestriction?.ResolutionPredicate is null
-            && bound.Rider?.Description == mode.Rider && bound.ManaGenerated.Equals(output);
+            && bound.Rider?.Description == mode.Rider;
     }
 
     private static bool MatchesCostNote(PrintedMode mode, string? note)
@@ -331,6 +347,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         var problems = computed.GroupBy(row => row.Key).Concat(working.GroupBy(row => row.Key))
             .Where(g => g.Count() > 1)
             .Select(g => $"duplicate: {g.Key}").Distinct().ToList();
+        problems.AddRange(computed.Concat(working).Where(row => string.IsNullOrWhiteSpace(row.Reason))
+            .Select(row => $"missing reason: {row.Key}").Distinct());
         problems.AddRange(computed.Except(working).Select(row => $"missing or changed: {row}"));
         problems.AddRange(working.Except(computed).Select(row => $"stale or changed: {row}"));
         if (baseline is not null)
