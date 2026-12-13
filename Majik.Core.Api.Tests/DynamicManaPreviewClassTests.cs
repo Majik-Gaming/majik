@@ -115,8 +115,16 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Cabal Coffers", "CC", "BBB")]
     [InlineData("Cabal Stronghold", "CCC", "BB")]
-    [InlineData("Magus of the Coffers", "CC", "BBB")]
-    public async Task TheCountedMode_PaysItsPrintedCost_AndCountsOnlyTheControllersSwamps(
+    public Task TheCountedMode_PaysItsPrintedCost_AndCountsOnlyTheControllersSwamps(
+        string name, string payment, string expected) =>
+        CheckCountedMode(name, payment, expected);
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public Task Magus_CountsBasicAndNonbasicSwamps_AndChargesTwoMana() =>
+        CheckCountedMode("Magus of the Coffers", "CC", "BBB");
+
+    private static async Task CheckCountedMode(
         string name, string payment, string expected)
     {
         using var game = new TestGame(carol: new(), dave: new());
@@ -156,6 +164,7 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Validates("Magus of the Coffers", 1)]
     public Task AStolenMagus_ReadsAndChargesTheNewController() =>
         CheckStolenCountedSource("Magus of the Coffers", "CC");
 
@@ -191,6 +200,22 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
         Assert.Equal(ManaCounts.Of(ManaCost.Parse("B")), game.Alice.ManaPool.Counts);
         Assert.True(game.Bob.ManaPool.IsEmpty);
         Assert.True(source.IsTapped);
+    }
+
+    [Fact]
+    [Validates("Magus of the Coffers", 1)]
+    public async Task Magus_PaysForASpellDuringManaPayment()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Magus of the Coffers");
+        for (var i = 0; i < 3; i++) ((Permanent)game.Place(game.Alice, "Swamp")).Tap();
+        var spell = game.Place(game.Alice, "Vampire Nighthawk", ZoneType.Hand);
+        game.AddMana(game.Alice, "CC");
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(source.IsTapped);
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        Assert.Equal(ZoneType.Stack, spell.Zone);
     }
 
     [Fact]

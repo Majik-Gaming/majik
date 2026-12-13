@@ -126,7 +126,9 @@ public static class CardImplementation
                 $"{card.Name} is not implemented in full: its alternative cost is never offered ('{unread}', #{AlternativeCostNotRead}).",
                 $"Its alternative cost is not supported yet: \"{unread}\".");
         }
-        if (UnresolvedManaLines.RefusalOf(ProofName(card)) is { } mana) return mana;
+        // Proving games can exercise other lines while the mana line remains open.
+        if (card.Owner?.Game?.Options.UnprovedCardsArePlayable != true
+            && UnresolvedManaLines.RefusalOf(ProofName(card)) is { } mana) return mana;
         if (card.IsVanillaShell && !ImplementedCardNames.Contains(card.Name))
         {
             return new(
@@ -193,7 +195,8 @@ public static class CardImplementation
         if (!backFace || card is not Card { MdfcState: { } mdfc }) return IsPlayable(card, out reason);
         // The back face is no card of its own: the record is the card's (#4884).
         if (!IsPlayable(mdfc.BackFaceName, row: null, out reason)) return false;
-        if (UnresolvedManaLines.RefusalOfFace(ProofName(card), mdfc.BackFaceName) is { } mana)
+        if (card.Owner?.Game?.Options.UnprovedCardsArePlayable != true
+            && UnresolvedManaLines.RefusalOfFace(ProofName(card), mdfc.BackFaceName) is { } mana)
         {
             reason = mana.Reason;
             return false;

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 
 namespace Majik.Core.CardData;
 
@@ -7,7 +8,10 @@ internal static class UnresolvedManaLines
 {
     internal const string ResourceName = "Majik.Core.CardData.unresolved-mana-lines.tsv";
 
-    private sealed record Gap(string Card, string Face, string Text, string Reason);
+    private sealed record Gap(string Card, string Face, int Line, string Text, string Reason)
+    {
+        internal string RecordText => Face.Length == 0 ? Text : $"{Face}: {Text}";
+    }
 
     private sealed record Index(
         FrozenDictionary<string, CardRefusal> Cards,
@@ -29,36 +33,51 @@ internal static class UnresolvedManaLines
         while (reader.ReadLine() is { } line)
         {
             if (line.Length == 0 || line[0] == '#') continue;
-            if (line.Split('\t') is not [var card, var face, _, var text, var reason]
+            if (line.Split('\t') is not [var card, var face, var number, var text, var reason]
+                || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var printedLine)
                 || string.IsNullOrWhiteSpace(reason))
                 throw new InvalidDataException($"Malformed mana inventory row: {line}");
-            rows.Add(new(card, face, text, reason));
+            rows.Add(new(card, face, printedLine, text, reason));
         }
 
+        // A structural comparison can leave a mode unverified even when its
+        // exact printed line has a current whole-line proof. Keep that row in
+        // the inventory for comparison, without refusing the proved mode.
+        var gaps = rows.GroupBy(row => row.Card, StringComparer.Ordinal).SelectMany(WithoutProvedLines).ToArray();
         return new(
-            rows.GroupBy(row => row.Card, StringComparer.Ordinal)
+            gaps.GroupBy(row => row.Card, StringComparer.Ordinal)
                 .ToFrozenDictionary(group => group.Key, group => Refusal(group.Key, group), StringComparer.Ordinal),
-            rows.Where(row => row.Face.Length != 0).GroupBy(row => (row.Card, row.Face))
+            gaps.Where(row => row.Face.Length != 0).GroupBy(row => (row.Card, row.Face))
                 .ToFrozenDictionary(group => group.Key, group => Refusal(group.Key.Card, group)));
+    }
+
+    private static IEnumerable<Gap> WithoutProvedLines(IGrouping<string, Gap> rows)
+    {
+        if (!CardRecords.All.TryGetValue(rows.Key, out var record)
+            || EmbeddedCardRepository.Shared.GetByName(rows.Key) is not { } card
+            || record.TextHash != CardRecords.TextHash(card)) return rows;
+
+        return rows.Where(gap => PlainInventoryReason(gap.Reason) is null
+            || !record.Lines.Any(line => line.IsProved && line.Line == gap.Line && line.Text == gap.RecordText));
     }
 
     private static CardRefusal Refusal(string card, IEnumerable<Gap> gaps)
     {
         var lines = string.Join(" / ", gaps.Select(gap =>
             $"\"{gap.Text}\" ({gap.Reason})"));
-        var reasons = string.Join(" / ", gaps.Select(gap => InPlainWords(gap.Reason)).Distinct(StringComparer.Ordinal));
+        var reasons = string.Join(" / ", gaps.Select(gap => PlainInventoryReason(gap.Reason) ?? gap.Reason).Distinct(StringComparer.Ordinal));
         return new(
             $"{card} is not implemented in full: unresolved mana ability text {lines} (#4074).",
             $"A mana ability is not supported yet ({reasons}).");
     }
 
-    private static string InPlainWords(string reason) => reason switch
+    private static string? PlainInventoryReason(string reason) => reason switch
     {
         "unverified output expression" => "the mana it can produce",
         "unverified cost component" => "part of its activation cost",
         "unverified restriction, condition, or rider" => "an extra effect or restriction",
         "no exact bound mode" => "the printed activation",
         "incomplete set of bound choices" => "some of the printed choices",
-        _ => reason,
+        _ => null,
     };
 }

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Magus of the Coffers	hash	4333e4e630bab490	
 Magus of the Coffers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Human Wizard 4/4
-Magus of the Coffers	1	DynamicManaPreviewClassTests.ACopyOfMagus_UsesItsOwnTapCost_AndCanProduceZero	{2}, {T}: Add {B} for each Swamp you control.
+Magus of the Coffers	1	DynamicManaPreviewClassTests.ACopyOfMagus_UsesItsOwnTapCost_AndCanProduceZero, DynamicManaPreviewClassTests.AStolenMagus_ReadsAndChargesTheNewController, DynamicManaPreviewClassTests.Magus_CountsBasicAndNonbasicSwamps_AndChargesTwoMana, DynamicManaPreviewClassTests.Magus_PaysForASpellDuringManaPayment	{2}, {T}: Add {B} for each Swamp you control.

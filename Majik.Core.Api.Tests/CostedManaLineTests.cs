@@ -180,4 +180,15 @@ public sealed class CostedManaLineTests
         Assert.Contains("{T}: Add {U}.", reason);
         Assert.Equal(CardPlayability.Of(card).Reason, reason);
     }
+
+    [Theory]
+    [InlineData("Command Tower")]
+    [InlineData("Lotus Petal")]
+    public void AnExistingWholeLineProofResolvesAnInconclusiveInventoryCheck(string name)
+    {
+        using var game = new TestGame(playersGame: true);
+        var card = game.Game.CreateCard(game.Alice, name);
+        Assert.True(CardPlayability.Of(card).IsPlayable);
+        Assert.Empty(CardPlayability.RefusedIn([name], EmbeddedCardRepository.Shared, seats: 4));
+    }
 }

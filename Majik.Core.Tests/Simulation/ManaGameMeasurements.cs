@@ -81,7 +81,7 @@ public sealed class ManaGameMeasurements(ITestOutputHelper output)
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", 12), .. Enumerable.Repeat("Lightning Bolt", 4)]);
         using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null,
-            dave: seats == 4 ? seat : null, seed: seed);
+            dave: seats == 4 ? seat : null, seed: seed, playersGame: true);
         foreach (var player in game.Players) game.SetAgent(player, new HeuristicBotAgent());
         var result = await game.PlayFromStartAsync(turns: 60);
         Assert.NotNull(result.Winner);
