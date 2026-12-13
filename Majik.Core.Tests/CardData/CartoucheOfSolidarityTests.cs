@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -77,11 +78,8 @@ public class CartoucheOfSolidarityTests
         cartouche.AttachTo(bear);
 
         var chars = effects.Compute(bear);
-        ExpectedFailure.Because(4206, () =>
-        {
-            chars.Power.Should().Be(3, "2 + 1 = 3");
-            chars.Toughness.Should().Be(3, "2 + 1 = 3");
-        });
+        chars.Power.Should().Be(3, "2 + 1 = 3");
+        chars.Toughness.Should().Be(3, "2 + 1 = 3");
     }
 
     [Fact]
@@ -95,10 +93,7 @@ public class CartoucheOfSolidarityTests
         cartouche.AttachTo(bear);
 
         var chars = effects.Compute(bear);
-        ExpectedFailure.Because(4206, () =>
-        {
-            chars.Keywords.Should().Contain("First Strike");
-        });
+        chars.Keywords.Should().Contain("First Strike");
     }
 
     [Fact]
@@ -130,9 +125,8 @@ public class CartoucheOfSolidarityTests
     }
 
     [Fact]
-    public void Etb_CreatesOneWhiteWarriorTokenWithVigilance()
+    public async Task Etb_CreatesOneWhiteWarriorTokenWithVigilance()
     {
-        var stack = _game.Services.Stack;
         var triggers = _game.Services.Triggers;
         var zones = _game.Services.Zones;
 
@@ -147,8 +141,7 @@ public class CartoucheOfSolidarityTests
 
         triggers.PendingCount.Should().Be(1,
             "the ETB trigger must queue when the Aura enters the battlefield");
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
+        await _game.ResolveAsync();
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
