@@ -177,7 +177,6 @@ CraterhoofBehemothFactory
 CreepingChillFactory
 CreepingTarPitFactory
 CrimeNovelistFactory
-CripplingBlightFactory
 CrossroadsVillageFactory
 CruelCelebrantFactory
 CrumblingNecropolisFactory
@@ -761,7 +760,6 @@ SeachromeCoastFactory
 SealAwayFactory
 SealOfCleansingFactory
 SealOfFireFactory
-SeasClaimFactory
 SeasideCitadelFactory
 SeasonedPyromancerFactory
 SedgemoorWitchFactory
@@ -849,7 +847,6 @@ SpitefulPranksterFactory
 SplashLasherFactory
 SplinterTwinFactory
 SplitskinDollFactory
-SpreadingSeasFactory
 SpringbloomDruidFactory
 SpriteDragonFactory
 SpyglassSirenFactory

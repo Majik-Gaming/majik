@@ -21,7 +21,7 @@ rule	status	mechanism	owner
 101.1	proved in a game	ContinuousEffectsService; RuleChange	
 101.2	proved in a game	Game	
 101.2a	not started		#5311
-101.3	cited elsewhere		
+101.3	not started		
 101.4	proved in a game	EachPlayer; ApnapOrdering; ZoneService; ...	
 101.4a	proved in a game	ApnapDecisions; EachPlayer	
 101.4b	proved in a game	ApnapDecisions; EntryBatch	
@@ -1700,7 +1700,7 @@ rule	status	mechanism	owner
 702.4d	not started		#5322
 702.4e	not started		#5322
 702.5	implemented	PrintedKeywordLines	
-702.5a	implemented	AuraEnchant	
+702.5a	proved in a game	AuraEnchant	
 702.5b	proved in a game	AuraEnchantClauseParser; AuraSpellDefinitionBuilder; BestowKeyword	
 702.5c	not started		
 702.5d	not started		

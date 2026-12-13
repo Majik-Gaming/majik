@@ -850,7 +850,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 0649d9e49503	[mode] Target creature gets +N/+N and gains vigilance until end of turn.	candidate:0649d9e49503	static		2	2	0	0	Adaptive Sporesinger | Q Continuum	not started	unowned	
 064bfaf9fec0	At the beginning of combat on your turn, if you have a full party, put a +N/+N counter on each creature you control and those creatures gain deathtouch until end of turn.	unique	triggered		1	1	0	0	Nalia de'Arnise	not started		
 064cbf75c59c	{M}, Reveal X red cards from your hand, Sacrifice this creature: This creature deals X damage to each creature without flying.	unique	activated		1	1	0	0	Martyr of Ashes	not started		
-064cc098c9c6	Enchanted land is an Island.	candidate:064cc098c9c6	static		3	3	2	0	Lingering Mirage | Sea's Claim | Spreading Seas	implemented	unowned	
+064cc098c9c6	Enchanted land is an Island.	candidate:064cc098c9c6	static		3	3	2	2	Lingering Mirage | Sea's Claim | Spreading Seas	proved (own test)	unowned	
 064cc273192c	Whenever a player casts a spell from a graveyard, this creature deals N damage to that player.	unique	triggered		1	1	1	0	Ash Zealot	implemented		
 0650cd8a3a30	{M}, Sacrifice this creature: Untap all creatures of the creature type of your choice.	unique	activated		1	1	0	0	Riptide Chronologist	not started		
 06532414f8d6	If N or more charge counters would be put on an artifact you control, that many plus N charge counters are put on it instead.	unique	replacement		1	1	0	0	Optimization Annex	not started		
@@ -8718,7 +8718,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 43bf662adcf5	When this creature enters, sacrifice it unless you exile a creature you control other than this creature.	unique	triggered		1	1	0	0	Wormfang Drake	not started		
 43c0470631aa	Whenever Odric and at least N other creatures attack, you choose which creatures block this combat and how those creatures block.	unique	triggered		1	1	0	0	Odric, Master Tactician	not started		
 43c150f90d38	Whenever a creature attacks you, it gets -N/-N until end of turn.	unique	triggered		1	1	0	0	Briar Patch	not started		
-43c1c8b8faef	Enchant land	candidate:43c1c8b8faef	keyword		82	82	5	1	Abundant Growth | Animal Boneyard | Annex	proved (own test)	unowned	
+43c1c8b8faef	Enchant land	candidate:43c1c8b8faef	keyword		82	82	5	3	Abundant Growth | Animal Boneyard | Annex	proved (own test)	unowned	
 43c22f5d47c9	When this creature dies, if it's not a Spirit, return it to the battlefield under its owner's control with N charge counters on it. It's a Spirit Detective.	unique	triggered		1	1	0	0	Otherworldly Escort	not started		
 43c47c55c3e6	Sacrifice King Darien: Creature tokens you control gain hexproof and indestructible until end of turn.	unique	activated		1	1	0	0	King Darien XLVIII	not started		
 43c5146c0183	Whenever you attack, if a card left your graveyard this turn, target attacking creature gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Living History	not started		
@@ -9661,7 +9661,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 4b1a7a5a2ddf	At the beginning of your upkeep, put a time counter on ~.	unique	triggered		1	1	0	0	The Moment	not started		
 4b1bd081ce8c	Permanents don't untap during their controllers' untap steps.	unique	static		1	1	0	0	Mist of Stagnation	not started		
 4b1c26a8e7a5	{M}: This artifact becomes a N/N Golem artifact creature until end of turn.	unique	activated		1	1	1	0	Guardian Idol	implemented		
-4b1c9744b631	[mode] Exile up to N target card from a graveyard.	unique	static		1	1	1	0	Territorial Kavu	implemented		
+4b1c9744b631	[mode] Exile up to N target card from a graveyard.	unique	static		1	1	1	1	Territorial Kavu	proved (own test)		
 4b1db76610e9	[mode] Counter target red spell.	unique	spell		1	1	0	0	Blue Elemental Blast	not started		
 4b20035d68bd	Remove a corpse counter from this creature: Regenerate this creature.	unique	activated		1	1	0	0	Scavenging Ghoul	not started		
 4b2144282196	Create a N/N colorless Wall creature token with defender. You gain N life.	unique	spell		1	1	0	0	Wall Off	not started		
@@ -12542,7 +12542,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 612789d5d4ec	When this creature enters, target creature gains flying and "Whenever this creature deals combat damage to a player, draw that many cards" until end of turn.	unique	triggered		1	1	0	0	Subterfuge	not started		
 612850b279a6	If a triggered ability of another Shrine you control triggers while you control N or more Shrines, that ability triggers an additional time.	unique	static		1	1	0	0	Sanctum of All	not started		
 61285fdb4d05	Destroy target enchantment.	destroy-target	spell		9	9	3	3	Allay | Aura Blast | Clear	per-card games	unowned	
-61288c3385cd	When this Aura enters, draw a card.	candidate:61288c3385cd	triggered		37	37	1	0	Abundant Growth | Angelic Gift | Astral Wingspan	implemented	unowned	
+61288c3385cd	When this Aura enters, draw a card.	enters-draw	triggered		37	37	1	1	Abundant Growth | Angelic Gift | Astral Wingspan	per-card games	unowned	
 612d57f40810	Attach target Aura you control to target creature.	unique	spell		1	1	0	0	Aura Finesse	not started		
 612d9fe24230	{M}: Target creature gains double strike until end of turn.	unique	activated		1	1	0	0	Trostani, Three Whispers	not started		
 612dae809898	When this creature becomes monstrous, tap up to N target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control this creature.	unique	triggered		1	1	0	0	Shipbreaker Kraken	not started		
@@ -12986,7 +12986,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 64b38808ddbe	You may cast artifact spells from the top of your library.	unique	static		1	1	0	0	Mm'menon, the Right Hand	not started		
 64b7169fd960	Target creature you control gets +N/+N and gains hexproof until end of turn.	candidate:64b7169fd960	spell		8	8	1	0	Beaming Defiance | Blossoming Defense | Chase Inspiration	implemented	unowned	
 64ba1e17c7bf	{M}: Elf creatures you control get +N/+N and gain trample until end of turn.	unique	activated		1	1	1	0	Ezuri, Renegade Leader	implemented		
-64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	9	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
+64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	10	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
 64bc592e6302	Whenever Lightning deals combat damage to a player, exile the top card of your library. You may play that card for as long as you control Lightning.	unique	triggered		1	1	0	0	Lightning, Security Sergeant	not started		
 64bde987a3fa	I, II, III, IV — Stampede! — Other creatures you control get +N/+N until end of turn.	unique	triggered		1	1	0	0	Summon: Choco/Mog	not started		
 64c06e18c518	This land enters tapped unless you control N or more basic lands.	enters-tapped-unless-basic-lands	replacement		10	10	5	5	Canopy Vista | Cinder Glade | Eclipsed Steppe	per-card games	unowned	
@@ -15451,7 +15451,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7874af767db9	As you draft a card, you may remove it from the draft face up.	unique	static		1	1	0	0	Animus of Predation	not started		
 7878135c78cc	Create X N/N green Spider creature tokens with reach, where X is the number of creatures attacking you. Prevent all combat damage that would be dealt this turn by non-Spider creatures.	unique	replacement		1	1	0	0	Arachnogenesis	not started		
 7879eb29f5ce	Intimidate	candidate:7879eb29f5ce	keyword		23	23	0	0	Academy Raider | Accursed Spirit | Bellowing Tanglewurm	not started	unowned	
-787c170ae3d3	Whenever this creature attacks, choose N —	candidate:787c170ae3d3	triggered		3	3	1	0	Tal Shiar Operative | Teachings of the Kirin // Kirin-Touched Orochi | Territorial Kavu	implemented	unowned	
+787c170ae3d3	Whenever this creature attacks, choose N —	candidate:787c170ae3d3	triggered		3	3	1	1	Tal Shiar Operative | Teachings of the Kirin // Kirin-Touched Orochi | Territorial Kavu	proved (own test)	unowned	
 7880884f33e3	Whenever ~ blocks, other blocking creatures get +N/+N until end of turn for each blocking creature other than ~.	unique	triggered		1	1	0	0	Márton Stromgald	not started		
 7880b87a7cd2	At the beginning of combat on your turn, choose flying or indestructible at random. Blitzwing gains that ability until end of turn.	unique	triggered		1	1	0	0	Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant	not started		
 7888ba943327	When this creature is turned face up, destroy target nonblack creature. It can't be regenerated.	unique	triggered		1	1	0	0	Skinthinner	not started		
@@ -23135,7 +23135,7 @@ b387872d50f5	This creature can't be blocked by Dinosaurs.	unique	static		1	1	0	0
 b38858080bff	Enmitic Exterminator — When this creature enters, each player sacrifices a creature of their choice.	unique	triggered		1	1	0	0	Lokhust Heavy Destroyer	not started		
 b38cb1d3334b	{X}, {T}, Discard a card: Look at the top X cards of your library. You may put a creature card with mana value X or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.	unique	activated		1	1	0	0	Vivien's Arkbow	not started		
 b38da7ffb95f	+N: Create a N/N green Elf Druid creature token with "{T}: Add {G}."	unique	activated		1	1	0	0	Freyalise, Llanowar's Fury	not started		
-b3933ad9d267	Domain — ~'s power and toughness are each equal to the number of basic land types among lands you control.	candidate:b3933ad9d267	static		2	2	1	0	Matca Rioters | Territorial Kavu	implemented	#4890	
+b3933ad9d267	Domain — ~'s power and toughness are each equal to the number of basic land types among lands you control.	candidate:b3933ad9d267	static		2	2	1	1	Matca Rioters | Territorial Kavu	proved (own test)	#4890	
 b395d7a4bb99	When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.	unique	triggered		1	1	1	0	Wood Elves	implemented		
 b39b62c51d6c	{T}, Sacrifice this land: Search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.	unique	activated		1	1	1	1	Seething Landscape	proved (own test)		
 b39bd3cc3f1f	Whenever a player casts an instant or sorcery spell, exile it instead of putting it into a graveyard as it resolves.	unique	triggered		1	1	0	0	Rod of Absorption	not started		
@@ -24297,7 +24297,7 @@ bc64b63aeebe	At the beginning of your end step, goad up to N target creature you
 bc69995654aa	Whenever a Wolf or Werewolf you control deals combat damage to a player, draw a card.	unique	triggered		1	2	0	0	Tovolar, Dire Overlord // Tovolar, the Midnight Scourge	not started		
 bc6b8ea46dc4	Until your next turn, prevent all damage that would be dealt to you.	unique	replacement		1	1	0	0	Morningtide's Light	not started		
 bc6cc58191f0	Landfall — Whenever a land you control enters, if this card is in your graveyard and it's your turn, you may cast it from your graveyard this turn.	unique	triggered		1	1	0	0	Skyclave Shade	not started	#4890	
-bc6de5876d07	[mode] Discard a card. If you do, draw a card.	unique	static		1	1	1	0	Territorial Kavu	implemented		
+bc6de5876d07	[mode] Discard a card. If you do, draw a card.	unique	static		1	1	1	1	Territorial Kavu	proved (own test)		
 bc6f67594681	When this creature enters, create a N/N green Wurm creature token with trample.	unique	triggered		1	1	0	0	Armada Wurm	not started		
 bc7279b9b2f1	Each creature you control that you've put N or more +N/+N counters on this turn has hexproof.	unique	static		1	1	0	0	Kid Loki	not started		
 bc7495f03d31	{T}: This creature deals N damage to any target and N damage to you.	candidate:bc7495f03d31	activated		4	4	0	0	Fireslinger | Goblin Artillery | Orcish Artillery	not started	unowned	
@@ -25072,7 +25072,7 @@ c285b9d52a86	Look at the top N cards of target opponent's library. Put N of thos
 c287423d760c	[mode] ~ deal N damage to each opponent.	unique	static		1	1	0	0	The Fantastic Four	not started		
 c287c4097279	Landfall — Whenever a land you control enters, put a +N/+N counter on this creature. It gains flying until end of turn.	unique	triggered		1	1	0	0	Fearless Fledgling	not started	#4890	
 c287d63abd25	Whenever ~ attacks, tap target creature defending player controls and put a stun counter on it. Then you may remove up to N stun counters from among all permanents. Draw cards equal to the number of stun counters removed this way.	unique	triggered		1	1	0	0	Sensational Spider-Man	not started		
-c287fe10e3d8	Enchanted creature gets -N/-N and can't block.	candidate:c287fe10e3d8	static		2	2	1	0	Cast into Darkness | Crippling Blight	implemented	unowned	
+c287fe10e3d8	Enchanted creature gets -N/-N and can't block.	candidate:c287fe10e3d8	static		2	2	1	1	Cast into Darkness | Crippling Blight	proved (own test)	unowned	
 c2880823a258	When Scarlet Spider enters, you may discard a card. If you do, put a +N/+N counter on him.	unique	triggered		1	1	0	0	Scarlet Spider, Kaine	not started		
 c28b9e32c9cb	{T}: Add {G} or {W}.	tap-for-mana	mana		32	32	16	16	Arctic Flats | Birnin Zana Plaza | Blossoming Sands	per-card games	unowned	
 c2920dbb61b6	Whenever equipped creature attacks, put N +N/+N counters on it.	unique	triggered		1	1	0	0	Bone Sabres	not started		

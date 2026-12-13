@@ -64,7 +64,6 @@ Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | hand
 Cori-Steel Cutter	IEventBus	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Counterbalance	IEventBus	Factory:owner/name/args	-	-
 Courser of Kruphix	IEventBus	Factory:owner/name/args	-	-
-Crippling Blight	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cruel Celebrant	IEventBus	Factory:owner/name/args	-	-
 Cryptcaller Chariot	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Curator of Mysteries	IEventBus	Factory:owner/name/args	LivingEnd	-
@@ -252,7 +251,6 @@ Sandstorm Salvager	IEventBus	Factory:owner/name/args	-	-
 Sanguine Syphoner	IEventBus	Factory:owner/name/args	-	-
 Screaming Nemesis	IEventBus	Factory:owner/name/args	-	-
 Sea Gate Oracle	IEventBus	Factory:owner/name/args	-	-
-Sea's Claim	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Seal of Cleansing	IEventBus	Factory:effects	-	-
 Seal of Fire	IEventBus	Factory:effects	-	-
 Seasoned Pyromancer	IEventBus	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
@@ -279,7 +277,6 @@ Spirit of the Labyrinth	IEventBus	Factory:owner/name/args	-	handler:CardMovedEve
 Spirited Companion	IEventBus	Factory:owner/name/args	-	-
 Spiteful Prankster	IEventBus	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splinter Twin	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Spreading Seas	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Squee, Dubious Monarch	IEventBus	Factory:owner/name/args	-	-
 Sram, Senior Edificer	IEventBus	Factory:owner/name/args	-	-
 Stasis	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

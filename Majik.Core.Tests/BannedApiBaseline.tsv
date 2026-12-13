@@ -556,11 +556,6 @@ new Stack	CardData/Factories/CrimeNovelistFactoryTests.cs	2
 new TriggerManager	CardData/Factories/CrimeNovelistFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CrimePunishmentFactoryTests.cs	2
 new Player	CardData/Factories/CrimePunishmentFactoryTests.cs	2
-Card.Zone.set	CardData/Factories/CripplingBlightFactoryTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CripplingBlightFactoryTests.cs	8
-new ContinuousEffectsService	CardData/Factories/CripplingBlightFactoryTests.cs	5
-new EventBus	CardData/Factories/CripplingBlightFactoryTests.cs	1
-new Player	CardData/Factories/CripplingBlightFactoryTests.cs	2
 new Player	CardData/Factories/CrossroadsVillageFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/CrossroadsVillageFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CrucibleOfWorldsFactoryTests.cs	1
@@ -5898,13 +5893,6 @@ new EventBus	CardData/SearingBlazeTests.cs	1
 new Player	CardData/SearingBlazeTests.cs	2
 new Stack	CardData/SearingBlazeTests.cs	1
 new ZoneService	CardData/SearingBlazeTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SeasClaimTests.cs	1
-new ContinuousEffectsService	CardData/SeasClaimTests.cs	1
-new EventBus	CardData/SeasClaimTests.cs	1
-new Player	CardData/SeasClaimTests.cs	1
-new Stack	CardData/SeasClaimTests.cs	1
-new StackResolver	CardData/SeasClaimTests.cs	1
-new ZoneService	CardData/SeasClaimTests.cs	1
 new Player	CardData/SeethingSongTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SeizeTheSpoilsTests.cs	2
 new Player	CardData/SeizeTheSpoilsTests.cs	1
@@ -6118,14 +6106,6 @@ new Player	CardData/SpiritedCompanionFactoryTests.cs	1
 new Stack	CardData/SpiritedCompanionFactoryTests.cs	1
 new TriggerManager	CardData/SpiritedCompanionFactoryTests.cs	1
 new StackResolver	CardData/SplinterTwinTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpreadingSeasTests.cs	4
-new ContinuousEffectsService	CardData/SpreadingSeasTests.cs	1
-new EventBus	CardData/SpreadingSeasTests.cs	1
-new Player	CardData/SpreadingSeasTests.cs	1
-new Stack	CardData/SpreadingSeasTests.cs	3
-new StackResolver	CardData/SpreadingSeasTests.cs	2
-new TriggerManager	CardData/SpreadingSeasTests.cs	1
-new ZoneService	CardData/SpreadingSeasTests.cs	1
 new Player	CardData/SpringleafDrumTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpuriousCastPromptTests.cs	2
 new EventBus	CardData/SpuriousCastPromptTests.cs	2
@@ -6341,7 +6321,7 @@ new Stack	CardData/TendrilsOfAgonyTests.cs	2
 new StackResolver	CardData/TendrilsOfAgonyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerminateTests.cs	2
 new Player	CardData/TerminateTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerritorialKavuTests.cs	6
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerritorialKavuTests.cs	4
 new ContinuousEffectsService	CardData/TerritorialKavuTests.cs	1
 new EventBus	CardData/TerritorialKavuTests.cs	1
 new Player	CardData/TerritorialKavuTests.cs	2
