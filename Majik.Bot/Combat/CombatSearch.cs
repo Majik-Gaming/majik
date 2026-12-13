@@ -1,7 +1,6 @@
 using Majik.Bot.Diagnostics;
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
-using BlockRequest = Majik.Core.Combat.BlockRequest;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -115,10 +114,8 @@ internal static class CombatSearch
         Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers,
         ArchetypeWeights weights, int limit)
     {
-        var services = defender.Game?.Services;
-        var request = new BlockRequest(defender, attackers, blockers, services?.Effects, services?.AttackRestrictions);
         var worst = double.PositiveInfinity;
-        foreach (var plan in BlockCombatEval.EnumeratePlans(attackers, blockers, request, limit: limit))
+        foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit))
         {
             var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers);
             worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));

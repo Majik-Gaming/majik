@@ -42,6 +42,26 @@ public sealed class SharedBlockerTests
     }
 
     [Fact]
+    public async Task BlockForecastKeepsTheBotAliveWhenAnotherAttackerHitsItsPlaneswalker()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Plains"]), bob: new(Life: 1));
+        var attackers = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Memnite")).ToArray();
+        var flyer = (Permanent)game.Place(game.Alice, "Storm Crow");
+        var walker = game.Place(game.Bob, new Planeswalker("Planeswalker", "{1}", 3));
+        var guard = (Permanent)game.Place(game.Bob, "Palace Guard");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, game.Bob))
+            .Append(new AttackerDeclaration(flyer, walker)).ToArray()));
+        game.SetAgent(game.Bob, new BotPlayerAgent(game.Bob, new BotConfig("Default", Strategy: "mcts",
+            RootBlockSearch: false, PrioritySearchEnabled: false)));
+        var pairs = game.Record<CreatureBlocksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        pairs.Should().HaveCount(3).And.OnlyContain(pair => ReferenceEquals(pair.Blocker, guard));
+        game.Bob.LifeTotal.Should().Be(1);
+    }
+
+    [Fact]
     public async Task BotCanDeclineAnAffordableCostOnItsSharedBlockRequirement()
     {
         using var game = new TestGame(alice: new(Deck: ["Plains"]));

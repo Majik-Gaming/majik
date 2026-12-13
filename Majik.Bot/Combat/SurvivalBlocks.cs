@@ -32,13 +32,15 @@ internal static class SurvivalBlocks
     }
 
     public static BlockPlan Cover(
-        IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, Dictionary<Permanent, int> capacity)
+        IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, Dictionary<Permanent, int> capacity,
+        IReadOnlyList<Permanent>? lifeAttackers)
     {
         var blocks = new List<BlockerDeclaration>();
         var remaining = new Dictionary<Permanent, int>(capacity);
         var left = blockers.OrderByDescending(b => capacity.GetValueOrDefault(b, 1)).ToList();
         var memo = new BlockLegalityMemo();
-        foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
+        foreach (var attacker in attackers.OrderByDescending(a => lifeAttackers?.Contains(a) ?? true)
+                     .ThenByDescending(OpponentThreat.AttackDamage))
             TryBlock(attacker, blocks, left, memo, remaining);
         return new BlockPlan(blocks);
     }
@@ -81,6 +83,19 @@ internal static class SurvivalBlocks
         OpponentThreat.Harm alreadyTaken = default) =>
         (alreadyTaken + Taken(attackers, blocks)).Kills(player)
         || attackers.Any(a => CommanderKills(player, a, Through(a, blocks)));
+
+    public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    {
+        var harm = new OpponentThreat.Harm();
+        var through = new Dictionary<Permanent, int>();
+        // Each first-strike or regular hit applies its own toxic counters (CR 702.164c).
+        BlockCombatEval.ProjectDamage(plan, attackers, recordThrough: (attacker, damage) =>
+        {
+            harm += OpponentThreat.HarmOf(attacker, damage);
+            through[attacker] = through.GetValueOrDefault(attacker) + damage;
+        });
+        return harm.Kills(player) || through.Any(hit => CommanderKills(player, hit.Key, hit.Value));
+    }
 
     private static bool CommanderKills(Player player, Permanent attacker, int through) =>
         through > 0

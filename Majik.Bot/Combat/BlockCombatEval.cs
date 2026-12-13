@@ -1,6 +1,7 @@
 using Majik.Bot.Evaluation;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Bot.Combat;
@@ -9,6 +10,14 @@ namespace Majik.Bot.Combat;
 internal static class BlockCombatEval
 {
     internal const int MaxBlockPlans = 50;
+
+    internal static IReadOnlyList<BlockPlan> ForecastPlans(
+        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers, int limit = MaxBlockPlans)
+    {
+        var services = defender.Game?.Services;
+        var request = new BlockRequest(defender, attackers, blockers, services?.Effects, services?.AttackRestrictions);
+        return EnumeratePlans(attackers, blockers, request, limit: limit);
+    }
 
     public static IReadOnlyList<BlockPlan> EnumeratePlans(
         IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers,
@@ -33,7 +42,7 @@ internal static class BlockCombatEval
                 Add(greedy);
                 // Even at a safe life total, one creature can chump several
                 // attackers. Keep that option when the greedy plan preserved it.
-                var cover = SurvivalBlocks.Cover(lifeAttackers ?? attackers, eligibleBlockers, capacity);
+                var cover = SurvivalBlocks.Cover(attackers, eligibleBlockers, capacity, lifeAttackers);
                 Add(request?.Repair(cover) ?? cover);
             }
         }
@@ -91,7 +100,8 @@ internal static class BlockCombatEval
         IReadOnlyList<BlockPlan> candidates,
         IReadOnlyList<Permanent> attackers,
         int defenderLife,
-        ArchetypeWeights weights)
+        ArchetypeWeights weights,
+        IReadOnlySet<Permanent>? lifeAttackers = null)
     {
         if (candidates.Count == 0)
             return BlockPlan.None;
@@ -99,11 +109,11 @@ internal static class BlockCombatEval
         var sharedDamage = candidates.Any(plan => plan.Blockers.Count > 1
             && plan.Blockers.Select(d => d.Blocker).Distinct().Count() < plan.Blockers.Count);
         var best = candidates[0];
-        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage);
+        var bestScore = ScorePlan(best, attackers, defenderLife, weights, sharedDamage, lifeAttackers);
 
         for (int i = 1; i < candidates.Count; i++)
         {
-            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage);
+            var score = ScorePlan(candidates[i], attackers, defenderLife, weights, sharedDamage, lifeAttackers);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -144,13 +154,15 @@ internal static class BlockCombatEval
         IReadOnlyList<Permanent> allAttackers,
         int defenderLife,
         ArchetypeWeights weights,
-        bool sharedDamage)
+        bool sharedDamage,
+        IReadOnlySet<Permanent>? lifeAttackers)
     {
         var (through, attackersLost, blockersLost) = sharedDamage
-            ? ProjectDamage(plan, allAttackers)
+            ? ProjectDamage(plan, allAttackers, lifeAttackers)
             : ProjectSingleBlocks(plan, allAttackers);
         if (through >= defenderLife) return double.MinValue;
-        var totalAttackPower = allAttackers.Sum(a => a.CombatDamagePower());
+        var totalAttackPower = (sharedDamage && lifeAttackers is not null ? lifeAttackers : allAttackers.AsEnumerable())
+            .Sum(a => a.CombatDamagePower());
         var threatScale = Math.Clamp((double)totalAttackPower / defenderLife, 0, 5);
         return weights.LifeDelta * (totalAttackPower - through) * threatScale
              + weights.BoardPower * (attackersLost - blockersLost);
@@ -203,7 +215,8 @@ internal static class BlockCombatEval
     /// creature per step (CR 510.1d, 510.2, 510.4). Assign lethal in ascending
     /// order of remaining toughness, combining damage from different sources.</summary>
     internal static (int Through, int AttackersLost, int BlockersLost) ProjectDamage(
-        BlockPlan plan, IReadOnlyList<Permanent> attackers)
+        BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
+        Action<Permanent, int>? recordThrough = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
@@ -247,7 +260,11 @@ internal static class BlockCombatEval
                     power -= damage;
                     if (power == 0) break;
                 }
-                if (spill) through += power;
+                if (spill && power > 0 && (lifeAttackers is null || lifeAttackers.Contains(source)))
+                {
+                    through += power;
+                    recordThrough?.Invoke(source, power);
+                }
             }
         }
 

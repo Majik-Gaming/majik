@@ -653,11 +653,12 @@ internal sealed class SearchStrategy : IBotStrategy
         Player self)
     {
         // Enumerate the enriched candidate set (includes chump, trade, gang blocks).
-        var candidates = BlockCombatEval.EnumeratePlans(attackers, eligible, ctx.BlockDeclaration,
-            lifeAttackers: attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList());
+        var lifeAttackers = attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToArray();
+        var candidates = BlockCombatEval.EnumeratePlans(attackers, eligible, ctx.BlockDeclaration, lifeAttackers: lifeAttackers);
 
         // Score each candidate and pick the best.
-        return BlockCombatEval.PickBest(candidates, attackers, self.LifeTotal, _weights);
+        return BlockCombatEval.PickBest(candidates, attackers, self.LifeTotal, _weights,
+            lifeAttackers.Length == attackers.Count ? null : lifeAttackers.ToHashSet());
     }
 
     // ── Priority decisions — MCTS-backed (Task D2) ────────────────────────────
