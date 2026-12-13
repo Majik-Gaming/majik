@@ -631,8 +631,6 @@ Card.HasType(CardType)	CardData/Factories/CrimePunishmentFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/CrimePunishmentFactory.cs	2
 non-static card lambda	CardData/Factories/CrimePunishmentFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/CripplingBlightFactory.cs	1
-class test: Creature	CardData/Factories/CripplingBlightFactory.cs	1
-non-static card lambda	CardData/Factories/CripplingBlightFactory.cs	1
 non-static card lambda	CardData/Factories/CrucibleOfWorldsFactory.cs	1
 non-static card lambda	CardData/Factories/CruelCelebrantFactory.cs	2
 non-static card lambda	CardData/Factories/CrumblingVestigeFactory.cs	1
@@ -2826,7 +2824,6 @@ class test: Creature	CardData/Factories/SplitUpFactory.cs	1
 non-static card lambda	CardData/Factories/SplitUpFactory.cs	2
 class test: Creature	CardData/Factories/SplitskinDollFactory.cs	2
 non-static card lambda	CardData/Factories/SplitskinDollFactory.cs	1
-non-static card lambda	CardData/Factories/SpreadingSeasFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/SpringbloomDruidFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SpringbloomDruidFactory.cs	1
 non-static card lambda	CardData/Factories/SpringbloomDruidFactory.cs	1
