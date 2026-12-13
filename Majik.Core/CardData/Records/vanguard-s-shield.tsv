@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vanguard's Shield	hash	45e47b65a5b6120a	
+Vanguard's Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Vanguard's Shield	1	GrantedBlockingInAGameTests.ReequipMovesTheStaticPermission, family:attached-blocking-grant(equipped;1;0/3)	Equipped creature gets +0/+3 and can block an additional creature each combat.
+Vanguard's Shield	2	GrantedBlockingInAGameTests.ReequipMovesTheStaticPermission, family:equip({3})	Equip {3}

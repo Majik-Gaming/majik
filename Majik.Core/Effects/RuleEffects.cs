@@ -62,12 +62,33 @@ public static class RuleEffects
             Layer.Rules, target, whileOnBattlefield: true);
     }
 
+    /// <summary>CR 611.3a. All clauses of the printed attachment ability share its lifetime.</summary>
+    internal static FrameDef AttachedBlocks(Selector host, int? additional, int power, int toughness, string? keyword) =>
+        new BlockPermission(Definition(host, new RuleChange.BlockCapacity(
+            additional is { } count ? Quantity.Of(count) : null), DurationDef.WhileAbilityExists))
+        {
+            AttachedBonus = power != 0 || toughness != 0 || keyword is not null
+                ? new AttachmentBonus(power, toughness, keyword)
+                : null,
+        };
+
+    internal sealed record AttachmentBonus(int Power, int Toughness, string? Keyword);
+
     internal sealed record BlockPermission(ContinuousEffectDef Definition) : FrameDef
     {
+        internal AttachmentBonus? AttachedBonus { get; init; }
+
         internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this,
-                source => [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false)],
-                requireAbility: true);
+            context.WhileOnBattlefield(this, BuildEffects, requireAbility: true);
+
+        private IReadOnlyList<ContinuousEffect> BuildEffects(Permanent source)
+        {
+            var permission = new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false);
+            return AttachedBonus is { } bonus
+                ? [permission, PtEffects.AttachedBoostIf(source, ObjectFilter.Any, bonus.Power, bonus.Toughness,
+                    bonus.Keyword is { } keyword ? [keyword] : null)]
+                : [permission];
+        }
     }
 
     /// <summary>"[Target] can't attack/block/be blocked", of a resolving spell or

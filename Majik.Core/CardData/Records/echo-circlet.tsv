@@ -1,0 +1,5 @@
+card	line	proved by	text
+Echo Circlet	hash	5c2937ce56cdbbf0	
+Echo Circlet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Echo Circlet	1	GrantedBlockingInAGameTests.ReequipMovesTheStaticPermission, family:attached-blocking-grant(equipped;1)	Equipped creature can block an additional creature each combat.
+Echo Circlet	2	GrantedBlockingInAGameTests.ReequipMovesTheStaticPermission, family:equip({1})	Equip {1}

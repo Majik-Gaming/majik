@@ -213,6 +213,15 @@ public class CopiedDefinitionCardsGuardTests
                             && effect.IsLive())
                         .Should().ContainSingle($"{what}: the copy has its own live blocking permission");
                     break;
+                case PrintedTransformCreatureFaces.TapMana mana:
+                    copy.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
+                        .Should().Equal(mana.Outputs, what);
+                    break;
+                case StaticKeywordGrant:
+                    copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>().Where(effect =>
+                        ReferenceEquals(effect.Anchor, copy) && effect.Layer == Layer.Abilities
+                        && effect.IsLive()).Should().ContainSingle(what);
+                    break;
                 case AsEntersChoiceDef:
                     expectedReplacements++;
                     break;

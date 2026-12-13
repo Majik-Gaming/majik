@@ -1,0 +1,44 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Primitives;
+using Majik.Core.Services;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
+    internal sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
+    {
+        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff;
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var group = Who.Resolve(context);
+            using var change = Affecting.ChangeTogether(group);
+            foreach (var target in group.OfType<Permanent>())
+                CountersService.Add(target, Counter, Count);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>CR 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.</summary>
+    internal sealed record AnimateSelf(int Power, int Toughness, CardSubtype Subtype, ManaColor Color, string Keyword) : EffectDef
+    {
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            if (context.CurrentSource is not { Zone: Zones.ZoneType.Battlefield } source
+                || source.ActiveEffects is not { } effects)
+                return ValueTask.CompletedTask;
+
+            using var change = Fx.ChangeTogether(effects);
+            effects.Register(TypeEffects.Animation(source, [Subtype], [Keyword], extraTypes: [CardType.Artifact], replaceCreatureSubtypes: true));
+            effects.Register(ColorEffects.BecomesColors(source, [Color]));
+            effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));
+            return ValueTask.CompletedTask;
+        }
+    }
+}
