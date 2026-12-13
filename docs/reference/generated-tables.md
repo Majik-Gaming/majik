@@ -18,6 +18,8 @@ Built so that two pull requests do not meet on a line (#4869); `scripts/generate
 - A snapshot whose records are not one row each is a folder with one file for each record (`Majik.TestSupport/FolderSnapshot.cs`), never one file with all of them (#4898): the OpenAPI document and the JSON card parity golden work this way. It goes into `scripts/generated-tables.tsv` with the judge `files`, not into `.gitattributes`.
 
 
+The unresolved mana-line inventory (CR 605.1a) keys each entry by canonical card, face, printed line number and full text. Its guard compares declared modes on the deck-built card and keeps unread cost, output and rider shapes in the table until proved. The generator checks that keys are a subset of the base inventory before it writes. The introducing change uses a pinned snapshot. Later changes require the base table and remove stale rows.
+
 ## End states (#5372)
 
 A ratchet or a generated table is a cost every pull request pays, so each one says when it ends. The last
@@ -50,6 +52,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `onebyone` | `MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES` | SimultaneousMoveGuardTests | 1, 88 | yes | `undecided` | 74 of 88 rows are in factories, binders or spell templates (#4631); 14 are engine code (costs, `Game.Leaving`, `RingState`, `CardDefRuntime`) that no item owns. |
 | `wallclock` | `MAJIK_UPDATE_WALL_CLOCK_SITES` | WallClockInTestsGuardTests | 1, 44 | yes | `undecided` | 44 test sites, each a test to rewrite; no item. |
 | `abilityyou` | `MAJIK_UPDATE_ABILITY_YOU_SITES` | GrantedAbilityPlayerCaptureGuardTests | 1, 527 | yes | `zero by #5274` | All 527 rows are factories, binders or a template that read "you" at build time: that is #5274, whose title names this baseline. |
+| `mana-lines` | `MAJIK_UPDATE_MANA_LINE_INVENTORY` | ManaAbilityCostsGuardTests | 1 file | yes | `permanent` | The deck-built mana lines awaiting binding or semantic proof. |
 | `costs` | `MAJIK_UPDATE_COST_INVENTORY` | CostModifierInventoryTests | 1, 645 | yes | `undecided` | An inventory of cards whose text changes a cost, with a shrink-only `KnownUnregistered` list; nothing says when it is replaced by the catalog. |
 | `refusals` | `MAJIK_UPDATE_SWEEP_REFUSALS` | TemplateRefusalGuardTests | 1, 18 | yes | `deleted with #4631` | Lists the spell templates that refuse a text; the templates go with #4631. |
 | `coverage` | `MAJIK_UPDATE_DECK_COVERAGE` | BuiltInDeckCoverageTests | 2, 1,437 | yes | `undecided` | The built-in decks' cards in real games; the done records now carry the proof per card. Nothing says when it goes. |

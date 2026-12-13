@@ -11,6 +11,7 @@ public sealed partial class Game
     private HashSet<Player>? _barredFromMonarch;
     private Player? _monarchTurnSeat;
     private TriggeredAbility? _monarchEndStepDraw;
+    private TriggeredAbility? _monarchCombatDamageTransfer;
 
     /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
     public Player? Monarch { get; private set; }
@@ -59,12 +60,15 @@ public sealed partial class Game
         Monarch = next;
 
         using var scope = EnterScope();
-        // CR 724.2, 113.7a. A change retires the old holder's listener.
+        // CR 724.2, 113.7a. A change retires the old holder's listeners.
         // Firings already waiting or on the stack keep their controller.
         var triggers = Services.Triggers;
         if (_monarchEndStepDraw is { } draw) triggers.RetireTriggeredAbility(draw);
+        if (_monarchCombatDamageTransfer is { } transfer) triggers.RetireTriggeredAbility(transfer);
         _monarchEndStepDraw = next is null ? null : MonarchTriggers.EndStepDraw(next);
+        _monarchCombatDamageTransfer = next is null ? null : MonarchTriggers.CombatDamageTransfer(next);
         if (_monarchEndStepDraw is { } futureDraw) triggers.RegisterTriggeredAbility(futureDraw);
+        if (_monarchCombatDamageTransfer is { } futureTransfer) triggers.RegisterTriggeredAbility(futureTransfer);
 
         if (announce) Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
     }
