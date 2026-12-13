@@ -8,6 +8,8 @@ Every answer a seat gives is judged by the game's `DecisionChannel` against its 
 
 When a remote decision reaches review, number, target, trigger order, mode, payment and declarative editors use the original decision to check submissions. The chooser sees the reason and any legal proposal in the existing prompt. A refused edit leaves the same offer and command prefix in place. Target and payment cancellation still go through the owning proposal. A closed payment review declines payment even when an automatic plan was available, and the channel records closure as the answer's origin. Replay restores an ordinary correction from its command prefix.
 
+Giver of Runes declares its target on activation (CR 602.2b). After the stack rechecks the target, `ChosenProtection` asks the activation's controller for one quality during resolution (CR 608.2b–d, 702.16). The mandatory `PickOne` offer lists white, blue, black, red, green and colorless in that order. The client submits one offered value ID via `ChoiceCommand`. The effect holds the target's incarnation across the choice and registers the granted ability through cleanup (CR 400.7, 514.2).
+
 ## Departures during a choice
 
 A procedure that can rebuild an offer owns its retry. Entry preparation is the first such procedure (CR 104.3a, 614.12, 800.4a). The channel registers the attempt before dispatch, including each retry and correction. Its checkpoint ordinal identifies it even when a seat receives two identical questions. A remote answer and a departure take the game input gate before the seat lock. Whichever reaches acceptance or withdrawal first wins. A withdrawn offer loses its payload and judge immediately. Completion, cancellation and subscriber callbacks run outside the locks.

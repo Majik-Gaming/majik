@@ -46,15 +46,9 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Modes
 /// - <b>Mode 0 — "Put a +1/+1 counter on this creature for each creature that
-///   left the battlefield under your control this turn."</b> (CR 122.1c /
-///   CR 700.4): reads <see cref="Game.TurnState.CreaturesDiedByController"/>
-///   for the controller. The engine increments that per-controller tally for
-///   ANY creature leaving the battlefield (to any zone) while it had the
-///   Creature type — exactly "creatures that left the battlefield under your
-///   control this turn." N counters are added via
-///   <c>card.Counters.Add(CounterType.PlusOnePlusOne, N)</c>. Without a live
-///   <see cref="Game.TurnState"/> (shape / dispatcher tests) the count is 0
-///   and no counters are placed.
+///   left the battlefield under your control this turn."</b> (CR 122.1c,
+///   603.10a): reads <see cref="Game.TurnState.CreaturesLeftByController"/>
+///   for the controller.
 /// - <b>Mode 1 — "You gain 2 life and scry 2."</b> (CR 119.3 / CR 701.22):
 ///   <c>controller.GainLife(2)</c> then the standard <see cref="ScryAction"/>
 ///   pipeline for N=2 (same as <see cref="CharmingPrinceFactory"/>'s scry
@@ -222,20 +216,10 @@ public static class KutzilsFlankerFactory
         return defaultMode;
     }
 
-    /// <summary>
-    /// Mode 0 — "Put a +1/+1 counter on this creature for each creature that
-    /// left the battlefield under your control this turn." (CR 122.1c).
-    ///
-    /// Reads <see cref="Game.TurnState.CreaturesDiedByController"/> — the
-    /// engine increments that per-controller tally for any creature leaving the
-    /// battlefield (to any zone) while it had the Creature type (see
-    /// <c>TurnDriver.OnCardMoved</c>), which is precisely "creatures that left
-    /// the battlefield under your control this turn." With no live TurnState
-    /// wired (shape tests), N=0 and no counters are placed.
-    /// </summary>
+    /// <summary>Mode 0 uses the last-known controller and creature type for all battlefield exits (CR 603.10a).</summary>
     private static void ExecuteCounters(Permanent card, Player controller, ResolutionContext ctx)
     {
-        var n = ctx.Game?.TurnState?.CreaturesDiedByController(controller) ?? 0;
+        var n = ctx.Game?.TurnState?.CreaturesLeftByController(controller) ?? 0;
         if (n <= 0) return;
         CountersService.Add(card, CounterType.PlusOnePlusOne, n);
     }

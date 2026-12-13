@@ -21,6 +21,9 @@
         "string"
       ]
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "sourceName": {
       "type": [
         "null",
