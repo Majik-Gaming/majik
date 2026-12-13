@@ -179,6 +179,33 @@ public sealed class DungeonTests
         Assert.Equal(20 + 1 + 2 + 3 + 5 - 3, table.Alice.LifeTotal);
     }
 
+    /// <summary>CR 704.5t — a countered room ability has left the stack too.</summary>
+    [Fact]
+    public async Task ADungeonWhoseBottomRoomAbilityIsCounteredIsCompleted()
+    {
+        using var table = ThreeSeats(HallsDungeon());
+        await ToTheGalleryAsync(table, table.Alice);
+        table.Script(table.Alice).QueueMode(0);
+        await VentureAsync(table, table.Alice);
+        var completed = table.Record<DungeonCompletedEvent>();
+        var talesEnd = table.Place(table.Bob, "Tale's End", ZoneType.Hand);
+        RespondAtPriority(table, table.Bob, context => TopIs(context, "Throne"), () =>
+        {
+            table.AddMana(table.Bob, "UU");
+            table.Script(table.Bob).QueueTargets([table.Services.Stack.GetAll()[^1]]);
+            return new PriorityAction.CastSpell(talesEnd, []);
+        });
+
+        await VentureAsync(table, table.Alice);
+
+        Assert.Equal(ZoneType.Graveyard, talesEnd.Zone);
+        // Entrance, Gallery and Left resolved; the Throne was countered.
+        Assert.Equal(20 + 1 + 2 + 3, table.Alice.LifeTotal);
+        Assert.Null(table.Alice.Venture.Current);
+        Assert.Equal([Halls], table.Alice.Venture.Completed);
+        Assert.Single(completed);
+    }
+
     [Fact]
     public async Task VentureWhileTheBottomRoomAbilityIsOnTheStackCompletesAndEntersAgain()
     {
