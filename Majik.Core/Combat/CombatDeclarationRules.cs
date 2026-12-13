@@ -51,10 +51,16 @@ public static class CombatDeclarationRules
     // Attacks
     // ------------------------------------------------------------------
 
-    internal static IReadOnlyList<Permanent> EligibleAttackers(Player attacker, ContinuousEffectsService? effects) =>
-        attacker.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(c => AttackerReason(c, attacker, effects) is null)
-            .ToList();
+    // CR 508.1a-c. Rebuild from the current battlefield, including
+    // creatures that became eligible when a restriction left the game.
+    internal static IReadOnlyList<Permanent> EligibleAttackers(Player attacker, ContinuousEffectsService? effects)
+    {
+        var eligible = new List<Permanent>();
+        foreach (var card in attacker.Zones.Battlefield.CardsView)
+            if (card is Permanent creature && AttackerReason(creature, attacker, effects) is null)
+                eligible.Add(creature);
+        return eligible;
+    }
 
     /// <summary>Why <paramref name="creature"/> can't be declared as an
     /// attacker by <paramref name="active"/>, or null when it can.</summary>
