@@ -184,6 +184,7 @@ public sealed class AttackRestrictionRegistry
     public void Unregister(AttackRestriction r) => _entries.Remove(r);
     public void Register(AttackRequirement r) => _requirements.Add(r);
     public void Unregister(AttackRequirement r) => _requirements.Remove(r);
+    internal int RequirementCount => _requirements.Count;
     internal int BlockCostVersion { get; private set; }
 
     internal bool HasBlockCosts => _blockCosts.Count > 0;

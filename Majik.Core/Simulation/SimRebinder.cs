@@ -161,6 +161,8 @@ internal sealed class SimRebinder
         // Only the captured program strips planner witnesses, restrictions and riders.
         // A general PaymentPlan can still hold objects from the game.
         typeof(Majik.Core.Spells.SpellProgram),
+        // CR 601.2c: a spell's target slot sizes are fixed once announced.
+        typeof(System.Collections.Immutable.ImmutableArray<int>),
         typeof(MemberInfo),
         typeof(Module),
         typeof(Assembly),

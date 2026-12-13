@@ -87,6 +87,17 @@ public sealed class BotAtATableTests : IDisposable
     // ----- attacks --------------------------------------------------------
 
     [Fact]
+    public void TheBot_DoesNotCountAnAttackAsLethalThroughPalaceGuard()
+    {
+        Reseat(bob: 1);
+        _game.Place(Bob, "Palace Guard");
+        var first = Add(Alice, "First attacker", 1, 1);
+        var second = Add(Alice, "Second attacker", 1, 1);
+
+        Attacks(first, second).Should().NotContain(attack => attack.Defender == Bob);
+    }
+
+    [Fact]
     public async Task TheBot_AttacksTheTopThreat_WhenItIsSafe()
     {
         // Carol is the threat (a tapped giant and a bigger board); nobody can kill Alice.

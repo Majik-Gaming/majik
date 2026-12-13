@@ -29,7 +29,6 @@ Emberheart Challenger	handler:TurnStartedEvent
 Endbringer	handler:CardMovedEvent
 Enduring Innocence	handler:TurnStartedEvent
 Esper Sentinel	handler:TurnStartedEvent
-Faerie Mastermind	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
 Garruk's Uprising	effect:DefinedStaticEffect
@@ -46,7 +45,6 @@ Mana Vault	handler:CardMovedEvent
 Marauding Mako	handler:CardMovedEvent
 Master of Waves	effect:DefinedStaticEffect
 Maul of the Skyclaves	effect:DefinedStaticEffectx3
-Mischievous Mystic	handler:TurnStartedEvent
 Mox Diamond	replacement:LambdaReplacement`1
 Muxus, Goblin Grandee	effect:DefinedStaticEffect
 Nadu, Winged Wisdom	handler:TurnStartedEvent

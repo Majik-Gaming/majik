@@ -445,9 +445,13 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             ctx, _strategy.PickAttackers(ctx, _self, Fighters(eligibleAttackers))), ct);
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers, CancellationToken ct = default)
-        => WrapAsync(() => Majik.Bot.Combat.LegalBlocks.Ensure(ctx, Majik.Bot.Combat.LegalBlocks.Ensure(
-            _strategy.PickBlockers(ctx, _self, attackers.Creatures().ToList(), Fighters(eligibleBlockers)),
-            attackers, eligibleBlockers)), ct);
+        => WrapAsync(() =>
+        {
+            var plan = _strategy.PickBlockers(ctx, _self, attackers.Creatures().ToList(), Fighters(eligibleBlockers));
+            return ctx.BlockDeclaration is null
+                ? Majik.Bot.Combat.LegalBlocks.Ensure(plan, attackers, eligibleBlockers)
+                : Majik.Bot.Combat.LegalBlocks.Ensure(ctx, plan);
+        }, ct);
 
     public Task<Majik.Core.Keywords.ScryAction.ScryDecision> ChooseScryDecisionAsync(GameContext? ctx, IReadOnlyList<ICard> peeked, CancellationToken ct = default)
         => WrapAsync(() => _strategy.PickScry(ctx, _self, peeked), ct);

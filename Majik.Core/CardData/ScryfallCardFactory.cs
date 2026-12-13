@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Spells;
 
 using Majik.Core.CardData.SpellTemplates;
 
@@ -230,6 +231,13 @@ public sealed class ScryfallCardFactory
         ICard? card = null) =>
         LookupSpellDefinitionWithSource(name, caster, targetResolver, stack, card).Definition;
 
+    internal SpellDefinition? BindSplitHalf(CardEntity printing, string half, ICard whole, Player caster,
+        Func<object, object> resolve, Majik.Core.Stack.Stack? stack) =>
+        NamedSpellDefinitions.TryGet(half, out var bind)
+            ? bind(new SpellTemplates.SpellBindContext(printing, caster, resolve, _effects, stack, _replacements,
+                _triggers, _eventBus, _zones, whole, _players?.Invoke()))
+            : null;
+
     /// <summary>Where a cast spell's definition came from.</summary>
     internal enum SpellDefinitionSource { None, SplitHalf, Factory, Template, Adapted, PartialTemplate, PermanentAdditionalCost, Aura }
 
@@ -254,11 +262,13 @@ public sealed class ScryfallCardFactory
             && SplitCards.For(whole) is { } halfOf)
         {
             var wholeEntity = _repo.GetByName(SplitCards.PrintedName(whole));
-            if (wholeEntity == null
-                || !NamedSpellDefinitions.TryGet(halfOf[half].Name, out var halfDefinition)) return (null, SpellDefinitionSource.None);
-            return (halfDefinition(new SpellTemplates.SpellBindContext(
-                wholeEntity, caster, targetResolver, _effects, stack, _replacements,
-                _triggers, _eventBus, _zones, whole, _players?.Invoke())), SpellDefinitionSource.SplitHalf);
+            if (wholeEntity is null || BindSplitHalf(wholeEntity, halfOf[half].Name, whole, caster, targetResolver, stack)
+                is not { } halfSpell) return (null, SpellDefinitionSource.None);
+            if (captureOrigin && !string.IsNullOrEmpty(wholeEntity.ScryfallId))
+                halfSpell = halfSpell with { ProgramOrigin = new(LookupName: wholeEntity.Name,
+                    PrintingId: wholeEntity.ScryfallId, Route: SpellDefinitionSource.SplitHalf,
+                    Form: half == SplitCardCast.Half.Left ? SpellProgramForm.SplitLeft : SpellProgramForm.SplitRight) };
+            return (halfSpell, SpellDefinitionSource.SplitHalf);
         }
 
         var entity = _repo.GetByName(name);
@@ -309,11 +319,11 @@ public sealed class ScryfallCardFactory
             // printed additional cost is charged as well (Grafted Identity).
             if (parsed.Subtypes.Contains(CardSubtype.Aura) && AuraEnchant.Definition(entity.OracleText) is { } aura)
             {
-                return (costOnly is null ? aura : aura with { AdditionalCosts = costOnly.AdditionalCosts },
+                return Selected(costOnly is null ? aura : aura with { AdditionalCosts = costOnly.AdditionalCosts },
                     SpellDefinitionSource.Aura);
             }
             return costOnly is not null
-                ? (costOnly, SpellDefinitionSource.PermanentAdditionalCost)
+                ? Selected(costOnly, SpellDefinitionSource.PermanentAdditionalCost)
                 : (null, SpellDefinitionSource.None);
         }
 

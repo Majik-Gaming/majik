@@ -287,7 +287,7 @@ public class DividedSpellForkTests
     }
 
     [Fact]
-    public async Task RulesCopyAfterOriginalLeaves_RemainsInspectionOnly()
+    public async Task RulesCopyAfterOriginalLeaves_Resolves()
     {
         using var live = new TestGame(carol: new());
         var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
@@ -300,14 +300,17 @@ public class DividedSpellForkTests
         Assert.True(stack.Remove(original));
         live.Services.Zones.MoveCard(shock, ZoneType.Stack, ZoneType.Graveyard, live.Alice);
 
-        // CR 707.10: only the copy survives. It needs its own program in step 3b.
+        // CR 707.10: only the copy survives and uses its own controller.
         var fork = StackForkKnownGapsTests.Fork(live.Game);
         var restored = Assert.IsType<Spell>(fork.Game.Services.Stack.Top);
         Assert.True(restored.IsCopy);
         Assert.Equal(duplicate.Id, restored.Id);
         Assert.Same(fork.State.PlayerFor(live.Bob), restored.Controller);
-        Assert.Equal(StackCopyReason.MissingSpellProgram, Assert.Single(fork.State.StackCopyIssues).Reasons);
-        Assert.Throws<IncompleteStackCopyException>(() => fork.Driver);
+        Assert.Empty(fork.State.StackCopyIssues);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Assert.Equal(18, fork.State.PlayerFor(live.Carol).LifeTotal);
+        Assert.Equal(ZoneType.Graveyard, fork.State.CardMap[shock.InstanceId].Zone);
+        Assert.Equal(20, live.Carol.LifeTotal);
         await live.ResolveAsync();
         Assert.Equal(18, live.Carol.LifeTotal);
     }
