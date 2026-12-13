@@ -589,9 +589,7 @@ Teferi, Time Raveler	2	Loyalty	present	loyalty ability	+1: Until your next turn,
 Teferi, Time Raveler	3	Loyalty	present	loyalty ability	−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 Temple Garden	1	Static	present	2 life paid, entered untapped	As this land enters, you may pay 2 life. If you don't, it enters tapped.
 Territorial Kavu	1	Static	present	applied (5/5)	Domain — Territorial Kavu's power and toughness are each equal to the number of basic land types among lands you control.
-Territorial Kavu	2	Triggered	present	triggered ability	Whenever this creature attacks, choose one —
-Territorial Kavu	3	Static	cannot tell	no object of its shape; left over: 2 event handlers	• Discard a card. If you do, draw a card.
-Territorial Kavu	4	Static	cannot tell	no object of its shape; left over: 2 event handlers	• Exile up to one target card from a graveyard.
+Territorial Kavu	2	Triggered	present	triggered ability	Whenever this creature attacks, choose one — • Discard a card. If you do, draw a card. • Exile up to one target card from a graveyard.
 Thalia, Guardian of Thraben	1	Keyword:First strike	present	on the creature in play	First strike
 Thalia, Guardian of Thraben	2	Static	cannot tell	no object of its shape; left over: 1 other, 2 event handlers	Noncreature spells cost {1} more to cast.
 The Legend of Roku	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
@@ -624,11 +622,8 @@ Ugin, Eye of the Storms	3	Loyalty	present	loyalty ability	+2: You gain 3 life an
 Ugin, Eye of the Storms	4	Loyalty	present	loyalty ability	0: Add {C}{C}{C}.
 Ugin, Eye of the Storms	5	Loyalty	present	loyalty ability	−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.
 Umezawa's Jitte	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever equipped creature deals combat damage, put two charge counters on Umezawa's Jitte.
-Umezawa's Jitte	2	Activated	cannot tell	the permanent never reached the battlefield	Remove a charge counter from Umezawa's Jitte: Choose one —
-Umezawa's Jitte	3	Static	cannot tell	the permanent never reached the battlefield	• Equipped creature gets +2/+2 until end of turn.
-Umezawa's Jitte	4	Static	cannot tell	the permanent never reached the battlefield	• Target creature gets -1/-1 until end of turn.
-Umezawa's Jitte	5	Static	cannot tell	the permanent never reached the battlefield	• You gain 2 life.
-Umezawa's Jitte	6	Keyword:Equip	present	activated ability	Equip {2}
+Umezawa's Jitte	2	Activated	cannot tell	the permanent never reached the battlefield	Remove a charge counter from Umezawa's Jitte: Choose one — • Equipped creature gets +2/+2 until end of turn. • Target creature gets -1/-1 until end of turn. • You gain 2 life.
+Umezawa's Jitte	3	Keyword:Equip	present	activated ability	Equip {2}
 Undercity Sewers	1	Static	present	entered tapped	This land enters tapped.
 Undercity Sewers	2	Triggered	present	triggered ability	When this land enters, surveil 1.
 Underground Mortuary	1	Static	present	entered tapped	This land enters tapped.

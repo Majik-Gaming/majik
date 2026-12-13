@@ -176,7 +176,6 @@ Creeping Chill	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	ZoneService	Factory:owner/name/args	-	-
 Crime Novelist	ReplacementBus	Factory:owner/name/args	-	-
 Crime Novelist	TriggerManager	Factory:owner/name/args	-	-
-Crippling Blight	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cruel Celebrant	TriggerManager	Factory:owner/name/args	-	-
 Cryptcaller Chariot	ZoneService	Factory:owner/name/args	-	handler:CardMovedEvent
 Cryptic Coat	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
@@ -797,7 +796,6 @@ Scute Swarm	ZoneService	Factory:owner/name/args	-	-
 Sea Gate Oracle	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	Stack	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	TriggerManager	Factory:owner/name/args	-	-
-Sea's Claim	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Seal Away	TriggerManager	Factory:owner/name/args	-	-
 Seasoned Pyromancer	TriggerManager	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
 Seasoned Pyromancer	ZoneService	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
@@ -883,7 +881,6 @@ Splinter Twin	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedS
 Splinter Twin	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Splinter Twin	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
-Spreading Seas	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Sprite Dragon	ReplacementBus	Factory:owner/name/args	-	-
 Sprite Dragon	TriggerManager	Factory:owner/name/args	-	-

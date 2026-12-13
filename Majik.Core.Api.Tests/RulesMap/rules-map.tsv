@@ -636,7 +636,7 @@ rule	status	mechanism	owner
 301.5	proved in a game	AffectedAttachedFamily; ObjectFilter; PermanentState; ...	
 301.5a	not started		
 301.5b	not started		
-301.5c	proved in a game	EquipActivatedAbility; AttachmentLegalityCheck; Permanent	
+301.5c	proved in a game	EquipActivatedAbility; AttachmentLegalityCheck; EquipmentEntry; ...	
 301.5d	proved in a game	OracleActivatedAbilityBinder	
 301.5e	cited elsewhere		
 301.5f	implemented	Affected; AffectedAttachedFamily; Attachment	
@@ -1375,8 +1375,8 @@ rule	status	mechanism	owner
 701.1	not started		
 701.2	not started		
 701.2a	not started		
-701.3	implemented	EquipActivatedAbility; EquipmentEntry	
-701.3a	tested only		
+701.3	proved in a game	EquipActivatedAbility; EquipmentEntry	
+701.3a	proved in a game	EquipmentEntry	
 701.3b	proved in a game	Permanent	
 701.3c	not started		
 701.3d	cited elsewhere		
@@ -1700,7 +1700,7 @@ rule	status	mechanism	owner
 702.4d	not started		#5322
 702.4e	not started		#5322
 702.5	implemented	PrintedKeywordLines	
-702.5a	implemented	AuraEnchant	
+702.5a	proved in a game	AuraEnchant	
 702.5b	proved in a game	AuraEnchantClauseParser; AuraSpellDefinitionBuilder; BestowKeyword	
 702.5c	not started		
 702.5d	not started		

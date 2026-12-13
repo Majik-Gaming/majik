@@ -3,7 +3,7 @@ adapt	1	0	22	22	per-card games	unowned	activated		5/6	0	per-card games	the six s
 amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3384	154	20089	20247	-		keyword		-	-	-	
+candidate	3383	156	20052	20210	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	unowned	keyword		6/6	0	per-card games	proved per card: the readings and mutations are not audited yet (L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -15,7 +15,7 @@ damage-to-any-target	1	0	101	101	per-card games	unowned	spell		0/6	0	per-card ga
 destroy-target	14	0	121	121	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 draw-cards	2	0	327	327	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 embalm	1	0	15	15	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-enters-draw	3	0	75	75	per-card games	unowned	triggered		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
+enters-draw	4	0	112	112	per-card games	unowned	triggered		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 enters-tapped	3	0	543	543	per-card games	unowned	replacement		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 enters-tapped-unless-basic-lands	1	0	10	10	per-card games	unowned	replacement		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 enters-tapped-unless-fewer-other-lands	1	0	11	11	per-card games	unowned	replacement		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
