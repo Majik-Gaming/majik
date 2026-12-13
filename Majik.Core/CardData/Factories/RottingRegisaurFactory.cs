@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Discard-choice prompt UI</b>: the controller picks what to discard.
 ///   v1 is agent-driven when an <c>agent</c> is supplied, else deterministic
-///   first-card — same gap as <see cref="TerritorialKavuFactory"/>.
+///   first-card.
 /// </summary>
 [CardName("Rotting Regisaur")]
 public static class RottingRegisaurFactory

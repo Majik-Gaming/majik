@@ -52,7 +52,6 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
         // Not chosen through a target requirement on the built card.
         ["Kraul Harpooner"] = "Majik-Gaming-LLC/majik#4353",
         ["Slogurk, the Overslime"] = "Majik-Gaming-LLC/majik#4353",
-        ["Territorial Kavu"] = "Majik-Gaming-LLC/majik#4353",
         ["The Huntsman's Redemption"] = "Majik-Gaming-LLC/majik#4353",
         ["Ugin, Eye of the Storms"] = "Majik-Gaming-LLC/majik#4353",
         ["Wicked Wolf"] = "Majik-Gaming-LLC/majik#4353",

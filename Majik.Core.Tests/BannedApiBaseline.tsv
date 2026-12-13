@@ -6343,7 +6343,7 @@ new Stack	CardData/TendrilsOfAgonyTests.cs	2
 new StackResolver	CardData/TendrilsOfAgonyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerminateTests.cs	2
 new Player	CardData/TerminateTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerritorialKavuTests.cs	6
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerritorialKavuTests.cs	4
 new ContinuousEffectsService	CardData/TerritorialKavuTests.cs	1
 new EventBus	CardData/TerritorialKavuTests.cs	1
 new Player	CardData/TerritorialKavuTests.cs	2
