@@ -19,15 +19,17 @@ public sealed partial class ManaAbilityCostsGuardTests
     private const string InventoryGuardFile = "Majik.Core.Tests/CardData/ManaAbilityCostsGuardTests.Inventory.cs";
     private const string UpdateInventory = "MAJIK_UPDATE_MANA_LINE_INVENTORY";
     // Only the introducing diff may use this reviewed snapshot without a base table.
-    private const string InitialInventoryHash = "523A7A28DC06669120514E4D0BE09778DFED2266A3341A611F039CCE701A97A1";
+    private const string InitialInventoryHash = "E13330A2CDCAB554058C5CD849F9197BA326E27BECDE2202656F08F3BFD872E2";
     private const string InventoryHeader = "# card\tface\tline\tprinted text\treason";
 
     private static readonly Regex Activation = new(@"^(?<cost>[^:""“”]+):\s*(?<effect>.+)$");
     private static readonly Regex AbilityWord = new(@"^[A-Z][\w' ]+ — ");
     private static readonly Regex Loyalty = new(@"^[+−-]?(?:[0-9]+|X)$");
-    private static readonly Regex AddMana = new(@"\b[Aa]dd\s+(?=\{[WUBRGCQX]\}|[^.]*\bmana\b)");
+    private static readonly Regex AddMana = new(@"\b[Aa]dds?\s+[^.]*(?:\{(?:[0-9]+|[WUBRGCSX]|[2WUBRG]/[WUBRGP](?:/P)?)\}|\bmana\b)");
+    private static readonly Regex DoubleMana = new(@"^Double the amount of each type of unspent mana you have\.");
     private static readonly Regex Target = new(@"\btarget\b", RegexOptions.IgnoreCase);
     private static readonly Regex Pips = new(@"^\{[WUBRGC]\}(?:\{[WUBRGC]\})*$");
+    private static readonly Regex RepeatedPip = new(@"^(?<count>\w+) (?<pip>\{[WUBRGC]\})$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
     private static readonly Regex ManaPayment = new(@"^(?:\{(?:[0-9]+|[WUBRGCS](?:/[WUBRGCP])?|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\})+$");
     private static readonly Regex EnergyPayment = new(@"^Pay (?<energy>(?:\{E\})+)$");
@@ -120,7 +122,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         // A reflexive trigger is a separate ability (CR 603.12), including its targets.
         var reflexive = effect.IndexOf(". When you do,", StringComparison.Ordinal);
         if (reflexive >= 0) effect = effect[..reflexive];
-        return AddMana.IsMatch(effect) && !Target.IsMatch(effect);
+        // CR 106.6 treats doubling unspent mana as mana production.
+        return (AddMana.IsMatch(effect) || DoubleMana.IsMatch(effect)) && !Target.IsMatch(effect);
     }
 
     private static PrintedMode[] ReadPrintedModes(CardEntity entity, PrintedLine[]? printed = null)
@@ -197,15 +200,21 @@ public sealed partial class ManaAbilityCostsGuardTests
         if (!production.StartsWith("Add ", StringComparison.Ordinal)) return [];
         var choices = Choices.Split(production[4..]);
         if (choices.All(Pips.IsMatch)) return choices.Select(ManaCost.Parse).ToArray();
+        if (RepeatedPip.Match(production[4..]) is { Success: true } repeated
+            && ReadCount(repeated.Groups["count"].Value) is > 0 and var repeats)
+            return [ManaCost.Parse(string.Concat(Enumerable.Repeat(repeated.Groups["pip"].Value, repeats)))];
         if (RowNormaliser.Normalise(production, names) is not ("Add N mana of any color" or "Add N mana of any N color")
             || (!production.EndsWith(" mana of any color", StringComparison.Ordinal)
                 && !production.EndsWith(" mana of any one color", StringComparison.Ordinal))) return [];
-        var count = production.Split(' ', 3)[1] switch
-        {
-            "one" or "1" => 1, "two" or "2" => 2, "three" or "3" => 3, "four" or "4" => 4, "five" or "5" => 5, _ => 0,
-        };
+        var count = ReadCount(production.Split(' ', 3)[1]);
         return count == 0 ? [] : "WUBRG".Select(color => ManaCost.Parse(string.Concat(Enumerable.Repeat($"{{{color}}}", count)))).ToArray();
     }
+
+    private static int ReadCount(string text) => text switch
+    {
+        "one" or "1" => 1, "two" or "2" => 2, "three" or "3" => 3,
+        "four" or "4" => 4, "five" or "5" => 5, "six" or "6" => 6, _ => 0,
+    };
 
     private static IEnumerable<IManaAbility> FaceManaAbilities(CardEntity entity, ICard card, string? face, TestGame game)
     {
@@ -239,7 +248,14 @@ public sealed partial class ManaAbilityCostsGuardTests
             // two printed modes with identical outputs still need two bindings.
             var matched = Enumerable.Range(0, remaining.Count)
                 .GroupBy(i => mode.Once ? TurnLimit(remaining[i]) : null)
-                .Select(group => MatchChoices(mode, remaining, group))
+                .Select(group =>
+                {
+                    var choices = MatchChoices(mode, remaining, group);
+                    // A shared limit belongs to one printed mode. Extra bindings under it
+                    // cannot account for a second independent printed activation.
+                    return mode.Once && group.Count() != mode.Outputs.Length && choices.Count == mode.Outputs.Length
+                        ? [] : choices;
+                })
                 .MaxBy(indices => indices.Count) ?? [];
             if (matched.Count == mode.Outputs.Length)
             {
@@ -272,8 +288,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         var cost = bound.ExtraCost;
         return bound.TapsAsCost == mode.Tap && Equals(cost?.Mana, mode.Mana)
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage
-            && (cost?.Energy ?? 0) == mode.Energy && cost?.Other == (mode.Damage == 0 ? null : $"Deals {mode.Damage} damage to you")
-            && cost?.Component is null && cost?.Opaque != true
+            && (cost?.Energy ?? 0) == mode.Energy && MatchesCostNote(mode, cost?.Other)
+            && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, Opaque: false, OnlyTaps: false, SacrificesWhenEmpty: false }
             && !ManaCostIsUndeclared(bound)
             && bound.CostSacrificesOrDiscards == mode.Sacrifice && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
             && (TurnLimit(bound) is not null) == mode.Once
@@ -281,6 +297,12 @@ public sealed partial class ManaAbilityCostsGuardTests
             && (bound.SpendRestriction?.AbilityPredicate is not null) == mode.AbilitySpend
             && bound.SpendRestriction?.ResolutionPredicate is null
             && bound.Rider?.Description == mode.Rider && bound.ManaGenerated.Equals(output);
+    }
+
+    private static bool MatchesCostNote(PrintedMode mode, string? note)
+    {
+        if (mode.Damage != 0) return note == $"Deals {mode.Damage} damage to you";
+        return note is null || (mode.Energy > 0 && note == $"Pays {string.Concat(Enumerable.Repeat("{E}", mode.Energy))}");
     }
 
     private static string? NormaliseSpendScope(string? description) => description is null ? null

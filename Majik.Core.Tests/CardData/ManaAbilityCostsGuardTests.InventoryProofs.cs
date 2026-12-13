@@ -19,6 +19,10 @@ public sealed partial class ManaAbilityCostsGuardTests
     [InlineData("Baxter Building", null, "combination")]
     [InlineData("Orb of Dragonkind", null, "combination")]
     [InlineData("Crypt of Agadeem", null, "for each")]
+    [InlineData("Marwyn, the Nurturer", null, "an amount of {G}")]
+    [InlineData("Castle Garenbrig", null, "six {G}")]
+    [InlineData("Victory Chimes", null, "adds {C}")]
+    [InlineData("Doubling Cube", null, "Double the amount")]
     [InlineData("Golden Egg", null, "Sacrifice this artifact")]
     [InlineData("Havengul Laboratory // Havengul Mystery", "Havengul Mystery", "Pay 1 life")]
     public void InventoryReadsPreviouslySkippedPrintedModes(string card, string? face, string text)
@@ -36,14 +40,18 @@ public sealed partial class ManaAbilityCostsGuardTests
     [InlineData("({T}: Add {G}.)")]
     [InlineData("{T}: Add one mana of any color that target land could produce.")]
     [InlineData("{T}: Add {G}. Untap target land.")]
+    [InlineData("{T}: Target player adds {G}.")]
     [InlineData("{T}: Add a charge counter.")]
     public void InventoryExcludesNonManaAbilities(string text) =>
         Assert.Null(ReadPrintedMode(new PrintedLine(1, text, LineSection.None, [], null), ["Example"]));
 
-    [Fact]
-    public void InventoryKeepsUnknownProductionUnresolved()
+    [Theory]
+    [InlineData("Add a novel amount of mana.")]
+    [InlineData("Add {2/W}.")]
+    [InlineData("Add {2}.")]
+    public void InventoryKeepsUnknownProductionUnresolved(string production)
     {
-        var printed = new PrintedLine(1, "{T}, Mill a card: Add a novel amount of mana.", LineSection.None, [], null);
+        var printed = new PrintedLine(1, "{T}, Mill a card: " + production, LineSection.None, [], null);
         var mode = Assert.IsType<PrintedMode>(ReadPrintedMode(printed, ["Example"]));
         Assert.NotNull(mode.Unknown);
         Assert.NotEmpty(CollectMissing([mode], []).Single().Reason);
@@ -75,6 +83,24 @@ public sealed partial class ManaAbilityCostsGuardTests
 
         Assert.Single(CollectMissing([mode], [Choice("{C}", "one"), Choice("{U}", "two")]));
         Assert.Empty(CollectMissing([mode], [Choice("{C}", "one"), Choice("{U}", "one")]));
+
+        var second = mode with { Printed = printed with { Number = 2 } };
+        Assert.NotEmpty(CollectMissing([mode, second],
+            [Choice("{C}", "one"), Choice("{U}", "one"), Choice("{C}", "one"), Choice("{U}", "one")]));
+        Assert.Empty(CollectMissing([mode, second],
+            [Choice("{C}", "one"), Choice("{U}", "one"), Choice("{C}", "two"), Choice("{U}", "two")]));
+    }
+
+    [Fact]
+    public void InventoryRecognizesTheDeclaredEnergyPaymentAndFixedQuantity()
+    {
+        using var game = new TestGame();
+        var source = game.Game.CreateCard(game.Alice, "Aether Hub");
+        var printed = new PrintedLine(1, "{T}, Pay {E}: Add six {G}.", LineSection.None, [], null);
+        var mode = ReadPrintedMode(printed, [source.Name])!;
+        var paid = new ManaAbility(source, game.Alice, ManaCost.Parse("{G}{G}{G}{G}{G}{G}"),
+            ManaRead.Cost(static () => true), ManaAbilityCosts.PayEnergy(1));
+        Assert.Empty(CollectMissing([mode], [paid]));
     }
 
     [Theory]

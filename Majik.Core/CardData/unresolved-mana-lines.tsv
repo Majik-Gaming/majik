@@ -28,6 +28,7 @@ Boseiju, Who Shelters All		2	{T}, Pay 2 life: Add {C}. If that mana is spent on 
 Bramble Familiar // Fetch Quest	Bramble Familiar	1	{T}: Add {G}.	no exact bound mode
 Brass's Tunnel-Grinder // Tecutlan, the Searing Rift	Tecutlan, the Searing Rift	3	{T}: Add {R}.	no exact bound mode
 Bridgeworks Battle // Tanglespan Bridgeworks	Tanglespan Bridgeworks	3	{T}: Add {G}.	no exact bound mode
+Brigid, Clachan's Heart // Brigid, Doun's Mind	Brigid, Doun's Mind	3	{T}: Add X {G} or X {W}, where X is the number of other creatures you control.	unverified output expression
 Brotherhood Headquarters		2	{T}: Add one mana of any color. Spend this mana only to cast an Assassin spell or a spell that has freerunning, or to activate an ability of an Assassin source.	no exact bound mode
 Buried Treasure		1	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
 Cabal Coffers		1	{2}, {T}: Add {B} for each Swamp you control.	unverified output expression
@@ -53,6 +54,7 @@ Conqueror's Galleon // Conqueror's Foothold	Conqueror's Foothold	3	{T}: Add {C}.
 Corrupted Crossroads		2	{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.	no exact bound mode
 Corrupted Grafstone		2	{T}: Choose a color of a card in your graveyard. Add one mana of that color.	unverified output expression
 Courier's Briefcase		2	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
+Cradle Clearcutter		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Creeping Peeper		1	{T}: Add {U}. Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent face up.	no exact bound mode
 Crossroads Candleguide		2	{2}: Add one mana of any color.	no exact bound mode
 Crossroads Village		2	{T}: Add one mana of the chosen color.	unverified output expression
@@ -69,6 +71,7 @@ Deranged Assistant		1	{T}, Mill a card: Add {C}.	unverified cost component
 Diamond Lion		1	{T}, Discard your hand, Sacrifice this creature: Add three mana of any one color. Activate only as an instant.	unverified cost component
 Disciple of Freyalise // Garden of Freyalise	Garden of Freyalise	3	{T}: Add {G}.	no exact bound mode
 Doc Samson, Super Psychiatrist		2	{T}: Add X mana of any one color, where X is Doc Samson's power.	unverified output expression
+Doubling Cube		1	{3}, {T}: Double the amount of each type of unspent mana you have.	unverified output expression
 Dowsing Dagger // Lost Vale	Lost Vale	5	{T}: Add three mana of any one color.	no exact bound mode
 Dowsing Device // Geode Grotto	Geode Grotto	2	{T}: Add {R}.	no exact bound mode
 Dragonbroods' Relic		1	{T}, Tap an untapped creature you control: Add one mana of any color.	unverified cost component
@@ -161,6 +164,7 @@ Joraga Treespeaker		4	{T}: Add {G}{G}.	unverified restriction, condition, or rid
 Journey to Eternity // Atzal, Cave of Eternity	Atzal, Cave of Eternity	3	{T}: Add one mana of any color.	no exact bound mode
 Kaleidostone		2	{5}, {T}, Sacrifice this artifact: Add {W}{U}{B}{R}{G}.	no exact bound mode
 Kami of Whispered Hopes		2	{T}: Add X mana of any one color, where X is this creature's power.	unverified output expression
+Karametra's Acolyte		1	{T}: Add an amount of {G} equal to your devotion to green.	unverified output expression
 Karfell Harbinger		1	{T}: Add {U}. Spend this mana only to foretell a card from your hand or cast an instant or sorcery spell.	no exact bound mode
 Kolvori, God of Kinship // The Ringhart Crest	The Ringhart Crest	4	{T}: Add {G}. Spend this mana only to cast a creature spell of the chosen type or a legendary creature spell.	no exact bound mode
 Kozilek's Translator		2	Pay 1 life: Add {C}. Activate only once each turn.	no exact bound mode
@@ -186,6 +190,7 @@ Makindi Stampede // Makindi Mesas	Makindi Mesas	3	{T}: Add {W}.	no exact bound m
 Mana Bloom		2	Remove a charge counter from this enchantment: Add one mana of any color. Activate only once each turn.	unverified cost component
 Manaforge Cinder		1	{1}: Add {B} or {R}. Activate no more than three times each turn.	unverified restriction, condition, or rider
 Mardu Devotee		2	{1}: Add {R}, {W}, or {B}. Activate only once each turn.	no exact bound mode
+Marwyn, the Nurturer		2	{T}: Add an amount of {G} equal to Marwyn's power.	unverified output expression
 Matzalantli, the Great Door // The Core	The Core	3	Fathomless descent — {T}: Add X mana of any one color, where X is the number of permanent cards in your graveyard.	unverified output expression
 Meria, Scholar of Antiquity		1	Tap an untapped nontoken artifact you control: Add {G}.	unverified cost component
 Midgar, City of Mako // Reactor Raid	Midgar, City of Mako	2	{T}: Add {B}.	no exact bound mode
@@ -250,6 +255,7 @@ Pyramid of the Pantheon		1	{2}, {T}: Add one mana of any color. Put a brick coun
 Pyramid of the Pantheon		2	{T}: Add three mana of any one color. Activate only if there are three or more brick counters on this artifact.	unverified restriction, condition, or rider
 Pyromancer's Goggles		1	{T}: Add {R}. When that mana is spent to cast a red instant or sorcery spell, copy that spell and you may choose new targets for the copy.	unverified restriction, condition, or rider
 Qarsi Deceiver		1	{T}: Add {C}. Spend this mana only to cast a face-down creature spell, pay a mana cost to turn a manifested creature face up, or pay a morph cost.	no exact bound mode
+Rainveil Rejuvenator		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Ramos, Dragon Engine		3	Remove five +1/+1 counters from Ramos: Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Activate only once each turn.	unverified cost component
 Ramunap Ruins		2	{T}, Pay 1 life: Add {R}.	no exact bound mode
 Raucous Audience		1	{T}: Add {G}. If you control a creature with power 4 or greater, add {G}{G} instead.	unverified restriction, condition, or rider
@@ -299,6 +305,7 @@ Slobad, Iron Goblin		1	{T}, Sacrifice an artifact: Add an amount of {R} equal to
 Smokebraider		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elementals.	unverified output expression
 Solar Transformer		4	{T}, Pay {E}: Add one mana of any color.	no exact bound mode
 Somberwald Sage		1	{T}: Add three mana of any one color. Spend this mana only to cast creature spells.	no exact bound mode
+Spectral Searchlight		1	{T}: Choose a player. That player adds one mana of any color they choose.	unverified output expression
 Spell Satchel		2	{T}, Remove a book counter from this artifact: Add {C}.	unverified cost component
 Sphere of the Suns		2	{T}, Remove a charge counter from this artifact: Add one mana of any color.	unverified cost component
 Spire of Industry		2	{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.	unverified restriction, condition, or rider
@@ -350,6 +357,7 @@ Throne of Makindi		3	{T}, Remove a charge counter from this land: Add two mana o
 Tin Street Gossip		2	{T}: Add {R}{G}. Spend this mana only to cast face-down spells or to turn creatures face up.	no exact bound mode
 Titans' Nest		2	Exile a card from your graveyard: Add {C}. Spend this mana only to cast a spell that's one or more colors without {X} in its mana cost.	unverified cost component
 Tomb of Urami		1	{T}: Add {B}. Tomb of Urami deals 1 damage to you if you don't control an Ogre.	unverified restriction, condition, or rider
+Topiary Lecturer		2	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Tower Worker		2	{T}: Add {C}. If you control creatures named Mine Worker and Power Plant Worker, add {C}{C}{C} instead.	unverified restriction, condition, or rider
 Training Compound		1	{T}: Add {C}.	no exact bound mode
 Training Compound		2	{T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
@@ -373,12 +381,14 @@ Urza, Lord High Artificer		2	Tap an untapped artifact you control: Add {U}.	unve
 Uthros, Titanic Godcore		4	12+ | {U}, {T}: Add {U} for each artifact you control.	unverified output expression
 Utopia Mycon		3	Sacrifice a Saproling: Add one mana of any color.	unverified cost component
 Valgavoth's Lair		3	{T}: Add one mana of the chosen color.	unverified output expression
+Valleymaker		2	{T}, Sacrifice a Forest: Choose a player. That player adds {G}{G}{G}.	unverified output expression
 Vance's Blasting Cannons // Spitfire Bastion	Spitfire Bastion	3	{T}: Add {R}.	no exact bound mode
 Vedalken Engineer		1	{T}: Add two mana of any one color. Spend this mana only to cast artifact spells or activate abilities of artifacts.	no exact bound mode
 Verdant Eidolon		1	{G}, Sacrifice this creature: Add three mana of any one color.	no exact bound mode
 Vesper Ghoul		1	{T}, Pay 1 life: Add one mana of any color.	no exact bound mode
 Vessel of Volatility		1	{1}{R}, Sacrifice this enchantment: Add {R}{R}{R}{R}.	no exact bound mode
 Villainous Hideout		2	{T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.	no exact bound mode
+Viridian Joiner		1	{T}: Add an amount of {G} equal to this creature's power.	unverified output expression
 Vivi Ornitier		1	{0}: Add X mana in any combination of {U} and/or {R}, where X is Vivi Ornitier's power. Activate only during your turn and only once each turn.	unverified output expression
 Vivid Crag		3	{T}, Remove a charge counter from this land: Add one mana of any color.	unverified cost component
 Vivid Creek		3	{T}, Remove a charge counter from this land: Add one mana of any color.	unverified cost component
