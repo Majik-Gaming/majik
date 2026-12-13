@@ -998,7 +998,7 @@ public sealed class TurnDriver
         _activePlayerForStepEvents = activePlayer;
         if (activePlayer.Game is not { } game) return;
         game.TurnNumber = turnNumber;
-        game.SetMonarchTurnSeat(activePlayer);
+        game.SetDesignationTurnSeat(activePlayer);
     }
 
     /// <summary>The step in progress ends and <paramref name="step"/> begins,

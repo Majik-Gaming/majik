@@ -159,7 +159,7 @@ public static class GameBuilder
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
             game.ReplayInstances.CopyFrom(source.ReplayInstances);
-            game.RestoreMonarch(source, state);
+            game.RestoreDesignations(source, state);
             game.RestoreGoadsFrom(source, state);
         }
         // CR 608.2h — what the source game remembers of objects that are gone.
