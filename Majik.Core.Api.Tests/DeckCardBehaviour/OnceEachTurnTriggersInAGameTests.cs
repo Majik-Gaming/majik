@@ -83,6 +83,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(carol).Should().Be(0);
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task TwoNoncreaturesReturnedAtOnce_DrawOne_AndACreatureDrawsNothing()
     {
@@ -126,6 +127,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(alice).Should().Be(2, "the object that returned is a new one (CR 400.7)");
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task ReturnedTogetherWithAnArtifact_AfterItDrew_ItDoesNotDrawAgain()
     {
@@ -200,6 +202,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(bob).Should().Be(2);
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task TheTriggerStillResolves_WithTameshiGone()
     {
@@ -218,6 +221,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(alice).Should().Be(1, "the ability on the stack does not need its source (CR 113.7a)");
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task ItsControllerConcedingWithTheTriggerOnTheStack_DrawsNothing_AndTheGameGoesOn()
     {
@@ -369,6 +373,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         t.Alice.Zones.Hand.GetCards().Should().HaveCount(2, "the returned land and the card drawn for it");
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task TheDrawForTheReturnedLand_IsOnTheStackAboveTheAbility()
     {
@@ -392,6 +397,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         Drawn(alice).Should().Be(1);
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task AReturnedAura_AsksForSomethingToEnchant()
     {
@@ -409,6 +415,7 @@ public sealed class OnceEachTurnTriggersInAGameTests
         pacifism.AttachedTo.Should().BeSameAs(tameshi, "it enters attached to something it can enchant (CR 303.4f)");
     }
 
+    // Regression guard: held before #5770.
     [Fact]
     public async Task AReturnedAura_WithNothingToEnchant_StaysInTheGraveyard()
     {
