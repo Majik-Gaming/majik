@@ -1,5 +1,6 @@
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 
 namespace Majik.Core.Game;
@@ -73,12 +74,10 @@ public sealed partial class Game
         }
 
         // Before the first turn, start after the leaving monarch's seat.
-        var cursor = _monarchTurnSeat ?? leaving;
-        var start = 0;
-        while (!ReferenceEquals(Players[start], cursor)) start++;
-        for (var offset = 1; offset < Players.Count; offset++)
+        var turnOrder = ApnapOrdering.Players(Players, _monarchTurnSeat ?? leaving);
+        for (var offset = 1; offset < turnOrder.Count; offset++)
         {
-            var next = Players[(start + offset) % Players.Count];
+            var next = turnOrder[offset];
             if (!CanBecomeMonarch(next)) continue;
             SetMonarch(next);
             return;
