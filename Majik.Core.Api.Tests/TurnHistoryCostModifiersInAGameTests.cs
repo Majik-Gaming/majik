@@ -308,6 +308,26 @@ public sealed class TurnHistoryCostModifiersInAGameTests(ITestOutputHelper outpu
         InTheFork().Should().Be("{G}", "the live cast is not the copy's history");
     }
 
+    /// <summary>A bot's fork, made with no tally handed over, after the turn's first creature spell: it quotes
+    /// no discount, as the live game does (an empty tally would quote {G}).</summary>
+    [Fact]
+    public async Task ConduitOfRuin_ACopiedGameAfterTheFirstCreatureSpell_OffersNoDiscount()
+    {
+        using var game = new TestGame();
+        Stock(game);
+        game.Place(game.Alice, Conduit);
+        await Cast(game, game.Alice, Hand(game, game.Alice, "Memnite"), "");
+        var bears = Hand(game, game.Alice, "Grizzly Bears");
+        Quote(game, game.Alice, bears).Should().Be("{1}{G}");
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent(), game.Services.Stack);
+        using var scope = fork.Game.EnterScope();
+        var owner = fork.State.PlayerFor(game.Alice);
+        var copied = owner.Zones.Hand.CardsView.Single(c => c.InstanceId == bears.InstanceId);
+        CostReduction.TotalCost(copied, owner, fork.State.Players).ToBraceString()
+            .Should().Be("{1}{G}", "the copy starts from the live turn's history");
+    }
+
     // ── Demilich: {U} for each instant and sorcery ──────────────────────
 
     /// <summary>CR 118.7b-c. Regression guard (passes on main): one blue less for each of the caster's own instant
