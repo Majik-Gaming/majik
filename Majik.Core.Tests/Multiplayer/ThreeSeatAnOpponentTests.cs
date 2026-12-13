@@ -324,6 +324,20 @@ public class ThreeSeatAnOpponentTests
         Alice.Zones.Hand.Count.Should().Be(3, "Alice's own second card draws nothing more");
     }
 
+    [Fact]
+    [ThreeSeatProof("Sheoldred, the Apocalypse", 3, An)]
+    public async Task SheoldredDrainsOnlyTheOpponentWhoDrew()
+    {
+        _game.Enter(Alice, "Sheoldred, the Apocalypse");
+        foreach (var player in Opponents) GiveLibrary(player, 1);
+
+        await DoAsync(() => Fx.DrawCards(Bob, 1));
+        (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 20));
+
+        await DoAsync(() => Fx.DrawCards(Carol, 1));
+        (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 18));
+    }
+
     // ── Whenever an opponent loses or gains life ────────────────────────
 
     [Theory]

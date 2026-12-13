@@ -19,17 +19,23 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 
 ### Spell programs in simulations
 
-When a spell becomes cast (CR 601.2i), its occurrence keeps a value record of
-the printed definition or printing and resolver route, the ordered modes and
-paid choices. The spell holds X, target incarnations, division, the gift
-recipient and its stack exit flags. Forks share the immutable record, restore
-the original entry IDs and map the operands. Each fork binds the program with
-its own stack, players and services. Complete templates from the same immutable
-pool without additional payments can wait until the first target request or
-resolution to build their local effects. Normal resolution rechecks the held targets
-(CR 608.2b). A missing program or required operand appears in the stack copy
-report. This report also covers spell compositions and rules copies whose
-program producers have yet to be migrated.
+When a spell becomes cast (CR 601.2i), its occurrence records the selected
+face or fused program, ordered modes and paid choices. The spell holds X,
+target incarnations and division, paid last-known information, the gift
+recipient and its stack exit flags. Forks share the immutable program, keep
+the original entry IDs and map the operands. Each fork binds the program
+with its own stack, players and services. Complete templates from the same
+immutable pool without additional payments bind on the first target request
+or at resolution, when the resolver rechecks the held targets (CR 608.2b).
+
+A rules copy uses the same program for a new occurrence under the copying
+effect's controller. The copy retains its appearance and paid choices. Any
+new target changes only its selected slot, and retained targets keep their
+original incarnations (CR 400.7, 707.10). A resolving permanent copy enters
+as a token, including an Aura attached to its legal target (CR 111.12, 608.3).
+The original spell alone moves its card on leaving the stack. Unavailable
+programs or operands appear in the stack copy report. Live splice and buyback
+casting and their fork coverage are tracked in #4868 and #4859.
 
 ### Announced X
 

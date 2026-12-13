@@ -101,6 +101,10 @@ internal static class TableAttacks
     private static bool KillsThroughBlocks(
         Player defender, IReadOnlyList<Permanent> attack, IReadOnlyList<Permanent> blockers, BlockLegalityMemo memo)
     {
+        if (SurvivalBlocks.ExtraCapacity(attack.Count, blockers) is not null)
+            return BlockCombatEval.ForecastPlans(defender, attack, blockers)
+                .All(plan => SurvivalBlocks.KillsWithSharedBlocks(defender, attack, plan));
+
         var blocks = new List<BlockerDeclaration>();
         // The blockers that can block fewest are used first, so a flyer's only
         // blocker is not spent on a ground creature.

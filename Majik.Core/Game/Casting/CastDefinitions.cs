@@ -26,7 +26,7 @@ internal static class CastDefinitions
             || CurrentTypes.HasType(card, CardType.Enchantment)
             || CurrentTypes.HasType(card, CardType.Planeswalker)
             || CurrentTypes.HasType(card, CardType.Battle);
-        return permanent ? Plain() : null;
+        return permanent ? PlainPermanent : null;
     }
 
     /// <summary>The definition a way to cast <paramref name="card"/> casts:
@@ -46,6 +46,9 @@ internal static class CastDefinitions
         if (ctx.SpellDefinitions is not { } definitions) return Plain();
         return OrPermanent(card, definitions(card, caster));
     }
+
+    internal static SpellDefinition PlainPermanent =>
+        Plain() with { ProgramOrigin = new(Form: Spells.SpellProgramForm.Permanent) };
 
     private static SpellDefinition Plain() => SpellDefinition.Vanilla(static _ => Array.Empty<Abilities.IEffect>());
 }

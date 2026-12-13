@@ -492,6 +492,7 @@ public partial class ZoneService
             card.HeldBy?.RemoveCard(card);
             battlefield.Place(card, Math.Min(index, battlefield.GetCards().Count()));
         });
+        controller.Game?.RebindGoadedObject(card);
     }
 
     /// <summary>

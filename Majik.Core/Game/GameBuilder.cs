@@ -157,6 +157,7 @@ public static class GameBuilder
             game.TurnNumber = source.TurnNumber;
             game.ReplayInstances.CopyFrom(source.ReplayInstances);
             game.RestoreMonarch(source, state);
+            game.RestoreGoadsFrom(source, state);
         }
         // CR 608.2h — what the source game remembers of objects that are gone.
         foreach (var memory in players.Select(p => p.Memory).Distinct())

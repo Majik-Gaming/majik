@@ -20,7 +20,9 @@ namespace Majik.Core.Spells;
 internal readonly record struct SpellProgramOrigin(
     FaceDef? Face = null, string? LookupName = null, string? PrintingId = null,
     ScryfallCardFactory.SpellDefinitionSource Route = ScryfallCardFactory.SpellDefinitionSource.None,
-    bool SharedTemplate = false);
+    bool SharedTemplate = false, SpellProgramForm Form = SpellProgramForm.Printed);
+
+internal enum SpellProgramForm { Printed, Permanent, Adventure, ModalBack, SplitLeft, SplitRight, Fused }
 
 /// <summary>CR 601.2 and 608.2: the announced inputs for one spell. The stack retains the entry
 /// ID and the spell retains its held operands. This record retains only cast values and the
@@ -31,10 +33,7 @@ internal sealed record SpellProgram(
 {
     internal static SpellProgram? Capture(CastProposal proposal)
     {
-        if (proposal.Definition.ProgramOrigin is not { } origin
-            || proposal.Alternative is IFaceCastCost
-            || proposal.Card is Card { MdfcState: not null })
-            return null;
+        if (OriginOf(proposal) is not { } origin) return null;
 
         var alternative = AlternativeChoice.Capture(proposal.Alternative);
         if (alternative is null) return null;
@@ -58,6 +57,20 @@ internal sealed record SpellProgram(
         return new SpellProgram(origin, proposal.From, proposal.WhileResolving, proposal.WithoutPayingManaCost,
             proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value);
     }
+
+    // CR 709.3, 712.3 and 715.3: record the way the spell was cast while its
+    // selected face is known. Binding a rules copy must work after the card leaves.
+    private static SpellProgramOrigin? OriginOf(CastProposal proposal) => proposal.Alternative switch
+    {
+        AdventureAlternativeCost when proposal.Card is Card { AdventureSpec: not null }
+            => new(Form: SpellProgramForm.Adventure),
+        CastTransformedCost transformed => transformed.Print.Faces[1] is { Spell: not null } face
+            ? new(Face: face) : new(Form: SpellProgramForm.Permanent),
+        CastConvertedCost or RoomDoorCastCost => new(Form: SpellProgramForm.Permanent),
+        _ when proposal.Card is Card { BackFaceOf.MdfcState.CastableBackFace: not null }
+            => new(Form: SpellProgramForm.ModalBack),
+        _ => proposal.Definition.ProgramOrigin,
+    };
 
     internal bool Restore(Spell spell, GameServices services)
     {
@@ -94,7 +107,7 @@ internal sealed record SpellProgram(
             spell.RetargetRequests = RequestsByPosition(definition, Modes);
 
         var players = services.Players();
-        var alternative = Alternative.Bind(services);
+        var alternative = Alternative.Bind(services, spell.Card);
         spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
             additional, alternative));
         return true;
@@ -171,13 +184,16 @@ internal sealed record SpellProgram(
         }
     }
 
-    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload }
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure }
 
     internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup)
     {
         internal static AlternativeChoice? Capture(IAlternativeCost? cost) => cost switch
         {
             null => new(null, null, StackCleanup.Default),
+            AdventureAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Adventure),
+            CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost
+                => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
             SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),
             MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
@@ -196,8 +212,10 @@ internal sealed record SpellProgram(
             _ => null,
         };
 
-        internal IAlternativeCost? Bind(GameServices services) => Cleanup switch
+        internal IAlternativeCost? Bind(GameServices services, ICard card) => Cleanup switch
         {
+            // CR 715.3d: grant the caster permission to play the card from exile.
+            StackCleanup.Adventure when card is Card { AdventureSpec: { } adventure } => new AdventureAlternativeCost(adventure),
             StackCleanup.Flashback => new FlashbackAlternativeCost(Mana!),
             StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
             StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),
