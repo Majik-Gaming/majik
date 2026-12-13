@@ -70,6 +70,16 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     /// <summary>The wrapped live agent (used by tests / diagnostics).</summary>
     public IPlayerAgent Inner => _inner;
 
+    // CR 104.3a. Commit before appending to the separate bot stream.
+    // If the departure won, even a late answer is unrecorded.
+    private static T Accept<T>(T answer, GameContext? context, CancellationToken ct)
+    {
+        if (context?.Self.Game is { Players.Count: > 2 } game)
+            lock (game.InputGate)
+                game.Services.Decisions.Accept(game.Services.Decisions.AttemptFor(ct));
+        return answer;
+    }
+
     private async Task<T> RecordAsync<T>(T answer, BotDecisionKind kind, Func<T, BotDecisionPayload> encode)
     {
         BotDecisionPayload payload;
@@ -96,7 +106,7 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
 
     public async Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.ChoosePriorityActionAsync(ctx, ct).ConfigureAwait(false),
+            Accept(await _inner.ChoosePriorityActionAsync(ctx, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.Priority, BotDecisionCodec.EncodePriority).ConfigureAwait(false);
 
     public async Task<MulliganDecision> ChooseMulliganAsync(
@@ -146,14 +156,14 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public async Task<CombatPlan> DeclareAttackersAsync(
         GameContext ctx, IReadOnlyList<Permanent> eligibleAttackers, CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.DeclareAttackersAsync(ctx, eligibleAttackers, ct).ConfigureAwait(false),
+            Accept(await _inner.DeclareAttackersAsync(ctx, eligibleAttackers, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.Attackers, BotDecisionCodec.EncodeAttackers).ConfigureAwait(false);
 
     public async Task<BlockPlan> DeclareBlockersAsync(
         GameContext ctx, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligibleBlockers,
         CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.DeclareBlockersAsync(ctx, attackers, eligibleBlockers, ct).ConfigureAwait(false),
+            Accept(await _inner.DeclareBlockersAsync(ctx, attackers, eligibleBlockers, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.Blockers, BotDecisionCodec.EncodeBlockers).ConfigureAwait(false);
 
     public async Task<ScryAction.ScryDecision> ChooseScryDecisionAsync(
@@ -177,7 +187,7 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     public async Task<bool> ChooseYesNoAsync(
         GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default)
         => await RecordAsync(
-            await _inner.ChooseYesNoAsync(ctx, question, sourceCardName, ct).ConfigureAwait(false),
+            Accept(await _inner.ChooseYesNoAsync(ctx, question, sourceCardName, ct).ConfigureAwait(false), ctx, ct),
             BotDecisionKind.YesNo, BotDecisionCodec.EncodeYesNo).ConfigureAwait(false);
 
     public async Task<bool> ChooseToPayAsync(

@@ -89,7 +89,7 @@ public sealed class DepartureReplayTests
         });
         for (var i = 0; i < 3; i++) await Keep(table, i);
         Assert.False(onFlow);
-        Assert.False(table.Seats[2].HasLost);
+        Assert.True(table.Seats[2].HasLost);
         await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
         Assert.Equal(LeaveReason.Lost, Assert.Single(Inputs(table)).Reason);
         using var copy = await GameFacade.FromSnapshot(Save(table), Table).WaitAsync(HangGuard.Bound);
@@ -156,6 +156,8 @@ public sealed class DepartureReplayTests
         using var table = ReturnTable();
         await table.StartFullGameAsync(rng: new GameRandom(Seed));
         for (var i = 0; i < 3; i++) await Keep(table, i);
+        var returning = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(_ => returning.TrySetResult());
         var left = table.ConcedeAsync(table.Bob.Id);
         var duplicate = table.ConcedeAsync(table.Bob.Id);
         if (terminal)
@@ -165,7 +167,7 @@ public sealed class DepartureReplayTests
         }
         else
         {
-            await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+            await returning.Task.WaitAsync(HangGuard.Bound);
             Assert.False(left.IsCompleted);
             Assert.False(duplicate.IsCompleted);
         }
@@ -209,7 +211,10 @@ public sealed class DepartureReplayTests
             finishedInside = duplicate.IsCompleted;
         });
         await table.StartAsync();
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(_ => refreshed.TrySetResult());
         var first = table.ConcedeAsync(table.Seats[2].Id);
+        await refreshed.Task.WaitAsync(HangGuard.Bound);
         await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
         await first.WaitAsync(HangGuard.Bound);
         Assert.False(finishedInside);
@@ -259,24 +264,31 @@ public sealed class DepartureReplayTests
         using var table = Four();
         await table.StartFullGameAsync(rng: new GameRandom(Seed));
         for (var i = 0; i < 4; i++) await Keep(table, i);
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = table.SubscribePrompts(p =>
+        {
+            if (table.Seats[3].HasLost && p.PlayerId == table.Alice.Id) refreshed.TrySetResult();
+        });
         var left = table.ConcedeAsync(table.Seats[2].Id);
         table.Seats[3].MarkLost();
-        await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id }).WaitAsync(HangGuard.Bound);
+        await refreshed.Task.WaitAsync(HangGuard.Bound);
         await left.WaitAsync(HangGuard.Bound);
         Assert.Equal([2, 3], Inputs(table).Select(i => i.Seat));
-        Assert.True(table.BobAgent().HasPending);
+        Assert.True(table.AliceAgent().HasPending);
         var saved = Save(table);
         Assert.IsType<LoggedDeparture>(saved.Log[^1].Command);
         using var snapshot = await GameFacade.FromSnapshot(saved, Four).WaitAsync(HangGuard.Bound);
         using var replica = await GameFacade.Rehydrate(Four, Seed, saved.Log, saved.EngineBuildId).WaitAsync(HangGuard.Bound);
         foreach (var restored in new[] { snapshot, replica })
         {
-            Assert.True(restored.BobAgent().HasPending);
+            Assert.True(restored.AliceAgent().HasPending);
             Assert.Equal(Position(table), Position(restored));
             Assert.Equal(Inputs(table), Inputs(restored));
+            await restored.SubmitAsync(new PassPriorityCommand { PlayerId = restored.Alice.Id });
             await restored.SubmitAsync(new PassPriorityCommand { PlayerId = restored.Bob.Id });
             await restored.ConcedeAsync(restored.Bob.Id).WaitAsync(HangGuard.Bound);
         }
+        await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Alice.Id });
         await table.SubmitAsync(new PassPriorityCommand { PlayerId = table.Bob.Id });
         await table.ConcedeAsync(table.Bob.Id).WaitAsync(HangGuard.Bound);
         using var final = await GameFacade.FromSnapshot(Save(table), Four).WaitAsync(HangGuard.Bound);
@@ -370,14 +382,17 @@ public sealed class DepartureReplayTests
         await other.StartAsync();
         var agents = table.Seats.ToDictionary(p => p, _ => (IPlayerAgent)new DeterministicBotAgent());
         var driver = table.Game.Drive(agents, new GameRandom(Seed));
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sub = other.SubscribePrompts(_ => refreshed.TrySetResult());
         using (driver.Open())
         {
             table.Bob.MarkLost();
             Assert.True(table.Bob.HasLost);
             Assert.Empty(table.Log.Actions);
             other.Seats[2].MarkLost();
-            Assert.False(other.Seats[2].HasLost);
+            Assert.NotSame(other.Game, EngineFlow.Current);
         }
+        await refreshed.Task.WaitAsync(HangGuard.Bound);
         await other.SubmitAsync(new PassPriorityCommand { PlayerId = other.Alice.Id });
         Assert.Equal(LeaveReason.Lost, Assert.Single(Inputs(other)).Reason);
         await other.ConcedeAsync(other.Bob.Id).WaitAsync(HangGuard.Bound);

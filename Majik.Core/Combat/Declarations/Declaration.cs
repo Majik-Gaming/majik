@@ -20,7 +20,8 @@ namespace Majik.Core.Combat.Declarations;
 internal sealed class DeclarationContext(
     Player player, IPlayerAgent agent, GameContext view, ContinuousEffectsService effects, IEventBus events)
 {
-    private readonly List<Permanent> _held = new();
+    private List<Permanent>? _held;
+    internal object? Retained { get; set; }
 
     public Player Player { get; } = player;
     public IPlayerAgent Agent { get; } = agent;
@@ -43,12 +44,13 @@ internal sealed class DeclarationContext(
     {
         if (permanent.IsTapped) return;
         permanent.HoldTapped();
-        _held.Add(permanent);
+        (_held ??= []).Add(permanent);
     }
 
     /// <summary>Takes back every tap the declaration holds.</summary>
     public void ReleaseHeld()
     {
+        if (_held is null) return;
         foreach (var permanent in _held) permanent.ReverseTap();
         _held.Clear();
     }
@@ -69,7 +71,7 @@ internal sealed class DeclarationContext(
         if (!Payment.IsPayable(total, payment)
             || !await AgentDecisions.Of(Agent).Ask(new YesNo(
                 Player,
-                new DecisionContext(DecisionReason.DeclarationCost, question) { View = View, SourceName = source.Name }),
+                new DecisionContext(DecisionReason.DeclarationCost, question) { View = View, SourceName = source.Name }) { RetryAction = true },
                 ct).ConfigureAwait(false))
             throw unpaid;
 
@@ -137,6 +139,7 @@ internal static class DeclarationPipeline
             catch (DeclarationReversedException reversed) when (!takeRepair)
             {
                 context.ReleaseHeld();
+                context.Retained = null;
                 context.Events.Publish(new DeclarationReversedEvent(context.Player, reversed.Rule, reversed.Message));
                 var reason = $"{reversed.Message} (CR {reversed.Rule}, 732.1).";
                 reversals = Math.Min(reversals + 1, MaxReversals);

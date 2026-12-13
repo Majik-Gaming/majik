@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat.Declarations;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -94,13 +95,31 @@ public sealed class CombatFlow
 
         // CR 508.1 — the declaration, staged: nothing is attacking until it has
         // passed the check and its costs are paid.
-        var request = new AttackRequest(attacker, attackers, ctx.AllPlayers, _effects, _attackRestrictions);
-        var declaring = new DeclarationContext(attacker, agents[attacker], ctx, _effects, _bus);
-        var proposal = await AttackDeclaring.RunAsync(request, declaring, ct);
+        var game = attacker.Game;
+        AttackProposal? proposal;
+        DeclarationContext declaring;
+        CombatPlan? retained = null;
+        while (true)
+        {
+            var request = new AttackRequest(attacker, attackers, ctx.AllPlayers, _effects, _attackRestrictions);
+            declaring = new DeclarationContext(attacker, agents[attacker], ctx, _effects, _bus);
+            if (retained is not null && request.Check(retained) is null) declaring.Retained = retained;
+            try { proposal = await AttackDeclaring.RunAsync(request, declaring, ct); }
+            catch (DecisionInterrupted) { proposal = null; }
+
+            if (proposal is { Paid: true } || game?.PendingCheckpoint(DepartureBoundary.Action, answered: proposal is not null) is not { } point)
+                break;
+            declaring.ReleaseHeld();
+            await game.DrainDeparturesAsync(point, ct);
+            if (attacker.HasLost || game.PlayersInGame.Count < 2) return;
+            attackers = CombatDeclarationRules.EligibleAttackers(attacker, _effects);
+            if (attackers.Count == 0) return;
+            retained = declaring.Retained as CombatPlan;
+        }
 
         // CR 508.8 — no creature is declared: nothing attacks, and there are
         // no declare blockers and combat damage steps.
-        if (proposal.Declared!.Attackers.Count == 0)
+        if (proposal!.Declared!.Attackers.Count == 0)
         {
             attacker.Game?.EndCombat();
             return;
@@ -108,7 +127,7 @@ public sealed class CombatFlow
 
         // CR 508.1k — from here the game's combat is the only record of who
         // attacks what.
-        var game = GameOf(attacker);
+        game ??= GameOf(attacker);
         var combat = game.BeginCombat(attacker);
         AttackDeclaring.Commit(proposal, combat, declaring);
 
@@ -174,14 +193,39 @@ public sealed class CombatFlow
         // has left the game has no creatures and declares nothing; the
         // creatures attacking them stay attacking, unblocked.
         var blocks = new List<BlockProposal>();
-        foreach (var defender in Majik.Core.Services.ApnapOrdering.Players(combat.AttackedPlayers, attacker))
+        Dictionary<Player, BlockProposal>? prior = null;
+        while (true)
         {
-            if (defender.HasLost) continue;
-            var request = new BlockRequest(
-                defender, combat.AttackingCreatures(defender),
-                CombatDeclarationRules.EligibleBlockers(defender, _effects), _effects, _attackRestrictions);
-            var declaring = new DeclarationContext(defender, agents[defender], step.AsSeenBy(defender), _effects, _bus);
-            blocks.Add(await BlockDeclaring.RunAsync(request, declaring, ct));
+            var interrupted = false;
+            foreach (var defender in Majik.Core.Services.ApnapOrdering.Players(combat.AttackedPlayers, attacker))
+            {
+                if (defender.HasLost) continue;
+                var request = new BlockRequest(
+                    defender, combat.AttackingCreatures(defender),
+                    CombatDeclarationRules.EligibleBlockers(defender, _effects), _effects, _attackRestrictions);
+                var held = prior?.GetValueOrDefault(defender);
+                if (held is { Checked: true } && BlockDeclaring.StillLegal(held, request))
+                {
+                    blocks.Add(held);
+                    continue;
+                }
+                var declaring = new DeclarationContext(defender, agents[defender], step.AsSeenBy(defender), _effects, _bus);
+                if (held is { Checked: false } && request.Check(held.Declared!) is null) declaring.Retained = held.Declared;
+                try { blocks.Add(await BlockDeclaring.RunAsync(request, declaring, ct)); }
+                catch (DecisionInterrupted)
+                {
+                    if (declaring.Retained is BlockPlan chosen)
+                        blocks.Add(new BlockProposal(request) { Declared = chosen });
+                    interrupted = true;
+                    break;
+                }
+            }
+
+            if (game.PendingCheckpoint(DepartureBoundary.Action, answered: !interrupted) is not { } point) break;
+            await game.DrainDeparturesAsync(point, ct);
+            if (game.PlayersInGame.Count < 2 || attacker.HasLost) return;
+            prior = ApnapDecisions.Retain(blocks, prior, static p => p.Request.Defender);
+            blocks.Clear();
         }
 
         // CR 509.1g, 509.1h — committed BEFORE the declare-blockers priority
@@ -263,42 +307,82 @@ public sealed class CombatFlow
         GameContext ctx,
         CancellationToken ct)
     {
-        // CR 506.4 — only the creatures in combat now deal and receive combat
-        // damage. An attacker that became blocked stays blocked when every
-        // creature blocking it has left combat (CR 509.1h), and one attacking
-        // a planeswalker that has left attacks nothing (CR 506.4c).
-        var attackers = combat.AttackingCreatures()
-            .Select(attacker => new CombatDamageAssignment.AttackingCreature(attacker,
-                combat.DefenderOf(attacker), combat.BlockersOf(attacker), combat.IsBlocked(attacker)))
-            // CR 800.4e — combat damage that would be assigned to a player who
-            // has left the game is not assigned. The creature attacking them is
-            // still an attacking creature; it deals no combat damage.
-            .Where(attack => attack.Defending is not Player { HasLost: true })
-            .ToList();
-
-        // CR 510.1c-d — a division among two or more creatures (or a
-        // trampler's excess) is its controller's choice: the attacking
-        // player's for attackers, each blocker's controller's for blockers
-        // (CR 802.5).
-        var attackingChooses = CombatDamageAssignment.Asking(
-            Majik.Core.Decisions.AgentDecisions.Of(agents[combat.AttackingPlayer]), _ => combat.AttackingPlayer, ctx);
-        CombatDamageChooser defendingChooses = (choice, c) =>
+        var game = GameOf(combat.AttackingPlayer);
+        var choices = new DamageDecisions(agents, ctx);
+        IReadOnlyList<AssignedCombatDamage>? assigned;
+        while (true)
         {
-            var controller = choice.Source.Controller!;
-            return CombatDamageAssignment.Asking(
-                Majik.Core.Decisions.AgentDecisions.Of(agents[controller]), _ => controller, ctx)(choice, c);
-        };
-        var assigned = await CombatDamageAssignment.AssignAsync(
-            attackers, dealsDamage, attackingChooses, defendingChooses, ct,
-            combat.DefendingPlayers, combat: combat).ConfigureAwait(false);
+            // CR 506.4 — only the creatures in combat now deal and receive combat
+            // damage. An attacker that became blocked stays blocked when every
+            // creature blocking it has left combat (CR 509.1h), and one attacking
+            // a planeswalker that has left attacks nothing (CR 506.4c).
+            var attackers = combat.AttackingCreatures()
+                .Select(attacker => new CombatDamageAssignment.AttackingCreature(attacker,
+                    combat.DefenderOf(attacker), combat.BlockersOf(attacker), combat.IsBlocked(attacker)))
+                // CR 800.4e — combat damage that would be assigned to a player who
+                // has left the game is not assigned. The creature attacking them is
+                // still an attacking creature; it deals no combat damage.
+                .Where(attack => attack.Defending is not Player { HasLost: true })
+                .ToList();
+
+            try
+            {
+                assigned = await CombatDamageAssignment.AssignAsync(
+                    attackers, dealsDamage, choices.Ask, choices.Ask, ct,
+                    combat.DefendingPlayers, combat: combat).ConfigureAwait(false);
+            }
+            catch (DecisionInterrupted) { assigned = null; }
+
+            if (game.PendingCheckpoint(DepartureBoundary.Action, answered: assigned is not null) is not { } point)
+                break;
+            await game.DrainDeparturesAsync(point, ct);
+            if (game.PlayersInGame.Count < 2 || combat.AttackingPlayer.HasLost) return;
+            choices.Rebuild();
+        }
 
         // CR 510.2 — all combat damage of the step is dealt at once: one
         // lifelink gain per source (CR 119.9, 702.15b).
         using var simultaneous = Majik.Core.Effects.DamageFunnel.Simultaneously();
-        foreach (var damage in assigned)
+        foreach (var damage in assigned!)
         {
             Majik.Core.Effects.DamageFunnel.Deal(damage.Target, damage.Amount, damage.Source,
                 combat: true, bus: _replacements, events: _bus);
+        }
+    }
+
+    // CR 510.1c-e. Keep a completed division only for the same source
+    // and recipients, in order, and only if the shared judge still accepts it.
+    private sealed class DamageDecisions(IReadOnlyDictionary<Player, IPlayerAgent> agents, GameContext view)
+    {
+        private readonly record struct Split(CombatDamageChoice Choice, IReadOnlyList<int> Amounts, int Generation);
+        private Dictionary<ObjectRef, Split>? _answers;
+        private int _generation;
+
+        public void Rebuild() => _generation++;
+
+        public async Task<IReadOnlyList<int>> Ask(CombatDamageChoice choice, CancellationToken ct)
+        {
+            var source = choice.Source.Ref;
+            if (_answers?.TryGetValue(source, out var saved) == true && saved.Generation != _generation
+                && SameRecipients(saved.Choice, choice)
+                && CombatDamageAssignment.IsLegal(choice, saved.Amounts))
+            {
+                _answers[source] = saved with { Generation = _generation };
+                return saved.Amounts;
+            }
+            var player = choice.Source.Controller!;
+            var answer = await AgentDecisions.Of(agents[player]).Ask(
+                CombatDamageAssignment.Question(player, choice, view, retryAction: true), ct);
+            if (view.AllPlayers.Count > 2) (_answers ??= [])[source] = new(choice, answer, _generation);
+            return answer;
+        }
+
+        private static bool SameRecipients(CombatDamageChoice old, CombatDamageChoice current)
+        {
+            if (old.Recipients.Count != current.Recipients.Count) return false;
+            for (var i = 0; i < current.Recipients.Count; i++)
+                if (!ReferenceEquals(old.Recipients[i].Target, current.Recipients[i].Target)) return false;
+            return true;
         }
     }
 

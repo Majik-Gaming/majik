@@ -119,8 +119,10 @@ internal static class AttackDeclaring
             var question = new DeclareAttackers(
                 context.Player,
                 new DecisionContext(DecisionReason.Attackers) { View = context.View },
-                proposal.Request);
-            return proposal with { Declared = await context.ChooseAsync(question, reviewReason, ct).ConfigureAwait(false) };
+                proposal.Request) { RetryAction = true };
+            var declared = context.Retained as CombatPlan ?? await context.ChooseAsync(question, reviewReason, ct).ConfigureAwait(false);
+            context.Retained = declared;
+            return proposal with { Declared = declared };
         }
     }
 
@@ -177,7 +179,7 @@ internal static class AttackDeclaring
                             View = context.View,
                             Intent = cost.Intent,
                             SourceName = attack.Attacker.Name,
-                        }), ct).ConfigureAwait(false);
+                        }) { RetryAction = true }, ct).ConfigureAwait(false);
                     if (pays) chosen.Add((attack.Attacker, cost));
                 }
             }

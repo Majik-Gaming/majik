@@ -126,6 +126,13 @@ public sealed class AwaitedDepartureReturnsInAGameTests
         var cast = false;
         var acted = false;
         var animated = false;
+        table.CancelPrompt = prompt =>
+        {
+            if (producer != "concession" || prompt.PlayerId != table.Bob.Id || concession is not null
+                || prompt.LegalActions is null || engineer.Zone != ZoneType.Exile || table.StackCount != 0) return false;
+            concession = table.Facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
         table.Observe = prompt =>
         {
             if (producer is not ("combat" or "first strike") || prompt.PlayerId != table.Alice.Id
@@ -169,12 +176,6 @@ public sealed class AwaitedDepartureReturnsInAGameTests
             return producer == "mana" ? new ActivateManaAbilityCommand(sacrifice.InstanceId, "R")
                 : new ActivateAbilityCommand(sacrifice.InstanceId, prompt.LegalActions!.ActivatableAbilities
                     .Single(ability => ability.PermanentInstanceId == sacrifice.InstanceId).AbilityId);
-        }, prompt =>
-        {
-            if (producer == "concession" && prompt.PlayerId == table.Bob.Id && concession is null
-                && engineer.Zone == ZoneType.Exile && table.StackCount == 0)
-                concession = table.Facade.ConcedeAsync(table.Alice.Id);
-            return null;
         }, maxTurns: producer is "combat" or "first strike" ? 6 : 1);
 
         table.Problems.Should().BeEmpty();

@@ -140,20 +140,20 @@ internal sealed class EntryBatch(EntryAnswers given)
             if (batch is null || !batch.Given.TryKeep(decision, entrant, out var response))
             {
                 var game = chooser.Game;
-                if (game?.EntryCheckpoint() is { } before)
+                if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry) is { } before)
                     throw await RestartAsync(game, before, ct).ConfigureAwait(false);
 
                 try { response = await decisions.Ask(offered, ct).ConfigureAwait(false); }
                 catch (DecisionInterrupted) when (game is not null)
                 {
-                    if (game.EntryCheckpoint() is not { } interrupted) throw;
+                    if (game.PendingCheckpoint(Game.DepartureBoundary.Entry) is not { } interrupted) throw;
                     throw await RestartAsync(game, interrupted, ct).ConfigureAwait(false);
                 }
 
                 // An answer accepted before a departure still belongs to the
                 // event. Keep it on the retry if its choice remains legal.
                 batch?.Given.Note(decision, entrant, response);
-                if (game?.EntryCheckpoint(answered: true) is { } after)
+                if (game?.PendingCheckpoint(Game.DepartureBoundary.Entry, answered: true) is { } after)
                     throw await RestartAsync(game, after, ct).ConfigureAwait(false);
             }
             if (batch is not null && PublicAnswer(decision, response) is { } label)

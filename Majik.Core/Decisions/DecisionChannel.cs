@@ -242,7 +242,9 @@ public sealed class DecisionChannel : IDecisions
         Interlocked.Increment(ref _put);
         var game = decision.For.Game;
         if (game is null) return 0;
-        if (decision.Context.RetryBoundary is not { } boundary)
+        var owner = decision.RetryAction && game.Players.Count > 2
+            ? Game.DepartureBoundary.Action : decision.Context.RetryBoundary;
+        if (owner is not { } boundary)
         {
             game.BeginDecisionAttempt(number, phase);
             return 0;
