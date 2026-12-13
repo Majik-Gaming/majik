@@ -116,7 +116,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         Monks(alice).Should().HaveCount(3);
     }
 
-    [Fact]
+    [Fact] // Regression guard: CR 603.2, each Cutter triggers for itself.
     public async Task Flurry_TwoCutters_MakeTwoMonks()
     {
         using var game = Table();
@@ -157,7 +157,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         Monks(game.Alice).Should().ContainSingle();
     }
 
-    [Fact] // Regression guard: it is not on the battlefield as it is cast.
+    [Fact] // CR 603.2: it is not on the battlefield as it is cast.
     public async Task Flurry_TheCutterCastAsTheSecondSpell_DoesNotTrigger()
     {
         using var game = Table();
@@ -282,7 +282,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         Pt(copied).Should().Be((3, 3), "the fork's Cutter did not leave");
     }
 
-    [Theory] // CR 400.7: the Cutter that left is not the one that would attach.
+    [Theory] // CR 400.7: the Cutter that left is not the one that would attach. The case that stays gone is a regression guard.
     [InlineData(true)]
     [InlineData(false)]
     public async Task Flurry_TheCutterLeftBeforeResolution_TheMonkStaysUnequipped(bool returns)
@@ -367,7 +367,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         Pt(monk).Should().Be((2, 2));
     }
 
-    [Fact] // Regression guard: CR 707.2, a copy of the token has prowess once.
+    [Fact] // CR 707.2, a copy of the token has prowess once.
     public async Task ACopyOfAMonkToken_PumpsOnce()
     {
         using var game = Table();
