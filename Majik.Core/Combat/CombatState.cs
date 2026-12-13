@@ -230,6 +230,30 @@ public sealed class CombatState
     /// what it attacked, also once it has left combat (CR 508.5).</summary>
     public IReadOnlyCollection<Attack> AttackedThisCombat => _data.EverAttacking.Values.ToList();
 
+    /// <summary>
+    /// CR 508.6, 702.121a — the ids of <paramref name="you"/>'s opponents that
+    /// a creature was declared attacking in this combat; none when
+    /// <paramref name="you"/> is not the attacking player. A planeswalker or
+    /// battle attacked is not its player attacked, and a creature put onto the
+    /// battlefield attacking never attacked (CR 508.4). The attackers may have
+    /// left combat or the battlefield, and an opponent may have left the game
+    /// (CR 800.4i): the attack still happened.
+    /// </summary>
+    public IReadOnlyList<Guid> OpponentsAttackedBy(Player you)
+    {
+        ArgumentNullException.ThrowIfNull(you);
+        var opponents = new List<Guid>();
+        if (you.Id != AttackingPlayerId) return opponents;
+        foreach (var (_, attack) in _data.EverAttacking)
+        {
+            if (attack is { Declared: true, Target.IsPlayer: true }
+                && attack.Target.DefendingPlayer != you.Id
+                && !opponents.Contains(attack.Target.DefendingPlayer))
+                opponents.Add(attack.Target.DefendingPlayer);
+        }
+        return opponents;
+    }
+
     /// <summary>Every creature that has been blocking in this combat, also once
     /// it has left combat.</summary>
     public IReadOnlyCollection<ObjectRef> BlockedThisCombat => _data.EverBlocking;
