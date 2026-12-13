@@ -77,3 +77,4 @@ pilot-unread	Majik.Core.Api.Tests/NodePilot/unread.tsv	1	-	MAJIK_UPDATE_PILOT_UN
 copy-triggers	Majik.Core.Tests/Definitions/copied-triggers-other-kind.tsv	2	-	MAJIK_UPDATE_COPIED_TRIGGERS	Majik.Core.Tests	CopiedTriggersGuardTests.EveryCopierGetsEveryTriggerAndAttackCostExactlyOnceExceptListedConcreteCaptures	CopiedTriggersGuardTests	-	2	zero by #5432
 missing-faces	Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv	1	-	MAJIK_UPDATE_MISSING_FACES	Majik.Core.Api.Tests	PrintedStructureTests.TheCardsWithAFaceNotBuilt_AreWithinTheRatchet	PrintedStructureTests	-	2	zero by #5418
 awaited-entry	Majik.Core.Analyzers/awaited-entry-sites.tsv	1	-	-	Majik.Core.Tests	-	AwaitedEntryBaselineTests	-	2	zero by #5517,#5518,#5519
+mana-lines	Majik.Core/CardData/unresolved-mana-lines.tsv	4	-	MAJIK_UPDATE_MANA_LINE_INVENTORY	Majik.Core.Tests	ManaAbilityCostsGuardTests.PrintedManaLineInventory_IsExactAndOnlyShrinks	ManaAbilityCostsGuardTests	-	1	permanent
