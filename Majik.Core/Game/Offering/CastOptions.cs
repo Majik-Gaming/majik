@@ -264,7 +264,7 @@ internal static class CastOptions
         return CostReduction.TotalCost(option.Card, self, ctx.AllPlayers, option.Alternative,
             PrintedCostMana.With(option.Additional, printed),
             face: option.BackFace == true ? CastFaces.BackFace(option.Card, self) : null,
-            xValue: x);
+            xValue: x, activePlayer: ctx.ActivePlayer);
     }
 
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)

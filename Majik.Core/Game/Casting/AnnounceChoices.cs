@@ -67,7 +67,7 @@ internal sealed class AnnounceChoices : ICastStage
             var baseMana = proposal.Payment is null
                 ? ManaCost.Zero
                 : CostReduction.TotalCost(card, caster, ctx.AllPlayers, alternative, additional,
-                    xValue: definition.XInManaCost ? proposal.FixedX : null);
+                    xValue: definition.XInManaCost ? proposal.FixedX : null, activePlayer: ctx.ActivePlayer);
             BuildAndPrecheckEscalateCosts(escalate, card, caster, modes.Count - 1, additional, baseMana,
                 CastSpend.For(card, caster, alternative));
         }
@@ -117,7 +117,8 @@ internal sealed class AnnounceChoices : ICastStage
         if (WhyCantPay(additional, caster, card) is { } unpayable) return new(proposal, unpayable);
         if (WhyNoMode(definition, card, context.Game, out _) is { } modeless) return new(proposal, modeless);
         var least = CostReduction.LeastAllowedX(card, caster, alternative) ?? 0;
-        var cost = CostReduction.TotalCost(card, caster, context.Game.AllPlayers, alternative, additional);
+        var cost = CostReduction.TotalCost(card, caster, context.Game.AllPlayers, alternative, additional,
+            activePlayer: context.Game.ActivePlayer);
         return proposal with
         {
             Additional = additional.ToImmutableList(),
@@ -293,7 +294,7 @@ internal sealed class AnnounceChoices : ICastStage
         // definition's X sizes a non-mana cost); a spell that reads X but is
         // cast for a cost with no {X} has X = 0.
         var costBeingPaid = Majik.Core.Costs.CostReduction.TotalCost(
-            card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional);
+            card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional, activePlayer: ctx.ActivePlayer);
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
         return await AgentDecisions.Of(agent).Ask(
             new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx, Source = card }), ct);

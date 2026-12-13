@@ -111,7 +111,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
 
         // 2. Highest-priority affordable spell across hand+graveyard.
         if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
-            && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers))
+            && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
         {
             return Task.FromResult<PriorityAction>(castAction);
         }
@@ -279,7 +279,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // CR 117.7 / 601.2f — bot affordability mirrors the real cast
         // pipeline (includes SpellCostIncreaseAbility riders from each
         // player's battlefield).
-        var printedCost = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers);
+        var printedCost = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, activePlayer: ctx.ActivePlayer);
         // CR 601.3e — a card the controller may cast from the top of their
         // library (Mystic Forge / Bolas's Citadel) is paid with its printed
         // cost, same as an in-hand spell — so route it through the in-hand bid
@@ -302,7 +302,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             {
                 // CR 601.2f — the alternative cost's total, taxed and reduced
                 // like the mana cost (the dispatcher pays this; issue 3779).
-                var mandatoryTotal = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, mandatoryAlt);
+                var mandatoryTotal = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, mandatoryAlt, activePlayer: ctx.ActivePlayer);
                 if (mandatoryAlt.CanCastFor(card, ctx.Self)
                     && TryPickManaSources(ctx.Self, mandatoryTotal, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) != null)
                 {
@@ -345,7 +345,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
-            var total = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, alt);
+            var total = Majik.Core.Costs.CostReduction.TotalCost(card, ctx.Self, ctx.AllPlayers, alt, activePlayer: ctx.ActivePlayer);
             if (TryPickManaSources(ctx.Self, total, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)) == null) continue;
             altBids.Add((total, alt));
         }
@@ -905,7 +905,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // minimum such as Trinisphere) the untapped sources cover: the same
         // function the client's bot uses.
         var available = Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: untapped, alternative) ?? 0;
+            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: untapped, alternative, activePlayer: ctx.ActivePlayer) ?? 0;
 
         // Lethal-face heuristic: if there's an opponent at low life and the
         // card likely deals X damage, aim for exact-lethal.
@@ -921,7 +921,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // Otherwise just spend everything we have on X (within sanity cap).
         return Task.FromResult(Majik.Core.Costs.CostReduction.LargestAffordableX(
             source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped,
-            upTo: Math.Min(untapped, 10), alternative) ?? 0);
+            upTo: Math.Min(untapped, 10), alternative, activePlayer: ctx.ActivePlayer) ?? 0);
     }
 
     /// <summary>Modal-spell mode pick. Without per-card semantics, score

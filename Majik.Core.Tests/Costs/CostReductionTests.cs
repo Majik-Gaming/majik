@@ -124,7 +124,7 @@ public class CostReductionTests
     }
 
     [Fact]
-    public void OpponentBoardReducer_NoRoster_SeesNoOpponents()
+    public void OpponentBoardReducer_DirectQuoteReadsTheAttachedRoster()
     {
         var bob = _game.Bob;
         var card = new Creature("Probe", "4", 0, 1) { Owner = _alice };
@@ -134,8 +134,7 @@ public class CostReductionTests
 
         Basic(bob, CardSubtype.Mountain, "M1");
 
-        // allPlayers null → caster-only context → opponent count is 0 → no reduction.
-        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(4);
+        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(3);
     }
 
     [Fact]

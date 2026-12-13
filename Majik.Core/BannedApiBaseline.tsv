@@ -723,7 +723,6 @@ non-static card lambda	CardData/Factories/DecreeOfPainFactory.cs	4
 non-static card lambda	CardData/Factories/DeduceFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/DeepCavernBatFactory.cs	1
 non-static card lambda	CardData/Factories/DeepCavernBatFactory.cs	1
-non-static card lambda	CardData/Factories/DefenseGridFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/DefiantStrikeFactory.cs	1
 non-static card lambda	CardData/Factories/DefiantStrikeFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/DefibrillatingCurrentFactory.cs	2
@@ -1595,7 +1594,7 @@ Card.HasType(CardType)	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	2
 non-static card lambda	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	6
 non-static card lambda	CardData/Factories/KaldraCompleatFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/KalitasTraitorOfGhetFactory.cs	2
-non-static card lambda	CardData/Factories/KalitasTraitorOfGhetFactory.cs	4
+non-static card lambda	CardData/Factories/KalitasTraitorOfGhetFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/KambalConsulOfAllocationFactory.cs	1
 non-static card lambda	CardData/Factories/KambalConsulOfAllocationFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/KappaCannoneerFactory.cs	1
