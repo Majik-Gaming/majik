@@ -133,7 +133,7 @@ internal static class AttackDeclaring
         public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
         {
             var declared = proposal.Declared!;
-            if ((context.LockedCost is null ? proposal.Request.Check(declared) : proposal.Request.CheckBoard(declared)) is { } reason)
+            if ((context.LockedOptionalCosts is null ? proposal.Request.Check(declared) : proposal.Request.CheckBoard(declared)) is { } reason)
             {
                 DeclarationPipeline.ReportDefect(context.Player, reason);
                 declared = proposal.Request.Repair(declared);
@@ -162,6 +162,8 @@ internal static class AttackDeclaring
 
         public async Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
         {
+            // CR 508.1g-h — a payment retry keeps the optional choices, including a refusal.
+            if (context.LockedOptionalCosts is { } locked) return proposal with { OptionalCosts = locked };
             // "You may exert this creature as it attacks" (CR 701.43d).
             var chosen = new List<(Permanent, ExertAsItAttacksAbility)>();
             foreach (var attack in proposal.Declared!.Attackers)
@@ -193,7 +195,11 @@ internal static class AttackDeclaring
 
         public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
         {
-            context.LockedCost ??= proposal.Request.CostOf(proposal.Declared!);
+            if (context.LockedOptionalCosts is null)
+            {
+                context.LockedOptionalCosts = proposal.OptionalCosts;
+                context.LockedCost = proposal.Request.CostOf(proposal.Declared!);
+            }
             return Task.FromResult(proposal with { Cost = context.LockedCost });
         }
     }

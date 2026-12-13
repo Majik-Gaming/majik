@@ -60,10 +60,10 @@ internal static class ProposalPipeline
     }
 
     internal static ValueTask<bool> RefreshAsync(Player player, bool answered, CancellationToken ct,
-        IReadOnlyList<IReadOnlyList<object>>? targets = null)
+        IReadOnlyList<IReadOnlyList<object>>? targets = null, DeparturePoint? intake = null)
     {
         if (player.Game is not { Players.Count: > 2 } game
-            || game.PendingCheckpoint(DepartureBoundary.Proposal, answered) is not { } point)
+            || (intake ?? game.PendingCheckpoint(DepartureBoundary.Proposal, answered)) is not { } point)
             return new(false);
         return targets is not { Count: > 0 }
             ? game.DrainDeparturesAsync(point, ct)

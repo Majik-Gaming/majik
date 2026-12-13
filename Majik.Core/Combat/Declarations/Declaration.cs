@@ -24,6 +24,7 @@ internal sealed class DeclarationContext(
     private List<Permanent>? _held;
     internal object? Retained { get; set; }
     internal ManaCost? LockedCost { get; set; }
+    internal IReadOnlyList<(Permanent Creature, Keywords.ExertAsItAttacksAbility Cost)>? LockedOptionalCosts { get; set; }
     internal bool TollAgreed { get; set; }
 
     public Player Player { get; } = player;
@@ -155,6 +156,7 @@ internal static class DeclarationPipeline
                 context.ReleaseHeld();
                 context.Retained = null;
                 context.LockedCost = null;
+                context.LockedOptionalCosts = null;
                 context.TollAgreed = false;
                 context.Events.Publish(new DeclarationReversedEvent(context.Player, reversed.Rule, reversed.Message));
                 var reason = $"{reversed.Message} (CR {reversed.Rule}, 732.1).";

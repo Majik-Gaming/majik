@@ -105,10 +105,11 @@ public sealed class CombatFlow
             var request = new AttackRequest(attacker, attackers, ctx.AllPlayers, _effects, _attackRestrictions);
             declaring = new DeclarationContext(attacker, agents[attacker], ctx, _effects, _bus);
             if (retained is not null
-                && (previous?.LockedCost is null ? request.Check(retained) : request.CheckBoard(retained)) is null)
+                && (previous?.LockedOptionalCosts is null ? request.Check(retained) : request.CheckBoard(retained)) is null)
             {
                 declaring.Retained = retained;
                 declaring.LockedCost = previous?.LockedCost;
+                declaring.LockedOptionalCosts = previous?.LockedOptionalCosts;
                 declaring.TollAgreed = previous?.TollAgreed == true;
             }
             DeparturePoint? interrupted = null;

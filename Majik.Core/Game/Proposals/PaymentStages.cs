@@ -85,9 +85,9 @@ internal abstract class ManaAbilitiesStage<TProposal, TContext> : IStage<TPropos
                 if (refused is not null) throw new InvalidOperationException(refused.Failure);
                 return Activated(chosen, mana);
             }
-            catch (DecisionInterrupted)
+            catch (DecisionInterrupted retry)
             {
-                await ProposalPipeline.RefreshAsync(player, answered: false, ct, proposal.Targets).ConfigureAwait(false);
+                await ProposalPipeline.RefreshAsync(player, answered: false, ct, proposal.Targets, retry.Intake).ConfigureAwait(false);
                 ProposalPipeline.RequireLiveProposal(proposal);
                 Recheck(proposal, context);
                 // Replan using the actual pool. The journal still owns the

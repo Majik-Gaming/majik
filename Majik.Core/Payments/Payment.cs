@@ -281,8 +281,10 @@ public static class Payment
                     using (new ProposalPipeline.ChoiceScope(context.Payer, enabled: proposal))
                         chosen = await ChooseManaObjectsAsync(cost, context, rest, plan.LifePips, part, decisions, view, ct)
                             .ConfigureAwait(false);
-                    if (proposal && await ProposalPipeline.RefreshAsync(context.Payer, answered: true, ct).ConfigureAwait(false))
-                        throw new DecisionInterrupted();
+                    // Let the proposal capture its targets before the departure changes the board.
+                    if (proposal && context.Payer.Game is { Players.Count: > 2 } game
+                        && game.PendingCheckpoint(DepartureBoundary.Proposal, answered: true) is { } point)
+                        throw new DecisionInterrupted { Intake = point };
                     rest = rest.SetItem(0, rest[0] with { CostObjects = chosen });
                     var suffix = PlanWith(cost, context, rest, plan.LifePips);
                     if (ManaProblem(cost, suffix, context, out var live) is not null) return false;

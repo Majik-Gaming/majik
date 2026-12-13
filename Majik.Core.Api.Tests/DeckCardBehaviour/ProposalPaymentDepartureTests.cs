@@ -95,6 +95,71 @@ public sealed class ProposalPaymentDepartureTests
     }
 
     [Fact]
+    public async Task ADepartureAfterTheManaSacrificeAnswerRechecksTheTargetBeforeActivating()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(5723));
+        static LiveTable CreateTable() => LiveTable.Create(
+            new Seat(Hand: ["Duress"], Battlefield: ["Phyrexian Tower", "Grizzly Bears", "Hill Giant"]),
+            new Seat(), new Seat());
+        var table = CreateTable();
+        using var facade = table.Facade;
+        var duress = table.In(table.Alice, ZoneType.Hand, "Duress");
+        var tower = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Phyrexian Tower");
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(5723));
+        var cast = false;
+        PromptDto sacrifice;
+        while (true)
+        {
+            var prompt = await Next(prompts.Reader);
+            if (prompt.ExpectedKinds.Contains(nameof(ChoiceCommand)))
+            {
+                sacrifice = prompt;
+                break;
+            }
+            if (!cast && prompt.PlayerId == table.Alice.Id && prompt.ExpectedKinds.Contains(nameof(CastSpellCommand)))
+            {
+                cast = true;
+                await Submit(facade, prompt, LiveTable.Cast(duress));
+            }
+            else if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+                await Submit(facade, prompt, new ChooseTargetsCommand([table.Bob.Id]));
+            else if (prompt.ManaPayment is not null)
+                await Submit(facade, prompt, new ChooseManaCommand([tower.InstanceId]));
+            else
+                await Submit(facade, prompt, Answer(facade, prompt));
+        }
+        var remote = facade.RemoteAgentOf(table.Alice.Id);
+        Task? leaving = null;
+        var reversals = 0;
+        facade.EventBus.Subscribe<CastReversedEvent>(_ => reversals++);
+        remote.BeforeAnswerPickupForTest = () =>
+        {
+            remote.BeforeAnswerPickupForTest = null;
+            leaving = facade.ConcedeAsync(table.Bob.Id);
+            return Task.CompletedTask;
+        };
+
+        var pick = sacrifice.ChoiceOptions?.First().Id ?? sacrifice.Candidates!.First().InstanceId;
+        await Submit(facade, sacrifice, new ChoiceCommand(sacrifice.ChoiceView!.Kind, [pick]));
+        var next = await Next(prompts.Reader);
+        await leaving!.WaitAsync(HangGuard.Bound);
+        next.ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
+        facade.Log.Actions.Count(a => a.Command is ChooseManaCommand).Should().Be(1);
+        facade.Log.Actions.Count(a => a.Command is ChoiceCommand).Should().Be(1);
+        reversals.Should().Be(1);
+        duress.Zone.Should().Be(ZoneType.Hand);
+        tower.IsTapped.Should().BeFalse();
+        table.Alice.Zones.Battlefield.CardsView.Should().HaveCount(3);
+        await Submit(facade, next, new PassPriorityCommand());
+        await Finish(facade, prompts.Reader);
+        using var replay = await GameFacade.FromSnapshot(facade.SaveSnapshot(), () => CreateTable().Facade)
+            .WaitAsync(HangGuard.Bound);
+        StateOf(replay).Should().Be(StateOf(facade));
+    }
+
+    [Fact]
     public async Task TheLockedSpellPriceSurvivesTheCostModifiersDeparture()
     {
         var table = LiveTable.Create(new Seat(Hand: ["Lightning Bolt"], Battlefield: ["Mountain", "Wastes", "Wastes", "Wastes"]),
@@ -156,16 +221,19 @@ public sealed class ProposalPaymentDepartureTests
         bear.Zone.Should().Be(ZoneType.Hand);
     }
 
-    [Fact]
-    public async Task ARefreshedAttackPaymentKeepsTheLockedTollAndItsAcceptedConsent()
+    [Theory]
+    [InlineData("Hill Giant", 1, 17)]
+    [InlineData("Glory-Bound Initiate", 2, 16)]
+    public async Task ARefreshedAttackPaymentKeepsTheLockedTollAndItsAcceptedConsent(
+        string name, int choices, int remainingLife)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: ["Hill Giant", "Wastes", "Wastes"]),
+        var table = LiveTable.Create(new Seat(Battlefield: [name, "Wastes", "Wastes"]),
             new Seat(Battlefield: ["Propaganda"]), new Seat());
         using var facade = table.Facade;
-        var giant = table.In(table.Alice, ZoneType.Battlefield, "Hill Giant");
+        var attacker = table.In(table.Alice, ZoneType.Battlefield, name);
         var prison = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Propaganda");
         facade.Game.Services.Effects.Register(ControlEffects.Gain(prison, table.Carol));
-        table.AttackAnswer = _ => new([new(giant.InstanceId, table.Carol.Id)]);
+        table.AttackAnswer = _ => new([new(attacker.InstanceId, table.Carol.Id)]);
         Task? departure = null;
         table.CancelPrompt = prompt =>
         {
@@ -178,9 +246,9 @@ public sealed class ProposalPaymentDepartureTests
         table.Problems.Should().BeEmpty();
         table.Prompts.Where(p => p.ManaPayment is not null).Select(p => p.ManaPayment!.TotalCost)
             .Should().Equal("{2}", "{2}");
-        facade.Log.Actions.Count(a => a.Command is ChooseYesNoCommand).Should().Be(1);
+        facade.Log.Actions.Count(a => a.Command is ChooseYesNoCommand).Should().Be(choices);
         facade.Log.Actions.Count(a => a.Command is ChooseManaCommand).Should().Be(1);
-        table.Carol.LifeTotal.Should().Be(17);
+        table.Carol.LifeTotal.Should().Be(remainingLife);
     }
 
     [Theory]
