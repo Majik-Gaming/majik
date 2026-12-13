@@ -73,6 +73,9 @@ public sealed record ResolutionContext(
     /// </summary>
     public Player? TriggeringPlayer { get; init; }
 
+    /// <summary>The former holder named by a monarch-change firing, if there was one.</summary>
+    internal Player? PreviousMonarch { get; init; }
+
     /// <summary>CR 603.3 — the object the resolving TRIGGERED ability's event
     /// named ("it gets -1/-0"), from
     /// <see cref="TriggeredAbility.TriggeringObject"/>; else null.</summary>

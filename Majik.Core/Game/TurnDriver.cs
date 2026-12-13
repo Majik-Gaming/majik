@@ -378,6 +378,7 @@ public sealed class TurnDriver
 
         _turnCancellation = ct;
         SetTurnSeat(activePlayer, turnNumber);
+        activePlayer.Game?.RecordMonarchAtTurnStart();
 
         // CR 720.1 — if another player was granted control of this turn's
         // player (Mindslaver / Emrakul), promote that pending grant to

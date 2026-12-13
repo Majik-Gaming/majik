@@ -276,6 +276,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>Stamp the triggering player (<see cref="TriggeringPlayer"/>).</summary>
     public void SetTriggeringPlayer(Player? player) => Firing = Firing with { Player = player };
 
+    internal void BindMonarchChange(MonarchChangedEvent change) =>
+        Firing = Firing with { Player = change.NewMonarch, PreviousMonarch = change.PreviousMonarch };
+
     /// <summary>
     /// CR 603.3 — the "it" / "that creature" the trigger event named, read at
     /// resolution off <see cref="ResolutionContext.TriggeringObject"/>.
@@ -773,6 +776,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             with
             {
                 TriggeringPlayer = TriggeringPlayer,
+                PreviousMonarch = Firing.PreviousMonarch,
                 TriggeringObject = TriggeringObject,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringAttack = TriggeringAttack,
