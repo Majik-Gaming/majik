@@ -146,9 +146,7 @@ public static class TaintedIndulgenceFactory
                             .ConfigureAwait(false)
                         : hand[^1];
 
-                    caster.Zones.Hand.RemoveCard(pick);
-                    caster.Zones.Graveyard.AddCard(pick);
-                    pick.SetZone(ZoneType.Graveyard);
+                    Fx.DiscardCard(caster, pick, wasCost: false);
                 }),
         };
     }

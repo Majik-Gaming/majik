@@ -168,9 +168,7 @@ public static class SmallpoxFactory
         foreach (var (player, pick) in discards)
         {
             if (pick is null || pick.Zone != ZoneType.Hand) continue;
-            player.Zones.Hand.RemoveCard(pick);
-            player.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(player, pick, wasCost: false);
         }
 
         // 3. CR 701.16 — each player sacrifices a creature of their choice.

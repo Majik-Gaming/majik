@@ -5,7 +5,7 @@ namespace Majik.Core.CardText.Families;
 
 public sealed partial class CostModifierFamily
 {
-    // Whole printed abilities that read what the caster has cast this turn (CR 601.2f).
+    // Whole printed abilities that read what a player has cast or discarded this turn (CR 601.2f).
     private static readonly (string Text, CostModifierDef Frame)[] HistoryClauses =
     [
         ("Each spell a player casts costs {1} more to cast for each other spell that player has cast this turn.",
@@ -20,6 +20,9 @@ public sealed partial class CostModifierFamily
         ("This spell costs {2}{U} less to cast if you've cast an instant or sorcery spell this turn.",
             new(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, 2,
                 Amount: new CostAmount.SpellsCast(CostSpellHistory.InstantOrSorcery, AtLeast: 1)) { Pips = new(Blue: 1) }),
+        ("This spell costs {2} less to cast for each card you've cycled or discarded this turn.",
+            new(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, 2,
+                Amount: new CostAmount.CardsDiscarded())),
     ];
 
     private static CostModifierDef? ReadHistory(string line)

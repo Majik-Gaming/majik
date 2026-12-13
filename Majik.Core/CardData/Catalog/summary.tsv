@@ -1,14 +1,14 @@
 metric	done	total
-rows	439	33079
-cards playable	1694	32699
-lines	3318	59770
+rows	440	33079
+cards playable	1695	32699
+lines	3319	59770
 rows on 2 or more cards	166	3558
 rows: activated	96	6376
 rows: keyword	26	540
 rows: mana	28	619
 rows: replacement	21	1430
 rows: spell	71	5624
-rows: static	122	5390
+rows: static	123	5390
 rows: triggered	75	13100
 families proved / cited (not progress)	0	64
 cards wholly covered by rows on 2 or more cards	9261	32699
@@ -28,4 +28,4 @@ cards holding a node reading on one card only	12725	32699
 cards playable if checked	417	32699
 cards wholly read	1517	32699
 rows on per-card games	300	33079
-one-off nodes	121	19420
+one-off nodes	122	19420
