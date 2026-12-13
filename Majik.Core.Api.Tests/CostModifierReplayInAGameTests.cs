@@ -79,4 +79,74 @@ public partial class FactorySpellsInAGameTests
             return Fingerprint(game);
         }
     }
+
+    /// <summary>#5653 — the turn's history is replayed, not saved: a game saved after its first creature spell
+    /// (Memnite, on the stack) offers and charges the next one in full under Conduit of Ruin, as the original
+    /// does (CR 601.2f, 601.2i).</summary>
+    [Fact]
+    public async Task CostModifier_ReplayAfterACast_KeepsTheTurnsHistory()
+    {
+        GameFacade Position() => Build(new Seat
+        {
+            Hand = ["Memnite", "Grizzly Bears"], Battlefield = ["Conduit of Ruin"], Lands = Lands(CardSubtype.Forest, 2),
+        }, new Seat()).Facade;
+
+        using var originalIds = DeterministicIdScope.Push(new DeterministicIdSource(23));
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using (original.SubscribePrompts(p => prompts.Writer.TryWrite(p)))
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(23)).WaitAsync(HangGuard.Bound);
+            var cast = false;
+            while (true)
+            {
+                var p = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                GameCommand answer;
+                if (p.ExpectedKinds.Contains(nameof(MulliganCommand))) answer = new MulliganCommand(true);
+                else if (p.ManaPayment is not null) answer = new ChooseManaCommand([]);
+                else if (cast && p.PlayerId == original.Bob.Id && original.LiveStack.Count == 1) break;
+                else if (!cast && p.PlayerId == original.Alice.Id
+                    && p.LegalActions?.CastOptions?.FirstOrDefault(o => Named(original, o, "Memnite")) is { } memnite)
+                {
+                    cast = true;
+                    answer = new CastSpellCommand(memnite.CardInstanceId, [], null, null, memnite.Id);
+                }
+                else answer = new PassPriorityCommand();
+                await original.SubmitAsync(answer with { PlayerId = p.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+        }
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(23));
+        using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position).WaitAsync(HangGuard.Bound);
+        var result = await Finish(replay);
+        (await Finish(original)).Should().Be(result);
+
+        static bool Named(GameFacade game, CastOptionDto option, string name) =>
+            game.Alice.Zones.Hand.GetCards().Any(c => c.InstanceId == option.CardInstanceId && c.Name == name);
+
+        static async Task<string> Finish(GameFacade game)
+        {
+            var prompts = Channel.CreateUnbounded<PromptDto>();
+            using var sub = game.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+            async Task<PromptDto> Answer(Guid seat, GameCommand answer)
+            {
+                await game.SubmitAsync(answer with { PlayerId = seat }).WaitAsync(HangGuard.Bound);
+                return await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+            }
+
+            var offer = await Answer(game.Bob.Id, new PassPriorityCommand());
+            offer.PlayerId.Should().Be(game.Alice.Id);
+            game.LiveStack.Count.Should().Be(0, "Memnite resolved");
+            var option = offer.LegalActions!.CastOptions!.Single(o => Named(game, o, "Grizzly Bears") && o.Kind == "Normal");
+            option.ManaCost.Should().Be("{1}{G}", "Memnite was the turn's first creature spell");
+            var payment = await Answer(game.Alice.Id, new CastSpellCommand(option.CardInstanceId, [], null, null, option.Id));
+            payment.ManaPayment!.TotalCost.Should().Be("{1}{G}");
+            var next = await Answer(game.Alice.Id, new ChooseManaCommand([]));
+            while (game.LiveStack.Count > 0)
+                next = await Answer(next.PlayerId, new PassPriorityCommand());
+            LandsTapped(game.Alice).Should().Be(2);
+            game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Grizzly Bears").Should().Be(1);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+        }
+    }
 }

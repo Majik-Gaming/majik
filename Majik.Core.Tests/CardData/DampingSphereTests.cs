@@ -59,8 +59,8 @@ public class DampingSphereTests
         sphere.Owner.Should().BeSameAs(_alice);
         sphere.Controller.Should().BeSameAs(_alice);
 
-        sphere.Abilities.OfType<SpellCostIncreaseAbility>()
-            .Should().HaveCount(1, "the per-spell cost-increase rider is attached");
+        sphere.Abilities.OfType<CostModifierAbility>()
+            .Should().HaveCount(1, "the per-spell cost increase is attached");
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class DampingSphereTests
 
         dispatched.Should().BeOfType<Artifact>();
         dispatched.Name.Should().Be("Damping Sphere");
-        dispatched.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        dispatched.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // ---------------------------------------------------------------------

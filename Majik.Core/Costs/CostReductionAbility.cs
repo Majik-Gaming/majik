@@ -69,11 +69,6 @@ public class CostReductionAbility : IAbility
     /// targets, so its total is priced per target.</summary>
     public bool ReadsTargets { get; init; }
 
-    /// <summary>CR 118.7 — the colour of mana the amount takes off ("costs {U}
-    /// less for each ..."), or null for generic mana. What the cost does not
-    /// require of that colour comes off its generic part (CR 118.7b-c).</summary>
-    public ManaColor? Color { get; init; }
-
     public CostReductionAbility(int perInstance, Func<ICard, bool> predicate, string description)
     {
         if (perInstance <= 0) throw new ArgumentOutOfRangeException(nameof(perInstance));
@@ -518,10 +513,9 @@ public static class CostReduction
         // exiled cards) joins the other reductions.
         var totalReduction = Math.Max(0, paidReduction);
         Dictionary<ManaColor, int>? coloured = null;
-        void Reduce(ManaColor? color, int amount)
+        void Reduce(ManaColor color, int amount)
         {
-            if (color is not { } of) totalReduction += amount;
-            else (coloured ??= [])[of] = coloured.GetValueOrDefault(of) + amount;
+            if (amount > 0) (coloured ??= [])[color] = coloured.GetValueOrDefault(color) + amount;
         }
         ReducerContext? reducerContext = null;
         CostAmount? firstAmount = null;
@@ -531,7 +525,7 @@ public static class CostReduction
         {
             if (spellAbilities[i] is CostReductionAbility legacy)
             {
-                Reduce(legacy.Color, LegacyAmount(legacy));
+                totalReduction += LegacyAmount(legacy);
                 continue;
             }
             if (spellAbilities[i] is not CostModifierAbility
@@ -553,6 +547,14 @@ public static class CostReduction
                     otherAmounts.Add(amount, value = amount.Read(card, caster, allPlayers));
             }
             totalReduction += definition.Generic * value;
+            if (definition.Pips is var pips && pips != default)
+            {
+                Reduce(ManaColor.White, pips.White * value);
+                Reduce(ManaColor.Blue, pips.Blue * value);
+                Reduce(ManaColor.Black, pips.Black * value);
+                Reduce(ManaColor.Red, pips.Red * value);
+                Reduce(ManaColor.Green, pips.Green * value);
+            }
         }
 
         int LegacyAmount(CostReductionAbility modifier)
@@ -600,9 +602,10 @@ public static class CostReduction
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
                             new(card, caster, permanent, activePlayer), ref spellColors):
+                            var times = modifier.Definition.Amount?.Read(card, caster, allPlayers) ?? 1;
                             if (modifier.Definition.Operation == CostOperation.Increase)
-                                totalIncrease += modifier.Definition.Generic;
-                            else totalReduction += modifier.Definition.Generic;
+                                totalIncrease += modifier.Definition.Generic * times;
+                            else totalReduction += modifier.Definition.Generic * times;
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
                             totalReduction += Math.Max(0, red.Reduction(card, caster));

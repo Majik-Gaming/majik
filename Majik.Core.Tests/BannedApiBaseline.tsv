@@ -3869,9 +3869,7 @@ new EventBus	CardData/Factories/StormsplitterTests.cs	5
 new Player	CardData/Factories/StormsplitterTests.cs	2
 new Stack	CardData/Factories/StormsplitterTests.cs	5
 new TriggerManager	CardData/Factories/StormsplitterTests.cs	5
-new ContinuousEffectsService	CardData/Factories/StormwingEntityFactoryTests.cs	1
-new EventBus	CardData/Factories/StormwingEntityFactoryTests.cs	5
-new Player	CardData/Factories/StormwingEntityFactoryTests.cs	2
+new Player	CardData/Factories/StormwingEntityFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StrangleRootGeistFactoryTests.cs	4
 new EventBus	CardData/Factories/StrangleRootGeistFactoryTests.cs	1
 new Player	CardData/Factories/StrangleRootGeistFactoryTests.cs	1
