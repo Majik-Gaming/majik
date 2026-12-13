@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -23,6 +24,80 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class GrantedCombatHitInAGameTests
 {
     private const string Adjutant = "Co-Option Adjutant";
+    private const string Node = "Supplementation Node";
+
+    [Fact]
+    [Validates(Node, 1)]
+    public async Task NodeAndMemniteEachGrowOnTheirOwnHit()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Node, "Memnite", "Grizzly Bears"]), new Seat());
+        using var facade = table.Facade;
+        var node = Find(table, table.Alice, Node);
+        var memnite = Find(table, table.Alice, "Memnite");
+        var bears = Find(table, table.Alice, "Grizzly Bears");
+        var events = new CombatEvents(facade);
+        table.Attack.AddRange([node.InstanceId, memnite.InstanceId, bears.InstanceId]);
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(15, table.Bob.LifeTotal);
+        Assert.Equal(3, events.Hits.Count);
+        Assert.Equal(2, events.Firings.Count);
+        Assert.Contains((node, table.Alice), events.Firings);
+        Assert.Contains((memnite, table.Alice), events.Firings);
+        Assert.Equal(1, node.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, memnite.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, bears.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Empty(events.Draws);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NodeCounterTracksTheOriginalBearerThroughControlOrZoneChanges(bool blink)
+    {
+        var table = StolenMemnite(out var memnite, out var theft, Node);
+        using var facade = table.Facade;
+        var original = memnite.Ref;
+        var events = new CombatEvents(facade);
+        var responded = false;
+
+        await table.RunAsync(_ =>
+        {
+            if (responded || events.Firings.Count == 0 || table.StackCount == 0) return null;
+            responded = true;
+            if (blink)
+            {
+                // Rule 400.7. The queued trigger still refers to the object that hit Carol.
+                facade.Zones.MoveCardTo(memnite, ZoneType.Exile);
+                facade.Zones.MoveCardTo(memnite, ZoneType.Battlefield);
+            }
+            else facade.Game.Services.Effects.Unregister(theft);
+            return null;
+        }, maxTurns: blink ? 1 : 4);
+
+        Assert.Empty(table.Problems);
+        Assert.True(responded);
+        Assert.Equal([(memnite, table.Alice)], events.Firings);
+        Assert.All(events.Hits, hit => Assert.Same(table.Carol, hit.TargetPlayer));
+        Assert.Equal(blink ? 1 : 2, events.Hits.Count);
+        Assert.Equal(blink ? 0 : 1, memnite.Counters.Count(CounterType.PlusOnePlusOne));
+        if (blink)
+        {
+            Assert.NotEqual(original, memnite.Ref);
+            Assert.Empty(events.Placements);
+        }
+        else
+        {
+            Assert.Equal(original, memnite.Ref);
+            Assert.Same(table.Bob, memnite.Controller);
+            var placement = Assert.Single(events.Placements);
+            Assert.Same(memnite, placement.Target);
+            Assert.Equal(CounterType.PlusOnePlusOne, placement.CounterType);
+            Assert.Equal(1, placement.Amount);
+        }
+    }
 
     [Fact]
     [Validates(Adjutant, 1)]
@@ -199,17 +274,19 @@ public sealed class GrantedCombatHitInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CopyingUsesPrintedValuesAndIndependentGrants(bool copyGrantor)
+    [InlineData(Adjutant, false)]
+    [InlineData(Adjutant, true)]
+    [InlineData(Node, false)]
+    [InlineData(Node, true)]
+    public async Task CopyingUsesPrintedValuesAndIndependentGrants(string grantor, bool copyGrantor)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: [Adjutant, "Memnite", "Grizzly Bears"]),
+        var table = LiveTable.Create(new Seat(Battlefield: [grantor, "Memnite", "Grizzly Bears"]),
             new Seat(Battlefield: ["Grizzly Bears"]));
         using var facade = table.Facade;
         var memnite = Find(table, table.Alice, "Memnite");
         var copy = Find(table, copyGrantor ? table.Alice : table.Bob, "Grizzly Bears");
         CopyEffects.RegisterCopy(facade.Game.Services.Effects, copy,
-            copyGrantor ? Find(table, table.Alice, Adjutant) : memnite);
+            copyGrantor ? Find(table, table.Alice, grantor) : memnite);
         var events = new CombatEvents(facade);
         table.Attack.Add(memnite.InstanceId);
         if (!copyGrantor) table.BobAttacks.Add((copy.InstanceId, () => table.Alice.Id));
@@ -217,19 +294,21 @@ public sealed class GrantedCombatHitInAGameTests
         await table.RunAsync(_ => null, maxTurns: copyGrantor ? 1 : 2);
 
         Assert.Empty(table.Problems);
-        Assert.Equal(copyGrantor ? Adjutant : "Memnite", copy.GetEffectiveName());
+        Assert.Equal(copyGrantor ? grantor : "Memnite", copy.GetEffectiveName());
         Assert.Equal(copyGrantor ? [memnite] : [memnite, copy], events.Hits.Select(e => e.Source));
         var count = copyGrantor ? 2 : 1;
         Assert.Equal(Enumerable.Repeat((memnite, table.Alice), count), events.Firings);
-        Assert.Equal(Enumerable.Repeat(table.Alice, count), events.Draws);
+        AssertConsequences(events, grantor, Enumerable.Repeat((memnite, table.Alice), count));
     }
 
-    [Fact]
-    public async Task ReturningGrantorAndBearerDoesNotDuplicateRegistrations()
+    [Theory]
+    [InlineData(Adjutant)]
+    [InlineData(Node)]
+    public async Task ReturningGrantorAndBearerDoesNotDuplicateRegistrations(string grantor)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: [Adjutant, "Memnite"]), new Seat());
+        var table = LiveTable.Create(new Seat(Battlefield: [grantor, "Memnite"]), new Seat());
         using var facade = table.Facade;
-        var adjutant = Find(table, table.Alice, Adjutant);
+        var source = Find(table, table.Alice, grantor);
         var memnite = Find(table, table.Alice, "Memnite");
         var oldBearer = memnite.Ref;
         var events = new CombatEvents(facade);
@@ -237,9 +316,9 @@ public sealed class GrantedCombatHitInAGameTests
         table.Attack.Add(memnite.InstanceId);
         await table.RunAsync(table.InStep(StepStateType.PreCombatMain, () =>
         {
-            facade.Zones.MoveCardsTo([new(adjutant, ZoneType.Exile), new(memnite, ZoneType.Exile)]);
+            facade.Zones.MoveCardsTo([new(source, ZoneType.Exile), new(memnite, ZoneType.Exile)]);
             baseline = facade.Triggers.RegisteredCount;
-            facade.Zones.MoveCardsTo([new(adjutant, ZoneType.Battlefield), new(memnite, ZoneType.Battlefield)]);
+            facade.Zones.MoveCardsTo([new(source, ZoneType.Battlefield), new(memnite, ZoneType.Battlefield)]);
             return null;
         }), maxTurns: 3);
 
@@ -247,9 +326,9 @@ public sealed class GrantedCombatHitInAGameTests
         Assert.NotEqual(oldBearer, memnite.Ref);
         Assert.Same(memnite, Assert.Single(events.Hits).Source);
         Assert.Equal([(memnite, table.Alice)], events.Firings);
-        Assert.Equal([table.Alice], events.Draws);
+        AssertConsequences(events, grantor, [(memnite, table.Alice)]);
         Assert.Equal(baseline + 2, facade.Triggers.RegisteredCount);
-        facade.Zones.MoveCardsTo([new(adjutant, ZoneType.Exile), new(memnite, ZoneType.Exile)]);
+        facade.Zones.MoveCardsTo([new(source, ZoneType.Exile), new(memnite, ZoneType.Exile)]);
         Assert.Equal(baseline, facade.Triggers.RegisteredCount);
     }
 
@@ -295,12 +374,14 @@ public sealed class GrantedCombatHitInAGameTests
         Assert.Equal(chooseReplacement ? [table.Alice] : [], events.Draws);
     }
 
-    [Fact]
-    public async Task RemovingTheGrantorInAnEmptyStackForkDoesNotAffectLiveCombat()
+    [Theory]
+    [InlineData(Adjutant)]
+    [InlineData(Node)]
+    public async Task RemovingTheGrantorInAnEmptyStackForkDoesNotAffectLiveCombat(string grantor)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: [Adjutant, "Memnite"]), new Seat());
+        var table = LiveTable.Create(new Seat(Battlefield: [grantor, "Memnite"]), new Seat());
         using var facade = table.Facade;
-        var adjutant = Find(table, table.Alice, Adjutant);
+        var source = Find(table, table.Alice, grantor);
         var memnite = Find(table, table.Alice, "Memnite");
         var events = new CombatEvents(facade);
         table.Attack.Add(memnite.InstanceId);
@@ -310,18 +391,18 @@ public sealed class GrantedCombatHitInAGameTests
         {
             retained = Fork();
             removed = Fork();
-            removed.Game.Services.Zones.MoveCardTo(removed.State.CardMap[adjutant.InstanceId], ZoneType.Graveyard);
+            removed.Game.Services.Zones.MoveCardTo(removed.State.CardMap[source.InstanceId], ZoneType.Graveyard);
             return null;
         }));
 
         Assert.Empty(table.Problems);
         Assert.NotNull(retained);
         Assert.NotNull(removed);
-        await AttackInFork(retained, expectDraw: true);
-        await AttackInFork(removed, expectDraw: false);
-        Assert.Equal(ZoneType.Battlefield, adjutant.Zone);
+        await AttackInFork(retained, stillGranted: true);
+        await AttackInFork(removed, stillGranted: false);
+        Assert.Equal(ZoneType.Battlefield, source.Zone);
         Assert.Equal([(memnite, table.Alice)], events.Firings);
-        Assert.Equal([table.Alice], events.Draws);
+        AssertConsequences(events, grantor, [(memnite, table.Alice)]);
 
         SandboxGame Fork()
         {
@@ -333,7 +414,7 @@ public sealed class GrantedCombatHitInAGameTests
             return fork;
         }
 
-        async Task AttackInFork(SandboxGame fork, bool expectDraw)
+        async Task AttackInFork(SandboxGame fork, bool stillGranted)
         {
             var hits = new List<CombatDamageDealtEvent>();
             var draws = new List<CardDrawnEvent>();
@@ -342,20 +423,24 @@ public sealed class GrantedCombatHitInAGameTests
             var alice = fork.State.PlayerFor(table.Alice);
             await fork.ResumeAsync(PhaseStateType.Combat, alice, 1, 1).WaitAsync(HangGuard.Bound);
 
-            Assert.Same(fork.State.CardMap[memnite.InstanceId], Assert.Single(hits).Source);
-            Assert.Equal(expectDraw ? [alice] : [], draws.Select(e => e.Player));
+            var forkBearer = (Permanent)fork.State.CardMap[memnite.InstanceId];
+            Assert.Same(forkBearer, Assert.Single(hits).Source);
+            Assert.Equal(stillGranted && grantor == Adjutant ? [alice] : [], draws.Select(e => e.Player));
+            Assert.Equal(stillGranted && grantor == Node ? 1 : 0, forkBearer.Counters.Count(CounterType.PlusOnePlusOne));
         }
     }
 
-    [Fact]
-    public async Task SavingAtPriorityAfterTheHitReplaysTheOrderedFiringsAndDraws()
+    [Theory]
+    [InlineData(Adjutant)]
+    [InlineData(Node)]
+    public async Task SavingAtPriorityAfterTheHitReplaysTheOrderedFiringsAndConsequences(string grantor)
     {
         const int seed = 4034;
-        static LiveTable Position() => LiveTable.Create(new Seat(Battlefield: [Adjutant, "Memnite"]), new Seat());
+        LiveTable Position() => LiveTable.Create(new Seat(Battlefield: [grantor, "Memnite"]), new Seat());
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var table = Position();
         using var facade = table.Facade;
-        var attacks = new[] { Find(table, table.Alice, Adjutant), Find(table, table.Alice, "Memnite") };
+        var attacks = new[] { Find(table, table.Alice, grantor), Find(table, table.Alice, "Memnite") };
         var original = new CombatEvents(facade);
         var originalPrompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = facade.SubscribePrompts(p => originalPrompts.Writer.TryWrite(p));
@@ -371,6 +456,7 @@ public sealed class GrantedCombatHitInAGameTests
             await Submit(facade, priority, attack);
         }
 
+        Assert.Equal(2, original.Firings.Count);
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(facade.SaveSnapshot()))!;
         var before = State(facade);
         await Submit(facade, priority);
@@ -393,9 +479,11 @@ public sealed class GrantedCombatHitInAGameTests
         Assert.Equal(original.Firings.Select(f => (f.Source.Name, f.Controller.Name)),
             replayed.Firings.Select(f => (f.Source.Name, f.Controller.Name)));
         Assert.Equal(original.Draws.Select(p => p.Name), replayed.Draws.Select(p => p.Name));
+        Assert.Equal(original.Placements.Select(e => (e.Target.Name, e.CounterType, e.Amount)),
+            replayed.Placements.Select(e => (e.Target.Name, e.CounterType, e.Amount)));
 
         static bool AfterHit(GameFacade f, CombatEvents events, PromptDto p) => f.CurrentPhase == StepStateType.CombatDamage
-            && events.Firings.Count == 2 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+            && events.Hits.Count == 2 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand));
         static Task<PromptDto> Next(ChannelReader<PromptDto> prompts) => prompts.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         static Task Submit(GameFacade f, PromptDto p, GameCommand? command = null) =>
             f.SubmitAsync((command ?? SnapshotReplayTests.NextCommand(f, p)) with { PlayerId = p.PlayerId }).WaitAsync(HangGuard.Bound);
@@ -406,15 +494,15 @@ public sealed class GrantedCombatHitInAGameTests
             while (true)
             {
                 var prompt = await Next(prompts);
-                if (events.Draws.Count == 2) return State(f);
+                if (events.Draws.Count + events.Placements.Count == 2) return State(f);
                 await Submit(f, prompt);
             }
         }
     }
 
-    private static LiveTable StolenMemnite(out Permanent memnite, out DefinedEffect theft)
+    private static LiveTable StolenMemnite(out Permanent memnite, out DefinedEffect theft, string grantor = Adjutant)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: [Adjutant]),
+        var table = LiveTable.Create(new Seat(Battlefield: [grantor]),
             new Seat(Battlefield: ["Memnite"]), new Seat());
         var bearer = memnite = Find(table, table.Bob, "Memnite");
         theft = ControlEffects.Gain(bearer, table.Alice);
@@ -428,11 +516,28 @@ public sealed class GrantedCombatHitInAGameTests
     private static Permanent Find(LiveTable table, Player player, string name) =>
         (Permanent)table.In(player, ZoneType.Battlefield, name);
 
+    private static void AssertConsequences(CombatEvents events, string grantor,
+        IEnumerable<(Permanent Bearer, Player Controller)> expected)
+    {
+        if (grantor == Node)
+        {
+            Assert.Empty(events.Draws);
+            Assert.Equal(expected.Select(e => (e.Bearer, CounterType.PlusOnePlusOne, 1)),
+                events.Placements.Select(e => (e.Target, e.CounterType, e.Amount)));
+        }
+        else
+        {
+            Assert.Empty(events.Placements);
+            Assert.Equal(expected.Select(e => e.Controller), events.Draws);
+        }
+    }
+
     private sealed class CombatEvents
     {
         public List<CombatDamageDealtEvent> Hits { get; } = [];
         public List<(Permanent Source, Player Controller)> Firings { get; } = [];
         public List<Player> Draws { get; } = [];
+        public List<CounterAddedEvent> Placements { get; } = [];
 
         public CombatEvents(GameFacade facade)
         {
@@ -446,6 +551,7 @@ public sealed class GrantedCombatHitInAGameTests
             {
                 if (facade.CurrentPhase == StepStateType.CombatDamage) Draws.Add(e.Player);
             });
+            facade.EventBus.Subscribe<CounterAddedEvent>(Placements.Add);
         }
     }
 }

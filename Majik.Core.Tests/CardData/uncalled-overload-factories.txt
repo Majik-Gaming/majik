@@ -884,7 +884,6 @@ StrangleRootGeistFactory
 StreetWraithFactory
 StripedRiverwinderFactory
 StromkirkOccultistFactory
-SublimeArchangelFactory
 SubmergedBoneyardFactory
 SubterraneanSchoonerFactory
 SulfuricVortexFactory

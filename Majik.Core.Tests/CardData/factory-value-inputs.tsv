@@ -184,7 +184,6 @@ Spiteful Prankster	targetResolver	Legacy factory overload retained until #4631.
 Spymaster's Vault	turnState	Factory-direct test seam. The game reads turn history during resolution.
 Squee, Goblin Nabob	agent	Legacy factory overload retained until #4631.
 Stormscale Scion	turnState	Legacy factory overload retained until #4631.
-Sublime Archangel	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Subterranean Schooner	explorerPicker	Legacy factory overload retained until #4631.
 Suncleanser	mode	Legacy factory overload retained until #4631.
 Sundering Titan	allPlayers	Legacy factory overload retained until #4631.

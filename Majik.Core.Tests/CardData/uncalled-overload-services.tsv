@@ -928,8 +928,6 @@ Stormwing Entity	TriggerManager	Factory:owner/name/args	-	handler:SpellCastEvent
 Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
 Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
-Sublime Archangel	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Sublime Archangel	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
 Sulfuric Vortex	TriggerManager	Factory:owner/name/args	-	replacement:CantGainLife

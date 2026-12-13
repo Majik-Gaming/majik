@@ -2923,7 +2923,6 @@ Creature.BasePower	CardData/Factories/StubbornDenialFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/StubbornDenialFactory.cs	1
 class test: Creature	CardData/Factories/StubbornDenialFactory.cs	1
 non-static card lambda	CardData/Factories/StubbornDenialFactory.cs	2
-non-static card lambda	CardData/Factories/SublimeArchangelFactory.cs	2
 class test: Creature	CardData/Factories/SubterraneanSchoonerFactory.cs	1
 non-static card lambda	CardData/Factories/SubterraneanSchoonerFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/SubtletyFactory.cs	2

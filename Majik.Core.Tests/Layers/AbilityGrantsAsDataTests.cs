@@ -354,8 +354,7 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
     public void AnAnimatedLandGainsAndLosesTheArchangelsExaltedTrigger()
     {
         var land = (Permanent)_game.Place(_game.Alice, "Forest");
-        _game.Place(_game.Alice, Majik.Core.CardData.Factories.SublimeArchangelFactory.Create(
-            _game.Alice, _game.Services.Effects, _game.Services.Triggers, null));
+        _game.Place(_game.Alice, "Sublime Archangel");
         TypeEffects.RegisterLandAnimation(_game.Services.Effects, land, null, 2, 2, false, expiresAtEndOfTurn: true);
         var exalted = land.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(t => t.KeywordName == "Exalted").Subject;
         _game.Services.Triggers.IsRegistered(exalted).Should().BeTrue();
