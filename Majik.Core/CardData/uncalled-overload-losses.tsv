@@ -15,7 +15,6 @@ Caretaker's Talent	handler:TurnStartedEvent
 Cartouche of Solidarity	effect:DefinedStaticEffect
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Crippling Blight	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptcaller Chariot	handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2

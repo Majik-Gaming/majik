@@ -104,9 +104,9 @@ Consign to Memory	1	Keyword:Replicate	absent	Replicate: a player seat is never o
 Consign to Memory	2	SpellText	judged by the cast	spell text: judged by the cast	Counter target triggered ability or colorless spell.
 Consult the Star Charts	1	Keyword:Kicker	present	kicked cast option	Kicker {1}{U}
 Consult the Star Charts	2	SpellText	judged by the cast	spell text: judged by the cast	Look at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.
-Cori-Steel Cutter	1	Static	cannot tell	the permanent never reached the battlefield	Equipped creature gets +1/+1 and has trample and haste.
-Cori-Steel Cutter	2	Triggered	cannot tell	the permanent never reached the battlefield	Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it.
-Cori-Steel Cutter	3	Keyword:Equip	present	activated ability	Equip {1}{R}
+Cori-Steel Cutter	1	Static	cannot tell	no object of its shape; left over: 2 event handlers	Equipped creature gets +1/+1 and has trample and haste.
+Cori-Steel Cutter	2	Triggered	present	triggered ability	Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it.
+Cori-Steel Cutter	3	Keyword:Equip	present	activated: resolved and changed the game	Equip {1}{R}
 Counterspell	1	SpellText	judged by the cast	spell text: judged by the cast	Counter target spell.
 Crashing Footfalls	1	Keyword:Suspend	present	suspend option	Suspend 4—{G}
 Crashing Footfalls	2	SpellText	judged by the cast	spell text: judged by the cast	Create two 4/4 green Rhino creature tokens with trample.

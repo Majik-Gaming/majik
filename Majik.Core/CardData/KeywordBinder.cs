@@ -123,20 +123,6 @@ public static class KeywordBinder
             if (kw.Printed.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase))
                 BindPrintedProtection(card, kw.Printed["Protection ".Length..]);
 
-            // #4218 — CR 702.83a: exalted is on any permanent (Cathedral of
-            // War is a land); its trigger reads the game's combat.
-            if (KeywordTriggers.IsOnAnyPermanent(kw.Name)
-                && card is Permanent anyBearer && !HasKeywordTrigger(card, kw.Name))
-            {
-                if (anyBearer.Controller == null) anyBearer.SetController(controller);
-                card.AddAbility(KeywordTriggers.Build(kw.Name, anyBearer, controller));
-            }
-
-            // Rules 702.92a, 702.163a, 702.182a. Bind these before the creature-only triggers.
-            if (kw.Parameter is null && EquipmentEntry.PrintedToken(kw.Name) is { } entryToken
-                && card is Permanent equipment && !HasKeywordTrigger(card, kw.Name))
-                card.AddAbility(EquipmentEntry.Build(equipment, controller, kw.Name, entryToken));
-
             // #4485 — CR 702.122a / 702.171a: crew and saddle are activated
             // abilities, bound for every card that prints them.
             if (card is Permanent crewed && kw.Arg is { } needed)
@@ -147,43 +133,7 @@ public static class KeywordBinder
             // of Nightmares is a planeswalker).
             if (card is Permanent ninja) BindNinjutsu(ninja, controller, kw);
 
-            if (BuiltCard.AsCreature(card) is not { } creature) continue;
-            RemoveDeadKeywordTriggers(card, kw.Name, effects);
-            if (HasKeywordTrigger(card, kw.Name)) continue;
-
-            // Keywords that are triggered abilities beyond the marker.
-            if (kw.Name.Equals("Undying", StringComparison.OrdinalIgnoreCase))
-            {
-                if (creature.Controller == null) creature.SetController(controller);
-                card.AddAbility(UndyingFactory.Build(creature));
-            }
-            else if (kw.Name.Equals("Prowess", StringComparison.OrdinalIgnoreCase) && effects != null)
-            {
-                if (creature.Controller == null) creature.SetController(controller);
-                card.AddAbility(ProwessFactory.Build(creature, effects));
-            }
-            else if (KeywordTriggers.Has(kw.Name))
-            {
-                // #4218, #5694 — CR 702.91a battle cry, 702.121a melee.
-                if (creature.Controller == null) creature.SetController(controller);
-                card.AddAbility(KeywordTriggers.Build(kw.Name, creature, controller));
-            }
-            else if (kw.Name.Equals("Mobilize", StringComparison.OrdinalIgnoreCase) && kw.Arg is { } mobilized)
-            {
-                // #4431 — CR 702.181a, one mechanism for every Mobilize N. A
-                // "Mobilize X" has no number and is not bound.
-                if (creature.Controller == null) creature.SetController(controller);
-                Majik.Core.Keywords.MobilizeHelper.AttachTo(creature, mobilized);
-            }
-            else if (kw.Name.Equals("Evoke", StringComparison.OrdinalIgnoreCase))
-            {
-                // CR 702.74b — "When this creature enters, if its evoke cost
-                // was paid, sacrifice it." The intervening-if reads
-                // Creature.EvokeWasPaid, set only when the evoke cost was
-                // paid; the evoke cost itself is wired per card.
-                if (creature.Controller == null) creature.SetController(controller);
-                card.AddAbility(EvokeFactory.Build(creature));
-            }
+            BindKeywordTrigger(card, kw, controller, effects);
         }
 
         // #4863 — CR 113.6, 602.2: the keywords that are activated abilities
@@ -194,6 +144,68 @@ public static class KeywordBinder
         // #5068 — and the abilities a card prints with an effect of its own
         // for those zones (channel, "exile this card from your graveyard").
         PrintedZoneAbilities.Bind(card, entity, controller);
+    }
+
+    /// <summary>
+    /// The triggered ability <paramref name="kw"/> stands for (CR 702), put on
+    /// <paramref name="card"/> unless it has it: the one way a keyword of a
+    /// printed card and of a token (CR 111.4) comes to trigger. Prowess needs
+    /// the game's <paramref name="effects"/> and is left off without them.
+    /// </summary>
+    internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller,
+        ContinuousEffectsService? effects)
+    {
+        // #4218 — CR 702.83a: exalted is on any permanent (Cathedral of
+        // War is a land); its trigger reads the game's combat.
+        if (KeywordTriggers.IsOnAnyPermanent(kw.Name)
+            && card is Permanent anyBearer && !HasKeywordTrigger(card, kw.Name))
+        {
+            if (anyBearer.Controller == null) anyBearer.SetController(controller);
+            card.AddAbility(KeywordTriggers.Build(kw.Name, anyBearer, controller));
+        }
+
+        // Rules 702.92a, 702.163a, 702.182a. Bind these before the creature-only triggers.
+        if (kw.Parameter is null && EquipmentEntry.PrintedToken(kw.Name) is { } entryToken
+            && card is Permanent equipment && !HasKeywordTrigger(card, kw.Name))
+            card.AddAbility(EquipmentEntry.Build(equipment, controller, kw.Name, entryToken));
+
+        if (BuiltCard.AsCreature(card) is not { } creature) return;
+        RemoveDeadKeywordTriggers(card, kw.Name, effects);
+        if (HasKeywordTrigger(card, kw.Name)) return;
+
+        // Keywords that are triggered abilities beyond the marker.
+        if (kw.Name.Equals("Undying", StringComparison.OrdinalIgnoreCase))
+        {
+            if (creature.Controller == null) creature.SetController(controller);
+            card.AddAbility(UndyingFactory.Build(creature));
+        }
+        else if (kw.Name.Equals("Prowess", StringComparison.OrdinalIgnoreCase) && effects != null)
+        {
+            if (creature.Controller == null) creature.SetController(controller);
+            card.AddAbility(ProwessFactory.Build(creature, effects));
+        }
+        else if (KeywordTriggers.Has(kw.Name))
+        {
+            // #4218, #5694 — CR 702.91a battle cry, 702.121a melee.
+            if (creature.Controller == null) creature.SetController(controller);
+            card.AddAbility(KeywordTriggers.Build(kw.Name, creature, controller));
+        }
+        else if (kw.Name.Equals("Mobilize", StringComparison.OrdinalIgnoreCase) && kw.Arg is { } mobilized)
+        {
+            // #4431 — CR 702.181a, one mechanism for every Mobilize N. A
+            // "Mobilize X" has no number and is not bound.
+            if (creature.Controller == null) creature.SetController(controller);
+            Majik.Core.Keywords.MobilizeHelper.AttachTo(creature, mobilized);
+        }
+        else if (kw.Name.Equals("Evoke", StringComparison.OrdinalIgnoreCase))
+        {
+            // CR 702.74b — "When this creature enters, if its evoke cost
+            // was paid, sacrifice it." The intervening-if reads
+            // Creature.EvokeWasPaid, set only when the evoke cost was
+            // paid; the evoke cost itself is wired per card.
+            if (creature.Controller == null) creature.SetController(controller);
+            card.AddAbility(EvokeFactory.Build(creature));
+        }
     }
 
     /// <summary>

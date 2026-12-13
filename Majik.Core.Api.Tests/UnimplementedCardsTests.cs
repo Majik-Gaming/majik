@@ -353,7 +353,6 @@ public class UnimplementedCardsTests
         ["Irencrag Feat"] = 3617, ["Past in Flames"] = 3617, ["Reckless Impulse"] = 3617,
         ["Wrenn's Resolve"] = 3617, ["Boom // Bust"] = 3617,
         // UncalledOverloadLosses: built with less than their factory gives (owner decision, 2026-12-07, #4885).
-        ["Cori-Steel Cutter"] = 4786,
         ["Magus of the Moon"] = 4789, ["Ocelot Pride"] = 4789, ["Pinnacle Monk"] = 4789,
         ["Skateboard"] = 4790,
         ["Tameshi, Reality Architect"] = 4791,

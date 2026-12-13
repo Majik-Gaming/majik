@@ -167,9 +167,6 @@ Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
 Containment Construct	TriggerManager	Factory:owner/name/args	-	-
 Conversion	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Conversion	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	ContinuousEffectsService	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
-Cori-Steel Cutter	TriggerManager	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
-Cori-Steel Cutter	ZoneService	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
 Counterbalance	Stack	Factory:owner/name/args	-	-
 Counterbalance	TriggerManager	Factory:owner/name/args	-	-
