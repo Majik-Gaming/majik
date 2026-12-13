@@ -1352,7 +1352,7 @@ rule	status	mechanism	owner
 700.3b	not started		
 700.3c	not started		
 700.3d	not started		
-700.4	proved in a game	CardDefRuntime; WheneverAnotherPermanentDiesTriggerDef; BlitzFactory; ...	
+700.4	proved in a game	CardDefRuntime; TurnState; WheneverAnotherPermanentDiesTriggerDef; ...	
 700.5	proved in a game	Devotion; CounterSpellFactory; CounterUnlessPayTemplate; ...	
 700.5a	not started		
 700.6	proved in a game	CardDefRuntime; IPlayerAgent; Triggers; ...	
@@ -2111,9 +2111,9 @@ rule	status	mechanism	owner
 702.103e	proved in a game	BestowKeyword	
 702.103f	proved in a game	BestowKeyword	
 702.103g	not started		
-702.104	implemented	TurnDriver; TurnState	
+702.104	implemented	TurnState	
 702.104a	implemented	RevoltEntersWithCountersReplacement; TurnState	
-702.104b	implemented	ConniveTargetEffectDef; TurnState	
+702.104b	implemented	ConniveTargetEffectDef	
 702.105	tested only		
 702.105a	tested only		
 702.105b	cited elsewhere		
