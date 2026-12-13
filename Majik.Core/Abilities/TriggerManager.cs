@@ -694,10 +694,37 @@ public class TriggerManager
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
     }
 
-    /// <summary>#4130 — the ability (or a firing of it) is pending or on the stack.</summary>
+    /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
     private bool IsUnresolved(TriggeredAbility ability) =>
-        _pending.Any(p => ReferenceEquals(p, ability))
+        ability.BeingAnnounced || _pending.Any(p => ReferenceEquals(p, ability))
         || _stack.GetAll().Any(o => ReferenceEquals(o, ability));
+
+    // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
+    // ability again while its first firing is between the queue and the stack.
+    // Reserve the whole extracted batch, including seats still waiting to order.
+    private readonly struct Announcements : IDisposable
+    {
+        private readonly IReadOnlyList<TriggerGroup> _groups;
+
+        public Announcements(IReadOnlyList<TriggerGroup> groups)
+        {
+            _groups = groups;
+            Mark(true);
+        }
+
+        public void Dispose() => Mark(false);
+
+        private void Mark(bool announcing)
+        {
+            for (var i = 0; i < _groups.Count; i++)
+            {
+                var abilities = _groups[i].Abilities;
+                for (var j = 0; j < abilities.Count; j++)
+                    if (abilities[j] is TriggeredAbility firing)
+                        firing.BeingAnnounced = announcing;
+            }
+        }
+    }
 
     /// <summary>
     /// CR 101.4 — the game's players in turn order: what the abilities waiting
@@ -830,6 +857,7 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
+        using var announcements = new Announcements(groups);
         _pending.Clear();
 
         foreach (var group in groups)

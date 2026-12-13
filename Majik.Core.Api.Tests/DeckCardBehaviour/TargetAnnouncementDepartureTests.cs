@@ -22,6 +22,44 @@ public sealed class TargetAnnouncementDepartureTests
 {
     private const int Seed = 3982;
 
+    [Fact]
+    public async Task ASecondLossDuringTargetSelectionKeepsBothFiringsIndependent()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Hill Giant"]), new Seat(), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var source = table.In(table.Alice, ZoneType.Battlefield, "Hill Giant");
+        var resolved = new List<Guid>();
+        var trigger = new TriggeredAbility(source, table.Alice,
+            new EventTriggerCondition<PlayerLostEvent>((loss, ability) =>
+            {
+                ((TriggeredAbility)ability).SetTriggeringPlayer(loss.Player);
+                return true;
+            }),
+            effects: [new Effect("Remember which player left", rc =>
+            {
+                resolved.Add(rc.TriggeringPlayer!.Id);
+                return ValueTask.CompletedTask;
+            })], targetRequests: [new TargetRequest("target creature", 1, 1, [source])]);
+        source.AddAbility(trigger);
+        facade.Game.Services.Triggers.RegisterTriggeredAbility(trigger);
+        Task? first = null, second = null;
+        table.CancelPrompt = p =>
+        {
+            if (first is null && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                first = facade.ConcedeAsync(table.Bob.Id);
+            else if (second is null && p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+                second = facade.ConcedeAsync(table.Carol.Id);
+            else return false;
+            return true;
+        };
+
+        await table.RunAsync(_ => null).WaitAsync(HangGuard.Bound);
+        table.Problems.Should().BeEmpty();
+        await Task.WhenAll(first!, second!).WaitAsync(HangGuard.Bound);
+        facade.Game.Departures.Should().HaveCount(2);
+        resolved.Should().Equal(table.Carol.Id, table.Bob.Id);
+    }
+
     [Theory]
     [InlineData(true, false, true)]
     [InlineData(false, false, true)]
