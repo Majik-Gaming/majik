@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Combat;
 
-public sealed class GoadTests
+public sealed partial class GoadTests
 {
     private static TestGame Table(int seats = 3, int? seatingSeed = null)
     {
@@ -269,7 +269,7 @@ public sealed class GoadTests
     public void SkippingTheGoaderTurnDoesNotExpireTheDesignation() =>
         throw new NotSupportedException("This case needs the turn-skip replacement.");
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5009")]
+    [Fact]
     public async Task ConcessionDuringTheAttackPromptRejectsTheStaleDefender()
     {
         using var table = Table(4);

@@ -10,9 +10,14 @@ public enum DurationState
     Tapped,
     ControlledByYou,
     PowerAtMostOther,
+    ControlledByNamedPlayer,
+    HasCounter,
 }
 
-public readonly record struct DurationCondition(DurationObject Object, DurationState State);
+public readonly record struct DurationCondition(DurationObject Object, DurationState State)
+{
+    public Counters.CounterType? Counter { get; init; }
+}
 
 // CR 611.2b: the period that began with this activation or firing can end
 // while it waits on the stack. A new period during its own resolution counts.
@@ -35,6 +40,7 @@ internal readonly record struct DurationHistory(bool Tapped, int Untaps, int Con
                     continuous &= Tapped && Untaps == now.Untaps;
                     break;
                 case DurationState.ControlledByYou:
+                case DurationState.ControlledByNamedPlayer:
                     if (atResolution.ControlChanges != now.ControlChanges) return true;
                     continuous &= ControlChanges == now.ControlChanges;
                     break;

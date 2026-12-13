@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Events;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
@@ -12,26 +15,61 @@ public sealed partial class Game
     // One bit per original seat in Players (the driver's round-robin order).
     // Both the index and the requirement pairs are made on first use.
     private GoadSeat?[]? _goadSeats;
+    private Dictionary<ObjectRef, TrackedObject>? _conditionalGoads;
+    private bool _restoringGoads;
 
     /// <summary>CR 701.15 â€” goad this creature until the goader's next turn.
     /// A second goad from the same seat adds nothing and does not refresh it.</summary>
-    internal bool Goad(Player goader, Permanent creature)
+    internal bool Goad(Player goader, Permanent creature) =>
+        Goad(goader, creature, DurationDef.UntilYourNextTurn);
+
+    internal bool Goad(Player goader, Permanent creature, DurationDef duration, ICard? source = null,
+        Player? namedPlayer = null, ResolutionContext? resolution = null)
     {
         var seat = GoadSeatIndex(goader);
         if (seat < 0 || goader.HasLost || creature.Controller?.Game != this
             || creature.Zone != ZoneType.Battlefield || !creature.IsEffectivelyCreature())
             return false;
 
-        var status = creature.LiveState;
         var bit = 1u << seat;
-        if ((status.OrdinaryGoaders & bit) != 0) return false;
+        if ((GoadersOf(creature) & bit) != 0) return false;
 
-        status.OrdinaryGoaders |= bit;
-        TrackGoad(seat, TrackedObject.Of(creature)!);
+        var status = creature.LiveState;
+        var tracked = TrackedObject.Of(creature)!;
+        if (duration == DurationDef.UntilYourNextTurn)
+        {
+            status.OrdinaryGoaders |= bit;
+            EnsureGoadSeat(seat).Ordinary[tracked.Ref] = tracked;
+            return true;
+        }
+        if (duration is DurationDef.Conditional condition)
+        {
+            var binding = new BoundDuration(condition, source, creature, goader, namedPlayer);
+            if (!binding.CanStart(Services.Effects, resolution)) return false;
+            status.ConditionalGoads = status.ConditionalGoads.Add(new(seat, binding));
+            TrackConditionalGoad(tracked);
+        }
+        else if (duration != DurationDef.Indefinite)
+            throw new ArgumentException("Unsupported resolved goad duration.", nameof(duration));
+
+        status.LastingGoaders |= bit;
+        (EnsureGoadSeat(seat).Lasting ??= []).Add(tracked.Ref);
         return true;
     }
 
-    internal static uint GoadersOf(Permanent creature) => creature.ExistingPermanentState?.OrdinaryGoaders ?? 0;
+    internal static uint GoadersOf(Permanent creature) =>
+        creature.ExistingPermanentState is { } status ? status.OrdinaryGoaders | status.LastingGoaders : 0;
+
+    internal bool RemoveResolvedGoads(Permanent creature)
+    {
+        if (creature.Zone != ZoneType.Battlefield || creature.Controller?.Game != this || GoadersOf(creature) == 0)
+            return false;
+        ForgetGoadedObject(creature.Ref);
+        var status = creature.LiveState;
+        status.OrdinaryGoaders = status.LastingGoaders = 0;
+        status.ConditionalGoads = [];
+        return true;
+    }
 
     private int GoadSeatIndex(Player player)
     {
@@ -40,7 +78,7 @@ public sealed partial class Game
         return -1;
     }
 
-    private void TrackGoad(int index, TrackedObject tracked)
+    private GoadSeat EnsureGoadSeat(int index)
     {
         if (_goadSeats is null)
         {
@@ -63,7 +101,42 @@ public sealed partial class Game
             Services.AttackRestrictions.Register(seat.OtherPlayer);
         }
 
-        seat.Objects[tracked.Ref] = tracked;
+        return seat;
+    }
+
+    private void TrackConditionalGoad(TrackedObject tracked)
+    {
+        (_conditionalGoads ??= [])[tracked.Ref] = tracked;
+        Services.Effects.OnDurationCheckpoint = EndFailedGoadDurations;
+    }
+
+    private void EndFailedGoadDurations()
+    {
+        if (_restoringGoads || _conditionalGoads is null) return;
+        foreach (var tracked in _conditionalGoads.Values)
+        {
+            // A departed object's old state still belongs to its last-known
+            // view. The move event removes its registrations.
+            if (tracked.Current is not Permanent { Zone: ZoneType.Battlefield } creature) continue;
+            var status = creature.LiveState;
+            for (var i = status.ConditionalGoads.Length - 1; i >= 0; i--)
+            {
+                var (seat, duration) = status.ConditionalGoads[i];
+                if (duration.Holds(Services.Effects)) continue;
+                status.ConditionalGoads = status.ConditionalGoads.RemoveAt(i);
+                status.LastingGoaders &= ~(1u << seat);
+                var registered = _goadSeats![seat]!;
+                registered.Lasting!.Remove(tracked.Ref);
+                DropEmptyGoadSeat(seat, registered);
+            }
+            if (status.ConditionalGoads.IsEmpty) ForgetConditionalGoad(tracked.Ref);
+        }
+    }
+
+    private void ForgetConditionalGoad(ObjectRef reference)
+    {
+        if (_conditionalGoads?.Remove(reference) == true && _conditionalGoads.Count == 0)
+            Services.Effects.OnDurationCheckpoint = null;
     }
 
     /// <summary>CR 701.15a, 800.4m â€” called at the boundary of the goader's next
@@ -75,15 +148,17 @@ public sealed partial class Game
         if (index < 0 || _goadSeats[index] is not { } seat) return;
 
         var keep = ~(1u << index);
-        foreach (var tracked in seat.Objects.Values)
+        foreach (var tracked in seat.Ordinary.Values)
             if (tracked.Current is Permanent { Zone: ZoneType.Battlefield } creature)
                 creature.LiveState.OrdinaryGoaders &= keep;
 
-        DropGoadSeat(index, seat);
+        seat.Ordinary.Clear();
+        DropEmptyGoadSeat(index, seat);
     }
 
-    private void DropGoadSeat(int index, GoadSeat seat)
+    private void DropEmptyGoadSeat(int index, GoadSeat seat)
     {
+        if (seat.Ordinary.Count != 0 || seat.Lasting is { Count: > 0 }) return;
         Services.AttackRestrictions.Unregister(seat.Attack);
         Services.AttackRestrictions.Unregister(seat.OtherPlayer);
         _goadSeats![index] = null;
@@ -103,12 +178,23 @@ public sealed partial class Game
     {
         // CR 400.7 â€” the old mask is still in last known state. Prune its
         // index entry without touching the next object of the same card.
-        if (move.Departed is not { Zone: ZoneType.Battlefield, Status.OrdinaryGoaders: not 0 } departed)
+        if (move.Departed is not { Zone: ZoneType.Battlefield, Status: { } status } departed
+            || (status.OrdinaryGoaders | status.LastingGoaders) == 0)
             return;
 
+        ForgetGoadedObject(departed.Ref);
+    }
+
+    private void ForgetGoadedObject(ObjectRef reference)
+    {
+        ForgetConditionalGoad(reference);
         for (var i = 0; i < _goadSeats!.Length; i++)
-            if (_goadSeats[i] is { } seat && seat.Objects.Remove(departed.Ref) && seat.Objects.Count == 0)
-                DropGoadSeat(i, seat);
+        {
+            if (_goadSeats[i] is not { } seat) continue;
+            seat.Ordinary.Remove(reference);
+            seat.Lasting?.Remove(reference);
+            DropEmptyGoadSeat(i, seat);
+        }
     }
 
     private void RestoreGoadIndex(ICard card)
@@ -116,13 +202,31 @@ public sealed partial class Game
         // CR 732.1 â€” the rollback restored the original object's mask, so the
         // index must again name that object.
         if (card is not Permanent { Zone: ZoneType.Battlefield } creature) return;
-        var goaders = GoadersOf(creature);
-        if (goaders == 0) return;
+        if (GoadersOf(creature) == 0) return;
 
+        var status = creature.LiveState;
         var tracked = TrackedObject.Of(creature)!;
         for (var i = 0; i < Players.Count; i++)
-            if ((goaders & (1u << i)) != 0)
-                TrackGoad(i, tracked);
+        {
+            var bit = 1u << i;
+            if ((status.OrdinaryGoaders & bit) != 0) EnsureGoadSeat(i).Ordinary[tracked.Ref] = tracked;
+            if ((status.LastingGoaders & bit) != 0) (EnsureGoadSeat(i).Lasting ??= []).Add(tracked.Ref);
+        }
+        if (!status.ConditionalGoads.IsEmpty) TrackConditionalGoad(tracked);
+    }
+
+    // CR 732.1 — keep duration checkpoints from observing a partially restored
+    // board. The object snapshots restore the bindings as well as the masks.
+    internal void BeginGoadReversal() => _restoringGoads = _conditionalGoads is not null;
+
+    internal void EndGoadReversal(IEnumerable<Card.ObjectBefore> originals)
+    {
+        if (!_restoringGoads) return;
+        foreach (var original in originals)
+            if (original.Card.ExistingPermanentState is { ConditionalGoads.IsEmpty: false })
+                RestoreGoadIndex(original.Card);
+        _restoringGoads = false;
+        EndFailedGoadDurations();
     }
 
     /// <summary>CR 708.8 â€” the object is the same after the face-down stand-in
@@ -135,27 +239,35 @@ public sealed partial class Game
 
         // CopyFor preserves the mask. Translate seat bits via the copy's player
         // map before rebuilding its index and predicates from that copied state.
-        var newBits = new uint[source.Players.Count];
-        for (var i = 0; i < newBits.Length; i++)
-            if (state.PlayerMap.TryGetValue(source.Players[i], out var player))
-                newBits[i] = 1u << GoadSeatIndex(player);
+        var newSeats = source.Players.Select(p =>
+            state.PlayerMap.TryGetValue(p, out var player) ? GoadSeatIndex(player) : -1).ToArray();
 
         foreach (var card in state.CardMap.Values)
         {
             if (card is not Permanent { Zone: ZoneType.Battlefield } creature) continue;
-            var goaders = GoadersOf(creature);
-            if (goaders == 0) continue;
-            uint mapped = 0;
-            for (var i = 0; i < newBits.Length; i++)
-                if ((goaders & (1u << i)) != 0) mapped |= newBits[i];
-
-            creature.LiveState.OrdinaryGoaders = mapped;
+            if (GoadersOf(creature) == 0) continue;
+            var status = creature.LiveState;
+            status.OrdinaryGoaders = Remap(status.OrdinaryGoaders);
+            status.LastingGoaders = Remap(status.LastingGoaders);
+            if (!status.ConditionalGoads.IsEmpty)
+                status.ConditionalGoads = [.. status.ConditionalGoads.Where(g => newSeats[g.Seat] >= 0)
+                    .Select(g => new ConditionalGoad(newSeats[g.Seat],
+                        g.Duration.CopyFor(c => state.CardMap[c.InstanceId], state.PlayerMap)))];
             RestoreGoadIndex(creature);
+        }
+
+        uint Remap(uint goaders)
+        {
+            uint mapped = 0;
+            for (var i = 0; i < newSeats.Length; i++)
+                if (newSeats[i] >= 0 && (goaders & (1u << i)) != 0) mapped |= 1u << newSeats[i];
+            return mapped;
         }
     }
 
     private sealed record GoadSeat(AttackRequirement Attack, AttackRequirement OtherPlayer)
     {
-        internal Dictionary<ObjectRef, TrackedObject> Objects { get; } = new();
+        internal Dictionary<ObjectRef, TrackedObject> Ordinary { get; } = new();
+        internal HashSet<ObjectRef>? Lasting { get; set; }
     }
 }

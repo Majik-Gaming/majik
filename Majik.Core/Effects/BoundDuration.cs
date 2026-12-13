@@ -8,7 +8,7 @@ namespace Majik.Core.Effects;
 /// <summary>CR 611.2b, 400.7: a condition refers to the objects as they existed
 /// when the effect resolved and the player who controlled that resolution.</summary>
 internal sealed class BoundDuration(
-    DurationDef.Conditional definition, ICard? source, Permanent? affected, Player? you)
+    DurationDef.Conditional definition, ICard? source, Permanent? affected, Player? you, Player? namedPlayer = null)
 {
     private readonly TrackedObject? _source = TrackedObject.Of(source);
     private readonly TrackedObject? _affected = TrackedObject.Of(affected);
@@ -16,6 +16,7 @@ internal sealed class BoundDuration(
     public bool Ended { get; private set; }
 
     public bool ReadsPower { get; } = definition.Conditions.Any(t => t.State == DurationState.PowerAtMostOther);
+    public bool ReadsCounters { get; } = definition.Conditions.Any(t => t.State == DurationState.HasCounter);
 
     public bool CanStart(ContinuousEffectsService service, Abilities.ResolutionContext? resolution)
     {
@@ -29,6 +30,17 @@ internal sealed class BoundDuration(
     // CR 732.1: a rolled-back action never changed the condition.
     public void Resume() => Ended = false;
 
+    // Resolved designations keep only active bindings. Their links are remade
+    // on the fork's battlefield objects and players (CR 400.7).
+    internal BoundDuration CopyFor(Func<Card, ICard> card, IReadOnlyDictionary<Player, Player> players)
+    {
+        return new(definition, CopyObject(_source), CopyObject(_affected) as Permanent,
+            CopyPlayer(you), CopyPlayer(namedPlayer));
+
+        ICard? CopyObject(TrackedObject? tracked) => OnBattlefield(tracked) is { } live ? card(live) : null;
+        Player? CopyPlayer(Player? player) => player is null ? null : players.GetValueOrDefault(player);
+    }
+
     public bool Holds(ContinuousEffectsService? powerReader)
     {
         if (Ended) return false;
@@ -36,16 +48,30 @@ internal sealed class BoundDuration(
         {
             var term = definition.Conditions[i];
             var tracked = term.Object == DurationObject.Source ? _source : _affected;
-            if (tracked?.Current is not { Zone: ZoneType.Battlefield } card) return false;
+            if (OnBattlefield(tracked) is not { } card) return false;
             if (term.State == DurationState.Tapped && card is not Permanent { IsTapped: true }) return false;
             if (term.State == DurationState.ControlledByYou && (you is null || card.Controller != you)) return false;
+            if (term.State == DurationState.ControlledByNamedPlayer && (namedPlayer is null || card.Controller != namedPlayer)) return false;
+            if (term.State == DurationState.HasCounter
+                && (term.Counter is not { } counter || card is not Permanent permanent || permanent.Counters.Count(counter) == 0))
+                return false;
             if (powerReader != null && term.State == DurationState.PowerAtMostOther)
             {
                 var other = term.Object == DurationObject.Source ? _affected : _source;
-                if (card is not Permanent left || other?.Current is not Permanent { Zone: ZoneType.Battlefield } right
+                if (card is not Permanent left || OnBattlefield(other) is not Permanent right
                     || !powerReader.PowerAtMost(left, right)) return false;
             }
         }
         return true;
     }
+
+    // CR 708.8 — the manifested wrapper and the face-up card represent the
+    // same object. Use the game lookup when the wrapper is no longer in play.
+    private static Card? OnBattlefield(TrackedObject? tracked) => tracked?.Current switch
+    {
+        { Zone: ZoneType.Battlefield } card => card,
+        ManifestedCreature wrapper => wrapper.Controller?.Game?.TryGet(tracked.Ref) is { Zone: ZoneType.Battlefield } card
+            ? card : null,
+        _ => null,
+    };
 }
