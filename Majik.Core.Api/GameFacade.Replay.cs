@@ -113,7 +113,7 @@ public sealed partial class GameFacade
 
     private ReplayTriggerEntry? InherentTriggerEntry(ITriggeredAbility trigger)
     {
-        var kind = MonarchTriggers.KindOf(trigger);
+        var kind = MonarchTriggers.KindOf(trigger) ?? InitiativeTriggers.KindOf(trigger);
         if (kind is null) return null;
 
         ReplayInstanceKey? damagingObject = null;

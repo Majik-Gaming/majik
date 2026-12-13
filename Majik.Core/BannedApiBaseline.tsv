@@ -464,7 +464,7 @@ non-static card lambda	CardData/Factories/CaretakersTalentFactory.cs	6
 non-static card lambda	CardData/Factories/CarrionFeederFactory.cs	2
 non-static card lambda	CardData/Factories/CarrotCakeFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/CartoucheOfSolidarityFactory.cs	1
-non-static card lambda	CardData/Factories/CartoucheOfSolidarityFactory.cs	2
+non-static card lambda	CardData/Factories/CartoucheOfSolidarityFactory.cs	1
 non-static card lambda	CardData/Factories/CascadingCataractsFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/CastDownFactory.cs	1
 non-static card lambda	CardData/Factories/CastDownFactory.cs	2

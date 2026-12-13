@@ -27,7 +27,6 @@ AmaliaBenavidesAguirreFactory
 AmpedRaptorFactory
 AmuletOfVigorFactory
 AnimPakalThousandthMoonFactory
-AnimateDeadFactory
 AnimationModuleFactory
 AnointerPriestFactory
 ArborealGrazerFactory
@@ -128,7 +127,6 @@ CallToTheNetherworldFactory
 CanyonSloughFactory
 CaretakersTalentFactory
 CarrotCakeFactory
-CartoucheOfSolidarityFactory
 CastOutFactory
 CastleArdenvaleFactory
 CastleGarenbrigFactory
@@ -924,7 +922,6 @@ TerrarionFactory
 TerritorialKavuFactory
 TersaLightshatterFactory
 TezzeretAgentOfBolasFactory
-TezzeretsTouchFactory
 ThaliaLieutenantFactory
 ThaliasLancersFactory
 TheGooseMotherFactory

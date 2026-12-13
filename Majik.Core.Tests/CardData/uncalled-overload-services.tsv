@@ -24,9 +24,6 @@ Amped Raptor	TriggerManager	Factory:owner/name/args	-	-
 Amulet of Vigor	TriggerManager	Factory:owner/name/args	-	-
 Anim Pakal, Thousandth Moon	ReplacementBus	Factory:owner/name/args	-	-
 Anim Pakal, Thousandth Moon	TriggerManager	Factory:owner/name/args	-	-
-Animate Dead	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Animate Dead	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Animate Dead	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Animation Module	ReplacementBus	Factory:owner/name/args	-	-
 Animation Module	TriggerManager	Factory:owner/name/args	-	-
 Animation Module	ZoneService	Factory:owner/name/args	-	-
@@ -140,9 +137,6 @@ Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedE
 Caretaker's Talent	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
-Cartouche of Solidarity	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Cartouche of Solidarity	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Cartouche of Solidarity	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Cast Out	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
@@ -978,9 +972,6 @@ Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
 Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Tersa Lightshatter	TriggerManager	Factory:owner/name/args	-	-
-Tezzeret's Touch	ContinuousEffectsService	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
-Tezzeret's Touch	TriggerManager	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
-Tezzeret's Touch	ZoneService	Factory:owner/name/args	-	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
 Tezzeret, Agent of Bolas	ContinuousEffectsService	Factory:owner/name/args	-	-
 Thalia's Lancers	TriggerManager	Factory:owner/name/args	-	-
 Thalia's Lieutenant	ReplacementBus	Factory:owner/name/args	-	-
