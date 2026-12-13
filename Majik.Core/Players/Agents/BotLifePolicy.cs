@@ -31,10 +31,10 @@ public static class BotLifePolicy
     /// counts the Phyrexian pips the payment would pay with life
     /// (<see cref="PhyrexianLifeNeeded"/>, #3885), so a cast the payment
     /// would refuse is never chosen.</summary>
-    public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null) =>
+    public static bool Refuses(PriorityAction action, Player self, IEnumerable<Player>? allPlayers = null, Player? activePlayer = null) =>
         Rules.LifePayment.IsLethal(self, LifePaidBy(action) + action switch
         {
-            PriorityAction.CastSpell c => PhyrexianLifeNeeded(c, self, allPlayers),
+            PriorityAction.CastSpell c => PhyrexianLifeNeeded(c, self, allPlayers, activePlayer),
             PriorityAction.ActivateAbility a => PhyrexianLifeNeeded(a, self),
             _ => 0,
         });
@@ -61,14 +61,14 @@ public static class BotLifePolicy
     /// Phyrexian pip, or when no split can be paid (the offer is then not
     /// made).
     /// </summary>
-    public static int PhyrexianLifeNeeded(PriorityAction.CastSpell cast, Player self, IEnumerable<Player>? allPlayers)
+    public static int PhyrexianLifeNeeded(PriorityAction.CastSpell cast, Player self, IEnumerable<Player>? allPlayers, Player? activePlayer = null)
     {
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(self);
         ValueObjects.ManaCost total;
         try
         {
-            total = CostReduction.TotalCost(cast.Card, self, allPlayers, cast.AlternativeCost, cast.AdditionalCosts);
+            total = CostReduction.TotalCost(cast.Card, self, allPlayers, cast.AlternativeCost, cast.AdditionalCosts, activePlayer: activePlayer);
         }
         catch (InvalidOperationException)
         {

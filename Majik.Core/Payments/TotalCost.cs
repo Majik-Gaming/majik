@@ -109,11 +109,12 @@ public sealed record TotalCost
         IReadOnlyList<IAdditionalCost>? additional = null,
         SpellFace? face = null,
         int? x = null,
-        bool spendAsAnyColor = false)
+        bool spendAsAnyColor = false,
+        Player? activePlayer = null)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(caster);
-        var mana = CostReduction.TotalCost(card, caster, allPlayers, alternative, additional, face, x);
+        var mana = CostReduction.TotalCost(card, caster, allPlayers, alternative, additional, face, x, activePlayer);
         var parts = (additional ?? []).OfType<IPaysPartOfTotal>().ToImmutableArray();
         return new TotalCost
         {
