@@ -21,21 +21,24 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="DanithaCapashenParagonFactory"/> / <see cref="GoblinElectromancerFactory"/>).
 ///
 /// ## Implemented (v1)
-/// - <b>"Dragon spells you cast cost {1} less to cast." (CR 117.7)</b> — wired
-///   via <see cref="SpellCostReductionAbility"/>, the same subtractive-rider
+/// - <b>"Dragon spells you cast cost {1} less to cast." (CR 118.7)</b> — wired
+///   via <see cref="CostModifierAbility"/>, the same subtractive-rider
 ///   shape Goblin Electromancer / Danitha use. The predicate gates on the spell
 ///   carrying the Dragon subtype (CR 205.3m via <see cref="ICard.HasSubtype"/>);
 ///   the reduction is a flat 1 generic per cast.
 ///   <see cref="Majik.Core.Costs.CostReduction.GetEffectiveCost"/> scans only
 ///   the caster's battlefield for this ability shape, so the "you cast" scope
-///   (CR 117.7) is enforced by the cost-calc helper — only the controller of
+///   (CR 118.7) is enforced by the cost-calc helper — only the controller of
 ///   this Dragonlord's Servant benefits. Coloured pips are untouched
-///   (CR 117.7c) and the cost floors at zero inside the cost-calc helper.
+///   (CR 118.7a) and the cost floors at zero inside the cost-calc helper.
 ///   Multiple copies stack additively.
 /// </summary>
 [CardName("Dragonlord's Servant")]
 public static class DragonlordsServantFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Dragon spells you cast cost {1} less to cast.");
+
     public const string CardName = "Dragonlord's Servant";
     public const string Slug = "dragonlords-servant";
 
@@ -55,15 +58,7 @@ public static class DragonlordsServantFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 117.7 — "Dragon spells you cast cost {1} less to cast." Predicate
-        // gates on the Dragon subtype (CR 205.3m); reduction is a flat 1
-        // generic. The "you cast" scope is enforced by
-        // CostReduction.GetEffectiveCost, which scans only the caster's
-        // battlefield for this rider.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasSubtype(CardSubtype.Dragon),
-            reduction: (_, _) => 1,
-            description: "Dragon spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

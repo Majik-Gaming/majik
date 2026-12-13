@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -562,49 +563,48 @@ public static class CostReduction
             }
         }
 
-        // SpellCostReductionAbility — "<X> spells you cast cost {N} less"
-        // (Goblin Electromancer family). Scoped to the caster's battlefield
-        // since the printed text says "you cast"; no allPlayers scan needed.
-        // Reducer permanent itself doesn't need to exclude — the spell being
-        // cast is on the stack, not the battlefield. Folds into the same
-        // floor-at-zero bucket as the printed reducers below.
-        // The caster's floating reductions (a resolved "until your next turn"
-        // effect) join them.
-        foreach (var red in caster.Zones.Battlefield.GetCards()
-            .SelectMany(perm => perm.Abilities.OfType<SpellCostReductionAbility>())
-            .Concat(caster.SpellCostReductions))
+        foreach (var red in caster.SpellCostReductions)
         {
-            if (!red.Predicate(card)) continue;
-            var delta = red.Reduction(card, caster);
-            if (delta > 0) totalReduction += delta;
+            if (red.Predicate(card)) totalReduction += Math.Max(0, red.Reduction(card, caster));
         }
 
         var totalIncrease = 0;
         var minimumTotal = 0;
+        IReadOnlySet<ManaColor>? spellColors = null;
+        ReadBattlefield(caster);
         if (allPlayers != null)
         {
             foreach (var p in allPlayers)
+                if (p != null && !ReferenceEquals(p, caster)) ReadBattlefield(p);
+        }
+
+        void ReadBattlefield(Player player)
+        {
+            // CR 601.2f. Read each source's current abilities once, including copied text.
+            var battlefield = player.Zones.Battlefield.CardsView;
+            for (int source = 0; source < battlefield.Count; ++source)
             {
-                if (p == null) continue;
-                foreach (var perm in p.Zones.Battlefield.GetCards())
+                var permanent = battlefield[source];
+                var abilities = permanent.Abilities;
+                for (int i = 0; i < abilities.Count; ++i)
                 {
-                    // CR 601.2f. Read the current abilities once per source, including
-                    // any copied text, and fold them into the same increase and floor.
-                    var abilities = perm.Abilities;
-                    for (int i = 0; i < abilities.Count; ++i)
+                    switch (abilities[i])
                     {
-                        switch (abilities[i])
-                        {
-                            case CostModifierAbility modifier:
-                                totalIncrease += modifier.Increase(new(card, caster, perm, activePlayer));
-                                break;
-                            case SpellCostIncreaseAbility inc when inc.Predicate(card):
-                                totalIncrease += Math.Max(0, inc.ExtraGeneric(card, caster));
-                                break;
-                            case SpellCostMinimumAbility min when min.Predicate(card):
-                                minimumTotal = Math.Max(minimumTotal, min.MinimumTotal);
-                                break;
-                        }
+                        case CostModifierAbility modifier when modifier.Definition.Applies(
+                            new(card, caster, permanent, activePlayer), ref spellColors):
+                            if (modifier.Definition.Operation == CostOperation.Increase)
+                                totalIncrease += modifier.Definition.Generic;
+                            else totalReduction += modifier.Definition.Generic;
+                            break;
+                        case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
+                            totalReduction += Math.Max(0, red.Reduction(card, caster));
+                            break;
+                        case SpellCostIncreaseAbility inc when allPlayers != null && inc.Predicate(card):
+                            totalIncrease += Math.Max(0, inc.ExtraGeneric(card, caster));
+                            break;
+                        case SpellCostMinimumAbility min when allPlayers != null && min.Predicate(card):
+                            minimumTotal = Math.Max(minimumTotal, min.MinimumTotal);
+                            break;
                     }
                 }
             }

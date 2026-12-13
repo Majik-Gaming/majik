@@ -372,7 +372,7 @@ rule	status	mechanism	owner
 118.5a	not started		
 118.6	proved in a game	ProposeTheSpell; PlayPermissions	
 118.6a	not started		
-118.7	implemented	BoastAbility; CostModifierDef; CostReductionAbility; ...	
+118.7	implemented	BoastAbility; CostModifierDef; CostModifierFamily; ...	
 118.7a	implemented	EquipCostModifiers	
 118.7b	implemented	CostReduction; CostReductionAbility	
 118.7c	implemented	CostReduction; CostReductionAbility	
@@ -1890,7 +1890,7 @@ rule	status	mechanism	owner
 702.40	proved in a game	StormHelper; AffinityBinder	
 702.40a	proved in a game	StormHelper	
 702.40b	not started		
-702.41	implemented	CostReductionAbility; KeywordEnforcement; PrintedKeywordLines	
+702.41	proved in a game	CostReductionAbility; KeywordEnforcement; PrintedKeywordLines	
 702.41a	tested only		
 702.41b	not started		
 702.42	not started		

@@ -44,7 +44,7 @@ public class DragonlordsServantTests
         c.Power.Should().Be(1);
         c.Toughness.Should().Be(3);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the Dragon cost-reduction rider is attached");
     }
 

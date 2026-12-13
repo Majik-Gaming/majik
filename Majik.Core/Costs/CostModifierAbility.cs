@@ -19,8 +19,4 @@ public sealed class CostModifierAbility : IAbility
     internal CostModifierAbility(CostModifierDef definition) => Definition = definition;
 
     public CostModifierDef Definition { get; }
-
-    // CR 601.2a. The caster controls the proposed spell, whoever controls the source.
-    internal int Increase(in CostModifierContext context) =>
-        Definition.Applies(context) ? Definition.Generic : 0;
 }

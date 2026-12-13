@@ -69,7 +69,7 @@ public class BaralChiefOfComplianceTests
         b.Owner.Should().BeSameAs(_alice);
         b.Controller.Should().BeSameAs(_alice);
 
-        b.Abilities.OfType<SpellCostReductionAbility>()
+        b.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the instant/sorcery cost-reduction rider is attached");
     }
 
@@ -83,7 +83,7 @@ public class BaralChiefOfComplianceTests
         c.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
         c.HasSubtype(CardSubtype.Human).Should().BeTrue();
         c.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
-        c.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     [Fact]

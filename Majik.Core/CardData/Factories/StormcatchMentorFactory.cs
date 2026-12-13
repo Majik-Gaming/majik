@@ -29,12 +29,12 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="SoulScarMageFactory"/> / <see cref="MonasteryMentorFactory"/>.
 ///   The keyword marker is surfaced as the trigger itself — no separate
 ///   marker is added. Layer 7c pump flows through card.ActiveEffects.
-/// - <b>Spell-cost reduction rider (CR 117.7 / CR 601.2f)</b> — "Instant and
+/// - <b>Spell-cost reduction rider (CR 118.7 / CR 601.2f)</b> — "Instant and
 ///   sorcery spells you cast cost {1} less to cast." Wired via
-///   <see cref="SpellCostReductionAbility"/> with the same predicate +
+///   <see cref="CostModifierAbility"/> with the same predicate +
 ///   flat-1 reduction as <see cref="GoblinElectromancerFactory"/>. Scoped to
 ///   the controller's battlefield by <see cref="CostReduction.GetEffectiveCost"/>
-///   ("spells YOU cast"); coloured pips are untouched (CR 117.7c) and the
+///   ("spells YOU cast"); coloured pips are untouched (CR 118.7a) and the
 ///   generic bucket floors at zero. Multiple copies stack additively.
 ///
 /// ## Wiring overloads
@@ -49,6 +49,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Stormcatch Mentor")]
 public static class StormcatchMentorFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(3, "Instant and sorcery spells you cast cost {1} less to cast.");
+
     public const string CardName = "Stormcatch Mentor";
     public const string PrintedManaCost = "{U}{R}";
     public const int Power = 1;
@@ -109,16 +112,7 @@ public static class StormcatchMentorFactory
             triggers?.RegisterTriggeredAbility(prowessTrigger);
         }
 
-        // CR 117.7 — "Instant and sorcery spells you cast cost {1} less to
-        // cast." Predicate gates on the spell's card type; reduction is a
-        // flat 1 generic. CostReduction.GetEffectiveCost scans only the
-        // caster's battlefield for this ability shape, so the "you cast"
-        // scope is enforced by the cost-calc helper. Coloured pips untouched
-        // (CR 117.7c); generic floors at zero.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery),
-            reduction: (_, _) => 1,
-            description: "Instant and sorcery spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

@@ -30,13 +30,13 @@ namespace Majik.Core.CardData.Factories;
 /// spell-cost-reduction static nor a cast trigger).
 ///
 /// ## Implemented (v1)
-/// - <b>Spell-cost reduction rider (CR 117.7 / CR 601.2f)</b> — "Instant and
+/// - <b>Spell-cost reduction rider (CR 118.7 / CR 601.2f)</b> — "Instant and
 ///   sorcery spells you cast cost {1} less to cast." Wired via
-///   <see cref="SpellCostReductionAbility"/> with the same predicate + flat-1
+///   <see cref="CostModifierAbility"/> with the same predicate + flat-1
 ///   generic reduction as <see cref="GoblinElectromancerFactory"/> /
 ///   <see cref="BaralChiefOfComplianceFactory"/>. Scoped to the controller's
 ///   battlefield by <see cref="CostReduction.GetEffectiveCost"/> ("spells YOU
-///   cast"); coloured pips are untouched (CR 117.7c) and the generic bucket
+///   cast"); coloured pips are untouched (CR 118.7a) and the generic bucket
 ///   floors at zero. Multiple reducers stack additively.
 /// - <b>Instant/sorcery-cast draw trigger (CR 603.1)</b> — "Whenever you cast
 ///   an instant or sorcery spell, draw a card." A
@@ -61,6 +61,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Archmage of Runes")]
 public static class ArchmageOfRunesFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Instant and sorcery spells you cast cost {1} less to cast.");
+
     public const string CardName = "Archmage of Runes";
     public const string Slug = "archmage-of-runes";
 
@@ -97,16 +100,7 @@ public static class ArchmageOfRunesFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "Instant and sorcery spells you cast cost {1} less to
-        // cast." Predicate gates on the spell's card type; reduction is a flat
-        // 1 generic. CostReduction.GetEffectiveCost scans only the caster's
-        // battlefield for this ability shape, so the "you cast" scope is
-        // enforced by the cost-calc helper. Coloured pips untouched (CR 117.7c);
-        // generic floors at zero. Same shape as Goblin Electromancer / Baral.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery),
-            reduction: (_, _) => 1,
-            description: "Instant and sorcery spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         // CR 603.1 — "Whenever you cast an instant or sorcery spell, draw a
         // card." "You cast" → the spell's controller is this card's controller.

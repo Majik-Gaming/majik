@@ -73,7 +73,7 @@ public class FoundryInspectorTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the artifact-spell cost-reduction rider is attached");
     }
 
@@ -86,7 +86,7 @@ public class FoundryInspectorTests
         c.Name.Should().Be("Foundry Inspector");
         c.HasType(CardType.Artifact).Should().BeTrue();
         c.HasSubtype(CardSubtype.Construct).Should().BeTrue();
-        c.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -------------------------------------------------------------------------
