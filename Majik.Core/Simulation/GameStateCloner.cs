@@ -33,8 +33,8 @@ public static class GameStateCloner
     /// (<see cref="GameBuilder.BuildCopy"/>): the copied players are seated in
     /// it and their behaviour reaches its services only.
     ///
-    /// <para><b>Stack cloning scope:</b> spells keep their targets and announced X
-    /// and carry no effects. Inherent rules triggers carry their firing. Card abilities
+    /// <para><b>Stack cloning scope:</b> spells keep their targets and announced X.
+    /// Supported programs rebuild effects locally. Inherent rules triggers carry their firing. Card abilities
     /// already on the stack need reconstruction (#5533).</para>
     ///
     /// <para><b>TurnState Guid keys:</b> <see cref="Player.Id"/> is NOT preserved
@@ -168,14 +168,6 @@ public static class GameStateCloner
         foreach (var p in players)
             playerMap[p].SimCastingRestrictions = restrictions;
         services.Services.Registries.Casting = restrictions;
-
-        // Pass 3 (optional): clone the stack objects supported by the simulation.
-        Majik.Core.Stack.Stack? clonedStack = null;
-        if (liveStack is not null)
-        {
-            clonedStack = services.Services.Stack;
-            clonedStack.RestoreFrom(liveStack, cardMap, playerMap, rebinder);
-        }
 
         // Pass 4 (optional): clone the per-turn tally, remapping Guid keys.
         TurnState? clonedTurnState = null;
@@ -337,7 +329,7 @@ public static class GameStateCloner
             PlayerMap = playerMap,
             CardMap = cardMap,
             Rebinder = rebinder,
-            Stack = clonedStack,
+            Stack = liveStack is null ? null : services.Services.Stack,
             TurnState = clonedTurnState,
             Effects = freshCes,
         };

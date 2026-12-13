@@ -1,16 +1,10 @@
-using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Payments;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Spells;
-using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -56,27 +50,12 @@ internal sealed class BecomeCast : ICastStage
         // CR 601.2a — the spell keeps the id it was shown under while being cast.
         if (context.Stack.FindCast(card) is { } inProgress) spell.Id = inProgress.Id;
 
-        // CR 707.10 — kept so a copy can be given new targets.
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = RequestsByPosition(definition, proposal.Modes);
+            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);
 
-        // CR 115.7 / 608.2b / 707.10 — the original, a retarget and a copy
-        // build effects from the spell that owns the targets and X. Additional
-        // costs have been paid, so their records are available to each build.
-        var modes = proposal.Modes;
-        var plan = proposal.Plan;
-        var players = context.Game.AllPlayers;
-        spell.SetCastTargets(targets, (owner, slots) =>
-        {
-            var chosen = new ChosenSpellParams(
-                modes.Count > 0 ? modes[0] : null, owner.ChosenX, slots, plan, players,
-                ModeIndexes: definition.IsMultiMode && modes.Count > 0 ? modes : null,
-                AdditionalCostPayments: additional.Count > 0 ? additional : null,
-                DamageDivision: owner.ChosenDamageDivision, Caster: owner.Controller)
-            { PaidObjects = owner.PaidObjects, IsCopy = owner.IsCopy };
-            var effects = ApplySpliceRiders(definition.EffectFactory(chosen), additional, owner.Controller);
-            return owner.IsCopy ? effects : AppendCleanupEffects(effects, card, owner.Controller, alternative, additional);
-        });
+        spell.Program = SpellProgram.Capture(proposal);
+        spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
+            context.Game.AllPlayers, additional, alternative));
 
         // CR 702.33 / 702.32a — a multikicker paid zero times leaves the spell un-kicked.
         var kicked = additional.OfType<KickerAdditionalCost>().Any()
@@ -107,78 +86,6 @@ internal sealed class BecomeCast : ICastStage
         }
 
         return Task.FromResult(proposal with { Spell = spell });
-    }
-
-    // CR 115.8, 700.2d. Keep requests in the same layout as the cast's
-    // announced slots, including the empty slots of modes with no targets.
-    private static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes)
-    {
-        var requests = definition.TargetRequests;
-        if (modes.Count == 0 || definition.Modes.Count == 0 || !requests.All(request => request.ModeIndex.HasValue))
-            return requests.ToArray();
-
-        var next = ModalTargetLayout.Offsets(definition.Modes.Count, requests, out var count);
-        var layout = new TargetRequest?[count];
-        foreach (var request in requests)
-        {
-            var mode = request.ModeIndex!.Value;
-            if ((uint)mode >= (uint)next.Length) continue;
-            var slot = next[mode]++;
-            if (modes.Contains(mode))
-                layout[slot] = request.AsChosenMode();
-        }
-        return layout;
-    }
-
-    /// <summary>CR 702.46 — Splice onto Arcane: spliced riders' effects
-    /// concatenate after the printed body in announcement order
-    /// (CR 702.46b).</summary>
-    private static IReadOnlyList<IEffect> ApplySpliceRiders(
-        IReadOnlyList<IEffect> effects, IReadOnlyList<IAdditionalCost> mergedAdditional, Player caster)
-    {
-        var spliceRiders = mergedAdditional.OfType<SpliceOntoArcaneCost>().ToList();
-        if (spliceRiders.Count == 0) return effects;
-        var combined = effects.ToList();
-        foreach (var rider in spliceRiders)
-        {
-            combined.AddRange(rider.BuildSplicedEffects(caster));
-        }
-        return combined;
-    }
-
-    /// <summary>CR 702.34b / 702.27c — append what a resolving spell does for the
-    /// costs paid: the alternative cost's OnResolved and buyback's return. What
-    /// was paid is not cleared here: it is gone when the card changes zones
-    /// (CR 400.7, <see cref="ObjectState.CarryOver"/>).</summary>
-    private static IReadOnlyList<IEffect> AppendCleanupEffects(
-        IReadOnlyList<IEffect> effects,
-        ICard card,
-        Player caster,
-        IAlternativeCost? alternativeCost,
-        IReadOnlyList<IAdditionalCost> mergedAdditional)
-    {
-        IReadOnlyList<IEffect> finalEffects = effects;
-        if (alternativeCost != null)
-        {
-            finalEffects = finalEffects.Append(Effect.WithContext(
-                $"{alternativeCost.Description} cleanup",
-                rc => alternativeCost.OnResolved(card, rc.YouOf(caster)))).ToList();
-        }
-
-        // CR 702.27c — Buyback. If the optional buyback additional cost was
-        // paid, the spell returns to its owner's hand instead of the graveyard
-        // as it resolves. Appended as the LAST printed-body effect so the
-        // spell's own body resolves first, then the return-to-hand fires before
-        // the engine's default stack → graveyard disposition.
-        var buyback = mergedAdditional.OfType<BuybackAdditionalCost>().FirstOrDefault();
-        if (buyback != null)
-        {
-            finalEffects = finalEffects.Append(Effect.WithContext(
-                "Buyback — return spell to hand on resolve (CR 702.27c)",
-                rc => buyback.ReturnOnResolve(rc.YouOf(caster)))).ToList();
-        }
-
-        return finalEffects;
     }
 
     /// <summary>CR 608.2 / 715.3d / 118 / 702.138b / 702.62d / 702.33b /

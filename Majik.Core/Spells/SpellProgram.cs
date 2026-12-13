@@ -1,0 +1,281 @@
+using System.Collections.Immutable;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Game.Casting;
+using Majik.Core.Payments;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Spells;
+
+/// <summary>The selected printed program, independent of the caster, targets and game services.
+/// Legacy binds retain the printing and resolver route selected at announcement.</summary>
+internal readonly record struct SpellProgramOrigin(
+    FaceDef? Face = null, string? LookupName = null, string? PrintingId = null,
+    ScryfallCardFactory.SpellDefinitionSource Route = ScryfallCardFactory.SpellDefinitionSource.None,
+    bool SharedTemplate = false);
+
+/// <summary>CR 601.2 and 608.2: the announced inputs for one spell. The stack retains the entry
+/// ID and the spell retains its held operands. This record retains only cast values and the
+/// originating definition, never the bound definition or its game-local effect factory.</summary>
+internal sealed record SpellProgram(
+    SpellProgramOrigin Origin, ZoneType CastFrom, bool WhileResolving, bool WithoutPayingManaCost,
+    ImmutableArray<int> Modes, PaymentPlan Mana, ImmutableArray<SpellProgram.PaidChoice> Additional, SpellProgram.AlternativeChoice Alternative)
+{
+    internal static SpellProgram? Capture(CastProposal proposal)
+    {
+        if (proposal.Definition.ProgramOrigin is not { } origin
+            || proposal.Alternative is IFaceCastCost
+            || proposal.Card is Card { MdfcState: not null })
+            return null;
+
+        var alternative = AlternativeChoice.Capture(proposal.Alternative);
+        if (alternative is null) return null;
+
+        var additional = ImmutableArray<PaidChoice>.Empty;
+        if (proposal.Additional.Count > 0)
+        {
+            var paid = ImmutableArray.CreateBuilder<PaidChoice>(proposal.Additional.Count);
+            var printed = proposal.Definition.AdditionalCostsOrEmpty;
+            for (var index = 0; index < proposal.Additional.Count; index++)
+            {
+                var cost = proposal.Additional[index];
+                var choice = PaidChoice.Capture(cost, index < printed.Count && ReferenceEquals(cost, printed[index])
+                    ? index : null);
+                if (choice is null) return null;
+                paid.Add(choice.Value);
+            }
+            additional = paid.MoveToImmutable();
+        }
+
+        return new SpellProgram(origin, proposal.From, proposal.WhileResolving, proposal.WithoutPayingManaCost,
+            proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value);
+    }
+
+    internal bool Restore(Spell spell, GameServices services)
+    {
+        // The same read-only seed and full service set select the same complete template.
+        // Wait until the occurrence is queried or resolves to allocate its local requests
+        // and builder. Other repositories and costs must be checked before permitting play.
+        if (Origin.SharedTemplate && Additional.IsEmpty
+            && services.SpellProgramCards is EmbeddedCardRepository { UsesSharedSeed: true })
+        {
+            spell.DeferCastEffects(services);
+            return true;
+        }
+        return Bind(spell, services);
+    }
+
+    internal bool Bind(Spell spell, GameServices services)
+    {
+        if (SpellDefinitionResolverFactory.Rebuild(Origin, spell.Card, spell.Controller, services) is not { } definition)
+            return false;
+
+        IReadOnlyList<IAdditionalCost> additional = [];
+        if (!Additional.IsEmpty)
+        {
+            var bound = new IAdditionalCost[Additional.Length];
+            for (var index = 0; index < bound.Length; index++)
+            {
+                if (Additional[index].Bind(definition, spell) is not { } cost) return false;
+                bound[index] = cost;
+            }
+            additional = bound;
+        }
+
+        if (definition.TargetRequests.Count > 0)
+            spell.RetargetRequests = RequestsByPosition(definition, Modes);
+
+        var players = services.Players();
+        var alternative = Alternative.Bind(services);
+        spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
+            additional, alternative));
+        return true;
+    }
+
+    // The choices and provenance of spent mana are values. Planner witnesses and spend-time
+    // callbacks have already done their work (CR 106.6, 601.2h).
+    private static PaymentPlan PaidMana(PaymentPlan plan)
+    {
+        if (plan.Activations.IsEmpty && plan.Assignments.IsEmpty && plan.Other.IsEmpty)
+            return PaymentPlan.Empty;
+        return new PaymentPlan(
+            [.. plan.Activations.Select(use => new ManaAbilityUse(use.Source, use.Ability) { Output = use.Output })],
+            [.. plan.Assignments.Select(part => new UnitAssignment(
+                part.Unit with { Rider = null, Restriction = null }, part.Pays))],
+            [.. plan.Other.OfType<PhyrexianLife>().Select(life => new PhyrexianLife(life.Pip))]);
+    }
+
+    // CR 115.7 / 608.2b / 707.10: the same parameters serve the live spell, a
+    // live redirect or rules copy, and an occurrence restored in another game.
+    internal static SpellEffectBuilder BuildEffects(SpellDefinition definition, IReadOnlyList<int> modes,
+        PaymentPlan plan, IReadOnlyList<Player> players, IReadOnlyList<IAdditionalCost> additional,
+        IAlternativeCost? alternative) => (owner, slots) =>
+        EffectsFor(owner, slots, definition, modes, plan, players, additional, alternative);
+
+    private static IReadOnlyList<IEffect> EffectsFor(Spell owner, IReadOnlyList<IReadOnlyList<object>> slots,
+        SpellDefinition definition, IReadOnlyList<int> modes, PaymentPlan plan, IReadOnlyList<Player> players,
+        IReadOnlyList<IAdditionalCost> additional, IAlternativeCost? alternative)
+    {
+        var chosen = new ChosenSpellParams(modes.Count > 0 ? modes[0] : null, owner.ChosenX, slots, plan, players,
+            ModeIndexes: definition.IsMultiMode && modes.Count > 0 ? modes : null,
+            AdditionalCostPayments: additional.Count > 0 ? additional : null,
+            DamageDivision: owner.ChosenDamageDivision, Caster: owner.Controller)
+        { PaidObjects = owner.PaidObjects, IsCopy = owner.IsCopy };
+        var effects = ApplySpliceRiders(definition.EffectFactory(chosen), additional, owner.Controller);
+        return owner.IsCopy ? effects : AppendCleanupEffects(effects, owner.Card, owner.Controller, alternative, additional);
+    }
+
+    internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times)
+    {
+        internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
+        {
+            var option = (cost as IChooseCostOption)?.ChosenOption;
+            return cost switch
+            {
+                BuybackAdditionalCost or SpliceOntoArcaneCost => null,
+                KickerAdditionalCost kicker => new(cost.GetType(), null, option, kicker.KickerCost, 1),
+                MultikickerAdditionalCost multi => new(cost.GetType(), null, option, multi.PerKickCost, multi.Times),
+                EscalateManaAdditionalCost escalate => new(cost.GetType(), null, option, escalate.EscalateCost, 0),
+                EscalateDiscardAdditionalCost => new(cost.GetType(), null, option, null, 0),
+                _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0),
+                _ => null,
+            };
+        }
+
+        internal IAdditionalCost? Bind(SpellDefinition definition, Spell spell)
+        {
+            IAdditionalCost? cost = null;
+            if (Kind == typeof(KickerAdditionalCost))
+                cost = new KickerAdditionalCost(spell.Card, Mana!);
+            else if (Kind == typeof(MultikickerAdditionalCost))
+                cost = new MultikickerAdditionalCost(spell.Card, Mana!, Times);
+            else if (Kind == typeof(EscalateManaAdditionalCost))
+                cost = new EscalateManaAdditionalCost(Mana!);
+            else if (Kind == typeof(EscalateDiscardAdditionalCost))
+                cost = new EscalateDiscardAdditionalCost(spell.Card);
+            else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)
+                cost = definition.AdditionalCostsOrEmpty[index];
+
+            if (cost?.GetType() != Kind) return null;
+            if (cost is IChooseCostOption option) option.ChooseOption(Option);
+            if (cost is IVariableXAdditionalCost variable) variable.SetX(spell.ChosenX ?? 0);
+            return cost;
+        }
+    }
+
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload }
+
+    internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup)
+    {
+        internal static AlternativeChoice? Capture(IAlternativeCost? cost) => cost switch
+        {
+            null => new(null, null, StackCleanup.Default),
+            FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
+            SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),
+            MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
+            OverloadAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Overload),
+            CastFromExileAlternativeCost or ExileCastAlternativeCost or EscapeAlternativeCost
+                or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost
+                or ConvokeAlternativeCost or DelveAlternativeCost or MadnessAlternativeCost
+                or SpectacleAlternativeCost or FlashAlternativeCost or DiscardedThisTurnAlternativeCost
+                or PrintedAlternativeCost or PitchAlternativeCost or PitchAndDiscardAlternativeCost
+                or ExileColoredCardAlternativeCost or ExileTwoColoredCardsAlternativeCost
+                or ExileGreenMVXAlternativeCost or BounceLandPitchAlternativeCost
+                or EnergyAlternativeCost or SacrificeRatherThanPayAlternativeCost
+                or PayLifeEqualToManaValueAlternativeCost or PayLifeIfControlSwampAlternativeCost
+                or PayManaIfThirteenCreaturesAlternativeCost
+                => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
+            _ => null,
+        };
+
+        internal IAlternativeCost? Bind(GameServices services) => Cleanup switch
+        {
+            StackCleanup.Flashback => new FlashbackAlternativeCost(Mana!),
+            StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
+            StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),
+            StackCleanup.Overload => new OverloadAlternativeCost(Mana!),
+            _ => null,
+        };
+    }
+
+    // CR 115.8, 700.2d. Keep requests in the same layout as the cast's
+    // announced slots, including the empty slots of modes with no targets.
+    internal static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes)
+    {
+        var requests = definition.TargetRequests;
+        if (modes.Count == 0 || definition.Modes.Count == 0 || !requests.All(request => request.ModeIndex.HasValue))
+            return requests.ToArray();
+
+        var next = ModalTargetLayout.Offsets(definition.Modes.Count, requests, out var count);
+        var layout = new TargetRequest?[count];
+        foreach (var request in requests)
+        {
+            var mode = request.ModeIndex!.Value;
+            if ((uint)mode >= (uint)next.Length) continue;
+            var slot = next[mode]++;
+            if (modes.Contains(mode))
+                layout[slot] = request.AsChosenMode();
+        }
+        return layout;
+    }
+
+    /// <summary>CR 702.46 — Splice onto Arcane: spliced riders' effects
+    /// concatenate after the printed body in announcement order
+    /// (CR 702.46b).</summary>
+    private static IReadOnlyList<IEffect> ApplySpliceRiders(
+        IReadOnlyList<IEffect> effects, IReadOnlyList<IAdditionalCost> mergedAdditional, Player caster)
+    {
+        var spliceRiders = mergedAdditional.OfType<SpliceOntoArcaneCost>().ToList();
+        if (spliceRiders.Count == 0) return effects;
+        var combined = effects.ToList();
+        foreach (var rider in spliceRiders)
+        {
+            combined.AddRange(rider.BuildSplicedEffects(caster));
+        }
+        return combined;
+    }
+
+    /// <summary>CR 702.34b / 702.27c — append what a resolving spell does for the
+    /// costs paid: the alternative cost's OnResolved and buyback's return. What
+    /// was paid is not cleared here: it is gone when the card changes zones
+    /// (CR 400.7, <see cref="ObjectState.CarryOver"/>).</summary>
+    private static IReadOnlyList<IEffect> AppendCleanupEffects(
+        IReadOnlyList<IEffect> effects,
+        ICard card,
+        Player caster,
+        IAlternativeCost? alternativeCost,
+        IReadOnlyList<IAdditionalCost> mergedAdditional)
+    {
+        IReadOnlyList<IEffect> finalEffects = effects;
+        if (alternativeCost != null)
+        {
+            finalEffects = finalEffects.Append(Effect.WithContext(
+                $"{alternativeCost.Description} cleanup",
+                rc => alternativeCost.OnResolved(card, rc.YouOf(caster)))).ToList();
+        }
+
+        // CR 702.27c — Buyback. If the optional buyback additional cost was
+        // paid, the spell returns to its owner's hand instead of the graveyard
+        // as it resolves. Appended as the LAST printed-body effect so the
+        // spell's own body resolves first, then the return-to-hand fires before
+        // the engine's default stack → graveyard disposition.
+        var buyback = mergedAdditional.OfType<BuybackAdditionalCost>().FirstOrDefault();
+        if (buyback != null)
+        {
+            finalEffects = finalEffects.Append(Effect.WithContext(
+                "Buyback — return spell to hand on resolve (CR 702.27c)",
+                rc => buyback.ReturnOnResolve(rc.YouOf(caster)))).ToList();
+        }
+
+        return finalEffects;
+    }
+
+}

@@ -27,6 +27,7 @@ public class Spell : ISpell, IHoldsObjects
     public Player Controller { get; }
     public DateTime Timestamp { get; }
     public ICard Card { get; }
+    internal SpellProgram? Program { get; set; }
     internal ModalResolution? ModalPlay { get; set; }
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<ICost> Costs => _costs.AsReadOnly();
@@ -98,6 +99,20 @@ public class Spell : ISpell, IHoldsObjects
         _slotSizes = slots.Select(s => s.Count).ToArray();
         _rebuildEffects = rebuildEffects;
         if (rebuildEffects is not null) BuildEffects(rebuildEffects, slots, ChosenTargets.ToArray());
+    }
+
+    /// <summary>Use the destination's spell body at the CR 608.2b target recheck.</summary>
+    internal void RestoreCastEffects(SpellEffectBuilder rebuildEffects) => _rebuildEffects = rebuildEffects;
+
+    private GameServices? _pendingServices;
+    internal void DeferCastEffects(GameServices services) => _pendingServices = services;
+
+    private void EnsureCastEffects()
+    {
+        if (_pendingServices is not { } services) return;
+        if (Program?.Bind(this, services) != true)
+            throw new InvalidOperationException("The captured template no longer binds to its immutable printing.");
+        _pendingServices = null;
     }
 
     /// <summary>
@@ -242,6 +257,7 @@ public class Spell : ISpell, IHoldsObjects
     /// </summary>
     private object[] SyncEffectsWithTargets()
     {
+        EnsureCastEffects(); // Also needed for spells with no targets (CR 608.2).
         var current = new object[ChosenTargets.Count];
         for (var i = 0; i < current.Length; i++)
             current[i] = LegalTarget(i, null) ?? IllegalTarget.Instance;
@@ -514,7 +530,11 @@ public class Spell : ISpell, IHoldsObjects
     /// when <c>null</c> / empty (or no live agent is supplied), the copy keeps
     /// the original's chosen targets verbatim — the prior behaviour.</para>
     /// </summary>
-    public IReadOnlyList<TargetRequest?>? RetargetRequests { get; set; }
+    public IReadOnlyList<TargetRequest?>? RetargetRequests
+    {
+        get { EnsureCastEffects(); return field; }
+        set;
+    }
 
     /// <summary>
     /// CR 112.1 / 608.2h — the object the spell is: the card as it was put on the
