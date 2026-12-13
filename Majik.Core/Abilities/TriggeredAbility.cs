@@ -61,13 +61,21 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// from triggering. A new object has used none (CR 400.7), a copy keeps its
     /// own count (CR 707.2). An ability granted to a permanent puts its
     /// granting object's id in the line, so two grants count apart.</summary>
-    public string? OnceEachTurnLine { get; init; }
+    public string? OnceEachTurnLine
+    {
+        get => _onceEachTurnLine;
+        init => (_onceEachTurnLine, _turnUseKey) = (value, "triggered:" + value);
+    }
+
+    private readonly string? _onceEachTurnLine;
+    private readonly string? _turnUseKey;
 
     /// <summary>How often a turn an ability with <see cref="OnceEachTurnLine"/>
     /// triggers.</summary>
     public int TimesEachTurn { get; init; } = 1;
 
-    internal string TurnUseKey => "triggered:" + OnceEachTurnLine;
+    // Built with the line: asked at every match, so it allocates nothing there.
+    internal string TurnUseKey => _turnUseKey!;
 
     /// <summary>
     /// CR 603.3a — the controller of a triggered ability is the player who
