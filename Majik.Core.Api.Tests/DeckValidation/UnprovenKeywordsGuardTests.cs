@@ -204,14 +204,13 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// <summary>
     /// Keywords the reviewer found listed as enforced although a real game
     /// does not act on them (#4020 review): each is listed as unproven.
-    /// Stormscale Scion's Storm makes no copy, Fertile Ground is an unproved Aura, Batterskull
-    /// makes no Germ, Ephemerate is never cast again from exile, and Amalia's
+    /// Stormscale Scion's Storm makes no copy, Fertile Ground is an unproved Aura,
+    /// Ephemerate is never cast again from exile, and Amalia's
     /// ward does not trigger (#3967).
     /// </summary>
     [Theory]
     [InlineData("Stormscale Scion", "Storm")]
     [InlineData("Fertile Ground", "Enchant")]
-    [InlineData("Batterskull", "Living weapon")]
     [InlineData("Ephemerate", "Rebound")]
     [InlineData("Amalia Benavides Aguirre", "Ward")]
     public void AKeywordNoProvenMechanismEnforces_IsListedAsUnproven(string card, string keyword)
@@ -219,6 +218,17 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         var (enforced, unproven) = Split(card);
         enforced.Should().NotContain(k => k.StartsWith(keyword, StringComparison.OrdinalIgnoreCase));
         unproven.Should().Contain(k => k.StartsWith(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("Batterskull", "Living weapon")]
+    [InlineData("Barbed Batterfist", "For Mirrodin!")]
+    [InlineData("Blue Mage's Cane", "Job select")]
+    public void EquipmentEntryKeyword_IsListedAsEnforced(string card, string keyword)
+    {
+        var (enforced, unproven) = Split(card);
+        enforced.Should().Contain(keyword);
+        unproven.Should().NotContain(keyword);
     }
 
     private static (IReadOnlyList<string> Enforced, IReadOnlyList<string> Unproven) Split(string name)

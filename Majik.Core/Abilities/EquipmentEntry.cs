@@ -10,15 +10,33 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
-/// <summary>Rule 702.92a. The Equipment enters, creates a token, and attaches itself to a bearer.</summary>
+/// <summary>Rules 702.92a, 702.163a, 702.182a. The Equipment enters, creates a token, and attaches itself to a bearer.</summary>
 internal static class EquipmentEntry
 {
     internal const string LivingWeapon = "Living weapon";
+    internal const string ForMirrodin = "For Mirrodin!";
+    internal const string JobSelect = "Job select";
 
+    // CR 111.4: these tokens take their names from their creature subtypes.
     internal static readonly TokenFactory.TokenSpec PhyrexianGerm = new(
         "Phyrexian Germ Token", 0, 0,
         Subtypes: ImmutableArray.Create(CardSubtype.Phyrexian, CardSubtype.Germ),
         Colors: ImmutableArray.Create(ManaColor.Black));
+
+    private static readonly TokenFactory.TokenSpec Rebel = new(
+        "Rebel Token", 2, 2, Subtypes: ImmutableArray.Create(CardSubtype.Rebel),
+        Colors: ImmutableArray.Create(ManaColor.Red));
+
+    private static readonly TokenFactory.TokenSpec Hero = new(
+        "Hero Token", 1, 1, Subtypes: ImmutableArray.Create(CardSubtype.Hero));
+
+    internal static TokenFactory.TokenSpec? PrintedToken(string keyword) => keyword switch
+    {
+        LivingWeapon => PhyrexianGerm,
+        ForMirrodin => Rebel,
+        JobSelect => Hero,
+        _ => null,
+    };
 
     internal static TriggeredAbility Build(Permanent source, Player controller, string keyword, TokenFactory.TokenSpec token) =>
         new(source, controller, Triggers.OnEnterBattlefieldSelf(source),

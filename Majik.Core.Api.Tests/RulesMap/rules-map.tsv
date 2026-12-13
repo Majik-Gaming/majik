@@ -2322,7 +2322,7 @@ rule	status	mechanism	owner
 702.162	implemented	CastConvertedCost; CostReduction	
 702.162a	not started		
 702.163	not started		
-702.163a	not started		
+702.163a	implemented	EquipmentEntry; KeywordBinder	
 702.164	tested only		
 702.164a	implemented	CombatAbilities	
 702.164b	proved in a game	CombatAbilities; PermanentCharacteristics	
@@ -2406,7 +2406,7 @@ rule	status	mechanism	owner
 702.181	proved in a game	MobilizeHelper	
 702.181a	implemented	KeywordBinder	
 702.182	not started		
-702.182a	not started		
+702.182a	implemented	EquipmentEntry; KeywordBinder	
 702.183	not started		
 702.183a	not started		
 702.184	not started		
