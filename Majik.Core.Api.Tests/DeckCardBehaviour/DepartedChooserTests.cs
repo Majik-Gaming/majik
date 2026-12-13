@@ -244,6 +244,39 @@ public sealed class DepartedChooserTests
         facade.Game.Services.Decisions.FallbacksTaken.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOpponentPickEndsWhenTheCardsLeaveWithTheirOwner(bool duringOpponentSelection)
+    {
+        var table = LiveTable.Create(
+            new Seat(Battlefield: ["Tasigur, the Golden Fang", "Island", "Island", "Island", "Island"],
+                Graveyard: ["Memnite", "Lightning Bolt"]), new Seat(), new Seat(), new Seat());
+        using var facade = table.Facade;
+        var tasigur = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Tasigur, the Golden Fang");
+        var ability = tasigur.EffectiveAbilities.OfType<IActivatedAbility>().Single();
+        Task? departure = null;
+        var offers = new List<Guid>();
+        table.CancelPrompt = p =>
+        {
+            if (p.ChoiceView is null) return false;
+            offers.Add(p.PlayerId);
+            if (departure is not null || duringOpponentSelection != (p.PlayerCandidates is { Count: > 0 })) return false;
+            departure = facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+
+        table.PreferTargets.Add(table.Bob.Id);
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(tasigur.InstanceId, ability.Id)))
+            .WaitAsync(HangGuard.Bound);
+        await departure!.WaitAsync(HangGuard.Bound);
+        table.Problems.Should().BeEmpty();
+        offers.Should().Equal(duringOpponentSelection ? [table.Alice.Id] : [table.Alice.Id, table.Bob.Id]);
+        facade.Game.Departures.Should().ContainSingle();
+        table.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+        facade.Game.Services.Decisions.FallbacksTaken.Should().Be(0);
+    }
+
     [Fact]
     public async Task TasigursOpponentCanLeaveWhileChoosingTheCard()
     {
@@ -330,6 +363,8 @@ public sealed class DepartedChooserTests
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]), new Seat(), new Seat(), new Seat());
         using var facade = table.Facade;
         var dan = facade.Seats[3];
+        var source = ((Card)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears")).Ref;
+        ObjectSnapshot? lastKnown = null;
         var choices = new List<Guid>();
         Guid? selecting = null;
         bool? answer = null;
@@ -342,6 +377,7 @@ public sealed class DepartedChooserTests
                 {
                     View = rc.Game,
                 })), rc.Ct);
+            lastKnown = facade.Game.LastKnown(source);
         });
         table.CancelPrompt = p =>
         {
@@ -361,6 +397,9 @@ public sealed class DepartedChooserTests
         await departure!.WaitAsync(HangGuard.Bound);
         table.Problems.Should().BeEmpty();
         selecting.Should().Be(table.Bob.Id);
+        lastKnown.Should().NotBeNull();
+        lastKnown!.Controller.Should().BeSameAs(table.Alice);
+        lastKnown.Power.Should().Be(2);
         choices.Should().Equal(table.Alice.Id, dan.Id);
         answer.Should().BeTrue();
         facade.Game.Departures.Should().ContainSingle();
