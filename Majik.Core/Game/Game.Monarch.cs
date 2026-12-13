@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -9,6 +10,7 @@ public sealed partial class Game
 {
     private HashSet<Player>? _barredFromMonarch;
     private Player? _monarchTurnSeat;
+    private TriggeredAbility? _monarchEndStepDraw;
 
     /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
     public Player? Monarch { get; private set; }
@@ -55,10 +57,16 @@ public sealed partial class Game
         var previous = Monarch;
         if (ReferenceEquals(previous, next)) return;
         Monarch = next;
-        if (!announce) return;
 
         using var scope = EnterScope();
-        Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
+        // CR 724.2, 113.7a. A change retires the old holder's listener.
+        // Firings already waiting or on the stack keep their controller.
+        var triggers = Services.Triggers;
+        if (_monarchEndStepDraw is { } draw) triggers.RetireTriggeredAbility(draw);
+        _monarchEndStepDraw = next is null ? null : MonarchTriggers.EndStepDraw(next);
+        if (_monarchEndStepDraw is { } futureDraw) triggers.RegisterTriggeredAbility(futureDraw);
+
+        if (announce) Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
     }
 
     // CR 724.4. Record has marked the entire batch. Install the successor and

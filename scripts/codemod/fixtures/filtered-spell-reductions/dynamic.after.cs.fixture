@@ -1,0 +1,11 @@
+using Majik.Core.Costs;
+
+[CardName("Etherium Sculptor")]
+internal static class Factory
+{
+    internal static void Add(Card card, int count)
+    {
+        card.AddAbility(new SpellCostReductionAbility(predicate: _ => true, reduction: (_, _) => count,
+            description: "Artifact spells you cast cost {1} less to cast."));
+    }
+}

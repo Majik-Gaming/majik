@@ -1,0 +1,13 @@
+using Majik.Core.Costs;
+
+[CardName("Etherium Sculptor")]
+internal static class Factory
+{
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Artifact spells you cast cost {1} less to cast.");
+
+    internal static void Add(Card card)
+    {
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
+    }
+}

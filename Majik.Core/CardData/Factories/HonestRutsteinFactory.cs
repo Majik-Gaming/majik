@@ -47,15 +47,15 @@ namespace Majik.Core.CardData.Factories;
 ///   moves Graveyard → Hand via <see cref="ZoneService.MoveCard"/> when
 ///   supplied so any "leaves graveyard" triggers fire (CR 701.20).
 ///
-/// - <b>"Creature spells you cast cost {1} less to cast." (CR 117.7)</b> —
-///   wired via <see cref="SpellCostReductionAbility"/>, the same subtractive
+/// - <b>"Creature spells you cast cost {1} less to cast." (CR 118.7)</b> —
+///   wired via <see cref="CostModifierAbility"/>, the same subtractive
 ///   battlefield-rider shape Danitha Capashen / Goblin Electromancer use.
 ///   The predicate gates on the spell carrying CardType.Creature; the
 ///   reduction is a flat 1 generic per cast.
 ///   <see cref="Majik.Core.Costs.CostReduction.GetEffectiveCost"/> scans only
 ///   the caster's battlefield for this rider, so the "you cast" scope
-///   (CR 117.7) is enforced by the cost-calc helper. Coloured pips are
-///   untouched (CR 117.7c) and the cost floors at zero in the cost-calc
+///   (CR 118.7) is enforced by the cost-calc helper. Coloured pips are
+///   untouched (CR 118.7a) and the cost floors at zero in the cost-calc
 ///   helper.
 ///
 /// ## Deferred (v1 gaps)
@@ -67,6 +67,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Honest Rutstein")]
 public static class HonestRutsteinFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(2, "Creature spells you cast cost {1} less to cast.");
+
     public const string CardName = "Honest Rutstein";
     public const string Slug = "honest-rutstein";
 
@@ -141,15 +144,7 @@ public static class HonestRutsteinFactory
         card.AddAbility(etb);
         triggers?.RegisterTriggeredAbility(etb);
 
-        // CR 117.7 — "Creature spells you cast cost {1} less to cast."
-        // Predicate gates on the spell's Creature type; reduction is a flat
-        // 1 generic. The "you cast" scope is enforced by
-        // CostReduction.GetEffectiveCost, which scans only the caster's
-        // battlefield for this rider.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Creature),
-            reduction: (_, _) => 1,
-            description: "Creature spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }
