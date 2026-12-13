@@ -77,7 +77,7 @@ public class MetalworkColossusTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<CostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the self cost-reduction static is attached");
         c.Abilities.OfType<ActivatedAbility>()
             .Should().HaveCount(1, "the sacrifice-two-artifacts graveyard recursion is attached");
@@ -92,7 +92,7 @@ public class MetalworkColossusTests
         c.Name.Should().Be("Metalwork Colossus");
         c.HasType(CardType.Artifact).Should().BeTrue();
         c.HasSubtype(CardSubtype.Construct).Should().BeTrue();
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }
 
@@ -177,15 +177,6 @@ public class MetalworkColossusTests
         var effective = CostReduction.GetEffectiveCost(colossus, _alice);
 
         effective.Generic.Should().Be(11, "artifact in hand isn't on the battlefield — no discount");
-    }
-
-    [Fact]
-    public void NoncreatureArtifactManaValue_Helper_TalliesBattlefieldOnly()
-    {
-        PutOnBattlefield(_alice, ArtifactPermanent(_alice, "A", "{3}"));
-        PutOnBattlefield(_alice, ArtifactPermanent(_alice, "B", "{1}"));
-
-        MetalworkColossusFactory.NoncreatureArtifactManaValue(_alice).Should().Be(4);
     }
 
     // -------------------------------------------------------------------------

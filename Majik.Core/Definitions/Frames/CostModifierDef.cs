@@ -4,7 +4,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Definitions;
 
 // Only the alternatives supported by the shared calculation are expressible.
-public enum ModifierLifetime { Battlefield }
+public enum ModifierLifetime { Battlefield, ThisSpell }
 public enum AffectedCaster { Any, Controller }
 public enum CostCondition { OutsideCastersTurn, Always }
 public enum CostOperation { Increase, Reduce }
@@ -17,16 +17,19 @@ public sealed record CostModifierDef(
     CostCondition Condition,
     CostOperation Operation,
     int Generic,
-    CostSpellFilter? Filter = null) : FrameDef
+    CostSpellFilter? Filter = null,
+    CostBoardAmount? BoardAmount = null) : FrameDef
 {
+    internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
 
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Generic);
-        if (Lifetime != ModifierLifetime.Battlefield || (Caster, Condition, Operation, Filter) is not
-            ((AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null)
-            or (AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null)))
+        if ((Lifetime, Caster, Condition, Operation, Filter, BoardAmount) is not
+            ((ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null, null)
+            or (ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null, null)
+            or (ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, null, not null)))
             throw new NotSupportedException($"Unsupported cost modifier: {this}");
         context.Add(new CostModifierAbility(this));
     }

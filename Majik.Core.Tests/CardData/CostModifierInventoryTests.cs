@@ -108,9 +108,6 @@ public sealed class CostModifierInventoryTests
         ["Ghalta, Primal Hunger // Ghalta, Primal Hunger"] = "double-faced: the wording is on a face (#3989)",
         ["Hagra Mauling // Hagra Broodpit"] = "double-faced: the wording is on a face (#3989)",
         ["Ral, Monsoon Mage // Ral, Leyline Prodigy"] = "double-faced: the wording is on a face (#3989)",
-        // #3989: keyword-only affinity ("Affinity for artifacts") has no "costs less" wording.
-        ["Sojourner's Companion"] = "affinity keyword (#3989)",
-        ["Vault Skirge"] = "affinity keyword (#3989)",
     };
 
     [Fact]
@@ -142,6 +139,8 @@ public sealed class CostModifierInventoryTests
             {
                 foreach (Match m in Change.Matches(line))
                     kinds.Add(m.Groups[2].Value.Equals("more", StringComparison.OrdinalIgnoreCase) ? "increase" : "reduction");
+                if (line.StartsWith("Affinity for ", StringComparison.Ordinal) || line == "Undaunted")
+                    kinds.Add("reduction");
                 if (Minimum.IsMatch(line)) kinds.Add("minimum");
             }
             if (kinds.Count == 0) continue;

@@ -80,7 +80,7 @@ public class EmryLurkerOfTheLochTests
         c.HasSubtype(CardSubtype.Merfolk).Should().BeTrue();
         c.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
         c.HasSupertype(CardSupertype.Legendary).Should().BeTrue();
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the Affinity-for-artifacts cost reducer is attached");
         c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "the ETB mill-4 trigger is attached");
@@ -93,7 +93,7 @@ public class EmryLurkerOfTheLochTests
     {
         var c = (Creature)_game.Game.CreateCard(_alice, "Emry, Lurker of the Loch");
 
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
         c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }

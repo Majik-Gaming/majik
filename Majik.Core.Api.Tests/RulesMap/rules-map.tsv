@@ -1887,10 +1887,10 @@ rule	status	mechanism	owner
 702.39	cited elsewhere		
 702.39a	tested only		
 702.39b	not started		
-702.40	proved in a game	StormHelper; AffinityBinder	
+702.40	proved in a game	StormHelper	
 702.40a	proved in a game	StormHelper	
 702.40b	not started		
-702.41	proved in a game	CostReductionAbility; KeywordEnforcement; PrintedKeywordLines	
+702.41	proved in a game	CostModifierFamily; KeywordEnforcement; PrintedKeywordLines	
 702.41a	tested only		
 702.41b	not started		
 702.42	not started		
@@ -2191,7 +2191,7 @@ rule	status	mechanism	owner
 702.124k	implemented	DeckValidator	
 702.124m	proved in a game	DeckValidator	
 702.124n	implemented	DeckValidator	
-702.125	not started		
+702.125	proved in a game	CostBoardAmount; CostModifierFamily	
 702.125a	not started		
 702.125b	not started		
 702.125c	not started		

@@ -73,7 +73,7 @@ public class SaltRoadPackbeastFactoryTests
     {
         var c = SaltRoadPackbeastFactory.Create(_alice);
 
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the Affinity-for-creatures cost reducer is attached");
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Affinity",

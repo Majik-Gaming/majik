@@ -24,7 +24,8 @@ public class CostReductionTests
         // cast for each artifact you control." With 3 artifacts on
         // battlefield, effective cost = {3}.
         var card = new Creature("Kappa", "6", 0, 4) { Owner = _alice };
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card,
+            Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts"));
 
         for (var i = 0; i < 3; i++)
         {
@@ -39,7 +40,8 @@ public class CostReductionTests
     public void AffinityForArtifacts_NoArtifacts_FullCost()
     {
         var card = new Creature("Kappa", "6", 0, 4) { Owner = _alice };
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card,
+            Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts"));
         CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(6);
     }
 
@@ -47,7 +49,8 @@ public class CostReductionTests
     public void AffinityForArtifacts_FloorsAtZero()
     {
         var card = new Creature("Cheap", "2U", 1, 1) { Owner = _alice };
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card,
+            Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts"));
         for (var i = 0; i < 10; i++)
         {
             _game.Place(_alice, new Artifact($"A{i}", "") { Owner = _alice, Controller = _alice });
@@ -65,7 +68,7 @@ public class CostReductionTests
             new CardEntity { Name = "Test",
               OracleText = "This spell costs {1} less to cast for each artifact you control." });
         ok.Should().BeTrue();
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     [Fact]
@@ -75,7 +78,7 @@ public class CostReductionTests
         var ok = AffinityBinder.Bind(card,
             new CardEntity { Name = "Test", OracleText = "Flying. Vigilance." });
         ok.Should().BeFalse();
-        card.Abilities.OfType<CostReductionAbility>().Should().BeEmpty();
+        card.Abilities.OfType<CostModifierAbility>().Should().BeEmpty();
     }
 
     // -----------------------------------------------------------------------
