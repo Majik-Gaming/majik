@@ -237,7 +237,7 @@ for pr in prs['nodes']:
     probe = not watched and may_be_unqueued
     # A --wake-on-merge pull request keeps this look too (naming it takes nothing
     # away): a session would otherwise wait for a merge nobody asked for.
-    probe_named = num in named and num not in explicit and not watched_anyway and may_be_unqueued
+    probe_named = num in named and not watched_anyway and may_be_unqueued
     if not watched and not probe:
         continue
 

@@ -680,6 +680,11 @@ shep --loop --wake-on-merge 50
 check "a named pull request nobody queued is still UNQUEUED" has "50 UNQUEUED green for 25 min"
 check "and wakes" last_is "WAKE 50"
 fresh
+world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+shep --once 50 --wake-on-merge 50
+check "also when it is named positionally too" has "50 UNQUEUED green for 25 min"
+check "and that wakes" last_is "WAKE 50"
+fresh
 world '[{"n":51,"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
 shep --once --wake-on-merge 51,52
 check "not before 20 minutes" has "51 OK (green; auto-merge off)"
