@@ -8,7 +8,6 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -25,9 +24,8 @@ namespace Majik.Core.CardData.Factories;
 ///   "Equip {7}"
 ///
 /// <list type="bullet">
-/// <item><b>Living weapon</b> (CR 702.92a, 603.6a): an enters trigger that
-/// creates a 0/0 black Phyrexian Germ and attaches the Equipment to it, if the
-/// Equipment is still on the battlefield. The Germ lives on the +5/+5.</item>
+/// <item><b>Living weapon</b> (Rule 702.92a) is bound from the printed text by
+/// <see cref="KeywordBinder"/>. The Germ lives on the +5/+5.</item>
 /// <item><b>Indestructible</b> (CR 702.12): printed on the Equipment itself.</item>
 /// <item><b>Equipped creature gets +5/+5</b> (CR 613.4c, 301.5): layer 7c,
 /// read from what the Equipment is attached to as it is computed.</item>
@@ -77,50 +75,18 @@ public static class KaldraCompleatFactory
         return card;
     }
 
-    /// <summary>The Equipment with its own abilities (living weapon,
-    /// indestructible, equip), before any game gives the equipped creature
+    /// <summary>The Equipment with indestructible and equip, before any game gives the equipped creature
     /// anything.</summary>
     public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var card = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
 
         // Indestructible on the Equipment itself — CR 702.12.
         card.AddAbility(new KeywordAbility("Indestructible", card, owner));
-
-        // Living weapon — CR 702.92a, 603.6a. The Germ enters 0/0; once the
-        // +5/+5 applies it is 5/5, so it survives state-based actions
-        // (CR 704.5f).
-        var livingWeaponEffect = Effect.WithContext(
-            $"{CardName}: living weapon — create 0/0 black Phyrexian Germ + attach",
-            rc =>
-            {
-                // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
-                var you = rc.You(abilitySource);
-
-                var spec = new TokenFactory.TokenSpec(
-                    Name: "Germ",
-                    Power: 0,
-                    Toughness: 0,
-                    Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Germ },
-                    Colors: new[] { ManaColor.Black });
-
-                var germ = TokenFactory.CreateOnBattlefield(spec, you, ResolvingGame.Zones(rc, null));
-                // CR 702.92a — the Germ is created even if the Equipment has left; it
-                // is attached only if the Equipment is still on the battlefield.
-                if (abilitySource.Zone == ZoneType.Battlefield) abilitySource.AttachTo(germ);
-            });
-
-        card.AddAbility(new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { livingWeaponEffect },
-            activeZones: new[] { ZoneType.Battlefield }));
 
         // Equip {7} — CR 702.6.
         card.AddAbility(new EquipActivatedAbility(source: card, cost: EquipCost));

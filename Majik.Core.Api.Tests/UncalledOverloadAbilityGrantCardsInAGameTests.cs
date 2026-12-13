@@ -211,7 +211,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
     // ================================================================ Kaldra Compleat
 
     private static Permanent Germ(TestGame game) =>
-        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.Name == "Germ");
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken && p.HasSubtype(CardSubtype.Germ));
 
     [Fact]
     [Validates("Kaldra Compleat", 1)]
@@ -222,6 +222,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         await game.ResolveAsync();
 
         var germ = Germ(game);
+        germ.Name.Should().Be("Phyrexian Germ Token");
         kaldra.AttachedTo.Should().BeSameAs(germ);
         CurrentTypes.HasSubtype(germ, CardSubtype.Phyrexian).Should().BeTrue();
         LiveRead.Colors(germ).Should().Equal(ManaColor.Black);
@@ -238,7 +239,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
         game.Services.Zones.MoveCard(kaldra, ZoneType.Battlefield, ZoneType.Exile);
         await game.ResolveAsync();
 
-        var germ = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().SingleOrDefault(p => p.Name == "Germ");
+        var germ = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().SingleOrDefault(p => p.IsToken && p.HasSubtype(CardSubtype.Germ));
         germ.Should().BeNull("a 0/0 with nothing attached dies (CR 704.5f); it was made (CR 702.92a) and attached to nothing");
         game.Alice.Zones.Graveyard.GetCards().Should().BeEmpty("a token is not a card in the graveyard");
     }

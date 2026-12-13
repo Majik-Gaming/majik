@@ -3,13 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Players.Agents;
-using Majik.Core.Services;
-using Majik.Core.Tokens;
-using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -24,18 +18,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implementation
 ///
-/// - <b>Living weapon (CR 702.91)</b>: an ETB trigger on Batterskull
-///   itself that creates a 0/0 black Germ creature token under the
-///   equipment's controller and immediately attaches Batterskull to it.
-///   Wired as <see cref="TriggeredAbility"/> over
-///   <see cref="Triggers.OnEnterBattlefieldSelf"/>; the spawned token
-///   routes through <see cref="TokenFactory.CreateOnBattlefield"/> so
-///   <see cref="CardMovedEvent"/> fires for downstream ETB listeners
-///   (Soul Warden, etc.). The Germ is black via
-///   <see cref="TokenFactory.TokenSpec.Colors"/>; subtypes include
-///   <see cref="CardSubtype.Germ"/>. The token enters as a 0/0 — without
-///   the boost, it would immediately die to the SBA loop (CR 704.5f);
-///   the Layer-7c boost below is what keeps it alive once attached.
+/// Living weapon is bound from the printed text by <see cref="KeywordBinder"/> (Rule 702.92a).
+///
 /// - <b>Static "equipped creature gets +4/+4"</b>: registered via
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at Layer 7c (CR 613 Layer 7c).
 ///   Mirrors <see cref="SwordOfFireAndIceFactory"/> /
@@ -66,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Entry points
 ///
 /// - <see cref="Create(CardBuildContext)"/> — what a game builds: everything.
-/// - <see cref="Create(Player)"/> — the shape, living weapon, return and equip;
+/// - <see cref="Create(Player)"/> — the shape, return and equip;
 ///   the static boost and grants need a game.
 ///
 /// ## Deferred
@@ -117,44 +101,6 @@ public static class BatterskullFactory
         card.SetController(owner);
 
         // --------------------------------------------------------------
-        // Living weapon — CR 702.91 / CR 603.6a.
-        //   "When Batterskull enters, create a 0/0 black Germ creature
-        //    token, then attach Batterskull to it."
-        // Wired as an ETB-self trigger that builds the Germ token via
-        // TokenFactory.CreateOnBattlefield and immediately attaches the
-        // equipment. The Germ is 0/0; the equipped +4/+4 brings it to 4/4
-        // once attached, so it survives SBAs (CR 704.5f).
-        // --------------------------------------------------------------
-        var livingWeaponEffect = Effect.WithContext(
-            $"{CardName}: living weapon — create 0/0 black Germ + attach",
-            rc =>
-            {
-                // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
-                var ctrl = rc.You(abilitySource);
-
-                var spec = new TokenFactory.TokenSpec(
-                    Name: "Germ",
-                    Power: 0,
-                    Toughness: 0,
-                    Subtypes: new[] { CardSubtype.Phyrexian, CardSubtype.Germ },
-                    Colors: new[] { ManaColor.Black });
-
-                var germ = TokenFactory.CreateOnBattlefield(spec, ctrl, ResolvingGame.Zones(rc, null));
-                // CR 702.92a — the Germ is created even if the Equipment has left; it
-                // is attached only if the Equipment is still on the battlefield.
-                if (abilitySource.Zone == ZoneType.Battlefield) abilitySource.AttachTo(germ);
-            });
-
-        var livingWeaponTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { livingWeaponEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(livingWeaponTrigger);
-
-        // --------------------------------------------------------------
         // Activated ability — "{3}: Return Batterskull to its owner's
         //   hand." (CR 602.1, instant speed.)
         // Bounce primitive — same shape as Aether Spellbomb's
@@ -167,7 +113,6 @@ public static class BatterskullFactory
             async ctx =>
             {
                 if (!ctx.SourceIsStillThatPermanent(abilitySource)) return;
-                var holder = abilitySource.Controller ?? owner;
 
                 // CR 704.5n — equipment leaving the battlefield
                 // unattaches via the standard zone-move pipeline.

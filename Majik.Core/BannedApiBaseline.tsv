@@ -224,7 +224,7 @@ non-static card lambda	CardData/Factories/BaralChiefOfComplianceFactory.cs	4
 non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	3
 non-static card lambda	CardData/Factories/BaskingBroodscaleFactory.cs	2
 non-static card lambda	CardData/Factories/BastionOfRemembranceFactory.cs	3
-non-static card lambda	CardData/Factories/BatterskullFactory.cs	4
+non-static card lambda	CardData/Factories/BatterskullFactory.cs	3
 non-static card lambda	CardData/Factories/BattleScreechFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/BeastWhispererFactory.cs	1
 non-static card lambda	CardData/Factories/BeastWhispererFactory.cs	2
@@ -1596,7 +1596,7 @@ ICard.HasSubtype(CardSubtype)	CardData/Factories/KaheeraTheOrphanguardFactory.cs
 ICard.HasType(CardType)	CardData/Factories/KaheeraTheOrphanguardFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	2
 non-static card lambda	CardData/Factories/KaitoBaneOfNightmaresFactory.cs	6
-non-static card lambda	CardData/Factories/KaldraCompleatFactory.cs	3
+non-static card lambda	CardData/Factories/KaldraCompleatFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/KalitasTraitorOfGhetFactory.cs	2
 non-static card lambda	CardData/Factories/KalitasTraitorOfGhetFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/KambalConsulOfAllocationFactory.cs	1
@@ -2086,7 +2086,6 @@ non-static card lambda	CardData/Factories/NestInvaderFactory.cs	2
 non-static card lambda	CardData/Factories/NethergoyfFactory.cs	2
 non-static card lambda	CardData/Factories/NettleDroneFactory.cs	3
 non-static card lambda	CardData/Factories/NettleSentinelFactory.cs	2
-non-static card lambda	CardData/Factories/NettlecystFactory.cs	1
 ICard.CardTypes	CardData/Factories/NighthawkScavengerFactory.cs	1
 non-static card lambda	CardData/Factories/NighthawkScavengerFactory.cs	1
 non-static card lambda	CardData/Factories/NightsWhisperFactory.cs	1
@@ -3606,7 +3605,7 @@ AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/S
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SagaBinder.cs	1
 non-static card lambda	CardData/SagaBinder.cs	7
 non-static card lambda	CardData/Sagas/SagaState.cs	1
-non-static card lambda	CardData/SpellDefinitionResolverFactory.cs	2
+non-static card lambda	CardData/SpellDefinitionResolverFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/ClauseCompositionTemplate.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/ClauseCompositionTemplate.cs	1
 class test: Creature	CardData/SpellTemplates/ClauseCompositionTemplate.cs	2
