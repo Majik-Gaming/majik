@@ -4137,7 +4137,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 202394b7073f	[class level N] If you would gain life, you gain that much life plus N instead.	unique	replacement		1	1	0	0	Cleric Class	not started		
 20248efc5002	~ deals N damage to any target. Create a N/N red Devil creature token. It has "When this token dies, it deals N damage to any target."	unique	spell		1	1	0	0	Make Mischief	not started		
 2027bfb3074d	Whenever this creature or another creature you control dies, you gain N life.	unique	triggered		1	2	0	0	Panicked Bystander // Cackling Culprit	not started		
-2028037c3b20	If there are N or more creature cards total in all graveyards, this spell costs {M} less to cast.	unique	static		1	1	1	0	Avatar of Woe	implemented		
+2028037c3b20	If there are N or more creature cards total in all graveyards, this spell costs {M} less to cast.	unique	static		1	1	1	1	Avatar of Woe	proved (own test)		
 202a62605bb0	~'s toughness is equal to the number of Knights you control.	unique	static		1	1	0	0	Wintermoor Commander	not started		
 202bdb58ee6b	When Fblthp enters, draw a card. If it entered from your library or was cast from your library, draw N cards instead.	unique	triggered		1	1	1	0	Fblthp, the Lost	implemented		
 202f92a4c1b5	As an additional cost to cast this spell, you may behold a Gamma creature.	unique	static		1	1	0	0	Hulk's Thunderclap	not started		
@@ -8230,7 +8230,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 402d841f25d6	Whenever this creature attacks, it deals N damage to target creature an opponent controls.	unique	triggered		1	1	0	0	Fire-Omen Crane	not started		
 402de66260be	Counter target spell. Create X N/N colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.	unique	spell		1	1	0	0	Access Denied	not started		
 4031dc91559b	[mode] All other creatures get -N/-N until end of turn.	unique	static		1	1	0	0	D'Ghor Bloodletter	not started		
-4032633af927	This spell costs {M} less to cast for each instant and sorcery card in your graveyard.	candidate:4032633af927	static		7	7	3	0	Bedlam Reveler | Cryptic Serpent | Eddymurk Crab	implemented	unowned	
+4032633af927	This spell costs {M} less to cast for each instant and sorcery card in your graveyard.	candidate:4032633af927	static		7	7	3	3	Bedlam Reveler | Cryptic Serpent | Eddymurk Crab	proved (own test)	unowned	
 4032f1c01870	When this enchantment enters, exile up to N target artifact or creature until this enchantment leaves the battlefield.	unique	triggered		1	1	1	0	Touch the Spirit Realm	implemented		
 4034930b2061	Whenever an Angel you control dies, create a N/N white Spirit creature token with flying.	unique	triggered		1	1	0	0	Bishop of Wings	not started		
 4034a60408ae	{M}: Target player loses X life and mills X cards, where X is the number of Zombies you control.	unique	activated		1	1	0	0	Lich Lord of Unx	not started		
@@ -17235,7 +17235,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 862681d9f97b	Exile the top card of your library. During your next turn, you may play that card.	unique	spell		1	1	1	0	Galvanic Relay	implemented		
 8626eb247278	Whenever you draw a card, put a foreshadow counter on this enchantment.	unique	triggered		1	1	1	0	Ominous Seas	implemented		
 8627e839d89a	Cast this spell only if you control fewer creatures than each opponent.	unique	spell		1	1	0	0	Even the Odds	not started		
-8629aaae2de8	Draw N cards.	draw-cards	spell		63	63	23	9	Altar's Reap | Arcane Epiphany | Bankrupt in Blood	per-card games	unowned	
+8629aaae2de8	Draw N cards.	draw-cards	spell		63	63	23	11	Altar's Reap | Arcane Epiphany | Bankrupt in Blood	per-card games	unowned	
 862aa78f325e	When this creature enters, if it was kicked, it deals N damage to any target.	unique	triggered		1	1	0	0	Archangel of Wrath	not started		
 862b96ea7c5d	~ deals X damage to each creature with flying.	candidate:862b96ea7c5d	spell		3	3	0	0	Corrosive Gale | Heaven // Earth | Windstorm	not started	unowned	
 862bc72e0096	Whenever you gain or lose life during your turn, this creature gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Wax-Wane Witness	not started		
@@ -20723,7 +20723,7 @@ a1733b02dcac	When this creature enters, put N -N/-N counters on target creature.
 a17519501df4	Sacrifice all creatures you control, then create that many N/N red Hellion creature tokens.	unique	spell		1	1	0	0	Hellion Eruption	not started		
 a1757fdf3f91	{M}: Target creature that's attacking alone gains your choice of deathtouch or lifelink until end of turn.	unique	activated		1	1	0	0	Viper, Cruel Conspirator	not started		
 a17792d3f900	−N: Gain control of all creatures target opponent controls.	unique	activated		1	1	0	0	Ashiok, Sculptor of Fears	not started		
-a177c2284e37	This spell costs {M} less to cast for each creature card in your graveyard.	candidate:a177c2284e37	static		8	8	1	0	Cyan, Vengeful Samurai | Ghoultree | Hollow Marauder	implemented	unowned	
+a177c2284e37	This spell costs {M} less to cast for each creature card in your graveyard.	candidate:a177c2284e37	static		8	8	1	1	Cyan, Vengeful Samurai | Ghoultree | Hollow Marauder	proved (own test)	unowned	
 a177e7d9f3f0	Whenever this creature attacks and isn't blocked, you may have defending player activate a mana ability of each land they control and lose all unspent mana. If you do, this creature assigns no combat damage this turn and at the beginning of your next main phase this turn, you add an amount of {M} equal to the amount of mana that player lost this way.	unique	triggered		1	1	0	0	Pygmy Hippo	not started		
 a17a8b3d84cf	Enchanted creature attacks each combat if able.	candidate:a17a8b3d84cf	static		3	3	0	0	Bloodshed Fever | Lust for War | Skin Invasion // Skin Shedder	not started	unowned	
 a17ede048cab	When ~ enters, create your choice of a Clue token, a Food token, or a Treasure token.	unique	triggered		1	1	0	0	The Third Doctor	not started		
@@ -24652,7 +24652,7 @@ bf3e807bf3a0	Choose a color. ~ deals X damage to each creature of the chosen col
 bf3e8bd202ac	Sekki enters with N +N/+N counters on it.	unique	replacement		1	1	0	0	Sekki, Seasons' Guide	not started		
 bf3fea941a32	At the beginning of your end step, if you gained N or more life this turn, create a N/N white Griffin creature token with flying.	unique	triggered		1	1	0	0	Griffin Aerie	not started		
 bf41eccfd904	{M}, {T}: Draw a card if you have N or more cards in hand.	unique	activated		1	1	0	0	Scroll of Origins	not started		
-bf44344602ce	Domain — This spell costs {M} less to cast for each basic land type among lands you control.	candidate:bf44344602ce	static		5	5	2	0	Draco | Leyline Binding | Scion of Draco	implemented	#4890	
+bf44344602ce	Domain — This spell costs {M} less to cast for each basic land type among lands you control.	candidate:bf44344602ce	static		5	5	2	2	Draco | Leyline Binding | Scion of Draco	proved (own test)	#4890	
 bf44f2ebe93a	Whenever the Ring tempts you, target opponent reveals cards from the top of their library until they reveal a land card. Put that card onto the battlefield tapped under your control and the rest into their graveyard.	unique	triggered		1	1	0	0	Sméagol, Helpful Guide	not started		
 bf45ad3aca88	The owner of target creature or enchantment puts it into their library second from the top or on the bottom. You create a Clue token.	unique	spell		1	1	0	0	Lost Days	not started		
 bf47afcb5794	Whenever an opponent draws their second card each turn, you draw N cards.	unique	triggered		1	1	0	0	The Unagi of Kyoshi Island	not started		
@@ -28092,7 +28092,7 @@ d9752d8ea69c	When this creature enters, another target creature you control with
 d975b9c60697	When this creature attacks or blocks, return it to its owner's hand at end of combat.	candidate:d975b9c60697	triggered		3	3	0	0	Phantom Whelp | Quicksilver Behemoth | Windscouter	not started	unowned	
 d975d6843fab	Destroy N target enchantments.	unique	spell		1	1	0	0	Peace and Quiet	not started		
 d97623ea2d9b	Distribute N +N/+N counters among any number of target creatures.	unique	spell		1	1	0	0	Blessings of Nature	not started		
-d977e7ae2bc5	This spell costs {M} less to cast if you control a Human creature and a non-Human creature.	unique	static		1	1	1	0	Of One Mind	implemented		
+d977e7ae2bc5	This spell costs {M} less to cast if you control a Human creature and a non-Human creature.	unique	static		1	1	1	1	Of One Mind	proved (own test)		
 d979deae4d55	Whenever you cast a creature spell that doesn't share a creature type with a creature you control or a creature card in your graveyard, copy that spell.	unique	triggered		1	1	0	0	Volo, Guide to Monsters	not started		
 d97e3abf8688	Each player draws X cards.	candidate:d97e3abf8688	spell		2	2	0	0	Prosperity | Skyscribing	not started	unowned	
 d97e7b81d8b6	At the beginning of each end step, if a player discarded a card this turn, create a N/N black Bird creature token with flying and "This token can't block."	unique	triggered		1	1	0	0	The Raven Man	not started		
@@ -29847,7 +29847,7 @@ e72a65158797	Target player takes N extra turns after this N.	unique	spell		1	1	0
 e72cafa3e1ac	Counter target instant or sorcery spell. Search its controller's graveyard, hand, and library for any number of cards with the same name as that spell and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.	unique	spell		1	1	0	0	Test of Talents	not started		
 e72e11c617c9	Whenever a creature you control attacks, defending player loses N life and you gain N life.	candidate:e72e11c617c9	triggered		2	2	0	0	Brutal Hordechief | Campaign of Vengeance	not started	unowned	
 e72fb6ea7323	Creatures you control have double strike.	unique	static		1	1	0	0	Rage Reflection	not started		
-e730b0fd7b74	This spell costs {M} less to cast if an opponent controls no basic lands.	unique	static		1	1	1	0	Hagra Mauling // Hagra Broodpit	implemented		
+e730b0fd7b74	This spell costs {M} less to cast if an opponent controls no basic lands.	unique	static		1	1	1	1	Hagra Mauling // Hagra Broodpit	proved (own test)		
 e730d4419ad1	Return N target creatures to their owners' hands.	candidate:e730d4419ad1	spell		4	4	1	0	Essence Fracture | Step Through | Undo	implemented	unowned	
 e731f5a6ca5d	Counter target artifact spell.	candidate:e731f5a6ca5d	spell		2	2	0	0	Artifact Blast | Halt Order	not started	unowned	
 e733b656e527	{M}: Exile target card from a graveyard.	candidate:e733b656e527	activated		4	4	0	0	Apostle of Purifying Light | Intrepid Paleontologist | Keen-Eyed Curator	not started	unowned	
@@ -30807,7 +30807,7 @@ eedb8ef9b29e	{M}, Sacrifice a land: Target creature gets +N/+N until end of turn
 eedf30cf07b9	When this creature is turned face up, target creature you control gains hexproof until end of turn.	unique	triggered		1	1	0	0	Mistfire Weaver	not started		
 eedf3e2b2365	When this creature dies, draw a card for each -N/-N counter on it.	unique	triggered		1	1	0	0	Dusk Urchins	not started		
 eedf91df2977	Whenever you cast an artifact spell, you may pay {M}. If you do, you gain N life.	unique	triggered		1	1	0	0	Lifesmith	not started		
-eee1a7c8c2c2	This spell costs {M} less to cast if you control a Spirit. It also costs {M} less to cast if you control an enchantment.	unique	static		1	1	1	0	Geistlight Snare	implemented		
+eee1a7c8c2c2	This spell costs {M} less to cast if you control a Spirit. It also costs {M} less to cast if you control an enchantment.	unique	static		1	1	1	1	Geistlight Snare	proved (own test)		
 eee1c54e42ab	Whenever ~ deals combat damage to a player, choose a suspended card you own and remove that many time counters from it.	unique	triggered		1	1	0	0	Amy Pond	not started		
 eee50fc0c76b	+ {M} — Mill N cards. You may put up to N creature and/or land cards from among the milled cards into your hand.	unique	spell		1	1	0	0	Smuggler's Surprise	not started		
 eee5df76f5ff	This creature gets +N/+N as long as you've cast N or more spells this turn.	unique	static		1	1	0	0	Brightspear Zealot	not started		
@@ -31105,7 +31105,7 @@ f0e8a8303d5e	When this creature enters, target opponent mills N cards. You may c
 f0eadc62bfed	Choose a card name. Search target opponent's graveyard, hand, and library for up to N cards with that name and exile them. Then that player shuffles.	unique	spell		1	1	0	0	Ancient Vendetta	not started		
 f0efdc341187	{X}{X}, {T}: Put X charge counters on this land.	unique	activated		1	1	1	0	Blast Zone	implemented		
 f0f0564a4b80	All damage that would be dealt to you and other permanents you control is dealt to this creature instead.	candidate:f0f0564a4b80	replacement		2	2	0	0	Ancient Adamantoise | Palisade Giant	not started	unowned	
-f0f07cb4d91b	This spell costs {M} less to cast for each card type among cards in your graveyard.	unique	static		1	1	1	0	Emrakul, the Promised End	implemented		
+f0f07cb4d91b	This spell costs {M} less to cast for each card type among cards in your graveyard.	unique	static		1	1	1	1	Emrakul, the Promised End	proved (own test)		
 f0f088e17813	When Dori enters, create a Treasure token.	unique	triggered		1	1	0	0	Dori, Bearer of Friends	not started		
 f0f27566f3f4	{M}: This creature gains vigilance until end of turn.	candidate:f0f27566f3f4	activated		10	10	0	0	Bastion Mastodon | Bladed Sentinel | Brightling	not started	unowned	
 f0f3c65424d3	Inspired — Whenever this creature becomes untapped, draw a card.	unique	triggered		1	1	0	0	Sphinx's Disciple	not started		
@@ -32701,7 +32701,7 @@ fd2e44d5c084	Whenever a creature you control attacks alone, put a +N/+N counter 
 fd301b38c48b	{M}, {T}: Goad target creature.	unique	activated		1	1	0	0	Laser Screwdriver	not started		
 fd322acbc82f	Return target creature to its owner's hand. Draw a card. If this spell was kicked, you gain N life.	unique	spell		1	1	0	0	Tolarian Geyser	not started		
 fd325ced8421	Change the text of target spell or permanent by replacing all instances of N creature type with another. The new creature type can't be Wall.	unique	spell		1	1	0	0	Artificial Evolution	not started		
-fd358532f430	This spell costs {M} less to cast if you control an Otter.	unique	static		1	1	1	0	Pearl of Wisdom	implemented		
+fd358532f430	This spell costs {M} less to cast if you control an Otter.	unique	static		1	1	1	1	Pearl of Wisdom	proved (own test)		
 fd35e2691760	Partner with Pippin, Warden of Isengard	unique	static		1	1	0	0	Merry, Warden of Isengard	not started		
 fd3b7d09408a	Return target tapped creature to its owner's hand.	unique	spell		1	1	0	0	Galestrike	not started		
 fd3c244d14db	{M}, {T}, Sacrifice this artifact: Target opponent loses N life.	unique	activated		1	1	0	0	Dubious Delicacy	not started		

@@ -54,6 +54,7 @@ public sealed class CharacteristicsInAGameTests
     /// They are not claimed (#4334).</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Hagra Mauling // Hagra Broodpit"] = "#5744 Blocked by Majik-Gaming/majik#5744",
         ["Ironfist Crusher"] = "#4859 Blocked by Majik-Gaming/majik#4859",
         ["Lotus Bloom"] = "#5740 Blocked by Majik-Gaming/majik#5740",
         ["Urza's Mine"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
@@ -151,6 +152,10 @@ public sealed class CharacteristicsInAGameTests
         if (printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5744")]
+    public async Task HagraMauling_HasItsPrintedCharacteristicsAndCost() =>
+        await EveryCard_HasItsPrintedCharacteristics_AndCost("Hagra Mauling // Hagra Broodpit");
 
     [Fact(Skip = "Blocked by Majik-Gaming/majik#4859")]
     public async Task IronfistCrusherCanBeCastForItsPrintedCost() =>
@@ -428,7 +433,8 @@ public sealed class CharacteristicsInAGameTests
         // CR 601.2f. A targetless spell that counts both battlefields needs
         // an empty creature board to exercise its unreduced printed price.
         var clearBoard = !text.Contains("target", StringComparison.OrdinalIgnoreCase)
-            && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.BoardAmount?.Scope == CostBoardScope.All);
+            && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.Amount
+                is CostZoneAmount { Scope: CostZoneScope.All, Zone: ZoneType.Battlefield });
         string[] opposingCreatures = clearBoard ? [] : ["Hill Giant", "Memnite"];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
@@ -522,7 +528,12 @@ public sealed class CharacteristicsInAGameTests
             // A hybrid pip ({W/U}, {2/R}) is paid with its first colour.
             lands.Add(BasicFor[pip.First(BasicFor.ContainsKey)]);
         }
-        return lands;
+        // CR 305.6, 601.2f. For a domain reducer, fund its printed cost with
+        // lands that have no basic land types so the test sees the printed price.
+        var oracle = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        return oracle.Contains("less to cast for each basic land type among lands you control.", StringComparison.Ordinal)
+            ? lands.Select(land => NotTheBasic.GetValueOrDefault(land, land)).ToList()
+            : lands;
     }
 
     /// <summary>The basic lands that stand for a printed alternative cost ("sacrifice two Mountains",

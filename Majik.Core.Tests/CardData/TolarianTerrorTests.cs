@@ -66,7 +66,7 @@ public class TolarianTerrorTests
         ((Creature)card).BasePower.Should().Be(5);
         ((Creature)card).BaseToughness.Should().Be(5);
 
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "graveyard-count cost reducer");
         card.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).Should().Contain("Ward");

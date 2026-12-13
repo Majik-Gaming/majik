@@ -31,10 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Back face (Hagra Broodpit):
 ///   Land. "This land enters tapped." "{T}: Add {B}."
 ///
-/// Headline mechanic: opponent-board-aware printed cost reduction
-/// (<see cref="OpponentBoardCostReductionAbility"/> / <see cref="ReducerContext"/>) —
-/// the {1} discount depends on the OPPONENT's battlefield, which the
-/// caster-only <see cref="CostReductionAbility.TotalReducer"/> seam couldn't see.
+/// The {1} discount applies once if any opponent controls no basic lands (CR 102.2, 601.2f).
 /// </summary>
 [Trait("Color", "B")]
 public class HagraMaulingFactoryTests
@@ -149,12 +146,11 @@ public class HagraMaulingFactoryTests
     }
 
     [Fact]
-    public void HagraMauling_NoRoster_FullCost()
+    public void HagraMauling_RequiresARoster_WhenCasterIsDetached()
     {
         var card = HagraMaulingFactory.Create(_alice);
-        // No roster threaded → cannot prove opponent has no basics → full cost.
-        var cost = CostReduction.GetEffectiveCost(card, _alice);
-        cost.Generic.Should().Be(2);
+        Action price = () => CostReduction.GetEffectiveCost(card, _alice);
+        price.Should().Throw<InvalidOperationException>().WithMessage("*requires the player roster*");
     }
 
     // =========================================================================

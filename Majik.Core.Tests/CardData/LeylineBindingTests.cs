@@ -153,14 +153,11 @@ public class LeylineBindingTests
     public void LeylineBinding_DomainReducer_IsExactlyOnePerBasicType()
     {
         var lb = LeylineBindingFactory.Create(_alice);
-        var reducer = lb.Abilities.OfType<CostReductionAbility>().Single();
-        reducer.TotalReducer.Should().NotBeNull("Domain uses the whole-reducer shape");
-
         AddBasic(_alice, CardSubtype.Plains, "Plains");
         AddBasic(_alice, CardSubtype.Island, "Island");
         AddBasic(_alice, CardSubtype.Mountain, "Mountain");
 
-        reducer.TotalReducer!(_alice).Should().Be(3,
+        CostReduction.GetEffectiveCost(lb, _alice).Generic.Should().Be(2,
             "Domain returns 1 × number of distinct basic land types (CR 702.16)");
     }
 

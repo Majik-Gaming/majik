@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -39,18 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shape-only keyword discovery (dispatcher tests, bot keyword scans).
 ///   Shape-only paths omit the trigger but keep the keyword marker, same
 ///   posture as Monastery Swiftspear.
-/// - <b>Self cost reduction (CR 117.7)</b>: <see cref="CostReductionAbility"/>
-///   in <see cref="CostReductionAbility.TotalReducer"/> shape — counts
-///   instant + sorcery cards in the caster's graveyard at cost-calc time
-///   and reduces the generic mana bucket by that count. Coloured pips
-///   ({R}{R}) are untouched per CR 117.7c and the reducer floors at zero
-///   inside <see cref="CostReduction.GetEffectiveCost"/>. Mirrors the
-///   shape used by <see cref="DemilichFactory"/>'s "{U} less per
-///   instant/sorcery" reducer — Bedlam Reveler swaps the {U}-pip
-///   reduction for plain {1} generic reduction.
-///     - 0 in graveyard → {6}{R}{R} (generic = 6, red pips = 2)
-///     - 5 in graveyard → {1}{R}{R} (generic = 1, red pips = 2)
-///     - 8 in graveyard → still {R}{R} (floors at coloured pips)
+/// - <b>Graveyard reduction (CR 601.2f)</b>: {1} less for each instant or sorcery card in your graveyard.
 /// - <b>ETB triggered ability (CR 603.6a, CR 603.6e intervening-if)</b>:
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/> condition with the
 ///   intervening-if predicate gated on <see cref="Card.WasCastFromHand"/>
@@ -113,6 +104,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Bedlam Reveler")]
 public static class BedlamRevelerFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.");
+
     public const string CardName = "Bedlam Reveler";
     public const string PrintedManaCost = "{6}{R}{R}";
     public const int Power = 3;
@@ -201,31 +195,7 @@ public static class BedlamRevelerFactory
             triggers?.RegisterTriggeredAbility(prowessTrigger);
         }
 
-        // ----------------------------------------------------------------
-        // CR 117.7 — "This spell costs {1} less to cast for each instant
-        // and sorcery card in your graveyard." Whole-reduction shape
-        // (CostReductionAbility(totalReducer)) — the function counts
-        // instants/sorceries in the caster's graveyard at cost-calc time.
-        // CR 117.7c — cost cannot drive coloured pips below printed; the
-        // floor at zero on generic mana is enforced inside
-        // CostReduction.GetEffectiveCost, so the two {R} pips remain
-        // regardless of graveyard size. Same shape as Demilich's reducer
-        // (which keys on {U} pips); Bedlam Reveler reduces plain generic.
-        // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: caster =>
-            {
-                if (caster?.Zones?.Graveyard == null) return 0;
-                var n = 0;
-                foreach (var g in caster.Zones.Graveyard.GetCards())
-                {
-                    if (g.HasType(CardType.Instant) || g.HasType(CardType.Sorcery)) n++;
-                }
-                return n;
-            },
-            description:
-                "This spell costs {1} less to cast for each instant and " +
-                "sorcery card in your graveyard."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // ----------------------------------------------------------------
         // ETB trigger — CR 603.6a, CR 603.6e (intervening-if).

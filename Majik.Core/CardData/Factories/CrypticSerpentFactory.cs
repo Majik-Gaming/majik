@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -28,8 +30,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 6/5 Creature — Serpent at printed cost {5}{U}{U}; owner / controller
 ///   wired. Single Serpent subtype.
 /// - <b>Graveyard cost reduction (CR 117.7)</b>: a
-///   <see cref="CostReductionAbility"/> using the
-///   <see cref="CostReductionAbility.TotalReducer"/> shape — counts
+///   <see cref="CostModifierAbility"/> using the
+///   <see cref="CostAmount"/> shape — counts
 ///   instant / sorcery cards in the caster's graveyard at cost-calc time
 ///   and reduces generic mana by that count (one-to-one). Coloured pips
 ///   are untouched (CR 117.7c) — the two {U} pips remain regardless of
@@ -47,6 +49,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Cryptic Serpent")]
 public static class CrypticSerpentFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.");
+
     public const string CardName = "Cryptic Serpent";
     public const string Slug = "cryptic-serpent";
 
@@ -67,31 +72,7 @@ public static class CrypticSerpentFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // ----------------------------------------------------------------
-        // CR 117.7 — "This spell costs {1} less to cast for each instant
-        // and sorcery card in your graveyard." Whole-reduction shape
-        // (CostReductionAbility(totalReducer)) — the function counts
-        // instants/sorceries in the caster's graveyard at cost-calc time
-        // and reduces generic mana one-to-one.
-        // CR 117.7c — coloured pips can't reduce; the floor at zero on
-        // generic mana is enforced inside CostReduction.GetEffectiveCost,
-        // so the two {U} pips remain regardless of graveyard size.
-        // Same reducer shape as Tolarian Terror's.
-        // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: caster =>
-            {
-                if (caster?.Zones?.Graveyard == null) return 0;
-                var n = 0;
-                foreach (var g in caster.Zones.Graveyard.GetCards())
-                {
-                    if (g.HasType(CardType.Instant) || g.HasType(CardType.Sorcery)) n++;
-                }
-                return n;
-            },
-            description:
-                "This spell costs {1} less to cast for each instant and " +
-                "sorcery card in your graveyard."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         return card;
     }

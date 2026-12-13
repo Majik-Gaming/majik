@@ -62,7 +62,7 @@ public class CrypticSerpentTests
         ((Creature)card).BasePower.Should().Be(6);
         ((Creature)card).BaseToughness.Should().Be(5);
 
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "graveyard-count cost reducer");
     }
 

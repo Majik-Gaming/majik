@@ -17,12 +17,14 @@ public sealed partial class CostModifierFamily
 
     internal static CostModifierDef? ReadSpellReduction(string line)
     {
+        if (ReadDrawReduction(line) is { } draw) return draw;
+
         if (line is "Undaunted" or "Undaunted (This spell costs {1} less to cast for each opponent.)")
-            return SpellReduction(1, new(CostBoardScope.Opponents, CostBoardMeasure.Count), CostKeyword.Undaunted);
+            return SpellReduction(1, new CostZoneAmount(CostZoneScope.Opponents, CostZoneMeasure.Count), CostKeyword.Undaunted);
 
         var affinity = Affinity().Match(line);
         if (affinity.Success && PermanentFilter(affinity, plural: true) is { } affinityFilter)
-            return SpellReduction(1, new(CostBoardScope.Own, CostBoardMeasure.Count, affinityFilter), CostKeyword.Affinity);
+            return SpellReduction(1, new CostZoneAmount(CostZoneScope.Own, CostZoneMeasure.Count, affinityFilter), CostKeyword.Affinity);
 
         var count = PerPermanent().Match(line);
         if (count.Success && PermanentFilter(count, plural: false) is { } countFilter
@@ -32,19 +34,19 @@ public sealed partial class CostModifierFamily
             var minimum = 0;
             if (power.Success && !int.TryParse(power.Value, NumberStyles.None, CultureInfo.InvariantCulture, out minimum))
                 return null;
-            return SpellReduction(factor, new(count.Groups["all"].Success ? CostBoardScope.All : CostBoardScope.Own,
-                CostBoardMeasure.Count, countFilter, power.Success ? minimum : null));
+            return SpellReduction(factor, new CostZoneAmount(count.Groups["all"].Success ? CostZoneScope.All : CostZoneScope.Own,
+                CostZoneMeasure.Count, countFilter, power.Success ? minimum : null));
         }
 
         var aggregate = Aggregate().Match(line);
         if (!aggregate.Success || PermanentFilter(aggregate, plural: true) is not { } sumFilter) return null;
-        var measure = aggregate.Groups["measure"].Value == "power" ? CostBoardMeasure.Power : CostBoardMeasure.ManaValue;
-        return SpellReduction(1, new(CostBoardScope.Own, measure, sumFilter));
+        var measure = aggregate.Groups["measure"].Value == "power" ? CostZoneMeasure.Power : CostZoneMeasure.ManaValue;
+        return SpellReduction(1, new CostZoneAmount(CostZoneScope.Own, measure, sumFilter));
     }
 
-    private static CostModifierDef SpellReduction(int factor, CostBoardAmount amount, CostKeyword keyword = CostKeyword.None) =>
+    private static CostModifierDef SpellReduction(int factor, CostAmount amount, CostKeyword keyword = CostKeyword.None) =>
         new(ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, factor,
-            BoardAmount: amount) { PrintedKeyword = keyword };
+            Amount: amount) { PrintedKeyword = keyword };
 
     private static CostSpellFilter? PermanentFilter(Match match, bool plural)
     {
@@ -62,17 +64,17 @@ public sealed partial class CostModifierFamily
         return ParseIntersection(noun[..split] + singular, colorsOnly: false);
     }
 
-    private static string RenderSpellReduction(CostModifierDef node, CostBoardAmount amount)
+    private static string RenderSpellReduction(CostModifierDef node, CostZoneAmount amount)
     {
         if (node.PrintedKeyword == CostKeyword.Undaunted) return "Undaunted";
         var noun = Print(amount.Filter!);
         if (node.PrintedKeyword == CostKeyword.Affinity) return $"Affinity for {Plural(noun)}";
-        if (amount.Measure != CostBoardMeasure.Count)
+        if (amount.Measure != CostZoneMeasure.Count)
         {
-            var measure = amount.Measure == CostBoardMeasure.Power ? "power" : "mana value";
+            var measure = amount.Measure == CostZoneMeasure.Power ? "power" : "mana value";
             return $"This spell costs {{X}} less to cast, where X is the total {measure} of {Plural(noun)} you control.";
         }
-        var subject = amount.Scope == CostBoardScope.All ? "on the battlefield" : "you control";
+        var subject = amount.Scope == CostZoneScope.All ? "on the battlefield" : "you control";
         var threshold = amount.MinimumPower is { } power ? $" with power {power.ToString(CultureInfo.InvariantCulture)} or greater" : "";
         return $"This spell costs {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast for each {noun} {subject}{threshold}.";
     }

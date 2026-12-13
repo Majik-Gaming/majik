@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -22,8 +24,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 5/5 Creature — Serpent at printed cost {6}{U}{U}; owner / controller
 ///   wired. Single Serpent subtype (no other printed subtypes).
 /// - <b>Graveyard cost reduction (CR 117.7)</b>: a
-///   <see cref="CostReductionAbility"/> using the
-///   <see cref="CostReductionAbility.TotalReducer"/> shape — counts
+///   <see cref="CostModifierAbility"/> using the
+///   <see cref="CostAmount"/> shape — counts
 ///   instant / sorcery cards in the caster's graveyard at cost-calc time
 ///   and reduces generic mana by that count (one-to-one,
 ///   <em>not</em> doubled — Demilich's reducer is the same shape but with
@@ -63,6 +65,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Tolarian Terror")]
 public static class TolarianTerrorFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.");
+
     public const string CardName = "Tolarian Terror";
     public const string PrintedManaCost = "{6}{U}";
     public const int Power = 5;
@@ -100,33 +105,7 @@ public static class TolarianTerrorFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // CR 117.7 — "This spell costs {1} less to cast for each instant
-        // and sorcery card in your graveyard." Whole-reduction shape
-        // (CostReductionAbility(totalReducer)) — the function counts
-        // instants/sorceries in the caster's graveyard at cost-calc time.
-        // CR 117.7c — coloured pips can't reduce; the floor at zero on
-        // generic mana is enforced inside CostReduction.GetEffectiveCost,
-        // so the two {U} pips remain regardless of graveyard size.
-        // Mirrors DemilichFactory's reducer (same shape, same engine
-        // wiring; differs only in the printed multiplier — Terror = 1,
-        // Demilich = 1 as well at the multiplier level since both read
-        // "this spell costs {1} less" / "{U} less" one-to-one).
-        // ----------------------------------------------------------------
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: caster =>
-            {
-                if (caster?.Zones?.Graveyard == null) return 0;
-                var n = 0;
-                foreach (var g in caster.Zones.Graveyard.GetCards())
-                {
-                    if (g.HasType(CardType.Instant) || g.HasType(CardType.Sorcery)) n++;
-                }
-                return n;
-            },
-            description:
-                "This spell costs {1} less to cast for each instant and " +
-                "sorcery card in your graveyard."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // ----------------------------------------------------------------
         // Ward {2} (CR 702.21) — marker keyword PLUS the real battlefield-

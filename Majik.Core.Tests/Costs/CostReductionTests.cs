@@ -5,6 +5,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -109,11 +110,11 @@ public class CostReductionTests
         // "Costs {1} less for each basic land an OPPONENT controls."
         // {4} printed. Caster's own basics must NOT count; only opponent's.
         var card = new Creature("Probe", "4", 0, 1) { Owner = _alice };
-        card.AddAbility(new OpponentBoardCostReductionAbility(
-            ctx => ctx.Opponents
-                .SelectMany(p => p.Zones.Battlefield.GetCards())
-                .Count(c => c is Land l && l.HasSupertype(CardSupertype.Basic)),
-            "costs {1} less for each basic land an opponent controls"));
+        var amount = new CostZoneAmount(CostZoneScope.Opponents, CostZoneMeasure.Count,
+            new CostSpellFilter.Both(new CostSpellFilter.Type(CardType.Land),
+                new CostSpellFilter.Supertype(CardSupertype.Basic)));
+        new CostModifierDef(ModifierLifetime.ThisSpell, AffectedCaster.Controller,
+            CostCondition.Always, CostOperation.Reduce, 1, Amount: amount).Materialize(new(card, 0));
 
         // Caster controls 3 basics (must be ignored), opponent controls 2.
         Basic(_alice, CardSubtype.Plains, "P1");
@@ -129,15 +130,10 @@ public class CostReductionTests
     [Fact]
     public void OpponentBoardReducer_DirectQuoteReadsTheAttachedRoster()
     {
-        var bob = _game.Bob;
-        var card = new Creature("Probe", "4", 0, 1) { Owner = _alice };
-        card.AddAbility(new OpponentBoardCostReductionAbility(
-            ctx => ctx.Opponents.SelectMany(p => p.Zones.Battlefield.GetCards()).Count(),
-            "costs {1} less for each permanent an opponent controls"));
-
-        Basic(bob, CardSubtype.Mountain, "M1");
-
-        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(3);
+        var card = HagraMaulingFactory.Create(_alice);
+        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(1);
+        Basic(_game.Bob, CardSubtype.Mountain, "M1");
+        CostReduction.GetEffectiveCost(card, _alice).Generic.Should().Be(2);
     }
 
     [Fact]
