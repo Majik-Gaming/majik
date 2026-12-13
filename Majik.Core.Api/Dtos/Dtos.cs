@@ -45,7 +45,9 @@ public sealed record GameStateDto(
     // place, who has left, how and on which turn, and the winner once there is
     // one. The same in every viewer's snapshot. Null only from a construction
     // that predates it.
-    StandingDto? Standing = null);
+    StandingDto? Standing = null,
+    // CR 724.1 — the public designation, null until a player holds it.
+    Guid? MonarchPlayerId = null);
 
 /// <summary>
 /// CR 104.2a, 800.4 — the standing of a game of two to five players. While the
