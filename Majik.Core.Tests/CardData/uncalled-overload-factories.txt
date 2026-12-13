@@ -154,7 +154,6 @@ CinderBarrensFactory
 CindervinesFactory
 CivicWayfinderFactory
 CliffhavenVampireFactory
-CloudKeyFactory
 CloudkinSeerFactory
 CoalitionRelicFactory
 CoastalTowerFactory

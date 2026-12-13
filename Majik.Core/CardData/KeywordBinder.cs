@@ -125,11 +125,11 @@ public static class KeywordBinder
 
             // #4218 — CR 702.83a: exalted is on any permanent (Cathedral of
             // War is a land); its trigger reads the game's combat.
-            if (kw.Name.Equals("Exalted", StringComparison.OrdinalIgnoreCase)
-                && card is Permanent exaltedSource && !HasKeywordTrigger(card, kw.Name))
+            if (KeywordTriggers.IsOnAnyPermanent(kw.Name)
+                && card is Permanent anyBearer && !HasKeywordTrigger(card, kw.Name))
             {
-                if (exaltedSource.Controller == null) exaltedSource.SetController(controller);
-                card.AddAbility(Exalted.Build(exaltedSource, controller));
+                if (anyBearer.Controller == null) anyBearer.SetController(controller);
+                card.AddAbility(KeywordTriggers.Build(kw.Name, anyBearer, controller));
             }
 
             // Rules 702.92a, 702.163a, 702.182a. Bind these before the creature-only triggers.
@@ -162,11 +162,11 @@ public static class KeywordBinder
                 if (creature.Controller == null) creature.SetController(controller);
                 card.AddAbility(ProwessFactory.Build(creature, effects));
             }
-            else if (kw.Name.Equals("Battle cry", StringComparison.OrdinalIgnoreCase))
+            else if (KeywordTriggers.Has(kw.Name))
             {
-                // #4218 — CR 702.91a: each other attacking creature +1/+0.
+                // #4218, #5694 — CR 702.91a battle cry, 702.121a melee.
                 if (creature.Controller == null) creature.SetController(controller);
-                card.AddAbility(BattleCry.Build(creature, controller));
+                card.AddAbility(KeywordTriggers.Build(kw.Name, creature, controller));
             }
             else if (kw.Name.Equals("Mobilize", StringComparison.OrdinalIgnoreCase) && kw.Arg is { } mobilized)
             {

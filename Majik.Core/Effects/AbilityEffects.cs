@@ -79,8 +79,10 @@ public static class AbilityEffects
     {
         const string protection = "protection from ";
         var grant = keyword.StartsWith(protection, StringComparison.OrdinalIgnoreCase)
-            ? new AbilityGrant(GrantedAbility.Protection(keyword[protection.Length..]))
-            : null;
+                ? new AbilityGrant(GrantedAbility.Protection(keyword[protection.Length..]))
+            : Majik.Core.Abilities.KeywordTriggers.Has(keyword)
+                ? new AbilityGrant(GrantedAbility.Keyword(keyword))
+                : null;
         return new DefinedEffect(OnOne(grant is null ? Add(keyword) : Added(grant), duration),
             Layer.Abilities, target, you, grant: grant, durationSource: source);
     }
