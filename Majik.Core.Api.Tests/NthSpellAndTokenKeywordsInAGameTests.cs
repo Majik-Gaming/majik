@@ -385,6 +385,22 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         Pt(copy).Should().Be((2, 2));
     }
 
+    [Fact] // CR 613.1f: a token that loses all abilities loses its keyword's trigger with them.
+    public async Task AMonkTokenThatLosesAllAbilities_DoesNotPump()
+    {
+        using var game = Table();
+        Put(game, game.Alice, Cutter);
+        May(game, game.Alice, false);
+        await CastFog(game, game.Alice);
+        await CastFog(game, game.Alice);
+        var monk = Monks(game.Alice).Single();
+        monk.ActiveEffects!.Register(Majik.Core.Effects.AbilityEffects.LoseAll(monk));
+
+        await CastFog(game, game.Alice);
+
+        Pt(monk).Should().Be((1, 1));
+    }
+
     // ── Ledger Shredder ─────────────────────────────────────────────────
 
     [Fact] // Regression guard: any player's second spell, their own count.
