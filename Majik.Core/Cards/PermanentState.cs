@@ -67,6 +67,9 @@ public sealed class PermanentState
     /// <summary>CR 719.3b — the solved designation: not an ability and no copiable value.</summary>
     internal bool IsSolved { get; set; }
 
+    /// <summary>CR 701.15 — ordinary goads in this game's original seat order.</summary>
+    internal uint OrdinaryGoaders { get; set; }
+
     /// <summary>See <see cref="Card.FaceDownId"/>. Set exactly while
     /// <see cref="IsFaceDown"/> is.</summary>
     internal Guid? FaceDownId { get; set; }

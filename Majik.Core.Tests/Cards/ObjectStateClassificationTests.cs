@@ -151,6 +151,7 @@ public class ObjectStateClassificationTests
             var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             object value = type == typeof(bool) ? property.Name != "HasSummoningSickness"
                 : type == typeof(int) ? 3
+                : type == typeof(uint) ? 3u
                 : type == typeof(List<Majik.Core.Primitives.DepartureHold>) ? new List<Majik.Core.Primitives.DepartureHold>()
                 : type == typeof(DateTime) ? DateTime.UnixEpoch
                 : type == typeof(Guid) ? Guid.NewGuid()
