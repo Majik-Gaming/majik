@@ -220,7 +220,8 @@ public sealed partial class ContinuousEffectsService
         else if (e is CountersRemovedEvent removed) CountersChanged(removed.CounterType);
         else if (e is Domain.DomainEvents.PermanentTappedEvent or Domain.DomainEvents.PermanentUntappedEvent)
             BumpGeneration(GrantMutation.Tapped);
-        else BumpGeneration();
+        else if (e is not MonarchChangedEvent)
+            BumpGeneration(); // The monarch writer refreshes before publication.
 
         // ZoneService has already settled conditional durations between
         // departure and arrival matching. Prune other expired registrations

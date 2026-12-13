@@ -15,6 +15,10 @@ public sealed partial class Game
     /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
     public Player? Monarch { get; private set; }
 
+    internal Player? MonarchAtTurnStart { get; private set; }
+
+    internal void RecordMonarchAtTurnStart() => MonarchAtTurnStart = Monarch;
+
     /// <summary>
     /// CR 724.3, 603.2e, 101.2. Returns true only if this player becomes the monarch.
     /// Called on the game flow.
@@ -66,6 +70,9 @@ public sealed partial class Game
         _monarchEndStepDraw = next is null ? null : MonarchTriggers.EndStepDraw(next);
         if (_monarchEndStepDraw is { } futureDraw) triggers.RegisterTriggeredAbility(futureDraw);
 
+        // CR 724.5. Invalidate cached characteristics and settle ability grants
+        // before observers and triggers read the new designation.
+        Services.Effects.BumpGeneration();
         if (announce) Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
     }
 
@@ -95,6 +102,8 @@ public sealed partial class Game
 
     internal void RestoreMonarch(Game source, ClonedGame copy)
     {
+        if (source.MonarchAtTurnStart is { } turnHolder)
+            MonarchAtTurnStart = copy.PlayerMap.GetValueOrDefault(turnHolder);
         if (source.Monarch is { } holder && copy.PlayerMap.TryGetValue(holder, out var copiedHolder))
             SetMonarch(copiedHolder, announce: false);
         if (source._monarchTurnSeat is { } turnSeat && copy.PlayerMap.TryGetValue(turnSeat, out var copiedTurnSeat))
