@@ -122,7 +122,7 @@ public static class SpellCopier
         // CR 707.10a — "you may choose new targets for the copy". Only when the
         // original retained its per-slot requests and we have a live decision
         // surface; otherwise the copy keeps the original's targets verbatim.
-        if (decisions is not null && game is not null && spell.RetargetRequests is { Count: > 0 })
+        if (decisions is not null && game is not null && copy.RetargetRequests is { Count: > 0 })
             await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct)
                 .ConfigureAwait(false);
 
@@ -145,13 +145,14 @@ public static class SpellCopier
     /// </summary>
     private static Spell BuildCopy(Spell spell, Player? copyController)
     {
-        var copy = new Spell(
-            card: spell.Card,
-            controller: copyController ?? spell.Controller,
-            effects: spell.Effects)
+        var copy = new Spell(spell.Card, copyController ?? spell.Controller)
         {
             IsCopy = true,
+            Program = spell.Program,
             ChosenX = spell.ChosenX,
+            WasKicked = spell.WasKicked,
+            TimesKicked = spell.TimesKicked,
+            GiftRecipient = spell.GiftRecipient,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.
             CopiedManaValueBasis = !spell.IsCopy && IsTransformed(spell.Card)

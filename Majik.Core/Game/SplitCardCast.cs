@@ -144,7 +144,14 @@ public static class SplitCardCast
                 return effects;
             },
             MinModes: 2,
-            MaxModes: 2);
+            MaxModes: 2)
+        {
+            ProgramOrigin = left.ProgramOrigin is { Form: Spells.SpellProgramForm.SplitLeft } first
+                && right.ProgramOrigin is { Form: Spells.SpellProgramForm.SplitRight } second
+                && first.PrintingId == second.PrintingId
+                ? second with { Form = Spells.SpellProgramForm.Fused }
+                : null,
+        };
     }
 
     /// <summary>

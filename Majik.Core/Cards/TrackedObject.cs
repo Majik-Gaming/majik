@@ -135,14 +135,22 @@ public sealed class TrackedObject
     internal TrackedObject CopyFor(Func<Card, Card> copyOf)
     {
         Observe();
-        return new TrackedObject(copyOf(_card), _wasAwaited)
+        return CopyState(copyOf(_card));
+    }
+
+    internal TrackedObject CopyFor(Card card)
+    {
+        Observe();
+        return CopyState(card);
+    }
+
+    private TrackedObject CopyState(Card card) => new TrackedObject(card, _wasAwaited)
         {
             _object = _object,
             _awaitsTheBattlefield = _awaitsTheBattlefield,
             _missedTheBattlefield = _missedTheBattlefield,
             _taken = _taken,
         };
-    }
 
     // An awaited permanent is locked onto the first time the card is seen on
     // the battlefield after a zone change; seen anywhere but there or the stack,
