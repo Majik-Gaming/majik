@@ -179,9 +179,17 @@ public static class MajikTestSlotJob
             lock (Gate)
             {
                 if (job == IntPtr.Zero) return;
-                try { Console.Error.WriteLine(message); }
-                catch (Exception) { }
                 KillOthers();
+                // After the kill, and not for ever: stderr may be a pipe that
+                // nobody reads, and that must not keep the slot.
+                var say = new Thread(() =>
+                {
+                    try { Console.Error.WriteLine(message); }
+                    catch (Exception) { }
+                });
+                say.IsBackground = true;
+                say.Start();
+                say.Join(5000);
                 TerminateJobObject(job, 124);
             }
         });

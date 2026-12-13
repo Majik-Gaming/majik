@@ -356,6 +356,19 @@ Start-Sleep -Seconds 1
     $null = & $wrapper -Timeout 8s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
     Assert ($LASTEXITCODE -eq 124) "called from a PowerShell session, a run over its limit exits 124 (got $LASTEXITCODE)"
 
+    Write-Host 'A limit with nobody reading stderr'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'undrained'
+    $flood = Join-Path $work 'flood.cmd'
+    Set-Content $flood '@for /L %%i in (1,1,200000) do @echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 1>&2'
+    $info = New-Object Diagnostics.ProcessStartInfo $shell
+    $info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$wrapper`" -Slots 1 -Timeout 5s -- `"$flood`""
+    $info.UseShellExecute = $false
+    $info.RedirectStandardError = $true   # and never read: the pipe fills up
+    $deaf = [Diagnostics.Process]::Start($info)
+    $null = $deaf.Handle
+    $started.Add($deaf)
+    Assert ($deaf.WaitForExit(60000) -and $deaf.ExitCode -eq 124) 'the run is stopped all the same, with 124'
+
     Write-Host 'The waiting line names a slot held longer than its limit'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'overdue'
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
@@ -504,7 +517,10 @@ Start-Sleep -Seconds 1
     foreach ($name in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 't', 'u', 'v', 'w', 'x', 'y') { Release $name }
     foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
-        if ($left -and $left.ProcessName -match 'pwsh|powershell') { Stop-Process $left -Force }
+        # Started after the file was written: the id was reused, not ours.
+        if ($left -and $left.ProcessName -match 'pwsh|powershell' -and $left.StartTime -le $file.LastWriteTime) {
+            Stop-Process $left -Force
+        }
     }
     Start-Sleep -Seconds 1
     Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
