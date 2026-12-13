@@ -88,6 +88,7 @@ public sealed partial class GameFacade
     private IEnumerable<(Guid Id, ReplayTriggerEntry Entry)> ReplayTriggerOptions(RemoteAgent agent)
     {
         var occurrences = new Dictionary<ITriggeredAbility, int>(ReferenceEqualityComparer.Instance);
+        Dictionary<ReplayTriggerEntry, int>? inherentOccurrences = null;
         foreach (var (id, trigger) in agent.ReplayTriggerOptions())
         {
             if (trigger is TriggeredAbility { Source: Card card, ReplayTriggerSlot: int slot }
@@ -97,8 +98,36 @@ public sealed partial class GameFacade
                 occurrences[trigger] = occurrence + 1;
                 yield return (id, new ReplayTriggerEntry(source, card.Ref.Incarnation, slot, occurrence));
             }
+            else if (InherentTriggerEntry(trigger) is { } inherent)
+            {
+                // CR 603.3b. Before the player orders the group, the judge
+                // offers these firings in their original firing order.
+                inherentOccurrences ??= [];
+                var occurrence = inherentOccurrences.GetValueOrDefault(inherent);
+                inherentOccurrences[inherent] = occurrence + 1;
+                yield return (id, inherent with { Occurrence = occurrence });
+            }
             else yield return (id, new ReplayTriggerEntry(null, null, null, 0, id));
         }
+    }
+
+    private ReplayTriggerEntry? InherentTriggerEntry(ITriggeredAbility trigger)
+    {
+        var kind = MonarchTriggers.KindOf(trigger);
+        if (kind is null) return null;
+
+        ReplayInstanceKey? damagingObject = null;
+        int? incarnation = null;
+        if (kind == MonarchTriggers.CombatDamageTransferKind)
+        {
+            if (trigger is not TriggeredAbility { TriggeringObject: { Object: var reference } }
+                || _game.ReplayInstances.For(reference) is not { } key)
+                return null;
+            damagingObject = key;
+            incarnation = reference.Incarnation;
+        }
+        return new ReplayTriggerEntry(damagingObject, incarnation, null, 0,
+            InherentKind: kind, ControllerSeat: _seatsById[trigger.Controller.Id].Index);
     }
 
     // CR 603.3b — translate the saved permutation into a bijection over the rebuilt prompt.
@@ -117,8 +146,8 @@ public sealed partial class GameFacade
         {
             var savedId = savedIds[i];
             var id = savedId;
-            if ((bindings is not null && (i >= bindings.Count || bindings[i] is not { } binding
-                    || !rebuilt!.TryGetValue(binding, out id))) || !seenSaved.Add(savedId) || !offered.Remove(id))
+            if ((bindings is not null && !TryRebind(i < bindings.Count ? bindings[i] : null, out id))
+                || !seenSaved.Add(savedId) || !offered.Remove(id))
             {
                 throw new InvalidOperationException(
                     $"Cannot match {nameof(order.StackObjectIdsInOrder)}[{i}] ({savedId}) to a unique rebuilt trigger entry.");
@@ -129,6 +158,17 @@ public sealed partial class GameFacade
         if (offered.Count != 0 || (bindings is not null && bindings.Count != savedIds.Count))
             throw new InvalidOperationException($"{nameof(order.StackObjectIdsInOrder)} does not match the rebuilt prompt size.");
         return order with { PlayerId = prompt.PlayerId, StackObjectIdsInOrder = rebound };
+
+        bool TryRebind(ReplayTriggerEntry? binding, out Guid id)
+        {
+            if (binding?.ExactId is { } exactId)
+            {
+                id = exactId;
+                return true;
+            }
+            id = default;
+            return binding is not null && rebuilt!.TryGetValue(binding, out id);
+        }
     }
 
     private GameCommand RebindForReplay(LoggedCommand action, PromptDto prompt,

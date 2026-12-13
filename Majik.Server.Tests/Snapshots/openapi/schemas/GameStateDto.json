@@ -23,6 +23,13 @@
         "string"
       ]
     },
+    "monarchPlayerId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
     "phase": {
       "type": [
         "null",
