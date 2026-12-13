@@ -4,7 +4,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 
 | Script | What it is for | Tests |
 | --- | --- | --- |
-| `test-slot.sh`, `test-slot.ps1` | Runs tests with at most 3 test runs at once on the machine. | `test-slot.tests.ps1` |
+| `test-slot.sh`, `test-slot.ps1` | Runs tests with at most 3 test runs at once on the machine, each for a limited time (30 minutes; `-Timeout`). | `test-slot.tests.ps1` |
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
 | `pr-shepherd.sh` | Watches the open pull requests and wakes a session only when one needs an agent. | `pr-shepherd.tests.sh` |
 | `catalog.sh` | Regenerates the ability catalog. | (guard test) |

@@ -4,7 +4,7 @@ Tests of test-slot.ps1, with trivial child commands and a private slot folder
 
   pwsh -NoProfile -File tools/test-slot.tests.ps1
 
-Takes about a minute. Windows only. Keep this file ASCII.
+Takes about two minutes. Windows only. Keep this file ASCII.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) "test-slot-tests-$PID"
 $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 $env:MAJIK_TEST_SLOTS = $null
 $env:MAJIK_TEST_SLOT_HELD = $null
+$env:MAJIK_TEST_SLOT_LIMIT = $null
 
 # Holds until told to let go (or 90 s, so a failed test leaves nothing behind).
 $holdScript = Join-Path $work 'hold.ps1'
@@ -317,6 +318,100 @@ Start-Sleep -Seconds 1
     $null = $k.WaitForExit(30000)
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 
+    Write-Host 'A run over its time limit (#5795)'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'limit'
+    $limited = Start-Holder 'l' @('-Slots', '1', '-Timeout', '8s') $treeScript
+    Assert (Wait-Until { Test-Running 'l' }) 'it runs'
+    $grandchild = Get-Id 'l.grandchild'
+    $command = Get-CommandId $limited
+    $after = Start-Holder 'm' @('-Slots', '1', '-Timeout', '1m')
+    Assert ((Wait-Until { (Get-Waiting 'm').Count -gt 0 }) -and -not (Test-Running 'm')) 'the next one waits for the slot'
+    Assert ($limited.WaitForExit(30000) -and $limited.ExitCode -eq 124) "exit code 124 (got $(if ($limited.HasExited) { $limited.ExitCode }))"
+    $said = @(Get-Content (Join-Path $work 'l.err') -ErrorAction SilentlyContinue) -join "`n"
+    Assert ($said -match 'test-slot: time limit of 8 s exceeded' -and $said -match 'tree\.ps1') "a line names the limit and the command: $said"
+    Assert (-not (Test-Alive $command) -and -not (Test-Alive $grandchild)) 'the command and its grandchild are gone'
+    Assert (Wait-Until { Test-Running 'm' } 15) 'and the slot is free for the next run'
+    Release 'm'
+    Assert ($after.WaitForExit(30000) -and $after.ExitCode -eq 0) 'which finishes with exit code 0'
+
+    Write-Host 'Waiting does not count against the limit'
+    $first = Start-Holder 'n' @('-Slots', '1')
+    Assert (Wait-Until { Test-Running 'n' }) 'one runs'
+    $second = Start-Holder 'o' @('-Slots', '1', '-Timeout', '8s')
+    Start-Sleep -Seconds 10
+    Release 'n'
+    Assert (Wait-Until { Test-Running 'o' } 15) 'a run that waited longer than its limit still starts'
+    Release 'o'
+    Assert ($second.WaitForExit(30000) -and $second.ExitCode -eq 0) 'and finishes with exit code 0'
+    $null = $first.WaitForExit(30000)
+    Assert (-not ((Get-Content (Join-Path $work 'o.err') -Raw) -match 'time limit')) 'with no word of a limit'
+
+    Write-Host 'A bad limit'
+    foreach ($bad in '0', '5x', '1441', '') {
+        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout $bad -- cmd /c exit 0 2>$null
+        Assert ($LASTEXITCODE -eq 2) "-Timeout '$bad' fails with 2 (got $LASTEXITCODE)"
+    }
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout:24h -- cmd /c exit 0 2>$null
+    Assert ($LASTEXITCODE -eq 0) "-Timeout:24h is accepted (got $LASTEXITCODE)"
+    $null = & $wrapper -Timeout 8s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
+    Assert ($LASTEXITCODE -eq 124) "called from a PowerShell session, a run over its limit exits 124 (got $LASTEXITCODE)"
+
+    Write-Host 'The waiting line names a slot held longer than its limit'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'overdue'
+    [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
+    # Stands in for a holder: a slot file held open with a record of our own.
+    function Lock-Slot([int] $Number, [hashtable] $Record) {
+        $stream = [IO.File]::Open((Join-Path $env:MAJIK_TEST_SLOT_DIR "slot-$Number.lock"), 'Create', 'Write', 'Read')
+        $bytes = [Text.Encoding]::UTF8.GetBytes(($Record | ConvertTo-Json -Compress))
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+        return $stream
+    }
+    # One from a wrapper that records no limit, two hours old; one that will pass
+    # its limit while the other run waits.
+    $old = Lock-Slot 1 @{ pid = 11; since = [DateTime]::UtcNow.AddHours(-2).Ticks; cwd = 'x'; command = 'old' }
+    $soon = Lock-Slot 2 @{ pid = 22; since = [DateTime]::UtcNow.Ticks; cwd = 'x'; command = 'soon'; limit = 12 }
+    try {
+        $p = Start-Holder 'p' @('-Slots', '2')
+        Assert (Wait-Until { (Get-Waiting 'p').Count -gt 0 }) 'it waits'
+        $line = @(Get-Waiting 'p')[0]
+        Assert ($line -match 'pid 11 [^;]*\[held 120 min, over the default 30 min limit') "the old holder is marked: $line"
+        Assert ($line -notmatch 'pid 22 [^;]*\[held') 'the young one is not'
+        Assert (Wait-Until { (Get-Waiting 'p').Count -gt 1 } 30) 'a holder that becomes overdue gets a second line'
+        $line = @(Get-Waiting 'p')[-1]
+        Assert ($line -match 'pid 22 [^;]*\[held \d+ s, over its 12 s limit\]') "which marks it: $line"
+        Start-Sleep -Seconds 3
+        Assert (@(Get-Waiting 'p').Count -eq 2) 'and no third line'
+    } finally {
+        $old.Dispose()
+        $soon.Dispose()
+    }
+    Assert (Wait-Until { Test-Running 'p' } 15) 'it runs once a slot frees'
+    Release 'p'
+    $null = $p.WaitForExit(30000)
+
+    Write-Host 'Hang evidence for "dotnet test"'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'blame'
+    $echo = Join-Path $work 'echo'
+    New-Item -ItemType Directory $echo | Out-Null
+    Set-Content (Join-Path $echo 'dotnet.cmd') '@echo %*'
+    $stubDotnet = Join-Path $echo 'dotnet.cmd'
+    function Get-Given([string[]] $Arguments, [string[]] $Options = @()) {
+        (& $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>$null) -join "`n"
+    }
+    $blame = '--blame-hang --blame-hang-timeout {0}s --blame-hang-dump-type mini'
+    $got = Get-Given 'test', 'P', '--no-build'
+    Assert ($got -ceq "test P --no-build $($blame -f 600)") "a third of the default limit: $got"
+    $got = Get-Given @('test', 'P') @('-Timeout', '2m')
+    Assert ($got -ceq "test P $($blame -f 40)") "a third of the limit given: $got"
+    $got = Get-Given 'test', 'P', '--', 'A.B=1'
+    Assert ($got -ceq "test P $($blame -f 600) -- A.B=1") "before the run settings: $got"
+    $got = Get-Given 'test', 'P', '--blame-hang-timeout', '5m'
+    Assert ($got -ceq 'test P --blame-hang-timeout 5m') "the caller's own hang settings win: $got"
+    $got = Get-Given 'build', 'P'
+    Assert ($got -ceq 'build P') "only for test: $got"
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
     Write-Host 'Git Bash'
     # <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
     $gitBash = Join-Path ([IO.Path]::GetFullPath((Join-Path (& git --exec-path) '..\..\..'))) 'bin\bash.exe'
@@ -337,6 +432,9 @@ Start-Sleep -Seconds 1
         $code = $LASTEXITCODE
         Assert ($code -eq 7) "exit code passes through (got $code)"
         Assert (($out -join "`n") -ceq $expected) "arguments and stdout pass through unchanged: $($out -join ' ')"
+
+        $null = & $gitBash $bashWrapper -Slots 1 -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>$null
+        Assert ($LASTEXITCODE -eq 124) "a run over its limit exits 124 (got $LASTEXITCODE)"
 
         # --guards, with a stand-in for dotnet that records each call and exits as told.
         $stub = Join-Path $work 'stub'
@@ -372,6 +470,26 @@ Start-Sleep -Seconds 1
             Assert ($ended -and $single.ExitCode -eq 0 -and $ran -eq $projects) "--guards with one slot ends and runs every project: ended $ended, exit $(if ($ended) { $single.ExitCode }), $ran of $projects projects"
             $distinct = @(Get-Content $holders -ErrorAction SilentlyContinue | Where-Object { $_ } | Sort-Object -Unique).Count
             Assert ($distinct -eq 1) "--guards takes one slot for every project: $distinct different holders"
+            # The sweep's own limit (#5795).
+            foreach ($case in @(@(@(), 3600), @(@('-Timeout', '5m'), 300), @(@('-Timeout:2h'), 7200))) {
+                Remove-Item $holders -ErrorAction SilentlyContinue
+                $options = @($case[0])
+                $null = & $gitBash $bashWrapper @options --guards --no-build 2>&1
+                $code = $LASTEXITCODE
+                $record = Get-Content $holders -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1
+                $limit = if ($record) { ($record | ConvertFrom-Json).limit }
+                Assert ($code -eq 0 -and $limit -eq $case[1]) "--guards $options holds its slot for at most $($case[1]) s (got $limit, exit $code)"
+            }
+            # A project that hangs: the sweep stops, and the slot is free again.
+            Set-Content (Join-Path $stub 'dotnet.cmd') "@echo %2>>`"$calls`"", '@ping -n 60 127.0.0.1 >nul'
+            Remove-Item $calls -ErrorAction SilentlyContinue
+            $out = & $gitBash $bashWrapper -Slots 1 -Timeout 8s --guards --no-build 2>&1
+            $code = $LASTEXITCODE
+            $ran = @(Get-Content $calls -ErrorAction SilentlyContinue).Count
+            Assert ($code -eq 124 -and $ran -eq 1) "--guards over its limit: exit $code after $ran project"
+            Assert (($out -join "`n") -match 'time limit of 8 s exceeded') 'and says so'
+            $null = & $gitBash $bashWrapper -Slots 1 -Timeout 20s -- cmd //c exit 0 2>&1
+            Assert ($LASTEXITCODE -eq 0) 'and leaves the slot free'
         } finally {
             $env:PATH = $path
             $env:STUB_EXIT = $null
@@ -383,7 +501,7 @@ Start-Sleep -Seconds 1
     foreach ($process in $started) {
         if (-not $process.HasExited) { & taskkill /T /F /PID $process.Id 2>$null | Out-Null }
     }
-    foreach ($name in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 't', 'u', 'v', 'w', 'x', 'y') { Release $name }
+    foreach ($name in 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 't', 'u', 'v', 'w', 'x', 'y') { Release $name }
     foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
         if ($left -and $left.ProcessName -match 'pwsh|powershell') { Stop-Process $left -Force }
