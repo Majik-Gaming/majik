@@ -64,12 +64,12 @@ public static class TargetEvaluator
         Candidates(spec, game, chooser, announcement: false);
 
     internal static IReadOnlyList<object> Candidates(
-        TargetSpec spec, GameContext game, TargetChooser chooser, bool announcement)
+        TargetSpec spec, GameContext game, TargetChooser chooser, bool announcement, IReadOnlyList<object>? candidates = null)
     {
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(chooser);
-        var pool = Pool(spec, game, chooser);
+        var pool = candidates ?? Pool(spec, game, chooser);
         var stack = announcement && spec.Filter is (ObjectsSelector or CustomSelector)
             && chooser.Controller.Game is { Players.Count: > 2, HasDepartures: true } live
             ? live.Services.Stack : null;

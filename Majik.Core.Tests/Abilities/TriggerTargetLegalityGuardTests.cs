@@ -72,7 +72,7 @@ public sealed class TriggerTargetLegalityGuardTests
         var start = text.IndexOf("PutPendingTriggersOnStackAsync(", StringComparison.Ordinal);
         start.Should().BeGreaterThan(0);
         var push = text.IndexOf("OntoTheStack.Put(_stack, ability, _eventBus);", start, StringComparison.Ordinal);
-        var check = text.IndexOf("NoLegalChoice(ta.TargetRequests, legalCounts)", start, StringComparison.Ordinal);
+        var check = text.IndexOf("if (!targets.Possible) continue;", start, StringComparison.Ordinal);
         check.Should().BeGreaterThan(start, "the drain checks CR 603.3d").And.BeLessThan(push, "before the push");
     }
 

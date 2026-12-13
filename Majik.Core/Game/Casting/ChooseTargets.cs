@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 
@@ -12,7 +13,11 @@ internal sealed class ChooseTargets : ICastStage
 {
     public string Rule => "601.2c";
 
-    public async Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
+    public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct) =>
+        AnnounceAsync(proposal, context, ct);
+
+    internal static async Task<CastProposal> AnnounceAsync(
+        CastProposal proposal, CastStageContext context, CancellationToken ct, bool divide = false)
     {
         var inProgress = context.Stack.FindCast(proposal.Card);
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress =
@@ -22,7 +27,8 @@ internal sealed class ChooseTargets : ICastStage
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             payable: payable, x: proposal.X ?? 0,
-            requirementTotal: count, division: proposal.Definition.DamageDivision, pricing: pricing).ConfigureAwait(false);
+            requirementTotal: count, division: divide ? proposal.Definition.DamageDivision : null, pricing: pricing,
+            prior: divide ? proposal.Targets : null).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
             concrete.SetPendingCastTargets(announced.Targets);

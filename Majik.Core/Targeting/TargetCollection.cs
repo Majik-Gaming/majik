@@ -136,11 +136,12 @@ public static class TargetCollection
         Player chooser, CancellationToken ct, string? action = null, object? source = null,
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress = null, Func<object, bool>? payable = null,
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
-        DamageDivisionSpec? division = null, ManaAvailability? pricing = null) =>
+        DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
+        IReadOnlyList<IReadOnlyList<object>>? prior = null) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
-            payable, x, incarnation, announcement: true, division, pricing);
+            payable, x, incarnation, announcement: true, division, pricing, prior);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
@@ -166,10 +167,12 @@ public static class TargetCollection
         ObjectRef? sourceObject,
         bool announcement = false,
         DamageDivisionSpec? divisionSpec = null,
-        ManaAvailability? pricing = null)
+        ManaAvailability? pricing = null,
+        IReadOnlyList<IReadOnlyList<object>>? prior = null)
     {
         var count = requests?.Count ?? 0;
-        var collected = new List<IReadOnlyList<object>>(count);
+        var collected = prior as List<IReadOnlyList<object>>
+            ?? (prior is null ? new(count) : new(prior));
         if (count == 0 && !announcement) return new(collected, null, true);
 
         // CR 109.5 / 603.3d — "you" and "an opponent" in a request are read
@@ -180,7 +183,7 @@ public static class TargetCollection
         if (chooser is not null) ctx = ctx.AsSeenBy(chooser);
 
         var controller = chooser ?? ctx.Self;
-        var game = announcement && controller.Game is { Players.Count: > 2 } multiplayer ? multiplayer : null;
+        var game = announcement ? AnnouncementGame(controller) : null;
         var boundary = throwOnInsufficient ? DepartureBoundary.Action : DepartureBoundary.Trigger;
         var sourceCard = (card ?? labelSource) as Card;
         var proposedSource = sourceCard?.Ref;
@@ -218,7 +221,7 @@ public static class TargetCollection
                     current = new LiveTargets(game, fixedCards);
                     pricing?.Invalidate();
                     retained = held;
-                    collected.Clear();
+                    collected = new(count);
                     legalCounts?.Clear();
                     promptIndex = requirementOffset;
                     onSlotChosen?.Invoke([]);
@@ -270,8 +273,8 @@ public static class TargetCollection
             if (req.DistinctFromRequest is { } other && other >= 0 && other < collected.Count)
             {
                 earlier = collected[other];
-                if (live.Count == 0 && requests[other] is { } prior)
-                    live = Candidates(spec with { Filter = prior.Spec.Filter }, ctx, who, current);
+                if (live.Count == 0 && requests[other] is { } previousRequest)
+                    live = Candidates(spec with { Filter = previousRequest.Spec.Filter }, ctx, who, current);
                 live = live.Where(c => !earlier.Contains(c)).ToList();
             }
 
@@ -388,6 +391,13 @@ public static class TargetCollection
         }
     }
 
+    // CR 722.6, 800.4g-h. A cached route through a different chooser needs
+    // the channel's departed-chooser procedure before it can own a retry.
+    internal static Game.Game? AnnouncementGame(Player controller) =>
+        controller.Game is { Players.Count: > 2 } game
+        && ReferenceEquals(game.Services.ControlPlayers.EffectiveDecisionMaker(controller), controller)
+            ? game : null;
+
     private static Announcement Abandon(
         List<IReadOnlyList<object>> collected, bool reverse, string verb, ICard? card, object? source) =>
         reverse ? throw new InvalidOperationException(
@@ -397,9 +407,10 @@ public static class TargetCollection
     private static IReadOnlyList<object> Candidates(
         TargetSpec spec, GameContext view, TargetChooser who, LiveTargets? current)
     {
-        var pool = TargetEvaluator.Candidates(spec, view, who, announcement: current is null);
-        return current is not null && spec.Filter is (ObjectsSelector or CustomSelector)
-            ? current.Filter(pool, fixedPool: spec.Filter is ObjectsSelector, spec, who) : pool;
+        if (current is null || spec.Filter is not (ObjectsSelector or CustomSelector))
+            return TargetEvaluator.Candidates(spec, view, who, announcement: current is null);
+        var pool = current.Filter(TargetEvaluator.Pool(spec, view, who), fixedPool: spec.Filter is ObjectsSelector);
+        return TargetEvaluator.Candidates(spec, view, who, announcement: false, pool);
     }
 
     private static Dictionary<Card, ObjectRef> FixedCards(IReadOnlyList<TargetRequest?> requests)
@@ -426,12 +437,11 @@ public static class TargetCollection
             ? _cards.GetValueOrDefault(reference)
             : Current(target.Chosen, fixedPool: false);
 
-        public IReadOnlyList<object> Filter(IReadOnlyList<object> pool, bool fixedPool, TargetSpec spec, TargetChooser who)
+        public IReadOnlyList<object> Filter(IReadOnlyList<object> pool, bool fixedPool)
         {
             var live = new List<object>(pool.Count);
             foreach (var target in pool)
-                if (Current(target, fixedPool) is { } kept
-                    && (ReferenceEquals(kept, target) || TargetEvaluator.Admits(spec, kept, who))) live.Add(kept);
+                if (Current(target, fixedPool) is { } kept) live.Add(kept);
             return live;
         }
 

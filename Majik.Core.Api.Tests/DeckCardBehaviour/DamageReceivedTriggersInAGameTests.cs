@@ -195,7 +195,7 @@ public sealed class DamageReceivedTriggersInAGameTests
             if (duringPlacement && p.PlayerId == table.Bob.Id && p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
             {
                 concede = facade.ConcedeAsync(leaver.Id);
-                return p.PlayerId == leaver.Id;
+                return true; // A departure withdraws this target offer even when Bob stays.
             }
             if (!duringPlacement && stacked.Count == 2 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
             {
@@ -217,7 +217,8 @@ public sealed class DamageReceivedTriggersInAGameTests
         if (leaver == table.Carol)
         {
             Assert.Same(bob, Assert.Single(stacked));
-            Assert.Equal(table.Bob.Id, Assert.Single(choices).PlayerId);
+            Assert.Equal(new[] { table.Bob.Id, table.Bob.Id }, choices.Select(p => p.PlayerId));
+            Assert.DoesNotContain(choices[1].PlayerCandidates!, c => c.Id == table.Carol.Id);
             Assert.Single(damage, e => e.SourceCard == bob && e.TargetPlayer == table.Alice);
             return;
         }

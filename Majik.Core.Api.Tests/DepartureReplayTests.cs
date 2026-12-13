@@ -461,7 +461,8 @@ public sealed class DepartureReplayTests
         await left.WaitAsync(HangGuard.Bound);
         var saved = Save(table.Facade);
         var marker = Assert.Single(Inputs(table.Facade));
-        Assert.Equal(DeparturePhase.Correction, marker.Point.Phase);
+        Assert.Equal(DepartureBoundary.Action, marker.Point.Boundary);
+        Assert.Equal(DeparturePhase.Drain, marker.Point.Phase);
         var prefix = saved with { Log = saved.Log.TakeWhile(a => a.Command is not LoggedDeparture)
             .Append(saved.Log.First(a => a.Command is LoggedDeparture)).ToArray() };
         var reviews = 0;

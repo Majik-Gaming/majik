@@ -841,18 +841,19 @@ public class TriggerManager
             agents.TryGetValue(group.Controller, out var agent);
             var mine = (agent is null ? group.InTimestampOrder() : group.Abilities).ToList();
             var game = group.Controller.Game;
+            var retryGame = TargetCollection.AnnouncementGame(group.Controller);
             if (agent != null && mine.Count > 1)
             {
                 // CR 603.3b. Keep an accepted order of the same firings.
                 var question = new ChooseOrder<ITriggeredAbility>(group.Controller,
                     new DecisionContext(DecisionReason.TriggerOrder) { View = ctx }, mine)
-                    { RetryAt = DepartureBoundary.Trigger };
+                    { RetryAt = retryGame is not null ? DepartureBoundary.Trigger : default };
                 while (!group.Controller.HasLost)
                 {
                     IReadOnlyList<ITriggeredAbility>? ordered = null;
                     try { ordered = await AgentDecisions.Of(agent).Ask(question, ct).ConfigureAwait(false); }
                     catch (DecisionInterrupted) { }
-                    await AnnouncementCheckpoint(group.Controller, ordered is not null, ct).ConfigureAwait(false);
+                    await AnnouncementCheckpoint(retryGame, ordered is not null, ct).ConfigureAwait(false);
                     if (ordered is null) continue;
                     mine = ordered.ToList();
                     break;
@@ -868,7 +869,7 @@ public class TriggerManager
                     if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
                         var tagged = ModeTagged(ta);
-                        var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, ct).ConfigureAwait(false);
+                        var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, retryGame, ct).ConfigureAwait(false);
                         if (modes.Count == 0) continue;
                         ta.SetChosenModes(modes);
                         if (tagged)
@@ -882,8 +883,9 @@ public class TriggerManager
                             ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
                             thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, division: ta.DamageDivision)
                             .ConfigureAwait(false);
-                        // Two-seat games keep the existing terminal drain.
-                        if (game is { Players.Count: 2 })
+                        // Apply the old checkpoint for routes whose target
+                        // collection does not own a retry.
+                        if (retryGame is null && game is not null)
                             await game.TakeUpConcessionsAsync(DepartureBoundary.Trigger, ct).ConfigureAwait(false);
                         if (group.Controller.HasLost) break;
                         if (!targets.Possible) continue; // CR 603.3d
@@ -894,12 +896,12 @@ public class TriggerManager
                     }
                     else
                     {
-                        await AnnouncementCheckpoint(group.Controller, answered: false, ct).ConfigureAwait(false);
+                        await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
                     }
                 }
                 else
                 {
-                    await AnnouncementCheckpoint(group.Controller, answered: false, ct).ConfigureAwait(false);
+                    await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
                 }
                 if (group.Controller.HasLost) break;
                 if (game is { Players.Count: > 2 } && game.Players.Count(p => !p.HasLost) < 2) return true;
@@ -916,38 +918,28 @@ public class TriggerManager
         return true;
     }
 
-    /// <summary>CR 603.3d — some required request has fewer legal candidates
-    /// than it needs (a count of -1 is unknown and never removes).</summary>
-    internal static bool NoLegalChoice(IReadOnlyList<TargetRequest> requests, IReadOnlyList<int> legalCounts) =>
-        Enumerable.Range(0, Math.Min(requests.Count, legalCounts.Count))
-            .Any(i => requests[i].MinTargets > 0 && legalCounts[i] >= 0 && legalCounts[i] < requests[i].MinTargets);
-
-    private static ValueTask<bool> AnnouncementCheckpoint(Player controller, bool answered, CancellationToken ct)
-    {
-        var game = controller.Game;
-        return game is { Players.Count: > 2 }
-            && game.PendingCheckpoint(DepartureBoundary.Trigger, answered) is { } point
+    private static ValueTask<bool> AnnouncementCheckpoint(Game.Game? game, bool answered, CancellationToken ct) =>
+        game?.PendingCheckpoint(DepartureBoundary.Trigger, answered) is { } point
             ? game.DrainDeparturesAsync(point, ct) : new(false);
-    }
 
     private static async Task<IReadOnlyList<int>> AnnounceModesAsync(
         TriggeredAbility trigger, IPlayerAgent agent, ModeRequest request, bool tagged,
-        GameContext view, CancellationToken ct)
+        GameContext view, Game.Game? retryGame, CancellationToken ct)
     {
         var controller = trigger.Controller;
-        await AnnouncementCheckpoint(controller, answered: false, ct).ConfigureAwait(false);
+        await AnnouncementCheckpoint(retryGame, answered: false, ct).ConfigureAwait(false);
         var reasons = Reasons();
         while (!controller.HasLost && reasons.Count(reason => reason is null) >= Math.Max(1, request.MinModes))
         {
             IReadOnlyList<int>? modes = null;
             try
             {
-                modes = await ChooseModesForTriggerAsync(agent, controller, request, reasons, view, ct)
+                modes = await ChooseModesForTriggerAsync(agent, controller, request, reasons, view, retryGame is not null, ct)
                     .ConfigureAwait(false);
             }
             catch (DecisionInterrupted) { }
 
-            var changed = await AnnouncementCheckpoint(controller, modes is not null, ct).ConfigureAwait(false);
+            var changed = await AnnouncementCheckpoint(retryGame, modes is not null, ct).ConfigureAwait(false);
             if (controller.HasLost) break;
             if (changed) reasons = Reasons();
             if (modes is not null && modes.All(mode => reasons[mode] is null)) return modes;
@@ -972,7 +964,7 @@ public class TriggerManager
     /// </summary>
     private static async Task<IReadOnlyList<int>> ChooseModesForTriggerAsync(
         IPlayerAgent agent, Player chooser, ModeRequest req, IReadOnlyList<string?> unavailable,
-        GameContext ctx, CancellationToken ct)
+        GameContext ctx, bool canRetry, CancellationToken ct)
     {
         try
         {
@@ -986,7 +978,7 @@ public class TriggerManager
                 {
                     Unavailable = unavailable,
                     Intents = req.ModeIntents,
-                    RetryAt = DepartureBoundary.Trigger,
+                    RetryAt = canRetry ? DepartureBoundary.Trigger : default,
                 },
                 ct).ConfigureAwait(false);
         }

@@ -6,6 +6,7 @@ using Majik.Core.StateMachine;
 using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Events;
+using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Game;
@@ -222,6 +223,139 @@ public sealed class TargetAnnouncementDepartureTests
         table.Prompts.Count(p => p.ExpectedKinds.Contains(nameof(OrderTriggersCommand))).Should().Be(2);
     }
 
+    [Fact]
+    public async Task TheModeOfferLosesTheModeWithNoLegalTarget()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Hill Giant"]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat());
+        using var facade = table.Facade;
+        var bear = table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        IReadOnlyList<int>? chosen = null;
+        AddUpkeepTrigger(table, [new TargetRequest("target creature", 0, 1, [bear], PrintedMinTargets: 1, ModeIndex: 0)],
+            new Effect("Read the announced mode", rc => { chosen = rc.ChosenModes; return ValueTask.CompletedTask; }),
+            modes: new ModeRequest(["Choose a target creature", "Choose no targets"]));
+        Task? leaving = null;
+        table.CancelPrompt = p =>
+        {
+            if (leaving is not null || p.ModeOptions is null) return false;
+            leaving = facade.ConcedeAsync(table.Bob.Id);
+            return true;
+        };
+
+        await table.RunAsync(_ => null).WaitAsync(TimeSpan.FromSeconds(20));
+        await leaving!.WaitAsync(HangGuard.Bound);
+        table.Problems.Should().BeEmpty();
+        var modes = table.Prompts.Where(p => p.ModeOptions is not null).ToList();
+        modes.Should().HaveCount(2);
+        modes[0].ModeOptions![0].IsChoosable.Should().BeTrue();
+        modes[1].ModeOptions![0].IsChoosable.Should().BeFalse();
+        chosen.Should().Equal(1);
+        facade.Log.Actions.Should().NotContain(e => e.Command is ChooseTargetsCommand);
+    }
+
+    [Fact]
+    public async Task AnAcceptedLastPickIsLoggedButRecheckedBeforeTheTriggerIsPushed()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var table = ChupacabraTable(hasSurvivingTarget: true);
+        using var facade = table.Facade;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var announced = new List<TargetsChosenEvent>();
+        facade.EventBus.Subscribe<TargetsChosenEvent>(announced.Add);
+        var offer = await ReachChupacabraTrigger(facade, prompts.Reader);
+        var bears = offer.Candidates!.Single(c => c.Name == "Grizzly Bears");
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var remote = facade.RemoteAgentOf(offer.PlayerId);
+        remote.BeforeAnswerPickupForTest = () =>
+        {
+            remote.BeforeAnswerPickupForTest = null;
+            held.SetResult();
+            return release.Task;
+        };
+        var accepted = Submit(facade, offer, new ChooseTargetsCommand([bears.InstanceId]));
+        await held.Task.WaitAsync(HangGuard.Bound);
+        var leaving = facade.ConcedeAsync(table.Bob.Id);
+        release.SetResult();
+        await Task.WhenAll(accepted, leaving).WaitAsync(HangGuard.Bound);
+
+        var fresh = await Next(prompts.Reader);
+        var elves = fresh.Candidates.Should().ContainSingle().Subject;
+        elves.Name.Should().Be("Llanowar Elves");
+        announced.Should().BeEmpty();
+        facade.Log.Actions.Select(e => e.Command).TakeLast(2).Select(c => c.GetType())
+            .Should().Equal(typeof(ChooseTargetsCommand), typeof(LoggedDeparture));
+        await Submit(facade, fresh, new ChooseTargetsCommand([elves.InstanceId]));
+        await Finish(facade, prompts.Reader);
+        announced.Should().ContainSingle();
+
+        using var replay = await GameFacade.FromSnapshot(facade.SaveSnapshot(), () => ChupacabraTable(true).Facade)
+            .WaitAsync(HangGuard.Bound);
+        StateOf(replay).Should().Be(StateOf(facade));
+    }
+
+    [Fact]
+    public async Task ADepartureDuringBotAppendReplaysTheAcceptedTargetBeforeTheLoss()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        static LiveTable MakeTable()
+        {
+            var table = LiveTable.Create(new Seat(Battlefield: ["Hill Giant"]),
+                new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Llanowar Elves"]));
+            AddUpkeepTrigger(table, new TargetRequest("target creature", 1, 1,
+                [table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears"),
+                 table.In(table.Carol, ZoneType.Battlefield, "Llanowar Elves")]));
+            return table;
+        }
+
+        var live = MakeTable();
+        using var facade = live.Facade;
+        var records = new List<BotDecisionRecord>();
+        var appending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        facade.ReplaceAgent(live.Alice.Id, new RecordingPlayerAgent(new DeterministicBotAgent(), async record =>
+        {
+            records.Add(record);
+            if (record.Kind == BotDecisionKind.Targets && appending.TrySetResult())
+                await release.Task;
+        }));
+        var following = new TaskCompletionSource<PromptDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var left = false;
+        facade.EventBus.Subscribe<PlayerLostEvent>(_ => left = true);
+        live.CancelPrompt = prompt => left && following.TrySetResult(prompt);
+        var run = live.RunAsync(_ => null);
+        var bound = TimeSpan.FromSeconds(20);
+        try
+        {
+            await appending.Task.WaitAsync(bound);
+            var leaving = facade.ConcedeAsync(live.Bob.Id);
+            release.TrySetResult();
+            await leaving.WaitAsync(bound);
+            (await following.Task.WaitAsync(bound)).PlayerId.Should().Be(live.Carol.Id);
+            records.Count(record => record.Kind == BotDecisionKind.Targets).Should().Be(2);
+
+            var saved = facade.SaveSnapshot();
+            var marker = saved.Log.Select(e => e.Command).OfType<LoggedDeparture>().Should().ContainSingle().Subject;
+            marker.Input.Point.Attempt.Should().Be(1);
+            var script = new ScriptedPlayerAgent(records);
+            using var replay = await GameFacade.Rehydrate(() =>
+            {
+                var table = MakeTable();
+                table.Facade.ReplaceAgent(table.Alice.Id, script);
+                return table.Facade;
+            }, Seed, saved.Log, saved.EngineBuildId).WaitAsync(TimeSpan.FromSeconds(20));
+            script.Exhausted.Should().BeTrue();
+            StateOf(replay).Should().Be(StateOf(facade));
+        }
+        finally
+        {
+            release.TrySetResult();
+            facade.Dispose();
+            await run.WaitAsync(bound);
+        }
+    }
+
     private static string StateOf(GameFacade facade) =>
         System.Text.RegularExpressions.Regex.Replace(
             StateFingerprint.Of(facade.Seats, facade.Game.Services.Stack, facade.Game.Services.Triggers.PendingCount),
@@ -231,11 +365,11 @@ public sealed class TargetAnnouncementDepartureTests
         AddUpkeepTrigger(table, requests, new Effect("Finish this firing", _ => ValueTask.CompletedTask));
 
     private static void AddUpkeepTrigger(LiveTable table, TargetRequest[] requests, Effect effect,
-        DamageDivisionSpec? division = null)
+        DamageDivisionSpec? division = null, ModeRequest? modes = null)
     {
         var source = table.In(table.Alice, ZoneType.Battlefield, "Hill Giant");
         var trigger = new TriggeredAbility(source, table.Alice, Triggers.OnStepBegin(table.Alice, StepStateType.Upkeep),
-            effects: [effect], targetRequests: requests, damageDivision: division);
+            effects: [effect], targetRequests: requests, modeRequest: modes, damageDivision: division);
         source.AddAbility(trigger);
         table.Facade.Game.Services.Triggers.RegisterTriggeredAbility(trigger);
     }
