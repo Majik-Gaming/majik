@@ -13,15 +13,17 @@ public sealed partial class Game
     internal Task RequestDeparture(Player player, LeaveReason reason)
     {
         Task applied;
+        Action? wake;
         TaskCompletionSource? idle = null;
         lock (InputGate)
         {
-            applied = QueueDeparture(player, reason);
+            applied = EnqueueDeparture(player, reason, out wake);
             if (applied.IsCompleted) return applied;
             if (!_running && _idle is null)
                 idle = _idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            else WakeDeparture?.Invoke();
+            else wake ??= WakeDeparture?.Invoke();
         }
+        wake?.Invoke();
         if (idle is not null) _ = SettleIdleAsync(idle);
         return applied;
     }

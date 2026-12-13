@@ -178,7 +178,16 @@ public sealed class EntryConcessionStagesInAGameTests
         {
             if (!IsCopyQuestion(prompt)) return null;
             returned.Should().BeEmpty("both enter at once, after both answers");
-            if (stage == "between" && concession is null) Leave();
+            if (stage == "between" && concession is null)
+            {
+                var remote = table.Facade.RemoteAgentOf(prompt.PlayerId);
+                remote.BeforeAnswerPickupForTest = () =>
+                {
+                    remote.BeforeAnswerPickupForTest = null;
+                    Leave();
+                    return Task.CompletedTask;
+                };
+            }
             return prompt.ChoiceOptions!.Any(o => o.Id == myr.InstanceId)
                 ? new ChoiceCommand(prompt.ChoiceView!.Kind, [myr.InstanceId])
                 : new ChoiceCommand(prompt.ChoiceView!.Kind, []);
