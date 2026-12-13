@@ -74,6 +74,31 @@ internal static class EffectQuestions
         return (separated.Kept, separated.Rest);
     }
 
+    /// <summary>CR 700.4 — a designated player separates the surviving revealed cards.</summary>
+    public static async Task<Separation?> TwoPilesAsync(
+        this Abilities.ResolutionContext resolution, Player chooser, IReadOnlyList<ICard> cards,
+        BotIntent intent, bool opponentChooses, IDecisions? through = null)
+    {
+        if (cards.Count == 0) return null;
+        var question = new Separate(chooser,
+            resolution.ForObject(new DecisionContext(DecisionReason.Piles)
+            {
+                View = resolution.Game?.AsSeenBy(chooser),
+                Intent = intent,
+            }, opponentChooses: opponentChooses),
+            cards);
+        if (chooser.Game is { Players.Count: > 2 })
+        {
+            var held = HeldChoiceCards.Capture(cards);
+            question = question with
+            {
+                RebuildAfterDeparture = original => held.StillHere() is { Count: > 0 } live
+                    ? (Separate)original with { Cards = live } : null,
+            };
+        }
+        return await (through ?? resolution.Decisions).Ask(question, resolution.Ct).ConfigureAwait(false);
+    }
+
     /// <summary>One of two piles: 0 or 1.</summary>
     public static async Task<int> PileAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> pileOne,
@@ -89,6 +114,44 @@ internal static class EffectQuestions
             },
             ct).ConfigureAwait(false);
         return chosen is { Count: > 0 } ? chosen[0] : 0;
+    }
+
+    /// <summary>CR 701.16 — the choice disappears if the player can no longer sacrifice either pile.</summary>
+    public static async Task<IReadOnlyList<ICard>?> PileToSacrificeAsync(
+        this Abilities.ResolutionContext resolution, Player player, IReadOnlyList<ICard> one,
+        IReadOnlyList<ICard> two, IDecisions decisions)
+    {
+        const string label = "Choose a pile to sacrifice";
+        if (!decisions.IsSeated(player)) return one;
+        if (player.Game is not { Players.Count: > 2 })
+        {
+            var index = await decisions.PileAsync(player, resolution.Game, one, two, label,
+                BotIntent.Removal, resolution.Ct).ConfigureAwait(false);
+            return index == 1 ? two : one;
+        }
+
+        var first = HeldChoiceCards.Capture(one);
+        var second = HeldChoiceCards.Capture(two);
+        var piles = new TwoPiles(one, two);
+        var question = new ChooseOption(player,
+            resolution.ForObject(new DecisionContext(DecisionReason.Pile, label)
+            {
+                View = resolution.Game?.AsSeenBy(player),
+                Intent = BotIntent.Removal,
+            }), ChannelAgent.TwoPileNames)
+        {
+            Piles = piles,
+            RebuildAfterDeparture = original =>
+            {
+                if (player.HasLost) return null;
+                IReadOnlyList<ICard> Controlled(HeldChoiceCards cards) =>
+                    cards.StillHere().Where(card => card.Controller == player).ToList();
+                piles = new TwoPiles(Controlled(first), Controlled(second));
+                return piles.One.Count + piles.Two.Count > 0 ? (ChooseOption)original with { Piles = piles } : null;
+            },
+        };
+        var chosen = await decisions.Ask(question, resolution.Ct).ConfigureAwait(false);
+        return chosen is null ? null : chosen is [1] ? piles.Two : piles.One;
     }
 
     /// <summary>CR 614.12 — a yes or no answered as a permanent enters, shown with the card.</summary>

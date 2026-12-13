@@ -78,7 +78,8 @@ public static class ApnapDecisions
             if (!ReferenceEquals(decision.For, next))
                 throw new InvalidOperationException(
                     $"The decision built for {next.Name} is for {decision.For.Name}: each player answers their own (CR 101.4).");
-            answers.Add(new Answered<TAnswer>(next, await decisions.Ask(decision, ct).ConfigureAwait(false)));
+            var answer = await decisions.Ask(decision, ct).ConfigureAwait(false);
+            if (!next.HasLost) answers.Add(new Answered<TAnswer>(next, answer));
         }
     }
 
@@ -205,7 +206,9 @@ internal sealed class AgentDecisions(Func<Player, IPlayerAgent?> agentFor, IDeci
         // Judged as every answer is (#4610): by the channel of the player's
         // game, or by one of no game.
         var channel = decision.For.Game?.Services.Decisions ?? DecisionChannel.OfNoGame();
-        return channel.AskOf(channel.DeciderOf(agent), agent.Kind, decision, ct);
+        return agent is ChannelAgent through && ReferenceEquals(through.Channel, channel)
+            ? channel.AskThrough(through, decision, ct)
+            : channel.AskOf(channel.DeciderOf(agent), agent.Kind, decision, ct);
     }
 
     public bool IsSeated(Player player) => agentFor(player) is not null || (otherwise?.IsSeated(player) ?? false);

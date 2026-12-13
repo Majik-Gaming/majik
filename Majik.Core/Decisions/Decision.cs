@@ -83,6 +83,10 @@ public abstract record Decision<TAnswer>(Player For, DecisionContext Context) : 
     /// and the defect reported.</summary>
     internal virtual int AsksAgain => 0;
 
+    // The procedure can rebuild the choice from live inputs, or return null
+    // if its instruction no longer has anything to choose.
+    internal Func<Decision<TAnswer>, Decision<TAnswer>?>? RebuildAfterDeparture { get; init; }
+
     /// <summary>Why this decision starts with a proposed correction.</summary>
     internal virtual string? CorrectionReason => null;
 
@@ -146,6 +150,10 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     // Only procedures that can rebuild their offer own interruption.
     internal DepartureBoundary? RetryBoundary => Entering is null ? null : DepartureBoundary.Entry;
 
+    internal ChoiceOrigin Origin { get; init; }
+    internal Player? ObjectController { get; init; }
+    internal bool OpponentChooses { get; init; }
+
     internal string? EarlierEntryChoices { get; init; }
     private readonly string? _sourceName;
 
@@ -165,6 +173,10 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     /// Null: the asked player.</summary>
     public Player? Chooser { get; init; }
 }
+
+// CR 800.4f–h. An each-player instruction has no remaining choice for
+// a departed participant. Unclassified procedures keep their own boundary.
+internal enum ChoiceOrigin : byte { Unclassified, Rule, Object, Cost, EachPlayer }
 
 /// <summary>Why a <see cref="Decision"/> is asked.</summary>
 public enum DecisionReason
