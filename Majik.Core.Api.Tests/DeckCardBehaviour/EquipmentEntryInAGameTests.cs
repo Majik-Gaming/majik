@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -8,6 +9,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -140,6 +142,7 @@ public sealed class EquipmentEntryInAGameTests
         await Assert.IsAssignableFrom<Task>(concession).WaitAsync(HangGuard.Bound);
 
         Assert.Empty(table.Problems);
+        Assert.Empty(table.ChoiceSkips);
         Assert.Empty(faults.Faults);
         Assert.Equal(2, attempts);
         Assert.Equal(new[] { table.Bob.Id, table.Alice.Id }, table.Prompts.Where(p => p.Label == question).Select(p => p.PlayerId));
@@ -234,6 +237,11 @@ public sealed class EquipmentEntryInAGameTests
         Assert.Equal((1, 1), (germ.GetPower(), germ.GetToughness()));
     }
 
+    [Fact]
+    public void Nettlecyst_PassesModernDeckValidation() =>
+        Assert.Empty(DeckCheck.Problems([new("Nettlecyst", 4), new("Forest", 56)], [], GameFormat.Modern,
+            EmbeddedCardRepository.Shared));
+
     [Theory]
     [InlineData("Flayer Husk", 1, 1)]
     public Task CastFlayerHusk_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int size) =>
@@ -241,6 +249,7 @@ public sealed class EquipmentEntryInAGameTests
 
     internal static async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int? size)
     {
+        using var faults = EngineDiagnostics.Collect();
         var table = LiveTable.Create(new Seat(Hand: [name],
             Battlefield: Enumerable.Repeat("Wastes", cost).ToArray()), new Seat());
         var equipment = (Permanent)table.In(table.Alice, ZoneType.Hand, name);
@@ -270,8 +279,13 @@ public sealed class EquipmentEntryInAGameTests
         });
 
         Assert.Empty(table.Problems);
+        Assert.Empty(table.ChoiceSkips);
+        Assert.Empty(faults.Faults);
         Assert.True(sawTrigger);
-        var germ = Assert.IsType<Creature>(Assert.Single(moves).Card);
+        var entry = Assert.Single(moves);
+        Assert.Equal(ZoneType.Battlefield, entry.ToZone);
+        var germ = Assert.IsType<Creature>(entry.Card);
+        Assert.Same(table.Alice, germ.Controller);
         AssertGerm(germ);
         AssertAttached(equipment, germ);
         if (size is { } expected)
