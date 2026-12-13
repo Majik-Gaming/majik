@@ -179,7 +179,10 @@ public static class SigilOfDistinctionFactory
             costs: new ICost[] { new RemoveChargeCounterCost(card) },
             effects: new IEffect[] { equipEffect },
             targetRequests: new[] { equipTargetRequest },
-            sorcerySpeed: true);
+            sorcerySpeed: true)
+        {
+            AttachesSourceToTarget = true,
+        };
 
         card.AddAbility(equipAbility);
 

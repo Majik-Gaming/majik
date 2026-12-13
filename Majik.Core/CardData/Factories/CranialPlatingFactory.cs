@@ -181,7 +181,10 @@ public static class CranialPlatingFactory
             controller: owner,
             costs: new ICost[] { new ManaCostCost(AttachActivationCost) },
             effects: new IEffect[] { blackAttachEffect },
-            targetRequests: new[] { attachTargetRequest });
+            targetRequests: new[] { attachTargetRequest })
+        {
+            AttachesSourceToTarget = true,
+        };
 
         card.AddAbility(blackAttachAbility);
 

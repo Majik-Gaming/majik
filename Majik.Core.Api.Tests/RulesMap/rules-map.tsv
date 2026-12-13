@@ -1377,7 +1377,7 @@ rule	status	mechanism	owner
 701.2a	not started		
 701.3	proved in a game	EquipActivatedAbility; EquipmentEntry	
 701.3a	proved in a game	EquipmentEntry	
-701.3b	proved in a game	Permanent	
+701.3b	proved in a game	ActivatedAbility; Permanent	
 701.3c	not started		
 701.3d	cited elsewhere		
 701.4	cited elsewhere		
@@ -1705,7 +1705,7 @@ rule	status	mechanism	owner
 702.5c	not started		
 702.5d	not started		
 702.6	proved in a game	EquipActivatedAbility; EquipFamily; MechanicPrimitiveRegistry; ...	
-702.6a	tested only		#5337
+702.6a	proved in a game	ActivatedAbility	
 702.6b	implemented	EquipActivatedAbility	#5337
 702.6c	tested only		#5337
 702.6d	tested only		#5337
