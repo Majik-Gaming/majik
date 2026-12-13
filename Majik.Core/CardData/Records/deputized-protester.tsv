@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deputized Protester	hash	ccd0a1766dbc361b	
+Deputized Protester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/1
+Deputized Protester	1	family:combat-keyword(menace)	Menace
+Deputized Protester	2	family:melee(this)	Melee

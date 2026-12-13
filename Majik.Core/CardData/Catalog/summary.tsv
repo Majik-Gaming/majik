@@ -1,6 +1,6 @@
 metric	done	total
 rows	430	33079
-cards playable	1686	32699
+cards playable	1690	32699
 lines	3223	59770
 rows on 2 or more cards	160	3558
 rows: activated	96	6376
@@ -10,7 +10,7 @@ rows: replacement	21	1430
 rows: spell	71	5624
 rows: static	118	5390
 rows: triggered	72	13100
-families proved / cited (not progress)	0	63
+families proved / cited (not progress)	0	64
 cards wholly covered by rows on 2 or more cards	9261	32699
 cards wholly covered by node readings on 2 or more cards	19603	32699
 cards wholly covered by rows on 3 or more cards	7055	32699
@@ -26,6 +26,6 @@ node readings on 10 or more cards	1682	26788
 node readings on one card	19458	26788
 cards holding a node reading on one card only	12725	32699
 cards playable if checked	410	32699
-cards wholly read	1513	32699
-rows on per-card games	299	33079
+cards wholly read	1517	32699
+rows on per-card games	300	33079
 one-off nodes	119	19420

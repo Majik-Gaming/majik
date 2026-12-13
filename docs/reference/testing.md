@@ -13,14 +13,14 @@ tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName~
 tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName=Majik.Core.Tests.Rules.LegendRuleTests.LegendRule_AppliesOnlyToCreaturesAndPlaneswalkers"
 
 # Opt-in deck soak (not in CI): 200 seeded games per validated deck; returns at once without the variable
-MAJIK_DECK_SOAK=1 tools/test-slot.sh -- dotnet test Majik.Bot.Tests -c Release --filter "Category=DeckSoak"
+MAJIK_DECK_SOAK=1 tools/test-slot.sh -Timeout 6h -- dotnet test Majik.Bot.Tests -c Release --filter "Category=DeckSoak"
 
 # Opt-in benchmarks (not in CI): time limits hold only with the variable
 MAJIK_BENCHMARKS=1 tools/test-slot.sh -- dotnet test Majik.Core.Tests -c Release --filter "Category=Benchmark"
 
 dotnet run --project Majik.Console -- export-modern-cards <path-to-scryfall-bulk-file>
 
-# Tests of the wrapper itself (Windows, about half a minute)
+# Tests of the wrapper itself (Windows, about two minutes)
 pwsh -NoProfile -File tools/test-slot.tests.ps1
 ```
 
@@ -55,6 +55,14 @@ The target-filter scanner and built-in deck coverage also run under `--guards`. 
 Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell): at most 3 run at once on the machine by default (`MAJIK_TEST_SLOTS` overrides it), because parallel testhosts have exhausted its memory; the count was measured on 2026-12-07 after #4556. The wrapper waits for a free slot, so do not poll for `testhost` processes first. Waiting can outlast a foreground tool timeout; run long or queued runs in the background. A slot limits runs, not testhosts: `dotnet test` on the solution (also with no project named) starts one testhost per test project at once, so name the project, or add `-m:1`.
 
 A wrapped run ends everything it started, and stops when the shell that called it exits (#5244). For a long run use your tool's background mode, which keeps that shell waiting; never detach the wrapper with `&`, `nohup` or `Start-Process`.
+
+### The time limit
+
+A run may hold its slot for **30 minutes**; `--guards` may hold its one slot for **60 minutes** for the whole sweep (#5795). The clock starts when the slot is taken, so waiting does not count. `-Timeout <n>[s|m|h]` sets another limit for one call (a bare number is minutes; at most 24 h): `tools/test-slot.sh -Timeout 2h -- dotnet test ...`. A run over its limit is stopped with every process it started, the slot is freed, and the wrapper exits **124** with a line naming the limit and the command. Give a long opt-in run (the deck soak) its own `-Timeout`.
+
+`dotnet test` through the wrapper also gets `--blame-hang` with a third of the limit (10 minutes by default, 20 under `--guards`) and a mini dump, unless you pass your own `--blame-hang` options. When no test finishes for that long, the run fails and the project's `TestResults/` folder (git-ignored) keeps a `Sequence_*.xml` that names the tests that were running and the dump of where they stopped. A dump can be large: delete it when you are done.
+
+A waiting run's message marks any slot held longer than its limit (`[held 97 min, over ...]`), and prints again when a holder becomes overdue. A wrapper from a checkout without the limit enforces none, so it can show there: merge `main` into that checkout.
 
 ## Test rules
 

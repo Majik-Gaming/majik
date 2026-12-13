@@ -904,7 +904,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 06cddae45f46	At the beginning of each combat, double the power and toughness of each creature you control until end of turn.	candidate:06cddae45f46	triggered		2	2	0	0	Unnatural Growth | Zopandrel, Hunger Dominus	not started	unowned	
 06d1628eaf9d	When this creature dies, target player loses N life.	unique	triggered		1	1	0	0	Infectious Host	not started		
 06d367a7f54d	Once during each of your turns, you may play a land or cast a permanent spell from among cards in your graveyard that were put there from your library this turn.	unique	static		1	1	0	0	Kagha, Shadow Archdruid	not started		
-06d375c77047	Trample	combat-keyword	keyword		1002	1012	123	96	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	per-card games	unowned	
+06d375c77047	Trample	combat-keyword	keyword		1002	1012	124	97	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	per-card games	unowned	
 06d62c8157fc	Kicker—Sacrifice a creature.	candidate:06d62c8157fc	keyword		2	2	0	0	Primal Growth | Vicious Offering	not started	unowned	
 06d6beaf51d2	If you would draw a card, reveal the top card of your library instead. If it's a creature card, put it into your graveyard. Otherwise, draw a card.	unique	replacement		1	1	0	0	Enduring Renewal	not started		
 06d97c43dc27	At the beginning of your upkeep, if there are N or more instant and/or sorcery cards in your graveyard, transform this creature.	unique	triggered		1	1	0	0	Curious Homunculus // Voracious Reader	not started		
@@ -5918,7 +5918,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 2e1cf8ec0df8	{M}, {T}: Exile the top N cards of your library. You may cast any number of spells with mana value less than or equal to the number of Officers you control from among those cards without paying their mana costs.	unique	activated		1	1	0	0	Captain Benjamin Sisko	not started		
 2e21515045a1	When this artifact enters, you may discard a card. If you do, draw N cards.	candidate:2e21515045a1	triggered		2	2	0	0	Melded Moxite | Saheeli's Lattice // Mastercraft Raptor	not started	unowned	
 2e243fe55f50	Whenever a player casts an artifact spell, that player gains control of this creature.	unique	triggered		1	1	0	0	Drooling Ogre	not started		
-2e24eb8ac337	Melee	candidate:2e24eb8ac337	keyword		13	13	0	0	Adriana, Captain of the Guard | Custodi Soulcaller | Deputized Protester	not started	unowned	
+2e24eb8ac337	Melee	melee	keyword		13	13	4	4	Adriana, Captain of the Guard | Custodi Soulcaller | Deputized Protester	per-card games	unowned	
 2e298dd431cf	When there are N or more page counters on this artifact, exile it. If you do, you gain N life.	unique	triggered		1	1	1	0	Mazemind Tome	implemented		
 2e29976c9d0b	Create Undead — Whenever you complete a dungeon, return target creature card from your graveyard to the battlefield.	unique	triggered		1	1	0	0	Sefris of the Hidden Ways	not started		
 2e2ad24ed31f	Prevent all noncombat damage that would be dealt to you and other permanents you control.	unique	replacement		1	1	0	0	The Wanderer	not started		
@@ -10314,7 +10314,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 500dae93501b	As long as an opponent's life total is less than half their starting life total, Anya has indestructible.	unique	static		1	1	0	0	Anya, Merciless Angel	not started		
 5011508528e5	All Tribbles get +N/+N and are goaded.	unique	static		1	1	0	0	Koloth, Tribble Hunter	not started		
 501984bebe80	Domain — Whenever this creature deals combat damage to a player, put X +N/+N counters on target creature you control, where X is the number of basic land types among lands you control.	unique	triggered		1	1	0	0	Briar Hydra	not started	#4890	
-501cc57ef40e	Double strike	combat-keyword	keyword		119	119	23	21	Adorned Pouncer | Agrus Kos, Spirit of Justice | Angel of Destiny	per-card games	unowned	
+501cc57ef40e	Double strike	combat-keyword	keyword		119	119	24	22	Adorned Pouncer | Agrus Kos, Spirit of Justice | Angel of Destiny	per-card games	unowned	
 501cd0f73423	[mode] Cure Cancer — You gain N life.	unique	static		1	1	0	0	Sauron, Dino Devotee	not started		
 501efc3b961b	{M}: Attacking creatures you control get +X/+X until end of turn, where X is the number of attacking creatures.	unique	activated		1	1	0	0	Jazal Goldmane	not started		
 501fadd46de0	Landfall — Whenever a land you control enters, you may have this creature's base power and toughness become N/N until end of turn.	unique	triggered		1	1	0	0	Mirkwood Meditator	not started	#4890	
@@ -15103,7 +15103,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7597e67466e6	Escape—{M}, Exile a land you control, Exile N other cards from your graveyard.	unique	static		1	1	0	0	Lunar Hatchling	not started		
 759b7ea9bb86	Destroy all nonartifact permanents.	unique	spell		1	1	0	0	Soulscour	not started		
 75a14a75f1a7	At the beginning of each end step, if an opponent lost N or more life this turn, you may put a quest counter on this enchantment.	unique	triggered		1	1	1	0	Bloodchief Ascension	implemented		
-75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	382	313	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
+75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	383	314	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
 75a5932955dd	I — Gain control of target creature for as long as this Saga remains on the battlefield.	unique	triggered		1	1	0	0	The Akroan War	not started		
 75a95ea48920	Affinity for planeswalkers	unique	keyword		1	1	0	0	Tomik, Wielder of Law	not started		
 75aab1bd2ae9	Whenever an opponent attacks N or more planeswalkers you control, put a loyalty counter on each planeswalker you control.	unique	triggered		1	1	0	0	Mila, Crafty Companion // Lukka, Wayward Bonder	not started		
@@ -30485,7 +30485,7 @@ ec6a8ff7afcc	Put a +N/+N counter on each of N or N target creatures.	unique	spel
 ec6b3e57558e	At the beginning of your end step, you may pay {M}. When you do, target player mills X cards, where X is the number of Shrines you control.	unique	triggered		1	1	0	0	Go-Shintai of Lost Wisdom	not started		
 ec6bb65027e2	Dethrone	candidate:ec6bb65027e2	keyword		9	9	0	0	Enraged Revolutionary | Grenzo's Cutthroat | Marchesa's Emissary	not started	unowned	
 ec6bdf16c633	Threshold — {M}, {T}, Exile N cards from your graveyard: Target player discards a card. Activate only as a sorcery and only if there are N or more cards in your graveyard.	unique	activated		1	1	0	0	Cabal Inquisitor	not started	#4890	
-ec6cf5ad71d5	Menace	combat-keyword	keyword		393	399	46	32	Abomination of Llanowar | Abomination, World Ravager | Achilles Davenport	per-card games	unowned	
+ec6cf5ad71d5	Menace	combat-keyword	keyword		393	399	47	33	Abomination of Llanowar | Abomination, World Ravager | Achilles Davenport	per-card games	unowned	
 ec745853cf19	When this creature enters, look at the top N cards of your library, then put N of them into your hand and the rest into your graveyard.	unique	triggered		1	1	0	0	Organ Hoarder	not started		
 ec7b0bf9dc47	Exhaust — Waterbend {M}: Take an extra turn after this N.	unique	activated		1	1	0	0	The Legend of Kuruk // Avatar Kuruk	not started		
 ec7df2b5bc4d	This creature can't attack unless defending player controls an enchantment or an enchanted permanent.	unique	static		1	1	0	0	Godhunter Octopus	not started		
