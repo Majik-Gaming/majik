@@ -422,6 +422,32 @@ public sealed class DungeonTests
         Assert.Equal(life + 5, table.Alice.LifeTotal);
     }
 
+    /// <summary>CR 309.4c — a venture in a copy of the game moves the copy's marker and triggers the
+    /// copy's room ability once; the original game is untouched.</summary>
+    [Fact]
+    public async Task AVentureInACopyTriggersTheCopysRoomOnce()
+    {
+        using var table = ThreeSeats(HallsDungeon());
+        await VentureAsync(table, table.Alice);
+        var original = Assert.IsType<Dungeon>(table.Alice.Venture.Current);
+        var pending = table.Services.Triggers.PendingCount;
+
+        var fork = SandboxGame.From(table.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
+        var alice = fork.State.PlayerFor(table.Alice);
+        var copy = Assert.IsType<Dungeon>(alice.Venture.Current);
+        var triggers = fork.Game.Services.Triggers;
+        var mark = triggers.PendingCount;
+        using (fork.Game.EnterScope())
+            await fork.Game.VentureAsync(alice, VentureQuality.AnyDungeon, default);
+
+        var fired = Assert.Single(triggers.QueuedSince(mark));
+        Assert.Same(copy, fired.Source);
+        Assert.Same(alice, fired.Controller);
+        Assert.Equal((Halls, 1), Position(alice));
+        Assert.Equal(0, original.Room);
+        Assert.Equal(pending, table.Services.Triggers.PendingCount);
+    }
+
     // ── Scale ───────────────────────────────────────────────────────────
 
     /// <summary>Registrations are bounded by the dungeons in the game however often players venture:
