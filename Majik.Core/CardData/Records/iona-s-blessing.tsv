@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iona's Blessing	hash	57901517db261ae4	
+Iona's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Iona's Blessing	1	GrantedBlockingInAGameTests.AuraEnchantsACreatureAndItsPermissionMovesWithIt	Enchant creature
+Iona's Blessing	2	GrantedBlockingInAGameTests.AuraEnchantsACreatureAndItsPermissionMovesWithIt, family:attached-blocking-grant(enchanted;1;2/2;vigilance)	Enchanted creature gets +2/+2, has vigilance, and can block an additional creature each combat.

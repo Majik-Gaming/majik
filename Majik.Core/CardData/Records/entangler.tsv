@@ -1,0 +1,5 @@
+card	line	proved by	text
+Entangler	hash	ed0d725d5732b560	
+Entangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment — Aura
+Entangler	1	GrantedBlockingInAGameTests.AuraEnchantsACreatureAndItsPermissionMovesWithIt	Enchant creature
+Entangler	2	GrantedBlockingInAGameTests.AuraEnchantsACreatureAndItsPermissionMovesWithIt, family:attached-blocking-grant(enchanted;unlimited)	Enchanted creature can block any number of creatures.

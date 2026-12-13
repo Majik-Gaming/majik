@@ -1,0 +1,4 @@
+card	line	proved by	text
+High Ground	hash	2dea0294fe472f6b	
+High Ground	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+High Ground	1	GrantedBlockingInAGameTests.GlobalGrantsFollowControlAtThreeSeats_AndRemovingOneAfterBlocksKeepsThePairs, family:controller-blocking-grant(all)	Each creature you control can block an additional creature each combat.

@@ -44,6 +44,8 @@ public class DefinitionRecordsTests
         (typeof(EffectDef.ModifyPt), () => EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX)),
         (typeof(EffectDef.GrantKeywords), () => EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach")),
         (typeof(EffectDef.BlockCapacityThisTurn), () => new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1)),
+        (typeof(EffectDef.PutCounters), () => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1)),
+        (typeof(EffectDef.AnimateSelf), () => new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample")),
         (typeof(EffectDef.Untap), () => new EffectDef.Untap(new Affected.Target(0))),
         (typeof(EffectDef.Sequence), () => new EffectDef.Sequence(Seq.Of(
             EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(1), QuantityDef.Of(1)),
@@ -72,6 +74,7 @@ public class DefinitionRecordsTests
         (typeof(PrintedActivation), () => new PrintedActivation(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.Mana("{1}")), default, new EffectDef.TransformSelf(), TimingDef.AnyTime),
             "{1}: Transform this creature.")),
+        (typeof(StaticKeywordGrant), () => new StaticKeywordGrant(ObjectFilter.Is(CardType.Creature), "Vigilance")),
         (typeof(TapMana), () => new TapMana(Seq.Of("{C}{C}"))),
         (typeof(BinderActivation), () => new BinderActivation(
             "{T}: This creature deals 1 damage to any target.", "Face")),

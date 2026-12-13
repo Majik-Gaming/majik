@@ -18,7 +18,7 @@ using Xunit;
 namespace Majik.Core.Tests.Definitions;
 
 /// <summary>
-/// L5 (#4623) — <see cref="DefinitionBuild.Build(CardDefinition, Player)"/>: the one path from a
+/// L5 (#4623) ï¿½ <see cref="DefinitionBuild.Build(CardDefinition, Player)"/>: the one path from a
 /// definition to a card, what it makes, what it refuses and what it shares.
 /// </summary>
 public class DefinitionBuildTests
@@ -231,8 +231,11 @@ public class DefinitionBuildTests
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
             // CR 611.3a: each printed blocking permission has its own removable static ability.
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
-                .HaveCount(frames.OfType<RuleEffects.BlockPermission>().Count(), name);
-            built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility
+                .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
+                    or StaticKeywordGrant), name);
+            built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
+                .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs), name);
+            built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility || a is ManaAbility
                 || a is FrameBuildContext.StaticAbility, name);
             (_game.Services.Replacements.Count - replacementsBefore)
                 .Should().Be(frames.OfType<AsEntersChoiceDef>().Count(), $"{name}: only the replacements its records made");
