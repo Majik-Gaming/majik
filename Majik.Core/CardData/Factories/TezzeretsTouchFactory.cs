@@ -46,12 +46,11 @@ namespace Majik.Core.CardData.Factories;
 ///       preserved). The Layer-4 Creature grant drives
 ///       <see cref="ContinuousEffectsService"/>'s creature-row upgrade so the
 ///       artifact gets a P/T row to receive the set-base below.
-///     - <see cref="Majik.Core.Effects.PtEffects.AuraSetBasePt"/> — Layer 7b (CR 613.7b): sets the
+///     - <see cref="Majik.Core.Effects.PtEffects.AuraSetBasePt"/> — Layer 7b (CR 613.4b): sets the
 ///       enchanted artifact's base power/toughness to 5/5.
 ///   Both read <see cref="Permanent.AttachedTo"/> dynamically (no fixed
-///   target), so a control/attachment change tracks correctly. Unlike the
-///   manland cycle's animate effects, these do NOT expire at end of turn —
-///   the aura's static body persists while attached (CR 613 continuous).
+///   target), are registered through the card build context while the Aura is
+///   on the battlefield, and do not end at end of turn.
 /// - <b>LTB return (CR 603.6b / 700.4)</b>: "When enchanted artifact is put
 ///   into a graveyard, return that card to its owner's hand." A
 ///   <see cref="TriggeredAbility"/> watches <see cref="CardMovedEvent"/> for
@@ -59,15 +58,6 @@ namespace Majik.Core.CardData.Factories;
 ///   (ToZone == Graveyard). On resolution the bearer card is moved from its
 ///   owner's graveyard to its owner's hand. Each firing retains the bearer it saw immediately
 ///   before the move (CR 603.10a).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Sorcery-speed cast restriction</b>: not enforced — same gap as every
-///   other Aura factory in this repo (Auras are cast at sorcery speed by
-///   CR 307.5 / 601.3e, not yet wired engine-wide).
-/// - <b>Live trigger registration</b>: the LTB-return trigger is attached to
-///   the aura's <see cref="Card.Abilities"/>; a live
-///   <see cref="TriggerManager"/> is required for it to fire end-to-end
-///   during play (same posture as <see cref="SpreadingSeasFactory"/>).
 /// </summary>
 [CardName("Tezzeret's Touch")]
 public sealed class TezzeretsTouchFactory
@@ -93,31 +83,22 @@ public sealed class TezzeretsTouchFactory
         CardDefinitionLoader.FromEmbeddedResource("tezzerets-touch");
 
     /// <summary>
-    /// Construct Tezzeret's Touch with the LTB-return trigger attached to the
-    /// card shape but no live continuous effect. Suitable for shape /
-    /// dispatcher / trigger tests.
+    /// The card as a game builds it: "Enchanted artifact is a creature with
+    /// base power and toughness 5/5 in addition to its other types" is
+    /// registered while the Aura is on the battlefield (CR 611.3a): Layer 4
+    /// adds Creature (CR 613.1d, 205.1b) and Layer 7b sets 5/5 (CR 613.4b).
     /// </summary>
-    public static Enchantment Create(Player owner)
-        => Create(owner, effects: null, eventBus: null, zoneService: null, triggers: null);
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source => new AuraAnimateArtifactEffect(source));
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            PtEffects.AuraSetBasePt(source, BasePower, BaseToughness));
+        return card;
+    }
 
-    /// <summary>
-    /// Construct a fully-wired Tezzeret's Touch.
-    /// <para>When <paramref name="effects"/> is supplied, the Layer-4 animate
-    /// grant + Layer-7b set-base 5/5 are registered against the service (both
-    /// gated on the aura being on the battlefield AND attached to an
-    /// artifact).</para>
-    /// <para>The LTB-return trigger is always attached to the aura's
-    /// <see cref="Card.Abilities"/>; when <paramref name="triggers"/> is
-    /// supplied it is also registered so it fires during play. The return
-    /// move routes through <paramref name="zoneService"/> when supplied so
-    /// zone-change events fire.</para>
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? effects,
-        IEventBus? eventBus,
-        ZoneService? zoneService,
-        TriggerManager? triggers)
+    /// <summary>The printed card with its own "is put into a graveyard" trigger.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -125,20 +106,6 @@ public sealed class TezzeretsTouchFactory
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
-
-        // -----------------------------------------------------------------
-        // Animate body — "Enchanted artifact is a creature with base power
-        // and toughness 5/5 in addition to its other types." (CR 613)
-        //
-        // Layer 4 adds Creature (CR 613.1c — additive, Artifact preserved);
-        // the Compute creature-row upgrade then provides a P/T row that the
-        // Layer-7b set-base lands on (CR 613.7b).
-        // -----------------------------------------------------------------
-        if (effects != null)
-        {
-            effects.Register(new AuraAnimateArtifactEffect(card));
-            effects.Register(PtEffects.AuraSetBasePt(card, BasePower, BaseToughness));
-        }
 
         // -----------------------------------------------------------------
         // LTB return — "When enchanted artifact is put into a graveyard,
@@ -162,7 +129,7 @@ public sealed class TezzeretsTouchFactory
                 // CR 400.7 — a card that has left the graveyard is a new object.
                 if (rc.TriggeringObject is { Card: var named } && !rc.TriggeringCardIsStillThatCard(named, ZoneType.Graveyard))
                     return;
-                ReturnToOwnersHand(rc.TriggeringObject?.Card ?? abilitySource.AttachedTo, ResolvingGame.Zones(rc, zoneService));
+                ReturnToOwnersHand(rc.TriggeringObject?.Card ?? abilitySource.AttachedTo, ResolvingGame.Zones(rc, null));
             });
 
         var ltbTrigger = new TriggeredAbility(
@@ -173,7 +140,6 @@ public sealed class TezzeretsTouchFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(ltbTrigger);
-        triggers?.RegisterTriggeredAbility(ltbTrigger);
 
         return card;
     }
