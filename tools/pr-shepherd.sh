@@ -5,11 +5,18 @@
 # tools/pr-refresh.sh, and says nothing else. Git Bash; needs gh and python (and
 # whatever pr-refresh.sh needs, for the refreshes).
 #
-#   tools/pr-shepherd.sh [--once] [--dry-run] [--repo OWNER/NAME] [PR...]
-#   tools/pr-shepherd.sh --loop [--interval SECONDS] [--dry-run] [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh [--once] [--wake-on-merge PR[,PR...]] [--dry-run] [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh --loop [--interval SECONDS] [--wake-on-merge PR[,PR...]] [--dry-run] [--repo OWNER/NAME] [PR...]
 #   --once        one pass, then exit (the default)
 #   --loop        a pass every --interval seconds (90 or more; 90 is the default)
-#                 until a pull request newly needs an agent
+#                 until a pull request newly needs an agent, or a named one
+#                 (--wake-on-merge) is merged or closed
+#   --wake-on-merge PR[,PR...]
+#                 also end when one of these pull requests is merged or closed
+#                 (the first one ends it). May be repeated. They are watched like
+#                 positional ones, but do not limit the pass, and a queue drop, a
+#                 conflict or a flaky failure on one is refreshed as on any other.
+#                 This is how a session waits for a merge: it writes no watcher.
 #   --dry-run     decides and prints; writes nothing to GitHub, runs no refresh
 #   --repo        the repository read (default Majik-Gaming/majik). Refreshes
 #                 always act on the repository pr-refresh.sh is checked out in.
@@ -51,21 +58,29 @@
 #               label and one comment
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier)
-#   GONE        a PR named on the command line that is not open
+#   GONE        a PR named on the command line that is not open; with
+#               --wake-on-merge, a number GitHub does not know (not found)
+#   MERGED      a --wake-on-merge pull request was merged
+#   CLOSED      a --wake-on-merge pull request was closed without a merge
 #
 # Exit status and the wake line:
 #   --once  prints "WAKE <numbers>" when this pass added the label needs-agent to
 #           at least one pull request, else "QUIET"; exits 0.
 #   --loop  keeps running; exits 0 with a last line "WAKE <numbers>" when a pass
-#           newly labelled a pull request. Nothing else ends it.
+#           newly labelled a pull request. Nothing else but DONE ends it.
+#   Both    "DONE merged=<numbers|-> closed=<numbers|->" and exit 0 when a
+#           --wake-on-merge pull request was merged or closed (numbers separated
+#           by commas). When the same pass also labelled one, WAKE follows DONE.
 #   Both    exit 3 on an error it cannot get past (a query that keeps failing,
 #           a rate limit that does not clear), 2 on a bad command line.
 # A session starts it as `tools/pr-shepherd.sh --loop` in the background and is
 # woken by its exit alone. Agents never poll GitHub themselves.
 #
 # The GraphQL secondary rate limit is shared by every agent on the account: one
-# query a pass for all pull requests, never faster than every 90 seconds, and on
-# a rate limit it waits (60 seconds at least, then longer) instead of retrying.
+# query a pass for all pull requests (and one more, only when a --wake-on-merge
+# pull request is not in that answer, for all such together), never faster than
+# every 90 seconds, and on a rate limit it waits (60 seconds at least, then
+# longer) instead of retrying.
 # Labels and comments go through the REST API, one write a second at most.
 #
 # It never merges, closes, force-pushes or enqueues a pull request that had no
@@ -121,7 +136,8 @@ state_prune() {
 # ---- the decision ---------------------------------------------------------------
 
 # classify <json file> <PR>... — prints one line for each pull request, fields
-# separated by US (\x1f):
+# separated by US (\x1f); SHEPHERD_NAMED holds the --wake-on-merge numbers, and
+# the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
 #   REC key            a fact to put in the state file (when this is no dry run)
 # action: none | label:<kind> | refresh:<kind>, kind red, conflict, drop, noci, giveup.
@@ -129,11 +145,12 @@ classify() {
     local json=$1
     shift
     "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL" "$@" <<'PY'
-import json, re, sys
+import json, os, re, sys
 from datetime import datetime, timezone
 
 path, state_path, now, ci_jobs, knobs = sys.argv[1:6]
 explicit = {int(a.lstrip('#')) for a in sys.argv[6:]}
+named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
  needs_label, watch_label, unqueued_after, unmergeable_after, hold_label) = knobs.split('|')
@@ -188,7 +205,7 @@ seen_numbers = set()
 for pr in prs['nodes']:
     num = pr['number']
     seen_numbers.add(num)
-    if explicit and num not in explicit:
+    if explicit and num not in explicit and num not in named:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
     auto = pr['autoMergeRequest'] is not None
@@ -207,15 +224,20 @@ for pr in prs['nodes']:
     dropped = drop_at is not None and now - drop_at <= drop_max
 
     watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped)
-    if explicit:
+    watched_anyway = watched
+    if explicit or num in named:
         watched = True
     # Not watched, but open and not a draft: only one thing is looked for, a green
     # pull request that nobody queued (#173). Labels needs-agent and hold opt out.
     # A pull request taken out of the queue by a person, or dropped long ago, was
     # left alone on purpose.
     removed_before = bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent'
-    probe = (not watched and not pr['isDraft'] and not removed_before
-             and needs_label not in labels and hold_label not in labels)
+    may_be_unqueued = (not pr['isDraft'] and not removed_before
+                       and needs_label not in labels and hold_label not in labels)
+    probe = not watched and may_be_unqueued
+    # A --wake-on-merge pull request keeps this look too (naming it takes nothing
+    # away): a session would otherwise wait for a merge nobody asked for.
+    probe_named = num in named and num not in explicit and not watched_anyway and may_be_unqueued
     if not watched and not probe:
         continue
 
@@ -279,18 +301,21 @@ for pr in prs['nodes']:
     dco_present = any(dco_re.match(n) for n in required)
     names = ', '.join(failed[:8]) + (' and %d more' % (len(failed) - 8) if len(failed) > 8 else '')
 
-    if probe:
-        green = (not failed and not running and not queue and not auto
-                 and required.get('build-test', ('', '', ''))[2] == 'SUCCESS'
-                 and required.get('dco', ('', '', ''))[2] in ('SUCCESS', 'SKIPPED', 'NEUTRAL'))
-        if green and age >= unqueued_after:
+    green = (not failed and not running and not queue and not auto
+             and required.get('build-test', ('', '', ''))[2] == 'SUCCESS'
+             and required.get('dco', ('', '', ''))[2] in ('SUCCESS', 'SKIPPED', 'NEUTRAL'))
+    unqueued = green and age >= unqueued_after
+    conflicting = pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
+
+    if probe or (probe_named and unqueued and not conflicting):
+        if unqueued:
             if done('unqueued'):
                 result('UNQUEUED', '(reported for %s)' % short(sha))
             else:
                 result('UNQUEUED', 'green for %d min, auto-merge off, not queued' % (age // 60), 'label:unqueued', 'it is green (%d min) but auto-merge is off and it is not in the merge queue; nobody has asked for it to merge' % (age // 60))
         continue
 
-    if pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY':
+    if conflicting:
         n, last = tries('conflict')
         if done('refresh'):
             result('CONFLICT', '(reported for %s)' % short(sha))
@@ -394,8 +419,8 @@ for pr in prs['nodes']:
     else:
         result('OK', '(green; auto-merge off)')
 
-for num in sorted(explicit - seen_numbers):
-    out('PR', num, 'GONE', '(not open)', 'none', '', '', '0')
+for num in sorted((explicit | named) - seen_numbers):
+    out('PR', num, 'GONE', '(not open)', 'none', '', '', 'named' if num in named else '0')
 PY
 }
 
@@ -497,10 +522,43 @@ refresh_pr() {
 
 # ---- one pass ---------------------------------------------------------------------
 
+# lookup <PR>... — one query for the --wake-on-merge pull requests that are not in
+# the open list. Prints "<number> <MERGED|CLOSED|OPEN|NOTFOUND>" lines; returns
+# like pass. A number GitHub does not know comes as null with a NOT_FOUND error
+# beside the others' data (and gh fails): that alone is not a failed read.
+lookup() {
+    local owner=${REPO%/*} name=${REPO#*/} number fields='' failed=0
+    for number; do fields+=" p$number: pullRequest(number: $number) { state }"; done
+    # shellcheck disable=SC2016  # $owner and $name are GraphQL variables, not shell ones
+    local query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {'
+    gh api graphql -F owner="$owner" -F name="$name" -f query="$query$fields } }" >"$JSON" 2>"$ERR" </dev/null || failed=1
+    "$PYTHON" -I - "$JSON" "$failed" "$@" 2>>"$ERR" <<'PY' && return 0
+import json, sys
+
+path, failed, numbers = sys.argv[1], sys.argv[2] == '1', sys.argv[3:]
+sys.stdout.reconfigure(newline='\n')
+try:
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    errors = data.get('errors') or []
+    if any(e.get('type') != 'NOT_FOUND' for e in errors) or (failed and not errors):
+        sys.exit(json.dumps(errors))
+    found = data['data']['repository']
+    lines = [(n, found['p' + n]['state'] if found['p' + n] else 'NOTFOUND') for n in numbers]
+except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    sys.exit('the answer holds no pull request states')
+for line in lines:
+    print(*line)
+PY
+    grep -qiE 'rate limit|abuse|secondary|retry-after' "$ERR" "$JSON" && return 4
+    return 1
+}
+
 # pass — reads, decides, acts and prints. 0 when it ran; 1 when GitHub could not
-# be read (ERR holds why); 4 on a rate limit. Fills WOKEN.
+# be read (ERR holds why); 4 on a rate limit. Fills WOKEN, MERGED_LIST and
+# CLOSED_LIST.
 pass() {
-    WOKEN=()
+    WOKEN=() MERGED_LIST=() CLOSED_LIST=()
     local owner=${REPO%/*} name=${REPO#*/}
     # shellcheck disable=SC2016  # $owner and $name are GraphQL variables, not shell ones
     gh api graphql -F owner="$owner" -F name="$name" -f query='
@@ -530,12 +588,28 @@ pass() {
         return 1
     }
     local plan code=0
-    plan=$(classify "$JSON" "${TARGETS[@]}" 2>"$ERR") || code=$?
+    plan=$(SHEPHERD_NAMED="${NAMED[*]}" classify "$JSON" "${TARGETS[@]}" 2>"$ERR") || code=$?
     if ((code == 4)); then return 4; elif ((code)); then return 1; fi
     [[ ! -s $ERR ]] || cat "$ERR" >&2
     plan=${plan//$'\r'/}
 
     local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line NOTE
+
+    # The named pull requests that are not in the answer, looked up before anything
+    # is written: a failed lookup ends the pass, and a label added by it would
+    # never reach WAKE.
+    local absent=() found=''
+    while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
+        [[ $tag != PR || $auto != named ]] || absent+=("$number")
+    done <<<"$plan"
+    if ((${#absent[@]})); then
+        found=$(lookup "${absent[@]}") || return $?
+    fi
+    local -A looked=()
+    while read -r number line; do
+        [[ -z $number ]] || looked[$number]=${line%$'\r'}
+    done <<<"$found"
+
     while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
         if [[ $tag == REC ]]; then
             state_put "$number"
@@ -543,6 +617,14 @@ pass() {
         fi
         [[ $tag == PR ]] || continue
         NOTE=''
+        if [[ $auto == named ]]; then
+            case ${looked[$number]-} in
+                MERGED) STATE_WORD=MERGED detail='(merged)' && MERGED_LIST+=("$number") ;;
+                CLOSED) STATE_WORD=CLOSED detail='(closed without merge)' && CLOSED_LIST+=("$number") ;;
+                OPEN) STATE_WORD=WAITING detail='(open, not in the 50 last updated; not read)' ;;
+                *) detail='(not found)' ;;
+            esac
+        fi
         kind=${action#*:}
         case $action in
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || true ;;
@@ -558,6 +640,12 @@ pass() {
 
 # ---- main ---------------------------------------------------------------------------
 
+# numbers <number>... — "1,2,3", or "-" for none.
+numbers() {
+    local IFS=,
+    echo "${*:--}"
+}
+
 usage() {
     sed -n '2,/^# The GraphQL/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//' >&2
     exit 2
@@ -566,7 +654,7 @@ usage() {
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
     local interval=$MIN_INTERVAL argument
-    TARGETS=()
+    TARGETS=() NAMED=()
     while (($#)); do
         argument=$1
         shift
@@ -574,6 +662,16 @@ main() {
             --once) MODE=once ;;
             --loop) MODE=loop ;;
             --dry-run) DRY_RUN=1 ;;
+            --wake-on-merge)
+                if ! (($#)) || ! [[ $1 =~ ^#?[0-9]+(,#?[0-9]+)*$ ]]; then
+                    echo "pr-shepherd: --wake-on-merge wants pull request numbers separated by commas" >&2
+                    exit 2
+                fi
+                local list=() number
+                IFS=, read -r -a list <<<"$1"
+                for number in "${list[@]}"; do NAMED+=("$((10#${number#\#}))"); done
+                shift
+                ;;
             --interval)
                 if ! (($#)) || ! [[ $1 =~ ^[0-9]+$ ]] || (($1 < MIN_INTERVAL)); then
                     echo "pr-shepherd: --interval wants a number of seconds, $MIN_INTERVAL or more" >&2
@@ -610,6 +708,11 @@ main() {
         code=$?
         if ((code == 0)); then
             failures=0 limited=0
+            if ((${#MERGED_LIST[@]} + ${#CLOSED_LIST[@]})); then
+                echo "DONE merged=$(numbers "${MERGED_LIST[@]}") closed=$(numbers "${CLOSED_LIST[@]}")"
+                ((${#WOKEN[@]} == 0)) || echo "WAKE ${WOKEN[*]}"
+                exit 0
+            fi
             if ((${#WOKEN[@]})); then
                 echo "WAKE ${WOKEN[*]}"
                 exit 0
