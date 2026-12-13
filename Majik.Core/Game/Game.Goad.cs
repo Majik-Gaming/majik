@@ -1,3 +1,4 @@
+using System.Numerics;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -67,6 +68,39 @@ public sealed partial class Game
 
     internal static uint GoadersOf(Permanent creature) =>
         (creature.Controller?.Game?.StaticGoadersOf(creature) ?? 0) | ResolvedGoadersOf(creature);
+
+    private Dictionary<uint, IReadOnlyList<Guid>>? _publicGoaders;
+    private IReadOnlyList<Player>? _publicGoadOrder;
+
+    // Public designation for snapshots (CR 701.15, 800.4m). Masks use stable
+    // seats, so walk the run's order and keep seats that have since departed.
+    // An immutable list is shared by all views and objects with the same mask.
+    internal IReadOnlyList<Guid>? GoaderIdsInTurnOrder(Permanent creature)
+    {
+        var goaders = GoadersOf(creature);
+        if (goaders == 0) return null;
+
+        var seats = Services.Registries.Players.Players;
+        var order = seats.Count > 0 ? seats : Players;
+        var cache = _publicGoaders ??= [];
+        if (!ReferenceEquals(_publicGoadOrder, order))
+        {
+            cache.Clear();
+            _publicGoadOrder = order;
+        }
+        if (cache.TryGetValue(goaders, out var ids)) return ids;
+
+        var ordered = new Guid[BitOperations.PopCount(goaders)];
+        var next = 0;
+        foreach (var player in order)
+        {
+            var seat = GoadSeatIndex(player);
+            if (seat >= 0 && (goaders & (1u << seat)) != 0) ordered[next++] = player.Id;
+        }
+        ids = Array.AsReadOnly(ordered);
+        cache.Add(goaders, ids);
+        return ids;
+    }
 
     private static uint ResolvedGoadersOf(Permanent creature) =>
         creature.ExistingPermanentState is { } status ? status.OrdinaryGoaders | status.LastingGoaders : 0;
