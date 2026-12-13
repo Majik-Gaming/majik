@@ -159,7 +159,11 @@ public static class GameBuilder
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
             game.ReplayInstances.CopyFrom(source.ReplayInstances);
-            game.RestoreMonarch(source, state);
+            // CR 601.2f — a copy prices with the turn's history: the seated game's tally, when the
+            // caller handed over none.
+            if (liveTurnState is null)
+                services.TurnState.CopyFrom(source.Services.TurnState, state.CardMap, state.PlayerMap);
+            game.RestoreDesignations(source, state);
             game.RestoreGoadsFrom(source, state);
         }
         // CR 608.2h — what the source game remembers of objects that are gone.

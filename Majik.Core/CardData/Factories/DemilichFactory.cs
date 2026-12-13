@@ -1,12 +1,12 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -29,6 +29,9 @@ public static class DemilichFactory
 {
     public const string CardName = "Demilich";
 
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {U} less to cast for each instant and sorcery spell you've cast this turn.");
+
     public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -44,12 +47,7 @@ public static class DemilichFactory
 
         // CR 601.2f, 118.7 — {U} less for each instant and sorcery spell cast
         // this turn, countered ones included.
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: static caster => caster.InstantAndSorcerySpellsCastThisTurn,
-            description: "This spell costs {U} less to cast for each instant and sorcery spell you've cast this turn.")
-        {
-            Color = ManaColor.Blue,
-        });
+        CostModifierFamily.Materialize(card, Reduction);
 
         card.AddAbility(new TriggeredAbility(
             source: card,

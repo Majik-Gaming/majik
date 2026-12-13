@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Git Bash front end for test-slot.ps1; see that file.
-#   tools/test-slot.sh [-Slots N] -- dotnet test <args>
+#   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
 #
-#   tools/test-slot.sh [-Slots N] --guards [--no-build] [dotnet args, e.g. -c Release]
+#   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [dotnet args, e.g. -c Release]
 # Run before every push (#5217): checks the generated-table merge driver,
 # builds the solution, then runs the guard and
 # inventory classes ([Trait("Category", "Guard")]; Majik.TestSupport/GuardClasses.cs
 # says which those are) of each test project in turn. The run waits for a slot
 # once and holds that one slot for every project (#5245), so it never queues
-# again between projects; the build is outside the slot.
+# again between projects; the build is outside the slot. The whole sweep may
+# hold it for 60 minutes (#5795; -Timeout changes that).
 set -euo pipefail
 
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -29,14 +30,16 @@ for argument in "$@"; do
 done
 [[ $guards ]] || exec "${wrapper[@]}" "$@"
 
-slots=()
+# The wrapper's options. A -Timeout of the caller's comes later, so it wins.
+options=(-Timeout 60m)
 build=1
 extra=()
 while (($#)); do
     case $1 in
         --guards | --guards-held) ;;
         --no-build) build= ;;
-        -Slots) slots=(-Slots "${2-}"); shift ;;
+        -Slots | -Timeout) options+=("$1" "${2-}"); shift ;;
+        -Slots:* | -Timeout:*) options+=("$1") ;;
         *) extra+=("$1") ;;
     esac
     shift
@@ -64,7 +67,7 @@ if [[ $guards == --guards ]]; then
     fi
     # Wait for one slot and run every project inside it: this script again, as
     # the wrapper's command. The wrapper calls below then find the slot held.
-    exec "${wrapper[@]}" ${slots[@]+"${slots[@]}"} -- "$(cygpath -w "$BASH")" "$(cygpath -w "$dir/test-slot.sh")" \
+    exec "${wrapper[@]}" "${options[@]}" -- "$(cygpath -w "$BASH")" "$(cygpath -w "$dir/test-slot.sh")" \
         --guards-held --no-build ${extra[@]+"${extra[@]}"}
 fi
 

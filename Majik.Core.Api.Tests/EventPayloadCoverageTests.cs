@@ -92,6 +92,8 @@ public class EventPayloadCoverageTests
         nameof(CreaturesHitPlayer),
         // CR 724.3, 724.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
+        // CR 725. As above, for the initiative.
+        nameof(InitiativeTakenEvent),
         // CR 309, 701.49. The client has no view of dungeons yet.
         nameof(VentureMarkerMovedEvent),
         nameof(DungeonCompletedEvent),
