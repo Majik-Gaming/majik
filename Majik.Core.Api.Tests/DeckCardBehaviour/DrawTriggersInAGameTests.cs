@@ -242,6 +242,94 @@ public sealed class DrawTriggersInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(Mastermind)]
+    [InlineData(Mystic)]
+    [InlineData(Sheoldred)]
+    public async Task ANewDrawUsesTheNewControllerWhileAnEarlierTriggerIsPending(string name)
+    {
+        using var game = ThreeSeats();
+        var card = (Permanent)game.Enter(game.Alice, name);
+        Probe(game, () =>
+        {
+            // CR 603.3a: keep Alice's firing, but check the next event for Bob.
+            Fx.DrawCards(name == Mastermind ? game.Bob : game.Alice, 2);
+            game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob));
+            card.Controller.Should().BeSameAs(game.Bob);
+            Fx.DrawCards(name == Mastermind ? game.Alice : game.Bob, 2);
+        });
+        await game.ResolveAsync();
+
+        if (name == Mastermind)
+            (game.Alice.CardsDrawnThisTurn, game.Bob.CardsDrawnThisTurn).Should().Be((3, 3));
+        else if (name == Mystic)
+        {
+            foreach (var player in new[] { game.Alice, game.Bob })
+                player.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie");
+        }
+        else
+            Life(game).Should().Be((24, 24, 20));
+    }
+
+    [Fact]
+    public async Task SheoldredDoesNotDrainItsNewControllerWhileAnOpponentTriggerIsPending()
+    {
+        using var game = ThreeSeats();
+        var card = (Permanent)game.Enter(game.Alice, Sheoldred);
+        Probe(game, () =>
+        {
+            Fx.DrawCards(game.Carol, 1);
+            game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob));
+            Fx.DrawCards(game.Bob, 1);
+        });
+        await game.ResolveAsync();
+
+        Life(game).Should().Be((20, 22, 18));
+    }
+
+    [Fact]
+    public async Task ReplacedDrawsDoNotTriggerAnyOfTheThreePermanents()
+    {
+        using var game = ThreeSeats();
+        game.Enter(game.Alice, Mastermind);
+        game.Enter(game.Alice, Sheoldred);
+        game.Enter(game.Bob, Mystic);
+        await DrawAsync(game, game.Bob, 1);
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (intent, _) => ReferenceEquals(intent.Player, game.Bob), (_, _) => null, oneShot: true));
+
+        await DrawAsync(game, game.Bob, 1);
+        Life(game).Should().Be((20, 18, 20));
+        game.Alice.CardsDrawnThisTurn.Should().Be(0);
+        game.Bob.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Faerie");
+
+        // CR 121.6, 614.11: only the next actual draw is Bob's second.
+        await DrawAsync(game, game.Bob, 1);
+        Life(game).Should().Be((22, 16, 20));
+        game.Alice.CardsDrawnThisTurn.Should().Be(1);
+        game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Faerie");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(100)]
+    public void DrawTriggersRegisterOnlyWhileTheirSourcesArePresent(int count)
+    {
+        using var game = ThreeSeats();
+        var bus = (EventBus)game.Services.EventBus;
+        var handlers = bus.HandlerCount;
+        var triggers = game.Services.Triggers.RegisteredCount;
+        var cards = Enumerable.Range(0, count).Select(i =>
+            game.Enter(game.Alice, (i % 3) switch { 0 => Mastermind, 1 => Mystic, _ => Sheoldred })).ToArray();
+
+        game.Services.Triggers.RegisteredCount.Should().Be(triggers + count + count / 3);
+        bus.HandlerCount.Should().Be(handlers);
+        foreach (var card in cards) game.Leave(card, ZoneType.Exile);
+        game.Services.Triggers.RegisteredCount.Should().Be(triggers);
+        bus.HandlerCount.Should().Be(handlers);
+    }
+
     private static (int, int, int) Life(TestGame game) =>
         (game.Alice.LifeTotal, game.Bob.LifeTotal, game.Carol.LifeTotal);
 

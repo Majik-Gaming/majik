@@ -27,7 +27,7 @@ public static class MischievousMysticFactory
 
         // CR 121.2, 603.2: track the player's draws independently of the permanent.
         var secondDraw = new EventTriggerCondition<CardDrawnEvent>(static (e, ability) =>
-            e.Player.CardsDrawnThisTurn == 2 && ReferenceEquals(e.Player, ability.Controller));
+            e.Player.CardsDrawnThisTurn == 2 && ReferenceEquals(e.Player, Triggers.You(ability, ability.Controller)));
         var createFaerie = new Effect("Create a 1/1 blue Faerie creature token with flying", static ctx =>
         {
             var spec = new TokenFactory.TokenSpec("Faerie", 1, 1,

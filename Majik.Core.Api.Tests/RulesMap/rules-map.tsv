@@ -452,7 +452,7 @@ rule	status	mechanism	owner
 121.3a	not started		
 121.4	tested only		
 121.5	proved in a game	LandActivatedAbilityBinder	
-121.6	cited elsewhere		
+121.6	tested only		
 121.6a	not started		
 121.6b	not started		
 121.6c	not started		
@@ -1294,7 +1294,7 @@ rule	status	mechanism	owner
 614.10	proved in a game	RevealCardFromHandReplacement; RevealedFromHandFlag; ConditionalEntersTappedBinder; ...	
 614.10a	not started		#5324
 614.10b	not started		#5324
-614.11	not started		
+614.11	tested only		
 614.11a	not started		
 614.11b	not started		
 614.12	proved in a game	ZoneService; AsEntersChoiceReplacement; OracleManaBinder; ...	

@@ -19,9 +19,10 @@ public static class SheoldredTheApocalypseFactory
         card.SetController(owner);
         card.AddAbility(new KeywordAbility("Deathtouch", card, owner));
 
-        // CR 109.5, 603.3a: identify the controller when the ability triggers.
+        // CR 109.5, 603.3a: a pending firing can still have the old controller.
+        // Match each new draw against the current controller of the source.
         var ownDraw = new EventTriggerCondition<CardDrawnEvent>(static (e, ability) =>
-            ReferenceEquals(e.Player, ability.Controller));
+            ReferenceEquals(e.Player, Triggers.You(ability, ability.Controller)));
         card.AddAbility(new TriggeredAbility(card, owner, ownDraw, effects:
         [
             Effect.WithContext("You gain 2 life", static ctx => Fx.GainLife(ctx.Controller, 2)),
@@ -30,7 +31,7 @@ public static class SheoldredTheApocalypseFactory
         // CR 603.2, 800.4a: preserve the drawing player on each firing.
         var opponentDraw = new EventTriggerCondition<CardDrawnEvent>(static (e, ability) =>
         {
-            if (e.Player.HasLost || ReferenceEquals(e.Player, ability.Controller)) return false;
+            if (e.Player.HasLost || ReferenceEquals(e.Player, Triggers.You(ability, ability.Controller))) return false;
             ((TriggeredAbility)ability).SetTriggeringPlayer(e.Player);
             return true;
         });
