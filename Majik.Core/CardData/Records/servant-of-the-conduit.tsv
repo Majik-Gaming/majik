@@ -1,0 +1,5 @@
+card	line	proved by	text
+Servant of the Conduit	hash	52cf19e0795f304b	
+Servant of the Conduit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 2/2
+Servant of the Conduit	1	EnergyManaLinesInAGameTests.ServantOfTheConduit_EntersWithTwoEnergy_AndPaysOneOnceItCanTap, EnergyManaLinesInAGameTests.TheEntryEnergy_GoesToWhoEntered_AfterTheSourceLeftOrChangedControl	When this creature enters, you get {E}{E} .
+Servant of the Conduit	2	EnergyManaLinesInAGameTests.ACopyThatEnters_GetsItsOwnEnergy_AndPaysWithIt, EnergyManaLinesInAGameTests.AServantThatChangedControl_CannotTapUntilItsNewControllersTurn, EnergyManaLinesInAGameTests.ServantOfTheConduit_EntersWithTwoEnergy_AndPaysOneOnceItCanTap, EnergyManaLinesInAGameTests.WithoutEnergy_OnlyTheFreeLineMakesMana	{T}, Pay {E}: Add one mana of any color.

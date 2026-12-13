@@ -3910,7 +3910,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 1e34e034cad3	Equipped creature has "Sacrifice this creature: It deals N damage to any target."	unique	static		1	1	0	0	Mask of Immolation	not started		
 1e36cc2d5cc4	Whenever you cast an enchantment spell, put a +N/+N counter on target creature.	unique	triggered		1	1	1	0	Generous Visitor	implemented		
 1e393788eddb	When you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice. You may choose new targets for the copies.	unique	triggered		1	1	0	0	Repeated Reverberation	not started		
-1e39776a27d5	{T}: Add {C}.	tap-for-mana	mana		431	431	158	155	Abstergo Entertainment | Abundant Countryside | Academy Ruins	per-card games	unowned	
+1e39776a27d5	{T}: Add {C}.	tap-for-mana	mana		431	431	159	156	Abstergo Entertainment | Abundant Countryside | Academy Ruins	per-card games	unowned	
 1e3a37c76634	Whenever another snow permanent you control enters, you may have target player mill N cards.	unique	triggered		1	1	0	0	Iceberg Cancrix	not started		
 1e3adac4514d	Paradox — Whenever you cast a spell from anywhere other than your hand, this creature deals N damage to any target. Then put a +N/+N counter on this creature.	unique	triggered		1	1	0	0	Flaming Tyrannosaurus	not started		
 1e3fd529f86a	Enchanted creature doesn't untap during its controller's untap step.	candidate:1e3fd529f86a	static		48	48	0	0	Apathy | Bind the Monster | Bitter Chill	not started	unowned	
@@ -4389,7 +4389,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 21f3852992a1	Each instant and sorcery spell you cast costs {M} less to cast for each creature it targets.	unique	static		1	1	0	0	Battlefield Thaumaturge	not started		
 21f6bca3ea0f	This spell costs {M} less to cast if you control a permanent with mana value N or greater.	unique	static		1	1	0	0	Terrific Team-Up	not started		
 21f71d08d0f2	{M}, {T}: Put target creature card exiled with ~ onto the battlefield tapped under your control with N additional +N/+N counters on it.	unique	activated		1	1	0	0	The Darkness Crystal	not started		
-21f77358338f	When this creature enters, you get {E}{E} .	candidate:21f77358338f	triggered		27	27	1	0	Aether Chaser | Aether Herder | Aether Inspector	implemented	unowned	
+21f77358338f	When this creature enters, you get {E}{E} .	candidate:21f77358338f	triggered		27	27	2	1	Aether Chaser | Aether Herder | Aether Inspector	proved (own test)	unowned	
 21f7a96f5c0d	At the beginning of your upkeep, if you control N or more lands, put N +N/+N counters on this creature.	unique	triggered		1	1	0	0	Scute Mob	not started		
 21f8de335584	Dance — At the beginning of your end step, each player may discard a card. Each player who discarded a card this way draws a card. If a creature card was discarded this way, you create a N/N white Moogle creature token with lifelink. Then if a noncreature card was discarded this way, put a +N/+N counter on each Moogle you control.	unique	triggered		1	1	0	0	Mog, Moogle Warrior	not started		
 21fb369da9f4	When Imskir enters, you draw X cards and you lose X life, where X is half the number of artifacts you control, rounded down.	unique	triggered		1	1	0	0	Imskir Iron-Eater	not started		
@@ -8632,7 +8632,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 4318a814d2a9	{M}: Enchanted creature deals N damage to target creature with flying.	unique	activated		1	1	0	0	Dizzying Gaze	not started		
 4318b50fbfe8	Paradox — Draw a card for each spell you've cast this turn from anywhere other than your hand.	unique	spell		1	1	0	0	Surge of Brilliance	not started		
 431a48618b07	[mode] Target player returns an artifact, instant, or sorcery card from their graveyard to their hand.	unique	static		1	1	0	0	Donnie & April, Adorkable Duo	not started		
-431b59d4930d	{T}, Pay {E}: Add N mana of any color.	candidate:431b59d4930d	mana		3	3	1	0	Aether Hub | Servant of the Conduit | Solar Transformer	implemented	unowned	
+431b59d4930d	{T}, Pay {E}: Add N mana of any color.	candidate:431b59d4930d	mana		3	3	3	3	Aether Hub | Servant of the Conduit | Solar Transformer	proved (own test)	unowned	
 43207b282fe2	{T}: Target land becomes a Swamp until its controller's next untap step.	unique	activated		1	1	0	0	Orcish Farmer	not started		
 43220bc00213	Morbid — If a creature died this turn, instead that player reveals their hand, you choose N cards from it, then that player discards those cards.	unique	replacement		1	1	0	0	Gruesome Discovery	not started		
 43234985f28c	{T}, Sacrifice a creature: You gain N life.	unique	activated		1	1	0	0	High Market	not started		
@@ -9339,7 +9339,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 489096db1d6d	When this enchantment enters, untap all creatures, then those creatures phase out until this enchantment leaves the battlefield. Put a time counter on this enchantment for each creature that phased out this way.	unique	triggered		1	1	0	0	Out of Time	not started		
 48927fa99ffb	At the beginning of your end step, choose an opponent. At the beginning of that player's next end step, you draw a card if they didn't attack you that turn. Otherwise, create N N/N white Human Soldier creature tokens.	unique	triggered		1	1	0	0	Faramir, Prince of Ithilien	not started		
 4892ed1be71f	Enchanted creature loses all abilities and can't attack or block.	unique	static		1	1	0	0	Observed Stasis	not started		
-48993ccb3404	When this land enters, you get {E} .	unique	triggered		1	1	1	0	Aether Hub	implemented		
+48993ccb3404	When this land enters, you get {E} .	unique	triggered		1	1	1	1	Aether Hub	proved (own test)		
 48998978fa90	Ronso Rage — At the beginning of combat on your turn, put a +N/+N counter on Kimahri and tap target creature an opponent controls. Then you may have Kimahri become a copy of that creature, except its name is ~ and it has vigilance and this ability.	unique	triggered		1	1	0	0	Kimahri, Valiant Guardian	not started		
 4899ba3abd66	{M}: The next time target attacking creature would deal combat damage to this creature this turn, that creature deals that damage to itself instead.	unique	activated		1	1	0	0	Shield Dancer	not started		
 4899fe585419	[mode] N target creatures each get +N/+N and gain trample until end of turn.	unique	spell		1	1	0	0	Invigorated Rampage	not started		
@@ -20630,7 +20630,7 @@ a0b6ca467178	Whenever a creature attacks enchanted player, its controller gains 
 a0b8c647e960	Coven — At the beginning of combat on your turn, put a +N/+N counter on up to N target creature you control. Then if you control N or more creatures with different powers, draw a card.	unique	triggered		1	1	0	0	Leinore, Autumn Sovereign	not started		
 a0b9473ebf57	[mode] Create a N/N colorless Spirit creature token if you control an equipped creature.	unique	static		1	1	0	0	Concord with the Kami	not started		
 a0b9abdcd255	Whenever this creature attacks, exile target card from defending player's graveyard.	unique	triggered		1	1	0	0	Graven Abomination	not started		
-a0bb923bf18a	This artifact enters tapped.	enters-tapped	replacement		47	47	6	6	Aeon Engine | Altar of the Lost | Arc Reactor	per-card games	unowned	
+a0bb923bf18a	This artifact enters tapped.	enters-tapped	replacement		47	47	7	7	Aeon Engine | Altar of the Lost | Arc Reactor	per-card games	unowned	
 a0bd234a368f	Look at the top N cards of your library. You may exile a nonland card from among them. If you do, it becomes plotted. Put the rest into your hand.	unique	spell		1	1	0	0	Make Your Own Luck	not started		
 a0bd9378ef78	{T}: Target land becomes an artifact in addition to its other types until end of turn.	unique	activated		1	1	0	0	Myr Landshaper	not started		
 a0bf7c4e6b3a	[mode] Populate.	unique	static		1	1	0	0	Cayth, Famed Mechanist	not started		
@@ -27885,7 +27885,7 @@ d7af66e1e4f9	If a triggered ability of a legendary creature you control triggers
 d7b18be99cb5	~ has hexproof as long as it entered this turn.	unique	static		1	1	0	0	Zurgo and Ojutai	not started		
 d7b26553ed72	{T}: This land deals N damage to target attacking creature. Activate only during the end of combat step.	unique	activated		1	1	1	0	Desert	implemented		
 d7b35d627f39	For each creature target player controls, create a token that's a copy of that creature, except it has haste and "At the beginning of the end step, if you don't control a planeswalker, sacrifice this token."	unique	spell		1	1	0	0	Face Yourself	not started		
-d7b6d8bad1e0	When this artifact enters, you get {E}{E}{E} .	unique	triggered		1	1	0	0	Solar Transformer	not started		
+d7b6d8bad1e0	When this artifact enters, you get {E}{E}{E} .	unique	triggered		1	1	1	1	Solar Transformer	proved (own test)		
 d7b7e1d996ef	Whenever you cast a creature spell, that creature enters with X additional +N/+N counters on it, where X is the number of ingredient counters on this enchantment.	unique	triggered		1	1	0	0	Communal Brewing	not started		
 d7b802e02fde	While voting, you may vote an additional time.	candidate:d7b802e02fde	static		3	3	0	0	Ballot Broker | The Valeyard | Tivit, Seller of Secrets	not started	unowned	
 d7b8690fc652	{M}, {T}: Target player draws X cards, where X is the number of cards in your hand.	unique	activated		1	1	0	0	Jushi Apprentice // Tomoya the Revealer	not started		
