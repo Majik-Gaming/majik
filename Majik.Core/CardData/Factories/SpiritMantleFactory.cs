@@ -5,7 +5,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Services;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -32,38 +31,15 @@ namespace Majik.Core.CardData.Factories;
 ///   via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/>, matching the JSON-driven aura
 ///   posture of <see cref="EtherealArmorFactory"/>.
-/// - <b>Static "+1/+1"</b> — a single <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at
-///   Layer 7c (CR 613). The effect reads the source's
-///   <see cref="Permanent.AttachedTo"/> dynamically so re-attaching transfers
-///   the boost without re-registration, and gates on the Mantle being on the
-///   battlefield AND attached (its <c>IsActive</c> check). Unlike Ethereal
-///   Armor's first-strike rider, the keyword half here is NOT a printed
-///   keyword on the computed characteristics — protection is a
-///   <see cref="ProtectionAbility"/> marker (see below), so it is granted as
-///   a real ability, not a keyword string.
-/// - <b>"Protection from creatures"</b> — CR 702.16. With a
-///   <see cref="ContinuousEffectsService"/> wired, a Layer-6
-///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant re-projects
-///   <see cref="ProtectionAbility"/>("creatures") onto the live enchanted
-///   creature; the selector reads <see cref="Permanent.AttachedTo"/> at sync
-///   time so re-attaching transfers the grant and an LTB / Humility-class
-///   effect revokes it via the service's grant lifecycle (CR 613.6e). The
-///   quality string "creatures" is the bucket
-///   <see cref="Majik.Core.Rules.Protection.HasProtectionFromCardType"/>
-///   reads for <see cref="CardType.Creature"/>. The shape-only path (no
-///   service) leaves the marker on the Mantle card itself so factory-shape /
-///   dispatch tests still get a deterministic answer — same posture as
-///   <see cref="SwordOfFireAndIceFactory"/>.
+/// - <b>Static "+1/+1"</b> — <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at
+///   Layer 7c (CR 613).
+/// - <b>"Protection from creatures"</b> — CR 702.16: a Layer 6
+///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant of
+///   <see cref="ProtectionAbility"/>("creatures") to the enchanted creature.
+///   The Aura itself has no protection.
 /// - <b>"Enchant creature"</b> — the standard bare card-type clause. The
 ///   cast-time predicate is the generic "creature" filter (CR 702.5b /
 ///   303.4c), built through the shared <see cref="AuraSpellDefinitionBuilder"/>.
-///
-/// ## Lifecycle
-///
-/// The single-arg <see cref="Create(Player)"/> overload omits service wiring
-/// and produces the correct card shape only (with the protection marker on the
-/// card itself) — suitable for factory-shape / dispatch tests. The two-arg
-/// overload registers the +1/+1 boost and the live protection grant.
 /// </summary>
 [CardName("Spirit Mantle")]
 public static class SpiritMantleFactory
@@ -89,65 +65,28 @@ public static class SpiritMantleFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Constructs a Spirit Mantle with card identity + the protection marker on
-    /// the card itself, but no live continuous effect registered. Suitable for
-    /// shape / dispatcher tests. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
+    /// The card as a game builds it: "+1/+1" (CR 613 Layer 7c) and "has
+    /// protection from creatures" (CR 702.16, 613.1f) are registered while the
+    /// Mantle is on the battlefield (CR 611.3a), for what it is attached to.
     /// </summary>
-    public static Enchantment Create(Player owner) =>
-        Create(owner, continuousEffects: null);
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            PtEffects.AttachedBoost(source, PowerBoost, ToughnessBoost));
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            AbilityEffects.AttachedHas(source, GrantedAbility.Protection(ProtectionQuality)));
+        return card;
+    }
 
-    /// <summary>
-    /// Constructs a Spirit Mantle. When <paramref name="continuousEffects"/> is
-    /// supplied, the +1/+1 boost (Layer 7c) and the protection-from-creatures
-    /// grant (Layer 6) are registered against the service; both gate on the
-    /// Mantle being on the battlefield AND attached, and the protection grant's
-    /// selector reads <see cref="Permanent.AttachedTo"/> so the marker lives on
-    /// the enchanted creature (which is what CR 702.16e reads). The shape-only
-    /// path (no service) leaves the protection marker on the Mantle card so the
-    /// helper still returns a deterministic answer.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? continuousEffects)
+    /// <summary>The printed card.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var card = (Enchantment)CardDefinitionFactory.Build(Definition, owner);
         card.SetOwner(owner);
         card.SetController(owner);
-
-        // ----------------------------------------------------------------
-        // Static: "Enchanted creature gets +1/+1." CR 613 Layer 7c.
-        // Inert while unattached / off the battlefield.
-        // ----------------------------------------------------------------
-        if (continuousEffects != null)
-        {
-            continuousEffects.Register(PtEffects.AttachedBoost(
-                source: card,
-                power: PowerBoost,
-                toughness: ToughnessBoost));
-        }
-
-        // ----------------------------------------------------------------
-        // "Enchanted creature ... has protection from creatures." CR 702.16,
-        // CR 613.1f. With a service wired, a Layer-6 ability-grant effect
-        // re-projects ProtectionAbility("creatures") onto the live enchanted
-        // creature; the selector reads card.AttachedTo at sync time so
-        // re-attaching transfers the grant and the service's grant lifecycle
-        // revokes it on LTB / Humility (CR 613.6e). Shape-only path keeps the
-        // marker on the Mantle card itself for deterministic dispatch tests —
-        // same posture as Sword of Fire and Ice.
-        // ----------------------------------------------------------------
-        if (continuousEffects != null)
-        {
-            continuousEffects.Register(AbilityEffects.AttachedHas(card, GrantedAbility.Protection(ProtectionQuality)));
-        }
-        else
-        {
-            card.AddAbility(new ProtectionAbility(ProtectionQuality));
-        }
-
         return card;
     }
 

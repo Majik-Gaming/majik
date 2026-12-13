@@ -210,6 +210,8 @@ public sealed class CardBuildContextGuardTests
         if (card is not Enchantment { IsAura: true }) return;
         game.Place(game.Alice, "Grizzly Bears");
         game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Mind Stone");
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard); // "enchant creature card in a graveyard"
     }
 
     private static object Counts(GameServices s, ICard card) => new
