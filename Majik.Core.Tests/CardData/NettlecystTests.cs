@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -65,8 +66,6 @@ public class NettlecystTests
         c.Should().BeOfType<Artifact>();
         c.Name.Should().Be("Nettlecyst");
         c.HasSubtype(CardSubtype.Equipment).Should().BeTrue();
-        c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "the living-weapon ETB trigger is attached");
         c.Abilities.OfType<EquipActivatedAbility>().Should().HaveCount(1,
             "Equip {2} is wired");
     }
@@ -92,32 +91,25 @@ public class NettlecystTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Nettlecyst_LivingWeapon_SpawnsPhyrexianGermAndAttaches()
+    public async Task Nettlecyst_LivingWeapon_SpawnsPhyrexianGermAndAttaches()
     {
-        var cyst = NettlecystFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(cyst);
-        cyst.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var cyst = (Permanent)await game.EnterAsync(game.Alice, "Nettlecyst");
+        game.Services.Triggers.PendingCount.Should().Be(1);
 
-        var etb = cyst.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        await game.ResolveAsync();
 
-        var germ = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Germ");
-
-        germ.Should().NotBeNull("living weapon spawns a Germ token");
-        germ!.IsToken.Should().BeTrue();
-        germ.BasePower.Should().Be(0, "Germ enters as 0/0 (CR 702.91)");
+        var germ = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>()
+            .Single(c => c.IsToken && c.HasSubtype(CardSubtype.Germ));
+        germ.Name.Should().Be("Phyrexian Germ Token");
+        germ.BasePower.Should().Be(0);
         germ.BaseToughness.Should().Be(0);
-        germ.HasSubtype(CardSubtype.Germ).Should().BeTrue();
-        germ.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue(
-            "Nettlecyst's token is a Phyrexian Germ");
-        Majik.Core.Cards.CardColors.GetColors(germ).Should()
-            .ContainSingle(c => c == Majik.Core.ValueObjects.ManaColor.Black,
-                "Germ is a black creature token");
-
-        cyst.AttachedTo.Should().BeSameAs(germ,
-            "Nettlecyst attaches itself to the freshly-spawned Germ");
+        germ.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue();
+        CardColors.GetColors(germ).Should().ContainSingle(c => c == Majik.Core.ValueObjects.ManaColor.Black);
+        cyst.AttachedTo.Should().BeSameAs(germ);
+        germ.Attachments.Should().Contain(cyst);
+        germ.GetPower().Should().Be(1);
+        germ.GetToughness().Should().Be(1);
     }
 
     // -----------------------------------------------------------------------

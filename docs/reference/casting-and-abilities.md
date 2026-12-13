@@ -121,3 +121,16 @@ After collecting a trigger's targets, the drain processes pending concessions be
 The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 707.2). Its child can trigger while present. An already-fired child resolves independently of the grant (CR 113.7a). A simulation fork preserves the pending firing with its source and controller. Reconstruction of card abilities already on the stack is tracked in #5533.
 
 A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAction.RunAsync`. The acting player orders replacements on `LibraryActionIntent` before the engine looks at their library (CR 614.5, 616.1). A converted draw uses both draw tiers. A surviving action reports its instructed count and the cards actually seen, including a positive instruction on an empty library (CR 701.22, 701.25). Simultaneous scries collect all partitions in APNAP order before moving cards.
+
+### Equipment entry
+
+The ordinary deck binder gives printed living weapon its enters trigger (Rule 702.92a).
+On resolution it creates the Phyrexian Germ for the player who controlled the trigger
+(Rule 603.3a). The awaited token operation applies the creation replacements and
+commits one entry event before the Equipment attaches. It identifies each actual
+entrant by its battlefield incarnation (Rule 400.7).
+
+If more than one of those entrants is a legal bearer, the Equipment's current controller
+chooses one without targeting (Rules 301.5c and 701.3). An illegal attachment leaves the
+former bearer in place. The trigger still creates tokens if the Equipment has left the
+battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).
