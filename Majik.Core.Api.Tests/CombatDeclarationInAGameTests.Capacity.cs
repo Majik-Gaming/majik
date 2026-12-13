@@ -246,11 +246,14 @@ public partial class CombatDeclarationInAGameTests
             .Select(b => b.Attacker).Should().Equal(expected.Select(a => a.Ref));
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5009")]
-    public async Task ConcedingBetweenDefendersDiscardsTheDepartedSeatsProposal()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConcedingBetweenDefendersDiscardsTheDepartedSeatsProposal(bool firstDefenderLeaves)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Centaur Courser"]),
-            new Seat(Battlefield: ["Palace Guard"]), new Seat(Battlefield: ["Grizzly Bears"]));
+        static LiveTable Position() => LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", "Centaur Courser"]),
+            new Seat(Battlefield: ["Palace Guard"]), new Seat(Battlefield: ["Grizzly Bears"]), new Seat());
+        var table = Position();
         using var facade = table.Facade;
         var guard = table.In(table.Bob, ZoneType.Battlefield, "Palace Guard");
         var bears = Id(table, table.Alice, "Grizzly Bears");
@@ -262,16 +265,29 @@ public partial class CombatDeclarationInAGameTests
         var committed = new List<Guid>();
         facade.EventBus.Subscribe<CreatureBlocksEvent>(e => committed.Add(e.BlockedAttacker.InstanceId));
         Task? concession = null;
-        table.Observe = p =>
+        GameSnapshot? refreshed = null;
+        var leaver = firstDefenderLeaves ? table.Bob : facade.Seats[3];
+        table.CancelPrompt = p =>
         {
-            if (p.PlayerId == table.Carol.Id && p.ExpectedKinds.Contains(nameof(DeclareBlockersCommand)))
-                concession = facade.ConcedeAsync(table.Bob.Id);
+            if (p.PlayerId != table.Carol.Id || p.BlockOptions is null) return false;
+            if (concession is not null)
+            {
+                refreshed = facade.SaveSnapshot();
+                return false;
+            }
+            concession = facade.ConcedeAsync(leaver.Id);
+            return true;
         };
         await table.RunAsync(_ => null, maxTurns: 1);
-        (await Task.WhenAny(concession!, Task.Delay(Majik.TestSupport.HangGuard.Bound))).Should().BeSameAs(concession);
-        await concession!;
         table.Problems.Should().BeEmpty();
-        table.Bob.HasLost.Should().BeTrue();
-        committed.Should().Equal(courser);
+        await concession!.WaitAsync(HangGuard.Bound);
+        leaver.HasLost.Should().BeTrue();
+        committed.Should().Equal(firstDefenderLeaves ? [courser] : [bears, courser]);
+        table.Prompts.Count(p => p.PlayerId == table.Bob.Id && p.BlockOptions is not null).Should().Be(1);
+        refreshed!.Log.Count(a => a.Command is DeclareBlockersCommand).Should().Be(1);
+        refreshed.Log.Last().Command.Should().BeOfType<LoggedDeparture>();
+        using var replay = await GameFacade.FromSnapshot(refreshed, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        replay.RemoteAgentOf(replay.Seats[2].Id).HasPending.Should().BeTrue();
+        replay.Game.Departures.Should().ContainSingle();
     }
 }

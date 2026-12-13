@@ -51,6 +51,11 @@ public static class CombatDeclarationRules
     // Attacks
     // ------------------------------------------------------------------
 
+    internal static IReadOnlyList<Permanent> EligibleAttackers(Player attacker, ContinuousEffectsService? effects) =>
+        attacker.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(c => AttackerReason(c, attacker, effects) is null)
+            .ToList();
+
     /// <summary>Why <paramref name="creature"/> can't be declared as an
     /// attacker by <paramref name="active"/>, or null when it can.</summary>
     public static string? AttackerReason(Permanent creature, Player active, ContinuousEffectsService? effects)

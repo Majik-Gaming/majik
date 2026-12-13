@@ -39,6 +39,9 @@ public abstract record Decision(Player For, DecisionContext Context)
     /// </summary>
     internal PromptMethod? Via { get; init; }
 
+    // Set by the rule procedure that owns the offer, never by an adapter.
+    internal bool RetryAction { get; init; }
+
     /// <summary>Who is asked what, as a log line says it. (A record's generated
     /// text would read every property, the computed ones included.)</summary>
     public sealed override string ToString() => DecisionText.Of(this);

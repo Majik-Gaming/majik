@@ -268,9 +268,6 @@ public sealed class PriorityLoop
             var withdrawnCount = 0;
             while (!_priority.AllPlayersPassed && !ct.IsCancellationRequested)
             {
-                var current = _priority.CurrentPlayer
-                    ?? throw new InvalidOperationException("No current priority holder");
-
                 // CR 117.5, 704.3, 603.3b — before this window's holder can act,
                 // state-based actions and waiting triggers, repeated until
                 // neither has anything to do (SettleAsync).
@@ -286,7 +283,7 @@ public sealed class PriorityLoop
                 // order. The players who had passed may now be all of them
                 // (CR 117.4).
                 if (settled == Settled.AllPassed) break;
-                current = _priority.CurrentPlayer
+                var current = _priority.CurrentPlayer
                     ?? throw new InvalidOperationException("No current priority holder");
 
                 recordDepth(_stack.Count);
@@ -317,8 +314,15 @@ public sealed class PriorityLoop
                 // round-trip. Bot agents are unaffected: the wiring at
                 // GameFacade returns null for bot seats so this branch
                 // never short-circuits a bot's decision path.
-                current.Game?.Checkpoint(DepartureBoundary.Action);
-                if (TryAutoPass(current, ctx, out var autoAction))
+                var autoPass = TryAutoPass(current, ctx, out var autoAction);
+                // CR 104.3a, 800.4a. The preference callback itself can
+                // enqueue a loss. Reconsider the holder and the window.
+                if (current.Game is { } game && await game.TakeUpConcessionsAsync(DepartureBoundary.Action, ct))
+                {
+                    if (GameIsOver()) return;
+                    continue;
+                }
+                if (autoPass)
                 {
                     // Apply the synthesized pass directly. This mirrors
                     // the PassAction branch below (no priority shift
@@ -333,21 +337,33 @@ public sealed class PriorityLoop
                 // CR 117.1 — the holder now actually has priority: SBAs ran and
                 // pending triggers are on the stack (CR 117.5). Mark the decision
                 // window for observers; it closes once the choice is made.
-                PriorityAction action;
+                PriorityAction? action;
                 _priority.SetDecidingPlayer(current);
                 try
                 {
                     action = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
                         new Majik.Core.Decisions.ChoosePriorityAction(
                             current,
-                            new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Priority) { View = ctx }),
-                        ct).ConfigureAwait(false);
+                            new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.Priority) { View = ctx })
+                            { RetryAction = true }, ct).ConfigureAwait(false);
+                }
+                catch (Majik.Core.Decisions.DecisionInterrupted)
+                {
+                    action = null;
                 }
                 finally
                 {
                     _priority.SetDecidingPlayer(null);
                 }
 
+                if (action is null)
+                {
+                    // End the deciding window before PlayerLeft transfers
+                    // priority. Keep surviving passes and both action budgets.
+                    await current.Game!.TakeUpConcessionsAsync(DepartureBoundary.Action, ct);
+                    if (GameIsOver()) return;
+                    continue;
+                }
                 activePlayer.Game?.Checkpoint(DepartureBoundary.Action);
                 // CR 104.1: the last loss can close the survivor's wait.
                 // Its decline cannot pass priority or resolve the stack.
@@ -434,7 +450,10 @@ public sealed class PriorityLoop
                 }
             }
 
-            activePlayer.Game?.Checkpoint(DepartureBoundary.Stack);
+            // CR 117.4. The last pass can itself cause a departure. Read
+            // the stack after cleanup, including the spell's controller.
+            if (activePlayer.Game is { } owner &&
+                await owner.TakeUpConcessionsAsync(DepartureBoundary.Stack, ct) && GameIsOver()) return;
             if (_stack.IsEmpty)
             {
                 return;
