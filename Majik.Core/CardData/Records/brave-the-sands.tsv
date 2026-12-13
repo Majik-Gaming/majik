@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brave the Sands	hash	ab5b8de468c96167	
+Brave the Sands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Brave the Sands	1	GrantedBlockingInAGameTests.BraveTheSandsGrantsVigilanceAndCapacityToItsOwnCreatures	Creatures you control have vigilance.
+Brave the Sands	2	GrantedBlockingInAGameTests.BraveTheSandsGrantsVigilanceAndCapacityToItsOwnCreatures, family:controller-blocking-grant(all)	Each creature you control can block an additional creature each combat.
