@@ -14,6 +14,68 @@ namespace Majik.Core.Api.Tests;
 /// </summary>
 public partial class FactorySpellsInAGameTests
 {
+    // CR 601.2f. The spell's controller is the caster, even when a different player controls the tax.
+    [Theory]
+    [InlineData(0, true, 1, "{R}", 1)]
+    [InlineData(0, true, 4, "{R}", 1)]
+    [InlineData(0, false, 1, "{R}", 1)]
+    [InlineData(1, true, 4, "{3}{R}", 4)]
+    [InlineData(1, false, 4, "{3}{R}", 4)]
+    [DeckValidation.Validates("Defense Grid", 1)]
+    public async Task DefenseGrid_PricesTheSpellOnItsControllersTurn(
+        int active, bool controlled, int mountains, string total, int paid)
+    {
+        var alice = new Seat
+        {
+            Hand = ["Lightning Bolt"], Battlefield = controlled ? ["Defense Grid"] : [],
+            Lands = Lands(CardSubtype.Mountain, mountains), AutoPay = true,
+        };
+        var bob = new Seat { Battlefield = controlled ? [] : ["Defense Grid"] };
+        var table = await CastAndCheckCost(alice, bob, active,
+            new Step(true, "Lightning Bolt", () => true) { Targets = ["Bob"] }, total, paid);
+
+        LandsUntapped(table.Alice).Should().Be(mountains - paid);
+        table.Bob.LifeTotal.Should().Be(17);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 3)]
+    public async Task DefenseGrid_OneShort_NoOfferOrPayment(int active, int mountains)
+    {
+        var alice = new Seat { Hand = ["Lightning Bolt"], Lands = Lands(CardSubtype.Mountain, mountains) };
+        var bob = new Seat { Battlefield = ["Defense Grid"] };
+        var table = Build(alice, bob);
+        var watch = new CostWatch(table, "Lightning Bolt", "Normal");
+        table.Observe = watch.Observe;
+        await Play(table, alice, bob, 1, active);
+        watch.Option.Should().BeNull();
+        watch.Totals.Should().BeEmpty();
+        LandsTapped(table.Alice).Should().Be(0);
+        table.Bob.LifeTotal.Should().Be(20);
+    }
+
+    // CR 707.10. Bob pays the tax on Reverberate, never on the copy.
+    [Fact]
+    public async Task DefenseGrid_AStackCopyIsNotCast()
+    {
+        var alice = new Seat { Hand = ["Lightning Bolt"], Lands = [CardSubtype.Mountain], AutoPay = true };
+        var bob = new Seat
+        {
+            Hand = ["Reverberate"], Battlefield = ["Defense Grid"],
+            Lands = Lands(CardSubtype.Mountain, 5), AutoPay = true,
+        };
+        var table = Build(alice, bob);
+        var bolt = table.Find(table.Alice, "Lightning Bolt", ZoneType.Hand)!;
+        await Play(table, alice, bob, 1, 0,
+            new Step(true, "Lightning Bolt", () => true) { Targets = ["Bob"] },
+            new Step(false, "Reverberate", () => bolt.Zone == ZoneType.Stack) { Targets = ["Lightning Bolt", "Alice"] });
+        table.Cast.Should().Equal("Lightning Bolt", "Reverberate");
+        LandsTapped(table.Bob).Should().Be(5);
+        table.Alice.LifeTotal.Should().Be(17);
+        table.Bob.LifeTotal.Should().Be(17);
+    }
+
     // Issue 3803's example: the reduction applies to the total including X.
     // March of Reckless Joy {X}{R}, X = 2, with Ruby Medallion: {1}{R}.
     [Fact]

@@ -6,38 +6,20 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Effects;
+using Majik.Core.Game.Offering;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Xunit;
 using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for Defense Grid (Urza's Legacy, Artifact {2}).
-///
-/// Oracle (verified against Scryfall):
-///   "Each spell costs {3} more to cast except during its controller's turn."
-///
-/// "Its controller" = the controller of the spell being cast. A spell is
-/// exempt from the +{3} only when it is cast during its own controller's
-/// turn — i.e. when the spell's caster is the active player. On any other
-/// player's turn the spell costs {3} more (CR 117.7 / CR 601.2f).
-///
-/// Coverage:
-///   * Identity: Artifact {2} named "Defense Grid" with the spell
-///     cost-increase rider attached.
-///   * Dispatch through <see cref="NamedCardFactory"/>.
-///   * Shape-only Create(Player): no active-player context, so the rider taxes
-///     every spell (+{3}) — the conservative null-context fallback that mirrors
-///     Damping Sphere's null-TurnState path.
-///   * Wired Create(Player, activePlayerProvider): a spell cast during its
-///     controller's turn (caster == active player) is NOT taxed; a spell cast
-///     during any other player's turn IS taxed +{3}.
-///   * Coloured pips are untouched (CR 117.7c).
-///   * Defense Grid leaves the battlefield → cost increase is inert.
-/// </summary>
-public class DefenseGridTests
+public class DefenseGridTests : IDisposable
 {
-    private readonly TestGame _game = new();
+    private readonly TestGame _game = new(carol: new());
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
 
@@ -59,11 +41,11 @@ public class DefenseGridTests
     }
 
     [Fact]
-    public void Create_HasSpellCostIncreaseAbility()
+    public void Create_HasCostModifierAbility()
     {
         var grid = (Artifact)_game.Game.CreateCard(_alice, "Defense Grid");
 
-        grid.Abilities.OfType<SpellCostIncreaseAbility>()
+        grid.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1,
                 "the spell cost-increase rider must be attached");
     }
@@ -75,7 +57,7 @@ public class DefenseGridTests
 
         card.Should().BeOfType<Artifact>();
         card.Name.Should().Be("Defense Grid");
-        card.Abilities.OfType<SpellCostIncreaseAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     [Fact]
@@ -85,153 +67,138 @@ public class DefenseGridTests
         act.Should().Throw<ArgumentNullException>();
     }
 
-    // -----------------------------------------------------------------------
-    // Shape-only Create(Player) — no active-player context → tax every spell.
-    // -----------------------------------------------------------------------
+    public void Dispose() => _game.Dispose();
 
     [Fact]
-    public void ShapeOnly_TaxesEverySpell_WhenNoActivePlayerContext()
+    public void DirectPriceRequiresAPosition_OnlyWhenTheAbilityNeedsIt()
     {
-        var grid = (Artifact)_game.Game.CreateCard(_alice, "Defense Grid");
-        _game.Place(_alice, grid);
-
-        var counterspell = new Instant("Counterspell", "{U}{U}");
-        counterspell.SetOwner(_bob);
-        counterspell.SetController(_bob);
-
-        var effective = CostReduction.GetEffectiveCost(
-            counterspell, _bob, new[] { _alice, _bob });
-
-        effective.Generic.Should().Be(3,
-            "shape-only Create has no active-player context, so the +{3} always applies");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
-        effective.TotalValue.Should().Be(5);
+        var bolt = _game.Place(_alice, "Lightning Bolt", ZoneType.Hand);
+        _game.Services.Effects.ActivePlayer = null;
+        CostReduction.GetEffectiveCost(bolt, _alice).ToBraceString().Should().Be("{R}");
+        _game.Place(_game.Carol, "Defense Grid");
+        Action quote = () => CostReduction.GetEffectiveCost(bolt, _alice);
+        quote.Should().Throw<InvalidOperationException>().WithMessage("*active player*");
     }
 
-    // -----------------------------------------------------------------------
-    // Wired Create(Player, activePlayerProvider) — "except during its
-    // controller's turn" (CR 117.7 / CR 601.2f).
-    // -----------------------------------------------------------------------
-
-    private (Player alice, Player bob, Artifact grid) SetupWiredGrid(Func<Player?> activePlayer)
-    {
-        var alice = _game.Alice;
-        var bob = _game.Bob;
-
-        // The active player is a factory parameter no game supplies, so a game-built
-        // Grid taxes on its controller's own turn too (#3986). These cases keep the
-        // factory call that takes it.
-        var grid = DefenseGridFactory.Create(alice, activePlayer);
-        _game.Place(alice, grid);
-
-        return (alice, bob, grid);
-    }
-
+    // CR 601.2f. The context at the offer wins, even before the next direct quote.
     [Fact]
-    public void SpellCastDuringOwnControllersTurn_NotTaxed()
+    public void PriceReadsTheCallingPosition_AndDirectCallsReadTheAttachedGame()
     {
-        Player? active = null;
-        var (alice, bob, _) = SetupWiredGrid(() => active);
-
-        // Bob casts on Bob's own turn — exempt.
-        active = bob;
-        var counterspell = new Instant("Counterspell", "{U}{U}");
-        counterspell.SetOwner(bob);
-        counterspell.SetController(bob);
-
-        var effective = CostReduction.GetEffectiveCost(
-            counterspell, bob, new[] { alice, bob });
-
-        effective.Generic.Should().Be(0,
-            "the spell is cast during its controller's (Bob's) turn — exempt from the +{3}");
-        effective.Blue.Should().Be(2);
-        effective.TotalValue.Should().Be(2);
+        var bolt = _game.Place(_alice, "Lightning Bolt", ZoneType.Hand);
+        _game.Place(_game.Carol, "Defense Grid");
+        _game.SetTurn(_alice);
+        var onTurn = _game.Context();
+        _game.SetTurn(_bob);
+        CastOptions.Candidates(_alice, onTurn).Single().ManaCost.ToBraceString().Should().Be("{R}");
+        CostReduction.GetEffectiveCost(bolt, _alice).ToBraceString().Should().Be("{3}{R}");
+        _game.SetTurn(_alice);
+        CostReduction.GetEffectiveCost(bolt, _alice).ToBraceString().Should().Be("{R}");
     }
 
-    [Fact]
-    public void SpellCastDuringAnotherPlayersTurn_TaxedThreeMore()
+    [Theory]
+    [InlineData(0, 0, 0, "{R}", 1)]
+    [InlineData(1, 1, 2, "{R}", 1)]
+    [InlineData(2, 2, 0, "{R}", 1)]
+    [InlineData(0, 1, 1, "{3}{R}", 4)]
+    [InlineData(1, 2, 0, "{3}{R}", 4)]
+    [InlineData(2, 0, 1, "{3}{R}", 4)]
+    public async Task ThreeSeats_OnlyTheActiveCasterIsExempt(int active, int caster, int owner, string cost, int paid)
     {
-        Player? active = null;
-        var (alice, bob, _) = SetupWiredGrid(() => active);
+        var source = (Permanent)_game.Place(_game.Players[owner], "Defense Grid");
+        _game.SetTurn(_game.Players[active]);
+        await CastBolt(_game.Players[caster], _game.Players[(caster + 1) % 3], cost, paid);
+        _game.Services.Effects.Register(ControlEffects.Gain(source, _game.Players[(owner + 1) % 3]));
+        source.Controller.Should().BeSameAs(_game.Players[(owner + 1) % 3]);
+        await CastBolt(_game.Players[caster], _game.Players[(caster + 1) % 3], cost, paid);
+    }
 
-        // Bob casts during Alice's turn — taxed +{3}.
-        active = alice;
-        var counterspell = new Instant("Counterspell", "{U}{U}");
-        counterspell.SetOwner(bob);
-        counterspell.SetController(bob);
+    // CR 707.2, 400.7. Each object contributes once. Losing the original leaves its copy intact.
+    [Fact]
+    public async Task CopyAndReentry_PriceEachNewCast_WithoutRefundingPaidMana()
+    {
+        _game.SetTurn(_bob);
+        var grid = (Permanent)_game.Place(_game.Carol, "Defense Grid");
+        var copy = (Permanent)_game.Place(_bob, "Sol Ring");
+        CopyEffects.RegisterCopy(_game.Services.Effects, copy, grid);
+        await CastBolt(_alice, _bob, "{6}{R}", 7, () => _game.Leave(grid, ZoneType.Exile));
+        await CastBolt(_alice, _bob, "{3}{R}", 4);
+        _game.Leave(copy, ZoneType.Graveyard);
+        await CastBolt(_alice, _bob, "{R}", 1);
+        _game.Services.Zones.MoveCard(grid, ZoneType.Exile, ZoneType.Battlefield, _game.Carol);
+        await CastBolt(_alice, _bob, "{3}{R}", 4);
+    }
 
-        var effective = CostReduction.GetEffectiveCost(
-            counterspell, bob, new[] { alice, bob });
-
-        effective.Generic.Should().Be(3,
-            "the spell is cast during another player's (Alice's) turn — +{3} applies");
-        effective.Blue.Should().Be(2, "coloured pips are untouched (CR 117.7c)");
-        effective.TotalValue.Should().Be(5);
+    private async Task CastBolt(Player caster, Player target, string expected, int paid, Action? afterPayment = null)
+    {
+        var bolt = _game.Place(caster, "Lightning Bolt", ZoneType.Hand);
+        var context = _game.Context(caster);
+        var life = target.LifeTotal;
+        CastOptions.Candidates(caster, context).Single().ManaCost.ToBraceString().Should().Be(expected);
+        if (paid > 1) _game.AddMana(caster, new string('R', paid - 1));
+        new OfferDryRun(context, _game.Services.Effects).WhyNotCast(bolt, null, null).Should().NotBeNull();
+        caster.ManaPool.Total.Should().Be(paid - 1);
+        _game.AddMana(caster, "R");
+        new OfferDryRun(context, _game.Services.Effects).WhyNotCast(bolt, null, null).Should().BeNull();
+        (await _game.CastAsync(caster, bolt, target)).Should().BeTrue();
+        caster.ManaPool.Total.Should().Be(0);
+        afterPayment?.Invoke();
+        await _game.ResolveAsync();
+        caster.ManaPool.Total.Should().Be(0);
+        target.LifeTotal.Should().Be(life - 3);
     }
 
     [Fact]
-    public void ControllerOwnSpell_DuringControllersTurn_NotTaxed_Symmetric()
+    public async Task ForkMapsActiveSeatBeforePricing_AndResumeSetsItsOwnPosition()
     {
-        Player? active = null;
-        var (alice, _, _) = SetupWiredGrid(() => active);
+        _game.SetTurn(_bob);
+        var grid = _game.Place(_game.Carol, "Defense Grid");
+        var bolt = _game.Place(_bob, "Lightning Bolt", ZoneType.Hand);
+        var fork = SandboxGame.From(_game.Players, new GameRandom(19), _ => new ScriptedAgent { PlainAnswers = true },
+            liveTurnState: _game.Services.TurnState);
+        var caster = fork.State.PlayerFor(_bob);
+        string Quote() => CostReduction.GetEffectiveCost(fork.State.CardMap[bolt.InstanceId], caster).ToBraceString();
 
-        // Defense Grid's own controller casts on their own turn — exempt too.
-        active = alice;
-        var wrath = new Sorcery("Wrath of God", "{2}{W}{W}");
-        wrath.SetOwner(alice);
-        wrath.SetController(alice);
-
-        var effective = CostReduction.GetEffectiveCost(
-            wrath, alice, new[] { alice });
-
-        effective.Generic.Should().Be(2,
-            "Alice casts on her own turn — exempt; printed {2} generic unchanged");
-        effective.White.Should().Be(2, "coloured pips untouched");
-        effective.TotalValue.Should().Be(4);
+        Quote().Should().Be("{R}");
+        CostReduction.GetEffectiveCost(bolt, _bob).ToBraceString().Should().Be("{R}");
+        _game.SetTurn(_alice);
+        CostReduction.GetEffectiveCost(bolt, _bob).ToBraceString().Should().Be("{3}{R}");
+        Quote().Should().Be("{R}");
+        _game.Leave(grid, ZoneType.Exile);
+        await fork.ResumeAsync(PhaseStateType.PreCombatMain, fork.State.PlayerFor(_game.Carol), 2, 2);
+        Quote().Should().Be("{3}{R}");
+        CostReduction.GetEffectiveCost(bolt, _bob).ToBraceString().Should().Be("{R}");
     }
 
-    [Fact]
-    public void ControllerSpell_DuringOpponentsTurn_TaxedThreeMore()
+    public static TheoryData<int, int, int, string, string> ScaleCases()
     {
-        Player? active = null;
-        var (alice, bob, _) = SetupWiredGrid(() => active);
-
-        // Defense Grid's controller (Alice) casts an instant during Bob's
-        // turn — Defense Grid is symmetric, so Alice's spell is taxed too.
-        active = bob;
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(alice);
-        bolt.SetController(alice);
-
-        var effective = CostReduction.GetEffectiveCost(
-            bolt, alice, new[] { alice, bob });
-
-        effective.Generic.Should().Be(3,
-            "Alice casts during Bob's turn — not Alice's turn, so +{3} applies");
-        effective.Red.Should().Be(1, "coloured pip untouched");
-        effective.TotalValue.Should().Be(4);
+        var rows = new TheoryData<int, int, int, string, string>();
+        foreach (var seats in new[] { 2, 5 })
+        foreach (var irrelevant in new[] { 0, 10, 100 })
+        {
+            rows.Add(seats, irrelevant, 0, "{R}", "{R}");
+            rows.Add(seats, irrelevant, 1, "{3}{R}", "{R}");
+            rows.Add(seats, irrelevant, 10, "{30}{R}", "{27}{R}");
+        }
+        return rows;
     }
 
-    [Fact]
-    public void GridLeavesBattlefield_CostIncreaseBecomesInert()
+    [Theory]
+    [MemberData(nameof(ScaleCases))]
+    public void RepeatedOffersReadCurrentSources(int seats, int irrelevant, int count, string before, string after)
     {
-        Player? active = null;
-        var (alice, bob, grid) = SetupWiredGrid(() => active);
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new(), erin: new());
+        game.SetTurn(game.Bob);
+        game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        foreach (var seat in game.Players)
+            for (var i = 0; i < irrelevant; ++i) game.Place(seat, "Forest");
+        Card? source = null;
+        for (var i = 0; i < count; ++i) source = game.Place(game.Players[i % seats], "Defense Grid");
 
-        alice.Zones.Battlefield.RemoveCard(grid);
-        _game.Place(alice, grid, ZoneType.Graveyard);
-
-        // Bob casts during Alice's turn — would be taxed if Grid were out.
-        active = alice;
-        var counterspell = new Instant("Counterspell", "{U}{U}");
-        counterspell.SetOwner(bob);
-        counterspell.SetController(bob);
-
-        var effective = CostReduction.GetEffectiveCost(
-            counterspell, bob, new[] { alice, bob });
-
-        effective.Generic.Should().Be(0,
-            "Defense Grid is no longer on the battlefield — rider must be inert");
-        effective.TotalValue.Should().Be(2);
+        var context = game.Context();
+        string Offer() => CastOptions.Candidates(game.Alice, context).Single().ManaCost.ToBraceString();
+        for (var i = 0; i < 1000; ++i) Assert.Equal(before, Offer());
+        if (source is not null) game.Leave(source, ZoneType.Exile);
+        else game.Leave(game.Place(game.Bob, "Forest"), ZoneType.Exile);
+        Assert.Equal(after, Offer());
     }
 }

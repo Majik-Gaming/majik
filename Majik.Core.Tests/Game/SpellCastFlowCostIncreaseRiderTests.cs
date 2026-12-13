@@ -107,11 +107,8 @@ public class SpellCastFlowCostIncreaseRiderTests
         // it up; this stand-in raises any spell with CMC < 3 to a flat {3}.
         new(
             _ => true,
-            (card, caster) =>
-            {
-                var baseline = CostReduction.GetEffectiveCost(card, caster, allPlayers: null);
-                return Math.Max(0, 3 - baseline.TotalValue);
-            },
+            // A direct quote now sees the whole board, including this rider itself.
+            (card, _) => Math.Max(0, 3 - ManaCost.Parse(card.ManaCost ?? "").TotalValue),
             "Trinisphere (stub): spells cost at least {3}.");
 
     /// <summary>

@@ -203,7 +203,6 @@ DeadshotMinotaurFactory
 DeathcapGladeFactory
 DeathcapMarionetteFactory
 DecreeOfPainFactory
-DefenseGridFactory
 DemonicDreadFactory
 DenOfTheBugbearFactory
 DesertCerodonFactory
