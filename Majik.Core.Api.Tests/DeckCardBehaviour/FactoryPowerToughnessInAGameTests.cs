@@ -570,20 +570,6 @@ public sealed class FactoryPowerToughnessInAGameTests
         AssertSize(rider, (2, 2));
     }
 
-    [Fact]
-    public async Task KavuHasDomainSizeWhileItsAttackModeStillBlocksCasting()
-    {
-        using var game = new TestGame();
-        foreach (var land in new[] { "Forest", "Mountain", "Plains" }) game.Place(game.Alice, land);
-        var kavu = (Permanent)game.Place(game.Alice, "Territorial Kavu", ZoneType.Hand);
-        game.AddMana(game.Alice, "RG");
-
-        (await game.CastAsync(game.Alice, kavu)).Should().BeFalse();
-        CardImplementation.RefusalOf(kavu.Name)!.Reason.Should().Contain("#4353");
-        game.Services.Zones.MoveCard(kavu, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
-        AssertSize(kavu, (3, 3));
-    }
-
     private static ActivateAbilityCommand Activate(Permanent source) =>
         new(source.InstanceId, source.Abilities.OfType<ActivatedAbility>().Single().Id);
 

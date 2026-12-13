@@ -588,10 +588,10 @@ Teferi, Time Raveler	1	Static	cannot tell	no object of its shape; left over: 2 e
 Teferi, Time Raveler	2	Loyalty	present	loyalty ability	+1: Until your next turn, you may cast sorcery spells as though they had flash.
 Teferi, Time Raveler	3	Loyalty	present	loyalty ability	−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.
 Temple Garden	1	Static	present	2 life paid, entered untapped	As this land enters, you may pay 2 life. If you don't, it enters tapped.
-Territorial Kavu	1	Static	cannot tell	the permanent never reached the battlefield	Domain — Territorial Kavu's power and toughness are each equal to the number of basic land types among lands you control.
-Territorial Kavu	2	Triggered	cannot tell	the permanent never reached the battlefield	Whenever this creature attacks, choose one —
-Territorial Kavu	3	Static	cannot tell	the permanent never reached the battlefield	• Discard a card. If you do, draw a card.
-Territorial Kavu	4	Static	cannot tell	the permanent never reached the battlefield	• Exile up to one target card from a graveyard.
+Territorial Kavu	1	Static	present	applied (5/5)	Domain — Territorial Kavu's power and toughness are each equal to the number of basic land types among lands you control.
+Territorial Kavu	2	Triggered	present	triggered ability	Whenever this creature attacks, choose one —
+Territorial Kavu	3	Static	cannot tell	no object of its shape; left over: 2 event handlers	• Discard a card. If you do, draw a card.
+Territorial Kavu	4	Static	cannot tell	no object of its shape; left over: 2 event handlers	• Exile up to one target card from a graveyard.
 Thalia, Guardian of Thraben	1	Keyword:First strike	present	on the creature in play	First strike
 Thalia, Guardian of Thraben	2	Static	cannot tell	no object of its shape; left over: 1 other, 2 event handlers	Noncreature spells cost {1} more to cast.
 The Legend of Roku	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
