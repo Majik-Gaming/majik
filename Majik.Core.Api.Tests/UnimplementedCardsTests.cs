@@ -31,7 +31,7 @@ public class UnimplementedCardsTests
         "Accumulate Wisdom",    // PartialTemplateBinds (a): template-only spell bound in part
         "Night's Whisper",      // PartialTemplateBinds (b): a factory, bound in part
         "Expressive Iteration",    // PartialTemplateBinds (c): a built-in deck card, bound in part
-        "Territorial Kavu",     // UnimplementedCards.Lines (#4353)
+        "World Breaker",        // UnimplementedCards.Lines (#4021)
         "Fertile Ground",       // an Aura not proved (#4895)
         "Abzan Kin-Guard",      // a vanilla shell with no factory
         "Old Thrush",           // NewCards (#4633): a new card with no definition, though Flying binds
@@ -180,7 +180,7 @@ public class UnimplementedCardsTests
         ["Accumulate Wisdom"] = "Part of its text is not supported yet.",
         ["Night's Whisper"] = "Part of its text is not supported yet: \"" + PartialTemplateBinds.ImplementedCards["Night's Whisper"].DroppedText.Trim() + "\"",
         ["Expressive Iteration"] = "Part of its text is not supported yet: \"" + PartialTemplateBinds.BuiltInDeckCards["Expressive Iteration"].DroppedText.Trim() + "\"",
-        ["Territorial Kavu"] = "Part of its text is not supported yet: \"Exile up to one target card from a graveyard.\"",
+        ["World Breaker"] = "Part of its text is not supported yet: \"{2}{C}, Sacrifice a land: Return this card from your graveyard to your hand.\"",
         ["Fertile Ground"] = "This Aura is not supported yet.",
         ["Abzan Kin-Guard"] = "Its rules text is not supported yet.",
         ["Old Thrush"] = "This card is new and not supported yet.",
@@ -344,7 +344,7 @@ public class UnimplementedCardsTests
         ["Molten Rain"] = 4237, ["Soul Spike"] = 4236, ["Stock Up"] = 3941, ["Supreme Verdict"] = 3938,
         ["Tear Asunder"] = 3946, ["Thraben Charm"] = 4233, ["Veil of Summer"] = 3947, ["Wrath of God"] = 3939,
         // UnimplementedCards.Lines.
-        ["Territorial Kavu"] = 4353, ["World Breaker"] = 4021,
+        ["World Breaker"] = 4021,
         // Built with an ability the card does not print (#4908's pool guard); owner decisions #4884, #4885.
         ["Shadowspear"] = 4913, ["Subtlety"] = 4913, ["Umezawa's Jitte"] = 4913,
         // Auras are not attached when cast.
