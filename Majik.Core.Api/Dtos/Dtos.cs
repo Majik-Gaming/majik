@@ -310,6 +310,11 @@ public sealed record CardSnapshotDto(
     /// <summary>CR 111.1 — this object is a token, including a token created as a copy of a card.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsToken { get; init; }
+
+    /// <summary>CR 701.15 — the IDs of players currently goading this battlefield object,
+    /// in turn order. Public even when the object is face down.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Guid>? GoaderIds { get; init; }
 }
 
 /// <summary>
