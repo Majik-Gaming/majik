@@ -3742,8 +3742,7 @@ new Player	CardData/Factories/SpinningWheelFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpirebluffCanalTests.cs	5
 new Player	CardData/Factories/SpirebluffCanalTests.cs	10
 new ReplacementBus	CardData/Factories/SpirebluffCanalTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpiritMantleFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/SpiritMantleFactoryTests.cs	3
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpiritMantleFactoryTests.cs	1
 new Player	CardData/Factories/SpiritMantleFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SpiritOfTheLabyrinthTests.cs	5
 new EventBus	CardData/Factories/SpiritOfTheLabyrinthTests.cs	1
@@ -6331,11 +6330,7 @@ new Player	CardData/TerrorTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TezzeretAgentOfBolasFactoryTests.cs	11
 new ContinuousEffectsService	CardData/TezzeretAgentOfBolasFactoryTests.cs	2
 new Player	CardData/TezzeretAgentOfBolasFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TezzeretsTouchFactoryTests.cs	4
-new ContinuousEffectsService	CardData/TezzeretsTouchFactoryTests.cs	2
-new EventBus	CardData/TezzeretsTouchFactoryTests.cs	3
-new Player	CardData/TezzeretsTouchFactoryTests.cs	5
-new ZoneService	CardData/TezzeretsTouchFactoryTests.cs	1
+new Player	CardData/TezzeretsTouchFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ThaliaGuardianOfThrabenTests.cs	2
 new Player	CardData/ThaliaGuardianOfThrabenTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ThaliasLancersTests.cs	5

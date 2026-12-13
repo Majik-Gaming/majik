@@ -163,7 +163,7 @@ public static class GameBuilder
             // caller handed over none.
             if (liveTurnState is null)
                 services.TurnState.CopyFrom(source.Services.TurnState, state.CardMap, state.PlayerMap);
-            game.RestoreMonarch(source, state);
+            game.RestoreDesignations(source, state);
             game.RestoreGoadsFrom(source, state);
         }
         // CR 608.2h — what the source game remembers of objects that are gone.
