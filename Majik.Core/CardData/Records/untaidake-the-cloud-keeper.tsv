@@ -1,0 +1,5 @@
+card	line	proved by	text
+Untaidake, the Cloud Keeper	hash	af0dd2c44d57f68f	
+Untaidake, the Cloud Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Untaidake, the Cloud Keeper	1	-	Untaidake enters tapped.
+Untaidake, the Cloud Keeper	2	LifeManaLinesInAGameTests.Untaidake_FollowsItsController_AndItsCopy, LifeManaLinesInAGameTests.UntaidakesTwoColorless_CastLegendarySpellsOnly_WithNoRider	{T}, Pay 2 life: Add {C}{C}. Spend this mana only to cast legendary spells.

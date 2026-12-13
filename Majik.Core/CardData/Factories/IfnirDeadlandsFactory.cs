@@ -113,21 +113,9 @@ public static class IfnirDeadlandsFactory
         var land = (Land)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = land;
 
-        // ----------------------------------------------------------------
-        // {T}, Pay 1 life: Add {B}.
-        // CR 605.1 — mana ability, no stack. Built via the cost-plus-payer
-        // overload of ManaAbility:
-        //   - additionalCostPayer pays the printed "Pay 1 life" cost (CR 119.3).
-        //   - canActivateCheck gates on untapped AND life > 1 (CR 119.4 — a
-        //     player can't pay more life than they have). Same shape as
-        //     Ramunap Ruins' Pay-1-life red mode.
-        // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(
-            source: land,
-            controller: owner,
-            manaGenerated: ManaCost.Parse("B"),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && Majik.Core.Rules.LifePayment.CanPay(owner, 1)),
-            additionalCostPayer: ManaAbilityCosts.PayLife(1)));
+        // {T}, Pay 1 life: Add {B}. — the same lowering the text of a
+        // deck-built card gets (CostedManaLine).
+        CostedManaLine.Read("{T}, Pay 1 life: Add {B}.")!.Bind(land, owner);
 
         // ----------------------------------------------------------------
         // {2}{B}{B}, {T}, Sacrifice a Desert:
