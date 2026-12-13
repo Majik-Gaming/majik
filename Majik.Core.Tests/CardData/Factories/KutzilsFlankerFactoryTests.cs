@@ -86,7 +86,7 @@ public class KutzilsFlankerFactoryTests : IDisposable
         // Two creatures left under Alice's control this turn.
         var turnState = new TurnState();
         turnState.RecordCreatureDied(_alice);
-        turnState.RecordCreatureDied(_alice);
+        turnState.RecordCreatureLeftBattlefield(_alice, died: false);
         // One left under Bob's control — must NOT count for Alice.
         turnState.RecordCreatureDied(_bob);
 

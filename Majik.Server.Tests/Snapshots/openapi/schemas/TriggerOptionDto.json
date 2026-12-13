@@ -7,6 +7,9 @@
         "string"
       ]
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "sourceName": {
       "type": "string"
     },

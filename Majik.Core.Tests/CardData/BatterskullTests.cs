@@ -59,8 +59,6 @@ public class BatterskullTests
         c.Should().BeOfType<Artifact>("Batterskull is an Artifact");
         c.Name.Should().Be("Batterskull");
         c.HasSubtype(CardSubtype.Equipment).Should().BeTrue();
-        c.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "the living-weapon ETB trigger is attached");
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCountGreaterThanOrEqualTo(2,
             "{3} return-to-hand + Equip {5} are wired");
     }
@@ -170,63 +168,26 @@ public class BatterskullTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Batterskull_LivingWeapon_SpawnsGermAndAttaches()
+    public async Task Batterskull_LivingWeapon_SpawnsGermAndAttaches()
     {
-        // Resolve the ETB effect directly — same posture as the rest of
-        // the equipment / token factory smoke tests. Without a ZoneService
-        // the token is inserted directly into the battlefield.
-        var skull = (Artifact)_game.Game.CreateCard(_alice, "Batterskull");
-        _game.Place(_alice, skull);
+        var skull = (Permanent)await _game.EnterAsync(_alice, "Batterskull");
+        _game.Services.Triggers.PendingCount.Should().Be(1);
 
-        var etb = skull.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
+        await _game.ResolveAsync();
 
-        // A 0/0 black Germ creature token entered the battlefield under
-        // Alice's control.
-        var germ = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .SingleOrDefault(c => c.Name == "Germ");
-
-        germ.Should().NotBeNull("living weapon spawns a Germ token");
-        germ!.IsToken.Should().BeTrue();
-        germ.BasePower.Should().Be(0, "Germ enters as 0/0 (CR 702.91)");
+        var germ = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
+            .Single(c => c.IsToken && c.HasSubtype(CardSubtype.Germ));
+        germ.Name.Should().Be("Phyrexian Germ Token");
+        germ.HasSubtype(CardSubtype.Phyrexian).Should().BeTrue();
+        germ.BasePower.Should().Be(0);
         germ.BaseToughness.Should().Be(0);
-        germ.HasSubtype(CardSubtype.Germ).Should().BeTrue();
-        Majik.Core.Cards.CardColors.GetColors(germ).Should()
-            .ContainSingle(c => c == Majik.Core.ValueObjects.ManaColor.Black,
-                "Germ is a black creature token");
-
-        // Batterskull attaches itself to the spawned Germ.
-        skull.AttachedTo.Should().BeSameAs(germ,
-            "Batterskull attaches itself to the freshly-spawned Germ");
-    }
-
-    [Fact]
-    public void Batterskull_LivingWeaponBoost_KeepsGermAlive()
-    {
-        // With a ContinuousEffectsService wired, the +4/+4 boost takes
-        // the 0/0 Germ to 4/4, so SBAs don't kill it (CR 704.5f).
-        var svc = _game.Services.Effects;
-        var skull = (Artifact)_game.Game.CreateCard(_alice, "Batterskull");
-
-        _game.Place(_alice, skull);
-
-        var etb = skull.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in etb.Effects) effect.Execute();
-
-        var germ = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Single(c => c.Name == "Germ");
-
-        // Make the boost evaluate against the live continuous-effects
-        // service (the Germ has no ActiveEffects yet — it was minted via
-        // TokenFactory which doesn't wire the service, mirroring the rest
-        // of the v1 token shape). Tack the service on for the assertion.
-        germ.ActiveEffects = svc;
-
-        germ.GetPower().Should().Be(4, "+4/+4 boost brings the Germ to 4/4");
-        germ.GetToughness().Should().Be(4,
-            "the boost is what keeps the Germ alive past SBAs");
+        CardColors.GetColors(germ).Should().ContainSingle(c => c == Majik.Core.ValueObjects.ManaColor.Black);
+        skull.AttachedTo.Should().BeSameAs(germ);
+        germ.Attachments.Should().Contain(skull);
+        germ.GetPower().Should().Be(4);
+        germ.GetToughness().Should().Be(4);
+        CombatAbilities.HasVigilance(germ).Should().BeTrue();
+        CombatAbilities.HasLifelink(germ).Should().BeTrue();
     }
 
     // -----------------------------------------------------------------------

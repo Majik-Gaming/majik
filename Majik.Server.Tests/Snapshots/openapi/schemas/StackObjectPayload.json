@@ -23,6 +23,9 @@
     "kind": {
       "type": "string"
     },
+    "sourceIsToken": {
+      "type": "boolean"
+    },
     "stackId": {
       "format": "uuid",
       "type": "string"

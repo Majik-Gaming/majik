@@ -97,6 +97,9 @@
       "default": false,
       "type": "boolean"
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "keywordDetails": {
       "items": {
         "$ref": "#/components/schemas/KeywordDto"

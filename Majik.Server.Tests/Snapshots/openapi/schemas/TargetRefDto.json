@@ -4,6 +4,9 @@
       "format": "uuid",
       "type": "string"
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "kind": {
       "type": "string"
     }
