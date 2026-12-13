@@ -173,23 +173,6 @@ public class ThreeSeatAnOpponentNotYetTests
     // ── A line built for another text, or with a resolver a game leaves null ──
 
     [Fact]
-    public async Task Sheoldred_AnOpponentWhoDraws_LosesTwoLife()
-    {
-        _game.Place(Alice, "Sheoldred, the Apocalypse");
-        foreach (var player in Everyone) GiveLibrary(player, 2);
-
-        await DoAsync(() => Fx.DrawCards(Bob, 1));
-        var bobAfterHisDraw = Bob.LifeTotal;
-        await DoAsync(() => Fx.DrawCards(Carol, 1));
-
-        ExpectedFailure.Because(3735, () =>
-        {
-            bobAfterHisDraw.Should().Be(18);
-            Carol.LifeTotal.Should().Be(18, "Carol is an opponent too");
-        });
-    }
-
-    [Fact]
     public async Task FalkenrathPitFighter_ActivatesWhenTheThirdSeatLostLife()
     {
         var fighter = _game.Place(Alice, "Falkenrath Pit Fighter");

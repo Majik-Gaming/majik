@@ -94,7 +94,6 @@ Expedition Map	IEventBus	Factory:effects	EldraziTron	-
 Experiment One	IEventBus	Factory:owner/name/args	-	-
 Experimental Synthesizer	IEventBus	Factory:owner/name/args	-	-
 Fable of the Mirror-Breaker	IEventBus	FrontFactory:owner/name/args	BorosEnergy	-
-Faerie Mastermind	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Falkenrath Noble	IEventBus	Factory:owner/name/args	-	-
 Fallen Shinobi	IEventBus	Factory:owner/name/args	-	-
 Fanatical Firebrand	IEventBus	Factory:effects	-	-
@@ -189,7 +188,6 @@ Mimeoplasm, Revered One	IEventBus	Factory:owner/name/args	-	-
 Mind Stone	IEventBus	Factory:effects	-	-
 Mindslaver	IEventBus	Factory:effects	-	-
 Miscalculation	IEventBus	Factory:owner/name/args	-	-
-Mischievous Mystic	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Mishra's Bauble	IEventBus	Factory:effects	Affinity | Prowess	-
 Mishra's Research Desk	IEventBus	Factory:owner/name/args	-	-
 Mogg Fanatic	IEventBus	Factory:effects	-	-
@@ -264,7 +262,6 @@ Sengir Vampire	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | hand
 Shaman of Spring	IEventBus	Factory:owner/name/args	-	-
 Sheltered by Ghosts	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Sheoldred, Whispering One	IEventBus	Factory:owner/name/args	-	-
-Sheoldred, the Apocalypse	IEventBus	Factory:owner/name/args	MonoBlackMidrange	-
 Shrine of Burning Rage	IEventBus	Factory:effects	-	-
 Sigarda's Aid	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Silvergill Adept	IEventBus	Factory:owner/name/args	-	-

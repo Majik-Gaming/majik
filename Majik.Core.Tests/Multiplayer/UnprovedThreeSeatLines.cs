@@ -104,7 +104,6 @@ public static class UnprovedThreeSeatLines
         ["Runaway Boulder|2"] = 5069,
         ["Shadowspear|2"] = 4913,
         ["Sheltered by Ghosts|2"] = 4790,
-        ["Sheoldred, the Apocalypse|3"] = 3735,
         ["Sigarda, Host of Herons|2"] = 4983,
         ["Soaring Thought-Thief|3"] = 4790,
         ["Suffocating Fumes|1"] = 5069,

@@ -1,77 +1,15 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 
 namespace Majik.Core.CardData.Factories;
 
-/// <summary>
-/// Named-card factory for Faerie Mastermind (March of the Machine: The
-/// Aftermath, {1}{U}). Creature — Faerie Rogue 2/1. Oracle text (verified
-/// against Scryfall):
-///   "Flash
-///    Flying
-///    Whenever an opponent draws their second card each turn, you draw a card.
-///    {3}{U}: Each player draws a card."
-///
-/// The base shape (name, Creature, Faerie + Rogue subtypes, {1}{U}, 2/1) is
-/// materialised from the embedded JSON definition
-/// (<c>faerie-mastermind.json</c>) via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-/// <see cref="CardDefinitionFactory.Build"/>. The two keyword markers, the
-/// opponent-second-draw trigger, and the {3}{U} draw-everyone activated
-/// ability are layered on here — the JSON <c>AbilityDefinition</c> schema
-/// doesn't express keyword markers, draw-count triggers, or activated
-/// abilities (same posture as <see cref="LedgerShredderFactory"/> for the
-/// per-turn "second X each turn" counter and <see cref="SpectralSailorFactory"/>
-/// for the Flash + Flying body plus a draw activated ability).
-///
-/// ## Implemented (v1)
-/// - <b>Flash (CR 702.8)</b> + <b>Flying (CR 702.9)</b> — keyword markers via
-///   <see cref="KeywordAbility"/>. Flash routes through
-///   <see cref="Majik.Core.Rules.TimingRules.CanCastAtInstantSpeed"/>; Flying
-///   block restrictions via <see cref="Majik.Core.Combat.CombatAbilities"/>.
-/// - <b>"Whenever an opponent draws their second card each turn, you draw a
-///   card." (CR 603.2 / 121.1)</b> — a <see cref="TriggeredAbility"/> over
-///   <see cref="CardDrawnEvent"/>. Per-opponent draw counts are held in a
-///   closure private to this card instance; the predicate increments the
-///   drawing player's count on every <see cref="CardDrawnEvent"/> whose player
-///   is NOT the controller (an opponent — CR 102.2, 806: every other
-///   player of a free-for-all game) and matches only on the exact transition to the second draw
-///   (CR 603.3 — a trigger fires only when its condition becomes true; the
-///   third+ draw does not retrigger). The controller's own draws never match,
-///   honouring "an opponent draws". Counts reset on a
-///   <see cref="TurnStartedEvent"/> (CR 500.1) when an event bus is supplied.
-///   Effect = the controller draws one card (CR 121.1).
-/// - <b>"{3}{U}: Each player draws a card." (CR 113.3b / 605 / 121.1)</b> — an
-///   <see cref="ActivatedAbility"/> with a single {3}{U}
-///   <see cref="ManaCostCost"/>. Not a mana ability (CR 605.1 — produces no
-///   mana), so it routes through the normal stack. On resolution every player
-///   the supplied <paramref name="allPlayersResolver"/> returns draws one card
-///   in turn order (CR 101.4 / APNAP is moot for a single simultaneous draw —
-///   the printed instruction draws one card for each player). Without a
-///   resolver the effect is a structural no-op (shape / dispatcher path).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Replacement-effect-aware draws</b>: both the trigger's "you draw a
-///   card" and the activated ability's per-player draw move the top card
-///   directly Library → Hand rather than routing through a unified
-///   <c>DrawCardService</c>. Notion Thief / Dauthi Voidwalker-style draw
-///   replacements (CR 121.8) therefore do not fire here. Same posture as
-///   <see cref="SpectralSailorFactory"/>'s draw — to be revisited when the
-///   draw replacement-bus rework lands.
-/// - <b>Empty-library loss flag</b>: a direct zone-move no-ops on an empty
-///   library; it does not set the "tried to draw from empty library" loss flag
-///   (CR 104.3c / 704.5c). The SBA loop handles the loss elsewhere only for
-///   the turn-based draw path. Same shortcut as Spectral Sailor.
-/// </summary>
 [CardName("Faerie Mastermind")]
 public static class FaerieMastermindFactory
 {
@@ -81,148 +19,30 @@ public static class FaerieMastermindFactory
     public const int Power = 2;
     public const int Toughness = 1;
 
-    /// <summary>
-    /// Construct Faerie Mastermind with no live runtime wiring (the
-    /// dispatcher / shape path). Flash + Flying, the opponent-second-draw
-    /// trigger, and the {3}{U} activated ability are attached for shape
-    /// observability; the per-opponent count is never reset and the activated
-    /// ability draws for nobody (no all-players resolver). This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+    private static readonly CardDefinition Definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
 
-    /// <summary>
-    /// Construct Faerie Mastermind with optional runtime services. The {3}{U}
-    /// "each player draws a card" ability reads every player from the LIVE
-    /// resolution context (<c>ctx.Game.AllPlayers</c>) at resolution — no
-    /// captured player resolver, so it is correct on the production routed
-    /// build (mirrors #2551); with no live game context it draws for nobody.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus. When supplied, a
-    /// <see cref="TurnStartedEvent"/> handler resets the per-opponent draw
-    /// counts (CR 500.1). May be null.</param>
-    /// <param name="triggers">TriggerManager the opponent-second-draw trigger
-    /// registers with so a <see cref="CardDrawnEvent"/> lands it on the stack.
-    /// May be null.</param>
-    public static Creature Create(
-        Player owner,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
+    public static Creature Create(Player owner)
     {
-        ArgumentNullException.ThrowIfNull(owner);
-
-        // Base shape from the embedded JSON definition (name, Creature, Faerie
-        // + Rogue, {1}{U}, 2/1). No abilities in the JSON — all four printed
-        // behaviours are layered on below.
-        var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
-        var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-
-        // CR 702.8 — Flash. Allows casting at instant speed via TimingRules.
+        var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.AddAbility(new KeywordAbility("Flash", card, owner));
-        // CR 702.9 — Flying. Block restrictions enforced by CombatAbilities.
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        AddOpponentSecondDrawTrigger(card, owner, eventBus, triggers);
-        AddEachPlayerDrawsAbility(card, owner);
+        // CR 121.2, 603.2: the draw history includes draws before this object entered.
+        var secondDraw = new EventTriggerCondition<CardDrawnEvent>(static (e, ability) =>
+            e.Player.CardsDrawnThisTurn == 2 && !e.Player.HasLost && !ReferenceEquals(e.Player, ability.Controller));
+        card.AddAbility(new TriggeredAbility(card, owner, secondDraw, effects:
+        [
+            new Effect("Draw a card", static async ctx => await Fx.DrawCardsAsync(ctx.Controller, 1, ctx)),
+        ]));
 
-        return card;
-    }
-
-    // -----------------------------------------------------------------------
-    // "Whenever an opponent draws their second card each turn, you draw a
-    // card." (CR 603.2 / 603.3 / 121.1.)
-    // -----------------------------------------------------------------------
-    private static void AddOpponentSecondDrawTrigger(
-        Permanent card,
-        Player owner,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
-    {
-        // Per-opponent draw count this turn, keyed by player. Closure shared
-        // between the trigger predicate and the TurnStartedEvent reset handler.
-        var drawsThisTurn = new Dictionary<Player, int>();
-
-        var condition = new EventTriggerCondition<CardDrawnEvent>((e, _) =>
+        // CR 121.2c: for an instruction to several players, the active player draws first.
+        var drawAll = new Effect("Each player draws a card", static async ctx =>
         {
-            var drawer = e.Player;
-            // "an opponent draws" — the controller's own draws never match
-            // (CR 102.2, 806): every other player is an opponent.
-            if (ReferenceEquals(drawer, card.Controller ?? owner)) return false;
-
-            drawsThisTurn.TryGetValue(drawer, out var count);
-            count++;
-            drawsThisTurn[drawer] = count;
-
-            // CR 603.3 — fire only on the exact transition to the second draw;
-            // the third+ draw this turn does not retrigger.
-            return count == 2;
+            if (ctx.Game is not { } game) return;
+            foreach (var player in ApnapOrdering.Players(game))
+                await Fx.DrawCardsAsync(player, 1, ctx);
         });
-
-        var drawEffect = Effect.WithContext(
-            $"{CardName}: you draw a card (opponent drew their second card this turn)",
-            rc => DrawCard(rc.You(card)));
-
-        var trigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: condition,
-            effects: new IEffect[] { drawEffect },
-            // CR 113.6 — functions only from the battlefield.
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(trigger);
-        triggers?.RegisterTriggeredAbility(trigger);
-
-        // CR 500.1 — reset the per-opponent counts when a new turn starts.
-        if (eventBus != null)
-        {
-            eventBus.Subscribe<TurnStartedEvent>(_ => drawsThisTurn.Clear());
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // "{3}{U}: Each player draws a card." (CR 113.3b / 605 / 121.1.)
-    // -----------------------------------------------------------------------
-    private static void AddEachPlayerDrawsAbility(
-        Creature card,
-        Player owner)
-    {
-        var drawAllEffect = new Effect(
-            $"{CardName}: each player draws a card ({ActivatedCost} activated)",
-            ctx =>
-            {
-                // "Each player draws" — read every player from the LIVE game at
-                // resolution (ctx.Game.AllPlayers). No captured resolver, so
-                // correct on the routed prod build; no game → draws for nobody.
-                var players = ctx.Game?.AllPlayers;
-                if (players == null) return ValueTask.CompletedTask;
-                foreach (var player in ApnapOrdering.PlayersThisTurn(players))
-                {
-                    if (player == null) continue;
-                    DrawCard(player);
-                }
-
-                return ValueTask.CompletedTask;
-            });
-
-        var ability = new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost(ActivatedCost) },
-            effects: new IEffect[] { drawAllEffect });
-
-        card.AddAbility(ability);
-    }
-
-    /// <summary>
-    /// Direct Library → Hand zone-move (CR 121.1). No-op on empty library; see
-    /// the class xmldoc for the draw-replacement-bus / empty-library-loss-flag
-    /// gaps. Mirrors <see cref="SpectralSailorFactory"/>'s draw helper.
-    /// </summary>
-    private static void DrawCard(Player player)
-    {
-        Fx.DrawCards(player, 1);
+        card.AddAbility(new ActivatedAbility(card, owner, costs: [new ManaCostCost(ActivatedCost)], effects: [drawAll]));
+        return card;
     }
 }
