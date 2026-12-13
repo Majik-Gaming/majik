@@ -168,9 +168,11 @@ public static class OracleManaBinder
     // PendingCastUncounterable → Spell.CannotBeCountered), in lock-step with
     // BoseijuWhoSheltersAllFactory. The pay-life cost prefix is
     // "{T}, Pay 2 life:" (NOT a bare {T}), so the bare tap-for-mana regexes
-    // never match it. Ports BoseijuWhoSheltersAllFactory.
+    // never match it. Ports BoseijuWhoSheltersAllFactory. The whole printed line
+    // is matched, rider included, so no other "Pay 2 life: Add {C}" line takes
+    // Boseiju's rider (#5776: Untaidake's {C}{C} once did).
     private static readonly Regex PayTwoLifeColorlessManaRegex = new(
-        @"\{T\}\s*,\s*Pay\s+2\s+life\s*:\s*Add\s+\{C\}",
+        @"\{T\}\s*,\s*Pay\s+2\s+life\s*:\s*Add\s+\{C\}\.\s*If that mana is spent on an instant or sorcery spell, that spell can't be countered\.",
         RegexOptions.IgnoreCase);
 
     // "{T}: Add one mana of the chosen color." — Sunken Citadel /
