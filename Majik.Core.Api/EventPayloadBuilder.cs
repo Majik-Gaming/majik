@@ -10,6 +10,7 @@ using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using static Majik.Core.Api.StateSnapshotter;
 
 namespace Majik.Core.Api;
 
@@ -165,12 +166,18 @@ public static class EventPayloadBuilder
             StackId: x.EntryId ?? x.StackObject.Id,
             ControllerId: x.StackObject.Controller.Id,
             Kind: StackKind(x.StackObject),
-            Description: StackDescription(x.StackObject, viewer))),
+            Description: StackDescription(x.StackObject, viewer))
+        {
+            SourceIsToken = IsVisibleToken(AbilitySource(x.StackObject), viewer),
+        }),
         StackObjectResolvedEvent x => SerializeStack(new StackObjectPayload(
             StackId: x.EntryId ?? x.StackObject.Id,
             ControllerId: x.StackObject.Controller.Id,
             Kind: StackKind(x.StackObject),
-            Description: StackDescription(x.StackObject, viewer))),
+            Description: StackDescription(x.StackObject, viewer))
+        {
+            SourceIsToken = IsVisibleToken(AbilitySource(x.StackObject), viewer),
+        }),
         // Per-creature / per-player damage payload (CR 119, CR 510).
         // Frontend needs source + target Guids so it can draw a damage
         // animation from the attacker (or spell) to the victim — life
@@ -184,7 +191,11 @@ public static class EventPayloadBuilder
             Amount: x.Amount,
             DamageType: x.DamageType.ToString(),
             SourceName: x.SourceCard is { } damageSource
-                ? DisplayName(damageSource, viewer) : null)),
+                ? DisplayName(damageSource, viewer) : null)
+        {
+            SourceIsToken = IsVisibleToken(x.SourceCard, viewer),
+            TargetIsToken = IsVisibleToken(x.TargetCard, viewer),
+        }),
         // PLAN 04 — CR 121 / CR 614 counter placement. Lean payload so the
         // portal reducer can bump the target's counter badge in place
         // (display only — P/T are recomputed authoritatively by the next
@@ -196,7 +207,10 @@ public static class EventPayloadBuilder
             TargetInstanceId: StateSnapshotter.IdFor(x.Target, viewer),
             CounterType: x.CounterType.Name,
             Amount: x.Amount,
-            ControllerId: x.Controller?.Id)),
+            ControllerId: x.Controller?.Id)
+        {
+            IsToken = IsVisibleToken(x.Target, viewer),
+        }),
         // CR 613 — continuous (layer) effect entering / leaving the active
         // set. Log-only surface for the portal action log: source identity,
         // CR-613 Layer name, human-readable Description. Public info
@@ -206,26 +220,38 @@ public static class EventPayloadBuilder
             SourceInstanceId: Id(x.Effect.Source, viewer) ?? Guid.Empty,
             SourceName: DisplayName(x.Effect.Source, viewer),
             Layer: x.Effect.Layer.ToString(),
-            Description: EffectText(x.Effect, viewer))),
+            Description: EffectText(x.Effect, viewer))
+        {
+            SourceIsToken = IsVisibleToken(x.Effect.Source, viewer),
+        }),
         ContinuousEffectRemovedEvent x => Serialize(new ContinuousEffectRemovedPayload(
             SourceInstanceId: Id(x.Effect.Source, viewer) ?? Guid.Empty,
             SourceName: DisplayName(x.Effect.Source, viewer),
             Layer: x.Effect.Layer.ToString(),
-            Description: EffectText(x.Effect, viewer))),
+            Description: EffectText(x.Effect, viewer))
+        {
+            SourceIsToken = IsVisibleToken(x.Effect.Source, viewer),
+        }),
         // CR 602 — activated ability put on the stack. Carries controller +
         // source identity so the portal can render the game-log entry
         // ("Alice activated Bloodstained Mire") without refetching /state.
         AbilityActivatedEvent x => Serialize(new AbilityActivatedPayload(
             ControllerId: x.Ability.Controller.Id,
             SourceInstanceId: Id(x.Ability.Source as ICard, viewer) ?? Guid.Empty,
-            SourceName: DisplayName(x.Ability.Source as ICard, viewer))),
+            SourceName: DisplayName(x.Ability.Source as ICard, viewer))
+        {
+            SourceIsToken = IsVisibleToken(x.Ability.Source as ICard, viewer),
+        }),
         // Long-tail log / animation payloads: ids plus display names, no state
         // lookups, no layer recomputation (names and ids are plain reads).
         PermanentTappedEvent x => Serialize(new PermanentTappedPayload(
             PermanentId: StateSnapshotter.IdFor(x.Permanent, viewer),
             PermanentName: DisplayName(x.Permanent, viewer),
             ControllerId: x.Permanent.Controller?.Id,
-            CausedById: x.CausedBy?.Id)),
+            CausedById: x.CausedBy?.Id)
+        {
+            IsToken = IsVisibleToken(x.Permanent, viewer),
+        }),
         TriggeredAbilityTriggeredEvent x => BuildTriggered(x, viewer),
         // CR 508.1b — each attacker with what it attacks: the player, or the
         // planeswalker or battle (then no player id, as before).
@@ -235,26 +261,42 @@ public static class EventPayloadBuilder
                 AttackerId: StateSnapshotter.IdFor(a, viewer),
                 AttackerName: DisplayName(a, viewer),
                 DefendingPlayerId: x.Combat.DefenderOf(a) is Player attacked ? attacked.Id : null,
-                DefendingPermanentId: Id(x.Combat.DefenderOf(a) as ICard, viewer))).ToList())),
+                DefendingPermanentId: Id(x.Combat.DefenderOf(a) as ICard, viewer))
+            {
+                AttackerIsToken = IsVisibleToken(a, viewer),
+                DefendingPermanentIsToken = IsVisibleToken(x.Combat.DefenderOf(a) as ICard, viewer),
+            }).ToList())),
         BlockersDeclaredEvent x => Serialize(new BlockersDeclaredPayload(
             DefendingPlayerId: OnlyDefendingPlayerId(x.Combat),
             Blockers: x.Combat.BlockingCreatures().SelectMany(b => x.Combat.AttackersBlockedBy(b)
                 .Select(a => new DeclaredBlockerPayload(
                     BlockerId: StateSnapshotter.IdFor(b, viewer),
                     BlockerName: DisplayName(b, viewer),
-                    AttackerId: StateSnapshotter.IdFor(a, viewer)))).ToList())),
+                    AttackerId: StateSnapshotter.IdFor(a, viewer))
+                {
+                    BlockerIsToken = IsVisibleToken(b, viewer),
+                    AttackerIsToken = IsVisibleToken(a, viewer),
+                })).ToList())),
         CreatureAttacksEvent x => Serialize(new CreatureAttacksPayload(
             AttackerId: StateSnapshotter.IdFor(x.Attacker, viewer),
             AttackerName: DisplayName(x.Attacker, viewer),
             ControllerId: x.Attacker.Controller?.Id,
             DefendingPlayerId: x.DefendingPlayer?.Id,
-            DefendingPermanentId: Id(x.DefendingPlayerOrPlaneswalker as ICard, viewer))),
+            DefendingPermanentId: Id(x.DefendingPlayerOrPlaneswalker as ICard, viewer))
+        {
+            AttackerIsToken = IsVisibleToken(x.Attacker, viewer),
+            DefendingPermanentIsToken = IsVisibleToken(x.DefendingPlayerOrPlaneswalker as ICard, viewer),
+        }),
         CreatureBlocksEvent x => Serialize(new CreatureBlocksPayload(
             BlockerId: StateSnapshotter.IdFor(x.Blocker, viewer),
             BlockerName: DisplayName(x.Blocker, viewer),
             BlockerControllerId: x.Blocker.Controller?.Id,
             AttackerId: StateSnapshotter.IdFor(x.BlockedAttacker, viewer),
-            AttackerName: DisplayName(x.BlockedAttacker, viewer))),
+            AttackerName: DisplayName(x.BlockedAttacker, viewer))
+        {
+            BlockerIsToken = IsVisibleToken(x.Blocker, viewer),
+            AttackerIsToken = IsVisibleToken(x.BlockedAttacker, viewer),
+        }),
         // CR 701.9b — a discarded card is revealed on its way to the
         // graveyard; public.
         DiscardedEvent x => Serialize(new DiscardedPayload(
@@ -277,18 +319,27 @@ public static class EventPayloadBuilder
             CounteringControllerId: x.CounteringController?.Id,
             CounteringStackId: x.CounteringObject is null ? null : x.CounteringEntryId ?? x.CounteringObject.Id,
             CounteringName: CounteringName(x.CounteringObject, viewer),
-            Reason: x.Reason.ToString())),
+            Reason: x.Reason.ToString())
+        {
+            CounteringSourceIsToken = x.CounteringObject is { } by && IsVisibleToken(AbilitySource(by), viewer),
+        }),
         TriggeredAbilityCounteredEvent x => Serialize(new TriggeredAbilityCounteredPayload(
             StackId: x.EntryId ?? x.Ability.Id,
             SourceId: Id(x.Ability.Source as ICard, viewer),
             SourceName: DisplayName(x.Ability.Source as ICard, viewer),
             ControllerId: x.Ability.Controller.Id,
-            Reason: x.Reason)),
+            Reason: x.Reason)
+        {
+            SourceIsToken = IsVisibleToken(x.Ability.Source as ICard, viewer),
+        }),
         ManaAbilityActivatedEvent x => Serialize(new ManaAbilityActivatedPayload(
             PlayerId: x.Player.Id,
             SourceId: Id(x.Source as ICard, viewer),
             SourceName: DisplayName(x.Source as ICard, viewer),
-            Mana: WireMana.Amount(x.ManaGenerated))),
+            Mana: WireMana.Amount(x.ManaGenerated))
+        {
+            SourceIsToken = IsVisibleToken(x.Source as ICard, viewer),
+        }),
         LifePaidEvent x => Serialize(new LifePaidPayload(
             PlayerId: x.Player.Id,
             Amount: x.Amount,
@@ -473,7 +524,10 @@ public static class EventPayloadBuilder
             SourceId: Id(source, viewer),
             SourceName: DisplayName(source, viewer),
             // The text of a face-down permanent's ability would name it.
-            Text: nameHidden ? "triggered ability" : TriggerText(x.Ability)));
+            Text: nameHidden ? "triggered ability" : TriggerText(x.Ability))
+        {
+            SourceIsToken = IsVisibleToken(source, viewer),
+        });
     }
 
     private static JsonElement BuildSurveil(SurveilEvent x, Player? viewer)
@@ -511,7 +565,10 @@ public static class EventPayloadBuilder
                 RevealedCardId: departure?.IsFaceDown == true && arrival is { IsFaceDown: false } ? arrival.InstanceId : null,
                 Departure: departure, Arrival: arrival,
                 RevealedName: x.FromZone == ZoneType.Battlefield && departure?.IsFaceDown == true && arrival is null
-                    ? (x.Arrival as CardObservation)?.Full.Name : null));
+                    ? (x.Arrival as CardObservation)?.Full.Name : null)
+            {
+                IsToken = (departure ?? shown).IsToken,
+            });
         }
         bool mask = ShouldMaskCardForViewer(viewer, ownerId, x.FromZone, x.ToZone)
             // CR 406.3 / 706 — from face-down exile into a hidden zone: a
@@ -563,7 +620,10 @@ public static class EventPayloadBuilder
                 Abilities: rf.Abilities,
                 ProducedManaColors: rf.ProducedManaColors,
                 Counters: rf.Counters,
-                RevealedCardId: revealed.InstanceId));
+                RevealedCardId: revealed.InstanceId)
+            {
+                IsToken = IsVisibleToken(x.DepartedCard, viewer),
+            });
         }
 
         // Nothing stood for another card here: what left is what arrived.
@@ -593,7 +653,10 @@ public static class EventPayloadBuilder
                 CardName: card.Name,
                 ManaCost: WireMana.Cost(card),
                 Types: card.CardTypes.Select(t => t.ToString()).ToList(),
-                IsFaceDown: true));
+                IsFaceDown: true)
+            {
+                IsToken = IsVisibleToken(card, viewer),
+            });
         }
 
         if (EntersFaceDown(x))
@@ -616,7 +679,10 @@ public static class EventPayloadBuilder
                 ProducedManaColors: fd.ProducedManaColors,
                 Counters: fd.Counters,
                 IsFaceDown: true,
-                StackEntryId: x.ToZone == ZoneType.Stack ? StackEntryOf(card, stack) : null));
+                StackEntryId: x.ToZone == ZoneType.Stack ? StackEntryOf(card, stack) : null)
+            {
+                IsToken = fd.IsToken,
+            });
         }
 
         var f = StateSnapshotter.BuildPermanentFields(card, x.ToZone, viewer);
@@ -642,7 +708,11 @@ public static class EventPayloadBuilder
             ProducedManaColors: f.ProducedManaColors,
             Counters: f.Counters,
             StackEntryId: x.ToZone == ZoneType.Stack ? StackEntryOf(card, stack) : null,
-            RevealedCardId: knownAs is null ? null : card.InstanceId));
+            RevealedCardId: knownAs is null ? null : card.InstanceId)
+        {
+            IsToken = x.FromZone == ZoneType.Battlefield && x.DepartedCard is Permanent { IsToken: true }
+                || IsVisibleToken(card, viewer),
+        });
     }
 
     /// <summary>CR 601.2a — the stack entry a card moved to the stack became: the

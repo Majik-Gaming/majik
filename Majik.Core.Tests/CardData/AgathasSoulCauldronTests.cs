@@ -3105,21 +3105,23 @@ public class AgathasSoulCauldronTests
         Majik.Core.Rules.Protection.HasProtectionFromColor(ally, Majik.Core.ValueObjects.ManaColor.White)
             .Should().BeFalse("the ally has no protection before the grant resolves");
 
-        await grant.ResolveAsync(agent: null, game: null);
+        var agent = new RedProtectionAgent();
+        await grant.ResolveAsync(agent, _game.Context(alice));
 
-        // Default colour is "colorless" (Giver's printed-text first half);
-        // assert the chosen ally received SOME protection marker via the
-        // self-sourced grant. Colorless protection is stored but the WUBRG
-        // helper only maps colours, so check the ability presence directly.
-        ally.Abilities.OfType<Majik.Core.Abilities.ProtectionAbility>().Should().NotBeEmpty(
-            "the re-homed grant gives the chosen ally (a creature the bearer controller controls) protection, self-sourced on the target");
+        ally.Abilities.OfType<ProtectionAbility>().Should().ContainSingle().Which.Quality.Should().Be("red",
+            "the re-homed ability grants the selected quality to the chosen ally");
 
-        // CR 602.1 — "another" gate reads the live ctx.Source (the re-homed
-        // bearer), so the bearer itself cannot receive the grant even if chosen.
+        // "Another" excludes the bearer of the re-homed ability (CR 115.1).
         grant.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { bearer } });
-        await grant.ResolveAsync(agent: null, game: null);
-        bearer.Abilities.OfType<Majik.Core.Abilities.ProtectionAbility>().Should().BeEmpty(
-            "the \"another\" gate (read off ctx.Source = the bearer) rejects the source itself (CR 602.1)");
+        await grant.ResolveAsync(agent, _game.Context(alice));
+        bearer.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
+    }
+
+    private sealed class RedProtectionAgent : StubAgent, Majik.Core.Players.Agents.IPlayerAgent
+    {
+        public Task<IReadOnlyList<object>> ChooseAsync(
+            Majik.Core.Game.GameContext ctx, Majik.Core.Players.Agents.ChoiceRequest request, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<object>>([request.Candidates.Single(o => o.ToString() == "Red")]);
     }
 
     // -----------------------------------------------------------------------

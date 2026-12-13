@@ -291,6 +291,7 @@ public static class StateSnapshotter
             Zone = card.Zone.ToString(),
             OwnerId = card.Owner?.Id,
             IsCommander = IsShownAsCommander(card, viewer),
+            IsToken = IsVisibleToken(card, viewer),
         };
 
     private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer)
@@ -953,7 +954,10 @@ public static class StateSnapshotter
                         refs.Add(new TargetRefDto(so.Id, "Spell"));
                     break;
                 case ICard c:
-                    refs.Add(new TargetRefDto(SourceCardId(c, viewer) ?? Guid.Empty, "Card"));
+                    refs.Add(new TargetRefDto(SourceCardId(c, viewer) ?? Guid.Empty, "Card")
+                    {
+                        IsToken = IsVisibleToken(c, viewer),
+                    });
                     break;
             }
         }
@@ -975,9 +979,15 @@ public static class StateSnapshotter
         };
     }
 
+    // A face-down permanent's token status is public. Hidden zones still mask the object.
+    internal static bool IsVisibleToken(ICard? card, Player? viewer) =>
+        card is Permanent { IsToken: true } && !IsHiddenFrom(card, viewer);
+
     private static CardSnapshotDto SnapshotSpellCard(ISpell spell, Player? viewer)
     {
         var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer);
+        if (spell is Majik.Core.Spells.Spell { IsCopy: true } && snapshot.IsToken)
+            snapshot = snapshot with { IsToken = false };
         return snapshot.IsFaceDown ? snapshot : snapshot with { ManaValue = Rules.SpellManaValue.Of(spell) };
     }
 
@@ -992,6 +1002,7 @@ public static class StateSnapshotter
                 {
                     InstanceId = copy.Id,
                     ManaValue = captured.IsFaceDown ? 0 : Rules.SpellManaValue.Of(copy),
+                    IsToken = false, // CR 111.12 — a permanent spell copy becomes a token only as it resolves.
                 }),
         ISpell spell => new StackObjectDto(
             Id: spell.Id,
@@ -1005,7 +1016,10 @@ public static class StateSnapshotter
             Id: t.Id,
             Kind: "TriggeredAbility",
             ControllerId: t.Controller.Id,
-            Description: DisplayName(t.Source as ICard, viewer) + " trigger"),
+            Description: DisplayName(t.Source as ICard, viewer) + " trigger")
+        {
+            SourceIsToken = IsVisibleToken(t.Source as ICard, viewer),
+        },
         IActivatedAbility a => new StackObjectDto(
             Id: a.Id,
             Kind: "ActivatedAbility",
@@ -1020,7 +1034,11 @@ public static class StateSnapshotter
             // (its text could name the card, e.g. "Turn face up: restore X").
             Description: IsFaceDownTo(a.Source as ICard, viewer)
                 ? DisplayName(a.Source as ICard, viewer) + " ability"
-                : BuildActivatedAbilityDescription(a, viewer)) { ChosenX = (a as StackActivation)?.ChosenX },
+                : BuildActivatedAbilityDescription(a, viewer))
+        {
+            ChosenX = (a as StackActivation)?.ChosenX,
+            SourceIsToken = IsVisibleToken(a.Source as ICard, viewer),
+        },
         _ => new StackObjectDto(obj.Id, obj.GetType().Name, null, obj.GetType().Name),
     };
 

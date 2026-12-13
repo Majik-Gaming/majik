@@ -132,6 +132,11 @@ public static class KeywordBinder
                 card.AddAbility(Exalted.Build(exaltedSource, controller));
             }
 
+            // Rule 702.92a. An Equipment does not have to be a creature to trigger.
+            if (kw.Name.Equals(EquipmentEntry.LivingWeapon, StringComparison.OrdinalIgnoreCase)
+                && card is Permanent equipment && !HasKeywordTrigger(card, kw.Name))
+                card.AddAbility(EquipmentEntry.Build(equipment, controller, EquipmentEntry.LivingWeapon, EquipmentEntry.PhyrexianGerm));
+
             // #4485 — CR 702.122a / 702.171a: crew and saddle are activated
             // abilities, bound for every card that prints them.
             if (card is Permanent crewed && kw.Arg is { } needed)

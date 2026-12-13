@@ -16,7 +16,7 @@ namespace Majik.Core.Game;
 /// </summary>
 public sealed class TurnState
 {
-    /// <summary>Total number of creatures that died this turn (Rule 702.104b).</summary>
+    /// <summary>Total number of creatures that died this turn (Rule 700.4).</summary>
     public int CreaturesDiedThisTurn { get; private set; }
 
     /// <summary>
@@ -49,7 +49,7 @@ public sealed class TurnState
     /// <summary>Total number of permanents that left the battlefield this turn.</summary>
     public int PermanentsLeftBattlefieldThisTurn { get; private set; }
 
-    private readonly Dictionary<Guid, int> _creaturesDiedByController = new();
+    private readonly Dictionary<Guid, (int Died, int Left)> _creatureExitsByController = new();
     private readonly Dictionary<Guid, int> _permanentsLeftByController = new();
     private readonly Dictionary<Guid, int> _cardsDrawnByPlayer = new();
 
@@ -122,7 +122,11 @@ public sealed class TurnState
     /// How many creatures controlled by <paramref name="player"/> died this turn.
     /// </summary>
     public int CreaturesDiedByController(Player player) =>
-        _creaturesDiedByController.TryGetValue(player.Id, out var v) ? v : 0;
+        _creatureExitsByController.GetValueOrDefault(player.Id).Died;
+
+    /// <summary>How many creatures controlled by <paramref name="player"/> left the battlefield this turn.</summary>
+    public int CreaturesLeftByController(Player player) =>
+        _creatureExitsByController.GetValueOrDefault(player.Id).Left;
 
     /// <summary>
     /// How many permanents controlled by <paramref name="player"/> left the
@@ -143,18 +147,18 @@ public sealed class TurnState
     /// </summary>
     public bool RevoltActive(Player player) => PermanentsLeftByController(player) > 0;
 
-    /// <summary>
-    /// Called when a creature dies (moves to any zone from the battlefield
-    /// while it has the Creature card type). Increments both the global
-    /// counter and the per-controller bucket.
-    /// </summary>
-    public void RecordCreatureDied(Player? formerController)
+    /// <summary>Records a creature going from the battlefield to a graveyard (Rule 700.4).</summary>
+    public void RecordCreatureDied(Player? formerController) =>
+        RecordCreatureLeftBattlefield(formerController, died: true);
+
+    internal void RecordCreatureLeftBattlefield(Player? formerController, bool died)
     {
-        CreaturesDiedThisTurn++;
+        var deaths = died ? 1 : 0;
+        CreaturesDiedThisTurn += deaths;
         if (formerController != null)
         {
-            _creaturesDiedByController[formerController.Id] =
-                _creaturesDiedByController.GetValueOrDefault(formerController.Id) + 1;
+            var previous = _creatureExitsByController.GetValueOrDefault(formerController.Id);
+            _creatureExitsByController[formerController.Id] = (previous.Died + deaths, previous.Left + 1);
         }
     }
 
@@ -477,15 +481,15 @@ public sealed class TurnState
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
-        // ── Guid-keyed integer dictionaries — remap keys ─────────────────────
-        CopyRemapIntDict(src._creaturesDiedByController,  _creaturesDiedByController,  idRemap);
-        CopyRemapIntDict(src._permanentsLeftByController, _permanentsLeftByController, idRemap);
-        CopyRemapIntDict(src._cardsDrawnByPlayer,         _cardsDrawnByPlayer,         idRemap);
-        CopyRemapIntDict(src._spellsCastByPlayer,         _spellsCastByPlayer,         idRemap);
-        CopyRemapIntDict(src._noncreatureSpellsCastByPlayer, _noncreatureSpellsCastByPlayer, idRemap);
-        CopyRemapIntDict(src._landsEnteredByController,   _landsEnteredByController,   idRemap);
-        CopyRemapIntDict(src._cyclesByPlayer,             _cyclesByPlayer,             idRemap);
-        CopyRemapIntDict(src._discardsByPlayer,           _discardsByPlayer,           idRemap);
+        // ── Guid-keyed counter dictionaries — remap keys ─────────────────────
+        CopyRemapCounters(src._creatureExitsByController,  _creatureExitsByController,  idRemap);
+        CopyRemapCounters(src._permanentsLeftByController, _permanentsLeftByController, idRemap);
+        CopyRemapCounters(src._cardsDrawnByPlayer,         _cardsDrawnByPlayer,         idRemap);
+        CopyRemapCounters(src._spellsCastByPlayer,         _spellsCastByPlayer,         idRemap);
+        CopyRemapCounters(src._noncreatureSpellsCastByPlayer, _noncreatureSpellsCastByPlayer, idRemap);
+        CopyRemapCounters(src._landsEnteredByController,   _landsEnteredByController,   idRemap);
+        CopyRemapCounters(src._cyclesByPlayer,             _cyclesByPlayer,             idRemap);
+        CopyRemapCounters(src._discardsByPlayer,           _discardsByPlayer,           idRemap);
 
         // ── Spell colours (Guid → HashSet<ManaColor>) ────────────────────────
         foreach (var (origId, colors) in src._spellColorsCastByPlayer)
@@ -521,9 +525,9 @@ public sealed class TurnState
         }
     }
 
-    private static void CopyRemapIntDict(
-        Dictionary<Guid, int> src,
-        Dictionary<Guid, int> dst,
+    private static void CopyRemapCounters<T>(
+        Dictionary<Guid, T> src,
+        Dictionary<Guid, T> dst,
         Dictionary<Guid, Guid> idRemap)
     {
         foreach (var (origId, count) in src)
@@ -538,7 +542,7 @@ public sealed class TurnState
     {
         var (died, left) = (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
         var restore = new List<Action>();
-        Keep(_creaturesDiedByController);
+        Keep(_creatureExitsByController);
         Keep(_permanentsLeftByController);
         Keep(_cardsDrawnByPlayer);
         Keep(_landsEnteredByController);
@@ -556,7 +560,7 @@ public sealed class TurnState
             foreach (var (seat, cards) in buried) _permanentsToGraveyardByController[seat] = cards;
         };
 
-        void Keep(Dictionary<Guid, int> counts)
+        void Keep<T>(Dictionary<Guid, T> counts)
         {
             if (counts.Count == 0) { restore.Add(counts.Clear); return; }
             var was = counts.ToArray();
@@ -578,7 +582,7 @@ public sealed class TurnState
         AttackersDeclaredThisTurn = 0;
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;
-        _creaturesDiedByController.Clear();
+        _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();
         _cardsDrawnByPlayer.Clear();
         _spellColorsCastByPlayer.Clear();

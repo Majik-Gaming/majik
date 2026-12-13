@@ -100,21 +100,38 @@ public static class TokenFactory
         return token;
     }
 
-    internal static async ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx)
+    internal readonly record struct TokenEntrant(Permanent Card, ObjectRef Object);
+
+    // Rule 111.1. These are the objects that actually entered, with the identity
+    // they had at commitment. Entry replacements may divert any of the tokens.
+    internal static async ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+        TokenSpec spec, Player controller, ResolutionContext ctx)
+    {
+        List<TokenEntrant>? entrants = null;
+        await CreateOnBattlefieldAsync(spec, controller, ctx,
+            card => (entrants ??= []).Add(new TokenEntrant(card, card.Ref))).ConfigureAwait(false);
+        return entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>();
+    }
+
+    internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>
+        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { });
+
+    private static async ValueTask CreateOnBattlefieldAsync(
+        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered)
     {
         var intent = new TokenCreationIntent(controller, spec, 1);
         if (controller.Replacements is { } replacements)
         {
-            if (replacements.Apply(intent) is not { Count: > 0 } replaced) return;
+            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced) return;
             intent = replaced;
         }
 
-        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller)
+        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(intent.Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
         var entries = new ZoneService.NewEntry[intent.Count];
         for (var i = 0; i < entries.Length; i++)
             entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, false, null, static _ => { }).ConfigureAwait(false);
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, false, null, onEntered).ConfigureAwait(false);
     }
 
     private static Creature BuildToken(TokenSpec spec, Player controller)

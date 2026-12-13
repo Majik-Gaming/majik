@@ -68,7 +68,8 @@ public sealed class CardBuildContextGuardTests
     [MemberData(nameof(ContextNames))]
     public void DeckBuild_RegistersExactlyWhatTheFactoryRegisters(string name)
     {
-        Repo.GetByName(name).Should().NotBeNull($"{name} must be in the card data");
+        var entity = Repo.GetByName(name);
+        entity.Should().NotBeNull($"{name} must be in the card data");
 
         var (direct, directServices) = Built(name, deckPath: false);
         var (deck, deckServices) = Built(name, deckPath: true);
@@ -88,9 +89,15 @@ public sealed class CardBuildContextGuardTests
         var deckMana = Abilities(deck).OfType<IManaAbility>().Count();
         if (directMana > 0) deckMana.Should().Be(directMana, $"{name}'s factory gives its mana abilities; the binders must not add more");
 
+        // Rule 702.92a. The deck binder supplies the printed trigger in addition to the factory's abilities.
+        var livingWeapon = KeywordBinder.PrintedKeywords(entity!).Any(kw => kw.Name == EquipmentEntry.LivingWeapon) ? 1 : 0;
+        Abilities(deck).OfType<TriggeredAbility>().Count(a => a.KeywordName == EquipmentEntry.LivingWeapon)
+            .Should().Be(livingWeapon);
+        Abilities(direct).OfType<TriggeredAbility>().Should().NotContain(a => a.KeywordName == EquipmentEntry.LivingWeapon);
+
         Abilities(deck).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true })
-            .Should().Be(Abilities(direct).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true }),
-                $"{name}'s factory gives its abilities; the binders must not add more");
+            .Should().Be(Abilities(direct).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true }) + livingWeapon,
+                $"{name} must keep its factory abilities and get its printed living weapon trigger once");
     }
 
     public static TheoryData<string, ZoneType> ContextNamesByDestination()
