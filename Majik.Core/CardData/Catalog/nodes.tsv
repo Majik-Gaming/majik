@@ -7951,7 +7951,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 4b5ec0f5d397	effect	When you do, he deals damage <QTY>	unique	crude split	1	0	0	Red Hulk	not started
 4b63f2b3be88	trigger	Whenever this <F> deals damage to an <F>	candidate:4b63f2b3be88	crude split	19	0	15	Akki Lavarunner // Tok-Tok, Volcano Born | Avenging Druid | Charnelhoard Wurm	not started
 4b67ba85f372	effect	Its activated abilities can't be activated unless <COND>	unique	crude split	1	0	0	Intercessor's Arrest	not started
-4b72217fc2ea	filter	player	candidate:4b72217fc2ea	crude split	2386	127	688	Abandoned Campground | Aberrant | Abeyance	implemented
+4b72217fc2ea	filter	player	candidate:4b72217fc2ea	crude split	2386	128	688	Abandoned Campground | Aberrant | Abeyance	implemented
 4b72582d04e7	effect	Create an X/X <F>, where X is <QTY> this <F>'s power	unique	crude split	1	0	0	Rootwire Amalgam	not started
 4b73d5ddbf06	effect	Create N N/N <F> with "Sacrifice this <F>: Add {C}."	candidate:4b73d5ddbf06	crude split	5	1	1	Drowner of Truth // Drowned Jungle | Path of Annihilation | Spawn-Gang Commander	implemented
 4b7431e82a90	effect	Sandman can't be blocked by <F>	unique	crude split	1	0	0	Sandman, Shifting Scoundrel	not started
@@ -14659,7 +14659,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 8cb5287cad06	filter	equipment cards	candidate:8cb5287cad06	crude split	2	0	0	Gilgamesh, Master-at-Arms | The Everforger	not started
 8cb7a63b13ee	effect	Leatherhead enters with a hexproof counter on her	unique	crude split	1	0	0	Leatherhead, Swamp Stalker	not started
 8cbad4c2ea5a	effect	If <COND>, create a N/N <F> that's tapped and attacking	candidate:8cbad4c2ea5a	crude split	4	0	3	Carefree Swinemaster | Gut, True Soul Zealot | Kavaron Harrier	not started
-8cbbd4c3dd5e	filter	artifact creatures you control	candidate:8cbbd4c3dd5e	crude split	45	2	20	Age of Ultron | Alibou, Ancient Witness | Aloy, Savior of Meridian	implemented
+8cbbd4c3dd5e	filter	artifact creatures you control	candidate:8cbbd4c3dd5e	crude split	45	3	20	Age of Ultron | Alibou, Ancient Witness | Aloy, Savior of Meridian	implemented
 8cbdeaf962a9	effect	Transform up to N target <F>	unique	crude split	1	0	0	Attentive Skywarden	not started
 8cbdeecbae94	keyword	Escalate {M}	candidate:8cbdeecbae94	crude split	7	1	6	Blessed Alliance | Borrowed Grace | Borrowed Hostility	implemented
 8cbfdd1334ee	condition	defending <F> controls the most <F> or is tied for the most	unique	crude split	1	0	0	Hooded Horror	not started
@@ -15987,7 +15987,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 99ae59a5085e	effect	N+ | Whenever you attack, Dawnsire deals N damage to up to N target <F>	unique	crude split	1	0	0	Dawnsire, Sunstar Dreadnought	not started
 99b3dbea4a8c	effect	Return another target <F> with lesser mana value from your graveyard to the battlefield	unique	crude split	1	0	0	Jackdaw Savior	not started
 99b8b9a69241	filter	other faerie creatures you control	candidate:99b8b9a69241	crude split	2	1	0	Faerie Noble | Scion of Oona	implemented
-99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	950	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
+99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	951	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
 99b944c75acc	filter	white beast creature token	unique	crude split	1	0	0	Toby, Beastie Befriender	not started
 99bb3addb0d4	effect	<F> deals N damage to the <F> it's attacking	unique	crude split	1	1	0	Hellrider	implemented
 99beab1b9d05	effect	You get {E}{E}{E}	candidate:99beab1b9d05	crude split	3	2	2	Galvanic Discharge | Harnessed Lightning | Wheel of Potential	implemented
@@ -18963,7 +18963,7 @@ b67624e775ef	filter	green fungus beast creature token with trample	unique	crude 
 b677022e0b65	filter	horror enchantment creature	unique	crude split	1	0	0	Jump Scare	not started
 b67720e93030	trigger	When ~ is put into exile from the battlefield	unique	crude split	1	0	0	Urza's Sylex	not started
 b67c72742eb2	condition	defending <F> controls no Walls	unique	crude split	1	0	0	Siege Dragon	not started
-b68794432146	filter	card	candidate:b68794432146	crude split	5971	625	2612	"Lifetime" Pass Holder | A Good Day to Die | A Good Day to Pie	implemented
+b68794432146	filter	card	candidate:b68794432146	crude split	5971	626	2612	"Lifetime" Pass Holder | A Good Day to Die | A Good Day to Pie	implemented
 b689ed345d6d	filter	creatures and/or planeswalkers you control	candidate:b689ed345d6d	crude split	2	1	0	Semester's End | Temporal Firestorm	implemented
 b69391ef5956	effect	Any number of target <F> each mill X <F>, where X is twice the number of Crabs, Lobsters, Nautiluses, Starfish, and/or Trilobites you control	unique	crude split	1	0	0	Homer, the Hermit	not started
 b6939e65e4d1	effect	Then put the rest on top of that library in any order	unique	crude split	1	0	0	Psychic Surgery	not started
@@ -20358,7 +20358,7 @@ c41171dd6aa0	effect	For each vote you received, draw a <F>	unique	crude split	1	
 c4139a68c5b4	effect	They have "Sacrifice this <F>: Add {C}." Otherwise, create N of those <F>	unique	crude split	1	0	0	Brood Birthing	not started
 c41866702555	trigger	When Sting enters	unique	crude split	1	0	0	Sting, Bilbo's Sword	not started
 c41a09f552d1	effect	You gain N life and surveil N	candidate:c41a09f552d1	crude split	2	0	0	Basilica Stalker | Fangkeeper's Familiar	not started
-c41b2d963602	effect	<F> have "Whenever this <F> deals combat damage to a <F>, draw a <F>."	unique	crude split	1	0	0	Co-Option Adjutant	not started
+c41b2d963602	effect	<F> have "Whenever this <F> deals combat damage to a <F>, draw a <F>."	unique	crude split	1	1	0	Co-Option Adjutant	implemented
 c420d24ef556	trigger	Whenever you investigate for the first time each turn	unique	crude split	1	0	0	Erdwal Illuminator	not started
 c42289fa6037	trigger	Whenever an <F> draws their first <F> each turn	unique	crude split	1	0	0	Zurzoth, Chaos Rider	not started
 c4247dc49aa9	effect	When you do, it deals N damage to any target	candidate:c4247dc49aa9	crude split	2	0	0	Sparktongue Dragon | Stensia Uprising	not started
