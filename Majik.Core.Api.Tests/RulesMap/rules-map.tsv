@@ -1327,13 +1327,13 @@ rule	status	mechanism	owner
 615.12	proved in a game	ReplacementBus; DamageFunnel; DamageIntent; ...	
 615.12a	not started		
 615.13	not started		
-616.1	proved in a game	ReplacementBus; ZoneService; CommanderReturnReplacement; ...	
+616.1	proved in a game	ZoneService; ReplacementBus; CommanderReturnReplacement; ...	
 616.1a	implemented	OracleTriggeredAbilityBinder; ReplacementBus; ReplacementStep	#5313; #5318
 616.1b	implemented	ReplacementBus; ReplacementStep	#5313; #5318
 616.1c	proved in a game	DamageDoubleReplacement; DamageHalveRoundedUpReplacement; DamageIncreaseReplacement; ...	
 616.1d	implemented	DayboundEntry; ReplacementBus; ReplacementStep	#5313; #5318
 616.1e	implemented	ReplacementBus; ReplacementStep	#5313; #5318
-616.1f	implemented	ReplacementBus; CounterAmountReplacement; LibraryActionReplacement	#5313; #5318
+616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; LibraryActionReplacement	
 616.1g	not started		#5313; #5318
 616.2	not started		
 700.1	cited elsewhere		
