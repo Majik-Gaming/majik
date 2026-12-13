@@ -48,25 +48,10 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 109.5 — "other"), and (e) has <see cref="Creature.BasePower"/> ≤ 2
 ///   (printed P/T read; CR 208.2 — same posture as
 ///   <see cref="GuideOfSoulsFactory"/> / <see cref="MentorOfTheMeekFactory"/>).
-///   The "triggers only once each turn" clause is a captured
-///   <c>firedThisTurn</c> flag checked inside the predicate: once it has
-///   fired this turn the predicate returns false (so no further triggers go on
-///   the stack), and the flag is reset to false on every
-///   <see cref="TurnStartedEvent"/> (CR 500.1) when an event bus is supplied
-///   (same once-per-turn-reset shape proven by
-///   <see cref="FaerieMastermindFactory"/>). On resolution the controller
-///   draws one card (<see cref="Fx.DrawCards"/>; empty library flags the
-///   player for the state-based loss per CR 704.5b).
-///
-///   Note the printed wording is "one or more": a mass ETB (e.g. several
-///   tokens entering simultaneously) is still a single draw. Modelling the
-///   batch as one trigger would require a same-event-batch coalescer the
-///   engine's per-card <see cref="CardMovedEvent"/> stream doesn't carry; the
-///   once-per-turn flag is the dominant constraint and makes the common case
-///   correct (the FIRST qualifying ETB this turn draws one card; subsequent
-///   ETBs this turn — whether in the same batch or later — do not draw again),
-///   which matches the printed "only once each turn" intent. See the deferred
-///   note below.
+///   The "triggers only once each turn" clause is
+///   <see cref="TriggeredAbility.OnceEachTurnLine"/>. On resolution the
+///   controller draws one card (<see cref="Fx.DrawCards"/>; empty library flags
+///   the player for the state-based loss per CR 704.5b).
 ///
 /// - <b>Dies → return as an enchantment (CR 603.4, 603.10a, 205.1a, 613.1d)</b>:
 ///   a <see cref="TriggeredAbility"/> over <see cref="Triggers.OnDiesAsACreature"/>,
@@ -80,12 +65,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Real Lifelink life-gain</b> is supplied by the damage path reading the
 ///   Lifelink marker; the factory only attaches the marker (same posture as
 ///   the other keyword markers on JSON-backed creatures).
-/// - <b>"one or more … enter" batch coalescing</b>: each qualifying ETB this
-///   turn is evaluated against the once-per-turn flag, so the first one draws
-///   and the rest are suppressed. A simultaneous multi-token batch therefore
-///   already nets exactly one draw (the first card in the batch trips the flag);
-///   the only lossy framing would be an exotic "zero of a batch should still
-///   coalesce" case that cannot arise.
 /// - <b>Effective vs printed power</b>: reads <see cref="Creature.BasePower"/>
 ///   (printed P/T) — same posture as Guide of Souls / Mentor of the Meek.
 /// </summary>
@@ -107,15 +86,12 @@ public static class EnduringInnocenceFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, continuousEffects: null, zoneService: null);
+        Create(owner, triggers: null, continuousEffects: null, zoneService: null);
 
     /// <summary>
     /// Construct Enduring Innocence with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus. When supplied, a
-    /// <see cref="TurnStartedEvent"/> handler resets the once-per-turn
-    /// <c>firedThisTurn</c> flag (CR 500.1). May be null.</param>
     /// <param name="triggers">When supplied, both triggered abilities are
     /// registered so the matching events land them on the stack automatically.</param>
     /// <param name="continuousEffects">The layers service the returned card's
@@ -126,7 +102,6 @@ public static class EnduringInnocenceFactory
     /// ETB triggers fire (CR 603.6a); raw-zone fallback otherwise.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? continuousEffects,
         ZoneService? zoneService)
@@ -143,24 +118,15 @@ public static class EnduringInnocenceFactory
         // CR 702.15 — Lifelink. Marker keyword read by the damage path.
         card.AddAbility(new KeywordAbility("Lifelink", card, owner));
 
-        // Captured "this ability has already triggered this turn" flag. Read by
-        // the ETB predicate (suppresses further triggers once set) and reset to
-        // false on every TurnStartedEvent (CR 500.1) when a bus is supplied.
-        var firedThisTurn = false;
-
         // ----------------------------------------------------------------
         // "Whenever one or more OTHER creatures you control with power 2 or
         //  less enter, draw a card. This ability triggers only once each turn."
         //  (CR 603.1 / CR 603.6a / CR 603.2c).
         // Predicate gates on: entering the battlefield, Creature type,
-        // controller match, NOT this card (CR 109.5 — "other"), BasePower ≤ 2,
-        // and the once-per-turn flag being unset. The flag is set in-effect on
-        // resolution so an unresolved trigger leaving the stack doesn't lock
-        // the ability for the turn.
+        // controller match, NOT this card (CR 109.5 — "other"), BasePower ≤ 2.
         // ----------------------------------------------------------------
         var drawCondition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
         {
-            if (firedThisTurn) return false;
             if (e.ToZone != ZoneType.Battlefield) return false;
             if (!e.Card.HasType(CardType.Creature)) return false;
             if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)) return false;
@@ -176,26 +142,15 @@ public static class EnduringInnocenceFactory
             effects: new IEffect[]
             {
                 Fx.Inline(
-                    $"{CardName}: a small creature you control entered — draw {DrawCount} (once each turn)",
-                    () =>
-                    {
-                        // CR 603.2c — "only once each turn": mark fired so the
-                        // predicate suppresses any further triggers this turn.
-                        // Set even before drawing so a same-turn re-entry can't
-                        // re-arm it. Reset on TurnStartedEvent below.
-                        firedThisTurn = true;
-                        Fx.DrawCards(abilitySource.Controller ?? owner, DrawCount);
-                    }),
+                    $"{CardName}: a small creature you control entered — draw {DrawCount}",
+                    () => Fx.DrawCards(abilitySource.Controller ?? owner, DrawCount)),
             },
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "Whenever one or more other creatures you control with power 2 or less enter, draw a card.",
+        };
         card.AddAbility(drawTrigger);
         triggers?.RegisterTriggeredAbility(drawTrigger);
-
-        // CR 500.1 — a new turn re-arms the once-per-turn ability.
-        if (eventBus != null)
-        {
-            eventBus.Subscribe<TurnStartedEvent>(_ => firedThisTurn = false);
-        }
 
         // ----------------------------------------------------------------
         // "When Enduring Innocence dies, if it was a creature, return it to
