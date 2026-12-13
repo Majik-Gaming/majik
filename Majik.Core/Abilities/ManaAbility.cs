@@ -290,7 +290,8 @@ public class ManaAbility : IManaAbility
     /// painlands' "deals N damage to you", etc. The
     /// <paramref name="additionalCostPayer"/> runs after tapping and before
     /// returning the generated mana; the <paramref name="canActivateCheck"/>
-    /// gates legality (e.g. life total &gt; 1 for Pay 1 life — CR 119.4).
+    /// gates legality (e.g. life total &gt; 1 for Pay 1 life — CR 119.4), and
+    /// null leaves the default: the source is untapped.
     ///
     /// CR 605.1 — the ability is still a mana ability (doesn't use the
     /// stack); the extra cost is part of the activation cost, not a
@@ -301,13 +302,13 @@ public class ManaAbility : IManaAbility
         object source,
         Player controller,
         ManaCost manaGenerated,
-        Func<bool> canActivateCheck,
+        Func<bool>? canActivateCheck,
         Action<Player> additionalCostPayer)
     {
         Source = source ?? throw new ArgumentNullException(nameof(source));
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
         ManaGenerated = manaGenerated ?? throw new ArgumentNullException(nameof(manaGenerated));
-        _canActivateCheck = canActivateCheck ?? throw new ArgumentNullException(nameof(canActivateCheck));
+        _canActivateCheck = canActivateCheck;
         _additionalCostPayer = additionalCostPayer ?? throw new ArgumentNullException(nameof(additionalCostPayer));
         ExtraCost = ManaAbilityCosts.DeclaredFor(additionalCostPayer);
         _manaGenerator = () => manaGenerated;

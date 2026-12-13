@@ -1,6 +1,6 @@
 card	line	proved by	text
 Aether Hub	hash	b4342801838c1a8a	
-Aether Hub	0	-	(no mana cost) Land
-Aether Hub	1	-	When this land enters, you get {E} .
-Aether Hub	2	family:tap-for-mana(C)	{T}: Add {C}.
-Aether Hub	3	-	{T}, Pay {E}: Add one mana of any color.
+Aether Hub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Aether Hub	1	EnergyManaLinesInAGameTests.AetherHub_EntersWithOneEnergy_AndPaysItForOneManaOfAnyColor, EnergyManaLinesInAGameTests.TheEntryEnergy_GoesToWhoEntered_AfterTheSourceLeftOrChangedControl	When this land enters, you get {E} .
+Aether Hub	2	EnergyManaLinesInAGameTests.PayingForASpell_SpendsEnergyOnlyForColoredMana, family:tap-for-mana(C)	{T}: Add {C}.
+Aether Hub	3	EnergyManaLinesInAGameTests.AForkPaysWithItsOwnEnergy_AndLeavesTheLiveGameAlone, EnergyManaLinesInAGameTests.AHubThatChangedControl_AtFourSeats_PaysWithItsNewControllersEnergy, EnergyManaLinesInAGameTests.APermanentThatBecomesACopy_HasTheAbilityAsItsOwn, EnergyManaLinesInAGameTests.AetherHub_EntersWithOneEnergy_AndPaysItForOneManaOfAnyColor, EnergyManaLinesInAGameTests.PayingForASpell_SpendsEnergyOnlyForColoredMana, EnergyManaLinesInAGameTests.TwoHubs_CannotPayTheSameEnergyTwice, EnergyManaLinesInAGameTests.WithoutEnergy_OnlyTheFreeLineMakesMana	{T}, Pay {E}: Add one mana of any color.
