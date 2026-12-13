@@ -914,8 +914,8 @@ public sealed partial class GameFacade : IDisposable
     /// in order on the game flow, including the final loss. The leaver's
     /// seat closes (all seats when the game ends), and the
     /// <see cref="PlayerLostEvent"/> is published then. The returned task
-    /// completes after their departure and its immediate returns. A pending entry
-    /// prompt may be interrupted so the game can take up the concession and ask
+    /// completes after their departure and its immediate returns. A pending entry,
+    /// priority or combat prompt may be interrupted so the game can take up the concession and ask
     /// a surviving seat again against the updated battlefield.</para>
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="playerId"/> is not a seat of this game.</exception>

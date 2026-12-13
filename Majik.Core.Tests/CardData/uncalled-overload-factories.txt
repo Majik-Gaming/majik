@@ -277,7 +277,6 @@ ExquisiteBloodFactory
 FableOfTheMirrorBreakerFactory
 FableOfTheMirrorBreakerReflectionOfKikiJikiFactory
 FaerieConclaveFactory
-FaerieMastermindFactory
 FaerieSeerFactory
 FalkenrathNobleFactory
 FallenShinobiFactory
@@ -452,7 +451,6 @@ JwariRuinsFactory
 KabiraCrossroadsFactory
 KabiraPlateauFactory
 KaitoBaneOfNightmaresFactory
-KalitasTraitorOfGhetFactory
 KambalConsulOfAllocationFactory
 KappaCannoneerFactory
 KariZevSkyshipRaiderFactory
@@ -564,7 +562,6 @@ MindslaverFactory
 MirariWakeFactory
 MirrexFactory
 MiscalculationFactory
-MischievousMysticFactory
 MishrasBaubleFactory
 MishrasResearchDeskFactory
 MishrasSelfReplicatorFactory
@@ -791,7 +788,6 @@ ShatteredSanctumFactory
 ShatterskullTheHammerPassFactory
 ShelteredByGhostsFactory
 ShelteredThicketFactory
-SheoldredTheApocalypseFactory
 SheoldredWhisperingOneFactory
 ShimmerdriftValeFactory
 ShipwreckMarshFactory

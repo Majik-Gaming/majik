@@ -200,7 +200,9 @@ public sealed class DamageReceivedTriggersInAGameTests
             if (!duringPlacement && stacked.Count == 2 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
             {
                 concede = facade.ConcedeAsync(leaver.Id);
-                return p.PlayerId == leaver.Id;
+                // CR 104.3a, 117.4. Even a surviving holder's offer is
+                // withdrawn. Answer the rebuilt priority prompt once.
+                return true;
             }
             return false;
         };

@@ -39,6 +39,11 @@ internal static class BlockDeclaring
         new Pay(),        // 509.1e-f
     ];
 
+    // CR 509.1b-f. A paid toll is locked. Checking affordability again
+    // would count the same mana twice. A new toll still needs payment.
+    internal static bool StillLegal(BlockProposal held, BlockRequest request) =>
+        request.Board.Check(held.Declared!) is null && (held.Paid || request.CostOf(held.Declared!) is null);
+
     public static Task<BlockProposal> RunAsync(BlockRequest request, DeclarationContext context, CancellationToken ct) =>
         DeclarationPipeline.RunAsync(
             Stages,
@@ -91,8 +96,10 @@ internal static class BlockDeclaring
             var question = new DeclareBlockers(
                 context.Player,
                 new DecisionContext(DecisionReason.Blockers) { View = context.View },
-                proposal.Request);
-            return proposal with { Declared = await context.ChooseAsync(question, reviewReason, ct).ConfigureAwait(false) };
+                proposal.Request) { RetryAction = true };
+            var declared = context.Retained as BlockPlan ?? await context.ChooseAsync(question, reviewReason, ct).ConfigureAwait(false);
+            context.Retained = declared;
+            return proposal with { Declared = declared };
         }
     }
 

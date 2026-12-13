@@ -6,51 +6,22 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Primitives;
+using Majik.Core.ValueObjects;
+using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for <see cref="KalitasTraitorOfGhetFactory"/> — Legendary
-/// Creature {2}{B}{B} (Oath of the Gatewatch).
-///
-/// Oracle (v1 — triggered-after-death approximation):
-///   "Lifelink.
-///    If a nontoken creature an opponent controls would die, exile it
-///    instead and you create a 2/2 black Zombie creature token."
-///
-/// Covers:
-/// - Identity (Legendary Vampire Knight 3/4 at {2}{B}{B}).
-/// - NamedCardFactory dispatch.
-/// - Lifelink marker.
-/// - Trigger fires on opponent's nontoken creature dying; rejects own
-///   creatures + token creatures + non-creature deaths.
-/// - Resolve exiles the dying creature and spawns a 2/2 black Zombie
-///   token under Kalitas's controller.
-/// </summary>
 public class KalitasTraitorOfGhetTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-
-    private static Creature MakeCreature(string name, Player owner, bool isToken = false)
-    {
-        var c = new Creature(name, manaCost: "1G", power: 2, toughness: 2);
-        c.SetOwner(owner);
-        c.SetController(owner);
-        if (isToken) c.MarkAsToken();
-        return c;
-    }
-
     private static void PlaceKalitasOnBattlefield(Player controller, Creature kalitas)
     {
-        // Kalitas's dies trigger has ActiveZones = {Battlefield, Graveyard};
-        // the trigger's IsTriggered gate (TriggeredAbility.IsTriggered)
-        // checks the source's current zone, so predicate-only tests still
-        // need Kalitas to live in one of the active zones to evaluate.
         controller.Zones.Battlefield.AddCard(kalitas);
         kalitas.SetZone(ZoneType.Battlefield);
     }
@@ -96,127 +67,173 @@ public class KalitasTraitorOfGhetTests
                 "Kalitas's printed text leads with Lifelink (CR 702.15)");
     }
 
-    [Fact]
-    public void Kalitas_HasSingleDiesTrigger()
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Murder", true)]
+    [InlineData("Lightning Bolt", true)]
+    public async Task OpposingBear_OnlyDiesAndTriggersTheWatcherWithoutKalitas(string? removal, bool replace)
     {
-        var k = KalitasTraitorOfGhetFactory.Create(_alice);
-        k.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
+        using var game = new TestGame();
+        if (replace) game.Place(game.Alice, KalitasTraitorOfGhetFactory.CardName);
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var island = game.Place(game.Bob, "Island", ZoneType.Library);
+        var watcher = game.Place(game.Bob, new Creature("Watcher", "", 1, 4));
+        var draws = new TriggeredAbility(watcher, game.Bob, Triggers.OnDies(bear), effects:
+            [new Effect("Draw a card", () => { Fx.DrawCards(game.Bob, 1); })],
+            activeZones: [ZoneType.Battlefield]);
+        watcher.AddAbility(draws);
+        game.Services.Triggers.RegisterTriggeredAbility(draws);
+
+        var moves = game.Record<CardMovedEvent>();
+        var triggers = game.Record<TriggeredAbilityTriggeredEvent>();
+        var intervals = new List<string>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (ReferenceEquals(move.Card, bear)) intervals.Add("Bear");
+            if (IsZombie(move.Card)) intervals.Add("Zombie");
+        });
+        game.Services.EventBus.Subscribe<PriorityReceivedEvent>(_ => intervals.Add("priority"));
+
+        await CastAsync(game, game.Alice, removal ?? "Murder", removal == "Lightning Bolt" ? "R" : "1BB", bear);
+
+        var departure = moves.Should().ContainSingle(move => ReferenceEquals(move.Card, bear)).Subject;
+        departure.FromZone.Should().Be(ZoneType.Battlefield);
+        departure.ToZone.Should().Be(replace ? ZoneType.Exile : ZoneType.Graveyard);
+        if (!replace)
+        {
+            triggers.Should().ContainSingle(trigger => ReferenceEquals(trigger.Ability, draws));
+            island.Zone.Should().Be(ZoneType.Hand);
+            Zombies(game.Alice).Should().BeEmpty();
+            return;
+        }
+
+        triggers.Should().BeEmpty();
+        island.Zone.Should().Be(ZoneType.Library);
+        var zombie = Zombies(game.Alice).Should().ContainSingle().Subject;
+        zombie.Owner.Should().BeSameAs(game.Alice);
+        zombie.Controller.Should().BeSameAs(game.Alice);
+        zombie.BasePower.Should().Be(2);
+        zombie.BaseToughness.Should().Be(2);
+        CardColors.GetColors(zombie).Should().Equal(ManaColor.Black);
+        var arrival = moves.Should().ContainSingle(move => ReferenceEquals(move.Card, zombie)).Subject;
+        arrival.Simultaneous.Should().BeSameAs(departure.Simultaneous).And.NotBeNull();
+        var firstMove = Math.Min(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie"));
+        var lastMove = Math.Max(intervals.IndexOf("Bear"), intervals.IndexOf("Zombie"));
+        intervals.Skip(firstMove).Take(lastMove - firstMove + 1).Should().NotContain("priority");
     }
 
-    // -----------------------------------------------------------------------
-    // Trigger predicate
-    // -----------------------------------------------------------------------
-
     [Fact]
-    public void Kalitas_OpponentsNontokenCreatureDies_FiresTrigger()
+    public async Task SacrificedCreature_GoesToExileAndStillAnnouncesTheSacrifice()
     {
-        var k = KalitasTraitorOfGhetFactory.Create(_alice);
-        PlaceKalitasOnBattlefield(_alice, k);
-        var trigger = k.Abilities.OfType<TriggeredAbility>().Single();
+        using var game = new TestGame();
+        game.Place(game.Alice, KalitasTraitorOfGhetFactory.CardName);
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
 
-        var bobsBear = MakeCreature("Bear", _bob);
-        var moved = new CardMovedEvent(bobsBear, ZoneType.Battlefield, ZoneType.Graveyard);
+        game.SetTurn(game.Bob);
+        game.Place(game.Bob, "Island", ZoneType.Library);
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        await CastAsync(game, game.Bob, "Village Rites", "B");
 
-        trigger.IsTriggered(moved).Should().BeTrue();
+        var sacrifice = sacrifices.Should().ContainSingle().Subject;
+        sacrifice.SacrificedCard.Should().BeSameAs(bear);
+        sacrifice.SacrificingPlayer.Should().BeSameAs(game.Bob);
+        sacrifice.Cause.IsCost.Should().BeTrue();
+        sacrifice.Move!.ToZone.Should().Be(ZoneType.Exile);
+        bear.Zone.Should().Be(ZoneType.Exile);
+        Zombies(game.Alice).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("Murder", "1BB")]
+    [InlineData("Lightning Bolt", "R")]
+    public async Task PreventedTokenCreation_StillExilesTheCreature(string removal, string mana)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, KalitasTraitorOfGhetFactory.CardName);
+        var bear = game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            static (_, _) => true, static (_, _) => null));
+
+        await CastAsync(game, game.Alice, removal, mana, bear);
+
+        bear.Zone.Should().Be(ZoneType.Exile);
+        Zombies(game.Alice).Should().BeEmpty();
     }
 
     [Fact]
-    public void Kalitas_OwnCreatureDying_DoesNotFire()
+    public async Task CurrentControllers_DetermineEligibilityAndWhoCreatesTheToken()
     {
-        var k = KalitasTraitorOfGhetFactory.Create(_alice);
-        PlaceKalitasOnBattlefield(_alice, k);
-        var trigger = k.Abilities.OfType<TriggeredAbility>().Single();
+        using var game = new TestGame();
+        var kalitas = (Permanent)game.Place(game.Alice, KalitasTraitorOfGhetFactory.CardName);
+        var ownedByAlice = game.Place(game.Alice, "Grizzly Bears");
+        var ownedByBob = game.Place(game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(kalitas, game.Bob));
+        game.Services.Effects.Register(ControlEffects.Gain((Permanent)ownedByAlice, game.Bob));
+        game.Services.Effects.Register(ControlEffects.Gain((Permanent)ownedByBob, game.Alice));
 
-        var alicesBear = MakeCreature("Own Bear", _alice);
-        var moved = new CardMovedEvent(alicesBear, ZoneType.Battlefield, ZoneType.Graveyard);
+        await CastAsync(game, game.Alice, "Murder", "1BB", ownedByAlice);
+        await CastAsync(game, game.Alice, "Murder", "1BB", ownedByBob);
 
-        trigger.IsTriggered(moved).Should().BeFalse(
-            "printed text gates on 'an opponent controls'");
+        ownedByAlice.Zone.Should().Be(ZoneType.Graveyard);
+        game.Bob.Zones.Exile.GetCards().Should().Contain(ownedByBob);
+        Zombies(game.Alice).Should().BeEmpty();
+        Zombies(game.Bob).Should().ContainSingle();
     }
 
-    [Fact]
-    public void Kalitas_OpponentsTokenCreatureDying_DoesNotFire()
+    [Theory]
+    [InlineData("own creature", ZoneType.Graveyard)]
+    [InlineData("opponent token", ZoneType.Graveyard)]
+    [InlineData("noncreature", ZoneType.Graveyard)]
+    [InlineData("bounce", ZoneType.Hand)]
+    [InlineData("discard", ZoneType.Graveyard)]
+    [InlineData("source leaves", ZoneType.Graveyard)]
+    public async Task OtherMoves_AreUnaffected(string scenario, ZoneType destination)
     {
-        var k = KalitasTraitorOfGhetFactory.Create(_alice);
-        PlaceKalitasOnBattlefield(_alice, k);
-        var trigger = k.Abilities.OfType<TriggeredAbility>().Single();
+        using var game = new TestGame();
+        var kalitas = game.Place(game.Alice, KalitasTraitorOfGhetFactory.CardName);
+        var player = scenario == "own creature" ? game.Alice : game.Bob;
+        var victim = scenario == "opponent token"
+            ? game.Place(player, new Creature("Bear token", "", 2, 2) { IsToken = true })
+            : game.Place(player, scenario == "noncreature" ? "Sol Ring" : "Grizzly Bears",
+                scenario == "discard" ? ZoneType.Hand : ZoneType.Battlefield);
 
-        var bobsToken = MakeCreature("Saproling", _bob, isToken: true);
-        var moved = new CardMovedEvent(bobsToken, ZoneType.Battlefield, ZoneType.Graveyard);
+        if (scenario == "source leaves")
+            await CastAsync(game, game.Alice, "Boomerang", "UU", kalitas);
+        var moves = game.Record<CardMovedEvent>();
+        if (scenario == "discard")
+        {
+            game.PushSpell(game.Alice, new Sorcery("Discard probe", "{0}"),
+                new Effect("Discard a card", async ctx => await DiscardChoice.DiscardAsync(ctx, game.Bob, 1)));
+            await game.ResolveAsync();
+        }
+        else
+        {
+            var (name, mana) = scenario switch
+            {
+                "bounce" => ("Boomerang", "UU"),
+                "noncreature" => ("Shatter", "1R"),
+                _ => ("Murder", "1BB"),
+            };
+            await CastAsync(game, game.Alice, name, mana, victim);
+        }
 
-        trigger.IsTriggered(moved).Should().BeFalse(
-            "printed text gates on 'nontoken creature' (CR 111.3)");
+        moves.Should().ContainSingle(move => ReferenceEquals(move.Card, victim) && move.ToZone == destination);
+        Zombies(game.Alice).Should().BeEmpty();
     }
 
-    [Fact]
-    public void Kalitas_NonCreatureDying_DoesNotFire()
+    private static async Task CastAsync(TestGame game, Player caster, string name, string mana, params object[] targets)
     {
-        var k = KalitasTraitorOfGhetFactory.Create(_alice);
-        PlaceKalitasOnBattlefield(_alice, k);
-        var trigger = k.Abilities.OfType<TriggeredAbility>().Single();
-
-        var bobsRing = new Artifact("Sol Ring", "1");
-        bobsRing.SetOwner(_bob);
-        bobsRing.SetController(_bob);
-        var moved = new CardMovedEvent(bobsRing, ZoneType.Battlefield, ZoneType.Graveyard);
-
-        trigger.IsTriggered(moved).Should().BeFalse(
-            "trigger is gated on Creature card type");
+        var spell = game.Place(caster, name, ZoneType.Hand);
+        game.AddMana(caster, mana);
+        (await game.CastAsync(caster, spell, targets)).Should().BeTrue();
+        await game.ResolveAsync();
     }
 
-    // -----------------------------------------------------------------------
-    // Trigger resolution — exile + token spawn
-    // -----------------------------------------------------------------------
+    private static bool IsZombie(ICard card) => card is Creature { IsToken: true, Name: "Zombie" };
 
-    [Fact]
-    public void Kalitas_Resolution_ExilesDyingCreature_AndSpawnsBlackZombie()
-    {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var k = KalitasTraitorOfGhetFactory.Create(_alice, zones, bus, triggers);
-        _alice.Zones.Battlefield.AddCard(k);
-        k.SetZone(ZoneType.Battlefield);
-
-        // Bob's nontoken creature dies (move to graveyard before the event).
-        var bobsBear = MakeCreature("Bear", _bob);
-        _bob.Zones.Battlefield.AddCard(bobsBear);
-        bobsBear.SetZone(ZoneType.Battlefield);
-        // Route the death through ZoneService so the trigger sees the
-        // standard Battlefield → Graveyard CardMovedEvent (Wurmcoil-posture
-        // — ZoneService stamps the graveyard zone before publishing).
-        zones.MoveCardTo(bobsBear, ZoneType.Graveyard);
-
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        // Bear should be in Bob's exile (CR 110 — exile is a public zone
-        // shared across the game; the dying card's owner owns it).
-        _bob.Zones.Graveyard.GetCards().Should().NotContain(bobsBear);
-        _bob.Zones.Exile.GetCards().Should().Contain(bobsBear);
-        bobsBear.Zone.Should().Be(ZoneType.Exile);
-
-        // A 2/2 black Zombie token should be on Alice's battlefield.
-        var zombies = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Zombie")
-            .ToList();
-        zombies.Should().HaveCount(1);
-        zombies[0].BasePower.Should().Be(2);
-        zombies[0].BaseToughness.Should().Be(2);
-        zombies[0].HasSubtype(CardSubtype.Zombie).Should().BeTrue();
-        zombies[0].Controller.Should().BeSameAs(_alice);
-    }
-
-    // -----------------------------------------------------------------------
-    // Pump activated ability — "{2}{B}, Sacrifice another Vampire or Zombie:
-    // Put two +1/+1 counters on Kalitas." This is the missing-effect the
-    // Layer-B audit surfaced (previously only Lifelink + the dies-trigger
-    // were bound).
-    // -----------------------------------------------------------------------
+    private static IEnumerable<Creature> Zombies(Player player) =>
+        player.Zones.Battlefield.GetCards().OfType<Creature>().Where(IsZombie);
 
     [Fact]
     public void PumpAbility_Exists_WithManaAndSacrificeCost()

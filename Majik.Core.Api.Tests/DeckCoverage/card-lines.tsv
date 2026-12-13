@@ -491,7 +491,7 @@ Sheoldred's Edict	3	SpellText	judged by the cast	spell text: judged by the cast	
 Sheoldred's Edict	4	SpellText	judged by the cast	spell text: judged by the cast	• Each opponent sacrifices a planeswalker of their choice.
 Sheoldred, the Apocalypse	1	Keyword:Deathtouch	present	on the creature in play	Deathtouch
 Sheoldred, the Apocalypse	2	Triggered	present	triggered ability	Whenever you draw a card, you gain 2 life.
-Sheoldred, the Apocalypse	3	Triggered	cannot tell	no object of its shape; left over: 2 event handlers	Whenever an opponent draws a card, they lose 2 life.
+Sheoldred, the Apocalypse	3	Triggered	present	triggered ability	Whenever an opponent draws a card, they lose 2 life.
 Shifting Woodland	1	Static	present	entered untapped (the condition holds)	This land enters tapped unless you control a Forest.
 Shifting Woodland	2	Mana	present	mana ability	{T}: Add {G}.
 Shifting Woodland	3	Activated	present	activated: resolved and changed the game	Delirium — {2}{G}{G}: This land becomes a copy of target permanent card in your graveyard until end of turn. Activate only if there are four or more card types among cards in your graveyard.

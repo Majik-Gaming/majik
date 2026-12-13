@@ -50,30 +50,43 @@ public sealed class CombatPolicy
         IReadOnlyList<Permanent> eligible)
     {
         if (attackers.Count == 0 || eligible.Count == 0) return BlockPlan.None;
+        var capacity = SurvivalBlocks.ExtraCapacity(attackers.Count, eligible, ctx.BlockDeclaration?.Effects);
+        var lifeAttackers = OpponentThreat.IsTable(ctx) || capacity is not null
+            ? attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList()
+            : null;
+        var plan = GreedyBlocks(self, attackers, eligible, capacity, lifeAttackers);
+        plan = ctx.BlockDeclaration is null
+            ? LegalBlocks.Ensure(plan, attackers, eligible)
+            : LegalBlocks.Ensure(ctx, plan);
+        EmitDecision(ctx, self, attackers, eligible, plan);
+        return plan;
+    }
+
+    internal static BlockPlan GreedyBlocks(
+        Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> eligible,
+        Dictionary<Permanent, int>? capacity, IReadOnlyList<Permanent>? lifeAttackers)
+    {
         var blockers = new List<BlockerDeclaration>();
         var avail = new List<Permanent>(eligible);
+        var remaining = capacity is null ? null : new Dictionary<Permanent, int>(capacity);
+        var incoming = capacity is null ? null : new Dictionary<Permanent, int>();
         foreach (var att in attackers.OrderByDescending(c => c.GetEffectivePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
             var blocker = avail.Where(b => BlockLegality.CanBlock(b, att, out _)
-                                        && b.GetEffectiveToughness() > att.GetEffectivePower())
+                                        && b.GetEffectiveToughness() > att.GetEffectivePower() + (incoming?.GetValueOrDefault(b) ?? 0))
                                .OrderByDescending(b => b.GetEffectivePower()).FirstOrDefault();
             if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
-            avail.Remove(blocker);
+            if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
+                avail.Remove(blocker);
+            else
+                incoming![blocker] = incoming.GetValueOrDefault(blocker) + att.CombatDamagePower();
         }
 
-        // At a table the bot gives up a creature rather than die to this combat
-        // (#4784); an attack on its planeswalker costs it no life.
-        IReadOnlyList<BlockerDeclaration> declared = OpponentThreat.IsTable(ctx)
-            ? SurvivalBlocks.Complete(self,
-                attackers.Where(a => ctx.Combat?.DefenderOf(a) is not Permanent).ToList(),
-                blockers, avail, new BlockLegalityMemo())
-            : blockers;
-
-        var plan = LegalBlocks.Ensure(new BlockPlan(declared), attackers, eligible);
-        EmitDecision(ctx, self, attackers, eligible, plan);
-        return plan;
+        // At a table or with extra capacity, spend spare blocks to survive.
+        return new BlockPlan(lifeAttackers is null ? blockers
+            : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
 
     private void EmitDecision(
@@ -134,7 +147,7 @@ public sealed class CombatPolicy
             ["blocksAssigned"] = chosen.Blockers.Count.ToString(),
         };
         var unblockedPower = attackers.Sum(a => a.CombatDamagePower())
-            - chosen.Blockers.Sum(b => b.Attacker.CombatDamagePower());
+            - chosen.Blockers.Select(b => b.Attacker).Distinct().Sum(a => a.CombatDamagePower());
         if (unblockedPower >= self.LifeTotal) ctxFlags["lethalIncoming"] = "true";
         if (chosen.Blockers.Count == 0) ctxFlags["takeFullDamage"] = "true";
 
@@ -159,11 +172,10 @@ public sealed class CombatPolicy
     /// </summary>
     private static double ScoreBlockPlan(BlockPlan plan)
     {
-        double prevented = plan.Blockers.Sum(d => (double)d.Attacker.CombatDamagePower());
-        // Trade penalty: blocker dies (blocker.Toughness <= attacker.Power).
-        double tradePenalty = plan.Blockers
-            .Where(d => d.Blocker.GetEffectiveToughness() <= d.Attacker.GetEffectivePower())
-            .Sum(d => (double)d.Blocker.GetEffectiveToughness() * 0.5);
+        double prevented = plan.Blockers.Select(d => d.Attacker).Distinct().Sum(a => (double)a.CombatDamagePower());
+        double tradePenalty = plan.Blockers.GroupBy(d => d.Blocker)
+            .Where(blocks => blocks.Key.GetEffectiveToughness() <= blocks.Sum(d => d.Attacker.CombatDamagePower()))
+            .Sum(blocks => blocks.Key.GetEffectiveToughness() * 0.5);
         return prevented - tradePenalty;
     }
 

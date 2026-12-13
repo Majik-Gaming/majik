@@ -92,7 +92,7 @@ public partial class FactorySpellsInAGameTests
     }
 
     [Fact]
-    public async Task SheoldredTheApocalypse_SeesItsControllersDrawStepDraw()
+    public async Task SheoldredTheApocalypse_SeesBothPlayersDrawSteps()
     {
         var alice = new Seat { Hand = ["Sheoldred, the Apocalypse"], Lands = Lands(CardSubtype.Swamp, 4) };
         var bob = new Seat();
@@ -104,6 +104,8 @@ public partial class FactorySpellsInAGameTests
             new Step(true, "Sheoldred, the Apocalypse", () => true));
 
         sheoldred.Zone.Should().Be(ZoneType.Battlefield);
+        life[2].Should().Be((20, 18), "Bob loses 2 life when he draws on turn 2");
+        life[3].Bob.Should().Be(18, "Bob's life is unaffected by Alice's draw on turn 3");
         life[3].Alice.Should().Be(life[2].Alice + 2,
             "Alice drew in her turn-3 draw step: Sheoldred's \"whenever you draw a card\" gains her 2 life");
     }

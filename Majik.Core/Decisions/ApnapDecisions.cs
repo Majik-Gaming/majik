@@ -16,6 +16,16 @@ public readonly record struct Answered<TAnswer>(Player Player, TAnswer Answer);
 /// </summary>
 public static class ApnapDecisions
 {
+    // CR 101.4, 802.4. On a changed board the procedure walks the live
+    // order again, consulting only each participant's own latest answer.
+    // A second departure can interrupt before reaching an earlier answer.
+    internal static Dictionary<Player, T> Retain<T>(List<T> answers, Dictionary<Player, T>? prior, Func<T, Player> seat)
+    {
+        prior ??= new();
+        foreach (var answer in answers) prior[seat(answer)] = answer;
+        return prior;
+    }
+
     /// <summary>
     /// CR 101.4 — when several players choose at the same time, the active
     /// player chooses first, then each other player in turn order; then what

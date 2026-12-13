@@ -53,7 +53,7 @@ public class Spell : ISpell, IHoldsObjects
 
     // Slot sizes of a cast spell's targets (one per target request), so the
     // flat ChosenTargets can be cut back into the slots its EffectFactory reads.
-    private int[]? _slotSizes;
+    private ImmutableArray<int> _slotSizes;
     // Rebuilds the effects for a given set of slots (SpellCastFlow's effect
     // pipeline), and the targets the current effects were built for.
     private SpellEffectBuilder? _rebuildEffects;
@@ -71,7 +71,7 @@ public class Spell : ISpell, IHoldsObjects
     {
         get
         {
-            if (_slotSizes is null) return null;
+            if (_slotSizes.IsDefault) return null;
             var slots = new List<IReadOnlyList<object>>(_slotSizes.Length);
             var i = 0;
             foreach (var size in _slotSizes)
@@ -96,7 +96,7 @@ public class Spell : ISpell, IHoldsObjects
     {
         ChosenTargets.Clear();
         foreach (var slot in slots) foreach (var t in slot) ChosenTargets.Add(t);
-        _slotSizes = slots.Select(s => s.Count).ToArray();
+        _slotSizes = slots.Select(s => s.Count).ToImmutableArray();
         _rebuildEffects = rebuildEffects;
         if (rebuildEffects is not null) BuildEffects(rebuildEffects, slots, ChosenTargets.ToArray());
     }
@@ -127,18 +127,21 @@ public class Spell : ISpell, IHoldsObjects
     /// </summary>
     internal void CopyTargetsFrom(Spell original)
     {
-        RetargetRequests = original.RetargetRequests;
         DamageDivisionSlot = original.DamageDivisionSlot;
         ChosenDamageDivision = original.ChosenDamageDivision;
         // Each as the object the original's target is (CR 707.10, 400.7).
         _chosen.ReplaceWith(original._chosen.AllHeld);
-        _slotSizes = original._slotSizes?.ToArray();
-        _rebuildEffects = original._rebuildEffects;
-        if (_rebuildEffects is not null && _slotSizes is not null)
+        _slotSizes = original._slotSizes;
+        // CR 707.10: controller-relative factories must bind with this spell's
+        // controller even when the live copy remains in the original game.
+        if (Controller.Game is not { } game || Program?.Bind(this, game.Services) != true)
         {
-            _effectsBuiltFor = null;
-            SyncEffectsWithTargets();
+            RetargetRequests = original.RetargetRequests;
+            _rebuildEffects = original._rebuildEffects;
+            _effects.AddRange(original._effects);
         }
+        if (_rebuildEffects is not null && !_slotSizes.IsDefault)
+            SyncEffectsWithTargets();
     }
 
     internal int? DamageDivisionSlot { get; set; }
@@ -147,7 +150,7 @@ public class Spell : ISpell, IHoldsObjects
 
     internal HeldTargets HeldTargetsForChange()
     {
-        if (_slotSizes is null)
+        if (_slotSizes.IsDefault)
             return new HeldTargets(_chosen.AllHeld.Select(target => (IReadOnlyList<HeldTarget>)[target]).ToArray());
         var at = 0;
         return new HeldTargets(_slotSizes.Select(size =>
@@ -179,7 +182,7 @@ public class Spell : ISpell, IHoldsObjects
     /// (CR 601.2c), when the cast recorded one per slot.</summary>
     public TargetRequest? RequestForTarget(int index)
     {
-        if (_slotSizes is null || RetargetRequests is not { } reqs || reqs.Count != _slotSizes.Length) return null;
+        if (_slotSizes.IsDefault || RetargetRequests is not { } reqs || reqs.Count != _slotSizes.Length) return null;
         var at = 0;
         for (var slot = 0; slot < _slotSizes.Length; slot++)
         {
@@ -223,7 +226,7 @@ public class Spell : ISpell, IHoldsObjects
     {
         // CR 400.7 — the same object it was when it became a target.
         if (_chosen.Held(index).Current is not { } target) return null;
-        if (_slotSizes is null) return target;
+        if (_slotSizes.IsDefault) return target;
 
         // #4601 — CR 608.2b: still a candidate for its slot's requirement, by
         // the one evaluation the cast offered it from (TargetEvaluator): its
@@ -261,7 +264,7 @@ public class Spell : ISpell, IHoldsObjects
         var current = new object[ChosenTargets.Count];
         for (var i = 0; i < current.Length; i++)
             current[i] = LegalTarget(i, null) ?? IllegalTarget.Instance;
-        if (_rebuildEffects is null || _slotSizes is null) return current;
+        if (_rebuildEffects is null || _slotSizes.IsDefault) return current;
         if (_effectsBuiltFor is not null && current.Length == _effectsBuiltFor.Length
             && current.Zip(_effectsBuiltFor).All(p => ReferenceEquals(p.First, p.Second)))
             return current;
@@ -558,8 +561,9 @@ public class Spell : ISpell, IHoldsObjects
             copy._targets.Clear();
             foreach (var target in _targets) copy._targets.Add(copyTarget(target));
         }
-        copy._chosen.ReplaceWith(_chosen.AllHeld.Select(t => t.CopyFor(copyOf)));
-        copy._slotSizes = _slotSizes?.ToArray();
+        copy._chosen.CopyFrom(_chosen, copyOf);
+        // The shape is fixed at announcement. Redirects rewrite only the held picks.
+        copy._slotSizes = _slotSizes;
         copy.DamageDivisionSlot = DamageDivisionSlot;
         copy.ChosenDamageDivision = ChosenDamageDivision?.Select(share =>
             share with { Target = copyOf(share.Target) }).ToArray();
