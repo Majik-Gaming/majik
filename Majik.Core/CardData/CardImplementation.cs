@@ -44,13 +44,13 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class CardImplementation
 {
-    // Index the shared pool's printed names and faces, including cards that
-    // have no name-based refusal. Object-dependent checks still run each time.
+    // Cards with a complete record can reach ordinary play. Index their
+    // name-based reasons, including misses, for repeat game checks. Other
+    // names use the same rules directly.
     private static readonly Lazy<FrozenDictionary<string, (CardRefusal? Stronger, CardRefusal? Mana)>> PlayerNameRefusals =
-        new(() => EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue)
-            .SelectMany(card => card.Faces.Select(face => face.Name).Prepend(card.Name))
-            .Distinct(StringComparer.Ordinal)
-            .ToFrozenDictionary(name => name, ReadPlayerNameRefusals, StringComparer.Ordinal));
+        new(() => CardRecords.All
+            .Where(static record => record.Value.Lines.Count > 0 && record.Value.Lines.All(static line => line.IsProved))
+            .ToFrozenDictionary(static record => record.Key, static record => ReadPlayerNameRefusals(record.Key), StringComparer.Ordinal));
 
     /// <summary>Whether <paramref name="card"/> may be cast or played; when not, why.</summary>
     public static bool IsPlayable(ICard card, out string? reason)
