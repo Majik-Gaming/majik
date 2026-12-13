@@ -264,7 +264,7 @@ rule	status	mechanism	owner
 113.2c	proved in a game	GrantedActivatedAbilities	
 113.2d	not started		
 113.3	proved in a game	ChoiceRequest; OracleManaBinder; PickForAnother; ...	
-113.3a	implemented	FaceDef; SpellDef	
+113.3a	implemented	FaceDef; SpellDef; SpellDefinitionResolverFactory	
 113.3b	proved in a game	OracleActivatedAbilityBinder	
 113.3c	implemented	FlashGrantRegistry	
 113.3d	implemented	LibraryActionReplacement	
@@ -318,7 +318,7 @@ rule	status	mechanism	owner
 115.7d	implemented	TargetChange; TargetChangeKind	
 115.7e	implemented	TargetChange	
 115.7f	not started		
-115.8	implemented	BecomeCast	
+115.8	implemented	SpellProgram	
 115.9	not started		
 115.9a	implemented	RedirectTemplate; TargetCandidateService; TargetSpec	
 115.9b	not started		
@@ -1907,9 +1907,9 @@ rule	status	mechanism	owner
 702.45	not started		
 702.45a	not started		
 702.45b	not started		
-702.46	proved in a game	SpliceOntoArcaneCost; MechanicPrimitiveRegistry; BecomeCast; ...	
+702.46	proved in a game	SpliceOntoArcaneCost; MechanicPrimitiveRegistry; CardSubtype; ...	
 702.46a	proved in a game	SpliceOntoArcaneCost	
-702.46b	implemented	SpliceOntoArcaneCost; BecomeCast	
+702.46b	implemented	SpliceOntoArcaneCost; SpellProgram	
 702.47	implemented	PrintedKeywordLines; UnimplementedCards	
 702.47a	proved in a game	Card; CastCosts; PrintedSplice; ...	
 702.47b	not started		

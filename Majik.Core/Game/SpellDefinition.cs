@@ -35,6 +35,8 @@ public sealed record SpellDefinition(
     EscalateSpec? Escalate = null,
     DamageDivisionSpec? DamageDivision = null)
 {
+    internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
+
     /// <summary>
     /// CR 700.2d / CR 700.2e — true when the caster may pick MORE than one
     /// mode ("Choose one or more", "Choose two", "Choose two or three").

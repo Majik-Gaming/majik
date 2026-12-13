@@ -220,6 +220,14 @@ public sealed class SimRebinderTests
             // never sees because that type is not in this assembly.
             if (typeof(System.Text.RegularExpressions.Regex).IsAssignableFrom(t)) continue;
             if (SimRebinder.IsDeeplyImmutable(t)) continue;
+            // CR 601.2i: only the sanitized receipt inside a captured program is shared.
+            // The graph tests walk through it to catch a retained game object.
+            if (t == typeof(Majik.Core.Spells.SpellProgram) && AllReadonly(t)
+                && SimRebinder.Fields(t).All(f => f.FieldType == typeof(Majik.Core.Spells.SpellProgramOrigin)
+                    || f.FieldType == typeof(Majik.Core.Spells.SpellProgram.AlternativeChoice)
+                    || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<Majik.Core.Spells.SpellProgram.PaidChoice>)
+                    || f.FieldType == typeof(Majik.Core.Payments.PaymentPlan)
+                    || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<int>))) continue;
             if ((t == typeof(Majik.Core.ValueObjects.ManaCost) || t == typeof(Majik.Core.ValueObjects.ManaPool)) && AllReadonly(t)) continue; // values; ManaCost also memoises its hybrid resolutions (derived, the same for every reader)
             wrong.Add(t.FullName!);
         }

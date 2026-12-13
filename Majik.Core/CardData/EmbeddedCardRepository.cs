@@ -56,6 +56,8 @@ public sealed class EmbeddedCardRepository : ICardRepository
     private readonly Lazy<IReadOnlyList<CardEntity>> _ordered;
     private readonly ILogSink _log;
 
+    internal bool UsesSharedSeed => ReferenceEquals(_ordered, SharedOrdered);
+
     /// <summary>A repository over the embedded seed. Cheap: it shares the
     /// process-wide parsed pool (see <see cref="Shared"/>), so the seed is
     /// decompressed and parsed at most once per process.</summary>
