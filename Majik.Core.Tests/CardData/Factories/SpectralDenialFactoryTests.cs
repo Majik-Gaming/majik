@@ -114,7 +114,7 @@ public class SpectralDenialFactoryTests
         // reduction directly: the reducer is per-instance {1}, so two qualifying
         // creatures remove {2} of generic mana.
         var probe = new Instant("Probe", "{5}{U}") { Owner = _alice, Controller = _alice };
-        foreach (var ab in sd.Abilities.OfType<CostReductionAbility>())
+        foreach (var ab in sd.Abilities.OfType<CostModifierAbility>())
         {
             probe.AddAbility(ab);
         }

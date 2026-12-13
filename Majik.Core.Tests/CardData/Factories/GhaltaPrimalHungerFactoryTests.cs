@@ -72,7 +72,7 @@ public class GhaltaPrimalHungerFactoryTests
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Trample", "CR 702.19 — Ghalta has Trample");
-        c.Abilities.OfType<CostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the self cost-reduction static is attached");
     }
 
@@ -136,17 +136,4 @@ public class GhaltaPrimalHungerFactoryTests
         effective.Generic.Should().Be(10, "creature in hand isn't on the battlefield — no discount");
     }
 
-    [Fact]
-    public void TotalPowerOfCreaturesYouControl_Helper_TalliesBattlefieldCreatures()
-    {
-        PutOnBattlefield(_alice, CreaturePermanent(_alice, "A", power: 4, toughness: 4));
-        PutOnBattlefield(_alice, CreaturePermanent(_alice, "B", power: 1, toughness: 1));
-        // A non-creature artifact must not contribute.
-        var artifact = new Artifact("Sol Ring", "{1}");
-        artifact.SetOwner(_alice);
-        artifact.SetController(_alice);
-        PutOnBattlefield(_alice, artifact);
-
-        GhaltaPrimalHungerFactory.TotalPowerOfCreaturesYouControl(_alice).Should().Be(5);
-    }
 }

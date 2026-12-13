@@ -258,6 +258,8 @@ public sealed class LiveTable
 
     public static LiveTable Create(Seat alice, Seat bob, Seat carol, Seat dan) => Create([alice, bob, carol, dan]);
 
+    internal static LiveTable CreateWithRepository(ICardRepository cardRepo, params Seat[] seats) => Create(seats, cardRepo);
+
     private static LiveTable Create(Seat[] seats, ICardRepository? cardRepo = null)
     {
         var cards = cardRepo ?? Repo;

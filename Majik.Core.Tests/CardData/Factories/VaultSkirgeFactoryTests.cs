@@ -20,15 +20,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Artifact Creature — Imp 1/1. Oracle text:
 ///   "({B/P} can be paid with either {B} or 2 life.)
-///    Affinity for artifacts.
 ///    Flying, lifelink."
 ///
 /// Covers:
 ///   - Identity (dual Artifact + Creature, Imp subtype, {1}{B/P} printed
 ///     printed cost, 1/1, owner/controller).
 ///   - NamedCardFactory dispatch.
-///   - Affinity for artifacts wires CostReductionAbility + KeywordAbility
-///     marker; Frogmite-shape reduction at 0 / 2 / 3+ artifacts (floor
 ///     at zero).
 ///   - Flying + Lifelink + Phyrexian keyword markers attached.
 /// </summary>
@@ -70,34 +67,33 @@ public class VaultSkirgeFactoryTests
     // -------------------------------------------------------------------------
 
     [Fact]
-    public void VaultSkirge_AbilityList_HasFlyingLifelinkAffinityPhyrexianMarkers()
+    public void VaultSkirge_AbilityList_HasFlyingLifelinkPhyrexianMarkers()
     {
         var c = VaultSkirgeFactory.Create(_alice);
         var kw = c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
 
         kw.Should().Contain("Flying", "CR 702.9 — Flying marker");
         kw.Should().Contain("Lifelink", "CR 702.15 — Lifelink marker");
-        kw.Should().Contain("Affinity",
-            "CR 702.40 — Affinity-for-artifacts discoverability marker");
+        kw.Should().NotContain("Affinity");
         kw.Should().Contain("Phyrexian",
             "CR 107.4f / 118.8 — Phyrexian-mana marker");
     }
 
     [Fact]
-    public void VaultSkirge_HasOneCostReductionAbility()
+    public void VaultSkirge_HasNoCostReductionAbility()
     {
         var c = VaultSkirgeFactory.Create(_alice);
 
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
-            "Affinity-for-artifacts is wired as a single CostReductionAbility");
+        c.Abilities.OfType<CostModifierAbility>().Should().BeEmpty();
+        c.Abilities.OfType<CostReductionAbility>().Should().BeEmpty();
     }
 
     // -------------------------------------------------------------------------
-    // Affinity for artifacts (CR 702.40 / CR 117.7)
+    // Printed price (CR 107.4f, 601.2f)
     // -------------------------------------------------------------------------
 
     [Fact]
-    public void Affinity_NoArtifactsControlled_FullPrintedCost()
+    public void NoArtifactsControlled_FullPrintedCost()
     {
         var skirge = VaultSkirgeFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(skirge);
@@ -108,49 +104,18 @@ public class VaultSkirgeFactoryTests
         effective.Generic.Should().Be(1, "no artifacts → full {1} generic");
         effective.PhyrexianPips.Should().ContainSingle()
             .Which.Should().Be(ManaColor.Black,
-                "the {B/P} phyrexian pip is not affected by Affinity");
+                "the printed {B/P} phyrexian pip is present");
     }
 
     [Fact]
-    public void Affinity_OneArtifactControlled_GenericReducedToZero()
+    public void TwoArtifactsControlled_FullPrintedCost()
     {
         var skirge = VaultSkirgeFactory.Create(_alice);
-        _alice.Zones.Hand.AddCard(skirge);
-        skirge.SetZone(ZoneType.Hand);
+        PutOnBattlefield(_alice, new Artifact("First", "{0}"));
+        PutOnBattlefield(_alice, new Artifact("Second", "{0}"));
 
-        for (var i = 0; i < 1; i++)
-        {
-            PutOnBattlefield(_alice, new Artifact($"Artifact {i}", "{0}"));
-        }
-
-        var effective = CostReduction.GetEffectiveCost(skirge, _alice);
-
-        effective.Generic.Should().Be(0, "{1} reduced by 1 → {0} generic");
-        effective.PhyrexianPips.Should().ContainSingle()
-            .Which.Should().Be(ManaColor.Black,
-                "Affinity does not reduce the {B/P} phyrexian pip");
+        var cost = CostReduction.GetEffectiveCost(skirge, _alice);
+        cost.Generic.Should().Be(1);
+        cost.PhyrexianPips.Should().ContainSingle().Which.Should().Be(ManaColor.Black);
     }
-
-    [Fact]
-    public void Affinity_FiveArtifactsControlled_FloorAtZero()
-    {
-        var skirge = VaultSkirgeFactory.Create(_alice);
-        _alice.Zones.Hand.AddCard(skirge);
-        skirge.SetZone(ZoneType.Hand);
-
-        for (var i = 0; i < 5; i++)
-        {
-            PutOnBattlefield(_alice, new Artifact($"Artifact {i}", "{0}"));
-        }
-
-        var effective = CostReduction.GetEffectiveCost(skirge, _alice);
-
-        effective.Generic.Should().Be(0, "reduction floors at 0 (CR 117.7c)");
-        effective.PhyrexianPips.Should().ContainSingle()
-            .Which.Should().Be(ManaColor.Black, "{B/P} phyrexian pip unaffected");
-    }
-
-    // -------------------------------------------------------------------------
-    // Phyrexian alternative cost (CR 107.4f / CR 118.8)
-    // -------------------------------------------------------------------------
 }

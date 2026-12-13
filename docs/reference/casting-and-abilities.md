@@ -146,3 +146,5 @@ If more than one of those entrants is a legal bearer, the Equipment's current co
 chooses one without targeting (Rules 301.5c and 701.3). An illegal attachment leaves the
 former bearer in place. The trigger still creates tokens if the Equipment has left the
 battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).
+
+Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).

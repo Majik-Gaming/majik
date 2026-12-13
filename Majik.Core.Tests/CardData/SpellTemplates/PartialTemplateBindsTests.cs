@@ -35,7 +35,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // are bound fully now that the sentence has its template (-6).
     // #4863: six spells whose other text is a hand keyword are bound fully (-6).
     // L5 (#4623): Buccaneer's Bravado is a definition now, bound by its own SpellDef, not by a template (-1).
-    private const int UnimplementedCount = 2326;
+    // #5650: the cost clause and the existing wipe template together bind two spells (-2).
+    private const int UnimplementedCount = 2324;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).

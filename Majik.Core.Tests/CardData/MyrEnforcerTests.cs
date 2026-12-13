@@ -63,7 +63,7 @@ public class MyrEnforcerTests
         c.Name.Should().Be("Myr Enforcer");
         c.HasType(CardType.Artifact).Should().BeTrue();
         c.HasSubtype(CardSubtype.Myr).Should().BeTrue();
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
         c.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Affinity");
     }
 

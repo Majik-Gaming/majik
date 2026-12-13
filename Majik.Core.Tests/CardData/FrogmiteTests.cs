@@ -71,7 +71,7 @@ public class FrogmiteTests
         c.Name.Should().Be("Frogmite");
         c.HasType(CardType.Artifact).Should().BeTrue();
         c.HasSubtype(CardSubtype.Frog).Should().BeTrue();
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "the Affinity-for-artifacts cost reducer is attached");
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Affinity",
@@ -83,7 +83,7 @@ public class FrogmiteTests
     {
         var c = (Creature)_game.Game.CreateCard(_alice, "Frogmite");
 
-        c.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
         c.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Affinity");
     }
 

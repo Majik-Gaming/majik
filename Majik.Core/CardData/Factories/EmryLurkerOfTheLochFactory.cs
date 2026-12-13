@@ -24,8 +24,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 ///
 /// - 1/2 Legendary Merfolk Wizard with printed mana cost {2}{U}.
-/// - <b>Affinity for artifacts (CR 702.40)</b>: wired via
-///   <see cref="CostReductionAbility.AffinityFor"/>(<see cref="CardType.Artifact"/>).
+/// - <b>Affinity for artifacts (CR 702.41)</b>: wired via
+///   the printed cost modifier.
 ///   The cost-reducer scans the caster's battlefield at cast time
 ///   (<see cref="CostReduction.GetEffectiveCost"/>) and lowers Emry's
 ///   generic-mana requirement by 1 per controller-controlled artifact.
@@ -67,6 +67,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Emry, Lurker of the Loch")]
 public static class EmryLurkerOfTheLochFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Affinity for artifacts");
+
     public const string CardName = "Emry, Lurker of the Loch";
     public const string PrintedManaCost = "{2}{U}";
     public const int Power = 1;
@@ -110,13 +113,13 @@ public static class EmryLurkerOfTheLochFactory
         card.SetController(owner);
 
         // ----------------------------------------------------------------
-        // Affinity for artifacts (CR 702.40 / CR 117.7).
+        // Affinity for artifacts (CR 702.41 / CR 117.7).
         // CostReduction.GetEffectiveCost scans the caster's battlefield
         // at cast time and reduces the generic-mana requirement by 1 per
         // matching artifact the caster controls. Coloured pip ({U})
         // untouched; floor-at-zero applies (CR 117.7c).
         // ----------------------------------------------------------------
-        card.AddAbility(CostReductionAbility.AffinityFor(CardType.Artifact));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         // ----------------------------------------------------------------
         // ETB triggered ability — "When Emry enters, mill four cards."

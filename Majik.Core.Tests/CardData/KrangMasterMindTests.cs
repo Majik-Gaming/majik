@@ -160,7 +160,7 @@ public class KrangMasterMindTests
         card.HasType(CardType.Artifact).Should().BeTrue();
         card.HasSubtype(CardSubtype.Utrom).Should().BeTrue();
         card.HasSubtype(CardSubtype.Warrior).Should().BeTrue();
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1,
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1,
             "Affinity-for-artifacts cost reducer attached");
         card.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Affinity",
