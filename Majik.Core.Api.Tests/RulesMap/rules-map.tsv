@@ -433,7 +433,7 @@ rule	status	mechanism	owner
 120.3h	proved in a game	DamageFunnel	
 120.4	proved in a game	DamageFunnel	
 120.4a	not started		
-120.4b	not started		
+120.4b	implemented	MonarchTriggers	
 120.4c	not started		
 120.4d	not started		
 120.5	not started		
@@ -2779,7 +2779,7 @@ rule	status	mechanism	owner
 724.1	proved in a game	Game	
 724.1a	not started		
 724.1b	not started		
-724.2	proved in a game	Game; MonarchTriggers	
+724.2	proved in a game	MonarchTriggers; Game	
 724.3	proved in a game	Game; MonarchChangedEvent	
 724.4	proved in a game	Game; MonarchChangedEvent	
 724.5	not started		

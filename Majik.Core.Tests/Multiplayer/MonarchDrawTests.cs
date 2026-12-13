@@ -289,7 +289,7 @@ public sealed class MonarchDrawTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task ACopyResolvesItsOwnDrawAndRestoresOneFutureListener(bool onStack, bool explicitStack)
+    public async Task ACopyResolvesItsOwnDrawAndRestoresTheFutureListeners(bool onStack, bool explicitStack)
     {
         using var table = DrawGame();
         table.Game.BecomeMonarch(table.Bob);
@@ -304,7 +304,7 @@ public sealed class MonarchDrawTests
             using var scope = copy.Driver.Open();
             copy.Driver.SetPosition(copiedBob, 1, StepStateType.End);
             Assert.Same(copiedBob, copy.Game.Monarch);
-            Assert.Equal(1, copy.Game.Services.Triggers.RegisteredCount);
+            Assert.Equal(2, copy.Game.Services.Triggers.RegisteredCount);
             Assert.Equal(onStack ? 0 : 1, copy.Game.Services.Triggers.PendingCount);
             Assert.Equal(onStack ? 1 : 0, copy.Game.Services.Stack.GetAll().Count);
             Assert.Equal(forkBefore, StateFingerprint.Of(copy.Game.Players, copy.Game.Services.Stack,

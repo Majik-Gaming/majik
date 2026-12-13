@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData;
 /// that line's mana carry exactly that cost (CR 605.1, 107.4e, 119.4).
 /// </summary>
 [Trait("Category", "Guard")]
-public sealed class ManaAbilityCostsGuardTests(ITestOutputHelper output)
+public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
 {
     private static readonly EmbeddedCardRepository Repo = new();
 
