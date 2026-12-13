@@ -372,7 +372,7 @@ rule	status	mechanism	owner
 118.5a	not started		
 118.6	proved in a game	ProposeTheSpell; PlayPermissions	
 118.6a	not started		
-118.7	implemented	BoastAbility; CostReductionAbility; EquipCostReductionAbility; ...	
+118.7	implemented	BoastAbility; CostModifierDef; CostReductionAbility; ...	
 118.7a	implemented	EquipCostModifiers	
 118.7b	implemented	CostReduction; CostReductionAbility	
 118.7c	implemented	CostReduction; CostReductionAbility	

@@ -51,7 +51,7 @@ internal static class XCastRule
                 card, self, ctx.AllPlayers,
                 // #4259 / CR 106.4: only mana this spell may be paid with (Eldrazi
                 // Temple's {C}{C} pays no Walking Ballista).
-                cost => BotPlayerAgent.CanPay(self, cost, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, self)), upTo, alternative) ?? 0;
+                cost => BotPlayerAgent.CanPay(self, cost, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, self)), upTo, alternative, activePlayer: ctx.ActivePlayer) ?? 0;
         }
         catch (InvalidOperationException) { return 0; }
     }

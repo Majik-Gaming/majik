@@ -19668,7 +19668,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 98f72663dc78	At the beginning of your end step, if you gained life this turn, create a N/N white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.	unique	triggered		1	1	1	0	Ocelot Pride	implemented		
 98f7d2771876	Revolt — At the beginning of your end step, if a permanent left the battlefield under your control this turn, put a unity counter on this enchantment.	unique	triggered		1	1	0	0	Call for Unity	not started		
 98f8434d6dcf	{T}: Add N mana of any N color. Spend this mana only to turn permanents face up.	unique	mana		1	1	0	0	Overgrown Zealot	not started		
-98f89afd845c	Each spell costs {M} more to cast except during its controller's turn.	unique	static		1	1	1	0	Defense Grid	implemented		
+98f89afd845c	Each spell costs {M} more to cast except during its controller's turn.	unique	static		1	1	1	1	Defense Grid	proved (own test)		
 98f9548e2098	{M}, Tap an untapped creature you control: Return this card from your graveyard to the battlefield tapped.	unique	activated		1	1	0	0	Purple Pentapus	not started		
 98febd5b5501	~'s power and toughness are each equal to the number of nonland permanents you control.	unique	static		1	1	0	0	Regal Bunnicorn	not started		
 9903728f4f3e	Whenever Jecht deals combat damage to a player, you may exile it, then return it to the battlefield transformed under its owner's control.	unique	triggered		1	1	0	0	Jecht, Reluctant Guardian // Braska's Final Aeon	not started		
