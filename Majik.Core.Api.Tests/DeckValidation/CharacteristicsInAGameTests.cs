@@ -594,8 +594,12 @@ public sealed class CharacteristicsInAGameTests
         }
         else if (where != "on the stack" || !printed.Types.Contains("Creature"))
         {
-            snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
-            snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
+            // CR 208.2a — a printed "*" is set by the card's own ability, which is a
+            // printed line with its own proof: line 0 shows that a value is there.
+            if (printed.StarPower) snap.Power.Should().NotBeNull(because);
+            else snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
+            if (printed.StarToughness) snap.Toughness.Should().NotBeNull(because);
+            else snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters, $"{because}, with its +1/+1 counters (CR 122.1a)");
         }
         snap.Loyalty.Should().Be(printed.Loyalty, because);
     }
@@ -611,6 +615,10 @@ public sealed class CharacteristicsInAGameTests
         /// <summary>A split card's halves (CR 709.1); null for any other card.</summary>
         public IReadOnlyList<Printed>? Faces { get; init; }
         public bool IsFlip { get; init; }
+
+        /// <summary>The printed power or toughness holds a "*" (CR 208.2a).</summary>
+        public bool StarPower { get; init; }
+        public bool StarToughness { get; init; }
 
         /// <summary>The creature body its own Oracle text gives it outside the battlefield; null for most cards.</summary>
         public OffBattlefieldBody? OffBattlefield { get; init; }
@@ -685,6 +693,8 @@ public sealed class CharacteristicsInAGameTests
                 int.TryParse(e.Toughness, out var tough) ? tough : null,
                 e.Loyalty)
             {
+                StarPower = e.Power?.Contains('*') == true,
+                StarToughness = e.Toughness?.Contains('*') == true,
                 OffBattlefield = offBody is { Success: true }
                     ? new OffBattlefieldBody(int.Parse(offBody.Groups[1].Value), int.Parse(offBody.Groups[2].Value), offBody.Groups[3].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                     : null,

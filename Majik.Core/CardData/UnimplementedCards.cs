@@ -77,8 +77,6 @@ public static class UnimplementedCards
         // listed in CastWays (as for #4804, owner decision, 2026-12-07).
         ["Nethergoyf"] = new(4873, "Escape—{2}{B}, Exile any number of other cards from your graveyard with four or more card types among them."),
         ["Lunar Hatchling"] = new(4873, "Escape—{4}{G}{U}, Exile a land you control, Exile five other cards from your graveyard."),
-        // #4353 — the attack trigger's second mode is not built.
-        ["Territorial Kavu"] = new(4353, "Exile up to one target card from a graveyard."),
         // #4354 — "has all activated abilities of" a changing card (CR 613.1f): the grant is not built.
         ["Conspicuous Snoop"] = new(4354, "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card."),
         // #4021 — a printed "Sacrifice a <kind>" activated ability is not built.

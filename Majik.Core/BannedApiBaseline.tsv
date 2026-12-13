@@ -3063,7 +3063,6 @@ non-static card lambda	CardData/Factories/TerminusFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/TerramorphicExpanseFactory.cs	1
 non-static card lambda	CardData/Factories/TerramorphicExpanseFactory.cs	1
 non-static card lambda	CardData/Factories/TerrarionFactory.cs	3
-non-static card lambda	CardData/Factories/TerritorialKavuFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/TerrorFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/TerrorFactory.cs	1
 non-static card lambda	CardData/Factories/TerrorFactory.cs	2
