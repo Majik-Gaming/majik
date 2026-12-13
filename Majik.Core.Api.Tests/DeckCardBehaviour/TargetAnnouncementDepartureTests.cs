@@ -351,8 +351,12 @@ public sealed class TargetAnnouncementDepartureTests
         finally
         {
             release.TrySetResult();
-            facade.Dispose();
-            await run.WaitAsync(bound);
+            if (following.Task.IsCompletedSuccessfully)
+            {
+                var prompt = await following.Task;
+                await Submit(facade, prompt, Answer(facade, prompt));
+                await run.WaitAsync(bound);
+            }
         }
     }
 

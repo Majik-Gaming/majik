@@ -64,7 +64,7 @@ public class TargetAnswerGuardTests
         var sites = Sources()
             .SelectMany(s => asks.Matches(s.Value)
                 .Where(m => !m.Groups["local"].Success || Regex.IsMatch(s.Value[..m.Index],
-                    $@"{m.Groups["local"].Value}\s*=\s*new [\w.]*ChooseTargets\("))
+                    $@"\b{m.Groups["local"].Value}\s*=\s*new [\w.]*ChooseTargets\("))
                 .Select(m => (File: s.Key, Text: s.Value, Answer: m.Groups["answer"].Value)))
             .ToList();
 
