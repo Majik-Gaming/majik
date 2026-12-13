@@ -87,7 +87,6 @@ public sealed partial class ContinuousEffectsService
         = new(ReferenceEqualityComparer.Instance);
 
     private readonly IEventBus? _eventBus;
-    private readonly Action<GameEvent>? _busHandler;
 
     public ContinuousEffectsService()
     {
@@ -109,8 +108,7 @@ public sealed partial class ContinuousEffectsService
     public ContinuousEffectsService(IEventBus eventBus)
     {
         _eventBus = eventBus ?? throw new ArgumentNullException(nameof(eventBus));
-        _busHandler = OnBusEvent;
-        _eventBus.SubscribeAll(_busHandler);
+        _eventBus.SubscribeAll(OnBusEvent);
     }
 
     /// <summary>
