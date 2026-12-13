@@ -185,7 +185,7 @@ internal sealed class ProposeTheAbility : IActivationStage
 }
 
 /// <summary>CR 601.2b — the value of X in the activation cost (CR 107.3).</summary>
-internal sealed class AnnounceActivationChoices : IActivationStage
+internal sealed class AnnounceActivationChoices : IActivationStage, IAnnouncesProposal
 {
     public string Rule => "601.2b";
 
@@ -313,6 +313,16 @@ internal sealed class ActivationManaAbilities : ManaAbilitiesStage<ActivationPro
 
     /// <summary>The dry run: 602.2a showed the mana can be made.</summary>
     public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) => proposal;
+
+    protected override void Recheck(ActivationProposal proposal, ActivationStageContext context)
+    {
+        if (proposal.What.WhyNot(proposal.Activator, context.Game) is not null)
+            throw new InvalidOperationException("The announced activation is no longer legal (CR 602.2b).");
+
+        if (!ActivationTotal.IsPayable(proposal.ToPay!, proposal.Costs, proposal.Payer,
+                new ManaAvailability(proposal.Payer), proposal.What.Source as ICard))
+            throw new InvalidOperationException("The locked activation cost cannot be paid (CR 601.2g).");
+    }
 
     protected override async Task<PaymentChoice<ActivationProposal>> ChooseHowToPayAsync(
         ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)

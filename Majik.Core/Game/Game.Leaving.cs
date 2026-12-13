@@ -348,6 +348,7 @@ public sealed partial class Game
         TakeUpConcessionsAsync(DepartureBoundary.Settlement);
 
     internal bool HasDepartures => _departures.Count != 0;
+    internal int DepartureCount => _departures.Count;
 
     public bool HasPendingConcession
     {

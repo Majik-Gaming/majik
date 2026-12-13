@@ -25,6 +25,18 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 {
     protected override CastProposal Activated(CastProposal proposal, ProducedMana mana) => proposal with { Mana = mana };
 
+    protected override void Recheck(CastProposal proposal, CastStageContext context)
+    {
+        if (proposal.GiftRecipient is { HasLost: true }
+            || CheckLegality.WhyCantCast(proposal) is not null)
+            throw new InvalidOperationException($"Cannot cast {proposal.Card.Name}: the announcement is no longer legal (CR 601.2e).");
+
+        var payment = proposal.Payment?.Context ?? PaymentContext.For(proposal.Caster);
+        var total = proposal.Payment is null ? proposal.Total!.WithoutMana() : proposal.Total!;
+        if (!CanPay(proposal, new CastDryContext(context.Game, new ManaAvailability(payment), null), total))
+            throw new InvalidOperationException($"Cannot cast {proposal.Card.Name}: the locked cost cannot be paid (CR 601.2g).");
+    }
+
     protected override async Task<PaymentChoice<CastProposal>> ChooseHowToPayAsync(
         CastProposal proposal, CastStageContext context, CancellationToken ct)
     {

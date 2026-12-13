@@ -17,8 +17,10 @@ internal sealed record ActivationProposal : IPayingProposal
     // ── What is proposed ────────────────────────────────────────────────
 
     public required Player Activator { get; init; }
+    Player IPayingProposal.PayingPlayer => Activator;
 
     public required Activatable What { get; init; }
+    ICard? IPayingProposal.Source => What.Source as ICard;
 
     /// <summary>Who pays, in which game.</summary>
     public required PaymentContext Payer { get; init; }

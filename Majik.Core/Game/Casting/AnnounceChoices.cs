@@ -22,7 +22,7 @@ namespace Majik.Core.Game.Casting;
 /// CR 601.2b — the player announces the modes, the alternative and additional
 /// costs they will pay, and X. Nothing is moved or paid.
 /// </summary>
-internal sealed class AnnounceChoices : ICastStage
+internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
 {
     public string Rule => "601.2b";
 
@@ -165,7 +165,8 @@ internal sealed class AnnounceChoices : ICastStage
         {
             return null;
         }
-        var opponents = ctx.AllPlayers.Where(p => !ReferenceEquals(p, caster)).ToList();
+        giftCardForPrompt.SetHasGiftPromised(false);
+        var opponents = ctx.AllPlayers.Where(p => p.IsInGame && !ReferenceEquals(p, caster)).ToList();
         if (opponents.Count == 0) return null;
 
         // PLAN 01 (Slice G) — the bespoke ChooseGiftRecipientAsync prompt is

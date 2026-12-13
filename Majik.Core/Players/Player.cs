@@ -928,6 +928,13 @@ public class Player
         Game?.Services.Effects.PoolChanged();
     }
 
+    // CR 732.1. Return spent units before reversing the abilities that made them.
+    internal void RefundMana(IReadOnlyList<Mana.ManaUnit> units)
+    {
+        _manaPool = _manaPool.Add(units);
+        Game?.Services.Effects.PoolChanged();
+    }
+
     /// <summary>
     /// Pay mana from the player's mana pool for neither a spell nor an
     /// ability, so restricted mana does not pay it (CR 106.4, 106.6). A
