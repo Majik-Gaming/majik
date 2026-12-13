@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 
@@ -43,6 +44,14 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class CardImplementation
 {
+    // Index the shared pool's printed names and faces, including cards that
+    // have no name-based refusal. Object-dependent checks still run each time.
+    private static readonly Lazy<FrozenDictionary<string, (CardRefusal? Stronger, CardRefusal? Mana)>> PlayerNameRefusals =
+        new(() => EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue)
+            .SelectMany(card => card.Faces.Select(face => face.Name).Prepend(card.Name))
+            .Distinct(StringComparer.Ordinal)
+            .ToFrozenDictionary(name => name, ReadPlayerNameRefusals, StringComparer.Ordinal));
+
     /// <summary>Whether <paramref name="card"/> may be cast or played; when not, why.</summary>
     public static bool IsPlayable(ICard card, out string? reason)
     {
@@ -81,9 +90,16 @@ public static class CardImplementation
     public static CardRefusal? RefusalBeforeProof(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (RefusalOf(card.Name, row: null) is { } byName) return byName;
-        if (card is Card { PrintedDefinition.Faces.Count: > 1 } physical && physical.PrintedDefinition.Name != card.Name
-            && RefusalOf(physical.PrintedDefinition.Name, row: null) is { } byPrint) return byPrint;
+        var proving = card.Owner?.Game?.Options.UnprovedCardsArePlayable == true;
+        var name = card.Name;
+        var named = BuiltNameRefusals(name, proving);
+        if (named.Stronger is { } byName) return byName;
+        var proofName = MultiFacePrintName(card) ?? name;
+        if (proofName != name)
+        {
+            named = BuiltNameRefusals(proofName, proving);
+            if (named.Stronger is { } byPrint) return byPrint;
+        }
         // #4895 — an Aura is playable once every printed line is proved in a
         // real game (owner decision, 2026-12-07); the others are refused, in
         // every game and with or without a definition. The proof is the
@@ -126,10 +142,8 @@ public static class CardImplementation
                 $"{card.Name} is not implemented in full: its alternative cost is never offered ('{unread}', #{AlternativeCostNotRead}).",
                 $"Its alternative cost is not supported yet: \"{unread}\".");
         }
-        // Proving games can exercise other lines while the mana line remains open.
-        if (card.Owner?.Game?.Options.UnprovedCardsArePlayable != true
-            && UnresolvedManaLines.RefusalOf(ProofName(card)) is { } mana) return mana;
-        if (card.IsVanillaShell && !ImplementedCardNames.Contains(card.Name))
+        if (named.Mana is { } mana) return mana;
+        if (card.IsVanillaShell && !ImplementedCardNames.Contains(name))
         {
             return new(
                 $"{card.Name} is not implemented: the engine does not run its rules text.",
@@ -137,6 +151,15 @@ public static class CardImplementation
         }
         return null;
     }
+
+    // Proving games can exercise other lines while the mana line remains open.
+    private static (CardRefusal? Stronger, CardRefusal? Mana) BuiltNameRefusals(string name, bool proving) =>
+        proving
+            ? (RefusalOf(name, row: null), null)
+            : PlayerNameRefusals.Value.TryGetValue(name, out var cached) ? cached : ReadPlayerNameRefusals(name);
+
+    private static (CardRefusal? Stronger, CardRefusal? Mana) ReadPlayerNameRefusals(string name) =>
+        RefusalOf(name, row: null) is { } stronger ? (stronger, null) : (null, UnresolvedManaLines.RefusalOf(name));
 
     /// <summary>
     /// #4884 — <see cref="NotProved"/> for a card of a game: null as well in
@@ -172,8 +195,10 @@ public static class CardImplementation
     public static CardRefusal? NotProvedRefusalInItsGame(ICard card) =>
         NotProvedInItsGame(card)?.Refusal ?? NotProvedAtItsTable(card);
 
-    private static string ProofName(ICard card) => card is Card { PrintedDefinition.Faces.Count: > 1 } physical
-        ? physical.PrintedDefinition.Name : card.Name;
+    private static string ProofName(ICard card) => MultiFacePrintName(card) ?? card.Name;
+
+    private static string? MultiFacePrintName(ICard card) =>
+        card is Card { PrintedDefinition: { Faces.Count: > 1 } print } ? print.Name : null;
 
     /// <summary>
     /// #4884 — why a card is refused as not proved in a real game: the lines

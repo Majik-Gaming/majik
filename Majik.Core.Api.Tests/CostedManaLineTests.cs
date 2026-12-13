@@ -153,6 +153,11 @@ public sealed class CostedManaLineTests
         Assert.Contains("different colors", refused[beacon.Name].Reason);
         Assert.Contains("storage counters", refused[network.Name].Reason);
         Assert.Contains("mana value", refused[slobad.Name].Reason);
+
+        using var proving = new TestGame();
+        var provingCopy = proving.Game.CreateCard(proving.Alice, cataracts.Name);
+        Assert.True(CardPlayability.Of(provingCopy).IsPlayable);
+        Assert.False(CardPlayability.Of(cataracts).IsPlayable);
     }
 
     [Theory]
@@ -163,12 +168,14 @@ public sealed class CostedManaLineTests
         const string name = "Baxter Building";
         using var game = new TestGame(playersGame: true);
         var card = game.Game.CreateCard(game.Alice, name);
-        Assert.Equal("This card is new and not supported yet.", CardPlayability.Of(card).Summary);
+        var verdict = CardPlayability.Of(card);
+        Assert.Equal("This card is new and not supported yet.", verdict.Summary);
         var repo = EmbeddedCardRepository.Shared;
-        Assert.Equal(CardPlayability.Of(card).Summary, Assert.Single(CardPlayability.RefusedIn([name], repo, seats)).Summary);
-        Assert.Contains(DeckCheck.Problems([new(name, 1)], [], GameFormat.Vintage, repo, seats),
-            problem => problem.CardName == name && problem.Kind == DeckProblemKind.NotImplemented
-                && problem.Message.Contains("mana ability", StringComparison.Ordinal));
+        Assert.Equal(verdict.Summary, Assert.Single(CardPlayability.RefusedIn([name], repo, seats)).Summary);
+        var problem = Assert.Single(DeckCheck.Problems([new(name, 1)], [], GameFormat.Vintage, repo, seats),
+            problem => problem.CardName == name && problem.Kind == DeckProblemKind.NotImplemented);
+        Assert.StartsWith(verdict.Reason!, problem.Message, StringComparison.Ordinal);
+        Assert.Contains("splitting four mana", problem.Message, StringComparison.Ordinal);
     }
 
     [Fact]

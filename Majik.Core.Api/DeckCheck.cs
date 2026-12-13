@@ -47,9 +47,20 @@ public static class DeckCheck
             // The pool's flag is not the verdict (#4937): a card with no
             // definition that is proved from its text alone is refused by no
             // rule, so it is judged below as a game builds it, like the rest.
-            if (cards.IsImplemented(name) || CardImplementation.RefusalOf(name) is null) implemented.Add(name);
-            else problems.Add(new DeckProblem(DeckProblemKind.NotImplemented, name,
-                UnresolvedManaLines.RefusalOf(name)?.Reason ?? $"not implemented: {name}"));
+            if (cards.IsImplemented(name) || CardImplementation.RefusalOf(name) is null)
+            {
+                implemented.Add(name);
+                continue;
+            }
+
+            var message = $"not implemented: {name}";
+            if (UnresolvedManaLines.RefusalOf(name) is { } mana)
+            {
+                message = CardImplementation.IsImplementedInFull(name, out var stronger)
+                    ? mana.Reason
+                    : $"{stronger} {mana.Reason}";
+            }
+            problems.Add(new DeckProblem(DeckProblemKind.NotImplemented, name, message));
         }
 
         // #4156 — a card a game would refuse as built (an Aura, a vanilla
