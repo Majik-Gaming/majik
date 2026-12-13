@@ -22,6 +22,7 @@ public partial class Card : ICard
     private ObjectState? _object;
 
     private protected ObjectState CurrentObject => _object ??= new ObjectState();
+    internal PermanentState? ExistingPermanentState => _object?.Permanent;
     private CastStamps CastWrite => CurrentObject.Cast ??= new CastStamps();
     private SpellStamps SpellWrite => CurrentObject.Spell ??= new SpellStamps();
     private CastPermissions PermissionWrite => CurrentObject.Permissions ??= new CastPermissions();

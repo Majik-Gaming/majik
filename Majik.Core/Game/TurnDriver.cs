@@ -412,6 +412,7 @@ public sealed class TurnDriver
         // refers to any more.
         activePlayer.Game?.ForgetUnreferencedObjects();
 
+        activePlayer.Game?.ExpireGoads(activePlayer);
         _eventBus?.Publish(new Majik.Core.Events.TurnStartedEvent(activePlayer, turnNumber));
 
         // CR 305.2 — land drops reset at turn start.
@@ -515,6 +516,7 @@ public sealed class TurnDriver
     /// </summary>
     internal void TurnOfAPlayerWhoLeftWouldBegin(Player player, int turnNumber)
     {
+        player.Game?.ExpireGoads(player);
         _continuousEffects?.ExpireAtControllersNextUntap(player, turnNumber);
         // CR 720.1 — nor is that turn controlled by anyone.
         _controlRegistry?.PlayerLeft(player);
