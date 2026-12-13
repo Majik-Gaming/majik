@@ -58,12 +58,8 @@ public class CostReductionAbility : IAbility
     /// <see cref="ReducerContext"/> (caster + full player roster) and returns
     /// the total generic reduction to apply. This is the seam that lets a
     /// reducer enumerate permanents an opponent controls (Hagra Mauling,
-    /// Affinity-for-opponent-permanents). When no player roster is threaded
-    /// into <see cref="CostReduction.GetEffectiveCost(ICard, Player,
-    /// IEnumerable{Player}?)"/> (callers passing <c>allPlayers: null</c>) the
-    /// context still carries the caster alone, so opponent-board-aware
-    /// reducers gracefully see an empty opponent set and contribute nothing
-    /// (pre-roster cost-calc behaviour for shape tests / agents).</summary>
+    /// Affinity-for-opponent-permanents). Direct quotes use the attached
+    /// game's players. Only an isolated caster has no opponent roster.</summary>
     public Func<ReducerContext, int>? ContextReducer { get; }
 
     public string Description { get; }
@@ -323,12 +319,13 @@ public static class CostReduction
         Func<ManaCost, bool> canPay,
         int upTo,
         IAlternativeCost? alternative = null,
-        IReadOnlyList<IAdditionalCost>? additional = null)
+        IReadOnlyList<IAdditionalCost>? additional = null,
+        Player? activePlayer = null)
     {
         ArgumentNullException.ThrowIfNull(canPay);
         for (var x = Math.Max(0, upTo); x >= 0; x--)
             if (IsXAllowed(card, caster, x, alternative)
-                && canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x))) return x;
+                && canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer))) return x;
         return null;
     }
 
@@ -420,7 +417,8 @@ public static class CostReduction
         IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null,
         SpellFace? face = null,
-        int? xValue = null)
+        int? xValue = null,
+        Player? activePlayer = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         // CR 601.2f / 712.8 / 715.3b / 709.3 — one mechanism for every face:
@@ -429,11 +427,11 @@ public static class CostReduction
         if (face != null && card is Card concrete && !ReferenceEquals(concrete.CastFace, face))
         {
             using (concrete.ReadAsFace(face))
-                return TotalCost(card, caster, allPlayers, alternative, additional, face, xValue);
+                return TotalCost(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer);
         }
         if (alternative is IPaysPartOfTotalCost partPayment)
         {
-            var locked = TotalCost(card, caster, allPlayers, alternative: null, additional, face, xValue);
+            var locked = TotalCost(card, caster, allPlayers, alternative: null, additional, face, xValue, activePlayer);
             return partPayment.PayPartOf(locked);
         }
         // A face cast (a half, an adventure, a back face) starts from the
@@ -466,33 +464,16 @@ public static class CostReduction
         if (additional != null)
             foreach (var reduces in additional.OfType<IReducesTotalCost>())
                 paidReduction += Math.Max(0, reduces.ReductionAmount);
-        return GetEffectiveCost(card, caster, allPlayers, start, paidReduction);
+        return GetEffectiveCost(card, caster, allPlayers, start, paidReduction, activePlayer);
     }
 
     public static ManaCost GetEffectiveCost(ICard card, Player caster) =>
         GetEffectiveCost(card, caster, allPlayers: null);
 
     /// <summary>
-    /// CR 117.7 / 601.2f cost calculation. Applies (in order):
-    ///   1. Printed cost reductions on the card itself
-    ///      (<see cref="CostReductionAbility"/> — Affinity, Domain,
-    ///      opponent-board-aware reducers via
-    ///      <see cref="CostReductionAbility.ContextReducer"/> — Hagra
-    ///      Mauling, …). The board-aware shape receives the player roster
-    ///      passed via <paramref name="allPlayers"/>; null collapses it to a
-    ///      caster-only context (opponent counts read as zero).
-    ///   2. Subtractive riders from battlefield permanents under the caster
-    ///      (<see cref="SpellCostReductionAbility"/> — Goblin Electromancer,
-    ///      Baral, …) — "&lt;X&gt; spells you cast cost {N} less". Always
-    ///      scanned against the caster's battlefield (no
-    ///      <paramref name="allPlayers"/> needed since the rider is scoped
-    ///      to the controller).
-    ///   3. Additive riders from battlefield permanents under any player
-    ///      (<see cref="SpellCostIncreaseAbility"/> — Damping Sphere, Thalia,
-    ///      …) — only scanned when <paramref name="allPlayers"/> is supplied.
-    ///      Callers without a game-graph reference pass null and the
-    ///      additive riders are silently skipped, preserving pre-rider
-    ///      cost-calc behaviour for tests / agents.
+    /// Direct quotes use the attached game's roster when none is supplied.
+    /// An isolated shape has no game position. A modifier that requires a
+    /// missing fact diagnoses it when priced.
     /// CR 601.2f — the total cost is the mana cost plus cost increases, less
     /// cost reductions; the generic part cannot be reduced below zero. So
     /// the increases are added before the reductions are taken off and the
@@ -517,7 +498,8 @@ public static class CostReduction
         Player caster,
         IEnumerable<Player>? allPlayers,
         ManaCost? baseCost,
-        int paidReduction = 0)
+        int paidReduction = 0,
+        Player? activePlayer = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (caster == null) throw new ArgumentNullException(nameof(caster));
@@ -530,9 +512,10 @@ public static class CostReduction
         if (card is Card { CastFace: null, SplitSpec: { } split } splitCard)
         {
             using (splitCard.ReadAsFace(split.Left.Face))
-                return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""), paidReduction);
+                return GetEffectiveCost(card, caster, allPlayers, baseCost ?? ManaCost.Parse(card.ManaCost ?? ""), paidReduction, activePlayer);
         }
 
+        allPlayers ??= caster.Game?.Players;
         var cost = baseCost ?? ManaCost.Parse(card.ManaCost ?? "");
         var reducers = card.Abilities.OfType<CostReductionAbility>().ToList();
 
@@ -554,11 +537,6 @@ public static class CostReduction
                 if (r.ContextReducer != null)
                 {
                     // Board-aware whole-reduction shape (Hagra Mauling et al.).
-                    // The closure receives the caster + full player roster so
-                    // it can count permanents an opponent controls. When the
-                    // caller supplied no roster, ReducerContext degrades to a
-                    // caster-only roster and Opponents is empty (the reducer
-                    // sees no opponent board, contributes per its own logic).
                     reducerContext ??= new ReducerContext(caster, allPlayers);
                     Reduce(r.Color, Math.Max(0, r.ContextReducer(reducerContext.Value)));
                     continue;
@@ -610,15 +588,23 @@ public static class CostReduction
                 if (p == null) continue;
                 foreach (var perm in p.Zones.Battlefield.GetCards())
                 {
-                    foreach (var inc in perm.Abilities.OfType<SpellCostIncreaseAbility>())
+                    // CR 601.2f. Read the current abilities once per source, including
+                    // any copied text, and fold them into the same increase and floor.
+                    var abilities = perm.Abilities;
+                    for (int i = 0; i < abilities.Count; ++i)
                     {
-                        if (!inc.Predicate(card)) continue;
-                        var delta = inc.ExtraGeneric(card, caster);
-                        if (delta > 0) totalIncrease += delta;
-                    }
-                    foreach (var min in perm.Abilities.OfType<SpellCostMinimumAbility>())
-                    {
-                        if (min.Predicate(card)) minimumTotal = Math.Max(minimumTotal, min.MinimumTotal);
+                        switch (abilities[i])
+                        {
+                            case CostModifierAbility modifier:
+                                totalIncrease += modifier.Increase(new(card, caster, perm, activePlayer));
+                                break;
+                            case SpellCostIncreaseAbility inc when inc.Predicate(card):
+                                totalIncrease += Math.Max(0, inc.ExtraGeneric(card, caster));
+                                break;
+                            case SpellCostMinimumAbility min when min.Predicate(card):
+                                minimumTotal = Math.Max(minimumTotal, min.MinimumTotal);
+                                break;
+                        }
                     }
                 }
             }
