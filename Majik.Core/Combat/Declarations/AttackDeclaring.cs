@@ -133,7 +133,7 @@ internal static class AttackDeclaring
         public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
         {
             var declared = proposal.Declared!;
-            if (proposal.Request.Check(declared) is { } reason)
+            if ((context.LockedCost is null ? proposal.Request.Check(declared) : proposal.Request.CheckBoard(declared)) is { } reason)
             {
                 DeclarationPipeline.ReportDefect(context.Player, reason);
                 declared = proposal.Request.Repair(declared);
@@ -191,8 +191,11 @@ internal static class AttackDeclaring
     {
         public string Rule => "508.1h";
 
-        public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct) =>
-            Task.FromResult(proposal with { Cost = proposal.Request.CostOf(proposal.Declared!) });
+        public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
+        {
+            context.LockedCost ??= proposal.Request.CostOf(proposal.Declared!);
+            return Task.FromResult(proposal with { Cost = context.LockedCost });
+        }
     }
 
     private sealed class Pay : IDeclarationStage<AttackProposal>
@@ -207,9 +210,9 @@ internal static class AttackDeclaring
             var question = declared.Attackers.Count == 1
                 ? $"Pay {cost.ToBraceString()} for {names} to attack?"
                 : $"Pay {cost.ToBraceString()} to attack with {names}?";
-            await context.PayAsync(cost, question, $"attack with {names}", declared.Attackers[0].Attacker, Rule, ct)
+            var receipt = await context.PayAsync(cost, question, $"attack with {names}", declared.Attackers[0].Attacker, Rule, ct)
                 .ConfigureAwait(false);
-            return proposal with { Paid = true };
+            return proposal with { Paid = receipt.Paid };
         }
     }
 }

@@ -99,15 +99,28 @@ public sealed class CombatFlow
         AttackProposal? proposal;
         DeclarationContext declaring;
         CombatPlan? retained = null;
+        DeclarationContext? previous = null;
         while (true)
         {
             var request = new AttackRequest(attacker, attackers, ctx.AllPlayers, _effects, _attackRestrictions);
             declaring = new DeclarationContext(attacker, agents[attacker], ctx, _effects, _bus);
-            if (retained is not null && request.Check(retained) is null) declaring.Retained = retained;
+            if (retained is not null
+                && (previous?.LockedCost is null ? request.Check(retained) : request.CheckBoard(retained)) is null)
+            {
+                declaring.Retained = retained;
+                declaring.LockedCost = previous?.LockedCost;
+                declaring.TollAgreed = previous?.TollAgreed == true;
+            }
+            DeparturePoint? interrupted = null;
             try { proposal = await AttackDeclaring.RunAsync(request, declaring, ct); }
-            catch (DecisionInterrupted) { proposal = null; }
+            catch (DecisionInterrupted retry)
+            {
+                proposal = null;
+                interrupted = retry.Intake;
+            }
 
-            if (proposal is { Paid: true } || game?.PendingCheckpoint(DepartureBoundary.Action, answered: proposal is not null) is not { } point)
+            if (proposal is { Paid: true } || game is null
+                || (interrupted ?? game.PendingCheckpoint(DepartureBoundary.Action, answered: proposal is not null)) is not { } point)
                 break;
             declaring.ReleaseHeld();
             await game.DrainDeparturesAsync(point, ct);
@@ -115,6 +128,7 @@ public sealed class CombatFlow
             attackers = CombatDeclarationRules.EligibleAttackers(attacker, _effects);
             if (attackers.Count == 0) return;
             retained = declaring.Retained as CombatPlan;
+            previous = declaring;
         }
 
         // CR 508.8 — no creature is declared: nothing attacks, and there are
@@ -197,6 +211,7 @@ public sealed class CombatFlow
         while (true)
         {
             var interrupted = false;
+            DeparturePoint? intake = null;
             foreach (var defender in Majik.Core.Services.ApnapOrdering.Players(combat.AttackedPlayers, attacker))
             {
                 if (defender.HasLost) continue;
@@ -209,22 +224,44 @@ public sealed class CombatFlow
                     blocks.Add(held);
                     continue;
                 }
+                if (held is { Paid: true })
+                {
+                    BlockDeclaring.ReversePayment(held, _bus);
+                    prior!.Remove(defender);
+                }
                 var declaring = new DeclarationContext(defender, agents[defender], step.AsSeenBy(defender), _effects, _bus);
-                if (held is { Checked: false } && request.Check(held.Declared!) is null) declaring.Retained = held.Declared;
+                if (held is { Checked: false }
+                    && (held.Cost is null ? request.Check(held.Declared!) : request.Board.Check(held.Declared!)) is null)
+                {
+                    declaring.Retained = held.Declared;
+                    declaring.LockedCost = held.Cost;
+                    declaring.TollAgreed = held.TollAgreed;
+                }
                 try { blocks.Add(await BlockDeclaring.RunAsync(request, declaring, ct)); }
-                catch (DecisionInterrupted)
+                catch (DecisionInterrupted retry)
                 {
                     if (declaring.Retained is BlockPlan chosen)
-                        blocks.Add(new BlockProposal(request) { Declared = chosen });
+                        blocks.Add(new BlockProposal(request)
+                        {
+                            Declared = chosen, Cost = declaring.LockedCost, TollAgreed = declaring.TollAgreed,
+                        });
                     interrupted = true;
+                    intake = retry.Intake;
                     break;
                 }
             }
 
-            if (game.PendingCheckpoint(DepartureBoundary.Action, answered: !interrupted) is not { } point) break;
+            if ((intake ?? game.PendingCheckpoint(DepartureBoundary.Action, answered: !interrupted)) is not { } point) break;
             await game.DrainDeparturesAsync(point, ct);
-            if (game.PlayersInGame.Count < 2 || attacker.HasLost) return;
             prior = ApnapDecisions.Retain(blocks, prior, static p => p.Request.Defender);
+            var abandon = game.PlayersInGame.Count < 2 || attacker.HasLost;
+            foreach (var defender in prior.Keys.ToArray())
+            {
+                if (!abandon && !defender.HasLost && combat.AttackedPlayers.Contains(defender)) continue;
+                BlockDeclaring.ReversePayment(prior[defender], _bus);
+                prior.Remove(defender);
+            }
+            if (abandon) return;
             blocks.Clear();
         }
 

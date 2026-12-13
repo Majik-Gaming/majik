@@ -4,6 +4,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Proposals;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -22,6 +23,8 @@ internal sealed class DeclarationContext(
 {
     private List<Permanent>? _held;
     internal object? Retained { get; set; }
+    internal ManaCost? LockedCost { get; set; }
+    internal bool TollAgreed { get; set; }
 
     public Player Player { get; } = player;
     public IPlayerAgent Agent { get; } = agent;
@@ -61,22 +64,33 @@ internal sealed class DeclarationContext(
     /// through <see cref="Payment"/>. A declined, cancelled or failed payment
     /// reverses the declaration.
     /// </summary>
-    public async Task PayAsync(ManaCost cost, string question, string what, ICard source, string rule, CancellationToken ct)
+    public async Task<PaymentReceipt> PayAsync(ManaCost cost, string question, string what, ICard source, string rule, CancellationToken ct)
     {
         // The cost is no spell's and no ability's, so mana with a spend
         // restriction does not pay it (CR 106.6).
         var total = TotalCost.OfMana(cost, ManaSpendContext.None, what: what);
         var payment = new PaymentContext(Player, Effects, Events);
         var unpaid = new DeclarationReversedException(rule, $"{cost.ToBraceString()} to {what} was not paid");
-        if (!Payment.IsPayable(total, payment)
-            || !await AgentDecisions.Of(Agent).Ask(new YesNo(
+        if (!Payment.IsPayable(total, payment)) throw unpaid;
+        if (!TollAgreed)
+        {
+            TollAgreed = await AgentDecisions.Of(Agent).Ask(new YesNo(
                 Player,
                 new DecisionContext(DecisionReason.DeclarationCost, question) { View = View, SourceName = source.Name }) { RetryAction = true },
-                ct).ConfigureAwait(false))
-            throw unpaid;
+                ct).ConfigureAwait(false);
+            if (!TollAgreed) throw unpaid;
+        }
 
-        var receipt = await Payment.PayAsync(total, payment, source, Majik.Core.Decisions.AgentDecisions.Of(Agent), View, ct).ConfigureAwait(false);
-        if (receipt is { Paid: true }) return;
+        var decisions = AgentDecisions.Of(Agent);
+        PaymentPlan? plan;
+        using (new ProposalPipeline.ChoiceScope(Player, DepartureBoundary.Action))
+            plan = await Payment.ChooseAsync(total, payment, source, decisions, View, ct).ConfigureAwait(false);
+        if (Player.Game is { Players.Count: > 2 } game
+            && game.PendingCheckpoint(DepartureBoundary.Action, answered: true) is { } point)
+            throw new DecisionInterrupted { Intake = point };
+        if (plan is null) throw unpaid;
+        var receipt = await Payment.ExecuteAsync(total, plan, payment, View, ct).ConfigureAwait(false);
+        if (receipt.Paid) return receipt;
         // CR 732.1 — the mana abilities activated for it are reversed.
         if (receipt is { Reversed: false, Mana: { } mana }) mana.Reverse();
         throw unpaid;
@@ -140,6 +154,8 @@ internal static class DeclarationPipeline
             {
                 context.ReleaseHeld();
                 context.Retained = null;
+                context.LockedCost = null;
+                context.TollAgreed = false;
                 context.Events.Publish(new DeclarationReversedEvent(context.Player, reversed.Rule, reversed.Message));
                 var reason = $"{reversed.Message} (CR {reversed.Rule}, 732.1).";
                 reversals = Math.Min(reversals + 1, MaxReversals);

@@ -235,6 +235,10 @@ public sealed class DecisionChannel : IDecisions
     private CancellationTokenRegistration _caller;
     private CancellationTokenSource? _spare;
 
+    // Set only while a proposal is collecting choices. Procedures with
+    // their own boundary, such as target and entry preparation, take precedence.
+    internal Game.DepartureBoundary? UncommittedChoice { get; set; }
+
     private long Begin(Decision decision, IDecider decider, int number, Game.DeparturePhase phase,
         CancellationToken ct, out CancellationToken token)
     {
@@ -243,7 +247,7 @@ public sealed class DecisionChannel : IDecisions
         var game = decision.For.Game;
         if (game is null) return 0;
         var owner = decision.RetryAt != default && game.Players.Count > 2
-            ? decision.RetryAt : decision.Context.RetryBoundary;
+            ? decision.RetryAt : decision.Context.RetryBoundary ?? UncommittedChoice;
         if (owner is not { } boundary)
         {
             game.BeginDecisionAttempt(number, phase);
@@ -528,4 +532,5 @@ internal interface IPendingDecision
 internal sealed class DecisionInterrupted : Exception
 {
     internal bool DuringCorrection { get; set; }
+    internal Game.DeparturePoint? Intake { get; init; }
 }
