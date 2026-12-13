@@ -92,6 +92,8 @@ public class EventPayloadCoverageTests
         nameof(CreaturesHitPlayer),
         // CR 724.3, 724.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
+        // CR 725. As above, for the initiative.
+        nameof(InitiativeTakenEvent),
         // Internal input to the trigger manager; the combat payloads carry the block relationships.
         nameof(Majik.Core.Combat.AttackerBlockedByCreature),
         // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.
