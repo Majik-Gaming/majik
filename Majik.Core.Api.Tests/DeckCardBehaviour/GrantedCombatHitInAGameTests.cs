@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -23,6 +24,82 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class GrantedCombatHitInAGameTests
 {
     private const string Adjutant = "Co-Option Adjutant";
+    private const string Node = "Supplementation Node";
+
+    [Fact]
+    [Validates(Node, 1)]
+    public async Task NodeAndMemniteEachGrowOnTheirOwnHit()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Node, "Memnite", "Grizzly Bears"]), new Seat());
+        using var facade = table.Facade;
+        var node = Find(table, table.Alice, Node);
+        var memnite = Find(table, table.Alice, "Memnite");
+        var bears = Find(table, table.Alice, "Grizzly Bears");
+        var events = new CombatEvents(facade);
+        table.Attack.AddRange([node.InstanceId, memnite.InstanceId, bears.InstanceId]);
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(15, table.Bob.LifeTotal);
+        Assert.Equal(3, events.Hits.Count);
+        Assert.Equal(2, events.Firings.Count);
+        Assert.Contains((node, table.Alice), events.Firings);
+        Assert.Contains((memnite, table.Alice), events.Firings);
+        Assert.Equal(1, node.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(1, memnite.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(0, bears.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Empty(events.Draws);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NodeCounterTracksTheOriginalBearerThroughControlOrZoneChanges(bool blink)
+    {
+        var table = StolenMemnite(out var memnite, out var theft, Node);
+        using var facade = table.Facade;
+        var original = memnite.Ref;
+        var events = new CombatEvents(facade);
+        var placements = new List<CounterAddedEvent>();
+        facade.EventBus.Subscribe<CounterAddedEvent>(placements.Add);
+        var responded = false;
+
+        await table.RunAsync(_ =>
+        {
+            if (responded || events.Firings.Count == 0 || table.StackCount == 0) return null;
+            responded = true;
+            if (blink)
+            {
+                // Rule 400.7. The queued trigger still refers to the object that hit Carol.
+                facade.Zones.MoveCardTo(memnite, ZoneType.Exile);
+                facade.Zones.MoveCardTo(memnite, ZoneType.Battlefield);
+            }
+            else facade.Game.Services.Effects.Unregister(theft);
+            return null;
+        }, maxTurns: blink ? 1 : 4);
+
+        Assert.Empty(table.Problems);
+        Assert.True(responded);
+        Assert.Equal([(memnite, table.Alice)], events.Firings);
+        Assert.All(events.Hits, hit => Assert.Same(table.Carol, hit.TargetPlayer));
+        Assert.Equal(blink ? 1 : 2, events.Hits.Count);
+        Assert.Equal(blink ? 0 : 1, memnite.Counters.Count(CounterType.PlusOnePlusOne));
+        if (blink)
+        {
+            Assert.NotEqual(original, memnite.Ref);
+            Assert.Empty(placements);
+        }
+        else
+        {
+            Assert.Equal(original, memnite.Ref);
+            Assert.Same(table.Bob, memnite.Controller);
+            var placement = Assert.Single(placements);
+            Assert.Same(memnite, placement.Target);
+            Assert.Equal(CounterType.PlusOnePlusOne, placement.CounterType);
+            Assert.Equal(1, placement.Amount);
+        }
+    }
 
     [Fact]
     [Validates(Adjutant, 1)]
@@ -412,9 +489,9 @@ public sealed class GrantedCombatHitInAGameTests
         }
     }
 
-    private static LiveTable StolenMemnite(out Permanent memnite, out DefinedEffect theft)
+    private static LiveTable StolenMemnite(out Permanent memnite, out DefinedEffect theft, string grantor = Adjutant)
     {
-        var table = LiveTable.Create(new Seat(Battlefield: [Adjutant]),
+        var table = LiveTable.Create(new Seat(Battlefield: [grantor]),
             new Seat(Battlefield: ["Memnite"]), new Seat());
         var bearer = memnite = Find(table, table.Bob, "Memnite");
         theft = ControlEffects.Gain(bearer, table.Alice);

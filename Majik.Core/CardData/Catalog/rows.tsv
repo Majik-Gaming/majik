@@ -4841,7 +4841,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 25892dd8f545	Equipped creature gets +N/+N and has trample and lifelink.	candidate:25892dd8f545	static		3	3	2	0	Behemoth Sledge | Loxodon Warhammer | Shadowspear	implemented	unowned	
 258a080ef4b7	Whenever a creature enters, destroy it.	unique	triggered		1	1	0	0	Lethal Vapors	not started		
 258a231b80b3	Sacrifice this creature: Another target creature gains haste until end of turn.	unique	activated		1	1	0	0	Torch Courier	not started		
-258a4584ca5a	Other creatures you control have exalted.	unique	static		1	1	1	0	Sublime Archangel	implemented		
+258a4584ca5a	Other creatures you control have exalted.	unique	static		1	1	1	1	Sublime Archangel	proved (own test)		
 258be61dea3d	~ can be attached only to a legendary creature.	unique	static		1	1	0	0	Konda's Banner	not started		
 258c4d76c399	Create N N/N white Spirit creature tokens with flying.	candidate:258c4d76c399	spell		4	4	3	0	Lingering Souls | Midnight Haunting | Spectral Procession	implemented	unowned	
 258da1d9b33f	{M}: This creature deals damage equal to its power to target player or planeswalker.	unique	activated		1	1	0	0	Leafkin Avenger	not started		
@@ -5453,7 +5453,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 2a69f19e026d	Whenever another Elf you control enters, you gain life equal to its toughness.	unique	triggered		1	1	0	0	Wolverine Riders	not started		
 2a6a0cf8f593	[mode] Destroy all enchantments.	unique	spell		1	1	0	0	Austere Command	not started		
 2a6b6ed09b97	{M}, {T}: Exile the top card of your library. Until your next turn, you may cast it if it's an instant or sorcery spell.	unique	activated		1	1	0	0	Nivix, Aerie of the Firemind	not started		
-2a6fd44dea3c	Exalted	candidate:2a6fd44dea3c	keyword		34	34	5	0	Akrasan Squire | Angelic Benediction | Ardent Plea	implemented	unowned	
+2a6fd44dea3c	Exalted	candidate:2a6fd44dea3c	keyword		34	34	5	1	Akrasan Squire | Angelic Benediction | Ardent Plea	proved (own test)	unowned	
 2a7563e4e950	Steal — {M}, {T}: Move a counter from target creature an opponent controls onto target creature you control. Activate only as a sorcery.	unique	activated		1	1	0	0	Rikku, Resourceful Guardian	not started		
 2a76c4b00a37	Until end of turn, creatures you control gain trample and "Whenever this creature deals combat damage to a player, draw a card."	unique	spell		1	1	0	0	Driven // Despair	not started		
 2a7d48360713	Whenever an artifact enters, you may untap this creature.	unique	triggered		1	1	0	0	Battered Golem	not started		
@@ -8102,7 +8102,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3f2a15cea9c4	[mode] Check Map — Untap up to N target lands.	unique	static		1	1	0	0	Pip-Boy 3000	not started		
 3f2fd19e61ed	All damage that would be dealt to you is dealt to equipped creature instead.	unique	replacement		1	1	0	0	Pariah's Shield	not started		
 3f307b44f1f3	[mode] Creatures target player controls get +N/+N and gain first strike until end of turn.	unique	spell		1	1	0	0	Cabaretti Confluence	not started		
-3f325badbbbb	Artifact creatures you control have "Whenever this creature deals combat damage to a player, put a +N/+N counter on it."	unique	static		1	1	0	0	Supplementation Node	not started		
+3f325badbbbb	Artifact creatures you control have "Whenever this creature deals combat damage to a player, put a +N/+N counter on it."	unique	static		1	1	1	1	Supplementation Node	proved (own test)		
 3f333f801bc9	When this creature enters, create a N/N green Spider creature token with reach.	unique	triggered		1	1	1	0	Twin-Silk Spider	implemented		
 3f38f06596e7	Whenever this creature attacks, up to N other target creature has base power and toughness N/N until end of turn.	unique	triggered		1	1	0	0	Gnottvold Hermit // Chrome Host Hulk	not started		
 3f3f9599b6a1	At the beginning of your end step, if a creature died this turn, put a +N/+N counter on this creature.	unique	triggered		1	1	0	0	Bulette	not started		
@@ -15103,7 +15103,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7597e67466e6	Escape—{M}, Exile a land you control, Exile N other cards from your graveyard.	unique	static		1	1	0	0	Lunar Hatchling	not started		
 759b7ea9bb86	Destroy all nonartifact permanents.	unique	spell		1	1	0	0	Soulscour	not started		
 75a14a75f1a7	At the beginning of each end step, if an opponent lost N or more life this turn, you may put a quest counter on this enchantment.	unique	triggered		1	1	1	0	Bloodchief Ascension	implemented		
-75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	382	311	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
+75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	382	312	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	unowned	
 75a5932955dd	I — Gain control of target creature for as long as this Saga remains on the battlefield.	unique	triggered		1	1	0	0	The Akroan War	not started		
 75a95ea48920	Affinity for planeswalkers	unique	keyword		1	1	0	0	Tomik, Wielder of Law	not started		
 75aab1bd2ae9	Whenever an opponent attacks N or more planeswalkers you control, put a loyalty counter on each planeswalker you control.	unique	triggered		1	1	0	0	Mila, Crafty Companion // Lukka, Wayward Bonder	not started		

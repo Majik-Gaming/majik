@@ -2064,7 +2064,7 @@ rule	status	mechanism	owner
 702.90f	not started		
 702.91	tested only		
 702.91a	proved in a game	BattleCry; KeywordBinder	
-702.91b	cited elsewhere		
+702.91b	not started		
 702.92	cited elsewhere		
 702.92a	proved in a game	EquipmentEntry; KeywordBinder	
 702.93	proved in a game	UndyingFactory; KeywordBinder; PersistFactory	
