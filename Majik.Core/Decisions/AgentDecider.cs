@@ -88,9 +88,12 @@ public interface IEntryDecisionAgent
 {
     Task<TAnswer> DecideEntryAsync<TAnswer>(Decision<TAnswer> decision, CancellationToken ct);
 
+    // Recording and replay decorate an existing dispatch. Asking the channel
+    // again here would register a second attempt and judge the answer twice.
     internal static Task<T> DecideWith<T>(IPlayerAgent agent, Decision<T> decision, CancellationToken ct) =>
         agent is IEntryDecisionAgent entry ? entry.DecideEntryAsync(decision, ct)
-            : AgentDecisions.Of(agent).Ask(decision, ct);
+            : (decision.For.Game?.Services.Decisions ?? DecisionChannel.OfNoGame())
+                .ForwardEntry(agent, decision, ct);
 }
 
 internal interface IEntryPromptScreen

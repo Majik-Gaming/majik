@@ -56,13 +56,18 @@ public static class TypeEffects
         IEnumerable<CardSubtype> subtypes,
         IReadOnlyList<string>? keywords = null,
         IEnumerable<CardType>? extraTypes = null,
-        bool untilEndOfTurn = true)
+        bool untilEndOfTurn = true,
+        bool replaceCreatureSubtypes = false)
     {
         ArgumentNullException.ThrowIfNull(subtypes);
+        // CR 205.1b. "[Subtype] artifact creature" replaces the creature types
+        // while retaining its other card types and subtypes.
         var change = TypeChange.Add(types: [CardType.Creature, .. extraTypes ?? []], subtypes: subtypes);
         LayerPart[] parts = keywords is { Count: > 0 }
             ? [new LayerPart.Type(change), new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))]
             : [new LayerPart.Type(change)];
+        if (replaceCreatureSubtypes)
+            parts = [new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)), .. parts];
         return new(OnOne(untilEndOfTurn, parts), Layer.Type, Required(target),
             fromItself: true, whileOnBattlefield: true);
     }
