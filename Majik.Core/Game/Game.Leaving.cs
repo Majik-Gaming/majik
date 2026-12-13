@@ -127,6 +127,7 @@ public sealed partial class Game
         if (Players.Count(p => !p.HasLost) >= 2)
         {
             using var scope = EnterRegistryScope();
+            PassMonarchOnDeparture();
             foreach (var player in leaving) PerformLeave(player);
         }
 

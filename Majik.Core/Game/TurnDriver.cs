@@ -376,10 +376,8 @@ public sealed class TurnDriver
     {
         if (activePlayer == null) throw new ArgumentNullException(nameof(activePlayer));
 
-        _currentTurnNumber = turnNumber;
         _turnCancellation = ct;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
 
         // CR 720.1 — if another player was granted control of this turn's
         // player (Mindslaver / Emrakul), promote that pending grant to
@@ -459,10 +457,8 @@ public sealed class TurnDriver
     /// </summary>
     internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default, bool attackersDeclared = false)
     {
-        _currentTurnNumber = turnNumber;
         _turnCancellation = ct;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
 
         var resume = NormalizeResumePhase(resumePhase);
@@ -983,14 +979,21 @@ public sealed class TurnDriver
     /// nothing: a starting position, as <see cref="Game.Place"/> is for cards.</summary>
     internal void SetPosition(Player activePlayer, int turnNumber, StepStateType step)
     {
-        _currentTurnNumber = turnNumber;
-        _activePlayerForStepEvents = activePlayer;
-        if (activePlayer.Game is { } game) game.TurnNumber = turnNumber;
+        SetTurnSeat(activePlayer, turnNumber);
         _currentPhase = step;
         _stepInProgress = true;
         Majik.Core.Rules.CastingRestrictions.SetActivePlayer(activePlayer);
         // The layers' "during your turn" reads whose turn it is.
         if (_continuousEffects is not null) _continuousEffects.ActivePlayer = activePlayer;
+    }
+
+    private void SetTurnSeat(Player activePlayer, int turnNumber)
+    {
+        _currentTurnNumber = turnNumber;
+        _activePlayerForStepEvents = activePlayer;
+        if (activePlayer.Game is not { } game) return;
+        game.TurnNumber = turnNumber;
+        game.SetMonarchTurnSeat(activePlayer);
     }
 
     /// <summary>The step in progress ends and <paramref name="step"/> begins,
@@ -1589,6 +1592,7 @@ public sealed class TurnDriver
         // 3. Mana pools empty as the step ends (CR 500.4, EndStep).
 
         // 4. "Until end of turn" continuous effects expire (CR 514.2).
+        _game?.ExpireMonarchRestrictions();
         _continuousEffects?.ExpireEndOfTurn();
         foreach (var player in _players) player.ExpireManaPaymentPermissions();
         // #4415 — and "this turn" casting restrictions (Orim's Chant).

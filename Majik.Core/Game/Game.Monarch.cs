@@ -1,0 +1,100 @@
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Simulation;
+
+namespace Majik.Core.Game;
+
+public sealed partial class Game
+{
+    private HashSet<Player>? _barredFromMonarch;
+    private Player? _monarchTurnSeat;
+
+    /// <summary>CR 724.1, 724.3. The one player who is the monarch, if any.</summary>
+    public Player? Monarch { get; private set; }
+
+    /// <summary>
+    /// CR 724.3, 603.2e, 101.2. Returns true only if this player becomes the monarch.
+    /// Called on the game flow.
+    /// </summary>
+    public bool BecomeMonarch(Player player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (!ReferenceEquals(player.Game, this) || ReferenceEquals(player, Monarch) || !CanBecomeMonarch(player))
+            return false;
+
+        // CR 104.1. The last remaining player has already won.
+        foreach (var seat in Players)
+        {
+            if (!ReferenceEquals(seat, player) && !seat.HasLost)
+            {
+                SetMonarch(player);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    internal void PreventBecomingMonarchThisTurn(Player player)
+    {
+        RequireSeated(player);
+        if (!player.HasLost) (_barredFromMonarch ??= []).Add(player);
+    }
+
+    internal void ExpireMonarchRestrictions() => _barredFromMonarch?.Clear();
+
+    // CR 800.4j. Retain the turn's seat even after the player leaves and
+    // the turn continues with no active player.
+    internal void SetMonarchTurnSeat(Player player) => _monarchTurnSeat = player;
+
+    private bool CanBecomeMonarch(Player player) =>
+        !player.HasLost && _barredFromMonarch?.Contains(player) != true;
+
+    private void SetMonarch(Player? next, bool announce = true)
+    {
+        var previous = Monarch;
+        if (ReferenceEquals(previous, next)) return;
+        Monarch = next;
+        if (!announce) return;
+
+        using var scope = EnterScope();
+        Services.EventBus.Publish(new MonarchChangedEvent(previous, next));
+    }
+
+    // CR 724.4. Record has marked the entire batch. Install the successor and
+    // match the change while the departing objects are still in their zones.
+    private void PassMonarchOnDeparture()
+    {
+        if (Monarch is not { HasLost: true } leaving) return;
+
+        if (_monarchTurnSeat is { } active && CanBecomeMonarch(active))
+        {
+            SetMonarch(active);
+            return;
+        }
+
+        // Before the first turn, start after the leaving monarch's seat.
+        var cursor = _monarchTurnSeat ?? leaving;
+        var start = 0;
+        while (!ReferenceEquals(Players[start], cursor)) start++;
+        for (var offset = 1; offset < Players.Count; offset++)
+        {
+            var next = Players[(start + offset) % Players.Count];
+            if (!CanBecomeMonarch(next)) continue;
+            SetMonarch(next);
+            return;
+        }
+        SetMonarch(null);
+    }
+
+    internal void RestoreMonarch(Game source, ClonedGame copy)
+    {
+        if (source.Monarch is { } holder && copy.PlayerMap.TryGetValue(holder, out var copiedHolder))
+            SetMonarch(copiedHolder, announce: false);
+        if (source._monarchTurnSeat is { } turnSeat && copy.PlayerMap.TryGetValue(turnSeat, out var copiedTurnSeat))
+            SetMonarchTurnSeat(copiedTurnSeat);
+        if (source._barredFromMonarch is not { Count: > 0 } barred) return;
+        foreach (var player in barred)
+            if (copy.PlayerMap.TryGetValue(player, out var copiedPlayer))
+                (_barredFromMonarch ??= []).Add(copiedPlayer);
+    }
+}

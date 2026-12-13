@@ -1763,6 +1763,8 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
+        if (e is MonarchChangedEvent) return;
+
         var type = e.GetType().Name;
         // Snapshot the currently-tracked turn state for the payload builder.
         // Phase labels are already first-class (PreCombatMain / PostCombatMain)
