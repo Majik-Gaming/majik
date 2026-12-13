@@ -30,8 +30,22 @@ cat >"$T/bin/gh" <<'EOF'
 # The graphql answer is $FAKE_GH/graphql.json, or the n-th of $FAKE_GH/seq/<n> (a
 # file starting with "ERROR " fails with the rest as its message). Writes are only
 # logged, in $FAKE_GH/calls.
+# The query for named pull requests that are not open (--wake-on-merge) is answered
+# from $FAKE_GH/lookup.json, or the n-th of $FAKE_GH/lookup-seq/<n>, the same way;
+# with $FAKE_GH/lookup-exit it also fails with that status, as gh does when the
+# answer holds errors beside its data.
 case "$1 $2" in
     "api graphql")
+        if [[ $* == *"pullRequest(number:"* ]]; then
+            n=$(($(cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0) + 1))
+            echo "$n" >"$FAKE_GH/lookup-count"
+            echo "$*" >>"$FAKE_GH/lookup-queries"
+            file=$FAKE_GH/lookup.json
+            [[ ! -f $FAKE_GH/lookup-seq/$n ]] || file=$FAKE_GH/lookup-seq/$n
+            if [[ $(head -c 6 "$file") == ERROR\  ]]; then tail -c +7 "$file" >&2; exit 1; fi
+            cat "$file"
+            exit "$(cat "$FAKE_GH/lookup-exit" 2>/dev/null || echo 0)"
+        fi
         n=$(($(cat "$FAKE_GH/graphql-count" 2>/dev/null || echo 0) + 1))
         echo "$n" >"$FAKE_GH/graphql-count"
         file=$FAKE_GH/graphql.json
@@ -103,7 +117,7 @@ PY=$(command -v python || command -v python3)
 world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" >"$FAKE_GH/graphql.json"; }
 
 # fresh — nothing recorded, nothing answered
-fresh() { rm -rf "$FAKE_GH" "$T/state"; mkdir -p "$FAKE_GH/seq"; }
+fresh() { rm -rf "$FAKE_GH" "$T/state"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq"; }
 # shep <args> — one run of the script; OUT and CODE
 shep() {
     OUT=$(SHEPHERD_NOW=$NOW bash "$here/pr-shepherd.sh" "$@" 2>"$T/stderr")
@@ -443,6 +457,248 @@ check "for CI that never started" has "would label needs-agent and comment: CI n
 check "writes nothing" test ! -s "$FAKE_GH/calls"
 check "and records nothing" test ! -e "$T/state"
 check "it prints a wake line" test "${OUT##*$'\n'}" == "WAKE 23"
+
+# ---- wake on merge (#5753) ------------------------------------------------------------------
+
+# looked <number> <state> ... — what the lookup of the named pull requests answers
+# (a state of "-" is a pull request GitHub does not know: null).
+looked() {
+    local fields='' state
+    while (($#)); do
+        if [[ $2 == - ]]; then state=null; else state="{\"state\":\"$2\"}"; fi
+        fields+="${fields:+,}\"p$1\":$state"
+        shift 2
+    done
+    echo "{\"data\":{\"repository\":{$fields}}}" >"$FAKE_GH/lookup.json"
+}
+lookups() { cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0; }
+# the waits between passes and on a rate limit (a label also sleeps 1 s after each write)
+waits() { grep -vx 1 "$FAKE_GH/sleeps" | paste -sd' ' -; }
+last_line() { echo "${OUT##*$'\n'}"; }
+last_is() { [[ $(last_line) == "$1" ]]; }
+asked() { grep -qF -- "$1" "$FAKE_GH/lookup-queries" 2>/dev/null; }
+unasked() { ! asked "$1"; }
+
+fresh
+world '[]'
+looked 20 MERGED
+shep --once --wake-on-merge 20
+check "a named pull request that merged is MERGED" has "20 MERGED (merged)"
+check "and ends with DONE" last_is "DONE merged=20 closed=-"
+check "exit 0" test "$CODE" == 0
+check "one lookup call" test "$(lookups)" == 1
+check "asking for that number" asked "p20: pullRequest(number: 20)"
+check "nothing written" test ! -s "$FAKE_GH/calls"
+
+fresh
+world '[]'
+looked 20 CLOSED
+shep --once --wake-on-merge '#20'
+check "closed without merge is CLOSED" has "20 CLOSED (closed without merge)"
+check "DONE names it as closed" last_is "DONE merged=- closed=20"
+
+# Dropped from the queue (refreshed, the loop goes on), then merged.
+fresh
+world '[{"n":30,"event":["REMOVED","CI_FAILURE",300],"committed":9000,"updated":9000,"contexts":'"$CI_GREEN"'}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[]'
+echo "SKIPPED 30 (up to date with main; re-enqueued)" >"$FAKE_GH/refresh-30"
+looked 30 MERGED
+shep --loop --wake-on-merge 30
+check "a dropped named pull request is refreshed" has "30 REFRESHED"
+check "once" test "$(count_calls 'refresh --rerun-flaky 30')" == 1
+check "and the loop goes on until it merged" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "after one interval" test "$(paste -sd' ' "$FAKE_GH/sleeps")" == 90
+check "ending with DONE" last_is "DONE merged=30 closed=-"
+
+# The #5707 shape: green checks, auto-merge on, and a conflict with main.
+CONFLICTED='[{"n":40,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":9000,"updated":9000,"contexts":'"$CI_GREEN"'}]'
+fresh
+world "$CONFLICTED"
+echo "REFRESHED 40" >"$FAKE_GH/refresh-40"
+shep --once
+check "green, auto-merge on, in conflict: refreshed (#5707)" has "40 REFRESHED"
+fresh
+world "$CONFLICTED"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[]'
+echo "REFRESHED 40" >"$FAKE_GH/refresh-40"
+looked 40 MERGED
+shep --loop --wake-on-merge 40
+check "named and in conflict: refreshed (#5707)" called "refresh --rerun-flaky 40"
+check "REFRESHED, not a wake" has "40 REFRESHED"
+check "no label" uncalled "labels"
+check "the loop goes on to the merge" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "ending with DONE" last_is "DONE merged=40 closed=-"
+
+# Green, auto-merge on, never queued: refreshed, not a wake.
+fresh
+world '[{"n":40,"auto":true,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+echo "SKIPPED 40 (up to date with main; re-enqueued)" >"$FAKE_GH/refresh-40"
+shep --once --wake-on-merge 40
+check "a stuck named pull request is refreshed as today" has "40 REFRESHED"
+check "and QUIET" last_is "QUIET"
+check "no lookup while it is open" test "$(lookups)" == 0
+
+fresh
+world '[{"n":41,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RED"'}]'
+echo "NEEDS-AGENT 41 failed: x" >"$FAKE_GH/refresh-41"
+shep --loop --wake-on-merge 41
+check "a named pull request that needs an agent still wakes" last_is "WAKE 41"
+check "with no DONE" lacks "DONE"
+
+fresh
+world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+looked 42 MERGED
+shep --loop --wake-on-merge 42
+check "a merge and a new label in one pass: both lines, WAKE last" \
+    test "$(tail -2 <<<"$OUT" | paste -sd'|' -)" == "DONE merged=42 closed=-|WAKE 43"
+
+fresh
+world '[{"n":44,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'}]'
+looked 45 MERGED
+shep --once --wake-on-merge 44,45
+check "several named: the open one is read" has "44 WAITING (running:"
+check "the merged one is named" last_is "DONE merged=45 closed=-"
+check "one lookup call" test "$(lookups)" == 1
+check "for the absent one" asked "p45:"
+check "and not the open one" unasked "p44:"
+
+fresh
+world '[]'
+looked 44 MERGED 45 CLOSED 46 MERGED
+shep --once --wake-on-merge 46,44 --wake-on-merge 45 --wake-on-merge 044
+check "the flag repeats; all absent ones go in one lookup call" test "$(lookups)" == 1
+check "each is listed once, in order" last_is "DONE merged=44,46 closed=45"
+
+# Open, but beyond the 50 pull requests the main query reads.
+fresh
+world '[]'
+looked 48 OPEN
+cp "$FAKE_GH/lookup.json" "$FAKE_GH/lookup-seq/1"
+looked 48 OPEN
+cp "$FAKE_GH/lookup.json" "$FAKE_GH/lookup-seq/2"
+looked 48 MERGED
+shep --loop --wake-on-merge 48
+check "open but not read: WAITING, once" test "$(grep -cF '48 WAITING (open, not in the 50 last updated; not read)' <<<"$OUT")" == 1
+check "the loop goes on" test "$(cat "$FAKE_GH/graphql-count")" == 3
+check "with one lookup a pass" test "$(lookups)" == 3
+check "until it merged" last_is "DONE merged=48 closed=-"
+
+# A number GitHub does not know: null, and gh exits non-zero with a NOT_FOUND error.
+NOT_FOUND='"errors":[{"type":"NOT_FOUND","message":"Could not resolve to a PullRequest with the number of 49."}]'
+fresh
+world '[]'
+echo '{"data":{"repository":{"p49":null}},'"$NOT_FOUND"'}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+shep --once --wake-on-merge 49
+check "an unknown number is GONE, not merged" has "49 GONE (not found)"
+check "and ends nothing" last_is "QUIET"
+check "exit 0" test "$CODE" == 0
+fresh
+world '[]'
+echo '{"data":{"repository":{"p49":null,"p50":{"state":"MERGED"}}},'"$NOT_FOUND"'}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+shep --once --wake-on-merge 49,50
+check "an unknown number does not hide one that merged" last_is "DONE merged=50 closed=-"
+
+# The calls of a loop with a named pull request that stays open.
+fresh
+world '[{"n":24,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[{"n":24,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'},{"n":25,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
+shep --loop --wake-on-merge 24
+check "call budget: one read a pass" test "$(cat "$FAKE_GH/graphql-count")" == 3
+check "no lookup while the named one is open" test "$(lookups)" == 0
+check "90 s between passes" test "$(waits)" == "90 90"
+
+# A rate limit on the lookup is waited out like one on the read, and nothing is
+# written by the pass that hit it: a label there would never reach WAKE.
+fresh
+world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/1"
+echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/2"
+looked 42 MERGED
+shep --loop --wake-on-merge 42
+check "a rate limit on the lookup: 60 s, then 120 s" test "$(waits)" == "60 120"
+check "then DONE and the WAKE of the same pass" test "$(tail -2 <<<"$OUT" | paste -sd'|' -)" == "DONE merged=42 closed=-|WAKE 43"
+check "labelled once" test "$(count_calls issues/43/comments)" == 1
+fresh
+world '[]'
+echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup.json"
+shep --once --wake-on-merge 42
+check "--once on a rate-limited lookup exits 3" test "$CODE" == 3
+check "with no DONE" lacks "DONE"
+fresh
+world '[]'
+echo '{"errors":[{"message":"boom"}]}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+shep --loop --wake-on-merge 42
+check "a lookup that keeps failing ends the loop with 3" test "$CODE" == 3
+check "after three tries" test "$(lookups)" == 3
+check "(the message is shown)" grep -q boom "$T/stderr"
+check "and is never read as merged" lacks "DONE"
+
+fresh
+world '[{"n":46,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'},{"n":47,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+shep --loop --wake-on-merge 46
+check "the flag does not limit the pass" has "47 NO-CI"
+check "and the unnamed one wakes" last_is "WAKE 47"
+check "the named one is read" has "46 WAITING"
+
+fresh
+world '[]'
+looked 20 MERGED
+shep --once 20 --wake-on-merge 20
+check "named both ways: still MERGED" last_is "DONE merged=20 closed=-"
+fresh
+world '[{"n":18,"auto":true,"contexts":'"$CI_RUNNING"',"committed":900,"updated":900},{"n":19,"auto":true,"contexts":'"$CI_RUNNING"',"committed":900,"updated":900},{"n":21,"auto":true,"contexts":'"$CI_RUNNING"',"committed":900,"updated":900}]'
+shep --once 19 --wake-on-merge 21
+check "a positional list still limits the pass" lacks "18 "
+check "to itself" has "19 WAITING"
+check "and the named ones" has "21 WAITING"
+
+fresh
+world '[]'
+looked 20 MERGED
+shep --once --dry-run --wake-on-merge 20
+check "a dry run says DONE too" last_is "DONE merged=20 closed=-"
+check "and writes nothing" test ! -s "$FAKE_GH/calls"
+
+fresh
+world '[{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
+shep --once --wake-on-merge 54
+check "a named draft is watched" has "54 WAITING (draft)"
+
+# Naming a pull request takes nothing away from it: green, auto-merge off and never
+# queued is still reported (#173), or a session would wait for a merge nobody asked for.
+fresh
+world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+shep --loop --wake-on-merge 50
+check "a named pull request nobody queued is still UNQUEUED" has "50 UNQUEUED green for 25 min"
+check "and wakes" last_is "WAKE 50"
+fresh
+world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+shep --once 50 --wake-on-merge 50
+check "also when it is named positionally too" has "50 UNQUEUED green for 25 min"
+check "and that wakes" last_is "WAKE 50"
+fresh
+world '[{"n":51,"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
+shep --once --wake-on-merge 51,52
+check "not before 20 minutes" has "51 OK (green; auto-merge off)"
+check "nor with the label hold" has "52 OK (green; auto-merge off)"
+check "nothing written" test ! -s "$FAKE_GH/calls"
+
+fresh
+shep --once --wake-on-merge
+check "the flag wants a number" test "$CODE" == 2
+for bad in x '1,,2' '1,' ',1' '' '1 2'; do
+    shep --once --wake-on-merge "$bad"
+    check "--wake-on-merge '$bad' is refused" test "$CODE" == 2
+done
+check "and nothing was read" test ! -e "$FAKE_GH/graphql-count"
 
 # ---- loop, rate limit, errors ------------------------------------------------------------------
 
