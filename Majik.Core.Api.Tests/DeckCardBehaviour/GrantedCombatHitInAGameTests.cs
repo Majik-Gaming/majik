@@ -141,7 +141,7 @@ public sealed class GrantedCombatHitInAGameTests
     [InlineData(true)]
     public async Task StolenBearersFiringSurvivesLosingTheGrant(bool transferBearer)
     {
-        var table = StolenMemnite(out var memnite);
+        var table = StolenMemnite(out var memnite, out var theft);
         using var facade = table.Facade;
         var adjutant = Find(table, table.Alice, Adjutant);
         var events = new CombatEvents(facade);
@@ -150,7 +150,12 @@ public sealed class GrantedCombatHitInAGameTests
         {
             if (responded || events.Firings.Count == 0 || table.StackCount == 0) return null;
             responded = true;
-            if (transferBearer) facade.Game.Services.Effects.Register(ControlEffects.Gain(memnite, table.Bob));
+            if (transferBearer)
+            {
+                // CR 110.2. End the original control effect to return Memnite to Bob.
+                facade.Game.Services.Effects.Unregister(theft);
+                Assert.Same(table.Bob, memnite.Controller);
+            }
             else facade.Zones.MoveCardTo(adjutant, ZoneType.Graveyard);
             return null;
         }, maxTurns: 4);
@@ -169,7 +174,7 @@ public sealed class GrantedCombatHitInAGameTests
     [InlineData(true)]
     public async Task ConcessionRemovesOnlyFiringsControlledByTheDepartingSeat(bool controllerLeaves)
     {
-        var table = StolenMemnite(out var memnite);
+        var table = StolenMemnite(out var memnite, out _);
         using var facade = table.Facade;
         var events = new CombatEvents(facade);
         var leaving = controllerLeaves ? table.Alice : table.Bob;
@@ -407,12 +412,13 @@ public sealed class GrantedCombatHitInAGameTests
         }
     }
 
-    private static LiveTable StolenMemnite(out Permanent memnite)
+    private static LiveTable StolenMemnite(out Permanent memnite, out DefinedEffect theft)
     {
         var table = LiveTable.Create(new Seat(Battlefield: [Adjutant]),
             new Seat(Battlefield: ["Memnite"]), new Seat());
         var bearer = memnite = Find(table, table.Bob, "Memnite");
-        table.Facade.Game.Services.Effects.Register(ControlEffects.Gain(bearer, table.Alice));
+        theft = ControlEffects.Gain(bearer, table.Alice);
+        table.Facade.Game.Services.Effects.Register(theft);
         table.AttackAnswer = p => p.PlayerId == bearer.Controller?.Id
             ? new DeclareAttackersCommand([new AttackerDeclarationDto(bearer.InstanceId, table.Carol.Id)])
             : null;
