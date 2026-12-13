@@ -392,6 +392,26 @@ public sealed class BuildContextAurasInAGameTests
         (await game.ActivateAsync(game.Bob, animate)).Should().BeTrue();
     }
 
+    // CR 305.7 takes only what the land's rules text and old land types give: an ability another effect
+    // gave it, even one with an earlier timestamp, stays.
+    [Theory]
+    [InlineData(Seas)]
+    [InlineData(Claim)]
+    public async Task ALandAura_LeavesAnAbilityAnotherEffectGaveTheLand(string name)
+    {
+        using var game = ThreeSeats();
+        var host = On(game, game.Alice, "Mountain");
+        game.Services.Effects.Register(AbilityEffects.Grant(host, "Hexproof"));
+
+        var aura = await Cast(game, name, host);
+
+        AssertEnchanted(game, name, host);
+        CombatAbilities.HasKeyword(host, "Hexproof").Should().BeTrue();
+        game.Leave(aura, ZoneType.Exile);
+        CombatAbilities.HasKeyword(host, "Hexproof").Should().BeTrue();
+        AssertPrinted(game, name, host);
+    }
+
     // ---- A2: CR 613.7 ----
 
     [Theory]
