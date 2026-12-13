@@ -19,7 +19,7 @@ rule	status	mechanism	owner
 100.6b	not started		
 100.7	not started		
 101.1	proved in a game	ContinuousEffectsService; RuleChange	
-101.2	tested only		#5311
+101.2	proved in a game	Game	
 101.2a	not started		#5311
 101.3	cited elsewhere		
 101.4	proved in a game	EachPlayer; ApnapOrdering; ZoneService; ...	
@@ -1071,7 +1071,7 @@ rule	status	mechanism	owner
 603.2b	cited elsewhere		#5319
 603.2c	proved in a game	CountersService; StateBasedActions; BatchedTriggerCondition; ...	
 603.2d	not started		#5310; #5319
-603.2e	proved in a game	ZoneService; Fx; OntoTheStack; ...	
+603.2e	proved in a game	ZoneService; Fx; Game; ...	
 603.2f	not started		#5319
 603.2g	cited elsewhere		#5319
 603.2h	not started		#5319
@@ -2322,7 +2322,7 @@ rule	status	mechanism	owner
 702.162	implemented	CastConvertedCost; CostReduction	
 702.162a	not started		
 702.163	not started		
-702.163a	not started		
+702.163a	implemented	EquipmentEntry; KeywordBinder	
 702.164	tested only		
 702.164a	implemented	CombatAbilities	
 702.164b	proved in a game	CombatAbilities; PermanentCharacteristics	
@@ -2406,7 +2406,7 @@ rule	status	mechanism	owner
 702.181	proved in a game	MobilizeHelper	
 702.181a	implemented	KeywordBinder	
 702.182	not started		
-702.182a	not started		
+702.182a	implemented	EquipmentEntry; KeywordBinder	
 702.183	not started		
 702.183a	not started		
 702.184	not started		
@@ -2776,12 +2776,12 @@ rule	status	mechanism	owner
 723.3d	not started		
 723.4	not started		
 723.5	not started		
-724.1	not started		
+724.1	proved in a game	Game	
 724.1a	not started		
 724.1b	not started		
 724.2	not started		
-724.3	not started		
-724.4	not started		
+724.3	proved in a game	Game; MonarchChangedEvent	
+724.4	proved in a game	Game; MonarchChangedEvent	
 724.5	not started		
 724.5a	not started		
 724.5b	not started		
@@ -2892,7 +2892,7 @@ rule	status	mechanism	owner
 800.4g	implemented	ControlAwareAgentMap	
 800.4h	implemented	ControlAwareAgentMap; Game	
 800.4i	not started		
-800.4j	proved in a game	TurnDriver; Game; PriorityManager	
+800.4j	proved in a game	Game; TurnDriver; PriorityManager	
 800.4k	proved in a game	ControlPlayerRegistry; GameDriver; TurnDriver	
 800.4m	proved in a game	Game; GameDriver; TurnDriver	
 800.4n	not started		

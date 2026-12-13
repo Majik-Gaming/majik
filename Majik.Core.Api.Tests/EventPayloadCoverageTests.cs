@@ -90,6 +90,8 @@ public class EventPayloadCoverageTests
         // Internal inputs to card triggers. Public moves and snapshots convey the resulting state.
         nameof(RoomDoorUnlocked),
         nameof(CreaturesHitPlayer),
+        // CR 724.3, 724.4. The engine uses this event before the monarch has a client projection.
+        nameof(MonarchChangedEvent),
         // Internal input to the trigger manager; the combat payloads carry the block relationships.
         nameof(Majik.Core.Combat.AttackerBlockedByCreature),
         // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.

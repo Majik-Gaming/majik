@@ -2,7 +2,9 @@ using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -10,6 +12,7 @@ using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Simulation;
@@ -53,6 +56,47 @@ namespace Majik.Core.Api.Tests.Simulation;
 [Trait("Category", "Guard")]
 public sealed class SandboxParityTests
 {
+    [Fact]
+    public async Task APreCastForkAndTheLiveGame_MakeAndAttachTheirOwnGerms()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Flayer Husk"], Battlefield: ["Wastes", "Intangible Virtue"]),
+            new Seat());
+        using var live = table.Facade;
+        var husk = (Permanent)table.In(table.Alice, ZoneType.Hand, "Flayer Husk");
+        var liveMoves = new List<CardMovedEvent>();
+        live.EventBus.Subscribe<CardMovedEvent>(liveMoves.Add);
+        Assert.Equal(0, live.LiveStack.Count);
+        var before = StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount);
+        var aliceScript = new ScriptedAgent { PlainAnswers = true };
+        var fork = SandboxGame.From(live.Seats, new GameRandom(1),
+            player => player.Id == table.Alice.Id ? aliceScript : new ScriptedAgent { PlainAnswers = true },
+            liveStack: live.LiveStack);
+        var alice = fork.State.PlayerFor(table.Alice);
+        var copy = (Permanent)fork.State.CardMap[husk.InstanceId];
+        aliceScript.QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(copy, []));
+        var forkMoves = new List<CardMovedEvent>();
+        fork.Bus.Subscribe<CardMovedEvent>(forkMoves.Add);
+
+        await fork.ResumeAsync(PhaseStateType.PreCombatMain, alice, turnNumber: 1, maxTurns: 1);
+
+        var forkGerm = Assert.IsType<Creature>(Assert.Single(EquipmentEntryInAGameTests.GermEntries(forkMoves)).Card);
+        EquipmentEntryInAGameTests.AssertAttached(copy, forkGerm);
+        Assert.Same(alice, forkGerm.Controller);
+        Assert.Empty(liveMoves);
+        Assert.Equal(before, StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount));
+        Assert.Null(husk.AttachedTo);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(husk)));
+
+        Assert.Empty(table.Problems);
+        var liveGerm = Assert.IsType<Creature>(Assert.Single(EquipmentEntryInAGameTests.GermEntries(liveMoves)).Card);
+        EquipmentEntryInAGameTests.AssertAttached(husk, liveGerm);
+        EquipmentEntryInAGameTests.AssertAttached(copy, forkGerm);
+        Assert.Same(table.Alice, liveGerm.Controller);
+        Assert.NotSame(liveGerm, forkGerm);
+        Assert.NotSame(husk, copy);
+    }
+
     private static readonly JsonSerializerOptions SerializeOpts = new()
     {
         WriteIndented = false,
