@@ -222,13 +222,15 @@ internal sealed class ChooseActivationTargets : IActivationStage
 
     public async Task<ActivationProposal> RunAsync(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)
     {
-        var chosen = await TargetCollection.CollectAsync(
-            proposal.What.TargetRequests, card: null, context.Game, context.Agent, throwOnInsufficient: true, ct,
-            labelSource: proposal.What.Source, verb: "activate", chooser: proposal.Activator,
-            payable: ActivationTotal.PayableTargets(proposal, new ManaAvailability(proposal.Payer)),
-            announcedX: proposal.X ?? 0).ConfigureAwait(false);
-        proposal.What.Chose(chosen);
-        return proposal with { Targets = chosen };
+        var pricing = new ManaAvailability(proposal.Payer);
+        var announced = await TargetCollection.AnnounceAsync(
+            proposal.What.TargetRequests, card: null, context.Game, context.Agent, proposal.Activator, ct,
+            action: "activate", source: proposal.What.Source, x: proposal.X ?? 0,
+            payable: ActivationTotal.PayableTargets(proposal, pricing),
+            division: proposal.What.DamageDivision, pricing: pricing).ConfigureAwait(false);
+        proposal.What.Chose(announced.Targets);
+        if (announced.Division is { } division) proposal.What.Divided(division);
+        return proposal with { Targets = announced.Targets, Division = announced.Division };
     }
 
     public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) =>
@@ -236,26 +238,6 @@ internal sealed class ChooseActivationTargets : IActivationStage
             || TargetFeasibility.HasLegalTargets(proposal.What.TargetRequests, context.Game, proposal.What.Source))
             ? proposal
             : new DryStep<ActivationProposal>(proposal, "No legal targets");
-}
-
-/// <summary>CR 601.2d — the division of damage among the targets.</summary>
-internal sealed class DivideActivationAmongTargets : IActivationStage
-{
-    public string Rule => "601.2d";
-
-    public async Task<ActivationProposal> RunAsync(ActivationProposal proposal, ActivationStageContext context, CancellationToken ct)
-    {
-        if (proposal.What.DamageDivision is not { } spec || proposal.What.Source is not ICard source) return proposal;
-        var slot = spec.TargetSlotIndex;
-        var among = slot >= 0 && slot < proposal.Targets.Count ? proposal.Targets[slot] : Array.Empty<object>();
-        var division = await DamageDivisionDefaults
-            .PromptAsync(context.Agent, context.Game, source, spec.TotalDamage, among, ct).ConfigureAwait(false);
-        if (division is not null) proposal.What.Divided(division);
-        return proposal with { Division = division };
-    }
-
-    /// <summary>The dry run: any targets can be given a share.</summary>
-    public DryStep<ActivationProposal> DryRun(ActivationProposal proposal, ActivationDryContext context) => proposal;
 }
 
 /// <summary>CR 601.2e — the game checks that the proposed ability can legally

@@ -60,16 +60,29 @@ public static class TargetEvaluator
 {
     /// <summary>The candidates for <paramref name="spec"/> as
     /// <paramref name="chooser"/> sees <paramref name="game"/> now.</summary>
-    public static IReadOnlyList<object> Candidates(TargetSpec spec, GameContext game, TargetChooser chooser)
+    public static IReadOnlyList<object> Candidates(TargetSpec spec, GameContext game, TargetChooser chooser) =>
+        Candidates(spec, game, chooser, announcement: false);
+
+    internal static IReadOnlyList<object> Candidates(
+        TargetSpec spec, GameContext game, TargetChooser chooser, bool announcement)
     {
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(chooser);
         var pool = Pool(spec, game, chooser);
+        var stack = announcement && spec.Filter is (ObjectsSelector or CustomSelector)
+            && chooser.Controller.Game is { Players.Count: > 2, HasDepartures: true } live
+            ? live.Services.Stack : null;
         List<object>? kept = null;
         for (var i = 0; i < pool.Count; i++)
         {
-            var admitted = Admits(spec, pool[i], chooser);
+            var candidate = pool[i];
+            var admitted = Admits(spec, candidate, chooser) && (stack is null || candidate switch
+            {
+                Card card => !card.HasLeftTheGame,
+                Majik.Core.Stack.IStackObject stackObject => stack.Contains(stackObject),
+                _ => true,
+            });
             if (admitted && kept is null) continue;
             if (kept is null)
             {

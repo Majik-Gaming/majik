@@ -40,8 +40,14 @@ public abstract record Decision(Player For, DecisionContext Context)
     internal PromptMethod? Via { get; init; }
 
     // Set by the rule procedure that owns the offer, never by an adapter.
-    // PromptMethod uses a short so both fields fit in the old nullable enum's space.
-    internal bool RetryAction { get; init; }
+    // The default leaves ownership with the surrounding procedure.
+    private readonly byte _retryAt;
+    internal DepartureBoundary RetryAt
+    {
+        get => (DepartureBoundary)_retryAt;
+        init => _retryAt = (byte)value;
+    }
+    internal bool RetryAction { init => RetryAt = value ? DepartureBoundary.Action : default; }
 
     /// <summary>Who is asked what, as a log line says it. (A record's generated
     /// text would read every property, the computed ones included.)</summary>

@@ -33,8 +33,7 @@ internal static class CastPipeline
     [
         new ProposeTheSpell(),        // 601.2a
         new AnnounceChoices(),        // 601.2b
-        new ChooseTargets(),          // 601.2c
-        new DivideAmongTargets(),     // 601.2d
+        new ChooseTargets(),          // 601.2c-d
         new CheckLegality(),          // 601.2e
         new DetermineTotalCost(),     // 601.2f
         new ActivateManaAbilities(),  // 601.2g

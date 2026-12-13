@@ -257,7 +257,7 @@ public sealed class SpellCastFlow
     /// marked.</summary>
     internal static IReadOnlyList<string?> ModeUnavailableReasons(
         int modeCount, IReadOnlyList<TargetRequest> requests, GameContext ctx,
-        Targeting.TargetChooser chooser)
+        Targeting.TargetChooser chooser, bool announcement = false)
     {
         var reasons = new string?[modeCount];
         if (modeCount == 0 || requests.Count == 0 || ctx is null) return reasons;
@@ -274,7 +274,7 @@ public sealed class SpellCastFlow
             var chosen = request.AsChosenMode();
             // #4601 — the dry run reads the evaluation the collection prompts
             // with (TargetEvaluator).
-            var pool = Targeting.TargetEvaluator.Candidates(chosen.Spec, ctx, chooser);
+            var pool = Targeting.TargetEvaluator.Candidates(chosen.Spec, ctx, chooser, announcement);
             if (pool.Count < chosen.MinTargets)
             {
                 reasons[mode] = chosen.MinTargets == 1

@@ -35,7 +35,6 @@ internal static class ActivationPipeline
         new ProposeTheAbility(),            // 602.2a
         new AnnounceActivationChoices(),    // 601.2b
         new ChooseActivationTargets(),      // 601.2c
-        new DivideActivationAmongTargets(), // 601.2d
         new CheckActivationLegality(),      // 601.2e
         new DetermineActivationCost(),      // 601.2f
         new ActivationManaAbilities(),      // 601.2g

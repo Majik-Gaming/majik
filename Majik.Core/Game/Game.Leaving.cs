@@ -346,6 +346,8 @@ public sealed partial class Game
     internal ValueTask<bool> SettleConcessionsAsync() =>
         TakeUpConcessionsAsync(DepartureBoundary.Settlement);
 
+    internal bool HasDepartures => _departures.Count != 0;
+
     public bool HasPendingConcession
     {
         get { lock (InputGate) return _concessions.Count > 0; }
