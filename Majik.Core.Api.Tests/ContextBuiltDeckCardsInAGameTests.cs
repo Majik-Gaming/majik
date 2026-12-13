@@ -444,10 +444,12 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         var monk = Put(game, game.Alice, Monk);
         var bolt = InHand(game, game.Alice, "Lightning Bolt");
 
-        var fork = Fork(game);
+        var answers = new ScriptedAgent { PlainAnswers = true };
+        var fork = Fork(game, answers);
         using (fork.Driver.Open())
         {
             var alice = fork.State.PlayerFor(game.Alice);
+            answers.QueueTargets([fork.State.PlayerFor(game.Bob)]);
             fork.Driver.SetPosition(alice, 1, StepStateType.PreCombatMain);
             StartingMana.AddManaToPool(alice, Majik.Core.ValueObjects.ManaCost.Parse("R"));
             (await fork.Driver.ActAsync(alice, new PriorityAction.CastSpell(fork.State.CardMap[bolt.InstanceId], [])))
@@ -506,7 +508,8 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(2);
     }
 
-    // Regression guard: passes with the factories from before #5773 too (this text was not lost).
+    // (2, 3) is a regression guard: it passes with the factories from before #5773 too. (0, 2) needs the
+    // draw replacement as well.
     [Theory]
     [InlineData(0, 2)]
     [InlineData(2, 3)]
