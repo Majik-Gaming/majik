@@ -453,7 +453,6 @@ JwariRuinsFactory
 KabiraCrossroadsFactory
 KabiraPlateauFactory
 KaitoBaneOfNightmaresFactory
-KalitasTraitorOfGhetFactory
 KambalConsulOfAllocationFactory
 KappaCannoneerFactory
 KariZevSkyshipRaiderFactory

@@ -154,7 +154,6 @@ Isochron Scepter	IEventBus	Factory:owner/name/args	AzoriusControl	-
 It That Betrays	IEventBus	Factory:owner/name/args	-	-
 Journey to Nowhere	IEventBus	Factory:owner/name/args	-	-
 Kaito, Bane of Nightmares	IEventBus	Factory:effects	DimirMidrange	-
-Kalitas, Traitor of Ghet	IEventBus	Factory:owner/name/args	-	-
 Kappa Cannoneer	IEventBus	Factory:owner/name/args	Affinity	-
 Kataki, War's Wage	IEventBus	Factory:effects	BorosEnergy	-
 Kessig Flamebreather	IEventBus	Factory:owner/name/args	-	-

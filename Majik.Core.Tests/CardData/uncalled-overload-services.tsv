@@ -455,8 +455,6 @@ It That Betrays	TriggerManager	Factory:owner/name/args	-	-
 It That Betrays	ZoneService	Factory:owner/name/args	-	-
 Jadelight Ranger	TriggerManager	Factory:owner/name/args	-	-
 Journey to Nowhere	TriggerManager	Factory:owner/name/args	-	-
-Kalitas, Traitor of Ghet	TriggerManager	Factory:owner/name/args	-	-
-Kalitas, Traitor of Ghet	ZoneService	Factory:owner/name/args	-	-
 Kambal, Consul of Allocation	TriggerManager	Factory:owner/name/args	-	-
 Kappa Cannoneer	ContinuousEffectsService	Factory:owner/name/args	Affinity	-
 Kappa Cannoneer	ReplacementBus	Factory:owner/name/args	Affinity	-

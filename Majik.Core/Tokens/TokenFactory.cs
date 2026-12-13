@@ -102,19 +102,21 @@ public static class TokenFactory
 
     internal static async ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx)
     {
-        var intent = new TokenCreationIntent(controller, spec, 1);
-        if (controller.Replacements is { } replacements)
-        {
-            if (replacements.Apply(intent) is not { Count: > 0 } replaced) return;
-            intent = replaced;
-        }
-
+        var entries = PrepareNewEntries(spec, controller);
+        if (entries.Length == 0) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        var entries = new ZoneService.NewEntry[intent.Count];
-        for (var i = 0; i < entries.Length; i++)
-            entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
         await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, false, null, static _ => { }).ConfigureAwait(false);
+    }
+
+    // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
+    internal static ZoneService.NewEntry[] PrepareNewEntries(TokenSpec spec, Player controller)
+    {
+        if (PrepareCreation(spec, controller, 1, null) is not { } intent) return [];
+        var entries = new ZoneService.NewEntry[intent.Count];
+        for (int i = 0; i < entries.Length; i++)
+            entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
+        return entries;
     }
 
     private static Creature BuildToken(TokenSpec spec, Player controller)
@@ -423,20 +425,7 @@ public static class TokenFactory
     {
         if (spec == null) throw new ArgumentNullException(nameof(spec));
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        if (count <= 0) return Array.Empty<Creature>();
-
-        var intent = new TokenCreationIntent(controller, spec, count);
-
-        // #3979 — the game's bus when the caller has none (CR 614.1a).
-        replacements ??= controller.Replacements;
-        if (replacements != null)
-        {
-            var replaced = replacements.Apply(intent);
-            if (replaced == null) return Array.Empty<Creature>();
-            intent = replaced;
-        }
-
-        if (intent.Count <= 0) return Array.Empty<Creature>();
+        if (PrepareCreation(spec, controller, count, replacements) is not { } intent) return [];
 
         var minted = new List<Creature>(intent.Count);
         for (int i = 0; i < intent.Count; i++)
@@ -444,6 +433,18 @@ public static class TokenFactory
             minted.Add(Mint(intent.Spec, intent.Controller, zones, entersTapped));
         }
         return minted;
+    }
+
+    private static TokenCreationIntent? PrepareCreation(TokenSpec spec, Player controller, int count,
+        ReplacementBus? replacements)
+    {
+        if (count <= 0) return null;
+        var intent = new TokenCreationIntent(controller, spec, count);
+        // CR 614.1a. The real game's bus applies to creation even when the caller has none.
+        replacements ??= controller.Replacements;
+        if (replacements is not null)
+            return replacements.Apply(intent) is { Count: > 0 } replaced ? replaced : null;
+        return intent;
     }
 
     /// <summary>
