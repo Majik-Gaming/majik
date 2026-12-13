@@ -47,7 +47,7 @@ internal static class CastDefinitions
         return OrPermanent(card, definitions(card, caster));
     }
 
-    internal static SpellDefinition PlainPermanent { get; } =
+    internal static SpellDefinition PlainPermanent =>
         Plain() with { ProgramOrigin = new(Form: Spells.SpellProgramForm.Permanent) };
 
     private static SpellDefinition Plain() => SpellDefinition.Vanilla(static _ => Array.Empty<Abilities.IEffect>());

@@ -62,6 +62,8 @@ public sealed class ComposedSpellForkTests
             Assert.Same(branch.Game.Players[1], restored.Controller);
             Assert.True(restored.IsTargetLegal(0));
             Assert.False(restored.IsTargetLegal(1));
+            Assert.NotSame(copy.RetargetRequests, restored.RetargetRequests);
+            Assert.Empty(GameGraph.Of(restored.RetargetRequests).SharedWith(GameGraph.Of(live.Game)));
             await Continue(branch);
             Assert.Equal(ZoneType.Graveyard, branch.State.CardMap[replacement.InstanceId].Zone);
             Assert.Equal(ZoneType.Battlefield, branch.State.CardMap[artifact.InstanceId].Zone);
@@ -73,6 +75,29 @@ public sealed class ComposedSpellForkTests
         await live.ResolveAsync();
         Assert.Equal(ZoneType.Graveyard, replacement.Zone);
         Assert.Equal(ZoneType.Battlefield, enchantment.Zone);
+    }
+
+    [Fact]
+    public async Task AdventureOriginal_GrantsTheForkCasterTheCreatureFaceFromExile()
+    {
+        using var live = new TestGame(carol: new());
+        var giant = live.Place(live.Alice, "Bonecrusher Giant", ZoneType.Hand);
+        live.AddMana(live.Alice, "1R");
+        live.Script(live.Alice).QueueTargets([live.Carol]);
+        Assert.True(await live.ActAsync(live.Alice, new PriorityAction.CastSpell(giant, [],
+            AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!))));
+
+        // CR 715.3d: exiling the Adventure also grants permission to cast the creature.
+        var fork = StackForkKnownGapsTests.Fork(live.Game);
+        await Continue(fork);
+        var exiled = Assert.IsAssignableFrom<Card>(fork.State.CardMap[giant.InstanceId]);
+        Assert.Equal(ZoneType.Exile, exiled.Zone);
+        Assert.Same(fork.State.PlayerFor(live.Alice), exiled.RuntimeExileCastAllowedCaster);
+        Assert.Equal(ZoneType.Stack, giant.Zone);
+        Assert.Null(giant.RuntimeExileCastAllowedCaster);
+        await live.ResolveAsync();
+        Assert.Same(live.Alice, giant.RuntimeExileCastAllowedCaster);
+        Assert.Equal(giant.RuntimeExileCastCost, exiled.RuntimeExileCastCost);
     }
 
     [Fact]
@@ -124,6 +149,7 @@ public sealed class ComposedSpellForkTests
 
         // CR 608.3, 707.10 and 111.12: both spells resolve; only the copy becomes a token.
         var fork = StackForkKnownGapsTests.Fork(live.Game);
+        Assert.Empty(GameGraph.Of(fork.Game).SharedWith(GameGraph.Of(live.Game)));
         await Continue(fork);
         var token = Assert.IsAssignableFrom<Permanent>(Assert.Single(fork.State.PlayerFor(live.Bob)
             .Zones.Battlefield.GetCards(), c => c.Name == name));

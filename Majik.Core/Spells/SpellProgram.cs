@@ -107,7 +107,7 @@ internal sealed record SpellProgram(
             spell.RetargetRequests = RequestsByPosition(definition, Modes);
 
         var players = services.Players();
-        var alternative = Alternative.Bind(services);
+        var alternative = Alternative.Bind(services, spell.Card);
         spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
             additional, alternative));
         return true;
@@ -184,14 +184,15 @@ internal sealed record SpellProgram(
         }
     }
 
-    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload }
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure }
 
     internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup)
     {
         internal static AlternativeChoice? Capture(IAlternativeCost? cost) => cost switch
         {
             null => new(null, null, StackCleanup.Default),
-            AdventureAlternativeCost or CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost
+            AdventureAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Adventure),
+            CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
             SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),
@@ -211,8 +212,10 @@ internal sealed record SpellProgram(
             _ => null,
         };
 
-        internal IAlternativeCost? Bind(GameServices services) => Cleanup switch
+        internal IAlternativeCost? Bind(GameServices services, ICard card) => Cleanup switch
         {
+            // CR 715.3d: grant the caster permission to play the card from exile.
+            StackCleanup.Adventure when card is Card { AdventureSpec: { } adventure } => new AdventureAlternativeCost(adventure),
             StackCleanup.Flashback => new FlashbackAlternativeCost(Mana!),
             StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
             StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),

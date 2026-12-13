@@ -84,6 +84,18 @@ public sealed class DiscardCostChoiceInAGameTests
         }
         Assert.Same(spell, restored.LiveStack.Top);
 
+        // CR 707.10: a copy made on the facade carries the views of its announced face.
+        using (restored.Game.EnterScope())
+            SpellCopier.PushCopyOfTopSpell(restored.LiveStack, spell, restored.Game.Players[1]);
+        var parentView = Appearance(restored.Game);
+        var childView = Appearance(Fork(restored.Game).Game);
+        Assert.Equal(parentView.Full.Name, childView.Full.Name);
+        Assert.NotSame(parentView.Seats, childView.Seats);
+        Assert.NotSame(parentView.Full.Types, childView.Full.Types);
+
+        static CardObservation Appearance(Majik.Core.Game.Game game) =>
+            Assert.IsType<CardObservation>(Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top).CopiedAppearance);
+
         static SandboxGame Fork(Majik.Core.Game.Game game) =>
             SandboxGame.From(game.Players, new GameRandom(1),
                 _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState);

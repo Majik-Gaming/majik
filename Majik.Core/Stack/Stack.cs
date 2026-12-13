@@ -330,7 +330,7 @@ public class Stack
                 shell = original switch
                 {
                     Spell spell when players.TryGetValue(spell.Controller, out var controller)
-                        && CopyCard(spell.Card) is { } card => RestoreSpell(spell, card, controller, players),
+                        && CopyCard(spell.Card) is { } card => RestoreSpell(spell, card, controller, players, rebinder),
                     TriggeredAbility { Condition: ICopiableRulesTrigger } trigger
                         when players.ContainsKey(trigger.Controller)
                         && (trigger.Source is not Card sourceCard || CopyCard(sourceCard) is not null)
@@ -426,7 +426,7 @@ public class Stack
         };
 
     private static Spell RestoreSpell(Spell original, ICard card, Player controller,
-        IReadOnlyDictionary<Player, Player> players) =>
+        IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder) =>
         new(card, controller, original.Id, original.Timestamp)
         {
             SourceObject = original.SourceObject,
@@ -439,9 +439,11 @@ public class Stack
             // in the destination's object memory and its view contains only values (CR 608.2h).
             PaidObjects = original.PaidObjects,
             CopiedManaValueBasis = original.CopiedManaValueBasis,
-            CopiedAppearance = original.CopiedAppearance,
-            // A printed permanent's token values and build contain no game operands.
-            PermanentCopy = original.PermanentCopy is { CreateAbilities: null } printed ? printed : null,
+            // CR 707.2, 707.10: isolate the per-seat views and the permanent's
+            // characteristic functions as we do for a copy on the battlefield.
+            CopiedAppearance = (ICardObservation?)rebinder.Rebind(original.CopiedAppearance),
+            PermanentCopy = original.PermanentCopy is { CreateAbilities: null } printed
+                ? (Effects.CopyEffects.Snapshot?)rebinder.Rebind(printed) : null,
             WasFreeCast = original.WasFreeCast,
             WasCastForEscape = original.WasCastForEscape,
             WasCastFromSuspend = original.WasCastFromSuspend,
