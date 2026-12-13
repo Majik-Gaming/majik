@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using CostModifierDef = Majik.Core.Definitions.CostModifierDef;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -29,19 +31,16 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flash</b> (CR 702.8) — <see cref="KeywordAbility"/> marker; the
 ///   spell-casting rules consult the marker to allow casting at instant
 ///   speed.
-/// - <b>Domain cost reduction (CR 702.16 / CR 117.7)</b>: a
-///   <see cref="DomainCostReductionAbility"/> with <c>multiplier: 1</c>
-///   ("{1} less per basic land type among lands you control"). Floor-at-zero
-///   + coloured-pip preservation (the single W pip never reduces, CR 117.7c)
-///   are enforced upstream by <see cref="CostReduction.GetEffectiveCost"/>;
-///   with all five basics out the {5} generic collapses to nothing and the
-///   spell costs just {W} — the format-defining turn-2 play.
+/// - <b>Domain reduction (CR 207.2c, 601.2f)</b>: {1} less for each distinct basic land type among lands you control.
 /// The enters ability exiles its target until this permanent leaves. The card returns
 /// immediately under its owner's control (CR 610.3, 610.3c).
 /// </summary>
 [CardName("Leyline Binding")]
 public static class LeylineBindingFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(2,
+        "Domain — This spell costs {1} less to cast for each basic land type among lands you control.");
+
     public const string CardName = "Leyline Binding";
     public const string PrintedManaCost = "{5}{W}";
     public const string Slug = "leyline-binding";
@@ -75,11 +74,7 @@ public static class LeylineBindingFactory
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        // CR 702.16 (Domain) + CR 117.7 — "This spell costs {1} less to cast
-        // for each basic land type among lands you control." multiplier: 1.
-        // Floor-at-zero + coloured-pip preservation enforced upstream by
-        // CostReduction.GetEffectiveCost.
-        card.AddAbility(new DomainCostReductionAbility(multiplier: 1));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // Register the enters ability built from the card definition.
         if (triggers != null)

@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -26,13 +28,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Opponent-board-aware cost reduction (CR 117.7 — headline)
 ///
 /// "Costs {1} less if an opponent controls no basic lands" is a printed cost
-/// reduction whose discount depends on the OPPONENT's battlefield, not the
-/// caster's. The caster-only <see cref="CostReductionAbility.TotalReducer"/>
-/// seam (Domain) cannot satisfy this — it sees only the caster. The discount
-/// is modelled with the board-aware
-/// <see cref="OpponentBoardCostReductionAbility"/> primitive: at cast time the
-/// closure receives a <see cref="ReducerContext"/> (caster + full player
-/// roster) and returns {1} when NO opponent controls a basic land, else 0.
+/// reduction. <see cref="CostModifierAbility"/> applies {1} once if at least
+/// one opponent controls zero basic lands (CR 102.2, 601.2f).
 ///
 /// <para>"Basic land" = a land with the Basic supertype (CR 205.4a / 305.6).
 /// The condition is "an opponent controls no basic lands": one such
@@ -72,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="MurderFactory"/> — "Destroy target creature" SpellDefinition
 ///   this factory's resolve half directly mirrors.
-/// - <see cref="OpponentBoardCostReductionAbility"/> — the opponent-board-aware
+/// - <see cref="CostModifierAbility"/> — the opponent-board-aware
 ///   cost-reduction primitive paid down for this card.
 /// - <see cref="SinkIntoStuporFactory"/> — instant front + land back MDFC
 ///   architecture this factory mirrors.
@@ -80,6 +77,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Hagra Mauling")]
 public static class HagraMaulingFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast if an opponent controls no basic lands.");
+
     public const string CardName = "Hagra Mauling";
     public const string BackName = "Hagra Broodpit";
     public const string PrintedManaCost = "{2}{B}{B}";
@@ -99,31 +99,7 @@ public static class HagraMaulingFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "This spell costs {1} less to cast if an opponent
-        // controls no basic lands." Board-aware reducer: {1} when some
-        // opponent controls no basic land (a Land with the Basic supertype —
-        // CR 205.4a / 305.6), else 0: one opponent without a basic is enough,
-        // whatever the others control (CR 102.2). Floor-at-zero /
-        // coloured-pip preservation enforced by CostReduction.GetEffectiveCost.
-        card.AddAbility(new OpponentBoardCostReductionAbility(
-            ctx =>
-            {
-                var opponents = ctx.Opponents.ToList();
-
-                // No roster threaded (shape tests / affordability probes
-                // collapse the context to caster-only): we can't observe an
-                // opponent's board, so don't claim a discount we can't verify.
-                // The real cast flow always threads the full roster, so this
-                // guard only affects probes — the spell then reads at full
-                // {2}{B}{B}, never over-discounting.
-                if (opponents.Count == 0) return 0;
-
-                // CR 110.2 — a player's battlefield list is what that player controls.
-                var anOpponentControlsNoBasic = opponents.Any(static o => !o.Zones.Battlefield.GetCards()
-                    .Any(static c => c is Land land && land.HasSupertype(CardSupertype.Basic)));
-                return anOpponentControlsNoBasic ? 1 : 0;
-            },
-            description: "costs {1} less to cast if an opponent controls no basic lands"));
+        CostModifierFamily.Materialize(card, Reduction);
 
         // CR 711 / 712 — attach the MDFC face tracker WITH a castable back-face
         // descriptor (the LAND Hagra Broodpit). MdfcCastFlow offers the

@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -25,7 +26,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     private static CostModifierDef? ReadClause(string line)
     {
-        if (ReadSpellReduction(line) is { } self) return self;
+        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line)) is { } self) return self;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -93,7 +94,12 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
-        if (node.BoardAmount is { } board) return RenderSpellReduction(node, board);
+        if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: not null })
+        {
+            if (RenderZoneReduction(node) is { } zone) return zone;
+            if (node.Amount is CostZoneAmount { Zone: ZoneType.Battlefield, AtLeast: null } board)
+                return RenderSpellReduction(node, board);
+        }
         if (node is not { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller,
                 Condition: CostCondition.Always, Operation: CostOperation.Reduce, Filter: { } filter, Generic: > 0 })
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");

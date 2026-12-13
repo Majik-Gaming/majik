@@ -75,7 +75,7 @@ public class BedlamRevelerTests
         // Keyword markers, cost-reducer, ETB trigger all attached.
         card.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).Should().Contain(new[] { "Trample", "Prowess" });
-        card.Abilities.OfType<CostReductionAbility>().Should().HaveCount(1);
+        card.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
     }
 

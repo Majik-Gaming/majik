@@ -8,6 +8,7 @@ public enum ModifierLifetime { Battlefield, ThisSpell }
 public enum AffectedCaster { Any, Controller }
 public enum CostCondition { OutsideCastersTurn, Always }
 public enum CostOperation { Increase, Reduce }
+internal enum CostKeyword { None, Affinity, Undaunted }
 
 /// <summary>One printed cost adjustment (CR 601.2f, 118.7). The frame contains
 /// only values. Each occurrence is bound separately, including on copies (CR 707.2).</summary>
@@ -18,7 +19,7 @@ public sealed record CostModifierDef(
     CostOperation Operation,
     int Generic,
     CostSpellFilter? Filter = null,
-    CostBoardAmount? BoardAmount = null) : FrameDef
+    CostAmount? Amount = null) : FrameDef
 {
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
@@ -26,7 +27,7 @@ public sealed record CostModifierDef(
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Generic);
-        if ((Lifetime, Caster, Condition, Operation, Filter, BoardAmount) is not
+        if ((Lifetime, Caster, Condition, Operation, Filter, Amount) is not
             ((ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null, null)
             or (ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null, null)
             or (ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, null, not null)))

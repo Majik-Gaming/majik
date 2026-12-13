@@ -54,6 +54,22 @@ public enum CardType
 /// <summary>What card types allow.</summary>
 internal static class CardTypeRules
 {
+    internal static uint Mask(IReadOnlyCollection<CardType> types)
+    {
+        uint mask = 0;
+        if (types is IReadOnlyList<CardType> list)
+        {
+            for (var i = 0; i < list.Count; i++)
+                mask |= 1u << (int)list[i];
+        }
+        else
+        {
+            foreach (var type in types)
+                mask |= 1u << (int)type;
+        }
+        return mask;
+    }
+
     /// <summary>CR 205.3d, 205.3m, 308 — only a creature or a kindred object has
     /// creature types. Both layer systems ask once layer 4 has applied
     /// (CR 613.1d) and take every creature type from any other object, whatever

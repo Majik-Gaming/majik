@@ -23,6 +23,12 @@ public abstract record CostSpellFilter
             CurrentTypes.HasSubtype(spell, Value);
     }
 
+    internal sealed record Supertype(CardSupertype Value) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            spell is Permanent permanent && permanent.HasEffectiveSupertype(Value);
+    }
+
     internal sealed record Color(ManaColor Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors)

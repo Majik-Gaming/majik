@@ -1,3 +1,5 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
@@ -38,24 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
 ///   <see cref="CardDefinitionFactory"/> — same posture as the other
 ///   data-backed factories.
-/// - <b>Two independent cost reductions (CR 117.7)</b>: a single
-///   <see cref="CostReductionAbility"/> using the
-///   <see cref="CostReductionAbility.TotalReducer"/> whole-reduction shape.
-///   At cost-calc time the closure scans the caster's battlefield
-///   (<see cref="Player.Zones"/> → Battlefield) and adds:
-///     - {1} if the caster controls at least one Spirit
-///       (<see cref="Card.HasSubtype"/>(<see cref="CardSubtype.Spirit"/>)), and
-///     - {1} if the caster controls at least one enchantment
-///       (<see cref="Card.HasType"/>(<see cref="CardType.Enchantment"/>)).
-///   The two conditions are independent (CR 117.7a — each reduction applies on
-///   its own), so the total reduction is 0, {1}, or {2}. CR 117.7c — only the
-///   generic mana is reduced and the floor-at-zero in
-///   <see cref="CostReduction.GetEffectiveCost"/> keeps the {U} pip:
-///     - neither   → {2}{U}
-///     - one of two → {1}{U}
-///     - both       → {U}
-///   Mirrors <see cref="TolarianTerrorFactory"/>'s caster-board reducer shape
-///   (which reads the caster's graveyard).
+/// - <b>Two independent reductions (CR 601.2f)</b>: {1} less if you control a Spirit and another {1} less if you control an enchantment.
 /// - <b>Counter unless pay {3}</b>: <see cref="BuildSpellDefinition"/> declares
 ///   one 1..1 "target spell" <see cref="TargetRequest"/>. At resolution the
 ///   target's controller is auto-prompted via <see cref="Player.PayMana"/> for
@@ -72,6 +57,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Geistlight Snare")]
 public static class GeistlightSnareFactory
 {
+    private static readonly CostModifierDef Reduction = CostModifierFamily.ReadPrinted(1,
+        "This spell costs {1} less to cast if you control a Spirit. It also costs {1} less to cast if you control an enchantment.");
+
     public const string CardName = "Geistlight Snare";
     public const string Slug = "geistlight-snare";
 
@@ -94,51 +82,9 @@ public static class GeistlightSnareFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Instant)CardDefinitionFactory.Build(definition, owner);
 
-        // CR 117.7 / 117.7a — "This spell costs {1} less to cast if you control
-        // a Spirit. It also costs {1} less to cast if you control an
-        // enchantment." Two independent conditional reductions; the
-        // whole-reducer closure inspects the caster's battlefield and sums the
-        // two {1}s that apply. CR 117.7c — generic only; the {U} pip is floored
-        // by CostReduction.GetEffectiveCost so {2}{U} → {U} at most.
-        card.AddAbility(new CostReductionAbility(
-            totalReducer: ComputeReduction,
-            description:
-                "This spell costs {1} less to cast if you control a Spirit. " +
-                "It also costs {1} less to cast if you control an enchantment."));
+        CostModifierFamily.Materialize(card, Reduction);
 
         return card;
-    }
-
-    /// <summary>
-    /// Caster-board reduction (CR 117.7a): {1} for controlling a Spirit plus
-    /// {1} for controlling an enchantment, independently — total 0..2.
-    /// Tolerates a null roster / battlefield (shape-only + pre-board
-    /// affordability calls).
-    /// </summary>
-    private static int ComputeReduction(Player? caster)
-    {
-        var battlefield = caster?.Zones?.Battlefield;
-        if (battlefield == null) return 0;
-
-        var controlsSpirit = false;
-        var controlsEnchantment = false;
-        foreach (var permanent in battlefield.GetCards())
-        {
-            if (!controlsSpirit && permanent.HasSubtype(CardSubtype.Spirit))
-            {
-                controlsSpirit = true;
-            }
-            if (!controlsEnchantment && permanent.HasType(CardType.Enchantment))
-            {
-                controlsEnchantment = true;
-            }
-            if (controlsSpirit && controlsEnchantment) break;
-        }
-
-        var reduction = 0;
-        if (controlsSpirit) reduction += PerConditionReduction;
-        if (controlsEnchantment) reduction += PerConditionReduction;
-        return reduction;
     }
 
     /// <summary>
