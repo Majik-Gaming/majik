@@ -229,10 +229,10 @@ public class DefinitionBuildTests
                 .Should().Equal(activations.Cast<AbilityDef?>(), name);
             built.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
-            // CR 611.3a: each printed blocking permission has its own removable static ability.
+            // CR 611.3a: each of these permissions or grants has its own removable static ability.
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
                 .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
-                    or StaticKeywordGrant), name);
+                    or StaticKeywordGrant or GrantedCombatHit), name);
             built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
                 .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs), name);
             built.Abilities.Should().OnlyContain(a => a is KeywordAbility || a is ActivatedAbility || a is ManaAbility

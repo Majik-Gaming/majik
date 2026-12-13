@@ -61,6 +61,8 @@ public static class StateFingerprint
             text.Append(' ').Append(count).Append(' ').Append(type);
         if (permanent.AttachedTo is { } host) text.Append(" on ").Append(host.Name);
         if (permanent.Controller is { } controller) text.Append(" (").Append(controller.Name).Append(')');
+        var goaders = Majik.Core.Game.Game.GoadersOf(permanent);
+        if (goaders != 0) text.Append(" goad ").Append(goaders);
         return text.ToString();
     }
 }

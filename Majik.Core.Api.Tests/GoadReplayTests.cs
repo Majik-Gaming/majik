@@ -1,0 +1,232 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Bot.Combat;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
+using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests;
+
+[Trait("Category", "Guard")]
+public sealed class GoadReplayTests
+{
+    private const int Seed = 5738;
+    private const string CreatureName = "Grizzly Bears";
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task CommandsRebuildGoadAndRepairTheSameAttackThroughASeatDeparture(int firstPlayerSlot)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var original = Position();
+        using var originalPrompts = new Prompts(original);
+        await original.StartFullGameAsync(firstPlayerSlot: firstPlayerSlot, rng: new GameRandom(Seed));
+
+        // Apply in reverse seat order to distinguish turn order from action order.
+        var toActivate = new Queue<Guid>(new[] { original.Seats[2].Id, original.Bob.Id });
+        var checkpoint = await originalPrompts.NextAttack(prompt =>
+        {
+            if (toActivate.TryPeek(out var seat) && seat == prompt.PlayerId
+                && prompt.LegalActions?.ActivatableAbilities.SingleOrDefault() is { } offer)
+            {
+                toActivate.Dequeue();
+                return new ActivateAbilityCommand(offer.PermanentInstanceId, offer.AbilityId);
+            }
+            return SnapshotReplayTests.NextCommand(original, prompt);
+        });
+        Assert.Empty(toActivate);
+        Assert.Equal(2, original.Log.Actions.Count(a => a.Command is ActivateAbilityCommand));
+        var goaders = firstPlayerSlot == 0 ? new[] { original.Bob.Id, original.Seats[2].Id }
+            : new[] { original.Seats[2].Id, original.Bob.Id };
+        VerifyPrompt(original, checkpoint, beforeDeparture: true, goaders);
+        var before = Fingerprint(original);
+        var saved = Save(original);
+
+        var afterDeparture = await Depart(original, originalPrompts, goaders);
+        var savedAfterDeparture = Save(original);
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        Prompts? restoredPrompts = null;
+        using var replay = await GameFacade.FromSnapshot(saved, Position,
+            onFacadeCreated: f => restoredPrompts = new(f)).WaitAsync(HangGuard.Bound);
+        Assert.Equal(saved.Log.Count, replay.Log.Count);
+        using var replayPrompts = restoredPrompts!;
+        var replayCheckpoint = await replayPrompts.ReadAttack();
+        VerifyPrompt(replay, replayCheckpoint, beforeDeparture: true, goaders);
+        Assert.Equal(before, Fingerprint(replay));
+        var replayAfterDeparture = await Depart(replay, replayPrompts, goaders);
+        Assert.Equal(Fingerprint(original), Fingerprint(replay));
+
+        using var rebuildIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var rebuild = await GameFacade.FromSnapshot(savedAfterDeparture, Position,
+            onFacadeCreated: f => restoredPrompts = new(f)).WaitAsync(HangGuard.Bound);
+        using var rebuildPrompts = restoredPrompts!;
+        var rebuiltAfterDeparture = await rebuildPrompts.ReadAttack(p =>
+            !Assert.Single(p.AttackOptions!).DefenderIds.Contains(rebuild.Seats[2].Id));
+        VerifyPrompt(rebuild, rebuiltAfterDeparture, beforeDeparture: false, goaders);
+        Assert.Equal(Fingerprint(original), Fingerprint(rebuild));
+
+        await FinishCombat(original, originalPrompts, afterDeparture);
+        await FinishCombat(replay, replayPrompts, replayAfterDeparture);
+        await FinishCombat(rebuild, rebuildPrompts, rebuiltAfterDeparture);
+        Assert.Equal(Fingerprint(original), Fingerprint(replay));
+        Assert.Equal(Fingerprint(original), Fingerprint(rebuild));
+        Assert.Equal(Standing(original), Standing(replay));
+        Assert.Equal(Standing(original), Standing(rebuild));
+    }
+
+    private static GameFacade Position()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [CreatureName]), new Seat(), new Seat(), new Seat());
+        var creature = Creature(table.Facade);
+        creature.MarkFaceDown();
+        foreach (var seat in table.Facade.Seats.Skip(1).Take(2))
+        {
+            var source = new Artifact("Goad source", "{1}");
+            source.AddAbility(new ActivatedAbility(source, seat, effects:
+                [Effect.WithContext("Goad it", context =>
+                    new GoadEffect(DurationDef.UntilYourNextTurn).Apply(context, [creature]))]));
+            table.PlaceBuilt(seat, source);
+        }
+        return table.Facade;
+    }
+
+    private static Permanent Creature(GameFacade table) =>
+        Assert.IsAssignableFrom<Permanent>(Assert.Single(table.Alice.Zones.Battlefield.GetCards()));
+
+    private static void VerifyPrompt(GameFacade table, PromptDto prompt, bool beforeDeparture, Guid[] goaders)
+    {
+        var creature = Creature(table);
+        Assert.Equal(table.Alice.Id, prompt.PlayerId);
+        Assert.Equal(4, prompt.RequirementsToObey);
+        var option = Assert.Single(prompt.AttackOptions!);
+        Assert.Equal(creature.InstanceId, option.AttackerId);
+        Assert.True(option.MustAttack);
+        var expected = beforeDeparture
+            ? new[] { (table.Bob.Id, 3), (table.Seats[2].Id, 3), (table.Seats[3].Id, 4) }
+            : new[] { (table.Bob.Id, 3), (table.Seats[3].Id, 4) };
+        Assert.Equal(expected.OrderBy(pair => pair.Item1),
+            option.DefenderIds.Zip(option.RequirementsByDefender!).OrderBy(pair => pair.First));
+
+        IReadOnlyList<Guid>? sharedGoaders = null;
+        foreach (var viewer in table.Seats.Where(seat => !seat.HasLost))
+        {
+            var snapshot = Assert.Single(table.GetStateFor(viewer.Id)!.Players
+                .Single(p => p.Id == table.Alice.Id).Battlefield.Cards);
+            Assert.Equal(goaders, snapshot.GoaderIds);
+            sharedGoaders ??= snapshot.GoaderIds;
+            Assert.Same(sharedGoaders, snapshot.GoaderIds);
+            Assert.True(snapshot.IsFaceDown);
+            Assert.Null(snapshot.FaceDownCard?.GoaderIds);
+            if (viewer.Id == table.Alice.Id) continue;
+            Assert.Equal(StateSnapshotter.FaceDownName, snapshot.Name);
+            Assert.NotEqual(creature.InstanceId, snapshot.InstanceId);
+            Assert.Null(snapshot.FaceDownCard);
+            Assert.DoesNotContain(CreatureName, JsonSerializer.Serialize(snapshot, JsonSerializerOptions.Web));
+        }
+    }
+
+    private static async Task<PromptDto> Depart(GameFacade table, Prompts prompts, Guid[] goaders)
+    {
+        await table.ConcedeAsync(table.Seats[2].Id).WaitAsync(HangGuard.Bound);
+        var next = await prompts.ReadAttack();
+        VerifyPrompt(table, next, beforeDeparture: false, goaders);
+        return next;
+    }
+
+    private static async Task FinishCombat(GameFacade table, Prompts prompts, PromptDto prompt)
+    {
+        var creature = Creature(table);
+        var staleDefender = table.Seats[2];
+        var stale = new DeclareAttackersCommand([new(creature.InstanceId, staleDefender.Id)]);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => prompts.Submit(prompt, stale));
+        var plan = new CombatPlan([new(creature, staleDefender)]);
+        var request = new AttackRequest(table.Alice, [creature], table.Seats, table.Services.Effects,
+            table.Services.AttackRestrictions);
+        var context = new GameContext(table.Alice, table.Seats, table.Alice, table.Game.TurnNumber,
+            null, table.LiveStack).Declaring(request);
+        Assert.NotNull(request.Check(plan));
+        var repaired = LegalAttacks.Ensure(context, plan);
+        Assert.Null(request.Check(repaired));
+        var attack = Assert.Single(repaired.Attackers);
+        Assert.Same(table.Seats[3], attack.DefendingPlayerOrPlaneswalker);
+
+        var attacks = new List<CreatureAttacksEvent>();
+        table.EventBus.Subscribe<CreatureAttacksEvent>(attacks.Add);
+        await prompts.Submit(prompt, new DeclareAttackersCommand([new(attack.Attacker.InstanceId, table.Seats[3].Id)]));
+        var declared = Assert.Single(attacks);
+        Assert.Same(table.Seats[3], declared.DefendingPlayer);
+        await prompts.PassUntilTurn(table.Game.TurnNumber + 1);
+        Assert.Equal(18, table.Seats[3].LifeTotal);
+        Assert.Equal(new[] { staleDefender.Id }, Assert.Single(table.GetStateFor(table.Alice.Id)!
+            .Players[0].Battlefield.Cards).GoaderIds);
+    }
+
+    private static string Fingerprint(GameFacade table) =>
+        StateFingerprint.Of(table.Seats, table.LiveStack, table.Triggers.PendingCount, includeStackIdentity: true);
+
+    private static string Standing(GameFacade table) => JsonSerializer.Serialize(table.GetState().Standing);
+
+    private static GameSnapshot Save(GameFacade table) =>
+        JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(table.SaveSnapshot()))!;
+
+    private sealed class Prompts : IDisposable
+    {
+        private readonly GameFacade _table;
+        private readonly Channel<PromptDto> _queue = Channel.CreateUnbounded<PromptDto>();
+        private readonly IDisposable _subscription;
+
+        public Prompts(GameFacade table)
+        {
+            _table = table;
+            _subscription = table.SubscribePrompts(p => _queue.Writer.TryWrite(p));
+        }
+
+        public async Task<PromptDto> NextAttack(Func<PromptDto, GameCommand> answer)
+        {
+            while (true)
+            {
+                var p = await Read();
+                if (p.AttackOptions is not null) return p;
+                await Submit(p, answer(p));
+            }
+        }
+
+        public async Task<PromptDto> ReadAttack(Func<PromptDto, bool>? matches = null)
+        {
+            while (true)
+            {
+                var p = await Read();
+                if (p.AttackOptions is not null && (matches?.Invoke(p) ?? true)) return p;
+            }
+        }
+
+        public async Task PassUntilTurn(int turn)
+        {
+            while (true)
+            {
+                var p = await Read();
+                if (_table.GetState().TurnNumber == turn) return;
+                await Submit(p, SnapshotReplayTests.NextCommand(_table, p));
+            }
+        }
+
+        private Task<PromptDto> Read() => _queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+        public Task Submit(PromptDto p, GameCommand command) =>
+            _table.SubmitAsync(command with { PlayerId = p.PlayerId }).WaitAsync(HangGuard.Bound);
+
+        public void Dispose() => _subscription.Dispose();
+    }
+}

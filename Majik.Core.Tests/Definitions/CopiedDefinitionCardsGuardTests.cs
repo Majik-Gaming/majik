@@ -217,7 +217,7 @@ public class CopiedDefinitionCardsGuardTests
                     copy.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
                         .Should().Equal(mana.Outputs, what);
                     break;
-                case StaticKeywordGrant:
+                case StaticKeywordGrant or GrantedCombatHit:
                     copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>().Where(effect =>
                         ReferenceEquals(effect.Anchor, copy) && effect.Layer == Layer.Abilities
                         && effect.IsLive()).Should().ContainSingle(what);
