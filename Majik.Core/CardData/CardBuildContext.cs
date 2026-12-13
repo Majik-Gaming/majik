@@ -100,27 +100,24 @@ public sealed record CardBuildContext(Player Owner, CardEntity? Entity, GameServ
 
     /// <summary>
     /// A fact about the turn that a card's text asks for ("if you attacked this
-    /// turn"): cleared as every turn starts, whoever's it is (CR 500.1).
+    /// turn"): it holds in the turn it was set in, whoever's that is (CR 500.1).
     /// </summary>
-    public TurnFlag FlagForThisTurn()
-    {
-        var flag = new TurnFlag();
-        Services.EventBus.Subscribe<Majik.Core.Events.TurnStartedEvent>(_ => flag.Clear());
-        return flag;
-    }
+    public TurnFlag FlagForThisTurn() => new(Owner);
 
     /// <summary>
     /// <see cref="FlagForThisTurn()"/> about the object itself ("the first
-    /// time … each turn"): cleared too as <paramref name="card"/> changes
-    /// zones, where it becomes a new object (CR 400.7). Not for "activate only
-    /// once each turn": that is <see cref="Majik.Core.Abilities.ActivatedAbility.OnceEachTurn"/>.
+    /// time … each turn"), kept on the object under <paramref name="line"/>, the
+    /// printed line that asks: a new object has done nothing (CR 400.7). Not for
+    /// "triggers only once each turn"
+    /// (<see cref="Majik.Core.Abilities.TriggeredAbility.OnceEachTurnLine"/>) or
+    /// "activate only once each turn"
+    /// (<see cref="Majik.Core.Abilities.ActivatedAbility.OnceEachTurn"/>).
     /// </summary>
-    public TurnFlag FlagForThisTurn(Majik.Core.Cards.ICard card)
+    public TurnFlag FlagForThisTurn(Majik.Core.Cards.ICard card, string line)
     {
         ArgumentNullException.ThrowIfNull(card);
-        var flag = FlagForThisTurn();
-        ((Majik.Core.Cards.Card)card).ZoneChanged += (_, _) => flag.Clear();
-        return flag;
+        ArgumentException.ThrowIfNullOrEmpty(line);
+        return new((Majik.Core.Cards.Card)card, line);
     }
 
     /// <summary>
@@ -191,10 +188,32 @@ public sealed record CardBuildContext(Player Owner, CardEntity? Entity, GameServ
 }
 
 /// <summary>Something that has or has not happened this turn
-/// (<see cref="CardBuildContext.FlagForThisTurn()"/>).</summary>
+/// (<see cref="CardBuildContext.FlagForThisTurn()"/>). It is read against the
+/// game's turn number, so nothing has to clear it and a copy of the game reads
+/// its own. One made with no game (<c>new TurnFlag()</c>, a card built for its
+/// shape) stays set once set.</summary>
 public sealed class TurnFlag
 {
-    public bool IsSet { get; private set; }
-    public void Set() => IsSet = true;
-    internal void Clear() => IsSet = false;
+    private readonly Player? _player;
+    private readonly Majik.Core.Cards.Card? _card;
+    private readonly string? _key;
+    private int? _setOn;
+
+    public TurnFlag()
+    {
+    }
+
+    internal TurnFlag(Player player) => _player = player;
+
+    internal TurnFlag(Majik.Core.Cards.Card card, string line) => (_card, _key) = (card, "flag:" + line);
+
+    private int Turn => (_card?.Owner ?? _player)?.Game?.TurnNumber ?? 0;
+
+    public bool IsSet => _card is null ? _setOn == Turn : _card.TimesActivatedOnTurn(_key!, Turn) > 0;
+
+    public void Set()
+    {
+        if (_card is null) _setOn = Turn;
+        else _card.NoteActivatedOnTurn(_key!, Turn);
+    }
 }

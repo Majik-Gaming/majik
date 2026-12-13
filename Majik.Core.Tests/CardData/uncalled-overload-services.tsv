@@ -135,9 +135,9 @@ Cackling Prowler	TurnState	Factory:owner/name/args	-	-
 Cadaver Imp	TriggerManager	Factory:owner/name/args	-	-
 Cadaver Imp	ZoneService	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
-Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Caretaker's Talent	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
+Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
+Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
 Cartouche of Solidarity	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -240,8 +240,8 @@ Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
 Electrostatic Field	TriggerManager	Factory:owner/name/args	-	-
 Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
-Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Elvish Warmaster	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
+Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
 Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Empty the Warrens	Stack	Factory:owner/name/args	RubyStorm	-
@@ -260,9 +260,9 @@ Enduring Courage	ZoneService	Factory:effects	-	-
 Enduring Curiosity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Curiosity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Curiosity	ZoneService	Factory:owner/name/args	-	-
-Enduring Innocence	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Enduring Innocence	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Enduring Innocence	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Enduring Innocence	ContinuousEffectsService	Factory:owner/name/args	-	-
+Enduring Innocence	TriggerManager	Factory:owner/name/args	-	-
+Enduring Innocence	ZoneService	Factory:owner/name/args	-	-
 Enduring Tenacity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
@@ -968,7 +968,6 @@ Sword of the Meek	ContinuousEffectsService	Factory:owner/name/args	-	effect:Defi
 Sword of the Meek	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sword of the Meek	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sythis, Harvest's Hand	TriggerManager	Factory:owner/name/args	-	-
-Tameshi, Reality Architect	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	handler:TurnStartedEvent
 Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect

@@ -11,7 +11,6 @@ Animate Dead	effect:DefinedStaticEffect
 Archon of Emeria	casting-restrictionx2 | handler:TurnStartedEvent
 Borborygmos Enraged	handler:CombatDamageDealtEvent
 Bound in Gold	handler:CardMovedEvent
-Caretaker's Talent	handler:TurnStartedEvent
 Cartouche of Solidarity	effect:DefinedStaticEffect
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
@@ -24,10 +23,8 @@ Darksteel Forge	handler:CardMovedEvent
 Diamond Pick-Axe	effect:DefinedStaticEffect
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
-Elvish Warmaster	handler:TurnStartedEvent
 Emberheart Challenger	handler:TurnStartedEvent
 Endbringer	handler:CardMovedEvent
-Enduring Innocence	handler:TurnStartedEvent
 Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
@@ -92,7 +89,6 @@ Sword of Sinew and Steel	effect:DefinedStaticEffectx3
 Sword of Truth and Justice	effect:DefinedStaticEffectx3
 Sword of War and Peace	effect:DefinedStaticEffectx3
 Sword of the Meek	effect:DefinedStaticEffect
-Tameshi, Reality Architect	handler:TurnStartedEvent
 Tarrian's Soulcleaver	effect:DefinedStaticEffect
 Tezzeret's Touch	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
 Topiary Stomper	effect:DefinedStaticEffectx2

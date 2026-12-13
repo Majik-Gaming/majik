@@ -57,12 +57,17 @@ public partial class Card : ICard
 
     /// <summary>CR 602.5b — how often this object's ability printed as
     /// <paramref name="ability"/> was activated on turn
-    /// <paramref name="turn"/>.</summary>
+    /// <paramref name="turn"/> (also a <see cref="CardData.TurnFlag"/> of the
+    /// object).</summary>
     internal int TimesActivatedOnTurn(string ability, int turn) =>
-        _object?.Activations is { } on && on.TryGetValue(ability, out var last) && last.Turn == turn ? last.Times : 0;
+        _object?.TimesUsedOnTurn(ability, turn) ?? 0;
 
     internal void NoteActivatedOnTurn(string ability, int turn) =>
-        (CurrentObject.Activations ??= new())[ability] = (turn, TimesActivatedOnTurn(ability, turn) + 1);
+        CurrentObject.NoteUsedOnTurn(ability, turn);
+
+    /// <summary>The ledger of the object the card is now, kept by a trigger that
+    /// is matched before its source moves and counted after (CR 603.10a).</summary>
+    internal ObjectState TurnLedger => CurrentObject;
 
     /// <summary>CR 508.1k — this object was declared as an attacker on turn
     /// <paramref name="turn"/>. One put onto the battlefield attacking never

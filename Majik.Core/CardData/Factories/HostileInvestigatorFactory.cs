@@ -20,8 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///    This ability triggers only once each turn."
 ///
 /// The discarding player chooses the card (CR 701.9b). "Triggers only once
-/// each turn" is of this object (CR 400.7) and is spent as it triggers:
-/// <see cref="CardBuildContext.FlagForThisTurn(Majik.Core.Cards.ICard)"/>.
+/// each turn" is <see cref="TriggeredAbility.OnceEachTurnLine"/>.
 /// </summary>
 [CardName("Hostile Investigator")]
 public static class HostileInvestigatorFactory
@@ -29,27 +28,18 @@ public static class HostileInvestigatorFactory
     public const string CardName = "Hostile Investigator";
     public const string Slug = "hostile-investigator";
 
-    public static Creature Create(CardBuildContext ctx)
-    {
-        ArgumentNullException.ThrowIfNull(ctx);
-        var card = Shape(ctx.Owner);
-        Wire(card, ctx.Owner, ctx.FlagForThisTurn(card));
-        return card;
-    }
-
-    /// <summary>The card with no game: nothing resets "this turn".</summary>
     public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
         var card = Shape(owner);
-        Wire(card, owner, new TurnFlag());
+        Wire(card, owner);
         return card;
     }
 
     private static Creature Shape(Player owner) =>
         (Creature)CardDefinitionFactory.Build(CardDefinitionLoader.FromEmbeddedResource(Slug), owner);
 
-    private static void Wire(Permanent card, Player owner, TurnFlag investigatedThisTurn)
+    private static void Wire(Permanent card, Player owner)
     {
         TriggeredAbility? enters = null;
         var discard = new Effect(
@@ -69,12 +59,7 @@ public static class HostileInvestigatorFactory
             targetRequests: new[] { TargetRequest.For(TargetSpec.Opponent()) });
         card.AddAbility(enters);
 
-        var anyDiscard = BatchedTriggerCondition.On<DiscardedEvent>((_, _) =>
-        {
-            if (investigatedThisTurn.IsSet) return false;
-            investigatedThisTurn.Set();
-            return true;
-        });
+        var anyDiscard = BatchedTriggerCondition.On<DiscardedEvent>((_, _) => true);
 
         var investigate = Effect.WithContext(
             $"{CardName}: a discard happened — investigate (CR 701.16, once each turn)",
@@ -85,6 +70,9 @@ public static class HostileInvestigatorFactory
             controller: owner,
             condition: anyDiscard,
             effects: new IEffect[] { investigate },
-            activeZones: new[] { ZoneType.Battlefield }));
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "Whenever one or more players discard one or more cards, investigate.",
+        });
     }
 }

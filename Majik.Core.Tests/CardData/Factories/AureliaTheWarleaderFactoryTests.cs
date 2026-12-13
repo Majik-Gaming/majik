@@ -127,7 +127,6 @@ public class AureliaTheWarleaderFactoryTests
     [Fact]
     public void FirstAttackGate_ResetsOnNewTurn()
     {
-        var bus = _game.Services.EventBus;
         var aurelia = (Creature)_game.Game.CreateCard(_alice, "Aurelia, the Warleader");
         _game.Place(_alice, aurelia);
 
@@ -135,7 +134,7 @@ public class AureliaTheWarleaderFactoryTests
         AdditionalCombatRegistryProvider.Current.Pending.Should().Be(1);
 
         // New turn resets the "first time each turn" gate (CR 603.2).
-        bus.Publish(new TurnStartedEvent(_alice, turnNumber: 3));
+        _game.SetTurn(_alice, turn: 3);
 
         Fire(aurelia, aurelia);
         AdditionalCombatRegistryProvider.Current.Pending.Should().Be(2,
