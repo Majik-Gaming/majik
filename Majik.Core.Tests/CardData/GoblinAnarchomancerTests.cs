@@ -15,15 +15,14 @@ namespace Majik.Core.Tests.CardData;
 /// Unit tests for <see cref="GoblinAnarchomancerFactory"/>.
 ///
 /// Covers:
-/// - Identity (name, mana cost, Goblin + Shaman subtypes, 1/3,
+/// - Identity (name, mana cost, Goblin + Shaman subtypes, 2/2,
 ///   owner/controller).
 /// - NamedCardFactory dispatch.
 /// - Cost-reduction rider (CR 117.7):
 ///     * Red instant — reduced by 1 generic.
 ///     * Green sorcery — reduced by 1 generic.
 ///     * Blue instant — NOT reduced (predicate rejects non-red/green).
-///     * Red creature spell — NOT reduced (predicate rejects non-
-///       instant/sorcery).
+///     * Red creature spell — reduced by 1 generic.
 ///     * Off-battlefield Anarchomancer — no reduction (rider inert).
 ///     * Two Anarchomancers stack ({2} reduction).
 ///     * {R} bolt floors at zero — coloured pip untouched.
@@ -59,8 +58,8 @@ public class GoblinAnarchomancerTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
-            .Should().HaveCount(1, "the red/green instant/sorcery rider is attached");
+        c.Abilities.OfType<CostModifierAbility>()
+            .Should().HaveCount(1, "the red-or-green spell rider is attached");
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public class GoblinAnarchomancerTests
         c.Name.Should().Be("Goblin Anarchomancer");
         c.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
         c.HasSubtype(CardSubtype.Shaman).Should().BeTrue();
-        c.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -------------------------------------------------------------------------
@@ -132,20 +131,19 @@ public class GoblinAnarchomancerTests
     }
 
     [Fact]
-    public void RedCreature_NoReduction()
+    public void RedCreature_GenericReducedByOne()
     {
         var mancer = GoblinAnarchomancerFactory.Create(_alice);
         PutOnBattlefield(_alice, mancer);
 
-        // A red creature — predicate requires instant or sorcery.
-        var creature = new Creature("Goblin Guide", "{R}", power: 2, toughness: 2);
+        var creature = new Creature("Goblin", "{1}{R}", power: 2, toughness: 2);
         creature.SetOwner(_alice);
         creature.SetController(_alice);
 
         var effective = CostReduction.GetEffectiveCost(creature, _alice);
 
-        effective.Generic.Should().Be(0, "no generic on a {R} card");
-        effective.Red.Should().Be(1, "creature spell — Anarchomancer doesn't reduce");
+        effective.Generic.Should().Be(0, "the red creature's generic cost is reduced");
+        effective.Red.Should().Be(1, "coloured pip untouched");
     }
 
     [Fact]

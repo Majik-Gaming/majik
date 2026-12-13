@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Legendary Land identity (no printed subtypes).
-/// - <b>Static cost reducer</b>: a <see cref="SpellCostReductionAbility"/>
+/// - <b>Static cost reducer</b>: a <see cref="CostModifierAbility"/>
 ///   on the land. The predicate matches spells with
 ///   <see cref="CardSubtype.Eldrazi"/> AND no coloured pips
 ///   (<see cref="CardColors.GetColors"/> returns an empty set). The
@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CostReduction.GetEffectiveCost"/> scans the caster's
 ///   battlefield for this ability shape, so the "you cast" scope is
 ///   enforced by the cost-calc helper. Coloured pips on the spell are
-///   untouched (CR 117.7c) and the floor-at-zero clamp is shared with
+///   untouched (CR 118.7a) and the floor-at-zero clamp is shared with
 ///   the other reducers.
 /// - <b>{7}, {T}: tutor a colorless creature → hand, then shuffle</b> —
 ///   wired as an <see cref="ActivatedAbility"/> with
@@ -52,11 +52,14 @@ namespace Majik.Core.CardData.Factories;
 ///   "Colorless Eldrazi spells you cast cost {2} less to cast." — only
 ///   SPELLS, not activated abilities of Eldrazi. This is the engine's
 ///   correct surface to model (no cost-of-abilities reducer surface
-///   today); the SpellCostReductionAbility already scopes correctly.
+///   today); the CostModifierAbility already scopes correctly.
 /// </summary>
 [CardName("Eye of Ugin")]
 public static class EyeOfUginFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Colorless Eldrazi spells you cast cost {2} less to cast.");
+
     public const string CardName = "Eye of Ugin";
     public const string TutorActivationCost = "{7}";
 
@@ -76,18 +79,7 @@ public static class EyeOfUginFactory
         land.SetOwner(owner);
         land.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // Static: "Colorless Eldrazi spells you cast cost {2} less to cast."
-        // CR 117.7 — generic-mana reduction; coloured pips untouched
-        // (CR 117.7c). The "you cast" scope is enforced by
-        // CostReduction.GetEffectiveCost scanning the caster's
-        // battlefield for the reducer.
-        // ----------------------------------------------------------------
-        land.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasSubtype(CardSubtype.Eldrazi)
-                            && CardColors.GetColors(c).Count == 0,
-            reduction: (_, _) => 2,
-            description: "Colorless Eldrazi spells you cast cost {2} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(land, PrintedReduction);
 
         // ----------------------------------------------------------------
         // {7}, {T}: Search your library for a colorless creature card,

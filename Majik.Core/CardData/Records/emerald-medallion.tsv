@@ -1,4 +1,4 @@
 card	line	proved by	text
 Emerald Medallion	hash	c5e66fcf05a49379	
-Emerald Medallion	0	-	{2} Artifact
-Emerald Medallion	1	-	Green spells you cast cost {1} less to cast.
+Emerald Medallion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Emerald Medallion	1	FactorySpellsInAGameTests.FilteredReducer_PaysTheOfferedPriceAndResolves	Green spells you cast cost {1} less to cast.

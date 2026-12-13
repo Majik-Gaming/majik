@@ -1,0 +1,1 @@
+expected a named card and a fixed reduction with a constant description

@@ -73,7 +73,7 @@ public class EtheriumSculptorTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the artifact-spell cost-reduction rider is attached");
     }
 
@@ -87,7 +87,7 @@ public class EtheriumSculptorTests
         c.HasType(CardType.Artifact).Should().BeTrue();
         c.HasSubtype(CardSubtype.Vedalken).Should().BeTrue();
         c.HasSubtype(CardSubtype.Artificer).Should().BeTrue();
-        c.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -------------------------------------------------------------------------

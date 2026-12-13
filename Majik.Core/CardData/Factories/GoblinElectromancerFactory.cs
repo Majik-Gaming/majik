@@ -14,13 +14,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - Creature {U}{R} 2/2 — Goblin Wizard, owner/controller wired.
-/// - <b>Spell-cost reduction rider (CR 117.7 / CR 601.2f)</b> wired via
-///   <see cref="SpellCostReductionAbility"/>. The predicate matches
+/// - <b>Spell-cost reduction rider (CR 118.7 / CR 601.2f)</b> wired via
+///   <see cref="CostModifierAbility"/>. The predicate matches
 ///   instant or sorcery spells (via <see cref="ICard.HasType"/>); the
 ///   reduction is a flat 1 generic per cast. Scoped to the caster's
 ///   battlefield by <see cref="CostReduction.GetEffectiveCost"/> — only
 ///   the controller of this Goblin Electromancer benefits ("spells you
-///   cast"). Coloured pips are untouched (CR 117.7c); floor-at-zero is
+///   cast"). Coloured pips are untouched (CR 118.7a); floor-at-zero is
 ///   enforced inside the cost-calc helper so a {R} instant pays {R} when
 ///   this is the only reducer in play.
 ///
@@ -32,6 +32,9 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Goblin Electromancer")]
 public static class GoblinElectromancerFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(1, "Instant and sorcery spells you cast cost {1} less to cast.");
+
     public const string CardName = "Goblin Electromancer";
     public const string PrintedManaCost = "{U}{R}";
     public const int Power = 2;
@@ -56,15 +59,7 @@ public static class GoblinElectromancerFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 117.7 — "Instant and sorcery spells you cast cost {1} less to
-        // cast." Predicate gates on the spell's card type; reduction is a
-        // flat 1 generic. CostReduction.GetEffectiveCost scans only the
-        // caster's battlefield for this ability shape, so the "you cast"
-        // scope is enforced by the cost-calc helper.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery),
-            reduction: (_, _) => 1,
-            description: "Instant and sorcery spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }

@@ -1,0 +1,52 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>Characteristics of the proposed spell, including its chosen face (CR 601.2a, 715.3b).</summary>
+public abstract record CostSpellFilter
+{
+    private protected CostSpellFilter() { }
+
+    internal abstract bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors);
+
+    internal sealed record Type(CardType Value) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            CurrentTypes.HasType(spell, Value);
+    }
+
+    internal sealed record Subtype(CardSubtype Value) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            CurrentTypes.HasSubtype(spell, Value);
+    }
+
+    internal sealed record Color(ManaColor Value) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors)
+        {
+            colors ??= CardColors.GetColors(spell);
+            return Value == ManaColor.Colorless ? colors.Count == 0 : colors.Contains(Value);
+        }
+    }
+
+    internal sealed record Except(CostSpellFilter Filter) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) => !Filter.Matches(spell, ref colors);
+    }
+
+    internal sealed record Both(CostSpellFilter Left, CostSpellFilter Right) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            Left.Matches(spell, ref colors) && Right.Matches(spell, ref colors);
+    }
+
+    // In 'instant and sorcery spells', either type qualifies. One ability applies once (CR 601.2f).
+    internal sealed record Either(CostSpellFilter Left, CostSpellFilter Right, bool UsesAnd) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            Left.Matches(spell, ref colors) || Right.Matches(spell, ref colors);
+    }
+}

@@ -63,7 +63,7 @@ public class GoblinWarchiefTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
-        c.Abilities.OfType<SpellCostReductionAbility>()
+        c.Abilities.OfType<CostModifierAbility>()
             .Should().HaveCount(1, "the Goblin-cost-reduction rider is attached.");
     }
 
@@ -76,7 +76,7 @@ public class GoblinWarchiefTests
         c.Name.Should().Be("Goblin Warchief");
         c.HasSubtype(CardSubtype.Goblin).Should().BeTrue();
         c.HasSubtype(CardSubtype.Warrior).Should().BeTrue();
-        c.Abilities.OfType<SpellCostReductionAbility>().Should().HaveCount(1);
+        c.Abilities.OfType<CostModifierAbility>().Should().HaveCount(1);
     }
 
     // -------------------------------------------------------------------------

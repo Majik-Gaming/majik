@@ -35,20 +35,23 @@ namespace Majik.Core.CardData.Factories;
 ///   "Vigilance", "Lifelink") match the layer-system keyword set exactly.
 ///
 /// - <b>"Aura and Equipment spells you cast cost {1} less to cast."
-///   (CR 117.7)</b> — wired via <see cref="SpellCostReductionAbility"/>, the
+///   (CR 118.7)</b> — wired via <see cref="CostModifierAbility"/>, the
 ///   same subtractive-rider shape Cloud Key / Etherium Sculptor / Goblin
 ///   Electromancer use. The predicate gates on the spell carrying the Aura
 ///   (CR 205.3h) or Equipment (CR 205.3g) subtype; the reduction is a flat 1
 ///   generic per cast.
 ///   <see cref="Majik.Core.Costs.CostReduction.GetEffectiveCost"/> scans only
 ///   the caster's battlefield for this ability shape, so the "you cast" scope
-///   (CR 117.7) is enforced by the cost-calc helper — only the controller of
-///   this Danitha benefits. Coloured pips are untouched (CR 117.7c) and the
+///   (CR 118.7) is enforced by the cost-calc helper — only the controller of
+///   this Danitha benefits. Coloured pips are untouched (CR 118.7a) and the
 ///   cost floors at zero inside the cost-calc helper.
 /// </summary>
 [CardName("Danitha Capashen, Paragon")]
 public static class DanithaCapashenParagonFactory
 {
+    private static readonly Majik.Core.Definitions.CostModifierDef PrintedReduction =
+        Majik.Core.CardText.Families.CostModifierFamily.ReadPrinted(2, "Aura and Equipment spells you cast cost {1} less to cast.");
+
     public const string CardName = "Danitha Capashen, Paragon";
     public const string Slug = "danitha-capashen-paragon";
 
@@ -81,16 +84,7 @@ public static class DanithaCapashenParagonFactory
         card.AddAbility(new KeywordAbility(Vigilance, card, owner));
         card.AddAbility(new KeywordAbility(Lifelink, card, owner));
 
-        // CR 117.7 — "Aura and Equipment spells you cast cost {1} less to
-        // cast." Predicate gates on the Aura (CR 205.3h) / Equipment
-        // (CR 205.3g) subtype; reduction is a flat 1 generic. The "you cast"
-        // scope is enforced by CostReduction.GetEffectiveCost, which scans
-        // only the caster's battlefield for this rider.
-        card.AddAbility(new SpellCostReductionAbility(
-            predicate: c => c.HasSubtype(CardSubtype.Aura)
-                || c.HasSubtype(CardSubtype.Equipment),
-            reduction: (_, _) => 1,
-            description: "Aura and Equipment spells you cast cost {1} less to cast."));
+        Majik.Core.CardText.Families.CostModifierFamily.Materialize(card, PrintedReduction);
 
         return card;
     }
