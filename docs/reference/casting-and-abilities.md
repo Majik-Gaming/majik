@@ -88,6 +88,8 @@ The transition evaluates each activation condition and output against the state 
 
 A named source may appear more than once in a mana payment. An ability with a chosen sacrifice or discard asks separately for each occurrence before the first one is activated. Auto-pay still leaves those choices to the payer. A life-for-mana permission from a resolving spell lasts until cleanup, and each activation spends the life named on that permission.
 
+At a multiplayer proposal or declaration, a departure retires the pending offer. The engine checks the unfinished choice against the current board and builds any replacement offer from the live mana sources and cost objects. The cost locked under CR 601.2f, 508.1h or 509.1d carries through that retry. Completed mana activations remain in the journal and their output is available to the rest of the payment. If the action cannot finish, the journal reverses the action under CR 732.1, including its exceptions for library operations. A surviving client receives the replacement through the existing payment prompt.
+
 ## The offer is the dry run of the stages (CR 117.1; #4604)
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).

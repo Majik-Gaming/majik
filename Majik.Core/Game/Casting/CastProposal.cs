@@ -18,8 +18,10 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     // ── What is proposed ────────────────────────────────────────────────
 
     public required Player Caster { get; init; }
+    Player Proposals.IPayingProposal.PayingPlayer => Caster;
 
     public required ICard Card { get; init; }
+    ICard Proposals.IPayingProposal.Source => Card;
 
     public required SpellDefinition Definition { get; init; }
 

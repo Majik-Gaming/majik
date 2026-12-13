@@ -33,7 +33,7 @@ internal sealed class CheckLegality : ICastStage
             ? throw new InvalidOperationException(why)
             : Task.FromResult(proposal);
 
-    private static string? WhyCantCast(CastProposal proposal) =>
+    internal static string? WhyCantCast(CastProposal proposal) =>
         Majik.Core.Rules.ActionValidator.WhyCantCast(
             proposal.Card, proposal.Caster, face: null, proposal.X ?? 0, proposal.Alternative);
 }

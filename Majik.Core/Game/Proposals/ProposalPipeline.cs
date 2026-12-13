@@ -1,5 +1,9 @@
+using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Game.Proposals;
 
@@ -25,6 +29,9 @@ internal interface IStage<TProposal, in TContext>
     Task<TProposal> RunAsync(TProposal proposal, TContext context, CancellationToken ct);
 }
 
+// CR 601.2b. This step only collects choices and can be rebuilt before payment.
+internal interface IAnnouncesProposal;
+
 /// <summary>
 /// CR 601.2, 602.2b — a spell is cast and an ability is activated by the same
 /// procedure: the stages run in order, and one that cannot be completed
@@ -34,6 +41,72 @@ internal interface IStage<TProposal, in TContext>
 /// </summary>
 internal static class ProposalPipeline
 {
+    internal readonly struct ChoiceScope : IDisposable
+    {
+        private readonly DecisionChannel? _channel;
+        private readonly DepartureBoundary? _previous;
+
+        public ChoiceScope(Player player, DepartureBoundary boundary = DepartureBoundary.Proposal, bool enabled = true)
+        {
+            _channel = enabled && player.Game is { Players.Count: > 2 } game ? game.Services.Decisions : null;
+            _previous = _channel?.UncommittedChoice;
+            if (_channel is not null) _channel.UncommittedChoice = boundary;
+        }
+
+        public void Dispose()
+        {
+            if (_channel is not null) _channel.UncommittedChoice = _previous;
+        }
+    }
+
+    internal static ValueTask<bool> RefreshAsync(Player player, bool answered, CancellationToken ct,
+        IReadOnlyList<IReadOnlyList<object>>? targets = null, DeparturePoint? intake = null)
+    {
+        if (player.Game is not { Players.Count: > 2 } game
+            || (intake ?? game.PendingCheckpoint(DepartureBoundary.Proposal, answered)) is not { } point)
+            return new(false);
+        return targets is not { Count: > 0 }
+            ? game.DrainDeparturesAsync(point, ct)
+            : RecheckTargetsAsync(game, point, HeldTargets.Take(targets), ct);
+    }
+
+    private static async ValueTask<bool> RecheckTargetsAsync(Game game, DeparturePoint point, HeldTargets held, CancellationToken ct)
+    {
+        if (!await game.DrainDeparturesAsync(point, ct).ConfigureAwait(false)) return false;
+        var cards = game.IndexAnnouncementCards();
+        if (held.Objects.Any(reference => !cards.ContainsKey(reference)))
+            throw new InvalidOperationException("A target of the proposal changed zones (CR 400.7, 732.1).");
+        RequireLiveTargets(held.Chosen, game.Services.Stack);
+        return true;
+    }
+
+    internal static void RequireLivePlayer(Player player)
+    {
+        if (!player.HasLost)
+        {
+            if (player.Game is not { Players.Count: > 2, HasDepartures: true } game) return;
+            for (var i = 0; i < game.Players.Count; i++)
+                if (!ReferenceEquals(player, game.Players[i]) && !game.Players[i].HasLost) return;
+        }
+        throw new InvalidOperationException("The action cannot continue after a player leaves (CR 800.4a).");
+    }
+
+    internal static void RequireLiveProposal(IPayingProposal proposal)
+    {
+        RequireLivePlayer(proposal.PayingPlayer);
+        if (proposal.Source is Card { HasLeftTheGame: true })
+            throw new InvalidOperationException("The proposed action's source left the game (CR 800.4a, 732.1).");
+    }
+
+    internal static void RequireLiveTargets(IReadOnlyList<IReadOnlyList<object>> targets, Majik.Core.Stack.Stack stack)
+    {
+        foreach (var slot in targets)
+        foreach (var target in slot)
+            if (target is Card { HasLeftTheGame: true } or Player { HasLost: true }
+                || target is Majik.Core.Stack.IStackObject entry && !stack.Contains(entry))
+                throw new InvalidOperationException("A target of the proposal has left the game (CR 601.2c, 732.1).");
+    }
+
     /// <summary>Why the proposal cannot be completed now, or null: every
     /// step's dry run, in order.</summary>
     public static string? DryRun<TProposal, TDry>(
@@ -59,6 +132,7 @@ internal static class ProposalPipeline
         Func<bool> happened,
         Action<TProposal, string, Exception, IReadOnlyList<string>> reversed,
         CancellationToken ct)
+        where TProposal : IPayingProposal
         where TContext : StageContext
     {
         var rule = stages[0].Rule;
@@ -67,8 +141,43 @@ internal static class ProposalPipeline
             foreach (var stage in stages)
             {
                 rule = stage.Rule;
-                proposal = await stage.RunAsync(proposal, context, ct).ConfigureAwait(false);
+                if (stage is not IAnnouncesProposal)
+                {
+                    proposal = await stage.RunAsync(proposal, context, ct).ConfigureAwait(false);
+                    continue;
+                }
+
+                // Nothing has been paid. Rebuild announcement choices at
+                // their own step before targets and the locked total.
+                var player = proposal.PayingPlayer;
+                while (true)
+                {
+                    var answered = false;
+                    TProposal announced = proposal;
+                    try
+                    {
+                        using var choices = new ChoiceScope(player);
+                        announced = await stage.RunAsync(proposal, context, ct).ConfigureAwait(false);
+                        answered = true;
+                    }
+                    catch (DecisionInterrupted) { }
+
+                    if (await RefreshAsync(player, answered, ct).ConfigureAwait(false))
+                    {
+                        RequireLiveProposal(proposal);
+                        continue;
+                    }
+                    proposal = announced;
+                    break;
+                }
             }
+        }
+        catch (DecisionInterrupted) when (!happened())
+        {
+            var ex = new InvalidOperationException("The proposal could not continue after a player left (CR 732.1).");
+            var kept = context.Journal.Reverse();
+            reversed(proposal, rule, ex, kept);
+            throw ex;
         }
         catch (Exception ex) when (!happened())
         {

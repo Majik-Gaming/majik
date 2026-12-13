@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Game.Proposals;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -103,7 +104,8 @@ public static class Payment
     /// else why not, with nothing paid. <paramref name="mana"/> holds what was
     /// activated either way.</summary>
     internal static async Task<PaymentReceipt?> ActivateForAsync(
-        TotalCost cost, PaymentPlan plan, PaymentContext context, ProducedMana mana, GameContext? view, CancellationToken ct)
+        TotalCost cost, PaymentPlan plan, PaymentContext context, ProducedMana mana, GameContext? view, CancellationToken ct,
+        bool proposal = false)
     {
         ArgumentNullException.ThrowIfNull(cost);
         ArgumentNullException.ThrowIfNull(plan);
@@ -112,7 +114,7 @@ public static class Payment
             return Failed(ManaFailure(cost), new PaymentCheck(problem), mana);
         if (Unpayable(cost, context.Payer) is { } why)
             return Failed(why, new PaymentCheck(null, why), mana);
-        return await ActivateAsync(cost, plan, uses, context, mana, view, ct).ConfigureAwait(false)
+        return await ActivateAsync(cost, plan, uses, context, mana, view, ct, proposal).ConfigureAwait(false)
             ? null : Failed(ManaFailure(cost), PaymentCheck.Valid, mana);
     }
 
@@ -135,7 +137,8 @@ public static class Payment
     }
 
     internal static async ValueTask<PaymentReceipt> PayActivatedAsync(
-        TotalCost cost, PaymentPlan plan, PaymentContext context, ProducedMana mana, CancellationToken ct)
+        TotalCost cost, PaymentPlan plan, PaymentContext context, ProducedMana mana, CancellationToken ct,
+        bool proposal = false)
     {
         var receipt = SpendMana(cost, plan, context, mana);
         if (!receipt.Paid) return receipt;
@@ -143,7 +146,10 @@ public static class Payment
         if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
         var paid = ImmutableArray.CreateBuilder<PaidObjectCost>();
         foreach (var _ in PayParts(cost, plan, context, paid))
+        {
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
+            if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
+        }
         return receipt with { PaidObjects = paid.ToImmutable() };
     }
 
@@ -250,7 +256,7 @@ public static class Payment
     /// <summary>CR 601.2g, 605.3a — activate each ability of <paramref name="uses"/>
     /// in order, stopping at one that is refused.</summary>
     private static async Task<bool> ActivateAsync(TotalCost cost, PaymentPlan plan, List<(ICard Source, IManaAbility Ability)> uses,
-        PaymentContext context, ProducedMana mana, GameContext? view, CancellationToken ct)
+        PaymentContext context, ProducedMana mana, GameContext? view, CancellationToken ct, bool proposal)
     {
         var search = context.Search;
         for (int i = 0; i < uses.Count; i++)
@@ -271,8 +277,14 @@ public static class Payment
                 if (ManaPaymentState.CardChoiceOf(ability, context.Payer) is { } part)
                 {
                     if (rest.IsDefault) rest = RemainingUses(i);
-                    var chosen = await ChooseManaObjectsAsync(cost, context, rest, plan.LifePips, part, decisions, view, ct)
-                        .ConfigureAwait(false);
+                    IReadOnlyList<ICard> chosen;
+                    using (new ProposalPipeline.ChoiceScope(context.Payer, enabled: proposal))
+                        chosen = await ChooseManaObjectsAsync(cost, context, rest, plan.LifePips, part, decisions, view, ct)
+                            .ConfigureAwait(false);
+                    // Let the proposal capture its targets before the departure changes the board.
+                    if (proposal && context.Payer.Game is { Players.Count: > 2 } game
+                        && game.PendingCheckpoint(DepartureBoundary.Proposal, answered: true) is { } point)
+                        throw new DecisionInterrupted { Intake = point };
                     rest = rest.SetItem(0, rest[0] with { CostObjects = chosen });
                     var suffix = PlanWith(cost, context, rest, plan.LifePips);
                     if (ManaProblem(cost, suffix, context, out var live) is not null) return false;
