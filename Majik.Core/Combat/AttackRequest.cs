@@ -90,9 +90,11 @@ public sealed class AttackRequest
     public string? Check(CombatPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return CombatDeclarationRules.ValidateAttacks(plan, Eligible, Attacker, Players, Effects, _costs)
-            ?? Unpayable(plan);
+        return CheckBoard(plan) ?? Unpayable(plan);
     }
+
+    internal string? CheckBoard(CombatPlan plan) =>
+        CombatDeclarationRules.ValidateAttacks(plan, Eligible, Attacker, Players, Effects, _costs);
 
     private string? Unpayable(CombatPlan plan)
     {

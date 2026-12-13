@@ -30,6 +30,8 @@ public sealed partial class Game
         // replacement bus (CR 614.1); #4001 — and every effect resolving in
         // this game finds its services through its players (ResolvingGame).
         foreach (var player in players) player.AttachGame(this);
+        services.Effects.GoadGame = this;
+        if (services.Effects.StaticGoads is { Count: > 0 }) WatchStaticGoads();
     }
 
     /// <summary>The seated players, in seat order (not turn order).</summary>

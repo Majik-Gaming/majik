@@ -30,6 +30,21 @@ public static class RuleEffects
     private static readonly RuleChange CantBeBlocked = new RuleChange.CantBeBlocked();
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
+    /// <summary>CR 701.15, 611.3a — the selected creatures are goaded by the source's controller.</summary>
+    internal static FrameDef StaticGoad(Selector affects)
+    {
+        ValidateStaticSelector(affects);
+        return new GoadDesignation(Definition(affects, new RuleChange.Goad(), DurationDef.WhileAbilityExists));
+    }
+
+    private sealed record GoadDesignation(ContinuousEffectDef Definition) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source =>
+                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+                requireAbility: true);
+    }
+
     /// <summary>CR 611.3 — the selected creatures can each block additional attackers.</summary>
     public static FrameDef AdditionalBlocks(Selector affects, Quantity additional)
     {
@@ -135,7 +150,7 @@ public static class RuleEffects
             _ => null,
         };
         if (!LiveDefinition.Supports(filter))
-            throw new ArgumentException("A static combat restriction requires a supported battlefield selector.", nameof(which));
+            throw new ArgumentException("A static rule requires a supported battlefield selector.", nameof(which));
     }
 
     /// <summary>Rule 303.4c. A static prohibition can expressly preserve existing Auras.</summary>

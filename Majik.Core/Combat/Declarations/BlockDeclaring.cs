@@ -1,6 +1,7 @@
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -23,7 +24,9 @@ internal sealed record BlockProposal(BlockRequest Request)
     public ManaCost? Cost { get; init; }
 
     /// <summary>CR 509.1f — the total cost was paid.</summary>
+    public PaymentReceipt? Payment { get; init; }
     public bool Paid { get; init; }
+    public bool TollAgreed { get; init; }
 }
 
 /// <summary>CR 509.1 — declaring blockers is these steps, in this order, for
@@ -43,6 +46,16 @@ internal static class BlockDeclaring
     // would count the same mana twice. A new toll still needs payment.
     internal static bool StillLegal(BlockProposal held, BlockRequest request) =>
         request.Board.Check(held.Declared!) is null && (held.Paid || request.CostOf(held.Declared!) is null);
+
+    internal static void ReversePayment(BlockProposal proposal, IEventBus events)
+    {
+        if (proposal.Payment is not { } payment) return;
+        var defender = proposal.Request.Defender;
+        defender.RefundMana(payment.Spent);
+        payment.Mana?.Reverse();
+        events.Publish(new DeclarationReversedEvent(defender, "509.1f",
+            "The proposed block could not be completed after a departure (CR 732.1)."));
+    }
 
     public static Task<BlockProposal> RunAsync(BlockRequest request, DeclarationContext context, CancellationToken ct) =>
         DeclarationPipeline.RunAsync(
@@ -110,7 +123,7 @@ internal static class BlockDeclaring
         public Task<BlockProposal> RunAsync(BlockProposal proposal, DeclarationContext context, CancellationToken ct)
         {
             var declared = proposal.Declared!;
-            if (proposal.Request.Check(declared) is { } reason)
+            if ((context.LockedCost is null ? proposal.Request.Check(declared) : proposal.Request.Board.Check(declared)) is { } reason)
             {
                 DeclarationPipeline.ReportDefect(context.Player, reason);
                 declared = proposal.Request.Repair(declared);
@@ -123,8 +136,11 @@ internal static class BlockDeclaring
     {
         public string Rule => "509.1d";
 
-        public Task<BlockProposal> RunAsync(BlockProposal proposal, DeclarationContext context, CancellationToken ct) =>
-            Task.FromResult(proposal with { Cost = proposal.Request.CostOf(proposal.Declared!) });
+        public Task<BlockProposal> RunAsync(BlockProposal proposal, DeclarationContext context, CancellationToken ct)
+        {
+            context.LockedCost ??= proposal.Request.CostOf(proposal.Declared!);
+            return Task.FromResult(proposal with { Cost = context.LockedCost });
+        }
     }
 
     private sealed class Pay : IDeclarationStage<BlockProposal>
@@ -136,9 +152,9 @@ internal static class BlockDeclaring
             if (proposal.Cost is not { } cost) return proposal;
             var declared = proposal.Declared!;
             var names = BlockRequest.Names(declared);
-            await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
+            var receipt = await context.PayAsync(cost, $"Pay {cost.ToBraceString()} to block with {names}?", $"block with {names}",
                 declared.Blockers[0].Blocker, Rule, ct).ConfigureAwait(false);
-            return proposal with { Paid = true };
+            return proposal with { Paid = receipt.Paid, Payment = receipt };
         }
     }
 }

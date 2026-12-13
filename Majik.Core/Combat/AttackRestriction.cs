@@ -184,7 +184,16 @@ public sealed class AttackRestrictionRegistry
     public void Unregister(AttackRestriction r) => _entries.Remove(r);
     public void Register(AttackRequirement r) => _requirements.Add(r);
     public void Unregister(AttackRequirement r) => _requirements.Remove(r);
-    internal int RequirementCount => _requirements.Count;
+    internal Action? RefreshRequirements { get; set; }
+
+    internal int RequirementCount
+    {
+        get
+        {
+            RefreshRequirements?.Invoke();
+            return _requirements.Count;
+        }
+    }
     internal int BlockCostVersion { get; private set; }
 
     internal bool HasBlockCosts => _blockCosts.Count > 0;
@@ -213,8 +222,11 @@ public sealed class AttackRestrictionRegistry
     /// <summary>CR 508.1d — how many of the requirements registered here
     /// <paramref name="attacker"/> obeys by attacking
     /// <paramref name="defender"/>.</summary>
-    public int RequirementsObeyed(Permanent attacker, object defender) =>
-        _requirements.Count(r => r.ObeyedBy(attacker, defender));
+    public int RequirementsObeyed(Permanent attacker, object defender)
+    {
+        RefreshRequirements?.Invoke();
+        return _requirements.Count(r => r.ObeyedBy(attacker, defender));
+    }
 
     /// <summary>CR 509.1d — the generic mana <paramref name="blocker"/> costs
     /// to block <paramref name="attacker"/>, from every cost in force.</summary>

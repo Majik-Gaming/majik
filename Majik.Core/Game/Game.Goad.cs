@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
@@ -65,11 +66,90 @@ public sealed partial class Game
     }
 
     internal static uint GoadersOf(Permanent creature) =>
+        (creature.Controller?.Game?.StaticGoadersOf(creature) ?? 0) | ResolvedGoadersOf(creature);
+
+    private static uint ResolvedGoadersOf(Permanent creature) =>
         creature.ExistingPermanentState is { } status ? status.OrdinaryGoaders | status.LastingGoaders : 0;
+
+    private Dictionary<Permanent, uint>? _staticGoadMasks;
+    private uint _staticGoadSeats;
+    private long _staticGoadGeneration = -1;
+
+    internal void WatchStaticGoads() => Services.AttackRestrictions.RefreshRequirements = RefreshStaticGoads;
+
+    private uint StaticGoadersOf(Permanent creature)
+    {
+        if (Services.AttackRestrictions.RefreshRequirements is null) return 0;
+        RefreshStaticGoads();
+        return CachedStaticGoaders(creature);
+    }
+
+    private uint CachedStaticGoaders(Permanent creature) => _staticGoadMasks?.GetValueOrDefault(creature) ?? 0;
+
+    // CR 611.3a. Refresh from one board generation before reading the requirement
+    // registry. The predicates themselves only read the resolved and cached masks.
+    private void RefreshStaticGoads()
+    {
+        var effects = Services.Effects;
+        if (_staticGoadGeneration == effects.Generation) return;
+        _staticGoadGeneration = effects.Generation;
+        _staticGoadMasks?.Clear();
+        var previousSeats = _staticGoadSeats;
+        _staticGoadSeats = 0;
+        if (effects.StaticGoads is { Count: > 0 } sources)
+        {
+            effects.Observe(() =>
+            {
+                foreach (var source in sources) CollectStaticGoads(source);
+                return true;
+            });
+        }
+        else Services.AttackRestrictions.RefreshRequirements = null;
+
+        var changedSeats = previousSeats ^ _staticGoadSeats;
+        for (var i = 0; changedSeats != 0 && i < Players.Count; i++)
+        {
+            var bit = 1u << i;
+            if ((changedSeats & bit) == 0) continue;
+            changedSeats &= ~bit;
+            if ((_staticGoadSeats & bit) != 0) EnsureGoadSeat(i);
+            else DropEmptyGoadSeat(i, GoadSeats![i]!);
+        }
+    }
+
+    private void CollectStaticGoads(DefinedStaticEffect source)
+    {
+        if (!source.IsLive() || source.Anchor.Controller is not { } controller) return;
+        var index = GoadSeatIndex(controller);
+        if (index < 0) return;
+        var bit = 1u << index;
+        switch (source.Def.Affects)
+        {
+            case SourceSelector:
+                Add(source.Anchor);
+                break;
+            case AttachedToSelector:
+                if (source.Anchor.AttachedTo is { } host) Add(host);
+                break;
+            case ZoneSelector:
+                foreach (var player in Players)
+                    foreach (var card in player.Zones.Battlefield.CardsView)
+                        if (card is Permanent permanent) Add(permanent);
+                break;
+        }
+
+        void Add(Permanent creature)
+        {
+            if (creature.Zone != ZoneType.Battlefield || !source.AppliesTo(creature) || !creature.IsEffectivelyCreature())
+                return;
+            (_staticGoadMasks ??= new(ReferenceEqualityComparer.Instance))[creature] = CachedStaticGoaders(creature) | bit;
+            _staticGoadSeats |= bit;
+        }
+    }
 
     internal bool RemoveResolvedGoads(Permanent creature)
     {
-        if (creature.Zone != ZoneType.Battlefield || creature.Controller?.Game != this || GoadersOf(creature) == 0)
+        if (creature.Zone != ZoneType.Battlefield || creature.Controller?.Game != this || ResolvedGoadersOf(creature) == 0)
             return false;
         ForgetGoadedObject(creature.Ref);
         var status = creature.LiveState;
@@ -100,12 +180,15 @@ public sealed partial class Game
             var goader = Players[index];
             var bit = 1u << index;
             seat = new GoadSeat(
-                new AttackRequirement((attacker, _) => (GoadersOf(attacker) & bit) != 0),
+                new AttackRequirement((attacker, _) => IsGoaded(attacker)),
                 new AttackRequirement((attacker, defender) => defender is Player player
-                    && !ReferenceEquals(player, goader) && (GoadersOf(attacker) & bit) != 0));
+                    && !ReferenceEquals(player, goader) && IsGoaded(attacker)));
             GoadSeats[index] = seat;
             Services.AttackRestrictions.Register(seat.Attack);
             Services.AttackRestrictions.Register(seat.OtherPlayer);
+
+            bool IsGoaded(Permanent attacker) =>
+                ((ResolvedGoadersOf(attacker) | CachedStaticGoaders(attacker)) & bit) != 0;
         }
 
         return seat;
@@ -165,7 +248,8 @@ public sealed partial class Game
 
     private void DropEmptyGoadSeat(int index, GoadSeat seat)
     {
-        if (seat.Ordinary.Count != 0 || seat.Lasting is { Count: > 0 }) return;
+        if (seat.Ordinary.Count != 0 || seat.Lasting is { Count: > 0 } || (_staticGoadSeats & (1u << index)) != 0)
+            return;
         Services.AttackRestrictions.Unregister(seat.Attack);
         Services.AttackRestrictions.Unregister(seat.OtherPlayer);
         GoadSeats![index] = null;
@@ -209,7 +293,7 @@ public sealed partial class Game
         // CR 732.1 â€” the rollback restored the original object's mask, so the
         // index must again name that object.
         if (card is not Permanent { Zone: ZoneType.Battlefield } creature) return;
-        if (GoadersOf(creature) == 0) return;
+        if (ResolvedGoadersOf(creature) == 0) return;
 
         var status = creature.LiveState;
         var tracked = TrackedObject.Of(creature)!;
@@ -255,7 +339,7 @@ public sealed partial class Game
         foreach (var card in state.CardMap.Values)
         {
             if (card is not Permanent { Zone: ZoneType.Battlefield } creature) continue;
-            if (GoadersOf(creature) == 0) continue;
+            if (ResolvedGoadersOf(creature) == 0) continue;
             var status = creature.LiveState;
             status.OrdinaryGoaders = Remap(status.OrdinaryGoaders);
             status.LastingGoaders = Remap(status.LastingGoaders);

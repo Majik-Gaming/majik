@@ -1,4 +1,7 @@
+using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Payments;
+using Majik.Core.Players;
 
 namespace Majik.Core.Game.Proposals;
 
@@ -6,6 +9,11 @@ namespace Majik.Core.Game.Proposals;
 /// CR 601.2h reads, for a spell and for an ability (CR 602.2b).</summary>
 internal interface IPayingProposal
 {
+    Player PayingPlayer { get; }
+    ICard? Source { get; }
+
+    IReadOnlyList<IReadOnlyList<object>> Targets { get; }
+
     /// <summary>The cost as it is paid.</summary>
     TotalCost? ToPay { get; }
 
@@ -37,19 +45,63 @@ internal abstract class ManaAbilitiesStage<TProposal, TContext> : IStage<TPropos
 
     public async Task<TProposal> RunAsync(TProposal proposal, TContext context, CancellationToken ct)
     {
-        var (chosen, manaCost) = await ChooseHowToPayAsync(proposal, context, ct).ConfigureAwait(false);
-        var mana = new ProducedMana(chosen.Context!.Payer);
+        var player = proposal.PayingPlayer;
+        var mana = new ProducedMana(player);
         context.Journal.Record(mana.Reverse);
-        var refused = await Payment.ActivateForAsync(manaCost, chosen.Plan, chosen.Context, mana, context.Game, ct)
-            .ConfigureAwait(false);
-        if (refused is not null) throw new InvalidOperationException(refused.Failure);
-        return Activated(chosen, mana);
+        while (true)
+        {
+            PaymentChoice<TProposal>? choice = null;
+            try
+            {
+                using var choices = new ProposalPipeline.ChoiceScope(player);
+                choice = await ChooseHowToPayAsync(proposal, context, ct).ConfigureAwait(false);
+            }
+            catch (DecisionInterrupted) { }
+
+            if (await ProposalPipeline.RefreshAsync(player, choice is not null, ct, proposal.Targets).ConfigureAwait(false))
+            {
+                ProposalPipeline.RequireLiveProposal(proposal);
+                Recheck(proposal, context);
+                if (choice is null || !Payment.Validate(choice.Mana, choice.Proposal.Plan, choice.Proposal.Context!).IsValid)
+                    continue;
+            }
+            var (chosen, manaCost) = choice
+                ?? throw new InvalidOperationException("No current payment plan (CR 601.2g).");
+            try
+            {
+                var departures = player.Game?.DepartureCount;
+                var refused = await Payment.ActivateForAsync(manaCost, chosen.Plan, chosen.Context!, mana, context.Game, ct,
+                    proposal: true).ConfigureAwait(false);
+                if (departures != player.Game?.DepartureCount)
+                {
+                    ProposalPipeline.RequireLiveProposal(proposal);
+                    ProposalPipeline.RequireLiveTargets(proposal.Targets, context.Stack);
+                    if (refused is not null)
+                    {
+                        Recheck(proposal, context);
+                        continue;
+                    }
+                }
+                if (refused is not null) throw new InvalidOperationException(refused.Failure);
+                return Activated(chosen, mana);
+            }
+            catch (DecisionInterrupted retry)
+            {
+                await ProposalPipeline.RefreshAsync(player, answered: false, ct, proposal.Targets, retry.Intake).ConfigureAwait(false);
+                ProposalPipeline.RequireLiveProposal(proposal);
+                Recheck(proposal, context);
+                // Replan using the actual pool. The journal still owns the
+                // completed activations, which must never run again.
+            }
+        }
     }
 
     protected abstract Task<PaymentChoice<TProposal>> ChooseHowToPayAsync(
         TProposal proposal, TContext context, CancellationToken ct);
 
     protected abstract TProposal Activated(TProposal proposal, ProducedMana mana);
+
+    protected abstract void Recheck(TProposal proposal, TContext context);
 }
 
 /// <summary>
@@ -65,12 +117,42 @@ internal abstract class PayCostsStage<TProposal, TContext> : IStage<TProposal, T
 
     public async Task<TProposal> RunAsync(TProposal proposal, TContext context, CancellationToken ct)
     {
-        proposal = await ChooseAfterManaAsync(proposal, context, ct).ConfigureAwait(false);
+        var player = proposal.Context!.Payer;
+        while (true)
+        {
+            var answered = false;
+            var chosen = proposal;
+            try
+            {
+                using var choices = new ProposalPipeline.ChoiceScope(player);
+                chosen = await ChooseAfterManaAsync(proposal, context, ct).ConfigureAwait(false);
+                answered = true;
+            }
+            catch (DecisionInterrupted) { }
+
+            if (await ProposalPipeline.RefreshAsync(player, answered, ct, proposal.Targets).ConfigureAwait(false))
+            {
+                ProposalPipeline.RequireLiveProposal(proposal);
+                continue;
+            }
+            proposal = chosen;
+            break;
+        }
         var before = PaidCosts.Remember(proposal.ToPay!, proposal.Plan, proposal.Context!);
         if (before is not null) context.Journal.Record(before.Undo);
-        var receipt = await Majik.Core.Payments.Payment.PayActivatedAsync(
-            proposal.ToPay!, proposal.Plan, proposal.Context!, proposal.Mana!, ct).ConfigureAwait(false);
+        var departures = player.Game?.DepartureCount;
+        var receipt = await Payment.PayActivatedAsync(
+            proposal.ToPay!, proposal.Plan, proposal.Context!, proposal.Mana!, ct, proposal: true).ConfigureAwait(false);
         if (!receipt.Paid) throw new InvalidOperationException(receipt.Failure);
+        if (departures != player.Game?.DepartureCount)
+        {
+            try { ProposalPipeline.RequireLiveProposal(proposal); }
+            catch (InvalidOperationException)
+            {
+                if (before is null) player.RefundMana(receipt.Spent);
+                throw;
+            }
+        }
         before?.Paid();
         return Paid(proposal, receipt);
     }
