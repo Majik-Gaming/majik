@@ -78,8 +78,10 @@ public static class FamilyCards
                     // A reversible printing is built as the card it prints twice and judged by that card's record.
                     if (row.Layout == "reversible_card" && row.Faces.Count >= 2) continue;
                     if (EmbeddedCardRepository.HasFactory(row.Name)) read.Add(row);
-                    // The done record is the rule these families feed: a card it alone refuses is read.
-                    else if (why.GetValueOrDefault(row.Name) is { } reason && reason != CardImplementation.NotProved(row.Name)?.Reason)
+                    // A verdict from either proof table must not hide lines from the families that prove them.
+                    else if (why.GetValueOrDefault(row.Name) is { } reason
+                        && reason != CardImplementation.NotProved(row.Name)?.Reason
+                        && reason != UnresolvedManaLines.RefusalOf(row.Name)?.Reason)
                         refused[row.Name] = reason;
                     else
                     {

@@ -61,6 +61,7 @@ internal sealed class ReplayInstances
     // A manifested permanent's ObjectRef belongs to its underlying card. The wrapper ID is a public mask.
     private static Guid PhysicalId(ICard card) => card is Card physical ? physical.Ref.CardId : card.InstanceId;
     internal ReplayInstanceKey? For(ICard card) => _keys.GetValueOrDefault(PhysicalId(card));
+    internal ReplayInstanceKey? For(ObjectRef reference) => _keys.GetValueOrDefault(reference.CardId);
     internal IReadOnlyDictionary<Guid, ReplayInstanceKey> Snapshot() => (_snapshot ??= new(_keys)).AsReadOnly();
     internal void CopyFrom(ReplayInstances source)
     {

@@ -56,6 +56,7 @@ public sealed class CharacteristicsInAGameTests
     {
         ["Hagra Mauling // Hagra Broodpit"] = "#5744 Blocked by Majik-Gaming/majik#5744",
         ["Ironfist Crusher"] = "#4859 Blocked by Majik-Gaming/majik#4859",
+        ["Lotus Bloom"] = "#5740 Blocked by Majik-Gaming/majik#5740",
         ["Urza's Mine"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Power Plant"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
         ["Urza's Tower"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
@@ -159,6 +160,10 @@ public sealed class CharacteristicsInAGameTests
     [Fact(Skip = "Blocked by Majik-Gaming/majik#4859")]
     public async Task IronfistCrusherCanBeCastForItsPrintedCost() =>
         await EveryCard_HasItsPrintedCharacteristics_AndCost("Ironfist Crusher");
+
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5740")]
+    public Task LotusBloomHasNoPayablePrintedManaCost() =>
+        EveryCard_HasItsPrintedCharacteristics_AndCost("Lotus Bloom");
 
     // ── spells and nonland permanents ───────────────────────────────────
 

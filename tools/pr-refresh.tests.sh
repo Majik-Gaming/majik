@@ -49,6 +49,7 @@ generators_exist() (
     source "$here/pr-refresh.sh"
     cd "$repo" || exit 1
     load_tables "$repo/scripts" || { echo "$TABLES_PROBLEM" >&2; exit 1; }
+    local -a files=()
     status=0
     while IFS='|' read -r name path key judge switch project write checks also stage end; do
         [[ $stage == [12] ]] || { echo "$name: stage \"$stage\" is not 1 or 2" >&2; status=1; }
@@ -62,8 +63,8 @@ generators_exist() (
         [[ $project != - ]] || continue
         for one in ${write//,/ } ${checks//,/ }; do
             [[ $one != - ]] || continue
-            file=$(git grep -lE "class ${one%%.*}\b" -- "$project" | head -1)
-            [[ -n $file ]] && { [[ $one != *.* ]] || grep -q " ${one#*.}" "$file"; } ||
+            mapfile -t files < <(git grep -lE "class ${one%%.*}\b" -- "$project")
+            ((${#files[@]})) && { [[ $one != *.* ]] || grep -qF " ${one#*.}" "${files[@]}"; } ||
                 { echo "$name: no test $one in $project" >&2; status=1; }
         done
     done < <(table_rows)

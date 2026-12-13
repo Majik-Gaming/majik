@@ -50,10 +50,14 @@ public sealed class MonarchFacadeTests
         table.EventBus.Subscribe<MonarchChangedEvent>(engineChanges.Add);
         using var subscriber = table.Subscribe(e => wireTypes.Add(e.Type));
 
+        Assert.Null(table.GetState().MonarchPlayerId);
+        Assert.All(table.Seats, seat => Assert.Null(table.GetStateFor(seat.Id)!.MonarchPlayerId));
         Assert.True(table.Game.BecomeMonarch(table.Seats[1]));
 
         Assert.Single(engineChanges);
         Assert.DoesNotContain(nameof(MonarchChangedEvent), wireTypes);
+        Assert.Equal(table.Bob.Id, table.GetState().MonarchPlayerId);
+        Assert.All(table.Seats, seat => Assert.Equal(table.Bob.Id, table.GetStateFor(seat.Id)!.MonarchPlayerId));
     }
 
     private static GameFacade CrownedTable()

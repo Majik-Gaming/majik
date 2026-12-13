@@ -11,6 +11,16 @@ namespace Majik.Core.Game;
 
 internal static class MonarchTriggers
 {
+    internal const string EndStepDrawKind = "MonarchEndStepDraw";
+    internal const string CombatDamageTransferKind = "MonarchCombatDamageTransfer";
+
+    internal static string? KindOf(ITriggeredAbility ability) => ability.Condition switch
+    {
+        MonarchEndStep => EndStepDrawKind,
+        CreatureDamagedMonarch => CombatDamageTransferKind,
+        _ => null,
+    };
+
     internal static TriggeredAbility EndStepDraw(Player monarch) => new(
         source: "The monarch",
         controller: monarch,

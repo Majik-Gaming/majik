@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 
@@ -30,6 +31,7 @@ namespace Majik.Core.CardData;
 /// <item>an Aura that is not among the <see cref="UnimplementedCards.ProvedAuras"/>: an Aura spell
 /// targets and attaches (#4191), and each Aura's own text is proved one by one (#4895);</item>
 /// <item><see cref="NewCards"/>: a card new to the pool with no card definition (#4633);</item>
+/// <item><see cref="UnresolvedManaLines"/>: a printed mana ability with an unresolved cost or effect (#4074);</item>
 /// <item>a vanilla shell with no factory: rules text and no engine object at all;</item>
 /// <item><see cref="CardRecords"/>: a card whose printed lines are not each proved in a real
 /// game, with a card definition or without one (owner decision, 2026-12-07, #4884; #4937). So a
@@ -42,6 +44,14 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class CardImplementation
 {
+    // Cards with a complete record can reach ordinary play. Index their
+    // name-based reasons, including misses, for repeat game checks. Other
+    // names use the same rules directly.
+    private static readonly Lazy<FrozenDictionary<string, (CardRefusal? Stronger, CardRefusal? Mana)>> PlayerNameRefusals =
+        new(() => CardRecords.All
+            .Where(static record => record.Value.Lines.Count > 0 && record.Value.Lines.All(static line => line.IsProved))
+            .ToFrozenDictionary(static record => record.Key, static record => ReadPlayerNameRefusals(record.Key), StringComparer.Ordinal));
+
     /// <summary>Whether <paramref name="card"/> may be cast or played; when not, why.</summary>
     public static bool IsPlayable(ICard card, out string? reason)
     {
@@ -80,9 +90,16 @@ public static class CardImplementation
     public static CardRefusal? RefusalBeforeProof(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (RefusalOf(card.Name, row: null) is { } byName) return byName;
-        if (card is Card { PrintedDefinition.Faces.Count: > 1 } physical && physical.PrintedDefinition.Name != card.Name
-            && RefusalOf(physical.PrintedDefinition.Name, row: null) is { } byPrint) return byPrint;
+        var proving = card.Owner?.Game?.Options.UnprovedCardsArePlayable == true;
+        var name = card.Name;
+        var named = BuiltNameRefusals(name, proving);
+        if (named.Stronger is { } byName) return byName;
+        var proofName = MultiFacePrintName(card) ?? name;
+        if (proofName != name)
+        {
+            named = BuiltNameRefusals(proofName, proving);
+            if (named.Stronger is { } byPrint) return byPrint;
+        }
         // #4895 — an Aura is playable once every printed line is proved in a
         // real game (owner decision, 2026-12-07); the others are refused, in
         // every game and with or without a definition. The proof is the
@@ -93,12 +110,6 @@ public static class CardImplementation
             return new(
                 $"{card.Name} is not implemented in full: its text as an Aura is not proved in a real game (#{UnimplementedCards.AurasNotProved}).",
                 "This Aura is not supported yet.");
-        }
-        if (card.IsVanillaShell && !ImplementedCardNames.Contains(card.Name))
-        {
-            return new(
-                $"{card.Name} is not implemented: the engine does not run its rules text.",
-                "Its rules text is not supported yet.");
         }
         // A sorcery with a Saga back is no Permanent object, and its chapters are refused too.
         if (card is Card saga
@@ -131,8 +142,24 @@ public static class CardImplementation
                 $"{card.Name} is not implemented in full: its alternative cost is never offered ('{unread}', #{AlternativeCostNotRead}).",
                 $"Its alternative cost is not supported yet: \"{unread}\".");
         }
+        if (named.Mana is { } mana) return mana;
+        if (card.IsVanillaShell && !ImplementedCardNames.Contains(name))
+        {
+            return new(
+                $"{card.Name} is not implemented: the engine does not run its rules text.",
+                "Its rules text is not supported yet.");
+        }
         return null;
     }
+
+    // Proving games can exercise other lines while the mana line remains open.
+    private static (CardRefusal? Stronger, CardRefusal? Mana) BuiltNameRefusals(string name, bool proving) =>
+        proving
+            ? (RefusalOf(name, row: null), null)
+            : PlayerNameRefusals.Value.TryGetValue(name, out var cached) ? cached : ReadPlayerNameRefusals(name);
+
+    private static (CardRefusal? Stronger, CardRefusal? Mana) ReadPlayerNameRefusals(string name) =>
+        RefusalOf(name, row: null) is { } stronger ? (stronger, null) : (null, UnresolvedManaLines.RefusalOf(name));
 
     /// <summary>
     /// #4884 — <see cref="NotProved"/> for a card of a game: null as well in
@@ -168,8 +195,10 @@ public static class CardImplementation
     public static CardRefusal? NotProvedRefusalInItsGame(ICard card) =>
         NotProvedInItsGame(card)?.Refusal ?? NotProvedAtItsTable(card);
 
-    private static string ProofName(ICard card) => card is Card { PrintedDefinition.Faces.Count: > 1 } physical
-        ? physical.PrintedDefinition.Name : card.Name;
+    private static string ProofName(ICard card) => MultiFacePrintName(card) ?? card.Name;
+
+    private static string? MultiFacePrintName(ICard card) =>
+        card is Card { PrintedDefinition: { Faces.Count: > 1 } print } ? print.Name : null;
 
     /// <summary>
     /// #4884 — why a card is refused as not proved in a real game: the lines
@@ -191,6 +220,12 @@ public static class CardImplementation
         if (!backFace || card is not Card { MdfcState: { } mdfc }) return IsPlayable(card, out reason);
         // The back face is no card of its own: the record is the card's (#4884).
         if (!IsPlayable(mdfc.BackFaceName, row: null, out reason)) return false;
+        if (card.Owner?.Game?.Options.UnprovedCardsArePlayable != true
+            && UnresolvedManaLines.RefusalOfFace(ProofName(card), mdfc.BackFaceName) is { } mana)
+        {
+            reason = mana.Reason;
+            return false;
+        }
         if (NotProvedRefusalInItsGame(card) is not { } notProved) return true;
         reason = notProved.Reason;
         return false;
@@ -353,6 +388,7 @@ public static class CardImplementation
         Add(UnchargedAdditionalCosts.DecisionIssue, "UnchargedAdditionalCosts");
         Add(FlashbackCostNotPayable, "flashback cost not payable");
         Add(AlternativeCostNotRead, "alternative cost not read");
+        Add(UnresolvedManaLines.TrackingIssue, "unresolved mana lines");
         foreach (var (name, loss) in UncalledOverloadLosses.Cards) Add(loss.Issue, $"UncalledOverloadLosses: {name}");
         return cited;
     }

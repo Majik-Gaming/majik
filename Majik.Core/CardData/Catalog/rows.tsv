@@ -8260,7 +8260,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 404f8288217f	Reveal this card as you draft it. Reveal the next card you draft and note its name.	unique	static		1	1	0	0	Aether Searcher	not started		
 40550e112af0	A player losing unspent mana causes that player to lose that much life.	unique	static		1	1	0	0	Yurlok of Scorch Thrash	not started		
 4055cbde6faf	Whenever this creature deals combat damage to a creature, that creature becomes a copy of this creature.	unique	triggered		1	1	0	0	Permeating Mass	not started		
-4055fd26dda9	{M}, {T}: Add {B} for each Swamp you control.	candidate:4055fd26dda9	mana		2	2	2	0	Cabal Coffers | Magus of the Coffers	implemented	unowned	
+4055fd26dda9	{M}, {T}: Add {B} for each Swamp you control.	candidate:4055fd26dda9	mana		2	2	2	1	Cabal Coffers | Magus of the Coffers	proved (own test)	unowned	
 4059ee6e9359	Metalcraft — This spell costs {M} less to cast if you control N or more artifacts.	unique	static		1	1	0	0	Stoic Rebuttal	not started		
 405f20b8b4fa	Creatures you control that are Zombies and/or tokens get +N/+N and have flying.	unique	static		1	1	0	0	On Wings of Gold	not started		
 40617ff36b22	Destroy target nonblack creature.	candidate:40617ff36b22	spell		6	6	3	0	Dark Withering | Doom Blade | Ghostly Visit	implemented	unowned	
@@ -21288,7 +21288,7 @@ a604d6e78954	Each player chooses from the lands they control a land of each basi
 a605abb66894	Prevent all damage that would be dealt by enchanted creature.	candidate:a605abb66894	replacement		3	3	0	0	Defang | Muzzle | Temporal Isolation	not started	unowned	
 a6065d2d1c1e	~ deals X damage to target opponent, where X is twice the number of white creatures that player controls.	unique	spell		1	1	0	0	Jovial Evil	not started		
 a60866968753	Whenever ~ attack, exile up to N target creature you own, then return it to the battlefield under your control tapped and attacking.	unique	triggered		1	1	0	0	The Neutrinos	not started		
-a60ca42d2932	{T}, Sacrifice this artifact: Add N mana of any N color.	candidate:a60ca42d2932	mana		2	2	1	0	Black Lotus | Lotus Bloom	implemented	unowned	
+a60ca42d2932	{T}, Sacrifice this artifact: Add N mana of any N color.	candidate:a60ca42d2932	mana		2	2	1	1	Black Lotus | Lotus Bloom	proved (own test)	unowned	
 a60ec653fa88	{T}: Create an N/N Beast creature token that's red, green, and white.	unique	activated		1	1	0	0	Godsire	not started		
 a60ecb141812	When Toby enters, create a N/N white Beast creature token with "This token can't attack or block alone."	unique	triggered		1	1	0	0	Toby, Beastie Befriender	not started		
 a6101722a785	Other Pirates you control get +N/+N.	candidate:a6101722a785	static		2	2	0	0	Admiral Beckett Brass | Corsair Captain	not started	unowned	

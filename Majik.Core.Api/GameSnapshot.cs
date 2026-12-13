@@ -113,9 +113,12 @@ public sealed record ReplayReference(string Field, int Position, string Kind, Ma
 /// <summary>The meaning of an accepted option. The rebuilt prompt supplies the current wire ID.</summary>
 public sealed record ReplayOffer(string Kind, int? Ordinal, string? Cost = null, string? Zone = null);
 
-/// <summary>One firing, identified within its physical source or by exact wire ID.</summary>
+/// <summary>One firing, identified by its card source, inherent rule, or exact wire ID.
+/// For a combat damage firing the source key and incarnation identify the damaging object.</summary>
 public sealed record ReplayTriggerEntry(Majik.Core.Game.ReplayInstanceKey? Source, int? Incarnation, int? CreationSlot,
-    int Occurrence, Guid? ExactId = null);
+    int Occurrence, Guid? ExactId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? InherentKind = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? ControllerSeat = null);
 
 /// <summary>Trusted binding captured for a card operand of an accepted command.</summary>
 public sealed record ReplayOperand(string Field, int Position, Majik.Core.Game.ReplayInstanceKey Key, int ZoneChangeCount,
