@@ -29,7 +29,7 @@ public sealed class BecomesTargetedGuardTests
         @"\b(SetChosenTargets|SetCastTargets|CopyTargetsFrom|KeepTargetsOf)\("
         + @"|\bAnnouncedTargets\s*=[^=>]"
         + @"|\bChosenTargets(\[[^\]]*\]\s*=[^=]|\.(Add|Clear|Insert|Remove|RemoveAt)\()"
-        + @"|\b_chosen\.ReplaceWith\(",
+        + @"|\b_chosen\.(ReplaceWith|CopyFrom)\(",
         RegexOptions.Compiled);
 
     private static readonly Dictionary<string, int> TargetWriters = new(StringComparer.Ordinal)

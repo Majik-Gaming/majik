@@ -245,7 +245,7 @@ rule	status	mechanism	owner
 111.10w	not started		
 111.10x	not started		
 111.11	not started		
-111.12	implemented	TokenFactory	
+111.12	proved in a game	TokenFactory	
 111.13	not started		
 112.1	proved in a game	WheneverYouCastSpellTriggerDef; CardDefRuntime; ManlandBinder; ...	
 112.1a	cited elsewhere		

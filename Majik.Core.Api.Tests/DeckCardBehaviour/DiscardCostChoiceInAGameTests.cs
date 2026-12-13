@@ -4,6 +4,10 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -29,7 +33,8 @@ public sealed class DiscardCostChoiceInAGameTests
     {
         static LiveTable Position() => LiveTable.Create(
             new Seat(Hand: ["Neoform"], Battlefield: ["Forest", "Island", "Grizzly Bears", "Llanowar Elves"],
-                Library: ["Hill Giant"]), new Seat());
+                Library: ["Forest", "Centaur Courser", "Centaur Courser"]),
+            new Seat(Library: ["Centaur Courser"]), new Seat());
         var table = Position();
         using var facade = table.Facade;
         var neoform = table.In(table.Alice, ZoneType.Hand, "Neoform");
@@ -49,6 +54,40 @@ public sealed class DiscardCostChoiceInAGameTests
         var spell = Assert.IsType<Majik.Core.Spells.Spell>(restored.LiveStack.Top);
         spell.PaidObjects.Should().ContainSingle().Which.Objects.Should().ContainSingle().Which.View.Name.Should().Be("Grizzly Bears");
         restored.Alice.Zones.Graveyard.GetCards().Should().Contain(c => c.Name == "Grizzly Bears");
+
+        var fork = Fork(restored.Game);
+        var original = Assert.IsType<Majik.Core.Spells.Spell>(fork.Game.Services.Stack.Top);
+        using (fork.Game.EnterScope())
+            SpellCopier.PushCopyOfTopSpell(fork.Game.Services.Stack, original, fork.Game.Players[1]);
+
+        var child = Fork(fork.Game);
+        foreach (var branch in new[] { child, fork })
+        {
+            var spells = branch.Game.Services.Stack.GetAll().Cast<Majik.Core.Spells.Spell>().ToArray();
+            Assert.Equal(spell.Id, spells[0].Id);
+            Assert.True(spells[1].IsCopy);
+            Assert.Same(branch.Game.Players[1], spells[1].Controller);
+            Assert.NotNull(spell.Program);
+            Assert.All(spells, occurrence =>
+            {
+                Assert.Same(spell.Program, occurrence.Program);
+                // CR 608.2h and 707.10: both use the sacrificed creature's last mana value.
+                var paid = Assert.Single(Assert.Single(occurrence.PaidObjects).Objects);
+                Assert.Equal(2, paid.View.ManaValue);
+            });
+            using (branch.Driver.Open()) await branch.Driver.PriorityRoundAsync();
+            var alice = branch.Game.Players[0];
+            var bob = branch.Game.Players[1];
+            Assert.Contains(alice.Zones.Battlefield.GetCards(), c => c.Name == "Centaur Courser");
+            Assert.Contains(bob.Zones.Battlefield.GetCards(), c => c.Name == "Centaur Courser");
+            Assert.Contains(alice.Zones.Graveyard.GetCards(), c => c.Name == "Grizzly Bears");
+        }
+        Assert.Same(spell, restored.LiveStack.Top);
+
+        static SandboxGame Fork(Majik.Core.Game.Game game) =>
+            SandboxGame.From(game.Players, new GameRandom(1),
+                _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState);
+
     }
 
     /// <summary>Fauna Shaman offers only creatures. The player chooses Craw Wurm, the second card.</summary>

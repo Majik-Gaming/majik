@@ -414,8 +414,9 @@ public class Stack
     private static (StackCopyKind Kind, StackCopyReason Reasons) ClassifyCopy(IStackObject original, IStackObject? shell) =>
         original switch
         {
-            Spell => (StackCopyKind.Spell, StackCopyReason.MissingSpellProgram
-                | (shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
+            Spell spell => (StackCopyKind.Spell, StackCopyReason.MissingSpellProgram
+                | (shell is null || spell.PermanentCopy?.CreateAbilities is not null
+                    ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
             TriggeredAbility { Condition: ICopiableRulesTrigger } => (StackCopyKind.Trigger,
                 shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
@@ -438,6 +439,9 @@ public class Stack
             // in the destination's object memory and its view contains only values (CR 608.2h).
             PaidObjects = original.PaidObjects,
             CopiedManaValueBasis = original.CopiedManaValueBasis,
+            CopiedAppearance = original.CopiedAppearance,
+            // A printed permanent's token values and build contain no game operands.
+            PermanentCopy = original.PermanentCopy is { CreateAbilities: null } printed ? printed : null,
             WasFreeCast = original.WasFreeCast,
             WasCastForEscape = original.WasCastForEscape,
             WasCastFromSuspend = original.WasCastFromSuspend,
