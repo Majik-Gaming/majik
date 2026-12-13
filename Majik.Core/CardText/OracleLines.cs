@@ -33,11 +33,13 @@ public enum LineKind
 public sealed record OracleLine(int Number, LineKind Kind, string Text, string? Keyword = null, string? Cost = null);
 
 /// <summary>
-/// Classifies the paragraphs of oracle text (CR 113.2: each paragraph is a
+/// Classifies the lines of oracle text (CR 113.2: each paragraph is a
 /// separate ability; a keyword line may list several keywords, CR 702.1). The
-/// paragraphs are cut by <see cref="LineSplitter"/>, the one splitter, and are
-/// numbered as paragraphs: a modal header and each of its bullets count one
-/// each here, where <see cref="PrintedLines"/> makes them one line.
+/// lines are cut by <see cref="LineSplitter"/>, the one splitter. A permanent's
+/// mode bullets are part of the line of the ability that offers them (CR
+/// 700.2), as in <see cref="PrintedLines"/>, and the line's kind is its
+/// header's. An instant's or sorcery's paragraphs stay one line each, all
+/// spell text.
 /// </summary>
 public static class OracleLines
 {
@@ -70,10 +72,14 @@ public static class OracleLines
     {
         var lines = new List<OracleLine>();
         var number = 0;
-        foreach (var text in LineSplitter.Paragraphs(oracle))
+        var groups = isInstantOrSorcery
+            ? LineSplitter.Paragraphs(oracle).Select(p => (IReadOnlyList<string>)[p])
+            : LineSplitter.Groups(oracle);
+        foreach (var group in groups)
         {
             number++;
-            lines.AddRange(ClassifyOne(number, text, isInstantOrSorcery));
+            var text = LineSplitter.TextOf(group);
+            lines.AddRange(ClassifyOne(number, group[0], isInstantOrSorcery).Select(l => l with { Text = text }));
         }
         return lines;
     }

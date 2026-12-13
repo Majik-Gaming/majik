@@ -1,12 +1,12 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Zones;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -19,45 +19,32 @@ namespace Majik.Core.CardData.Factories;
 ///    Whenever this creature attacks, choose one — Discard a card. If you do,
 ///    draw a card. / Exile up to one target card from a graveyard."
 ///
-/// ## Implementation
-///
-/// ### Part 1 — Domain size (CR 604.3 / 207.2c)
-///
-/// A characteristic-defining ability, the card's own
+/// The size is a characteristic-defining ability, the card's own
 /// (<see cref="CharacteristicPowerToughness"/>): it works in every zone, applies
-/// in layer 7a on the battlefield (CR 613.4a) and reads layer-4 land retypes.
+/// in layer 7a on the battlefield (CR 604.3, 613.4a) and reads layer-4 land
+/// retypes.
 ///
-/// ### Part 2 — Attack trigger loot (CR 508.1f / CR 603.1)
-///
-/// "Whenever Territorial Kavu attacks, you may discard a card. If you do,
-/// draw a card." This is a loot on attack — the discard and the draw are
-/// both optional (the "you may discard; if you do, draw" framing means
-/// neither fires if the controller has an empty hand).
-///
-/// Wired via <see cref="Triggers.OnAttackSelf"/> against
-/// <see cref="CreatureAttacksEvent"/>. On resolution:
-/// - If the controller has a card in hand: discard the first card
-///   (v1 deterministic; CR 701.16a agent-driven choice deferred — same
-///   posture as <see cref="PsychicFrogFactory"/> / Faithless Looting),
-///   then draw one.
-/// - If the controller has no cards in hand: no-op (CR 101.3 — "you may"
-///   + "if you do" binds both halves; neither fires without a card to
-///   discard).
-/// - Empty library on the draw step: <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>
-///   (CR 704.5b / 120.3).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Discard prompt</b>: v1 deterministically discards the first card
-///   in hand; agent-driven "choose which card to discard" deferred behind
-///   the same gate as Liliana / Faithless Looting / Psychic Frog.
-/// - <b>"You may" prompt on the attack trigger</b>: v1 always takes the
-///   loot when a card is available; an explicit yes/no prompt is deferred.
+/// The attack trigger is modal (CR 700.2): the mode, then only that mode's
+/// target, are chosen as it is put on the stack (CR 603.3c-d). The second mode
+/// takes zero or one target (CR 115.1b, 601.2c) and acts only on a target still
+/// legal as it resolves (CR 608.2b).
 /// </summary>
 [CardName("Territorial Kavu")]
 public static class TerritorialKavuFactory
 {
     public const string CardName = "Territorial Kavu";
     public const string PrintedManaCost = "{R}{G}"; // CR 202.1
+
+    private const int LootMode = 0;
+    private const int ExileMode = 1;
+
+    private static readonly IReadOnlyList<string> Modes =
+    [
+        "Discard a card. If you do, draw a card.",
+        "Exile up to one target card from a graveyard.",
+    ];
+
+    private static readonly IReadOnlyList<BotIntent> ModeIntents = [BotIntent.Draw, BotIntent.Removal];
 
     /// <summary>Build the card, with its characteristic-defining ability. The
     /// triggered abilities register with the supplied services when given.</summary>
@@ -78,42 +65,25 @@ public static class TerritorialKavuFactory
         card.SetController(owner);
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
-        card.DefinePowerToughness(CharacteristicPowerToughness.Each(ctx => ctx.Domain));
-
-        // ----------------------------------------------------------------
-        // Part 2 — Attack trigger loot. CR 508.1f / CR 603.1.
-        //   "Whenever Territorial Kavu attacks, you may discard a card.
-        //    If you do, draw a card."
-        // v1 deterministic: discard first card in hand (if any), then draw.
-        // Empty hand → no-op. Empty library on draw →
-        // MarkTriedToDrawFromEmptyLibrary (CR 704.5b / 120.3).
-        // Mirrors PsychicFrogFactory loot shape.
-        // ----------------------------------------------------------------
-        var lootEffect = new Effect(
-            $"{CardName}: attack trigger — discard a card, then draw a card",
-            () =>
-            {
-                // "You may discard a card. If you do, draw a card."
-                // Both halves are conditional on having a card in hand.
-                var pick = owner.Zones.Hand.GetCards().FirstOrDefault();
-                if (pick == null) return; // no card in hand → no-op
-
-                // Discard (hand → graveyard). v1 first-card-in-hand pick
-                // (CR 701.16a — agent-driven choice deferred).
-                owner.Zones.Hand.RemoveCard(pick);
-                owner.Zones.Graveyard.AddCard(pick);
-
-                // Draw one card. Empty library stamps loss condition
-                // (CR 704.5b / 120.3).
-                Fx.DrawCards(owner, 1);
-            });
+        card.DefinePowerToughness(CharacteristicPowerToughness.Each(static ctx => ctx.Domain));
 
         var attackTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
             condition: Triggers.OnAttackSelf(card),
-            effects: new IEffect[] { lootEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+            effects: new IEffect[]
+            {
+                new Effect($"{CardName}: attack trigger — the chosen mode", ResolveAttackTriggerAsync),
+            },
+            activeZones: new[] { ZoneType.Battlefield },
+            modeRequest: new ModeRequest(Modes, 1, 1, ModeIntents),
+            targetRequests: new[]
+            {
+                TargetRequest.For(
+                    TargetSpec.Target("up to one target card from a graveyard", min: 0, max: 1),
+                    BotIntent.Removal,
+                    modeIndex: ExileMode),
+            });
 
         card.AddAbility(attackTrigger);
         triggers?.RegisterTriggeredAbility(attackTrigger);
@@ -121,13 +91,24 @@ public static class TerritorialKavuFactory
         return card;
     }
 
-    // -----------------------------------------------------------------------
-    // DomainPumpStaticEffect — Layer 7c live-count self-pump.
-    // -----------------------------------------------------------------------
+    private static async ValueTask ResolveAttackTriggerAsync(ResolutionContext rc)
+    {
+        switch (rc.ChosenMode)
+        {
+            case LootMode:
+                // CR 608.2c, 701.9a — the controller chooses the card; "if you
+                // do": nothing discarded, nothing drawn.
+                var discarded = await DiscardChoice.DiscardAsync(rc, rc.Controller, 1).ConfigureAwait(false);
+                if (discarded.Count > 0)
+                    await Fx.DrawCardsAsync(rc.Controller, 1, rc).ConfigureAwait(false);
+                break;
 
-
-    // -----------------------------------------------------------------------
-    // DomainPumpLifecycle — ETB/LTB wiring for the Domain pump effect.
-    // -----------------------------------------------------------------------
-
+            case ExileMode:
+                // CR 608.2b — the chosen targets are only those still legal:
+                // none or one card.
+                await Fx.MoveToExileAsync(
+                    rc.ChosenTargets.SelectMany(static slot => slot).OfType<ICard>().ToList(), rc).ConfigureAwait(false);
+                break;
+        }
+    }
 }

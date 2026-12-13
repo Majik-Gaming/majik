@@ -40,14 +40,12 @@ Chandra, Torch of Defiance	anyTargetResolver	Legacy factory overload retained un
 Chandra, Torch of Defiance	targetCreatureResolver	Legacy factory overload retained until #4631.
 Charming Prince	mode	Legacy factory overload retained until #4631.
 Chromatic Lantern	allPlayersProvider	Legacy factory overload retained until #4631.
-Cloud Key	typeChooser	Legacy factory overload retained until #4631.
 Coalition Relic	colorSelector	Legacy factory overload retained until #4631.
 Coldsteel Heart	chosenColor	Legacy factory overload retained until #4631.
 Conspiracy Theorist	payAndDiscard	Legacy factory overload retained until #4631.
 Creeping Chill	agent	Legacy factory overload retained until #4631.
 Crossroads Village	chosenColor	Legacy factory overload retained until #4631.
 Crumbling Vestige	colorPicker	Legacy factory overload retained until #4631.
-Damping Sphere	turnState	Legacy factory overload retained until #4631.
 Darksteel Reactor	opponents	Legacy factory overload retained until #4631.
 Demonic Dread	onCascadeResolved	Legacy factory overload retained until #4631.
 Demonic Dread	willCast	Legacy factory overload retained until #4631.

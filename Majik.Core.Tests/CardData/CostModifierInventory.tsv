@@ -99,7 +99,7 @@ Cinderslash Ravager	reduction	no	-
 Claws Out	reduction	no	-
 Cloak and Phaser	reduction	no	-
 Closing Statement	reduction	no	-
-Cloud Key	reduction	yes	no
+Cloud Key	reduction	yes	yes
 Coastal Breach	reduction	no	-
 Colossal Heroics	increase	no	-
 Commander Liara Portyr	reduction	no	-
@@ -514,7 +514,7 @@ Stonybrook Banneret	reduction	no	-
 Storm Skreelix	reduction	no	-
 Stormcatch Mentor	reduction	yes	yes
 Stormscape Familiar	reduction	no	-
-Stormwing Entity	reduction	no	-
+Stormwing Entity	reduction	yes	yes
 Stratadon	reduction	no	-
 Strong Back	reduction	no	-
 Sublime Exhalation	reduction	no	-

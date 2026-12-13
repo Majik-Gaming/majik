@@ -1,5 +1,5 @@
 card	line	proved by	text
 Crippling Blight	hash	71d01ebfd5e8ea45	
-Crippling Blight	0	-	{B} Enchantment — Aura
-Crippling Blight	1	-	Enchant creature
-Crippling Blight	2	-	Enchanted creature gets -1/-1 and can't block.
+Crippling Blight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment — Aura
+Crippling Blight	1	BuildContextAurasInAGameTests.CripplingBlight_CastOnAnOpponentsCreature_ShrinksItAndItIsNotAskedToBlock	Enchant creature
+Crippling Blight	2	BuildContextAurasInAGameTests.CripplingBlight_CastOnAnOpponentsCreature_ShrinksItAndItIsNotAskedToBlock	Enchanted creature gets -1/-1 and can't block.

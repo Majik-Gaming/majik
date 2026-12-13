@@ -14,19 +14,46 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     [GeneratedRegex(@"\A(?:(?<filter>[A-Z][A-Za-z ]*) spells you cast cost|Each spell you cast that's (?<colors>[a-z ]+) costs) \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
     private static partial Regex Printed();
 
+    [GeneratedRegex(@"\ASpells you cast of the chosen type cost \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
+    private static partial Regex OfChosenType();
+
     public string Id => "frame.cost-modifier";
     public NodeKind Kind => NodeKind.Ability;
     public Type NodeType => typeof(CostModifierDef);
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 109.5", "CR 118.7", "CR 601.2f", "CR 702.41", "CR 702.125"], Item = "Majik-Gaming/majik#5649", Form = ProofForm.PerCardGames,
+        Rules = ["CR 109.5", "CR 118.7", "CR 601.2f", "CR 607.2d", "CR 614.12", "CR 702.41", "CR 702.125"], Item = "Majik-Gaming/majik#5649", Form = ProofForm.PerCardGames,
     };
 
-    public CostModifierDef? Read(Phrase phrase, IGrammar grammar) => ReadClause(phrase.Text);
+    public CostModifierDef? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (ReadClause(phrase.Text) is { } read) return read;
+        // "The chosen type" is a link (CR 607.2d): it is a card type only where the card has exactly one
+        // line that chooses one. A creature type ("choose a creature type") is another reading.
+        return ReadChosenType(phrase.Text) is { } chosen && phrase.Card is { } card
+            && PrintedLines.Of(card).Count(line => ReadCardTypeChoice(line.Text) is not null) == 1
+                ? chosen : null;
+    }
+
+    /// <summary>CR 614.12 — the line that chooses the card type the chosen-type reduction reads.</summary>
+    internal static AsEntersChoiceDef? ReadCardTypeChoice(string line) =>
+        line == "As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery."
+            ? new(Seq.Of(CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Sorcery),
+                "Choose artifact, creature, enchantment, instant, or sorcery.")
+            : null;
+
+    private static CostModifierDef? ReadChosenType(string line)
+    {
+        var match = OfChosenType().Match(line);
+        return match.Success && int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+            ? new(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce,
+                amount, new CostSpellFilter.ChosenType())
+            : null;
+    }
 
     private static CostModifierDef? ReadClause(string line)
     {
-        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line)) is { } self) return self;
+        if ((ReadZoneReduction(line) ?? ReadSpellReduction(line) ?? ReadHistory(line)) is { } read) return read;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -40,6 +67,15 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     internal static CostModifierDef ReadPrinted(int paragraph, string line) =>
         (ReadClause(line) ?? throw new InvalidOperationException($"Unsupported cost modifier: {line}"))
         with { SourceParagraph = new FaceParagraph(paragraph, line) };
+
+    /// <summary>The two linked lines of a card that chooses a card type as it enters (CR 607.2d).</summary>
+    internal static FrameDef[] ReadChosenTypePrinted(int choiceParagraph, string choice, int reductionParagraph, string reduction) =>
+    [
+        (ReadCardTypeChoice(choice) ?? throw new InvalidOperationException($"Unsupported card type choice: {choice}"))
+            with { SourceParagraph = new FaceParagraph(choiceParagraph, choice) },
+        (ReadChosenType(reduction) ?? throw new InvalidOperationException($"Unsupported cost modifier: {reduction}"))
+            with { SourceParagraph = new FaceParagraph(reductionParagraph, reduction) },
+    ];
 
     internal static void Materialize(Card card, CostModifierDef frame) =>
         frame.Materialize(new FrameBuildContext(card, faceOrdinal: 0) { SourceParagraph = frame.SourceParagraph });
@@ -94,6 +130,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 
     public string Render(CostModifierDef node, IRenderer renderer)
     {
+        if (RenderHistory(node) is { } history) return history;
         if (node is { Lifetime: ModifierLifetime.ThisSpell, Amount: not null })
         {
             if (RenderZoneReduction(node) is { } zone) return zone;
@@ -103,6 +140,8 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         if (node is not { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller,
                 Condition: CostCondition.Always, Operation: CostOperation.Reduce, Filter: { } filter, Generic: > 0 })
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");
+        if (filter is CostSpellFilter.ChosenType)
+            return $"Spells you cast of the chosen type cost {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast.";
         var words = Print(filter);
         var prefix = node.EachSpell ? $"Each spell you cast that's {words} costs"
             : $"{char.ToUpperInvariant(words[0])}{words[1..]} spells you cast cost";

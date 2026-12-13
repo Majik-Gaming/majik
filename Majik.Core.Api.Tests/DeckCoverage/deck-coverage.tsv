@@ -294,7 +294,7 @@ DomainZoo	main	Scion of Draco	4	cannot tell	line 1 Domain — This spell costs {
 DomainZoo	main	Steam Vents	1	works	
 DomainZoo	main	Stubborn Denial	3	works	
 DomainZoo	main	Temple Garden	1	works	
-DomainZoo	main	Territorial Kavu	4	cannot be cast	not playable: Territorial Kavu is not implemented in full: "Exile up to one target card from a graveyard." is not run (#4353).
+DomainZoo	main	Territorial Kavu	4	works	
 DomainZoo	main	Tribal Flames	4	works	
 DomainZoo	main	Wild Nacatl	4	works	
 DomainZoo	main	Wooded Foothills	4	works	

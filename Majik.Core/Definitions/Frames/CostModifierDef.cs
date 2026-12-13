@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.ValueObjects;
 
@@ -10,6 +11,10 @@ public enum CostCondition { OutsideCastersTurn, Always }
 public enum CostOperation { Increase, Reduce }
 internal enum CostKeyword { None, Affinity, Undaunted }
 
+/// <summary>Coloured mana symbols a modifier takes off the cost beside its generic amount
+/// ({2}{U}); what the cost does not require of a colour comes off its generic part (CR 118.7b-c).</summary>
+public readonly record struct CostPips(int White = 0, int Blue = 0, int Black = 0, int Red = 0, int Green = 0);
+
 /// <summary>One printed cost adjustment (CR 601.2f, 118.7). The frame contains
 /// only values. Each occurrence is bound separately, including on copies (CR 707.2).</summary>
 public sealed record CostModifierDef(
@@ -21,26 +26,46 @@ public sealed record CostModifierDef(
     CostSpellFilter? Filter = null,
     CostAmount? Amount = null) : FrameDef
 {
+    /// <summary>The coloured symbols of the reduction; each is scaled by <see cref="Amount"/> as
+    /// <see cref="Generic"/> is.</summary>
+    public CostPips Pips { get; init; }
+
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
 
+    // CR 607.2d. "Of the chosen type" reads the face's as-enters choice of a card type.
+    internal override IEnumerable<LinkDef> Reads =>
+        Filter is CostSpellFilter.ChosenType ? [new LinkDef.Chosen(ChoiceSlot.CardType)] : [];
+
     internal override void Materialize(FrameBuildContext context)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Generic);
-        if ((Lifetime, Caster, Condition, Operation, Filter, Amount) is not
+        ArgumentOutOfRangeException.ThrowIfNegative(Generic);
+        if (Pips == default) ArgumentOutOfRangeException.ThrowIfZero(Generic);
+        // Only a spell's own reduction takes coloured symbols off (CR 118.7).
+        if ((Pips != default && Lifetime != ModifierLifetime.ThisSpell)
+            || (Lifetime, Caster, Condition, Operation, Filter, Amount) is not
             ((ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.OutsideCastersTurn, CostOperation.Increase, null, null)
-            or (ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null, null)
+            or (ModifierLifetime.Battlefield, AffectedCaster.Any, CostCondition.Always, CostOperation.Increase, null, CostAmount.SpellsCast)
+            or (ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, not null, null or CostAmount.SpellsCast)
             or (ModifierLifetime.ThisSpell, AffectedCaster.Controller, CostCondition.Always, CostOperation.Reduce, null, not null)))
             throw new NotSupportedException($"Unsupported cost modifier: {this}");
         context.Add(new CostModifierAbility(this));
     }
 
     // CR 109.5. "You" refers to the controller of the source now.
-    internal bool Applies(in CostModifierContext context, ref IReadOnlySet<ManaColor>? colors) => Condition switch
+    internal bool Applies(in CostModifierContext context, ref IReadOnlySet<ManaColor>? colors)
     {
-        CostCondition.OutsideCastersTurn => !ReferenceEquals(context.Caster, context.RequireActivePlayer()),
-        CostCondition.Always => ReferenceEquals(context.Caster, context.Source.Controller)
-            && Filter!.Matches(context.Spell, ref colors),
-        _ => throw new NotSupportedException($"Unsupported cost condition: {Condition}"),
-    };
+        if (Caster == AffectedCaster.Controller && !ReferenceEquals(context.Caster, context.Source.Controller)) return false;
+        if (Condition == CostCondition.OutsideCastersTurn && ReferenceEquals(context.Caster, context.RequireActivePlayer())) return false;
+        return Filter switch
+        {
+            null => true,
+            CostSpellFilter.ChosenType => IsOfChosenType(context),
+            _ => Filter.Matches(context.Spell, ref colors),
+        };
+    }
+
+    // CR 607.2d, 400.7 — the choice this object made as it entered; with none made, nothing is of it.
+    private static bool IsOfChosenType(in CostModifierContext context) =>
+        (context.Source as Card)?.ChoicesMade?.CardType is { } chosen && CurrentTypes.HasType(context.Spell, chosen);
 }

@@ -16,7 +16,6 @@ Cartouche of Solidarity	effect:DefinedStaticEffect
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cori-Steel Cutter	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
-Crippling Blight	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptcaller Chariot	handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
 Cynical Loner	effect:DefinedEffect
@@ -61,7 +60,6 @@ Rattlechains	handler:CardMovedEvent
 Razzle-Dazzler	handler:TurnStartedEvent
 Resplendent Angel	handler:LifeChangedEvent | handler:TurnStartedEvent
 Ruination Guide	effect:ColorlessCreatureAnthemEffect
-Sea's Claim	handler:CardMovedEvent
 Sengir Vampire	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Sheltered by Ghosts	effect:DefinedStaticEffectx2
 Sigarda's Aid	handler:CardMovedEvent
@@ -74,11 +72,9 @@ Spirit Mantle	ability:ProtectionAbility
 Spirit of the Labyrinth	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spiteful Prankster	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splinter Twin	effect:DefinedStaticEffect
-Spreading Seas	handler:CardMovedEvent
 Stasis	handler:CardMovedEvent
 Static Orb	handler:CardMovedEvent
 Sticky Fingers	effect:DefinedStaticEffect
-Stormwing Entity	handler:SpellCastEvent | handler:TurnStartedEvent
 Sulfuric Vortex	replacement:CantGainLife
 Superior Spider-Man	replacement:MindSwapReplacement
 Svyelun of Sea and Sky	effect:DefinedStaticEffect | handler:CardMovedEventx2

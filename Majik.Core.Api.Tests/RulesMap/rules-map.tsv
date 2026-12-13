@@ -21,7 +21,7 @@ rule	status	mechanism	owner
 101.1	proved in a game	ContinuousEffectsService; RuleChange	
 101.2	proved in a game	Game	
 101.2a	not started		#5311
-101.3	cited elsewhere		
+101.3	not started		
 101.4	proved in a game	EachPlayer; ApnapOrdering; ZoneService; ...	
 101.4a	proved in a game	ApnapDecisions; EachPlayer	
 101.4b	proved in a game	ApnapDecisions; EntryBatch	
@@ -372,10 +372,10 @@ rule	status	mechanism	owner
 118.5a	not started		
 118.6	proved in a game	ProposeTheSpell; PlayPermissions	
 118.6a	not started		
-118.7	implemented	BoastAbility; CostModifierDef; CostModifierFamily; ...	
-118.7a	implemented	EquipCostModifiers	
-118.7b	implemented	CostReduction; CostReductionAbility	
-118.7c	implemented	CostReduction; CostReductionAbility	
+118.7	proved in a game	CostModifierDef; BoastAbility; CostModifierFamily; ...	
+118.7a	proved in a game	EquipCostModifiers	
+118.7b	proved in a game	CostPips; CostReduction	
+118.7c	proved in a game	CostPips; CostReduction	
 118.7d	not started		
 118.7e	not started		
 118.7f	not started		
@@ -408,13 +408,13 @@ rule	status	mechanism	owner
 119.1e	not started		
 119.2	cited elsewhere		
 119.3	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; Player; ...	
-119.4	proved in a game	OracleManaBinder; ActivatedAbility; DamageDivisionDefaults; ...	
+119.4	proved in a game	ActivatedAbility; DamageDivisionDefaults; ManaPaymentResolver; ...	
 119.4a	not started		
 119.4b	not started		
 119.5	cited elsewhere		
 119.6	proved in a game	CantGainLife	
 119.7	proved in a game	CantGainLife; DamageSpellFactory; Fx; ...	
-119.8	proved in a game	Fx; LifeLossIntent; LifePayment; ...	
+119.8	proved in a game	Fx; CostedManaLine; LifeLossIntent; ...	
 119.9	proved in a game	DamageFunnel; CombatFlow; Player; ...	
 119.10	not started		
 120.1	proved in a game	DamageFunnel; DamageSourceScope; DamageSpellFactory; ...	
@@ -951,13 +951,13 @@ rule	status	mechanism	owner
 508.2a	not started		
 508.2b	not started		
 508.3	proved in a game	AttackDeclaring; AttackersDeclaredEvent	
-508.3a	not started		
+508.3a	tested only		
 508.3b	not started		
 508.3c	not started		
 508.3d	not started		
 508.3e	not started		
 508.3f	not started		
-508.4	proved in a game	CombatFlow; EntersAttacking; CombatState; ...	
+508.4	proved in a game	CombatFlow; CombatState; EntersAttacking; ...	
 508.4a	implemented	EntersAttacking	
 508.4b	proved in a game	EntersAttacking	
 508.4c	implemented	EntersAttacking	
@@ -965,7 +965,7 @@ rule	status	mechanism	owner
 508.4e	not started		
 508.5	proved in a game	AttackTarget; CombatState; ManlandBinder; ...	
 508.5a	not started		
-508.6	not started		
+508.6	proved in a game	CombatState; Melee	
 508.7	not started		
 508.7a	not started		
 508.7b	not started		
@@ -1121,7 +1121,7 @@ rule	status	mechanism	owner
 605.1	proved in a game	ManaAbility; OracleManaBinder; ConvokeAdditionalCost; ...	
 605.1a	proved in a game	OracleManaBinder; ActivatedAbilityRestrictions; ManaAbility; ...	
 605.1b	proved in a game	TriggeredMana; TriggeredManaAbility	
-605.2	not started		
+605.2	tested only		
 605.3	proved in a game	OracleManaBinder; ManaAbility; ActivationPipeline; ...	
 605.3a	proved in a game	Payment; ManaPaymentResolver; ManaAbility; ...	
 605.3b	proved in a game	TapForManaFamily	
@@ -1146,7 +1146,7 @@ rule	status	mechanism	owner
 607.2a	proved in a game	Card; CardDefRuntime; ExileLinks; ...	
 607.2b	not started		
 607.2c	not started		
-607.2d	proved in a game	Affected; AffectedLinkedFamily; FaceDef; ...	
+607.2d	proved in a game	CostModifierFamily; Affected; AffectedLinkedFamily; ...	
 607.2e	not started		
 607.2f	not started		
 607.2g	not started		
@@ -1700,7 +1700,7 @@ rule	status	mechanism	owner
 702.4d	not started		#5322
 702.4e	not started		#5322
 702.5	implemented	PrintedKeywordLines	
-702.5a	implemented	AuraEnchant	
+702.5a	proved in a game	AuraEnchant	
 702.5b	proved in a game	AuraEnchantClauseParser; AuraSpellDefinitionBuilder; BestowKeyword	
 702.5c	not started		
 702.5d	not started		
@@ -2033,7 +2033,7 @@ rule	status	mechanism	owner
 702.82b	not started		
 702.82c	not started		
 702.83	tested only		
-702.83a	proved in a game	Exalted; KeywordBinder	
+702.83a	proved in a game	Exalted; KeywordBinder; KeywordTriggers	
 702.83b	proved in a game	Exalted	
 702.84	proved in a game	LandActivatedAbilityBinder; Unearth; UnimplementedCards; ...	
 702.84a	proved in a game	Unearth; AbilityEffects; UnearthExileReplacement	
@@ -2063,7 +2063,7 @@ rule	status	mechanism	owner
 702.90e	not started		
 702.90f	not started		
 702.91	tested only		
-702.91a	proved in a game	BattleCry; KeywordBinder	
+702.91a	proved in a game	BattleCry; KeywordBinder; KeywordTriggers	
 702.91b	not started		
 702.92	cited elsewhere		
 702.92a	proved in a game	EquipmentEntry; KeywordBinder	
@@ -2166,8 +2166,8 @@ rule	status	mechanism	owner
 702.120	not started		
 702.120a	implemented	AnnounceChoices	
 702.121	proved in a game	ModalChooseOneTemplate; EscalateDiscardAdditionalCost; AnnounceChoices; ...	
-702.121a	proved in a game	EscalateSpec	
-702.121b	cited elsewhere		
+702.121a	proved in a game	CombatState; EscalateSpec; KeywordTriggers; ...	
+702.121b	proved in a game	Melee	
 702.122	proved in a game	CrewAndSaddle; KeywordEnforcement	
 702.122a	proved in a game	CrewAndSaddle; ITapChoiceCost; KeywordBinder; ...	
 702.122b	not started		
@@ -2891,7 +2891,7 @@ rule	status	mechanism	owner
 800.4f	implemented	ChoiceOrigin; DecisionChannel; PayUnlessCounterRider	
 800.4g	implemented	ChoiceOrigin; ContextOpponents; DecisionChannel; ...	
 800.4h	implemented	ChoiceOrigin; Game; TargetCollection	
-800.4i	implemented	DecisionChannel	
+800.4i	proved in a game	CombatState; DecisionChannel	
 800.4j	proved in a game	Game; TurnDriver; PriorityManager	
 800.4k	proved in a game	ControlPlayerRegistry; GameDriver; TurnDriver	
 800.4m	proved in a game	Game; GameDriver; TurnDriver	

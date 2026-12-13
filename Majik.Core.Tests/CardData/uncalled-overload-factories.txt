@@ -154,7 +154,6 @@ CinderBarrensFactory
 CindervinesFactory
 CivicWayfinderFactory
 CliffhavenVampireFactory
-CloudKeyFactory
 CloudkinSeerFactory
 CoalitionRelicFactory
 CoastalTowerFactory
@@ -178,7 +177,6 @@ CraterhoofBehemothFactory
 CreepingChillFactory
 CreepingTarPitFactory
 CrimeNovelistFactory
-CripplingBlightFactory
 CrossroadsVillageFactory
 CruelCelebrantFactory
 CrumblingNecropolisFactory
@@ -191,7 +189,6 @@ CuriousCadaverFactory
 CursecatcherFactory
 CynicalLonerFactory
 DalkovanEncampmentFactory
-DampingSphereFactory
 DaringWaveriderFactory
 DarkConfidantFactory
 DarkmossBridgeFactory
@@ -763,7 +760,6 @@ SeachromeCoastFactory
 SealAwayFactory
 SealOfCleansingFactory
 SealOfFireFactory
-SeasClaimFactory
 SeasideCitadelFactory
 SeasonedPyromancerFactory
 SedgemoorWitchFactory
@@ -851,7 +847,6 @@ SpitefulPranksterFactory
 SplashLasherFactory
 SplinterTwinFactory
 SplitskinDollFactory
-SpreadingSeasFactory
 SpringbloomDruidFactory
 SpriteDragonFactory
 SpyglassSirenFactory
@@ -879,7 +874,6 @@ StormchaserMageFactory
 StormchasersTalentFactory
 StormscaleScionFactory
 StormsplitterFactory
-StormwingEntityFactory
 StrangleRootGeistFactory
 StreetWraithFactory
 StripedRiverwinderFactory

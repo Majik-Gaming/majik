@@ -34,11 +34,7 @@ namespace Majik.Core.CardData;
 ///   - An <see cref="IEffect"/> that calls
 ///     <see cref="Permanent.AttachTo"/> on the chosen target BEFORE the
 ///     <see cref="Majik.Core.Services.StackResolver"/> moves the aura to
-///     the battlefield. Order matters: the
-///     <see cref="Majik.Core.Effects.AttachedAuraRetypeStaticEffect"/>
-///     subscribes to <see cref="Majik.Core.Events.CardMovedEvent"/> and
-///     reads <see cref="Permanent.AttachedTo"/> at that moment to scope
-///     its Layer 4 effect — so the attach must be set first.
+///     the battlefield, so the Aura enters attached (CR 303.4f).
 /// </summary>
 public static class AuraSpellDefinitionBuilder
 {
@@ -78,11 +74,7 @@ public static class AuraSpellDefinitionBuilder
                 // battlefield attached to the chosen target. We do the
                 // attach as a spell effect (executed inside
                 // Spell.Resolve()) BEFORE StackResolver.HandleSpellResolution
-                // moves the card to the battlefield zone. Then when the
-                // CardMovedEvent fires for the aura entering the
-                // battlefield, AttachedAuraRetypeStaticEffect sees
-                // AttachedTo populated and correctly scopes the layer
-                // effect.
+                // moves the card to the battlefield zone.
                 if (chosen.Targets.Count == 0 || chosen.Targets[0].Count == 0)
                 {
                     // No legal target — nothing to do; CR 608.2b will
