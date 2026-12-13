@@ -104,10 +104,9 @@ public class GiverOfRunesTests
 
         // Choose protection from red.
         var result = GiverOfRunesFactory.Resolve(
-            _alice, bear, GiverOfRunesFactory.QualityFromColor(ManaColor.Red));
+            bear, "red");
 
-        result.Target.Should().BeSameAs(bear);
-        result.Quality.Should().Be("red");
+        result.Should().BeSameAs(bear);
 
         Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeTrue(
             "the bear gained protection from red");
@@ -137,15 +136,14 @@ public class GiverOfRunesTests
         giver.SetZone(ZoneType.Battlefield);
 
         var result = GiverOfRunesFactory.Resolve(
-            _alice, bear, GiverOfRunesFactory.ColorlessPicker);
+            bear, "colorless");
 
-        result.Target.Should().BeSameAs(bear);
-        result.Quality.Should().Be(GiverOfRunesFactory.QualityColorless);
+        result.Should().BeSameAs(bear);
 
         // The "colorless" protection marker rides on the bear.
         bear.Abilities.OfType<ProtectionAbility>()
             .Select(p => p.Quality)
-            .Should().Contain(GiverOfRunesFactory.QualityColorless,
+            .Should().Contain("colorless",
                 "protection from colorless was granted");
     }
 
@@ -166,10 +164,10 @@ public class GiverOfRunesTests
         // against the source itself (passing it as the source gate) is a
         // clean no-op.
         var result = GiverOfRunesFactory.Resolve(
-            _alice, giver, GiverOfRunesFactory.QualityFromColor(ManaColor.White),
+            giver, "white",
             source: giver);
 
-        result.Target.Should().BeNull("Giver of Runes cannot target itself");
+        result.Should().BeNull("Giver of Runes cannot target itself");
         giver.Abilities.OfType<ProtectionAbility>().Should().BeEmpty(
             "no protection was granted to the illegal self-target");
     }
