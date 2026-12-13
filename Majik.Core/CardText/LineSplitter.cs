@@ -40,18 +40,27 @@ public static class LineSplitter
         return paragraphs;
     }
 
-    /// <summary>The lines of one text, numbered from <paramref name="firstNumber"/>. <paramref name="isClass"/> is
-    /// whether the card is a Class, whose level lines set the section of what follows (CR 716.2).</summary>
-    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1)
+    /// <summary>The paragraphs of rules text as its lines take them, the one grouping rule: a bullet belongs to the
+    /// paragraph before it, the header of the mode choice (CR 700.2); any other paragraph stands alone.</summary>
+    internal static IReadOnlyList<IReadOnlyList<string>> Groups(string? oracle)
     {
         var groups = new List<List<string>>();
         foreach (var paragraph in Paragraphs(oracle))
         {
-            // A bullet belongs to the paragraph before it, the header of the mode choice (CR 700.2).
             if (paragraph.StartsWith('•') && groups.Count > 0) groups[^1].Add(paragraph);
             else groups.Add([paragraph]);
         }
+        return groups;
+    }
 
+    /// <summary>The text of one line: its paragraphs, in order.</summary>
+    internal static string TextOf(IReadOnlyList<string> group) => string.Join(' ', group);
+
+    /// <summary>The lines of one text, numbered from <paramref name="firstNumber"/>. <paramref name="isClass"/> is
+    /// whether the card is a Class, whose level lines set the section of what follows (CR 716.2).</summary>
+    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1)
+    {
+        var groups = Groups(oracle);
         var lines = new List<PrintedLine>(groups.Count);
         var band = "";
         var level = isClass ? "1" : "";
@@ -64,7 +73,7 @@ public static class LineSplitter
             var parts = group.Count == 1
                 ? [new LinePart(header, section)]
                 : group.Select((text, i) => new LinePart(text, i == 0 ? section : new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture)))).ToList();
-            lines.Add(new PrintedLine(firstNumber + lines.Count, string.Join(' ', group), section, parts, face));
+            lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
         }
         return lines;
     }

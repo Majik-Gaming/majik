@@ -2053,7 +2053,7 @@ Cards under `Majik.Core/CardData/Cards/*.json`:
 | Layer 1 copy effects | Done | `Effects/CopyEffect.cs`, `EntersAsCopyReplacement.cs` |
 | Layer 4 set subtypes (replace) | Done (#151) | `Effects/SetSubtypesEffect.cs` |
 | Layer 4 add subtype | Done (#158) | `Effects/AddSubtypeToPermanentsEffect.cs`, `AddSubtypeEffect.cs` |
-| Layer 4 aura-attached retype | Done (#160) | `Effects/AttachedAuraRetypeStaticEffect.cs` |
+| Layer 4 aura-attached retype | Done (#160) | `Effects/TypeEffects.SetLandTypes` with `Selector.AttachedTo` |
 | Layer 4 mass land retype | Done (#157) | `Effects/RetypeLandsStaticEffect.cs` |
 | Layer 4 grant land subtype | Done | `Effects/GrantLandSubtypeStaticEffect.cs` |
 | Layer 6 lose all abilities (Humility / Dress Down) | Done (#149) | `Effects/LoseAllAbilitiesEffect.cs`, `DressDownStaticEffect.cs` |

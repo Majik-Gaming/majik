@@ -1,6 +1,6 @@
 card	line	proved by	text
 Spreading Seas	hash	73c8e2107b8ba539	
-Spreading Seas	0	-	{1}{U} Enchantment — Aura
-Spreading Seas	1	-	Enchant land
-Spreading Seas	2	-	When this Aura enters, draw a card.
-Spreading Seas	3	-	Enchanted land is an Island.
+Spreading Seas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Spreading Seas	1	BuildContextAurasInAGameTests.SpreadingSeas_CastOnAnOpponentsLandAtThreeSeats_MakesItAnIslandAndItsCasterDrawsOne	Enchant land
+Spreading Seas	2	BuildContextAurasInAGameTests.SpreadingSeas_CastOnAnOpponentsLandAtThreeSeats_MakesItAnIslandAndItsCasterDrawsOne, family:enters-draw(1)	When this Aura enters, draw a card.
+Spreading Seas	3	BuildContextAurasInAGameTests.SpreadingSeas_CastOnAnOpponentsLandAtThreeSeats_MakesItAnIslandAndItsCasterDrawsOne	Enchanted land is an Island.
