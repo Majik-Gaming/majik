@@ -1071,7 +1071,7 @@ rule	status	mechanism	owner
 603.2b	cited elsewhere		#5319
 603.2c	proved in a game	CountersService; StateBasedActions; BatchedTriggerCondition; ...	
 603.2d	not started		#5310; #5319
-603.2e	proved in a game	ZoneService; Fx; Game; ...	
+603.2e	proved in a game	Game; ZoneService; DesignationRules; ...	
 603.2f	not started		#5319
 603.2g	cited elsewhere		#5319
 603.2h	not started		#5319
@@ -1320,7 +1320,7 @@ rule	status	mechanism	owner
 615.5	proved in a game	ProtectionDamagePrevention	
 615.6	implemented	PreventAllCombatDamageShield; PreventAllDamageToCreatureShield; PreventNextNDamageToCreatureShield	
 615.7	not started		
-615.8	implemented	DamageFunnel	
+615.8	proved in a game	DamageFunnel	
 615.9	not started		
 615.10	not started		
 615.11	not started		
@@ -2166,8 +2166,8 @@ rule	status	mechanism	owner
 702.120	not started		
 702.120a	implemented	AnnounceChoices	
 702.121	proved in a game	ModalChooseOneTemplate; EscalateDiscardAdditionalCost; AnnounceChoices; ...	
-702.121a	proved in a game	CombatState; EscalateSpec; KeywordTriggers; ...	
-702.121b	proved in a game	Melee	
+702.121a	proved in a game	MeleeKeywordFamily; CombatState; EscalateSpec; ...	
+702.121b	proved in a game	MeleeKeywordFamily; Melee	
 702.122	proved in a game	CrewAndSaddle; KeywordEnforcement	
 702.122a	proved in a game	CrewAndSaddle; ITapChoiceCost; KeywordBinder; ...	
 702.122b	not started		
@@ -2779,24 +2779,24 @@ rule	status	mechanism	owner
 724.1	proved in a game	Game; GameStateDto; MonarchConditions	
 724.1a	not started		
 724.1b	not started		
-724.2	proved in a game	MonarchTriggers; Game	
-724.3	proved in a game	Game; BecomeMonarchEffect; MonarchChangeCondition; ...	
-724.4	proved in a game	Game; MonarchChangedEvent	
-724.5	proved in a game	Game; MonarchConditions	
+724.2	proved in a game	MonarchTriggers; DesignationRules; PlayerDesignation	
+724.3	proved in a game	Game; PlayerDesignation; BecomeMonarchEffect; ...	
+724.4	proved in a game	Game; MonarchChangedEvent; PlayerDesignation	
+724.5	proved in a game	MonarchConditions; PlayerDesignation	
 724.5a	not started		
 724.5b	not started		
 724.6	not started		
 724.7	not started		
 724.8	not started		
 724.9	not started		
-725.1	not started		
+725.1	proved in a game	Game	
 725.1a	not started		
 725.1b	not started		
 725.1c	not started		
 725.1d	not started		
 725.1e	not started		
 725.1f	not started		
-725.2	not started		
+725.2	proved in a game	DesignationRules; InitiativeTriggers; PlayerDesignation	
 725.2a	not started		
 725.2b	not started		
 725.2c	not started		

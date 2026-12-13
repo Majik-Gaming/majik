@@ -107,7 +107,7 @@ new Player	CardData/CollectedCompanyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ColossalSkyturtleTests.cs	10
 new Player	CardData/ColossalSkyturtleTests.cs	2
 new Player	CardData/ConcealedCourtyardTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	12
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	10
 new Player	CardData/ConduitOfRuinFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConjurersBaubleTests.cs	13
 new Player	CardData/ConjurersBaubleTests.cs	1
@@ -2816,12 +2816,8 @@ new ZoneService	CardData/Factories/PillarOfLightFactoryTests.cs	1
 new Player	CardData/Factories/PillarOfOriginsFactoryTests.cs	1
 new Player	CardData/Factories/PillarOfTheParunsFactoryTests.cs	13
 new Player	CardData/Factories/PillarfieldOxFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PinnacleMonkFactoryTests.cs	5
-new ContinuousEffectsService	CardData/Factories/PinnacleMonkFactoryTests.cs	3
-new EventBus	CardData/Factories/PinnacleMonkFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PinnacleMonkFactoryTests.cs	3
 new Player	CardData/Factories/PinnacleMonkFactoryTests.cs	1
-new Stack	CardData/Factories/PinnacleMonkFactoryTests.cs	2
-new TriggerManager	CardData/Factories/PinnacleMonkFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PiranhaMarshFactoryTests.cs	5
 new EventBus	CardData/Factories/PiranhaMarshFactoryTests.cs	2
 new Player	CardData/Factories/PiranhaMarshFactoryTests.cs	2
@@ -5200,10 +5196,7 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MagmaticChannelerTests.
 new ContinuousEffectsService	CardData/MagmaticChannelerTests.cs	2
 new EventBus	CardData/MagmaticChannelerTests.cs	3
 new Player	CardData/MagmaticChannelerTests.cs	1
-new ContinuousEffectsService	CardData/MagusOfTheMoonTests.cs	1
-new EventBus	CardData/MagusOfTheMoonTests.cs	1
 new Player	CardData/MagusOfTheMoonTests.cs	1
-new ZoneService	CardData/MagusOfTheMoonTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MalevolentRumbleFactoryTests.cs	1
 new Player	CardData/MalevolentRumbleFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MalevolentRumbleTests.cs	11
@@ -5692,12 +5685,7 @@ new Player	CardData/PyromancerAscensionTests.cs	2
 new Stack	CardData/PyromancerAscensionTests.cs	1
 new StackResolver	CardData/PyromancerAscensionTests.cs	1
 new Player	CardData/PyromancersGogglesTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/QuantumRiddlerTests.cs	7
-new EventBus	CardData/QuantumRiddlerTests.cs	5
 new Player	CardData/QuantumRiddlerTests.cs	1
-new ReplacementBus	CardData/QuantumRiddlerTests.cs	4
-new Stack	CardData/QuantumRiddlerTests.cs	1
-new TriggerManager	CardData/QuantumRiddlerTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/QuestingBeastTests.cs	5
 new ContinuousEffectsService	CardData/QuestingBeastTests.cs	1
 new EventBus	CardData/QuestingBeastTests.cs	3

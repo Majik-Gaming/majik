@@ -1,0 +1,5 @@
+card	line	proved by	text
+Menagerie Liberator	hash	adc522057a4eb497	
+Menagerie Liberator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior 3/2
+Menagerie Liberator	1	family:combat-keyword(trample)	Trample
+Menagerie Liberator	2	family:melee(this)	Melee
