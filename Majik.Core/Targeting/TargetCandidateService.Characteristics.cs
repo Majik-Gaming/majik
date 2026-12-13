@@ -35,7 +35,7 @@ public static partial class TargetCandidateService
         @"^(?:.*?\btargets?\b|(?:each\s+of\s+)?up\s+to\s+\S+)", RegexOptions.CultureInvariant);
 
     private static readonly Regex NTargets = new(
-        @"(?:\b(?:one|two|three|four|five|six|x|\d+)\s+targets\b|\bany\s+number\s+of\s+targets\b)(?!\s*\()",
+        @"(?:\b(?:one|two|three|four|five|six|x|\d+)\s+(?:other\s+)?targets\b|\bany\s+number\s+of\s+(?:other\s+)?targets\b)(?!\s*\()",
         RegexOptions.CultureInvariant);
 
     /// <summary>CR 115.4 — "one or two targets", "each of three targets",
