@@ -27,10 +27,8 @@ namespace Majik.Core.Tests.CardData;
 /// - +2/+2 boost to equipped creature via AttachedBoostEffect (Layer 7c).
 /// - Protection from black + green granted to equipped creature
 ///   (CR 702.16) — surfaced via Rules.Protection.HasProtectionFromColor.
-/// - Combat-damage-to-a-player trigger fires and resolves: damaged
-///   player discards 1 + controller's lands untap (CR 510 / CR 603.1 /
-///   CR 701.16a / CR 701.20).
-/// - Combat-damage trigger does NOT fire on damage to a creature.
+/// - Combat-damage trigger does NOT fire on damage to a creature. What it does when
+///   it resolves is a real game: ForcedDiscardsInAGameTests (#5866).
 /// </summary>
 public class SwordOfFeastAndFamineTests
 {
@@ -202,89 +200,6 @@ public class SwordOfFeastAndFamineTests
     // -----------------------------------------------------------------------
     // Combat-damage-to-a-player trigger
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void SwordOfFeastAndFamine_CombatDamageToPlayer_DamagedPlayerDiscards_AndControllerLandsUntap()
-    {
-        // Equipped Bear belongs to Alice; Bob is the damaged player.
-        var bear = new Creature("Bear", "1G", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-        };
-        var sword = SwordOfFeastAndFamineFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(sword);
-        sword.SetZone(ZoneType.Battlefield);
-        sword.AttachTo(bear);
-
-        // Two tapped lands on Alice's battlefield (the Sword's controller).
-        var aliceLand1 = new Land("Plains", new[] { CardSupertype.Basic }, new[] { CardSubtype.Plains })
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-        };
-        aliceLand1.Tap();
-        var aliceLand2 = new Land("Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest })
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-        };
-        aliceLand2.Tap();
-        _alice.Zones.Battlefield.AddCard(aliceLand1);
-        _alice.Zones.Battlefield.AddCard(aliceLand2);
-
-        // A tapped land on Bob's side — must NOT untap.
-        var bobLand = new Land("Mountain", new[] { CardSupertype.Basic }, new[] { CardSubtype.Mountain })
-        {
-            Owner = _bob,
-            Controller = _bob,
-            Zone = ZoneType.Battlefield,
-        };
-        bobLand.Tap();
-        _bob.Zones.Battlefield.AddCard(bobLand);
-
-        // Two cards in Bob's hand — one will be discarded.
-        var bobHand1 = new Card("Junk1", "");
-        var bobHand2 = new Card("Junk2", "");
-        bobHand1.SetOwner(_bob);
-        bobHand2.SetOwner(_bob);
-        _bob.Zones.Hand.AddCard(bobHand1);
-        _bob.Zones.Hand.AddCard(bobHand2);
-
-        // Pre-conditions.
-        _bob.Zones.Hand.GetCards().Should().HaveCount(2);
-        _bob.Zones.Graveyard.GetCards().Should().BeEmpty();
-        aliceLand1.IsTapped.Should().BeTrue();
-        aliceLand2.IsTapped.Should().BeTrue();
-        bobLand.IsTapped.Should().BeTrue();
-
-        // Fire the trigger: equipped Bear deals 2 combat damage to Bob.
-        var trigger = sword.Abilities.OfType<TriggeredAbility>().Single();
-        var dmgEvent = new CombatDamageDealtEvent(bear, _bob, 2);
-        trigger.IsTriggered(dmgEvent).Should().BeTrue(
-            "equipped creature dealing combat damage to a player matches the trigger");
-
-        foreach (var e in trigger.Effects) e.Execute();
-
-        // 1) Damaged player (Bob) discarded the first card in hand.
-        _bob.Zones.Hand.GetCards().Should().HaveCount(1,
-            "damaged player discards one card (CR 701.16a)");
-        _bob.Zones.Graveyard.GetCards().Should().ContainSingle()
-            .Which.Should().BeSameAs(bobHand1,
-                "v1 deterministic first-card-in-hand pick");
-
-        // 2) Both of Alice's (Sword controller's) lands untapped.
-        aliceLand1.IsTapped.Should().BeFalse("controller's lands untap (CR 701.20)");
-        aliceLand2.IsTapped.Should().BeFalse();
-
-        // 3) Bob's land is unaffected — "you untap all lands you control"
-        //    binds to the Sword's controller, not the damaged player.
-        bobLand.IsTapped.Should().BeTrue(
-            "the damaged player's lands are NOT untapped");
-    }
 
     [Fact]
     public void SwordOfFeastAndFamine_CombatDamage_ToCreature_DoesNotFire()

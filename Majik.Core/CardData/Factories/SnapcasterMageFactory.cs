@@ -118,7 +118,7 @@ public static class SnapcasterMageFactory
                 if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) return;
 
                 // Stamp the grant. Cost = the target's printed mana cost.
-                target.GrantRuntimeFlashback(target.ManaCostValue);
+                target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
                 // CR 514.2 — schedule cleanup. Subscribe to StepStartedEvent
                 // and clear the grant when the first Cleanup step fires.

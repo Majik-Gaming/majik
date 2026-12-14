@@ -8597,7 +8597,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 42ce3e99fe65	Seek out — Whenever you draw your second card each turn, discover N.	unique	triggered		1	1	0	0	Data, Exploring Humanity	not started		
 42ce9f35bf4b	Gain control of target creature or Vehicle until end of turn. Untap it. It gains haste until end of turn.	unique	spell		1	1	0	0	Kari Zev's Expertise	not started		
 42d10b685011	When Bilbo Baggins enters, draw a card.	unique	triggered		1	1	0	0	Bilbo Baggins, Burglar // Take a Glance	not started		
-42d3cb7107d3	When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.	unique	triggered		1	1	1	0	Grief	implemented		
+42d3cb7107d3	When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.	unique	triggered		1	1	1	1	Grief	proved (own test)		
 42d5e3788c66	[class level N] At the beginning of your end step, you may sacrifice N other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.	unique	triggered		1	1	0	0	Scavenger's Talent	not started		
 42d8fa21e85e	As long as there are N or more mana values among cards in your graveyard, this creature gets +N/+N.	unique	static		1	1	0	0	Syndicate Infiltrator	not started		
 42df473d2b10	Put target creature or land on top of its owner's library.	unique	spell		1	1	0	0	Temporal Eddy	not started		
@@ -25858,7 +25858,7 @@ c837948cac54	Whenever a creature you control with haste attacks, create a tapped
 c838d5834e5f	{M}: This creature gets +N/+X until end of turn, where X is the number of cards in your hand.	unique	activated		1	1	1	1	Kitsune Loreweaver	proved (own test)		
 c838da702a99	When you control no Islands, sacrifice this creature.	candidate:c838da702a99	triggered		12	12	0	0	Dandân | Giant Shark | Island Fish Jasconius	not started	unowned	
 c83ed17e8d48	When this creature enters or is turned face up, target creature blocks this turn if able.	unique	triggered		1	1	0	0	Culvert Ambusher	not started		
-c83f25ce4c52	{M}, Sacrifice this artifact: Target player discards a card.	unique	activated		1	1	1	0	Necrogen Spellbomb	implemented		
+c83f25ce4c52	{M}, Sacrifice this artifact: Target player discards a card.	unique	activated		1	1	1	1	Necrogen Spellbomb	proved (own test)		
 c84229acbd81	Whenever this creature enters or attacks, return up to N target Vampire card from your graveyard to the battlefield with a finality counter on it. You lose life equal to its mana value.	unique	triggered		1	1	0	0	Queen's Bay Paladin	not started		
 c8425e13d5da	Enchanted creature gets +N/+N and has ward {M}.	unique	static		1	1	0	0	Crystal Carapace	not started		
 c843ea2d973f	Reconfigure {M}	candidate:c843ea2d973f	keyword		16	16	0	0	Acquisition Octopus | Armguard Familiar | Blade of the Oni	not started	unowned	
@@ -30485,7 +30485,7 @@ ec6a8ff7afcc	Put a +N/+N counter on each of N or N target creatures.	unique	spel
 ec6b3e57558e	At the beginning of your end step, you may pay {M}. When you do, target player mills X cards, where X is the number of Shrines you control.	unique	triggered		1	1	0	0	Go-Shintai of Lost Wisdom	not started		
 ec6bb65027e2	Dethrone	candidate:ec6bb65027e2	keyword		9	9	0	0	Enraged Revolutionary | Grenzo's Cutthroat | Marchesa's Emissary	not started	unowned	
 ec6bdf16c633	Threshold — {M}, {T}, Exile N cards from your graveyard: Target player discards a card. Activate only as a sorcery and only if there are N or more cards in your graveyard.	unique	activated		1	1	0	0	Cabal Inquisitor	not started	#4890	
-ec6cf5ad71d5	Menace	combat-keyword	keyword		393	399	47	33	Abomination of Llanowar | Abomination, World Ravager | Achilles Davenport	per-card games	unowned	
+ec6cf5ad71d5	Menace	combat-keyword	keyword		393	399	47	34	Abomination of Llanowar | Abomination, World Ravager | Achilles Davenport	per-card games	unowned	
 ec745853cf19	When this creature enters, look at the top N cards of your library, then put N of them into your hand and the rest into your graveyard.	unique	triggered		1	1	0	0	Organ Hoarder	not started		
 ec7b0bf9dc47	Exhaust — Waterbend {M}: Take an extra turn after this N.	unique	activated		1	1	0	0	The Legend of Kuruk // Avatar Kuruk	not started		
 ec7df2b5bc4d	This creature can't attack unless defending player controls an enchantment or an enchanted permanent.	unique	static		1	1	0	0	Godhunter Octopus	not started		

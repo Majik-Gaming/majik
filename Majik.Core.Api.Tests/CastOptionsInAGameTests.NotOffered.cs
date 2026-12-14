@@ -173,7 +173,7 @@ public partial class CastOptionsInAGameTests
     public async Task APlainCast_OfACardExiledWithPermission_IsRefused_ItsOptionIsTheWay()
     {
         var (t, card) = TableWith("Lightning Bolt", bobs: false, ZoneType.Exile);
-        ((Card)card).GrantRuntimeExileCast(t.Alice, ExileCastPrice.WithoutPayingItsManaCost);
+        ((Card)card).GrantRuntimeExileCast(t.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
 
         var (refusal, prompt) = await SubmitOnce(t,
             () => new CastSpellCommand(card.InstanceId, Array.Empty<Guid>(), null, null));
@@ -193,7 +193,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(Array.Empty<(string, ZoneType)>(), new[] { CardSubtype.Mountain },
             new[] { ("Lightning Bolt", ZoneType.Exile) }, Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Bob, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost);
+        bolt.GrantRuntimeExileCast(t.Alice, PermittedCastPrice.ItsManaCost);
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, bolt, "exile"));
 
@@ -214,7 +214,7 @@ public partial class CastOptionsInAGameTests
         var none = Array.Empty<(string, ZoneType)>();
         var t = Build(bobs ? none : exiled, Array.Empty<CardSubtype>(), bobs ? exiled : none, Array.Empty<CardSubtype>());
         var land = (Card)t.Find(bobs ? t.Bob : t.Alice, "Swamp");
-        ExilePlayPermission.Grant(land, t.Alice, ExileCastPrice.WithoutPayingItsManaCost);
+        ExilePlayPermission.Grant(land, t.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
         var played = false;
 
         await Play(t, firstSlot: 0, maxTurns: 1, (p, me) =>
@@ -239,7 +239,7 @@ public partial class CastOptionsInAGameTests
             new[] { CardSubtype.Mountain }, Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var vision = (Card)t.Find(t.Alice, "Ancestral Vision");
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        foreach (var card in new[] { vision, bolt }) ExilePlayPermission.Grant(card, t.Alice, ExileCastPrice.ItsManaCost);
+        foreach (var card in new[] { vision, bolt }) ExilePlayPermission.Grant(card, t.Alice, PermittedCastPrice.ItsManaCost);
 
         PromptDto? main = null;
 

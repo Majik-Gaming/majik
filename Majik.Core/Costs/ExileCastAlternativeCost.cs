@@ -47,7 +47,7 @@ public sealed class ExileCastAlternativeCost : IAlternativeCost
     }
 
     /// <summary>CR 118.6 — the grant on the card says whether its holder pays
-    /// the card's mana cost (<see cref="ExileCastPrice.ItsManaCost"/>).</summary>
+    /// the card's mana cost (<see cref="PermittedCastPrice.ItsManaCost"/>).</summary>
     public bool ChargesItsManaCost(ICard card) => card is Card { RuntimeExileCastChargesItsManaCost: true };
 
     /// <summary>

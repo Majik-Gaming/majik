@@ -239,7 +239,7 @@ public static class MishrasResearchDeskFactory
         // the grant authorises casting for the printed mana cost. Same
         // impulse-draw primitive as Experimental Synthesizer / Reckless
         // Impulse. Stamp ONLY the chosen card.
-        chosen.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
+        chosen.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
 
         // CR 514.2 — "until the end of your next turn" (the ability can be
         // activated on an opponent's turn; ScheduleRevocation then ends it at

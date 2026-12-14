@@ -107,7 +107,7 @@ public static class ExilePlayPermission
     public static Action GrantUntil(
         Card exiledCard,
         Player caster,
-        ExileCastPrice price,
+        PermittedCastPrice price,
         ExilePlayExpiry expiry,
         IEventBus? eventBus = null,
         bool spendAsAnyColor = false)
@@ -126,7 +126,7 @@ public static class ExilePlayPermission
     public static Action Grant(
         Card exiledCard,
         Player caster,
-        ExileCastPrice price,
+        PermittedCastPrice price,
         bool spendAsAnyColor = false)
     {
         ArgumentNullException.ThrowIfNull(exiledCard);

@@ -219,7 +219,7 @@ public static class RalMonsoonMageFactory
                 // at their normal timing, until this turn's cleanup (CR 514.2).
                 var castable = exiled.Where(c => c.Zone == ZoneType.Exile && IsInstantOrSorcery(c)).ToList();
                 if (castable.Count == 0) return;
-                foreach (var spell in castable) spell.GrantRuntimeExileCast(you, ExileCastPrice.WithoutPayingItsManaCost);
+                foreach (var spell in castable) spell.GrantRuntimeExileCast(you, PermittedCastPrice.WithoutPayingItsManaCost);
                 ExilePlayPermission.ScheduleRevocation(you, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), () =>
                 {
                     foreach (var spell in castable) spell.ClearRuntimeExileCast();

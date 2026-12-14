@@ -52,7 +52,7 @@ public sealed class ExileCastReplayTests
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Forest");
         var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Exile);
-        ExilePlayPermission.Grant(bears, game.Alice, ExileCastPrice.ItsManaCost);
+        ExilePlayPermission.Grant(bears, game.Alice, PermittedCastPrice.ItsManaCost);
         return bears;
     }
 

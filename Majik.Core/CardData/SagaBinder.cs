@@ -353,7 +353,7 @@ public static partial class SagaBinder
 
             if (top is Card concrete)
             {
-                concrete.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
+                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
                 stamped.Add(concrete);
             }
         }

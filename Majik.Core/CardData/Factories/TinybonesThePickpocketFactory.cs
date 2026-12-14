@@ -32,10 +32,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Costs.GraveyardNonOwnerCastAlternativeCost"/>, the
 ///   graveyard mirror of <see cref="Majik.Core.Costs.ExileCastAlternativeCost"/>
 ///   (Ragavan, Nimble Pilferer's non-owner exile cast).
-/// - "Mana of any type can be spent to cast that spell": the grant cost is the
-///   printed cost converted to an all-generic cost of equal mana value (generic
-///   mana accepts mana of any type), and <c>anyTypeMana: true</c> records the
-///   relaxation for any downstream payment surface.
+/// - "Mana of any type can be spent to cast that spell": <c>anyTypeMana: true</c>
+///   makes the grant charge the card's mana cost as that much generic mana. A
+///   card with no mana cost can't be cast under it (CR 118.6).
 /// - When an <see cref="IEventBus"/> is supplied, a one-shot
 ///   <see cref="StepStartedEvent"/> handler clears every grant on the first
 ///   Cleanup step (CR 514.2 — the cast window is "this turn" via the combat
@@ -121,16 +120,14 @@ public static class TinybonesThePickpocketFactory
                 // Stamp a non-owner graveyard-cast grant on every nonland
                 // permanent card in the damaged player's graveyard. The
                 // Tinybones controller (NOT the card's owner) becomes a legal
-                // caster (CR 601.3e). "Mana of any type can be spent" → convert
-                // the printed cost to an all-generic cost of equal mana value.
+                // caster (CR 601.3e), with "mana of any type can be spent".
                 foreach (var gyCard in victim.Zones.Graveyard.GetCards().ToList())
                 {
                     if (gyCard is not Card concrete) continue;
                     if (concrete.HasType(CardType.Land)) continue;
                     if (!IsPermanentCard(concrete)) continue;
 
-                    var anyTypeCost = AllGenericOf(concrete.ManaCostValue);
-                    concrete.GrantRuntimeGraveyardNonOwnerCast(owner, anyTypeCost, anyTypeMana: true);
+                    concrete.GrantRuntimeGraveyardNonOwnerCast(owner, anyTypeMana: true);
                 }
 
                 // EOT cleanup — CR 514.2. Schedule a one-shot handler that
@@ -179,11 +176,4 @@ public static class TinybonesThePickpocketFactory
     /// this probe covers the remaining permanent types.
     /// </summary>
     private static bool IsPermanentCard(Card card) => Majik.Core.Cards.CurrentTypes.IsNonlandPermanentCard(card);
-
-    /// <summary>
-    /// CR 601.3e — "mana of any type can be spent": an all-generic cost of the
-    /// same mana value, since generic mana accepts mana of any type.
-    /// </summary>
-    private static ManaCost AllGenericOf(ManaCost printed) =>
-        ManaCost.Parse("{" + printed.TotalValue + "}");
 }

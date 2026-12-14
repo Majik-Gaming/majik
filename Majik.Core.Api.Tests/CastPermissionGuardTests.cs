@@ -99,13 +99,15 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Costs/SuspendAlternativeCost.cs");
 
     private const string PricedFromTheManaValue =
-        @"\b(GrantRuntimeExileCast|GrantMadnessCast|ExilePlayPermission\.Grant(Until)?)\s*\([^;{]*\bManaCostValue\b";
+        @"\b(GrantRuntimeExileCast|GrantMadnessCast|ExilePlayPermission\.Grant(Until)?"
+        + @"|GrantRuntimeFlashback|GrantRuntimeEscape|GrantRuntimeGraveyard(NonOwner)?Cast)\s*\([^;{=]*\bManaCostValue\b";
 
-    /// <summary>#5835 — CR 118.6: a card with no mana cost reads as zero from
-    /// <c>ManaCostValue</c>, so a permission priced from it casts that card for
-    /// nothing. A grant says an <c>ExileCastPrice</c> instead.</summary>
+    /// <summary>#5835, #5857 — CR 118.6: a card with no mana cost reads as zero
+    /// from <c>ManaCostValue</c>, so a permission priced from it casts that card
+    /// for nothing. A grant says a <c>PermittedCastPrice</c>, or takes no price
+    /// and is judged as the card's mana cost.</summary>
     [Fact]
-    public void NoExilePermissionIsPricedFromItsManaCostValue()
+    public void NoPermissionIsPricedFromItsManaCostValue()
     {
         // Whole files, not lines: a call wraps.
         var root = RepoRoot();
@@ -123,6 +125,10 @@ public sealed class CastPermissionGuardTests
     [InlineData("card.GrantMadnessCast(you, card.ManaCostValue);")]
     [InlineData("ExilePlayPermission.Grant(card, you, card.ManaCostValue);")]
     [InlineData("ExilePlayPermission.GrantUntil(\n    top, you, top.ManaCostValue, expiry);")]
+    [InlineData("target.GrantRuntimeFlashback(target.ManaCostValue);")]
+    [InlineData("card.GrantRuntimeGraveyardCast(card.ManaCostValue);")]
+    [InlineData("card.GrantRuntimeGraveyardNonOwnerCast(you, card.ManaCostValue);")]
+    [InlineData("card.GrantRuntimeEscape(card.ManaCostValue, 3);")]
     public void SuchAPrice_IsWhatTheGuardFinds(string call) =>
         Regex.IsMatch(call, PricedFromTheManaValue).Should().BeTrue();
 
@@ -131,6 +137,26 @@ public sealed class CastPermissionGuardTests
     [Fact]
     public void OnlyTheDiscardFunnel_OpensAMadnessCast() =>
         Uses(@"\.GrantMadnessCast\(").Should().Equal("Majik.Core/Primitives/Fx.cs");
+
+    /// <summary>#5857 — CR 118.6: whether the cast rules can ask for a card's
+    /// mana cost when it has none is <c>UnpayableCost</c>'s question, asked
+    /// when a spell is proposed. An offer or a permission that skips such cards
+    /// itself is a second judge of it.</summary>
+    [Fact]
+    public void OnlyUnpayableCost_AsksWhetherACardHasNoManaCost() =>
+        Uses(AsksForNoManaCost)
+            .Where(path => Regex.IsMatch(path, "^Majik[.]Core/(Costs|Game|Keywords|Players|Primitives|Rules|Services|Spells)/"))
+            .Should().Equal("Majik.Core/Costs/UnpayableCost.cs");
+
+    private const string AsksForNoManaCost =
+        @"IsNullOr(Empty|WhiteSpace)\([^()]*\.ManaCost\)|\bManaCost: var \w+|\.ManaCost\.Length\b";
+
+    [Theory]
+    [InlineData("if (card is not Card concrete || string.IsNullOrWhiteSpace(concrete.ManaCost)) continue;")]
+    [InlineData("&& card is Card { ManaCost: var printed }")]
+    [InlineData("if (card.ManaCost.Length == 0) return false;")]
+    public void SuchATest_IsWhatTheGuardFinds(string line) =>
+        Regex.IsMatch(line, AsksForNoManaCost).Should().BeTrue();
 
     private static IEnumerable<string> Uses(string pattern)
     {

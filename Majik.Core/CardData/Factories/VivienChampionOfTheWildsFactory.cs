@@ -200,7 +200,7 @@ public static class VivienChampionOfTheWildsFactory
             if (picked is Card { } pickedCard && pickedCard.HasType(CardType.Creature))
             {
                 pickedCard.GrantRuntimeExileCast(
-                    controller, ExileCastPrice.ItsManaCost);
+                    controller, PermittedCastPrice.ItsManaCost);
             }
         }));
 

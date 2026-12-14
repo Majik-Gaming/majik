@@ -195,7 +195,7 @@ public static class UnderworldBreachFactory
     private static void GrantEscape(ICard card)
     {
         if (card is not Card concrete || concrete.HasType(CardType.Land)) return;
-        concrete.GrantRuntimeEscape(concrete.ManaCostValue, EscapeExileCount);
+        concrete.GrantRuntimeEscape(EscapeExileCount);
     }
 
     /// <summary>
