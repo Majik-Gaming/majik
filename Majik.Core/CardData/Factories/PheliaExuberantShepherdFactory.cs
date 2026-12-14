@@ -18,45 +18,21 @@ namespace Majik.Core.CardData.Factories;
 /// {1}{W}).
 ///
 /// Legendary Creature — Dog 2/2. Oracle text:
-///   "Lifelink.
-///    Whenever Phelia, Exuberant Shepherd attacks, exile another target
-///    nonland permanent. At the beginning of the next end step, return
-///    that card to the battlefield under its owner's control."
+///   "Flash
+///    Whenever Phelia attacks, exile up to one other target nonland
+///    permanent. At the beginning of the next end step, return that card to
+///    the battlefield under its owner's control. If it entered under your
+///    control, put a +1/+1 counter on Phelia."
 ///
 /// ## Implemented (v1)
 /// - 2/2 Legendary Creature — Dog, mana cost {1}{W}.
-/// - <b>Lifelink</b> (CR 702.15) — wired as a <see cref="KeywordAbility"/>;
-///   damage-time life gain is enforced by the combat damage step
-///   (CR 510.1c).
-/// - <b>Attack triggered ability</b> (CR 508.1f / CR 701.21) over
-///   <see cref="CreatureAttacksEvent"/> matching <c>e.Attacker == card</c>
-///   (same shape as <see cref="Triggers.OnAttackSelf"/> /
-///   <see cref="EsikasChariotFactory"/>). The ability declares a single
-///   1..1 <see cref="TargetRequest"/> for "another target nonland
-///   permanent". The candidate gatherer enumerates every battlefield
-///   permanent across all players (CR 109.5 / CR 305 — Lands are a card
-///   type) that is NOT Phelia herself and is NOT a Land. On resolve:
-///   <list type="bullet">
-///     <item>CR 608.2b — resolution-time legality re-check: the target is
-///       still a battlefield permanent, still not Phelia, still not a
-///       Land.</item>
-///     <item>CR 701.21 — exile via the target's owner-routed zone moves
-///       (mirrors <see cref="SwordOfHearthAndHomeFactory.ExileThenReturn"/>
-///       so the exiled card winds up in its OWNER's exile pile — relevant
-///       when Phelia exiles an opponent's permanent).</item>
-///     <item>CR 603.7 — register a one-shot
-///       <see cref="DelayedTriggeredAbility"/> on the supplied
-///       <see cref="TriggerManager"/>. The delayed trigger fires on the
-///       first <see cref="StepStartedEvent"/> with
-///       <c>StepType == End</c> AND <c>Timestamp &gt; resolvedAt</c>
-///       (activation-time fence — same shape as
-///       <see cref="TouchTheSpiritRealmFactory"/>'s Channel return and
-///       <see cref="WrennsResolveFactory"/>'s upkeep grant). On resolve
-///       the delayed effect moves the still-exiled card back to the
-///       battlefield under its OWNER's control (CR 614 — "under its
-///       owner's control" overrides any "you control" pronoun the
-///       attack trigger might have implied).</item>
-///   </list>
+/// - <b>Flash</b> (CR 702.8).
+/// - <b>Attack triggered ability</b> (CR 508.1f / CR 701.13) over
+///   <see cref="CreatureAttacksEvent"/> for Phelia. Zero or one target,
+///   "up to one other target nonland permanent" (CR 115.1b, 603.3d), checked
+///   again as it resolves (CR 608.2b). The exiled card goes to its owner's
+///   exile, and a delayed trigger (CR 603.7) returns it at the next end step
+///   under its owner's control.
 ///
 /// ## Bouncing into Phelia
 /// Phelia is a Modern Horizons 3 "blink piece" — the canonical line is
@@ -71,6 +47,8 @@ namespace Majik.Core.CardData.Factories;
 /// primary intent — adequate for the bot's attack ranker.
 ///
 /// ## Deferred (v1 gaps)
+/// - <b>The +1/+1 counter</b> and the returned card being a new object
+///   (CR 400.7): issue #5551.
 /// - <b>Tokens</b>: CR 111.8 — tokens that leave the battlefield cease to
 ///   exist. The delayed-return trigger defensively skips when
 ///   <c>target.Zone != ZoneType.Exile</c>, so a token exiled by Phelia
@@ -124,92 +102,39 @@ public static class PheliaExuberantShepherdFactory
             toughness: Toughness,
             supertypes: new[] { CardSupertype.Legendary },
             subtypes: new[] { CardSubtype.Dog });
-        Permanent abilitySource = card;
-
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.15 — Lifelink. Combat damage step gates the life gain.
         card.AddAbility(new KeywordAbility("Flash", card, owner)); // CR 702.8 (printed; it has no lifelink)
 
         // ----------------------------------------------------------------
-        // Attack triggered ability — CR 508.1f / CR 701.21 / CR 603.7.
-        //   "Whenever Phelia, Exuberant Shepherd attacks, exile another
-        //    target nonland permanent. At the beginning of the next end
-        //    step, return that card to the battlefield under its owner's
-        //    control."
+        // Attack triggered ability — CR 508.1f / CR 701.13 / CR 603.7.
+        //   "Whenever Phelia attacks, exile up to one other target nonland
+        //    permanent. At the beginning of the next end step, return that
+        //    card to the battlefield under its owner's control."
         // ----------------------------------------------------------------
-        TriggeredAbility? attackTrigger = null;
-        var attackCondition = Triggers.OnAttackSelf(card);
-
-        var attackEffect = new Effect(
-            $"{CardName}: exile another target nonland permanent; return at next end step",
-            async rc =>
-            {
-                var triggersInPlay = ResolvingGame.Triggers(rc, triggers);
-                if (attackTrigger == null) return;
-                var chosen = attackTrigger.ChosenTargets;
-                if (chosen.Count == 0 || chosen[0].Count == 0) return;
-
-                if (chosen[0][0] is not Permanent target) return;
-
-                // CR 608.2b — resolution-time legality re-check.
-                if (target.Zone != ZoneType.Battlefield) return;
-                if (ReferenceEquals(target, abilitySource)) return;       // "another"
-                if (target.HasType(CardType.Land)) return;        // "nonland"
-
-                // CR 701.21 — exile via the target's OWNER's zone (the
-                // owner might differ from the attack-trigger controller
-                // when the exiled permanent belongs to an opponent).
-                var targetOwner = target.Owner;
-                if (targetOwner == null) return;
-
-                await Fx.MoveToExileAsync(target, rc).ConfigureAwait(false);
-
-                // CR 603.7 — register a delayed end-step return rider.
-                // Skipped when no TriggerManager is wired (same posture
-                // as TouchTheSpiritRealmFactory / WrennsResolveFactory).
-                if (triggersInPlay == null) return;
-
-                var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
-                var returnEffect = new Effect(
-                    $"{CardName}: return exiled card at next end step (CR 603.7)",
-                    // CR 111.8: a token has ceased to exist by now. "Under its owner's control",
-                    // through the awaited entry so a choice made as it returns is asked (CR 614.12).
-                    returnRc => target.Zone == ZoneType.Exile && target.Owner is { } returnOwner
-                        ? Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(target, returnOwner, returnRc)
-                        : ValueTask.CompletedTask);
-
-                var delayed = new DelayedTriggeredAbility(
-                    source: abilitySource,
-                    controller: rc.You(abilitySource),
-                    about: About.Objects(target),
-                    condition: new EventTriggerCondition<StepStartedEvent>(
-                        (e, _) => e.StepType == StepStateType.End
-                                  && e.Timestamp > resolvedAt),
-                    effects: new IEffect[] { returnEffect });
-
-                triggersInPlay.RegisterDelayed(delayed);
-            });
-
-        attackTrigger = new TriggeredAbility(
+        var attackTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: attackCondition,
-            effects: new IEffect[] { attackEffect },
+            condition: Triggers.OnAttackSelf(card),
+            effects: new IEffect[]
+            {
+                new Effect($"{CardName}: exile the target; return it at the next end step", ResolveAttackAsync),
+            },
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {
                 TargetRequest.For(
                     TargetSpec.Matching(
-                        "another target nonland permanent",
+                        "up to one other target nonland permanent",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
                             .Where(p => !ReferenceEquals(p, view.SourceCard))
                             .Where(p => !p.HasType(CardType.Land))
                             .Cast<object>()
-                            .ToList()),
+                            .ToList(),
+                        min: 0),
                     BotIntent.Removal),
             });
 
@@ -217,5 +142,34 @@ public static class PheliaExuberantShepherdFactory
         triggers?.RegisterTriggeredAbility(attackTrigger);
 
         return card;
+    }
+
+    private static async ValueTask ResolveAttackAsync(ResolutionContext rc)
+    {
+        // CR 608.2b — only a target still legal is here; with none, nothing happens.
+        if (rc.ChosenTargets.SelectMany(static slot => slot).OfType<Permanent>().SingleOrDefault()
+            is not { Owner: not null } target) return;
+
+        await Fx.MoveToExileAsync(target, rc).ConfigureAwait(false);
+
+        // CR 603.7 — the delayed end-step return.
+        if (ResolvingGame.Triggers(rc, null) is not { } triggers) return;
+
+        var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
+        var returnEffect = new Effect(
+            $"{CardName}: return exiled card at next end step (CR 603.7)",
+            // CR 111.8: a token has ceased to exist by now. "Under its owner's control",
+            // through the awaited entry so a choice made as it returns is asked (CR 614.12).
+            returnRc => target.Zone == ZoneType.Exile && target.Owner is { } returnOwner
+                ? Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(target, returnOwner, returnRc)
+                : ValueTask.CompletedTask);
+
+        triggers.RegisterDelayed(new DelayedTriggeredAbility(
+            source: rc.Source!,
+            controller: rc.Controller,
+            about: About.Objects(target),
+            condition: new EventTriggerCondition<StepStartedEvent>(
+                (e, _) => e.StepType == StepStateType.End && e.Timestamp > resolvedAt),
+            effects: new IEffect[] { returnEffect }));
     }
 }

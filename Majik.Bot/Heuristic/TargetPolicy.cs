@@ -32,9 +32,11 @@ public static class TargetPolicy
         // that helps its target is ranked within the pool instead.
         // An optional harmful pick ("any number of target players" of an
         // ability, CR 115.1d) has no required target to default: it is ranked
-        // within the pool, or the bot would choose nobody.
+        // within the pool, or the bot would choose nobody. So is an optional
+        // pick that gets the bot's own card back ("up to three target land
+        // cards from your graveyard", BotIntent.Tutor).
         var labelDefaults = request.CandidatesSynthesized && effect.Polarity != TargetPolarity.Beneficial
-            && !(request.MinTargets == 0 && request.Intent == BotIntent.Removal);
+            && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
         {
             // Empty candidate pool + a REQUIRED target: card binders that lack a

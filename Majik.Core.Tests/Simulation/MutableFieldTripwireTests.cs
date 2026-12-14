@@ -207,6 +207,7 @@ public sealed class MutableFieldTripwireTests
             "TriedToDrawFromEmptyLibrary", // COPIED (clone.TriedToDrawFromEmptyLibrary = TriedToDrawFromEmptyLibrary)
             "_damageIncidentsThisTurn", // COPIED (preserves the damage tally for reversal)
             "Zones",                    // COPIED (empty ZoneManager created by ctor; zone cards added in later passes)
+            "Venture",                  // COPIED (clone.Venture.CopyFrom; RebindBehaviour gives the copy its own dungeon)
         },
     };
 
