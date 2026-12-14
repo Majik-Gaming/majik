@@ -1,0 +1,28 @@
+using Majik.Core.CardData;
+using Majik.Core.Keywords;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Fallback")]
+public static class FallbackFactory
+{
+    public static Card Create(Player owner) =>
+        Create(owner, eventBus: null, effects: null);
+
+    /// <summary>See <see cref="Create(Player, IEventBus?, ContinuousEffectsService?)"/>.</summary>
+    public static Card Create(
+        Player owner,
+        IEventBus? eventBus,
+        ContinuousEffectsService? effects)
+    {
+        var card = new Card();
+        card.Add(Effect.WithContext("draw", rc => Resolve(owner, ResolvingGame.EventBus(rc, eventBus))));
+        CyclingFactory.Build(card, "2", eventBus);
+        TypedCyclingFactory.Build(card, "2", "Island", eventBus: eventBus);
+        return card;
+    }
+
+    private static void Resolve(Player owner, IEventBus? eventBus) => eventBus?.Publish(owner);
+
+    public static Card Create(Player owner, ContinuousEffectsService? effects) => Create(owner, effects?.EventBus, effects);
+}

@@ -1,0 +1,48 @@
+global using System;
+global using Majik.Core.Abilities;
+global using Majik.Core.Events;
+
+namespace Majik.Core.Events
+{
+    public interface IEventBus { void Subscribe<T>(Action<T> handler); void Publish<T>(T e); }
+    public sealed class EventBus : IEventBus { public void Subscribe<T>(Action<T> handler) { } public void Publish<T>(T e) { } }
+}
+
+namespace Majik.Core.Abilities
+{
+    public record ResolutionContext(Player Controller);
+    public class Effect
+    {
+        public static Effect WithContext(string text, Action<ResolutionContext> body) => null!;
+    }
+    public static class ResolvingGame
+    {
+        public static IEventBus? EventBus(ResolutionContext ctx, IEventBus? built) => built;
+    }
+}
+
+namespace Majik.Core.Keywords
+{
+    public static class CyclingFactory
+    {
+        public static void Build(Majik.Core.CardData.Card source, string cost, IEventBus? eventBus = null) { }
+    }
+    public static class TypedCyclingFactory
+    {
+        public static void Build(Majik.Core.CardData.Card source, string cost, string kind, IEventBus? eventBus = null) { }
+    }
+}
+
+namespace Majik.Core.CardData
+{
+    public sealed class CardNameAttribute(string name) : Attribute { public string Name => name; }
+    public sealed class Game { public IEventBus Bus => null!; }
+    public sealed class Player { public Game? Game => null; }
+    public sealed class Card { public void Add(Effect effect) { } }
+    public static class SagaBinder
+    {
+        public static bool Bind(Card card, IEventBus? eventBus = null, Func<int>? choice = null) => true;
+    }
+    public sealed class ContinuousEffectsService { public IEventBus? EventBus => null; }
+    public sealed class Elsewhere { public Elsewhere(IEventBus? bus) { } public static void Take(IEventBus? bus) { } }
+}

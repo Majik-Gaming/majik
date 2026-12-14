@@ -1,0 +1,25 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Unused")]
+public static class UnusedFactory
+{
+    /// <summary>Shape only.</summary>
+    public static Card Create(Player owner) => Create(owner, eventBus: null);
+
+    /// <summary>With <paramref name="eventBus"/> (when non-null) it
+    /// publishes. When <paramref name="eventBus"/> is supplied it draws, and
+    /// when
+    /// <paramref name="eventBus"/> is non-null it gains; through
+    /// <paramref name="eventBus"/>. <paramref name="eventBus"/> is not used.</summary>
+    /// <param name="owner">The owner.</param>
+    /// <param name="eventBus">Not used; part of the
+    /// factory shape.</param>
+    public static Card Create(Player owner, IEventBus? eventBus)
+    {
+        return new Card();
+    }
+
+    public static Card Twice(Player owner) => Create(owner, owner.Game?.Bus);
+}

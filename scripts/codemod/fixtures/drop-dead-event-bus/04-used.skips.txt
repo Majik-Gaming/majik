@@ -1,0 +1,6 @@
+calls Subscribe on it
+passed to new Elsewhere
+passed to Elsewhere.Take
+passed to UsedFactory.Constructs, which uses it
+reads it
+used as a delegate

@@ -1,0 +1,29 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Discarded")]
+public static class DiscardedFactory
+{
+    /// <param name="owner">The owner.</param>
+    public static Card Create(Player owner)
+    {
+        var card = new Card();
+
+        return card;
+    }
+}
+
+[CardName("Saga")]
+public static class SagaFactory
+{
+    public static Card Create(Player owner) => Create(owner, choice: null);
+
+    public static Card Create(Player owner, Func<int>? choice)
+    {
+        var card = new Card();
+        // A game's chapter abilities find its bus as they resolve.
+        SagaBinder.Bind(card, choice: choice);
+        return card;
+    }
+}

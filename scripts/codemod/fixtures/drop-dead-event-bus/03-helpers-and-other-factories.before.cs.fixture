@@ -1,0 +1,35 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Helper")]
+public static class HelperFactory
+{
+    public static Card Create(Player owner) => Build(owner, null, "x");
+
+    private static Card Build(Player owner, IEventBus? bus, string text)
+    {
+        var card = new Card();
+        card.Add(Effect.WithContext(text, rc => Sacrifice(owner, ResolvingGame.EventBus(rc, bus), rc)));
+        return card;
+    }
+
+    private static void Sacrifice(Player owner, IEventBus? eventBus, ResolutionContext rc) => Pick(eventBus, rc);
+
+    private static void Pick(IEventBus? eventBus, ResolutionContext rc) { }
+}
+
+public static class OtherFactory
+{
+    public static Card Make(Player owner, IEventBus? bus = null, string? label = null) => new Card();
+}
+
+public static class Caller
+{
+    public static void Call(Player owner)
+    {
+        OtherFactory.Make(owner, new EventBus(), "a");
+        OtherFactory.Make(owner, label: "b", bus: owner.Game!.Bus);
+        OtherFactory.Make(owner, bus: null);
+    }
+}
