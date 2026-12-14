@@ -55,7 +55,6 @@ Razzle-Dazzler	handler:TurnStartedEvent
 Resplendent Angel	handler:LifeChangedEvent | handler:TurnStartedEvent
 Ruination Guide	effect:ColorlessCreatureAnthemEffect
 Sengir Vampire	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
-Sheltered by Ghosts	effect:DefinedStaticEffectx2
 Sigarda's Aid	handler:CardMovedEvent
 Skateboard	effect:DefinedStaticEffectx2
 Skullclamp	effect:DefinedStaticEffect
@@ -66,7 +65,6 @@ Spirit of the Labyrinth	handler:CardMovedEvent | handler:TurnStartedEvent | repl
 Spiteful Prankster	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Stasis	handler:CardMovedEvent
 Static Orb	handler:CardMovedEvent
-Sticky Fingers	effect:DefinedStaticEffect
 Sulfuric Vortex	replacement:CantGainLife
 Superior Spider-Man	replacement:MindSwapReplacement
 Svyelun of Sea and Sky	effect:DefinedStaticEffect | handler:CardMovedEventx2

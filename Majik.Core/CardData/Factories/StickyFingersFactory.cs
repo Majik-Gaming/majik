@@ -31,9 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory"/>. The granted keyword + abilities are
 /// hand-wired below — the JSON ability schema does not express a granted
 /// combat-damage→Treasure trigger nor a leaves-the-battlefield draw, so they
-/// follow the established Aura-grant patterns of
-/// <see cref="EtherealArmorFactory"/> (granted keyword via
-/// <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>), <see cref="CuriosityFactory"/> /
+/// follow the established Aura patterns of <see cref="CuriosityFactory"/> /
 /// <see cref="RagavanNimblePilfererFactory"/> (combat-damage→token trigger),
 /// and <see cref="FalkenrathNobleFactory"/> (dies trigger via
 /// <see cref="CardMovedEvent"/> Battlefield→Graveyard).
@@ -43,11 +41,10 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AuraSpellDefinitionBuilder"/> path (<see cref="BuildSpellDefinition"/>;
 ///   "Enchant creature" — CR 702.5b / 303.4c). On resolution the aura enters
 ///   already attached to the chosen creature (CR 303.4f).
-/// - <b>Granted Menace (CR 702.111)</b>: a keyword-only
-///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> (CR 613 Layer 6) granting "Menace" to
-///   the enchanted creature. Reads <see cref="Permanent.AttachedTo"/>
-///   dynamically and gates on the aura being on the battlefield AND attached
-///   (its <c>IsActive</c> check) — inert while unattached.
+/// - <b>Granted Menace (CR 702.111)</b>: a Layer 6
+///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant of the keyword to the
+///   enchanted creature, registered through the card build context while the
+///   Aura is on the battlefield (CR 611.3a, 400.7).
 /// - <b>Granted combat-damage→Treasure trigger (CR 510 / 603.1)</b>:
 ///   "Whenever this creature deals combat damage to a player, create a Treasure
 ///   token." Per CR 603.3c the granted ability is controlled by the enchanted
@@ -57,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CombatDamageDealtEvent"/> whose <c>Source</c> is the currently-
 ///   enchanted creature AND whose <c>TargetPlayer</c> is non-null (a player, not
 ///   a creature/planeswalker). On resolution a Treasure token is created under
-///   the enchanted creature's controller via <see cref="TokenFactory.CreateTreasure"/>.
+///   the enchanted creature's controller via <see cref="CreatePredefinedTokenEffect"/>.
 /// - <b>Aura's own dies trigger (CR 603.6e — leaves-the-battlefield)</b>:
 ///   "When enchanted creature dies, draw a card." Modelled as a
 ///   <see cref="CardMovedEvent"/> Battlefield→Graveyard trigger where the moved
@@ -69,16 +66,14 @@ namespace Majik.Core.CardData.Factories;
 ///   after the move event. On resolution one card is drawn for the aura's
 ///   controller (CR 121.3).
 ///
-/// ## Lifecycle
-/// - The single-arg <see cref="Create(Player)"/> dispatcher overload builds the
-///   correct card shape and attaches both triggered abilities (for shape /
-///   condition inspection) but wires no <see cref="ContinuousEffectsService"/>
-///   (so Menace is not registered) and no <see cref="TriggerManager"/>. The
-///   three-arg overload registers the Menace boost and both triggers against
-///   the supplied services.
+/// ## Lifetime
+/// - <see cref="Create(Player)"/> is the printed card with both triggered
+///   abilities on it; <see cref="Create(CardBuildContext)"/> adds the menace
+///   grant a game registers. The quoted combat-damage trigger is still the
+///   Aura's own ability, so the card is not yet proved.
 ///
-/// ## Deferred (v1 gaps)
-/// - None. Every clause is expressible with existing engine mechanics.
+/// ## Deferred
+/// - The quoted combat-damage trigger is to be granted to the creature (#4034).
 /// </summary>
 [CardName("Sticky Fingers")]
 public static class StickyFingersFactory
@@ -97,34 +92,26 @@ public static class StickyFingersFactory
     };
 
     /// <summary>Granted keyword on the enchanted creature: Menace (CR 702.111).</summary>
-    public static readonly IReadOnlyList<string> GrantedKeywords = new[] { "Menace" };
+    public const string GrantedKeyword = "Menace";
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Construct Sticky Fingers with both granted triggered abilities attached
-    /// (for shape / dispatcher / trigger-condition tests) but no live
-    /// <see cref="ContinuousEffectsService"/> (Menace not registered) and no
-    /// <see cref="TriggerManager"/>. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
+    /// The card as a game builds it: "Enchanted creature has menace" is
+    /// registered while it is on the battlefield (CR 611.3a), for what it is
+    /// attached to.
     /// </summary>
-    public static Enchantment Create(Player owner) =>
-        Create(owner, continuousEffects: null, triggers: null);
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            AbilityEffects.AttachedHas(source, GrantedAbility.Keyword(GrantedKeyword)));
+        return card;
+    }
 
-    /// <summary>
-    /// Construct Sticky Fingers. When <paramref name="continuousEffects"/> is
-    /// supplied, the granted Menace boost (CR 613 Layer 6) is registered, gated
-    /// on the aura being on the battlefield AND attached. When
-    /// <paramref name="triggers"/> is supplied, the combat-damage→Treasure
-    /// trigger and the enchanted-creature-dies→draw trigger are registered so
-    /// the matching events automatically queue the abilities. Both triggered
-    /// abilities are always attached to the aura's <see cref="Card.Abilities"/>.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? continuousEffects,
-        TriggerManager? triggers)
+    /// <summary>The printed card with its triggered abilities.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -132,21 +119,6 @@ public static class StickyFingersFactory
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
-
-        // ----------------------------------------------------------------
-        // Granted Menace — CR 702.111 / CR 613 Layer 6. A keyword-only
-        // AttachedBoostEffect (+0/+0) granting "Menace" to the enchanted
-        // creature; inert while unattached (IsActive gates on battlefield +
-        // attached).
-        // ----------------------------------------------------------------
-        if (continuousEffects != null)
-        {
-            continuousEffects.Register(PtEffects.AttachedBoost(
-                source: card,
-                power: 0,
-                toughness: 0,
-                grantedKeywords: GrantedKeywords));
-        }
 
         // Last-known enchanted creature — captured for the look-back dies
         // trigger (CR 603.6e). Refreshed whenever the aura is observed attached.
@@ -170,13 +142,14 @@ public static class StickyFingersFactory
         // Treasure is created under the enchanted creature's controller
         // (CR 603.3c — the granted ability's controller).
         // ----------------------------------------------------------------
-        var treasureEffect = Effect.WithContext(
+        var treasureEffect = new Effect(
             $"{CardName}: enchanted creature dealt combat damage to a player — create a Treasure token",
             ctx =>
             {
                 var enchanted = lastBearer ?? abilitySource.AttachedTo as Creature;
                 var controller = enchanted?.Controller ?? ctx.You(abilitySource);
-                TokenFactory.CreateTreasure(controller);
+                return new CreatePredefinedTokenEffect(PredefinedToken.Treasure, count: 1)
+                    .ExecuteAsync(ctx with { Controller = controller });
             });
 
         var combatTrigger = new TriggeredAbility(
@@ -193,7 +166,6 @@ public static class StickyFingersFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(combatTrigger);
-        triggers?.RegisterTriggeredAbility(combatTrigger);
 
         // ----------------------------------------------------------------
         // Aura's own dies trigger — CR 603.6e (leaves-the-battlefield ability).
@@ -229,7 +201,6 @@ public static class StickyFingersFactory
             activeZones: [ZoneType.Battlefield]);
 
         card.AddAbility(diesTrigger);
-        triggers?.RegisterTriggeredAbility(diesTrigger);
 
         return card;
     }

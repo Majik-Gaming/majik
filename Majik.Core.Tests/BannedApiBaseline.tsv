@@ -3399,9 +3399,7 @@ new Player	CardData/Factories/ShatterskullSmashingCombinedNameFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShefetDunesFactoryTests.cs	5
 new ContinuousEffectsService	CardData/Factories/ShefetDunesFactoryTests.cs	3
 new Player	CardData/Factories/ShefetDunesFactoryTests.cs	2
-Card.Zone.set	CardData/Factories/ShelteredByGhostsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShelteredByGhostsFactoryTests.cs	6
-new ContinuousEffectsService	CardData/Factories/ShelteredByGhostsFactoryTests.cs	2
 new Player	CardData/Factories/ShelteredByGhostsFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShelteredThicketFactoryTests.cs	2
 new EventBus	CardData/Factories/ShelteredThicketFactoryTests.cs	1
@@ -3806,7 +3804,6 @@ new Stack	CardData/Factories/SteppeLynxFactoryTests.cs	1
 new TriggerManager	CardData/Factories/SteppeLynxFactoryTests.cs	1
 new ZoneService	CardData/Factories/SteppeLynxFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StickyFingersTests.cs	3
-new ContinuousEffectsService	CardData/Factories/StickyFingersTests.cs	2
 new Player	CardData/Factories/StickyFingersTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StitchersSupplierFactoryTests.cs	4
 new EventBus	CardData/Factories/StitchersSupplierFactoryTests.cs	3

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Sheltered by Ghosts	hash	37040e32446a5446	
-Sheltered by Ghosts	0	-	{1}{W} Enchantment — Aura
-Sheltered by Ghosts	1	-	Enchant creature you control
-Sheltered by Ghosts	2	-	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
-Sheltered by Ghosts	3	-	Enchanted creature gets +1/+0 and has lifelink and ward {2}.
+Sheltered by Ghosts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Sheltered by Ghosts	1	BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_EnchantsOnlyItsCastersCreature_ExilesAnOpponentsPermanent_AndBoostsIt	Enchant creature you control
+Sheltered by Ghosts	2	BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_EnchantsOnlyItsCastersCreature_ExilesAnOpponentsPermanent_AndBoostsIt	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.
+Sheltered by Ghosts	3	BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_EnchantsOnlyItsCastersCreature_ExilesAnOpponentsPermanent_AndBoostsIt, BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_GivesLifelinkInCombat, BuildContextWardAndMenaceAurasInAGameTests.ShelteredByGhosts_Ward_CountersAnOpponentsSpellUnlessItsControllerPaysTwo	Enchanted creature gets +1/+0 and has lifelink and ward {2}.
