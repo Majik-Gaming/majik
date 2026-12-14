@@ -36,7 +36,6 @@ Boromir, Warden of the Tower	IEventBus	Factory:owner/name/args	BorosEnergy	-
 Boros Reckoner	IEventBus	Factory:owner/name/args	-	-
 Borrowed Time	IEventBus	Factory:owner/name/args	-	-
 Bottle Gnomes	IEventBus	Factory:effects	-	-
-Bound in Gold	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Brain Maggot	IEventBus	Factory:owner/name/args	-	-
 Bridge from Below	IEventBus	Factory:owner/name/args	-	-
 Cabal Therapist	IEventBus	Factory:owner/name/args	-	-
