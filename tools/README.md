@@ -43,13 +43,23 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment; it never sets auto-merge itself |
 | `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most. One that left the queue during the refresh and was not queued again gets the label |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
-| `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it |
+| `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it. After `--quiet-after` minutes (45) with no new commit and no new or edited comment, it wakes the session again (below) |
 
 A comment and label are added once for each head commit (a hidden marker
 `<!-- pr-shepherd:<kind>:<sha> -->` in the comment, and a state file under `$TMPDIR`).
 `pr-refresh.sh` is tried at most three times for one commit, five minutes apart.
-Remove the label `needs-agent` when an agent has taken a pull request over; a new head
-commit is judged again.
+Remove the label `needs-agent` when the agent has finished, not when it takes the pull
+request over: the agent is timed only while the label is on (below). A new head commit is
+judged again.
+
+**A quiet agent** (#5851). An agent can stop without a word, so every open pull request
+with the label `needs-agent` is timed, except a draft and one the merge queue can still
+merge. The time runs from the first pass that saw the label on the head commit, or from the
+last comment written or edited since. After 45 minutes (`--quiet-after MINUTES`) the pass
+prints `<number> NEEDS-AGENT needs-agent, no activity for <m> min` and wakes, once for each
+head commit. The label `hold` does not stop the timer. It costs no extra GitHub call. Only
+commits and comments count, so an agent that is running tests looks quiet: when woken for
+this, check the agent on the pull request and replace it only if it has stopped.
 
 **Which pull requests are watched.** An open, non-draft pull request that has auto-merge
 on, is in the merge queue, or has the label `shepherd` (the way a pull request with
@@ -68,7 +78,9 @@ tools/pr-shepherd.sh --loop          # run in the background; it ends only to wa
 
 - `--loop` keeps running (`--interval N`, N of 90 or more). It exits **0** with a last line
   `WAKE <numbers>` only when a pass newly added the label `needs-agent` to at least one
-  pull request. Start an agent for each number in that line (one board item per agent).
+  pull request, or found one whose agent went quiet (that number is followed by
+  `(needs-agent, no activity for <m> min)`). Start an agent for each number in that line
+  (one board item per agent); for a quiet one, check the old agent has stopped first.
 - It exits **3** on an error it cannot get past (reading the pull requests fails three
   times in a row, or the rate limit does not clear) and **2** on a bad command line.
 - `--once` makes one pass and prints `WAKE <numbers>` or `QUIET`, exit 0.

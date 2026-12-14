@@ -46,6 +46,7 @@ case "$1 $2" in
             cat "$file"
             exit "$(cat "$FAKE_GH/lookup-exit" 2>/dev/null || echo 0)"
         fi
+        echo "$*" >>"$FAKE_GH/queries"
         n=$(($(cat "$FAKE_GH/graphql-count" 2>/dev/null || echo 0) + 1))
         echo "$n" >"$FAKE_GH/graphql-count"
         file=$FAKE_GH/graphql.json
@@ -81,7 +82,8 @@ NOW=1800000000
 
 # world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
 # n; draft; auto; queue; queue_state; position; labels; mergeable; mss; committed (seconds ago); updated;
-# contexts ([name, status, conclusion]); comments; event ([type, reason, seconds ago]).
+# contexts ([name, status, conclusion]); comments (a body, or [body, posted seconds ago,
+# edited seconds ago]); event ([type, reason, seconds ago]).
 cat >"$T/world.py" <<'EOF'
 import json, sys
 from datetime import datetime, timezone
@@ -93,6 +95,10 @@ for p in json.load(sys.stdin):
     contexts = []
     for name, status, conclusion in p.get('contexts', []):
         contexts.append({'name': name, 'status': status, 'conclusion': conclusion})
+    comments = []
+    for c in p.get('comments', []):
+        body, posted, edited = (c, 100000, 100000) if isinstance(c, str) else (c[0], c[1], c[-1])
+        comments.append({'body': body, 'createdAt': iso(posted), 'updatedAt': iso(edited)})
     event = p.get('event')
     events = []
     if event and event[0] == 'REMOVED':
@@ -106,7 +112,7 @@ for p in json.load(sys.stdin):
         'labels': {'nodes': [{'name': x} for x in p.get('labels', [])]},
         'autoMergeRequest': {'enabledAt': iso(0)} if p.get('auto') else None,
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
-        'comments': {'nodes': [{'body': b} for b in p.get('comments', [])]},
+        'comments': {'nodes': comments},
         'timelineItems': {'nodes': events},
         'commits': {'nodes': [{'commit': {'oid': 'x', 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts}} if contexts else None}}]},
@@ -537,6 +543,147 @@ shep --once
 check "a pull request with needs-agent is the agent's" has "13 NEEDS-AGENT (labelled needs-agent"
 check "nothing is run or written" test ! -s "$FAKE_GH/calls"
 
+# ---- a needs-agent pull request whose agent went quiet (#5851) ----------------------------
+
+# at <minutes> <spec> [args] — one pass that many minutes into the case
+at() {
+    local minutes=$1 spec=$2
+    shift 2
+    now_is $((1800000000 + minutes * 60))
+    world "$spec"
+    shep --once "$@"
+}
+last_line() { echo "${OUT##*$'\n'}"; }
+last_is() { [[ $(last_line) == "$1" ]]; }
+# labelled <number> [more fields] — an open pull request an agent was given
+labelled() { echo '[{"n":'"$1"',"auto":true,"labels":["needs-agent"],"contexts":'"$CI_RED"${2:+,$2}'}]'; }
+
+fresh
+at 0 "$(labelled 80)"
+check "the first sight of needs-agent is recorded" grep -qE '^needs:80:0+80 1800000000$' "$T/state"
+check "and is no wake" last_is "QUIET"
+at 44 "$(labelled 80)"
+check "44 minutes without activity: not yet" last_is "QUIET"
+at 46 "$(labelled 80)"
+check "46 minutes: the line says why" has "80 NEEDS-AGENT needs-agent, no activity for 46 min"
+check "and asks for a check of an agent that may still be at work" has "(no new commit or comment: check its agent, which may still be at work)"
+check "and it wakes, with the reason" last_is "WAKE 80 (needs-agent, no activity for 46 min)"
+check "exit 0" test "$CODE" == 0
+check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
+check "one read a pass, no other call" test "$(cat "$FAKE_GH/graphql-count")" == 3
+check "which asks when each comment was last written" grep -qF 'comments(last: 20) { nodes { body updatedAt } }' "$FAKE_GH/queries"
+at 47 "$(labelled 80)"
+check "once for each head commit" last_is "QUIET"
+check "the line is the plain one again" has "80 NEEDS-AGENT (labelled needs-agent, an agent has it)"
+at 600 "$(labelled 80)"
+check "hours later: still once" last_is "QUIET"
+at 6000 "$(labelled 80)"
+at 6100 "$(labelled 80)"
+check "after the state file is pruned (3 days): still once" last_is "QUIET"
+
+# A push in time: the timer starts again with the new head commit, and it may wake once more.
+fresh
+at 0 "$(labelled 81)"
+at 30 "$(labelled 81 '"sha":"beef"')"
+at 50 "$(labelled 81 '"sha":"beef"')"
+check "a push 30 minutes in: no wake at 50" last_is "QUIET"
+at 76 "$(labelled 81 '"sha":"beef"')"
+check "46 minutes after the push was seen: wake" last_is "WAKE 81 (needs-agent, no activity for 46 min)"
+at 80 "$(labelled 81 '"sha":"cafe"')"
+at 130 "$(labelled 81 '"sha":"cafe"')"
+check "a new head after a wake may wake once more" last_is "WAKE 81 (needs-agent, no activity for 50 min)"
+
+# A comment in time: the timer starts from the comment.
+fresh
+at 0 "$(labelled 82)"
+at 50 "$(labelled 82 '"comments":[["verdict",1200]]')"
+check "a comment posted 20 minutes ago: no wake at 50" last_is "QUIET"
+at 76 "$(labelled 82 '"comments":[["verdict",2760]]')"
+check "46 minutes after the comment: wake" last_is "WAKE 82 (needs-agent, no activity for 46 min)"
+fresh
+at 0 "$(labelled 82)"
+at 50 "$(labelled 82 '"comments":[["progress",100000,1200]]')"
+check "an edited comment is activity too" last_is "QUIET"
+
+# The time is configurable.
+fresh
+at 0 "$(labelled 83)" --quiet-after 10
+at 9 "$(labelled 83)" --quiet-after 10
+check "--quiet-after 10: not at 9 minutes" last_is "QUIET"
+at 11 "$(labelled 83)" --quiet-after 10
+check "but at 11" last_is "WAKE 83 (needs-agent, no activity for 11 min)"
+for bad in x 0 '' -5 1.5; do
+    shep --once --quiet-after "$bad"
+    check "--quiet-after '$bad' is refused" test "$CODE" == 2
+done
+shep --once --quiet-after
+check "the flag wants a number of minutes" test "$CODE" == 2
+
+# Longer than the 3 days other state lines are kept: each run prunes first.
+fresh
+at 0 "$(labelled 92)" --quiet-after 5000
+at 5001 "$(labelled 92)" --quiet-after 5000
+check "--quiet-after longer than 3 days still runs out" last_is "WAKE 92 (needs-agent, no activity for 5001 min)"
+
+# Labelled by the shepherd itself: the time runs from the label, and its own comment
+# does not count against the agent.
+fresh
+at 0 '[{"n":84,"auto":true,"contexts":[]}]'
+check "labelled by this pass" last_is "WAKE 84"
+check "its comment says to keep the label until the agent has finished" called "when its agent has finished"
+at 46 '[{"n":84,"auto":true,"labels":["needs-agent"],"contexts":[],"comments":[["<!-- pr-shepherd:noci:x -->",2760]]}]'
+check "46 minutes after its own label: wake" last_is "WAKE 84 (needs-agent, no activity for 46 min)"
+
+# Auto-merge off (as after UNQUEUED): not watched for anything else, but timed. The
+# label hold does not stop it: someone holds it, and that someone may have stopped.
+OFF='[{"n":85,"labels":["needs-agent","hold"],"contexts":'"$CI_GREEN"'}]'
+fresh
+at 0 "$OFF"
+check "auto-merge off: no line before the time is up" test "$OUT" == QUIET
+at 46 "$OFF"
+check "then the line" has "85 NEEDS-AGENT needs-agent, no activity for 46 min"
+check "and the wake" last_is "WAKE 85 (needs-agent, no activity for 46 min)"
+
+# The queue has it, or it is a draft: nothing is stuck. UNMERGEABLE is.
+QUEUED_AND_DRAFT='[{"n":86,"queue":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'},{"n":87,"draft":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'}]'
+fresh
+at 0 "$QUEUED_AND_DRAFT"
+at 600 "$QUEUED_AND_DRAFT"
+check "in the merge queue or a draft: no wake" last_is "QUIET"
+STUCK_ENTRY='[{"n":88,"queue":true,"queue_state":"UNMERGEABLE","labels":["needs-agent"],"contexts":'"$CI_GREEN"'}]'
+fresh
+at 0 "$STUCK_ENTRY"
+at 46 "$STUCK_ENTRY"
+check "an UNMERGEABLE entry an agent has gone quiet on: wake" last_is "WAKE 88 (needs-agent, no activity for 46 min)"
+
+# The label taken off and put back: the time starts again, also for one that is not
+# watched without it.
+fresh
+at 0 "$OFF"
+at 10 '[{"n":85,"contexts":'"$CI_RUNNING"'}]'
+at 300 "$OFF"
+check "labelled again later on the same commit: the time starts again" last_is "QUIET"
+at 346 "$OFF"
+check "and runs out again" last_is "WAKE 85 (needs-agent, no activity for 46 min)"
+
+# A loop ends on it; a pass that also labels one names both.
+fresh
+at 0 "$(labelled 89)"
+now_is $((1800000000 + 2760))
+world '[{"n":89,"auto":true,"labels":["needs-agent"],"contexts":'"$CI_RED"'},{"n":90,"auto":true,"contexts":[]}]'
+shep --loop
+check "a loop ends on the quiet wake, naming the newly labelled one too" last_is "WAKE 89 (needs-agent, no activity for 46 min) 90"
+check "after one pass" test "$(cat "$FAKE_GH/graphql-count")" == 2
+
+# A dry run says it would wake and records nothing.
+fresh
+at 0 "$(labelled 91)"
+at 46 "$(labelled 91)" --dry-run
+check "a dry run says the wake" last_is "WAKE 91 (needs-agent, no activity for 46 min)"
+at 47 "$(labelled 91)"
+check "and the real pass after it still wakes" last_is "WAKE 91 (needs-agent, no activity for 47 min)"
+NOW=1800000000
+
 # ---- CONFLICT and DROPPED --------------------------------------------------------------
 
 # A conflict in an exception list (#5828) is pr-refresh.sh's: no label.
@@ -644,8 +791,6 @@ looked() {
 lookups() { cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0; }
 # the waits between passes and on a rate limit (a label also sleeps 1 s after each write)
 waits() { grep -vx 1 "$FAKE_GH/sleeps" | paste -sd' ' -; }
-last_line() { echo "${OUT##*$'\n'}"; }
-last_is() { [[ $(last_line) == "$1" ]]; }
 asked() { grep -qF -- "$1" "$FAKE_GH/lookup-queries" 2>/dev/null; }
 unasked() { ! asked "$1"; }
 
