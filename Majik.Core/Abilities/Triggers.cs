@@ -469,35 +469,55 @@ public static class Triggers
     }
 
     /// <summary>
-    /// CR 701.8 — "Whenever you discard a card, …" trigger. Fires on
-    /// <see cref="DiscardedEvent"/> where <paramref name="player"/> matches
-    /// the discarding player (CR 109.5 — "you"). Used by Flameblade Adept,
-    /// Horror of the Broken Lands, Curator of Mysteries and the broader
-    /// discard-payoff family. The discard is always controller-scoped, so a
-    /// "you discard" clause and a "~ discards" self-clause coincide.
+    /// "Whenever you discard a card, …" (CR 701.9a): once for each card, a discard exiled by madness or a
+    /// replacement included, that card the firing's <see cref="TriggeredAbility.TriggeringObject"/>. "You" is the
+    /// ability's controller as the card is discarded (CR 109.5).
     /// </summary>
-    public static ITriggerCondition OnDiscard(Player player)
-    {
-        if (player == null) throw new ArgumentNullException(nameof(player));
-        return new EventTriggerCondition<DiscardedEvent>((e, _) =>
-            ReferenceEquals(e.Player, player));
-    }
+    public static ITriggerCondition YouDiscard() =>
+        DiscardOf((e, ability) => ReferenceEquals(e.Player, You(ability, ability.Controller!)));
+
+    /// <summary>"Whenever an opponent discards a card, …": <see cref="YouDiscard"/> for every player but the
+    /// ability's controller (CR 102.2).</summary>
+    public static ITriggerCondition AnOpponentDiscards() =>
+        DiscardOf((e, ability) => !ReferenceEquals(e.Player, You(ability, ability.Controller!)));
+
+    private static ITriggerCondition DiscardOf(Func<DiscardedEvent, ITriggeredAbility, bool> who) =>
+        new EventTriggerCondition<DiscardedEvent>((e, ability) =>
+        {
+            if (!who(e, ability)) return false;
+            if (ability is TriggeredAbility fired)
+            {
+                fired.SetTriggeringPlayer(e.Player);
+                if (e.Card is Card card && e.DiscardedObject is { } named) fired.SetTriggeringObject(card, named);
+            }
+            return true;
+        });
 
     /// <summary>
     /// "Whenever you discard one or more [cards], …" (CR 603.2c): once for the cards one event discards,
-    /// however many, their number the firing's <see cref="TriggeredAbility.TriggeringAmount"/> ("that
-    /// many"). "You" is the ability's controller as they are discarded (CR 109.5).
+    /// however many. The firing remembers their number (<see cref="TriggeredAbility.TriggeringAmount"/>) and
+    /// the objects the discard made (<see cref="TriggeredAbility.TriggeringObjects"/>). "You" is the ability's
+    /// controller as they are discarded (CR 109.5).
     /// </summary>
     /// <param name="cards">Which cards count; every card when null.</param>
     public static BatchedTriggerCondition YouDiscardOneOrMore(Func<ICard, bool>? cards = null) =>
-        BatchedTriggerCondition.On<DiscardedEvent>((e, ability) =>
-        {
-            if (!ReferenceEquals(e.Player, You(ability, ability.Controller!)) || cards?.Invoke(e.Card) == false) return false;
-            (ability as TriggeredAbility)?.SetTriggeringPlayer(e.Player);
-            (ability as TriggeredAbility)?.SetTriggeringAmount(
-                e.Together.Of(e.Player).Count(d => cards?.Invoke(d.Card) != false));
-            return true;
-        });
+        BatchedTriggerCondition.On<DiscardedEvent>(
+            (e, ability) => ReferenceEquals(e.Player, You(ability, ability.Controller!)) && cards?.Invoke(e.Card) != false,
+            (e, firing) =>
+            {
+                var objects = new List<TriggeringObject>();
+                var amount = 0;
+                foreach (var discard in e.Together.Of(e.Player))
+                {
+                    if (cards?.Invoke(discard.Card) == false) continue;
+                    amount++;
+                    if (discard.Card is Card card && discard.DiscardedObject is { } named)
+                        objects.Add(new TriggeringObject(card, named));
+                }
+                firing.SetTriggeringPlayer(e.Player);
+                firing.SetTriggeringAmount(amount);
+                firing.SetTriggeringObjects(objects.AsReadOnly());
+            });
 
     /// <summary>"Whenever one or more players discard one or more cards, …" (CR 603.2c): once for the whole
     /// event, the number of cards discarded in it the firing's amount.</summary>

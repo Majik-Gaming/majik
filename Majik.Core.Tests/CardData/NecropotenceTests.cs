@@ -5,7 +5,6 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -16,15 +15,10 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="NecropotenceFactory"/>.
-///
-/// Covers card identity, dispatcher routing, the structural skip-draw
-/// + discard-exile + activated-ability shape, the skip-draw registry
-/// behaviour, the discard→exile ZoneMoveIntent replacement, the
-/// Pay-1-life + exile-top + delayed-end-step return-to-hand activation,
-/// and multi-activation stacking. <see cref="SkipDrawRegistry.Clear"/>
-/// is called in <see cref="IDisposable.Dispose"/> to prevent test
-/// leakage of the process-global registry.
+/// Unit tests for <see cref="NecropotenceFactory"/>: identity, dispatch, ability shape, the skip-draw
+/// registry and the Pay-1-life activation. The discard trigger is proved in real games
+/// (<c>PerCardDiscardTriggersInAGameTests</c>). <see cref="SkipDrawRegistry.Clear"/> is called in
+/// <see cref="IDisposable.Dispose"/> to prevent leakage of the process-global registry.
 /// </summary>
 public class NecropotenceTests : IDisposable
 {
@@ -66,19 +60,18 @@ public class NecropotenceTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Ability shape — static skip-draw, replacement discard-exile, activated
+    // Ability shape — static skip-draw, discard trigger, activated
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Necropotence_HasStaticMarkersAndActivatedAbility()
+    public void Necropotence_HasItsThreeAbilities()
     {
         var necro = NecropotenceFactory.Create(_alice);
 
-        var statics = necro.Abilities.OfType<StaticAbility>().ToList();
-        statics.Should().HaveCount(2,
-            "one marker for 'Skip your draw step', one for the discard→exile replacement");
-        statics.Should().Contain(s => s.Description.Contains("Skip your draw step"));
-        statics.Should().Contain(s => s.Description.Contains("discard"));
+        necro.Abilities.OfType<StaticAbility>().Should().ContainSingle()
+            .Which.Description.Should().Contain("Skip your draw step");
+        necro.Abilities.OfType<TriggeredAbility>().Should().ContainSingle()
+            .Which.Condition.EventType.Should().Be(typeof(DiscardedEvent));
         necro.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(
             "the 'Pay 1 life: ...' activated ability");
     }
@@ -101,7 +94,7 @@ public class NecropotenceTests : IDisposable
     [Fact]
     public void SkipDraw_Registered_OnlyForControllerWhileOnBattlefield()
     {
-        var wiring = NecropotenceFactory.Create(_alice, replacements: null, triggerManager: null);
+        var wiring = NecropotenceFactory.Create(_alice, triggerManager: null);
 
         // Necropotence is not on the battlefield yet → skip predicate
         // returns false even for the controller (CR 614.12 — replacement
@@ -125,90 +118,6 @@ public class NecropotenceTests : IDisposable
         wiring.Cleanup.Dispose();
         SkipDrawRegistry.ShouldSkipDraw(_alice).Should().BeFalse(
             "cleanup removed the predicate");
-    }
-
-    // -----------------------------------------------------------------------
-    // Discard → exile replacement
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Discard_OfControllersCard_IsRewrittenToExile()
-    {
-        var bus = new ReplacementBus();
-        var wiring = NecropotenceFactory.Create(_alice, replacements: bus, triggerManager: null);
-
-        _alice.Zones.Battlefield.AddCard(wiring.Card);
-        wiring.Card.SetZone(ZoneType.Battlefield);
-
-        var discarded = new Card("Discarded", "");
-        discarded.SetOwner(_alice);
-
-        var intent = new ZoneMoveIntent(
-            Card: discarded,
-            FromZone: ZoneType.Hand,
-            ToZone: ZoneType.Graveyard,
-            Controller: _alice);
-
-        var result = bus.Apply(intent);
-
-        result.Should().NotBeNull();
-        result!.ToZone.Should().Be(ZoneType.Exile,
-            "Necropotence rewrites hand→graveyard moves for its controller's cards into exile");
-        result.FromZone.Should().Be(ZoneType.Hand);
-    }
-
-    [Fact]
-    public void Discard_OfOpponentsCard_IsNotReplaced()
-    {
-        var bus = new ReplacementBus();
-        var wiring = NecropotenceFactory.Create(_alice, replacements: bus, triggerManager: null);
-
-        _alice.Zones.Battlefield.AddCard(wiring.Card);
-        wiring.Card.SetZone(ZoneType.Battlefield);
-
-        var bobsCard = new Card("Bob's card", "");
-        bobsCard.SetOwner(_bob);
-
-        var intent = new ZoneMoveIntent(
-            Card: bobsCard,
-            FromZone: ZoneType.Hand,
-            ToZone: ZoneType.Graveyard,
-            Controller: _bob);
-
-        var result = bus.Apply(intent);
-
-        result.Should().NotBeNull();
-        result!.ToZone.Should().Be(ZoneType.Graveyard,
-            "Necropotence only exiles its controller's discards, not the opponent's");
-    }
-
-    [Fact]
-    public void Discard_DoesNotReplace_WhenNecropotenceLeavesBattlefield()
-    {
-        var bus = new ReplacementBus();
-        var wiring = NecropotenceFactory.Create(_alice, replacements: bus, triggerManager: null);
-
-        _alice.Zones.Battlefield.AddCard(wiring.Card);
-        wiring.Card.SetZone(ZoneType.Battlefield);
-
-        // Necropotence dies → move to graveyard.
-        _alice.Zones.Battlefield.RemoveCard(wiring.Card);
-        _alice.Zones.Graveyard.AddCard(wiring.Card);
-        wiring.Card.SetZone(ZoneType.Graveyard);
-
-        var discarded = new Card("Discarded", "");
-        discarded.SetOwner(_alice);
-
-        var intent = new ZoneMoveIntent(
-            Card: discarded,
-            FromZone: ZoneType.Hand,
-            ToZone: ZoneType.Graveyard,
-            Controller: _alice);
-
-        var result = bus.Apply(intent);
-
-        result!.ToZone.Should().Be(ZoneType.Graveyard,
-            "Necropotence's replacement only functions from the battlefield (CR 614.12)");
     }
 
     // -----------------------------------------------------------------------
@@ -257,7 +166,7 @@ public class NecropotenceTests : IDisposable
         _alice.Zones.Library.AddCard(top);
         top.SetZone(ZoneType.Library);
 
-        var wiring = NecropotenceFactory.Create(_alice, replacements: null, triggerManager: triggers);
+        var wiring = NecropotenceFactory.Create(_alice, triggerManager: triggers);
         _alice.Zones.Battlefield.AddCard(wiring.Card);
         wiring.Card.SetZone(ZoneType.Battlefield);
 
@@ -293,7 +202,7 @@ public class NecropotenceTests : IDisposable
         _alice.Zones.Library.AddCard(top);
         top.SetZone(ZoneType.Library);
 
-        var wiring = NecropotenceFactory.Create(_alice, replacements: null, triggerManager: triggers);
+        var wiring = NecropotenceFactory.Create(_alice, triggerManager: triggers);
         _alice.Zones.Battlefield.AddCard(wiring.Card);
         wiring.Card.SetZone(ZoneType.Battlefield);
 
@@ -324,7 +233,7 @@ public class NecropotenceTests : IDisposable
         _alice.Zones.Library.AddCard(c2); c2.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(c3); c3.SetZone(ZoneType.Library);
 
-        var wiring = NecropotenceFactory.Create(_alice, replacements: null, triggerManager: triggers);
+        var wiring = NecropotenceFactory.Create(_alice, triggerManager: triggers);
         _alice.Zones.Battlefield.AddCard(wiring.Card);
         wiring.Card.SetZone(ZoneType.Battlefield);
 

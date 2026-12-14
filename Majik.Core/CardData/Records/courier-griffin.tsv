@@ -1,0 +1,5 @@
+card	line	proved by	text
+Courier Griffin	hash	ff9759ae2b38508a	
+Courier Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/3
+Courier Griffin	1	family:combat-keyword(flying)	Flying
+Courier Griffin	2	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

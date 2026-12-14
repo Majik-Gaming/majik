@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvan Brushstrider	hash	9e6df541da47e206	
+Sylvan Brushstrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Beast 3/2
+Sylvan Brushstrider	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

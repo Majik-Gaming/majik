@@ -1,0 +1,4 @@
+card	line	proved by	text
+Savannah Sage	hash	ef4e4b49bbafe4e7	
+Savannah Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Cleric 2/2
+Savannah Sage	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

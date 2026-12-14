@@ -1,6 +1,6 @@
 card	line	proved by	text
 Migrating Ketradon	hash	4b96f64c1d4891ac	
-Migrating Ketradon	0	-	{4}{G}{G} Creature — Dinosaur 6/6
-Migrating Ketradon	1	-	Reach
-Migrating Ketradon	2	-	When this creature enters, you gain 4 life.
+Migrating Ketradon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dinosaur 6/6
+Migrating Ketradon	1	family:combat-keyword(reach)	Reach
+Migrating Ketradon	2	family:enters-gain-life(4)	When this creature enters, you gain 4 life.
 Migrating Ketradon	3	family:cycling({2})	Cycling {2}

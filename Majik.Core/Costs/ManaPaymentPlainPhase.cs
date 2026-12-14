@@ -2,21 +2,28 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// #5808 — CR 601.2g: mana abilities are activated before the cost is paid, in
-/// any order. A plain source (tap only, fixed output, nothing another cost
-/// chooses) needs no earlier activation and changes only its own tapped status
-/// and the pool, which nothing in the search reads. So every payment can be
-/// reordered with the plain activations first: <see cref="FindOrderedPayment"/>
-/// decides them here, once, in their fixed order, and searches in order only
-/// over the other sources.
+/// #5808, #5862 — CR 601.2g: mana abilities are activated before the cost is
+/// paid, in any order. A plain source (tap only, fixed output, nothing another
+/// cost chooses) and an order-free one (the same, but costing life, damage to
+/// you or energy) need no earlier activation, and change only their own tapped
+/// status, the pool and those totals. So a payment can be reordered with them
+/// first: <see cref="FindOrderedPayment"/> decides them here, once, in their
+/// fixed order, and searches in order only over the other sources.
+/// <para>An order-free source is left to the search in order where the order
+/// can matter (<see cref="DecidedFirst"/>).</para>
 /// </summary>
 public sealed partial class ManaPaymentResolver
 {
+    /// <summary>The abilities of one source a payment searches: how many times
+    /// it must be used, and whether it is named more than once.</summary>
+    private readonly record struct SourceGroup(ICard Source, IReadOnlyList<IManaAbility> Abilities, int Required, bool Repeated);
+
     /// <summary>One plain activation, after those before it.</summary>
     private sealed record PlainPick(IManaAbility Step, PlainPick? Before);
 
@@ -66,21 +73,69 @@ public sealed partial class ManaPaymentResolver
         public int Strength => Named.Total + Other - Unpaid.Total - Idle;
     }
 
-    private readonly record struct PlainState(PlainClass Class, int Used, PlainPick? Picks);
+    /// <summary>A set of plain activations and what it takes from the payer
+    /// (#5862): <see cref="Paid"/> is life paid (0 where the life cannot run
+    /// out), <see cref="Taken"/> that and the damage dealt, <see cref="Spent"/> the activations that cost more than
+    /// a tap.</summary>
+    private readonly record struct PlainState(PlainClass Class, int Used, int Paid, int Taken, int Energy, int Spent, PlainPick? Picks)
+    {
+        /// <summary>Whether this set is no worse than <paramref name="other"/>
+        /// in the sources it uses and in what it takes: every payment that
+        /// completes <paramref name="other"/> completes it as well, ranked no
+        /// lower. Life paid is compared apart from damage, which may take the
+        /// last life after it (CR 119.4, 120.3).</summary>
+        public bool NoWorseThan(PlainState other) =>
+            Used <= other.Used && Paid <= other.Paid && Taken <= other.Taken && Energy <= other.Energy
+            && (Used < other.Used || Paid < other.Paid || Taken < other.Taken || Energy < other.Energy || Spent <= other.Spent);
+    }
 
-    /// <summary>Whether every ability of a source is a plain one: it taps and
-    /// costs nothing else, makes the same mana whenever it is activated, and
-    /// makes mana anything may be paid with. A snow unit is not plain while an
-    /// {S} symbol is to be paid (CR 107.4h).</summary>
+    /// <summary>Whether every ability of a source is a plain one or an
+    /// order-free one: it taps once and costs nothing else but life, damage to
+    /// you or energy, makes the same mana whenever it is activated, and makes
+    /// mana anything may be paid with. A snow unit is not plain while an {S}
+    /// symbol is to be paid (CR 107.4h).</summary>
     private static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters) =>
-        abilities.All(ability => ability.TapsAsCost && IsFree(ability)
-            && ManaPaymentState.ReasonFor(ability) == OrderedReason.None
+        abilities.All(ability => ability.TapsAsCost
+            && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability))
             && !ManaPaymentState.HasVariableOutput(ability)
             && !(ManaPaymentState.BaseAbility(ability) is ManaAbility a
                 && (a.ConditionRead is not null || a.HasOpaqueCondition || a.HasOpaqueOutput))
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
                 unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
+
+    /// <summary>Whether an activation takes life, damage or energy.</summary>
+    private static bool TakesResources(IManaAbility ability) => ability.ExtraCost is { Life: > 0 } or { Energy: > 0 };
+
+    /// <summary>
+    /// #5862 — which of the <paramref name="plain"/> sources are decided first.
+    /// One that takes life, damage or energy stays in the search in order when
+    /// another source there makes the order matter:
+    /// <list type="bullet">
+    /// <item>an ability with an opaque condition or output, which may not be
+    /// activated after a resource is paid
+    /// (<see cref="ManaPaymentState.Advance"/>);</item>
+    /// <item>for one that deals damage, an ability there that pays life, which
+    /// cannot be paid once the damage has taken it (CR 119.4, 120.3). Not when
+    /// the life total covers every source, or the last life or a Phyrexian
+    /// symbol's life is kept back: then only the sum matters.</item>
+    /// </list>
+    /// </summary>
+    private static SourceGroup[] DecidedFirst(SourceGroup[] plain, SourceGroup[] groups, Player payer, bool keepLastLife, int reservedLife)
+    {
+        var others = groups.Except(plain).SelectMany(group => group.Abilities).ToArray();
+        if (others.Any(a => ManaPaymentState.BaseAbility(a) is ManaAbility { HasOpaqueCondition: true } or ManaAbility { HasOpaqueOutput: true }))
+            return plain.Where(group => !group.Abilities.Any(TakesResources)).ToArray();
+
+        if (keepLastLife || reservedLife > 0 || !others.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 }))
+            return plain;
+        var mostTaken = groups.Sum(group => group.Abilities.Max(a => a.ExtraCost?.Life ?? 0));
+        var takenAgain = groups.Any(group => ManaPaymentState.CanUseMoreThanOnce(group.Abilities)
+            && group.Abilities.Any(a => a.ExtraCost is { Life: > 0 }));
+        return Rules.LifePayment.CanPay(payer, mostTaken) && !takenAgain
+            ? plain
+            : plain.Where(group => !group.Abilities.Any(a => a.ExtraCost is { DamageToController: > 0 })).ToArray();
+    }
 
     /// <summary>Whether a cost may sacrifice a permanent it does not declare:
     /// neither its own source nor one of a choice's eligible permanents. Every
@@ -138,40 +193,84 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>
     /// The sets of plain activations the ordered search has to try, fewest
-    /// sources first: one for each class they can leave (the set with the fewest
-    /// sources, the earliest one on a tie), less any class another covers with
-    /// no more sources. Empty when a source that must be used has no ability to
-    /// use.
+    /// sources first and then the least life and damage and the least energy:
+    /// for each class they can leave, the sets none other of that class is no
+    /// worse than (the earliest one on a tie), less any another covers and is no
+    /// worse than. A set takes no more than <paramref name="funds"/>. Empty when
+    /// a source that must be used has no ability to use.
     /// </summary>
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
-        bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle)
+        bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
-        var states = new List<PlainState> { new(start, 0, null) };
+        var states = new List<PlainState> { new(start, 0, 0, 0, 0, 0, null) };
+        // Life paid is told apart from damage only where it can run out.
+        var paidRunsOut = !funds.CountsDamage && funds.Life < sources.Sum(abilities =>
+            abilities.Max(a => a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0));
         foreach (var abilities in sources)
         {
             // A source that need not be used: every state so far stands.
             List<PlainState> next = everySource ? [] : [.. states];
-            var index = new Dictionary<PlainClass, int>(next.Count);
-            for (var i = 0; i < next.Count; i++) index.Add(next[i].Class, i);
+            // The states of a class: the latest, and for each the one before it.
+            var latest = new Dictionary<PlainClass, int>(next.Count);
+            var earlier = new List<int>(next.Count);
+            for (var i = 0; i < next.Count; i++)
+            {
+                earlier.Add(latest.GetValueOrDefault(next[i].Class, None));
+                latest[next[i].Class] = i;
+            }
             var options = abilities.Where(usable)
-                .Select(ability => (Step: ability, Made: ProjectedManaAbility.CountsOf(ability), Idle: idle(ability))).ToArray();
+                // CR 119.4, 119.8 — life the player cannot pay is no option.
+                .Where(a => a.ExtraCost is not { Life: > 0 and var life, DamageToController: 0 }
+                    || Rules.LifePayment.CanPay(a.Controller, life))
+                .Select(ability => (Step: ability, Made: ProjectedManaAbility.CountsOf(ability), Idle: idle(ability),
+                    Paid: ability.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
+                    Damage: ability.ExtraCost?.DamageToController ?? 0,
+                    Energy: ability.ExtraCost?.Energy ?? 0,
+                    Spent: IsFree(ability) ? 0 : 1))
+                .ToArray();
+            var dropped = false;
             foreach (var state in states)
             {
-                foreach (var (step, made, unneeded) in options)
+                foreach (var option in options)
                 {
-                    var reached = state.Class.After(made, named, most, unneeded);
-                    if (index.TryGetValue(reached, out var at))
+                    var paid = state.Paid + option.Paid;
+                    var taken = state.Taken + option.Paid + option.Damage;
+                    var energy = state.Energy + option.Energy;
+                    if ((funds.CountsDamage ? taken : paid) > funds.Life || energy > funds.Energy) continue;
+                    var reached = new PlainState(state.Class.After(option.Made, named, most, option.Idle),
+                        state.Used + 1, paidRunsOut ? paid : 0, taken, energy, state.Spent + option.Spent, new(option.Step, state.Picks));
+                    var same = latest.GetValueOrDefault(reached.Class, None);
+                    var beaten = false;
+                    for (var i = same; i != None && !beaten; i = earlier[i])
+                        beaten = next[i].Used != Dropped && next[i].NoWorseThan(reached);
+                    if (beaten) continue;
+                    // It takes the place of the first it is no worse than; the
+                    // others are dropped.
+                    var place = None;
+                    for (var i = same; i != None; i = earlier[i])
                     {
-                        if (state.Used + 1 < next[at].Used) next[at] = new(reached, state.Used + 1, new(step, state.Picks));
+                        if (next[i].Used == Dropped || !reached.NoWorseThan(next[i])) continue;
+                        if (place != None)
+                        {
+                            next[place] = next[place] with { Used = Dropped };
+                            dropped = true;
+                        }
+                        place = i;
+                    }
+                    if (place != None)
+                    {
+                        next[place] = reached;
                         continue;
                     }
-                    index.Add(reached, next.Count);
-                    next.Add(new(reached, state.Used + 1, new(step, state.Picks)));
+                    earlier.Add(same);
+                    latest[reached.Class] = next.Count;
+                    next.Add(reached);
                 }
             }
+            if (dropped) next.RemoveAll(state => state.Used == Dropped);
             states = next;
             LastSearchStates += states.Count;
             SearchStatesTotal += states.Count;
@@ -179,23 +278,33 @@ public sealed partial class ManaPaymentResolver
         }
 
         // Fewest sources first, so a class is only compared with those that
-        // could cover it: among equal counts the stronger one comes first.
+        // could cover it: among equal counts and prices the stronger comes first.
         var kept = new List<(PlainState State, int Found)>();
         foreach (var candidate in states.Select((state, found) => (State: state, Found: found))
-                     .OrderBy(c => c.State.Used).ThenByDescending(c => c.State.Class.Strength))
+                     .OrderBy(c => c.State.Used).ThenBy(c => c.State.Taken).ThenBy(c => c.State.Energy).ThenBy(c => c.State.Spent)
+                     .ThenByDescending(c => c.State.Class.Strength).ThenBy(c => c.State.Paid))
         {
-            if (!kept.Exists(k => k.State.Class.Covers(candidate.State.Class))) kept.Add(candidate);
+            if (!kept.Exists(k => k.State.NoWorseThan(candidate.State) && k.State.Class.Covers(candidate.State.Class)))
+                kept.Add(candidate);
         }
-        return kept.OrderBy(k => k.State.Used).ThenBy(k => k.Found).Select(k => Steps(k.State)).ToList();
+        return kept.OrderBy(k => k.State.Used).ThenBy(k => k.State.Taken).ThenBy(k => k.State.Energy).ThenBy(k => k.State.Spent)
+            .ThenBy(k => k.Found).Select(k => Steps(k.State)).ToList();
 
         static IManaAbility[] Steps(PlainState state)
         {
             var steps = new IManaAbility[state.Used];
             var i = state.Used;
             for (var pick = state.Picks; pick is not null; pick = pick.Before) steps[--i] = pick.Step;
-            return steps;
+            // CR 119.4, 120.3 — life is paid before damage lowers it.
+            return state.Spent == 0 ? steps : steps.OrderBy(PaymentOrder).ToArray();
         }
     }
+
+    /// <summary><see cref="PlainState.Used"/> of a state another replaced.</summary>
+    private const int Dropped = -1;
+
+    /// <summary>No state.</summary>
+    private const int None = -1;
 
     /// <summary><paramref name="state"/> after <paramref name="steps"/>, or null
     /// when one of them cannot be activated (the life reserved for a Phyrexian

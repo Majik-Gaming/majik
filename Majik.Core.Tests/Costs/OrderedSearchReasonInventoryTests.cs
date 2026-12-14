@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.Costs;
 [Trait("Category", "Guard")]
 public sealed class OrderedSearchReasonInventoryTests
 {
-    private const string Open = "Majik-Gaming/majik#5862";
+    private const string Open = "Majik-Gaming/majik#5903";
 
     private sealed record Row(string? BoundedBy = null, string? Item = null, string? SlowBoard = null);
 
@@ -47,8 +47,8 @@ public sealed class OrderedSearchReasonInventoryTests
     /// ability: a filter's mana price (not tracked, but the ordered search
     /// pays it), a source used twice, a tap choice or an object cost of the
     /// spell, and variable output, which also skips the quick upper bound. Order-free sources
-    /// (life, damage or energy only) are still decided as every order of them
-    /// (#5862).</summary>
+    /// (life, damage or energy only) are decided with the plain ones (#5862),
+    /// except where the order can matter (#5903).</summary>
     private static readonly IReadOnlyDictionary<string, Row> Board = new Dictionary<string, Row>(StringComparer.Ordinal)
     {
         ["filter"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASignetAndTwelveLands_AreAnsweredWithinTheBound)),
@@ -57,7 +57,11 @@ public sealed class OrderedSearchReasonInventoryTests
         ["object costs of the spell"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASpellsSacrifice_BesideTwelveLands)),
         ["variable output"] = Bounded(nameof(ManaPaymentPlainPhaseTests.CabalCoffers_BesideAConfluenceAndTwelveLands)),
         ["order-free sources beside an ordered source"] =
-            Slow("Dimir Signet + 6 painlands + 3 Mana Confluence, no plain land, {9}{U}{B}: did not finish in 10 minutes"),
+            Bounded(nameof(ManaPaymentOrderFreePhaseTests.ASignetBesidePainlandsAndConfluences_IsAnsweredWithinTheBound)),
+        ["order-free sources beside an opaque read"] =
+            Slow("Dimir Signet + Reflecting Pool + 6 painlands + Mana Confluence, {8}{U}{B}: 185,244 states, 19 GB"),
+        ["damage sources beside a life-paying ordered source at low life"] =
+            Slow("3 life, Dimir Signet + Spire of Industry + 4 painlands + Mana Confluence, {6}{U}{B}: 21,024 states, 1.3 GB"),
     };
 
     [Fact]

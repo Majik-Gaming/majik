@@ -191,7 +191,7 @@ public sealed class ReplacementOrderingTests
         // zone changes
         "AngerOfTheGodsExileInsteadReplacement", "GraveyardToExileReplacement", "GraveyardExileReplacement",
         "FestivalOfEmbersGraveToExileReplacement", "ExileNonCastCreatureUntilEndOfTurnReplacement",
-        "NecropotenceDiscardExileReplacement", "YawgmothsWillGraveToExileReplacement", "MadnessReplacement",
+        "YawgmothsWillGraveToExileReplacement", "MadnessReplacement",
         "BloodthirstReplacement", "ConditionalEntersTappedReplacement", "EntersTappedReplacement",
         "EntersWithCountersReplacement", "RevoltEntersWithCountersReplacement", "UnearthExileReplacement",
     };

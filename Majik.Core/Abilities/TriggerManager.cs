@@ -782,6 +782,7 @@ public class TriggerManager
             var trigger = IsUnresolved(registered) ? registered.NewFiring() : registered;
             trigger.RestoreFiring(match.Values);
             trigger.RestoreSourceObject(match.Source.Object);
+            if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);
             firing = trigger;
         }
         if (match.TurnLedger is { } ledger)

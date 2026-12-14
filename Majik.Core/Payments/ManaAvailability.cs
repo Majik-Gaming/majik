@@ -186,10 +186,11 @@ internal sealed class ManaAvailability
         // spending any life on mana abilities.
         if (cost.PhyrexianPips.Count == 0)
             return ManaPaymentResolver.FindPayment(_payer.ManaPool, options, cost, spend,
-                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana) != null;
+                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, anyWitness: true) != null;
         return cost.PhyrexianSplits().Any(split =>
             Rules.LifePayment.CanPay(_payer, 2 * split.Count)
             && ManaPaymentResolver.FindPayment(_payer.ManaPool, options, cost.PayPhyrexian(split), spend,
-                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: 2 * split.Count) != null);
+                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: 2 * split.Count,
+                anyWitness: true) != null);
     }
 }
