@@ -24,6 +24,16 @@ public sealed class FlashbackAlternativeCost : IAlternativeCost
         card.Zone == ZoneType.Graveyard
         && ReferenceEquals(card.Owner, caster);
 
+    /// <summary>CR 118.6 — a flashback an effect gave the card "equal to its
+    /// mana cost" (<see cref="PermittedCastPrice.ItsManaCost"/>) can't be paid
+    /// for a card with none. A printed or free flashback is its own cost
+    /// (CR 118.6a): where the card was given a free one too, a cast for
+    /// nothing is that one.</summary>
+    public bool ChargesItsManaCost(ICard card) =>
+        card is Card { RuntimeFlashbackChargesItsManaCost: true, RuntimeFlashbackCost: { } given } granted
+        && AlternativeManaCost.Equals(given)
+        && !(granted.RuntimeFreeFlashback && AlternativeManaCost.Equals(ManaCost.Zero));
+
     public void OnResolved(ICard card, Player caster)
     {
         // CR 702.34a — as it resolves, exile the card instead of putting it

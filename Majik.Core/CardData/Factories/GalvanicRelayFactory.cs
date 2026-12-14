@@ -21,22 +21,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented
 /// - <b>Sorcery {2}{R}</b> (Red) card shape, owner / controller wired.
-/// - <b>Storm trigger (CR 702.40a)</b> — built via
-///   <see cref="StormHelper.Build"/>. Fires on this spell's
-///   <see cref="SpellCastEvent"/> with <c>activeZones = Stack</c> and
-///   copies the spell for each other spell the controller has cast this
-///   turn. CR 702.40a counts every player's; the shared helper counts only
-///   the controller's (#3593).
+/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
+///   each other spell cast before it this turn, by any player.
 ///
 /// ## Not implemented
 /// The first sentence. <see cref="BuildDefinition"/> exiles the top X cards,
 /// X given by its caller, which is not the printed text and which no game
 /// runs: the card is refused (<see cref="UnsupportedSpells"/>, #4408).
-///
-/// ## Entry points
-/// - <see cref="Create(CardBuildContext)"/> — the card as a game builds it: the
-///   Storm trigger counts the game's spells this turn and copies on its stack.
-/// - <see cref="Create(Player)"/> — the card shape, with no game.
 /// </summary>
 [CardName("Galvanic Relay")]
 public static class GalvanicRelayFactory
@@ -44,26 +35,15 @@ public static class GalvanicRelayFactory
     public const string CardName = "Galvanic Relay";
     public const string PrintedManaCost = "{2}{R}";
 
-    /// <summary>Galvanic Relay as a game builds it. CR 702.40a — the Storm
-    /// trigger reads the spells cast this turn from the game's turn history; the
-    /// card's zone binds it while it is a spell (CR 603.6).</summary>
-    public static Sorcery Create(CardBuildContext ctx)
-    {
-        ArgumentNullException.ThrowIfNull(ctx);
-        return Build(ctx.Owner, ctx.Services.Stack, ctx.Services.TurnState);
-    }
-
-    /// <summary>The card shape and its Storm trigger, with no game.</summary>
-    public static Sorcery Create(Player owner) => Build(owner, stack: null, turnState: null);
-
-    private static Sorcery Build(Player owner, Majik.Core.Stack.Stack? stack, TurnState? turnState)
+    /// <summary>Galvanic Relay as a Sorcery card with its storm trigger.</summary>
+    public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var card = new Sorcery(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.AddAbility(StormHelper.Build(card, owner, stack, turnState));
+        card.AddAbility(StormHelper.Build(card, owner));
         return card;
     }
 

@@ -938,21 +938,60 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// Stamp a flashback grant on this card. Used by Snapcaster Mage and
-    /// any future "until end of turn, gains flashback" effect. Idempotent —
-    /// later grants overwrite earlier ones; clearing happens at EOT via the
-    /// granting effect's own bookkeeping.
+    /// Whether this card was given a flashback "equal to its mana cost"
+    /// (<see cref="Costs.PermittedCastPrice.ItsManaCost"/>), so that a card with
+    /// no mana cost can't be cast for it (CR 118.6). That flashback's cost is
+    /// <see cref="RuntimeFlashbackCost"/>.
     /// </summary>
-    public void GrantRuntimeFlashback(ValueObjects.ManaCost cost)
+    public bool RuntimeFlashbackChargesItsManaCost
     {
-        if (cost == null) throw new ArgumentNullException(nameof(cost));
-        RuntimeFlashbackCost = cost;
+        get => _object?.Permissions?.RuntimeFlashbackChargesItsManaCost ?? false;
+        private set => PermissionWrite.RuntimeFlashbackChargesItsManaCost = value;
     }
+
+    /// <summary>
+    /// Whether this card was given a flashback "without paying its mana cost"
+    /// (<see cref="Costs.PermittedCastPrice.WithoutPayingItsManaCost"/>). With a
+    /// flashback at its mana cost as well, the card has both, and its caster
+    /// chooses which to use (CR 702.34, 601.2b).
+    /// </summary>
+    public bool RuntimeFreeFlashback
+    {
+        get => _object?.Permissions?.RuntimeFreeFlashback ?? false;
+        private set => PermissionWrite.RuntimeFreeFlashback = value;
+    }
+
+    /// <summary>
+    /// Stamp a flashback grant on this card (Snapcaster Mage and other "gains
+    /// flashback until end of turn" effects): its flashback cost is this card's
+    /// mana cost, or nothing (CR 118.6, 118.9). A grant of the other kind does
+    /// not replace this one: each is a flashback ability, and the caster
+    /// chooses which to cast with (CR 702.34, 601.2b), so a free one is kept
+    /// beside one at the mana cost (whose X may be more than 0, CR 107.3b).
+    /// Cleared at EOT by the granting effect's own bookkeeping.
+    /// </summary>
+    public void GrantRuntimeFlashback(Costs.PermittedCastPrice price)
+    {
+        var (cost, itsManaCost) = Priced(price);
+        if (!itsManaCost) RuntimeFreeFlashback = true;
+        if (!itsManaCost && RuntimeFlashbackCost is not null) return;
+        RuntimeFlashbackCost = cost;
+        RuntimeFlashbackChargesItsManaCost = itsManaCost;
+    }
+
+    /// <summary>Whether <paramref name="cost"/> is a flashback cost this card
+    /// was given (CR 702.34a): its mana cost, or nothing for a free one.</summary>
+    public bool IsGrantedFlashbackCost(ValueObjects.ManaCost? cost) =>
+        cost is not null
+        && RuntimeFlashbackCost is { } given
+        && (cost.Equals(given) || (RuntimeFreeFlashback && cost.Equals(ValueObjects.ManaCost.Zero)));
 
     /// <summary>Clear any runtime flashback grant on this card.</summary>
     public void ClearRuntimeFlashback()
     {
         RuntimeFlashbackCost = null;
+        RuntimeFlashbackChargesItsManaCost = false;
+        RuntimeFreeFlashback = false;
     }
 
     /// <summary>
@@ -1163,16 +1202,11 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// Stamp a graveyard-cast grant on this card. Used by Lurrus of the
-    /// Dream-Den's static ability while it is on the battlefield, scoped
-    /// to permanent cards in its controller's graveyard with mana value
-    /// 2 or less. Idempotent — later grants overwrite earlier ones.
+    /// Stamp a "you may cast that card" grant on this card while it is in its
+    /// owner's graveyard (Emry, Yawgmoth's Will). It is cast for its mana cost
+    /// (CR 601.3, 601.2f), so a card with none can't be (CR 118.6).
     /// </summary>
-    public void GrantRuntimeGraveyardCast(ValueObjects.ManaCost cost)
-    {
-        if (cost == null) throw new ArgumentNullException(nameof(cost));
-        RuntimeGraveyardCastCost = cost;
-    }
+    public void GrantRuntimeGraveyardCast() => RuntimeGraveyardCastCost = ManaCostValue;
 
     /// <summary>Clear any runtime graveyard-cast grant on this card.</summary>
     public void ClearRuntimeGraveyardCast()
@@ -1244,7 +1278,7 @@ public partial class Card : ICard
 
     /// <summary>
     /// Whether the exile-cast grant charges this card's mana cost
-    /// (<see cref="Costs.ExileCastPrice.ItsManaCost"/>), so that a card with no
+    /// (<see cref="Costs.PermittedCastPrice.ItsManaCost"/>), so that a card with no
     /// mana cost can't be cast under it (CR 118.6).
     /// </summary>
     public bool RuntimeExileCastChargesItsManaCost
@@ -1263,16 +1297,20 @@ public partial class Card : ICard
     /// the granting effect's bookkeeping.
     /// </summary>
     public void GrantRuntimeExileCast(
-        Player allowedCaster, Costs.ExileCastPrice price, bool spendAsAnyColor = false)
+        Player allowedCaster, Costs.PermittedCastPrice price, bool spendAsAnyColor = false)
     {
-        var (cost, itsManaCost) = price switch
-        {
-            Costs.ExileCastPrice.ItsManaCost => (ManaCostValue, true),
-            Costs.ExileCastPrice.WithoutPayingItsManaCost => (ValueObjects.ManaCost.Zero, false),
-            _ => throw new ArgumentOutOfRangeException(nameof(price), price, null),
-        };
+        var (cost, itsManaCost) = Priced(price);
         StampExileCast(allowedCaster, cost, itsManaCost, spendAsAnyColor, isMadness: false);
     }
+
+    // CR 601.2f / 118.6 — the number a grant charges, and whether it is the
+    // card's mana cost.
+    private (ValueObjects.ManaCost Cost, bool ItsManaCost) Priced(Costs.PermittedCastPrice price) => price switch
+    {
+        Costs.PermittedCastPrice.ItsManaCost => (ManaCostValue, true),
+        Costs.PermittedCastPrice.WithoutPayingItsManaCost => (ValueObjects.ManaCost.Zero, false),
+        _ => throw new ArgumentOutOfRangeException(nameof(price), price, null),
+    };
 
     /// <summary>
     /// CR 702.35b — the madness cast window: <paramref name="allowedCaster"/> may
@@ -1405,8 +1443,8 @@ public partial class Card : ICard
     /// <summary>
     /// The mana cost the <see cref="RuntimeGraveyardNonOwnerCastAllowedCaster"/>
     /// pays to cast this card from a graveyard they don't own under the runtime
-    /// grant. Typically the card's printed mana cost (possibly converted to
-    /// all-generic when <see cref="RuntimeGraveyardNonOwnerCastAnyTypeMana"/>).
+    /// grant: the card's mana cost, as that much generic mana when
+    /// <see cref="RuntimeGraveyardNonOwnerCastAnyTypeMana"/>.
     /// </summary>
     public ValueObjects.ManaCost? RuntimeGraveyardNonOwnerCastCost
     {
@@ -1416,8 +1454,8 @@ public partial class Card : ICard
 
     /// <summary>
     /// CR 601.3e — when true, "mana of any type can be spent to cast that
-    /// spell" (Tinybones). The granting effect converts the printed cost to
-    /// an all-generic cost of equal mana value so any colour of mana pays it.
+    /// spell" (Tinybones). The grant carries the cost as that much generic
+    /// mana, so any colour of mana pays it.
     /// </summary>
     public bool RuntimeGraveyardNonOwnerCastAnyTypeMana
     {
@@ -1428,20 +1466,20 @@ public partial class Card : ICard
     /// <summary>
     /// Stamp a non-owner graveyard-cast grant on this card (CR 601.3e).
     /// <paramref name="allowedCaster"/> is the player who may cast (need not
-    /// be the owner); <paramref name="cost"/> is the mana cost they pay
-    /// (typically the printed cost, possibly converted to all-generic when
-    /// <paramref name="anyTypeMana"/> is true). Idempotent — later grants
-    /// overwrite earlier ones. Cleared at EOT by the granting effect's
-    /// bookkeeping. Distinct from <see cref="GrantRuntimeGraveyardCast"/>
-    /// (the owner-only Lurrus grant).
+    /// be the owner). They pay this card's mana cost (CR 601.2f), so a card
+    /// with none can't be cast (CR 118.6); with <paramref name="anyTypeMana"/>
+    /// mana of any type pays it (CR 609.4b), carried as that much generic mana.
+    /// Idempotent — later grants overwrite earlier ones. Cleared at EOT by the
+    /// granting effect's bookkeeping. Distinct from
+    /// <see cref="GrantRuntimeGraveyardCast"/> (the owner-only grant).
     /// </summary>
-    public void GrantRuntimeGraveyardNonOwnerCast(
-        Player allowedCaster, ValueObjects.ManaCost cost, bool anyTypeMana = false)
+    public void GrantRuntimeGraveyardNonOwnerCast(Player allowedCaster, bool anyTypeMana = false)
     {
         if (allowedCaster == null) throw new ArgumentNullException(nameof(allowedCaster));
-        if (cost == null) throw new ArgumentNullException(nameof(cost));
         RuntimeGraveyardNonOwnerCastAllowedCaster = allowedCaster;
-        RuntimeGraveyardNonOwnerCastCost = cost;
+        RuntimeGraveyardNonOwnerCastCost = anyTypeMana
+            ? ValueObjects.ManaCost.Parse("{" + ManaCostValue.TotalValue + "}")
+            : ManaCostValue;
         RuntimeGraveyardNonOwnerCastAnyTypeMana = anyTypeMana;
     }
 
@@ -1488,13 +1526,14 @@ public partial class Card : ICard
     /// Breach's static-while-on-battlefield grant (CR 702.143) on every
     /// nonland card in the controller's graveyard. Idempotent — later
     /// grants overwrite earlier ones; cleared by the granting effect's
-    /// bookkeeping (typically when the granter leaves the battlefield).
+    /// bookkeeping (typically when the granter leaves the battlefield). The
+    /// escape cost is this card's mana cost plus the exile (CR 702.138a), so a
+    /// card with no mana cost can't escape this way (CR 118.6).
     /// </summary>
-    public void GrantRuntimeEscape(ValueObjects.ManaCost cost, int exileCount)
+    public void GrantRuntimeEscape(int exileCount)
     {
-        if (cost == null) throw new ArgumentNullException(nameof(cost));
         if (exileCount <= 0) throw new ArgumentOutOfRangeException(nameof(exileCount));
-        RuntimeEscapeCost = cost;
+        RuntimeEscapeCost = ManaCostValue;
         RuntimeEscapeExileCount = exileCount;
     }
 

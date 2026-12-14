@@ -30,7 +30,6 @@ Bloodrage Vampire	opponentResolver	The context build passes opponents from game 
 Boromir, Warden of the Tower	allPlayersResolver	Legacy factory overload retained until #4631.
 Boromir, Warden of the Tower	ringBearerChooser	Legacy factory overload retained until #4631.
 Boseiju, Who Endures	opponentsResolver	Legacy factory overload retained until #4631.
-Brain Freeze	turnState	Legacy factory overload retained until #4631.
 Burglar Rat	opponentAgent	Legacy factory overload retained until #4631.
 Cabal Therapist	targetResolver	Legacy factory overload retained until #4631.
 Cackling Prowler	turnStateResolver	Legacy factory overload retained until #4631.
@@ -54,7 +53,6 @@ Drannith Magistrate	opponentResolver	Legacy factory overload retained until #463
 Dwynen, Gilt-Leaf Daen	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Eidolon of Rhetoric	allPlayersResolver	Legacy factory overload retained until #4631.
 Emperor of Bones	agent	Legacy factory overload retained until #4631.
-Empty the Warrens	turnState	Legacy factory overload retained until #4631.
 Emrakul, the Aeons Torn	agentSelector	Legacy factory overload retained until #4631.
 Engineered Plague	typeChooser	Legacy factory overload retained until #4631.
 Esika's Chariot	copyTargetPicker	Legacy factory overload retained until #4631.
@@ -78,7 +76,6 @@ Goblin Piledriver	attackingCreaturesSource	Legacy factory overload retained unti
 Goblin Rabblemaster	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Goblin Wardriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Gorehorn Minotaurs	opponentResolver	The context build passes opponents from game services.
-Grapeshot	turnState	Legacy factory overload retained until #4631.
 Graveyard Trespasser	players	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	destroyTargetResolver	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	sacrificeResolver	Legacy factory overload retained until #4631.
@@ -175,7 +172,6 @@ Spiteful Prankster	isControllersTurn	Legacy factory overload retained until #463
 Spiteful Prankster	targetResolver	Legacy factory overload retained until #4631.
 Spymaster's Vault	turnState	Factory-direct test seam. The game reads turn history during resolution.
 Squee, Goblin Nabob	agent	Legacy factory overload retained until #4631.
-Stormscale Scion	turnState	Legacy factory overload retained until #4631.
 Subterranean Schooner	explorerPicker	Legacy factory overload retained until #4631.
 Suncleanser	mode	Legacy factory overload retained until #4631.
 Sundering Titan	allPlayers	Legacy factory overload retained until #4631.
@@ -187,7 +183,6 @@ Teferi, Time Raveler	opponentResolver	Legacy factory overload retained until #46
 Teferi, Time Raveler	targetResolver	The context build passes the game battlefield view.
 Temple of the Dragon Queen	chosenColor	Legacy factory overload retained until #4631.
 Temple of the Dragon Queen	revealedDragon	Legacy factory overload retained until #4631.
-Tendrils of Agony	turnState	Legacy factory overload retained until #4631.
 Tezzeret, Agent of Bolas	targetArtifactResolver	Legacy factory overload retained until #4631.
 Tezzeret, Agent of Bolas	targetPlayerResolver	Legacy factory overload retained until #4631.
 The Legend of Roku	colorChoice	Legacy factory overload retained until #4631.

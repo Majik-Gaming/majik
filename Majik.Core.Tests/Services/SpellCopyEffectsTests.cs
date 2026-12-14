@@ -23,11 +23,10 @@ namespace Majik.Core.Tests.Services;
 
 /// <summary>
 /// #4435 — CR 707.10 / 707.10c / 702.40a: a copy of a spell has its own
-/// effects, built for its own targets. Storm's copies may choose new targets,
-/// also for a spell whose target request is read from its description
-/// (Grapeshot's "any target"). The real-game version of the storm case waits
-/// on #3593 (storm reads no turn state in a real game); the Reverberate cases
-/// are proved in <c>FactorySpellsInAGameTests.SpellCopies</c>.
+/// effects, built for its own targets. A copy may choose new targets, also for a
+/// spell whose target request is read from its description (Grapeshot's "any
+/// target"). The real-game cases are <c>StormInAGameTests</c> and
+/// <c>FactorySpellsInAGameTests.SpellCopies</c>.
 /// </summary>
 [Trait("Category", "Guard")]
 public class SpellCopyEffectsTests
@@ -47,27 +46,22 @@ public class SpellCopyEffectsTests
     private GameContext Ctx() => _game.Context();
 
     [Fact]
-    public async Task StormCopy_OfATextReadTargetSpell_IsOfferedTheLivePool_AndHitsTheNewTarget()
+    public async Task Copy_OfATextReadTargetSpell_IsOfferedTheLivePool_AndHitsTheNewTarget()
     {
         var bear = _game.Place(_bob, new Creature("Bear", "1G", 1, 1));
 
-        var turn = new TurnState();
-        turn.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red }); // an earlier spell
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
-        var storm = Majik.Core.Keywords.StormHelper.Build(grapeshot, _alice, _stack, turn);
 
         var caster = new ScriptedAgent();
         caster.QueueTargets(new object[] { _bob });
         caster.QueueMana(PaymentAnswer.Proposed);
         await _flow.CastAsync(_alice, grapeshot, GrapeshotFactory.BuildSpellDefinition(x => x), caster, Ctx(), alternativeCost: null);
         var original = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single();
-        turn.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red }); // Grapeshot itself
-        storm.Condition.Matches(new SpellCastEvent(original), storm).Should().BeTrue();
 
-        // The storm trigger resolves: the copy's controller is asked for new targets.
+        // A copy source resolves: the copy's controller is asked for new targets.
         var copier = new RecordingAgent(bear);
         var rc = ResolutionContext.For(_alice, copier, Ctx(), null, default, sourceCard: grapeshot);
-        foreach (var e in storm.Effects) await e.ExecuteAsync(rc);
+        await SpellCopier.PushCopyAsync(rc, _stack, original, _alice);
 
         copier.Offered.Should().NotBeNull("CR 702.40a: the copier may choose new targets for the copy");
         copier.Offered!.LegalCandidates.Should().Contain(new object[] { bear, _bob, _alice },
@@ -84,8 +78,6 @@ public class SpellCopyEffectsTests
     [Fact]
     public async Task CopyThatKeepsItsTarget_ActsOnIt_AndHasItsOwnEffects()
     {
-        var turn = new TurnState();
-        turn.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
         var caster = new ScriptedAgent();
         caster.QueueTargets(new object[] { _bob });

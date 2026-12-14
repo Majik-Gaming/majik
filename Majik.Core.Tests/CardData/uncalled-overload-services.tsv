@@ -103,9 +103,7 @@ Boros Reckoner	TriggerManager	Factory:owner/name/args	-	-
 Borrowed Time	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
-Brain Freeze	Stack	Factory:owner/name/args	-	-
 Brain Freeze	TriggerManager	Factory:owner/name/args	-	-
-Brain Freeze	TurnState	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-
 Bridge from Below	TriggerManager	Factory:owner/name/args	-	-
 Bridge from Below	ZoneService	Factory:owner/name/args	-	-
@@ -227,9 +225,7 @@ Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
 Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Empty the Warrens	Stack	Factory:owner/name/args	RubyStorm	-
 Empty the Warrens	TriggerManager	Factory:owner/name/args	RubyStorm	-
-Empty the Warrens	TurnState	Factory:owner/name/args	RubyStorm	-
 Emrakul's Hatcher	TriggerManager	Factory:owner/name/args	-	-
 Emrakul's Hatcher	ZoneService	Factory:owner/name/args	-	-
 Emrakul, the Aeons Torn	TriggerManager	Factory:owner/name/args	-	-
@@ -363,9 +359,7 @@ Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Golgari Grave-Troll	ReplacementBus	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
-Grapeshot	Stack	Factory:owner/name/args	RubyStorm	-
 Grapeshot	TriggerManager	Factory:owner/name/args	RubyStorm	-
-Grapeshot	TurnState	Factory:owner/name/args	RubyStorm	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Grave Titan	TriggerManager	Factory:owner/name/args	-	-
 Grave Titan	ZoneService	Factory:owner/name/args	-	-
@@ -877,8 +871,6 @@ Stormchaser Mage	ContinuousEffectsService	Factory:owner/name/args	-	-
 Stormchaser Mage	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
-Stormscale Scion	Stack	Factory:effects	Belcher	-
-Stormscale Scion	TurnState	Factory:effects	Belcher	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
 Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
@@ -935,9 +927,7 @@ Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	
 Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
 Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
 Tender Wildguide	TriggerManager	Factory:owner/name/args	-	-
-Tendrils of Agony	Stack	Factory:owner/name/args	-	-
 Tendrils of Agony	TriggerManager	Factory:owner/name/args	-	-
-Tendrils of Agony	TurnState	Factory:owner/name/args	-	-
 Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
 Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-

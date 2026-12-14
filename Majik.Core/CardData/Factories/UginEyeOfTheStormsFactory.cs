@@ -239,7 +239,7 @@ public static class UginEyeOfTheStormsFactory
                 // CR 118.9 — "you may cast those cards without paying their
                 // mana costs": grant a runtime exile-cast at a free cost.
                 // Same surface as Ragavan's "you may cast that card".
-                card.GrantRuntimeExileCast(controller, ExileCastPrice.WithoutPayingItsManaCost);
+                card.GrantRuntimeExileCast(controller, PermittedCastPrice.WithoutPayingItsManaCost);
             }
 
             // "then shuffle" — CR 400.7. Only when a random source is

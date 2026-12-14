@@ -156,7 +156,7 @@ public static class RagavanNimblePilfererFactory
                 //    caster; cost is the card's printed mana cost.
                 if (top is Card stampable)
                 {
-                    stampable.GrantRuntimeExileCast(owner, ExileCastPrice.ItsManaCost);
+                    stampable.GrantRuntimeExileCast(owner, PermittedCastPrice.ItsManaCost);
 
                     // 4) EOT cleanup — CR 514.2: the grant ends at this
                     //    turn's cleanup, on the live game's bus when none

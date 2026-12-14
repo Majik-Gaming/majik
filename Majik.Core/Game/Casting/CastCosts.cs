@@ -109,7 +109,7 @@ internal static class CastCosts
         {
             FlashbackAlternativeCost flashback =>
                 flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
-                || flashback.AlternativeManaCost.Equals(concrete.RuntimeFlashbackCost),
+                || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost),
             EscapeAlternativeCost escape => PrintedCastCosts.Escapes(concrete).Any(e =>
                 e.Cost.ExileFromGraveyardCount == escape.ExileFromGraveyardCount
                 && e.Cost.AlternativeManaCost.Equals(escape.AlternativeManaCost)),
@@ -232,7 +232,7 @@ internal static class CastCosts
         FlashbackAlternativeCost flashback, ICard card, Player caster, List<IAdditionalCost> into)
     {
         if (card is not Card concrete
-            || flashback.AlternativeManaCost.Equals(concrete.RuntimeFlashbackCost)
+            || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
             || PrintedCastCosts.Flashback(concrete) is not { } printed)
         {
             return null;

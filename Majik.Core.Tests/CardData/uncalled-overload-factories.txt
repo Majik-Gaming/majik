@@ -797,7 +797,6 @@ StormcarvedCoastFactory
 StormcatchMentorFactory
 StormchaserMageFactory
 StormchasersTalentFactory
-StormscaleScionFactory
 StormsplitterFactory
 StrangleRootGeistFactory
 StromkirkOccultistFactory

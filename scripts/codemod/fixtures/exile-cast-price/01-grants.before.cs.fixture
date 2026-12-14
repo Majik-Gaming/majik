@@ -19,7 +19,7 @@ public static class Effects
     }
 
     // A grant that passes on the price it was given is not a site.
-    public static void PassOn(Card card, Player you, Majik.Core.Costs.ExileCastPrice price)
+    public static void PassOn(Card card, Player you, Majik.Core.Costs.PermittedCastPrice price)
     {
         ExilePlayPermission.Grant(card, you, price);
     }

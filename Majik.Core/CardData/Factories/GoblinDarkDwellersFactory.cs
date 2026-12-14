@@ -146,7 +146,7 @@ public static class GoblinDarkDwellersFactory
                 // exiles the card on resolution (CR 702.34b), implementing
                 // "If that spell would be put into your graveyard, exile it
                 // instead." for the resolution trip.
-                target.GrantRuntimeFlashback(ManaCost.Zero);
+                target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost);
 
                 // CR 514.2 — schedule cleanup. If the granted card was never
                 // cast, clear the grant on the first Cleanup step. No bus →

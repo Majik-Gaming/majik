@@ -137,7 +137,7 @@ public static class GlimpseTheImpossibleFactory
 
                         if (top is Card concrete)
                         {
-                            concrete.GrantRuntimeExileCast(caster, ExileCastPrice.ItsManaCost);
+                            concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
                             stamped.Add(concrete);
                         }
                     }

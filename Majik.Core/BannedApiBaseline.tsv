@@ -2886,7 +2886,6 @@ non-static card lambda	CardData/Factories/StormbreathDragonFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/StormcarvedCoastFactory.cs	1
 non-static card lambda	CardData/Factories/StormcarvedCoastFactory.cs	1
 non-static card lambda	CardData/Factories/StormchasersTalentFactory.cs	6
-non-static card lambda	CardData/Factories/StormscaleScionFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/StormsplitterFactory.cs	2
 non-static card lambda	CardData/Factories/StormsplitterFactory.cs	4
 non-static card lambda	CardData/Factories/StormwingEntityFactory.cs	1

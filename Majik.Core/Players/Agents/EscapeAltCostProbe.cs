@@ -63,7 +63,10 @@ public sealed class EscapeAltCostProbe : IAlternativeCostProbe
             .Count(c => !ReferenceEquals(c, card));
         if (others < d.ExileCount) yield break;
 
-        yield return new EscapeAlternativeCost(d.EscapeManaCost, d.ExileCount);
+        // CR 118.6 — the judge the cast asks: nothing to propose if it can't be paid.
+        var way = new EscapeAlternativeCost(d.EscapeManaCost, d.ExileCount);
+        if (UnpayableCost.Applies(card, way)) yield break;
+        yield return way;
     }
 
     /// <summary>

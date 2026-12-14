@@ -35,7 +35,6 @@ public sealed class BusRowCardsInAGameTests
     [InlineData("Chromatic Lantern")]
     [InlineData("Dress Down")]
     [InlineData("Enduring Vitality")]
-    [InlineData("Galvanic Relay")]
     [InlineData("Goblin Engineer")]
     [InlineData("It That Betrays")]
     [InlineData("Krenko, Baron of Tin Street")]
@@ -193,6 +192,29 @@ public sealed class BusRowCardsInAGameTests
     public async Task GalvanicRelay_StormCopiesItForEachSpellCastBeforeIt(bool inACopy)
     {
         using var table = new Table(inACopy);
+        var bolt = table.Place(table.Game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var theirs = table.Place(table.Game.Bob, "Lightning Bolt", ZoneType.Hand);
+        var relay = table.Place(table.Game.Alice, "Galvanic Relay", ZoneType.Hand);
+        table.Begin();
+        table.AddMana("R");
+        (await table.Cast(table.In(bolt), table.Bob)).Should().BeTrue();
+        await table.Resolve();
+        // CR 702.40a — any player's spell counts.
+        table.CastUnchecked(table.In(theirs), new Effect("nothing", () => { }), table.Bob);
+        await table.Resolve();
+
+        // The card's own spell is refused (#4408), so it is put on the stack as cast.
+        var resolutions = 0;
+        table.CastUnchecked(table.In(relay), new Effect("count", () => resolutions++));
+        await table.Resolve();
+
+        resolutions.Should().Be(3, "the spell and one copy for each of the two cast before it");
+    }
+
+    [Fact]
+    public async Task GalvanicRelay_InACopyTakenAfterTwoSpells_CountsThem()
+    {
+        using var table = new Table(inACopy: false);
         var bolts = new[]
         {
             table.Place(table.Game.Alice, "Lightning Bolt", ZoneType.Hand),
@@ -203,16 +225,87 @@ public sealed class BusRowCardsInAGameTests
         foreach (var bolt in bolts)
         {
             table.AddMana("R");
-            (await table.Cast(table.In(bolt), table.Bob)).Should().BeTrue();
+            (await table.Cast(bolt, table.Bob)).Should().BeTrue();
             await table.Resolve();
         }
+        table.TakeCopy();
 
-        // The card's own spell is refused (#4408), so it is put on the stack as cast.
         var resolutions = 0;
         table.CastUnchecked(table.In(relay), new Effect("count", () => resolutions++));
         await table.Resolve();
 
-        resolutions.Should().Be(3, "the spell and one copy for each of the two cast before it");
+        resolutions.Should().Be(3);
+        table.Game.Services.TurnState.SpellsCast.Should().HaveCount(2, "the copy's casts are its own");
+    }
+
+    [Fact]
+    public async Task Grapeshot_CopiedWithItsStormTriggerWaiting_IsCopiedInTheCopy()
+    {
+        using var table = new Table(inACopy: false);
+        var bolt = table.Place(table.Game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var shot = table.Place(table.Game.Alice, "Grapeshot", ZoneType.Hand);
+        table.Begin();
+        table.AddMana("R");
+        (await table.Cast(bolt, table.Bob)).Should().BeTrue();
+        await table.Resolve();
+        table.AddMana("1R");
+        (await table.Cast(shot, table.Bob)).Should().BeTrue();
+        table.TakeCopy();
+        table.AliceAnswers.QueueTargets([]); // the copy keeps Bob (CR 707.10c)
+
+        await table.Resolve();
+
+        table.Bob.LifeTotal.Should().Be(20 - 3 - 2, "Grapeshot and one copy of it");
+    }
+
+    /// <summary>CR 608.2h — the countered spell is copied as it last was, and the copy
+    /// of the game holds its own of that too.</summary>
+    [Fact]
+    public async Task Grapeshot_CopiedAfterItLeftTheStack_IsStillCopiedInTheCopy()
+    {
+        using var table = new Table(inACopy: false);
+        var bolt = table.Place(table.Game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var shot = table.Place(table.Game.Alice, "Grapeshot", ZoneType.Hand);
+        table.Begin();
+        table.AddMana("R");
+        (await table.Cast(bolt, table.Bob)).Should().BeTrue();
+        await table.Resolve();
+        table.AddMana("1R");
+        (await table.Cast(shot, table.Bob)).Should().BeTrue();
+        var spell = table.Game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single();
+        Majik.Core.CardData.OracleSpellBinder.RemoveFromStack(table.Game.Services.Stack, spell).Should().BeTrue();
+        table.Move(shot, ZoneType.Stack, ZoneType.Graveyard, table.Game.Alice);
+        table.TakeCopy();
+        table.AliceAnswers.QueueTargets([]);
+
+        await table.Resolve();
+
+        table.Bob.LifeTotal.Should().Be(20 - 3 - 1, "the storm copy, at the copy's Bob");
+        table.Game.Bob.LifeTotal.Should().Be(17, "the copied game is untouched");
+    }
+
+    [Fact]
+    public async Task Grapeshot_AfterAHundredSpells_ResolvesAHundredCopies()
+    {
+        using var table = new Table(inACopy: false);
+        var shot = table.Place(table.Game.Alice, "Grapeshot", ZoneType.Hand);
+        var earlier = Enumerable.Range(0, 100)
+            .Select(_ => table.Place(table.Game.Alice, "Lightning Bolt", ZoneType.Hand)).ToList();
+        table.Game.Bob.GainLife(200);
+        table.Begin();
+        foreach (var card in earlier)
+        {
+            table.CastUnchecked(card, new Effect("nothing", () => { }));
+            await table.Resolve();
+        }
+        table.AddMana("1R");
+        var hits = table.Record<DamageDealtEvent>();
+        (await table.Cast(shot, table.Bob)).Should().BeTrue();
+        for (var copy = 0; copy < 100; copy++) table.AliceAnswers.QueueTargets([]);
+
+        await table.Resolve();
+
+        hits.Should().HaveCount(101);
     }
 
     [Fact(Skip = "Blocked by Majik-Gaming/majik#4408")]
@@ -393,13 +486,19 @@ public sealed class BusRowCardsInAGameTests
 
         public void Begin()
         {
-            if (!inACopy)
+            if (inACopy)
             {
-                Game.SetAgent(Game.Alice, AliceAnswers);
-                Game.SetAgent(Game.Bob, BobAnswers);
+                TakeCopy();
                 return;
             }
 
+            Game.SetAgent(Game.Alice, AliceAnswers);
+            Game.SetAgent(Game.Bob, BobAnswers);
+        }
+
+        /// <summary>From here on, plays in a copy of the game as it stands now.</summary>
+        public void TakeCopy()
+        {
             _copy = SandboxGame.From(Game.Players, new GameRandom(1),
                 p => p.Name == Game.Alice.Name ? AliceAnswers : BobAnswers,
                 Game.Services.Stack, Game.Services.TurnState, EmbeddedCardRepository.Shared);
@@ -436,14 +535,16 @@ public sealed class BusRowCardsInAGameTests
         public Task<bool> Activate(Permanent permanent) => Act(new PriorityAction.ActivateAbility(
             permanent.Abilities.OfType<ActivatedAbility>().Single(), []));
 
-        /// <summary>Alice's <paramref name="card"/> goes on the stack with <paramref name="effect"/>
-        /// and is announced as cast, without the cast pipeline.</summary>
-        public void CastUnchecked(Card card, IEffect effect)
+        /// <summary><paramref name="card"/> of <paramref name="caster"/> (Alice by default) goes on
+        /// the stack with <paramref name="effect"/> and is announced as cast, without the cast
+        /// pipeline.</summary>
+        public void CastUnchecked(Card card, IEffect effect, Player? caster = null)
         {
+            var by = caster ?? Alice;
             using var scope = _copy is null ? Game.Game.EnterScope() : null;
             var services = _copy?.Game.Services ?? Game.Services;
-            (_copy?.Game ?? Game.Game).Place(Alice, card, ZoneType.Stack);
-            var spell = new Majik.Core.Spells.Spell(card, Alice, effects: [effect]);
+            (_copy?.Game ?? Game.Game).Place(by, card, ZoneType.Stack);
+            var spell = new Majik.Core.Spells.Spell(card, by, effects: [effect]);
             services.Stack.Push(spell);
             Bus.Publish(new SpellCastEvent(spell));
         }

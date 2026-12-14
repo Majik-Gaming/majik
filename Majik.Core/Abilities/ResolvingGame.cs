@@ -48,6 +48,10 @@ public static class ResolvingGame
         return ctx.Controller is null ? null : PlayerFor(ctx, ctx.Controller);
     }
 
+    /// <summary>The turn's history in the game the effect resolves in; null outside
+    /// a game.</summary>
+    internal static TurnState? TurnState(ResolutionContext ctx) => Services(ctx)?.TurnState;
+
     /// <summary>The resolving game's replacement bus, else <paramref name="built"/>.</summary>
     [return: NotNullIfNotNull(nameof(built))]
     public static ReplacementBus? Replacements(ResolutionContext ctx, ReplacementBus? built) =>

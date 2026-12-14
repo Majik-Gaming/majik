@@ -37,21 +37,13 @@ namespace Majik.Core.CardData.Factories;
 ///   3. Otherwise the spell is countered via
 ///      <see cref="OracleSpellBinder.RemoveFromStack"/> and its card moves to
 ///      the graveyard (CR 701.5). Uncounterable spells survive (CR 701.5b).
-/// - <b>Storm trigger (CR 702.40)</b> — built via <see cref="StormHelper.Build"/>,
-///   identical wiring to <see cref="BrainFreezeFactory"/>. Fires on this
-///   spell's <see cref="Majik.Core.Domain.DomainEvents.SpellCastEvent"/> with
-///   <c>activeZones = Stack</c> and copies it once for each OTHER spell the
-///   controller cast before it this turn (count read from
-///   <see cref="TurnState.SpellsCastByPlayer"/> at trigger-evaluation time).
+/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
+///   each other spell cast before it this turn, by any player; the copies'
+///   controller may choose new targets for them (CR 707.10c).
 ///
 /// ## Deferred (v1 gaps)
 /// - Real "do you want to pay {1}?" agent prompt — same queue as Spell Pierce
 ///   / Daze / Mana Leak. v1 is deterministic: "pay if able."
-/// - Storm copy semantics inherited from <see cref="Majik.Core.Services.SpellCopier"/>:
-///   copies re-execute the original effect list in place rather than pushing
-///   distinct <see cref="ISpell"/> stack objects, and the
-///   "choose new targets for the copies" rider (CR 702.40a) is dropped — same
-///   gap as <see cref="BrainFreezeFactory"/>.
 /// </summary>
 [CardName("Flusterstorm")]
 public static class FlusterstormFactory
@@ -65,12 +57,7 @@ public static class FlusterstormFactory
     public static CardDef Define() => CardDef.Instant(CardName, PrintedManaCost);
 
     /// <summary>
-    /// Construct Flusterstorm as an Instant card with the storm trigger
-    /// attached structurally (no stack / turn-state wired — shape-only). The
-    /// trigger is inspectable via <c>card.Abilities</c> for shape tests;
-    /// bus-driven storm firing requires a stack + turn-state, supplied via
-    /// <see cref="StormHelper.Build"/> at the cast site (same posture as
-    /// <see cref="BrainFreezeFactory.Create(Player)"/>).
+    /// Flusterstorm as an Instant card with its storm trigger.
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -78,8 +65,7 @@ public static class FlusterstormFactory
 
         var card = (Instant)CardDefRuntime.Build(Define(), owner);
 
-        var storm = StormHelper.Build(card, owner, stack: null, turnState: null);
-        card.AddAbility(storm);
+        card.AddAbility(StormHelper.Build(card, owner));
 
         return card;
     }

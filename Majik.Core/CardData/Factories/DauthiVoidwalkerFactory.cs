@@ -142,7 +142,7 @@ public static class DauthiVoidwalkerFactory
 
         // CR 118.9 / 514.2 — free, this turn, for the ability's controller.
         ExilePlayPermission.GrantUntil(
-            chosen, you, ExileCastPrice.WithoutPayingItsManaCost, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
+            chosen, you, PermittedCastPrice.WithoutPayingItsManaCost, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
     }
 }
 

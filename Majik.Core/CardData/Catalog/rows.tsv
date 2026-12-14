@@ -5992,7 +5992,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 2e95e19a00e2	Choose target creature you control. Put a +N/+N counter on it for each creature in your party.	unique	spell		1	1	0	0	Strength of Solidarity	not started		
 2e9750337b60	{M}: This creature can block an additional creature this turn.	candidate:2e9750337b60	activated		4	4	4	4	Anurid Swarmsnapper | Coastline Chimera | Luminous Guardian	proved (own test)	unowned	
 2e97faddc2c0	This creature can't be blocked except by N or more creatures.	candidate:2e97faddc2c0	static		8	8	1	0	Gorilla Berserkers | Guile | Pathrazer of Ulamog	implemented	unowned	
-2e984848497f	Target player loses N life and you gain N life.	candidate:2e984848497f	spell		8	8	1	0	Absorb Vis | Death of a Thousand Stings | Last Caress	implemented	unowned	
+2e984848497f	Target player loses N life and you gain N life.	candidate:2e984848497f	spell		8	8	1	1	Absorb Vis | Death of a Thousand Stings | Last Caress	proved (own test)	unowned	
 2e9c653e3ab7	Whenever this creature attacks or blocks, target opponent reveals cards from the top of their library until they reveal a creature card. This creature becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in a random order.	unique	triggered		1	1	0	0	Nascent Metamorph	not started		
 2e9daca2a9ce	{M}: Target player gains N life.	candidate:2e9daca2a9ce	activated		2	2	0	0	Kenrith, the Returned King | Orzhov Guildmage	not started	unowned	
 2e9fda393374	{M}: Until end of turn, this land becomes a N/N Construct artifact creature. It's still a land.	unique	activated		1	1	1	0	Frostwalk Bastion	implemented		
@@ -8516,7 +8516,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 4244e4afd162	{M}, Exile this creature: Create a N/N black Bat creature token with flying. It has "{M}, Sacrifice this token: Return an exiled card named ~ to the battlefield under its owner's control."	unique	activated		1	1	0	0	Sengir Nosferatu	not started		
 42479079315e	Starting with you, each player may put a permanent card from their hand onto the battlefield. Repeat this process until no N puts a card onto the battlefield.	unique	spell		1	1	0	0	Eureka	not started		
 4247fe990e6b	Put up to N target creature cards from a single graveyard onto the battlefield under your control. They gain haste until end of turn. Sacrifice them at the beginning of the next end step.	unique	spell		1	1	1	0	Push // Pull	implemented		
-424de7cb9c10	Create N N/N red Goblin creature tokens.	candidate:424de7cb9c10	spell		7	7	5	0	Dragon Fodder | Empty the Warrens | Goblin Rally	implemented	unowned	
+424de7cb9c10	Create N N/N red Goblin creature tokens.	candidate:424de7cb9c10	spell		7	7	5	1	Dragon Fodder | Empty the Warrens | Goblin Rally	proved (own test)	unowned	
 42531f02c593	Whenever this creature becomes blocked by a creature, put that creature on top of its owner's library.	unique	triggered		1	1	0	0	Elven Warhounds	not started		
 4253f10f63f5	This creature has banding as long as you control a Plains.	unique	static		1	1	0	0	Dire Wolves	not started		
 4253fe79a8e7	Whenever you gain life, put N +N/+N counters on Christine Chapel.	unique	triggered		1	1	0	0	Christine Chapel, Combat Medic	not started		
@@ -11384,7 +11384,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 586ba59e6c2b	{M}, {T}: Search your library for a permanent card, put it onto the battlefield, then shuffle.	unique	activated		1	1	0	0	Planar Bridge	not started		
 586cd4820c9d	Each opponent sacrifices a creature of their choice. If you control a Liliana planeswalker, each opponent also discards a card.	unique	spell		1	1	1	0	Liliana's Triumph	implemented		
 586d5ae01770	{T}: Add N mana of any color that a land an opponent controls could produce.	candidate:586d5ae01770	mana		4	4	2	0	Exotic Orchard | Fellwar Stone | Quirion Explorer	implemented	unowned	
-5870f9bfd157	Storm	candidate:5870f9bfd157	keyword		33	33	7	0	Aeve, Progenitor Ooze | All of History, All at Once | Amphibian Downpour	implemented	unowned	
+5870f9bfd157	Storm	candidate:5870f9bfd157	keyword		33	33	7	6	Aeve, Progenitor Ooze | All of History, All at Once | Amphibian Downpour	proved (own test)	unowned	
 58723e858133	This creature gets +N/+N for each artifact you control.	candidate:58723e858133	static		9	9	0	0	Deadeye Plunderers | Guidelight Synergist | Mephitic Ooze	not started	unowned	
 5874e38e085a	Whenever you put an art sticker on a creature, you may return this card from your graveyard to your hand.	unique	triggered		1	1	0	0	Unlawful Entry	not started		
 58798eb9a751	When this artifact enters, exile all artifacts and creatures with mana value N or less until this artifact leaves the battlefield.	unique	triggered		1	1	0	0	Pinnacle Starcage	not started		
@@ -19196,7 +19196,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 954a82cef2f2	When this creature enters, pay {E}{E} . If you can't, return this creature to its owner's hand and you get {E}.	unique	triggered		1	1	0	0	Greenbelt Rampager	not started		
 954aa7dc40bb	When this creature enters, draw a card.	enters-draw	triggered		47	47	28	28	Arctic Wolves | Baleful Strix | Carven Caryatid	per-card games	unowned	
 954be478e839	This artifact has all activated abilities of all lands on the battlefield.	unique	static		1	1	0	0	Manascape Refractor	not started		
-954f2896f3bf	Other Dragons you control get +N/+N.	unique	static		1	1	1	0	Stormscale Scion	implemented		
+954f2896f3bf	Other Dragons you control get +N/+N.	unique	static		1	1	1	1	Stormscale Scion	proved (own test)		
 95500db1955e	{M}, {T}: Double the number of time counters on ~.	unique	activated		1	1	0	0	The Millennium Calendar	not started		
 9551e0645394	{M}: This creature deals N damage to target creature blocking it.	candidate:9551e0645394	activated		2	2	0	0	Flowstone Salamander | Godo's Irregulars	not started	unowned	
 955613267686	At the beginning of each player's upkeep, that player simultaneously untaps each tapped artifact, creature, and land they control and taps each untapped artifact, creature, and land they control.	unique	triggered		1	1	0	0	Sands of Time	not started		
@@ -21604,7 +21604,7 @@ a822115b80fb	[mode] N/N Human Rogue with haste and "When this token enters, it d
 a823355afe01	~ deals damage to any target equal to N times the number of creatures tapped this way.	unique	spell		1	1	0	0	Burn at the Stake	not started		
 a824d5336fd8	As long as equipped creature has defender, it can attack as though it didn't have defender.	unique	static		1	1	0	0	Warmonger's Chariot	not started		
 a82742865860	~ deals N damage to target creature and N damage to that creature's controller.	candidate:a82742865860	spell		2	2	0	0	Chandra's Outrage | First Volley	not started	unowned	
-a82744b235e6	Target player mills N cards.	mill	spell		13	13	5	4	Brain Freeze | Breaking // Entering | Compelling Argument	per-card games	unowned	
+a82744b235e6	Target player mills N cards.	mill	spell		13	13	5	5	Brain Freeze | Breaking // Entering | Compelling Argument	per-card games	unowned	
 a82b492d9b93	While an opponent is choosing targets as part of casting a spell they control or activating an ability they control, that player must choose at least N Flagbearer on the battlefield if able.	candidate:a82b492d9b93	static		3	3	0	0	Coalition Flag | Coalition Honor Guard | Standard Bearer	not started	unowned	
 a82bb27306d5	~'s power and toughness are each equal to the number of Elves on the battlefield.	unique	static		1	1	0	0	Heedless One	not started		
 a82ce1dee10a	When Appa enters, airbend any number of other target nonland permanents you control.	unique	triggered		1	1	0	0	Appa, Steadfast Guardian	not started		
@@ -29019,7 +29019,7 @@ e0c0a5c29b61	{M}, {T}, Sacrifice ~: Search your library for an artifact card, re
 e0c1edcb262e	When this creature enters, if tribute wasn't paid, it gains haste and "When this creature dies, return it to its owner's hand."	unique	triggered		1	1	0	0	Flame-Wreathed Phoenix	not started		
 e0c226e28611	{M}, {T}: Until your next turn, target creature can't attack or block and its activated abilities can't be activated. Activate only if there are N or more brick counters on this artifact.	unique	activated		1	1	0	0	Edifice of Authority	not started		
 e0c64d27af74	At the beginning of each opponent's draw step, that player draws an additional card for each growth counter on this enchantment, then this enchantment deals damage to the player equal to the number of cards they drew this way.	unique	triggered		1	1	0	0	Malignant Growth	not started		
-e0c651a03bc4	~ deals N damage to any target.	damage-to-any-target	spell		101	101	33	18	Arrow Storm | Artillerize | Assault // Battery	per-card games	unowned	
+e0c651a03bc4	~ deals N damage to any target.	damage-to-any-target	spell		101	101	33	19	Arrow Storm | Artillerize | Assault // Battery	per-card games	unowned	
 e0c8a3c106bd	[level N+] Islandwalk	unique	keyword		1	1	0	0	Halimar Wavewatch	not started		
 e0c8d78832f7	[mode] Counter target artifact spell.	unique	spell		1	1	0	0	Steel Sabotage	not started		
 e0cc8e5a6a91	Sacrifice another creature: Rakdos gains indestructible until end of turn. Tap it. Activate only once each turn.	unique	activated		1	1	0	0	Rakdos, the Muscle	not started		
@@ -31083,7 +31083,7 @@ f0cab8cf7252	Other Elves have shroud.	unique	static		1	1	0	0	Eladamri, Lord of L
 f0cb53fbe0c1	Tap N untapped Clerics you control: Prevent all damage target creature would deal this turn.	unique	activated		1	1	0	0	Shieldmage Elder	not started		
 f0cbdfc1b38f	{T}: Add {U}. Remove a time counter from this land.	unique	mana		1	1	0	0	Ojer Pakpatiq, Deepest Epoch // Temple of Cyclical Time	not started		
 f0cd5ecc13a4	When this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.	unique	triggered		1	1	0	0	Palace Jailer	not started		
-f0cf2b74d814	Counter target instant or sorcery spell unless its controller pays {M}.	candidate:f0cf2b74d814	spell		3	3	1	0	Disrupt | Flusterstorm | Miscast	implemented	unowned	
+f0cf2b74d814	Counter target instant or sorcery spell unless its controller pays {M}.	candidate:f0cf2b74d814	spell		3	3	1	1	Disrupt | Flusterstorm | Miscast	proved (own test)	unowned	
 f0cf523b4b15	Whenever this creature attacks, assimilate a creature card exiled with it.	unique	triggered		1	1	0	0	Assimilation Assessor	not started		
 f0d017bd9f60	Untap all creatures you control. They gain flying and double strike until end of turn.	unique	spell		1	1	0	0	Flying Crane Technique	not started		
 f0d138f930a7	Destroy target creature with mana value N or less. If it's your turn, create a Food token.	unique	spell		1	1	0	0	Feed the Cauldron	not started		

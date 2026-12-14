@@ -27,10 +27,10 @@ namespace Majik.Core.Costs;
 /// </para>
 ///
 /// <para>
-/// CR 601.3e "mana of any type can be spent": the granting effect converts the
-/// printed cost to an all-generic cost of equal mana value before stamping the
-/// grant (generic mana accepts mana of any type), so this alt-cost only needs
-/// to carry the resulting <see cref="AlternativeManaCost"/>.
+/// CR 609.4b "mana of any type can be spent": the grant carries the card's mana
+/// cost as that much generic mana
+/// (<see cref="Card.GrantRuntimeGraveyardNonOwnerCast"/>), so this cost only
+/// needs the resulting <see cref="AlternativeManaCost"/>.
 /// </para>
 ///
 /// The runtime stamp is cleared at end of turn by the granting effect's own
@@ -64,6 +64,10 @@ public sealed class GraveyardNonOwnerCastAlternativeCost : IAlternativeCost
         if (concrete.RuntimeGraveyardNonOwnerCastAllowedCaster == null) return false;
         return ReferenceEquals(concrete.RuntimeGraveyardNonOwnerCastAllowedCaster, caster);
     }
+
+    /// <summary>CR 118.6 — "you may cast target card" is cast for its mana
+    /// cost, mana of any type or not (CR 601.3, 609.4b).</summary>
+    public bool ChargesItsManaCost(ICard card) => true;
 
     /// <summary>
     /// CR 601.3e — the spell resolves into its default destination (a nonland

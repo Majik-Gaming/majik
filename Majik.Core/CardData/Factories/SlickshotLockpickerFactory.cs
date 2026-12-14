@@ -115,7 +115,7 @@ public static class SlickshotLockpickerFactory
                 if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) return;
 
                 // Stamp the grant — cost = the target's printed mana cost.
-                target.GrantRuntimeFlashback(target.ManaCostValue);
+                target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
                 // CR 514.2 — clear the grant on the next Cleanup step. No bus ⇒
                 // the grant persists (caller manages EOT manually).
