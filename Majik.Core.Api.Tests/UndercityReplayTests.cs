@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Threading.Channels;
 using Majik.Bot;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -9,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.TestSupport;
 using Xunit;
@@ -111,6 +113,31 @@ public sealed class UndercityReplayTests
             (copy.Bob.Venture.Current!.Definition.Name, copy.Bob.Venture.Current.Room));
     }
 
+    /// <summary>CR 603.3b: a room ability ordered with another trigger of its owner keeps its place in a
+    /// restored game.</summary>
+    [Fact]
+    public async Task ASavedOrderThatNamesARoomAbilityRestores()
+    {
+        using var game = TableWithAVentureWatcher();
+        using var play = new Play(game);
+        await play.Start();
+
+        var ordering = await play.Until(p => p.TriggerOptions?.Any(o => o.Text.StartsWith("Search")) == true);
+        await play.Answer(ordering, new OrderTriggersCommand(
+            ordering.TriggerOptions!.Select(o => o.TriggerId).Reverse().ToArray()));
+        var stacked = await play.Until(IsPriority);
+
+        var saved = Save(game).Log.Last(a => a.Command is OrderTriggersCommand);
+        Assert.Equal(2, saved.TriggerEntries!.Count);
+        using (var restored = await GameFacade.FromSnapshot(Save(game), TableWithAVentureWatcher)
+                   .WaitAsync(HangGuard.Bound))
+        {
+            Assert.Equal(Stack(game), Stack(restored));
+            AssertSamePosition(game, restored);
+        }
+        await play.Answer(stacked, new PassPriorityCommand());
+    }
+
     [Fact]
     public async Task ThreeBotsAnswerEveryQuestionOfTheDungeonLegally()
     {
@@ -142,6 +169,23 @@ public sealed class UndercityReplayTests
         var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears"]), new Seat(), new Seat());
         table.Facade.Game.TakeInitiative(table.Alice);
         return table.Facade;
+    }
+
+    /// <summary>The table with a creature of Alice's that also triggers when her venture marker moves.</summary>
+    private static GameFacade TableWithAVentureWatcher()
+    {
+        var game = Table();
+        var bears = game.Alice.Zones.Battlefield.GetCards().Cast<Creature>().Single();
+        var watcher = new TriggeredAbility(bears, game.Alice,
+            new EventTriggerCondition<VentureMarkerMovedEvent>((e, _) => ReferenceEquals(e.Player, game.Alice)),
+            effects: [new Effect("Gain 1 life", context =>
+            {
+                Fx.GainLife(context.Controller, 1);
+                return ValueTask.CompletedTask;
+            })]);
+        bears.AddAbility(watcher);
+        game.Triggers.RegisterTriggeredAbility(watcher);
+        return game;
     }
 
     private static async Task<GameFacade> Restore(GameFacade game) =>
