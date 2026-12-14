@@ -19,7 +19,7 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily
 
     private const string Verb = ": Regenerate ";
 
-    [GeneratedRegex(@"^(?<cost>(?:\{[^}]+\})+): Regenerate (?<self>~|this [a-z]+)\.$")]
+    [GeneratedRegex(@"^(?<cost>(?:\{[^}]+\})+): Regenerate ~\.$")]
     private static partial Regex Printed();
 
     public RegenerateSelfFamily() : base("regenerate-self", "CR 701.19a", "CR 614.8", "CR 602.1")

@@ -395,6 +395,8 @@ public sealed class RegenerationShieldsInAGameTests
     {
         using var game = Game();
         var original = Put(game, game.Alice, Skeletons);
+        await Shield(game, game.Alice, original, "B");
+        original.IsTapped.Should().BeFalse("making a shield is not regenerating (CR 701.19c)");
         Permanent copy;
         if (kind == "token")
         {
@@ -406,7 +408,10 @@ public sealed class RegenerationShieldsInAGameTests
             copy = (Permanent)await game.EnterAsync(game.Alice, "Clone");
         }
 
+        copy.RegenerationShieldCount.Should().Be(0, "a shield is not a copiable value (CR 613.1a, 707.2)");
         await Shield(game, game.Alice, copy, "B");
+        await Destroy(game, game.Bob, original);
+        Survives(original);
         await Destroy(game, game.Bob, original);
         original.Zone.Should().Be(ZoneType.Graveyard, "the shield is the copy's");
         await Destroy(game, game.Bob, copy);
@@ -420,6 +425,8 @@ public sealed class RegenerationShieldsInAGameTests
     {
         using var game = Game();
         var drudge = Put(game, game.Alice, Skeletons);
+        await Shield(game, game.Alice, drudge, "B");
+        drudge.RegenerationShieldCount.Should().Be(1);
         game.AddMana(game.Alice, "B");
         (await game.ActivateAsync(game.Alice, Regeneration(drudge))).Should().BeTrue();
 
@@ -429,6 +436,7 @@ public sealed class RegenerationShieldsInAGameTests
             game.Services.Zones.MoveCard(drudge, ZoneType.Exile, ZoneType.Battlefield);
         }
 
+        drudge.RegenerationShieldCount.Should().Be(0, "the existing shield left with the old object (CR 400.7)");
         await game.ResolveAsync();
 
         drudge.Zone.Should().Be(ZoneType.Battlefield);

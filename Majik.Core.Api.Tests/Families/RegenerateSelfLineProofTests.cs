@@ -335,6 +335,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Drudge Skeletons", "{B}: Regenerate target creature.")]
     [InlineData("Drudge Skeletons", "{B}: Regenerate enchanted creature.")]
+    [InlineData("Drudge Skeletons", "{B}: Regenerate this artifact.")]
     [InlineData("Drudge Skeletons", "{B}, {T}: Regenerate this creature.")]
     [InlineData("Drudge Skeletons", "{T}: Regenerate this creature.")]
     [InlineData("Drudge Skeletons", "Threshold — {B}: Regenerate this creature.")]
