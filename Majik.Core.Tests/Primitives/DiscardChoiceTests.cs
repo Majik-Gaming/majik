@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -146,5 +147,35 @@ public sealed class DiscardChoiceTests
         offered.Should().BeEmpty("CR 701.9b: a random discard is chosen by no player");
         Alice.Zones.Hand.GetCards().Should().HaveCount(2);
         Alice.Zones.Graveyard.GetCards().Should().HaveCount(2);
+    }
+
+    // #5815 — the cards one instruction discards are one move (CR 603.2c, 603.10a)
+
+    [Fact]
+    public async Task EachPlayersCards_LeaveTheirHandsAsOneMove()
+    {
+        Hand(["Island", "Forest"]);
+        foreach (var name in new[] { "Mountain", "Plains" }) _game.Place(_game.Bob, name, ZoneType.Hand);
+        var moves = _game.Record<CardMovedEvent>();
+
+        await DiscardChoice.EachAsync(Rc, [Alice, _game.Bob], new DiscardRule(2));
+
+        moves.Should().HaveCount(4);
+        moves[0].Simultaneous.Should().NotBeNull();
+        moves.Should().OnlyContain(m => ReferenceEquals(m.Simultaneous, moves[0].Simultaneous));
+    }
+
+    [Fact]
+    public async Task NothingChosen_MovesNothingAndAnnouncesNothing()
+    {
+        Hand(["Island", "Forest"]);
+        Answer((string?)null);
+        var together = _game.Record<CardsMovedTogetherEvent>();
+        var discards = _game.Record<DiscardedEvent>();
+
+        await DiscardChoice.DiscardAsync(Rc, Alice, new DiscardRule(2) { UpTo = true });
+
+        together.Should().BeEmpty();
+        discards.Should().BeEmpty();
     }
 }

@@ -35,10 +35,9 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="OracleSpellBinder.DealDamage"/> (same as Gut Shot / Unholy
 /// Heat).
 ///
-/// Mode 2 — "draw two, discard two": same draw-then-discard body as
-/// <see cref="FaithlessLootingFactory.BuildResolveEffect"/> (deterministic
-/// last-two-in-hand discard; empty library flags
-/// <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> per CR 704.5b).
+/// Mode 2 — "draw two, discard two": the caster chooses both cards and they
+/// are discarded together (CR 701.9a, 603.2c;
+/// <see cref="Primitives.DiscardChoice"/>).
 ///
 /// Pattern mirrors <see cref="ArchmagesCharmFactory"/> for the modal
 /// choose-one shape.
@@ -190,28 +189,15 @@ public static class IzzetCharmFactory
         });
 
     private static IEffect BuildLootEffect(Player caster) =>
-        new Effect("Izzet Charm — draw two cards, then discard two cards", () =>
+        new Effect("Izzet Charm — draw two cards, then discard two cards", async rc =>
         {
-            // ------------------------------------------------------------------
-            // CR 121.1 — "Draw two cards." Two simple top-of-library draws.
-            // Empty library mid-draw flags the player for SBA loss (CR 704.5b).
-            // ------------------------------------------------------------------
-            Fx.DrawCards(caster, 2);
+            // CR 121.1 — "Draw two cards." An empty library mid-draw flags the
+            // player for the state-based loss (CR 704.5b).
+            await Fx.DrawCardsAsync(caster, 2, rc).ConfigureAwait(false);
 
-            // ------------------------------------------------------------------
-            // CR 701.16 — "Discard two cards." v1 deterministic last-two-in-hand
-            // (mirrors FaithlessLootingFactory and ConniveAction). Real agent-
-            // driven "choose 2 cards to discard" prompt is deferred — same queue
-            // as Faithless Looting / Liliana / Connive.
-            // ------------------------------------------------------------------
-            for (var i = 0; i < 2; i++)
-            {
-                var pick = caster.Zones.Hand.GetCards().LastOrDefault();
-                if (pick == null) break;
-                caster.Zones.Hand.RemoveCard(pick);
-                caster.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
-            }
+            // CR 701.9a — "discard two cards": the player chooses both, and
+            // they are discarded together.
+            await DiscardChoice.DiscardAsync(rc, caster, 2).ConfigureAwait(false);
         });
 
     /// <summary>

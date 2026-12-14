@@ -63,6 +63,10 @@ public sealed record DiscardRule(int Count)
 /// Each card goes through <see cref="Fx.DiscardCard"/>, the one move of a
 /// discard, so madness, "whenever you discard" and replacement effects see
 /// it.</para>
+///
+/// <para>The cards one instruction discards leave their hands as one
+/// simultaneous move (CR 603.2c, 603.10a; <c>ZoneService.Simultaneously</c>),
+/// and each is announced as discarded after all of them have left.</para>
 /// </summary>
 public static class DiscardChoice
 {
@@ -256,13 +260,16 @@ public static class DiscardChoice
     /// <summary>
     /// CR 101.4 — carries out the discards chosen, every choice made before the
     /// first card leaves (each through <see cref="Fx.DiscardCard"/>, which
-    /// resolves madness and replacements card by card). Cards that left the hand
-    /// since they were chosen are not discarded.
+    /// resolves madness and replacements card by card), and all of them as one
+    /// simultaneous move (CR 603.2c). Nothing is asked inside it. Cards that left
+    /// the hand since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
         List<Answered<ICard>> chosen, IEventBus? bus, bool asCost)
     {
         var discarded = new List<Answered<ICard>>();
+        if (chosen.Count == 0) return discarded;
+        using var together = ZoneService.SimultaneouslyIn(chosen.Select(static c => c.Player).Distinct());
         foreach (var (player, card) in chosen)
         {
             if (card.Zone != ZoneType.Hand) continue;

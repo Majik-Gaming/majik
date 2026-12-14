@@ -175,7 +175,7 @@ public sealed class ForcedDiscardsInAGameTests
 
     /// <summary>CR 603.2c, 603.10a — "discards two cards" (or N) is one simultaneous move: the cards share one
     /// move, and all have left the hand when the first discard is told of.</summary>
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5815")]
+    [Theory]
     [InlineData("Lightning Skelemental")]
     [InlineData("Tormented Thoughts")]
     public async Task TheCardsAreDiscardedInOneSimultaneousMove(string card)

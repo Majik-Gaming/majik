@@ -146,7 +146,7 @@ public class MaskOfMemoryTests
     public void Loot_OptionalDraw_SkippedWhenMayReturnsFalse()
     {
         var bear = NewCreature("Bear", _alice);
-        var mask = MaskOfMemoryFactory.Create(_alice, triggers: null, mayDraw: () => false, discardPick: null);
+        var mask = MaskOfMemoryFactory.Create(_alice, triggers: null, mayDraw: () => false);
         PlaceOnBattlefield(mask, _alice);
         mask.AttachTo(bear);
 
@@ -179,33 +179,6 @@ public class MaskOfMemoryTests
             "drew nothing (empty library) so 'If you do' suppresses the discard");
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
             "no card was drawn, so the reflexive discard does not happen");
-    }
-
-    [Fact]
-    public void Loot_CustomDiscardPickHonoured()
-    {
-        var bear = NewCreature("Bear", _alice);
-
-        // Pre-seed a marked card in hand; the picker discards exactly that one.
-        var marked = new Creature("Marked", "{G}", 1, 1) { Owner = _alice };
-        _alice.Zones.Hand.AddCard(marked);
-        marked.SetZone(ZoneType.Hand);
-
-        var mask = MaskOfMemoryFactory.Create(
-            _alice,
-            triggers: null,
-            mayDraw: null,
-            discardPick: hand => hand.FirstOrDefault(c => c.Name == "Marked"));
-        PlaceOnBattlefield(mask, _alice);
-        mask.AttachTo(bear);
-
-        SeedLibrary(_alice, 5);
-
-        Resolve(mask);
-
-        _alice.Zones.Graveyard.GetCards().Should().ContainSingle()
-            .Which.Name.Should().Be("Marked", "the custom discard picker chose the marked card");
-        _alice.Zones.Hand.GetCards().Should().NotContain(c => c.Name == "Marked");
     }
 
     // -----------------------------------------------------------------------

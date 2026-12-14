@@ -114,7 +114,6 @@ Llanowar Loamspeaker	targetLandResolver	Legacy factory overload retained until #
 Lotus Cobra	colorPicker	Legacy factory overload retained until #4631.
 Mana Crypt	coinLoses	Legacy factory overload retained until #4631.
 Marshal of the Lost	targetResolver	Legacy factory overload retained until #4631.
-Mask of Memory	discardPick	Legacy factory overload retained until #4631.
 Mask of Memory	mayDraw	Legacy factory overload retained until #4631.
 Metallic Mimic	typeChooser	Legacy factory overload retained until #4631.
 Mindslaver	mindControlSink	Legacy factory overload retained until #4631.

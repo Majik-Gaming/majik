@@ -37,13 +37,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Level 1 — rummage cast trigger</b> (CR 603.2): a
 ///   <see cref="TriggeredAbility"/> filtered to noncreature spells cast by
 ///   the controller (<see cref="Triggers.OnNonCreatureSpellCastByController"/>).
-///   "You may discard a card. If you do, draw a card." v1 deterministic
-///   "may" → always discards when the hand is non-empty (matches Faithless
-///   Looting's deterministic v1 discard policy; opt-out awaits the agent
-///   prompt surface). The discard happens first, then the conditional draw
-///   (CR 701.16 discard → CR 121.1 draw) — if nothing was discarded (empty
-///   hand) the "if you do" guard fails and no card is drawn. This is a
-///   Level-1 ability so it is unconditional (no level gate — a Class enters
+///   "You may discard a card. If you do, draw a card." The "may" is asked as
+///   the trigger resolves (CR 603.5; <see cref="OptionalTriggerBinder"/>), and
+///   the controller then chooses the card (CR 701.9a;
+///   <see cref="DiscardChoice"/>). The discard happens first, then the
+///   conditional draw (CR 121.1) — with no card to discard the "if you do"
+///   guard fails and no card is drawn. This is a Level-1 ability so it is unconditional (no level gate — a Class enters
 ///   at level 1 with its level-1 ability active, CR 716.2).
 ///
 /// - <b>Level 2 — cost reduction static</b> (CR 601.2f): the printed line
@@ -66,9 +65,6 @@ namespace Majik.Core.CardData.Factories;
 ///   gate and uses +2 instead of doubling.
 ///
 /// ## Deferred (v1 gaps — shared with the Class family)
-/// - <b>"You may" discard</b>: deterministic always-discard when the hand
-///   is non-empty (same posture as Faithless Looting / Stormchaser's Talent
-///   Level 3). Opt-out awaits the agent prompt surface.
 /// - <b>CR 616 replacement ordering</b>: registration order wins when the
 ///   +2 stacks with other damage modifiers (Furnace of Rath, etc.) — same
 ///   deferral as the whole <see cref="DamageDoubleReplacement"/> family.
@@ -150,15 +146,10 @@ public static class ArtistsTalentFactory
             {
                 var controller = rc.You(abilitySource);
 
-                // CR 701.16 — discard. v1 deterministic "may": always discard
-                // when the hand is non-empty (last in hand, matching Faithless
-                // Looting's policy). Empty hand → nothing discarded → "if you
-                // do" guard fails, so no draw.
-                var pick = controller.Zones.Hand.GetCards().LastOrDefault();
-                if (pick == null) return;
-                controller.Zones.Hand.RemoveCard(pick);
-                controller.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
+                // CR 701.9a — the player chooses the card. The "may" was asked
+                // as the trigger began to resolve (CR 603.5).
+                var discarded = await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false);
+                if (discarded.Count == 0) return;
 
                 // CR 121.1 — "If you do, draw a card."
                 await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);

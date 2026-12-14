@@ -127,7 +127,6 @@ set-after-add	CardData/Factories/AbbotOfKeralKeepFactory.cs	1
 set-after-add	CardData/Factories/AcrobaticManeuverFactory.cs	1
 set-after-add	CardData/Factories/AetherVialFactory.cs	1
 set-after-add	CardData/Factories/AgathasSoulCauldronFactory.cs	1
-set-after-add	CardData/Factories/ArtistsTalentFactory.cs	1
 set-after-add	CardData/Factories/AtarkasCommandFactory.cs	1
 set-after-add	CardData/Factories/BirgiGodOfStorytellingFactory.cs	1
 set-after-add	CardData/Factories/BirthingRitualFactory.cs	1
@@ -162,7 +161,6 @@ set-after-add	CardData/Factories/ExperimentalSynthesizerFactory.cs	1
 set-after-add	CardData/Factories/ExpressiveIterationFactory.cs	1
 set-after-add	CardData/Factories/FaithlessSalvagingFactory.cs	1
 set-after-add	CardData/Factories/FallenShinobiFactory.cs	1
-set-after-add	CardData/Factories/FearOfMissingOutFactory.cs	1
 set-after-add	CardData/Factories/FelidarGuardianFactory.cs	1
 set-after-add	CardData/Factories/FetchLandCycleFactory.cs	1
 set-after-add	CardData/Factories/FieldOfRuinFactory.cs	1
@@ -182,7 +180,6 @@ set-after-add	CardData/Factories/IgneousInspirationFactory.cs	1
 set-after-add	CardData/Factories/IndomitableCreativityFactory.cs	1
 set-after-add	CardData/Factories/IntiSeneschalOfTheSunFactory.cs	1
 set-after-add	CardData/Factories/IsochronScepterFactory.cs	1
-set-after-add	CardData/Factories/IzzetCharmFactory.cs	1
 set-after-add	CardData/Factories/JourneyToNowhereFactory.cs	1
 set-after-add	CardData/Factories/KarnLiberatedFactory.cs	1
 set-after-add	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
@@ -194,7 +191,6 @@ set-after-add	CardData/Factories/LongRoadHomeFactory.cs	1
 set-after-add	CardData/Factories/LootExuberantExplorerFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 set-after-add	CardData/Factories/MarchOfRecklessJoyFactory.cs	1
-set-after-add	CardData/Factories/MaskOfMemoryFactory.cs	1
 set-after-add	CardData/Factories/MishrasResearchDeskFactory.cs	1
 set-after-add	CardData/Factories/MizzixsMasteryFactory.cs	1
 set-after-add	CardData/Factories/MurktideRegentFactory.cs	1
@@ -214,7 +210,6 @@ set-after-add	CardData/Factories/PrismaticVistaFactory.cs	1
 set-after-add	CardData/Factories/RagavanNimblePilfererFactory.cs	1
 set-after-add	CardData/Factories/RecklessImpulseFactory.cs	1
 set-after-add	CardData/Factories/RecrossThePathsFactory.cs	1
-set-after-add	CardData/Factories/RefuteFactory.cs	1
 set-after-add	CardData/Factories/RelicOfProgenitusFactory.cs	1
 set-after-add	CardData/Factories/RenegadeRallierFactory.cs	1
 set-after-add	CardData/Factories/ReshapeFactory.cs	1
@@ -247,7 +242,6 @@ set-after-add	CardData/Factories/ThroughTheBreachFactory.cs	1
 set-after-add	CardData/Factories/TidehollowScullerFactory.cs	1
 set-after-add	CardData/Factories/ToothAndNailFactory.cs	1
 set-after-add	CardData/Factories/TouchTheSpiritRealmFactory.cs	1
-set-after-add	CardData/Factories/TourachDreadCantorFactory.cs	1
 set-after-add	CardData/Factories/TurntimberSymbiosisFactory.cs	1
 set-after-add	CardData/Factories/UginEyeOfTheStormsFactory.cs	1
 set-after-add	CardData/Factories/UginsLabyrinthFactory.cs	1
@@ -259,7 +253,6 @@ set-after-add	CardData/Factories/VeteranExplorerFactory.cs	1
 set-after-add	CardData/Factories/VileAggregateFactory.cs	1
 set-after-add	CardData/Factories/WakerOfWavesFactory.cs	1
 set-after-add	CardData/Factories/WhirOfInventionFactory.cs	1
-set-after-add	CardData/Factories/WistfulnessFactory.cs	1
 set-after-add	CardData/Factories/WoodElvesFactory.cs	1
 set-after-add	CardData/Factories/WrennAndRealmbreakerFactory.cs	1
 set-after-add	CardData/Factories/WrennAndSevenFactory.cs	1
