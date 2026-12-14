@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
@@ -136,8 +137,45 @@ public sealed class FrameBuildContext
     {
         var maxSpeed = _maxSpeed;
         var requirement = maxSpeed || requireAbility ? Add(new StaticAbility()) : null;
+        WhileOnBattlefield(Effects(build, requirement),
+            maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
+    }
+
+    /// <summary>
+    /// CR 604.1, 611.3a: a static ability of a definition card, held as the layer engine's own record. Its effect
+    /// is made as the permanent enters and removed as it leaves, applies only while the permanent has the ability
+    /// (CR 613.1f) and comes onto a copy through the same host as every frame (CR 707.2).
+    /// </summary>
+    internal void AddStatic(AbilityDef.Static ability)
+    {
+        var layer = LayerOf(ability);
+        var requirement = Add(new StaticAbility());
+        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source)], requirement));
+    }
+
+    // The one layer a static ability's effect is registered in. A definition that asks for more is refused until
+    // there is a frame that applies each part in its own layer (CR 613.1, 613.6).
+    private Layer LayerOf(AbilityDef.Static ability)
+    {
+        if (ability.CharacteristicDefining || ability.FunctionsIn is not null)
+            throw new NotSupportedException(
+                $"{_card.Name}: a static ability that functions in every zone has no frame yet (CR 604.3, 113.6b).");
+        var parts = ability.Effect.Parts;
+        if (parts.Select(p => p.Sublayer).Distinct().Skip(1).Any())
+            throw new NotSupportedException(
+                $"{_card.Name}: a static ability with parts in more than one layer has no frame yet (CR 613.1), "
+                + "as in an \"and has\" line.");
+        if (parts.Any(p => p is not LayerPart.PtModify))
+            throw new NotSupportedException(
+                $"{_card.Name}: only a power and toughness change has a static ability frame yet (CR 613.4c).");
+        return Layer.PT_Modify;
+    }
+
+    // Registers the effects together and removes them together, each needing the ability when one is given.
+    private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement)
+    {
         var service = _effects ?? Build.Services.Effects;
-        WhileOnBattlefield(() =>
+        return () =>
         {
             var effects = build((Permanent)Card);
             using var change = Majik.Core.Primitives.Fx.ChangeTogether(service);
@@ -151,7 +189,7 @@ public sealed class FrameBuildContext
                 using var removal = service.ChangeTogether();
                 foreach (var effect in effects) service.Unregister(effect);
             };
-        }, maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
+        };
     }
 
     // CR 611.3a. Static effects and permissions follow the same face as abilities on the card.
