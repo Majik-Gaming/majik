@@ -262,7 +262,7 @@ public static class TersaLightshatterFactory
         // land-play half (CR 305.2 / 601.1); it expires at the controller's
         // next Cleanup step when a bus is supplied (else persists — test path).
         ExilePlayPermission.GrantUntil(
-            pick, controller, ExileCastPrice.ItsManaCost,
+            pick, controller, PermittedCastPrice.ItsManaCost,
             ExilePlayExpiry.EndOfTurn, eventBus);
     }
 }

@@ -1,0 +1,6 @@
+public sealed class Offer
+{
+    public int ExileCastPrice { get; }
+
+    public int Read() => ExileCastPrice;
+}

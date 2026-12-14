@@ -148,7 +148,7 @@ public static class AbbotOfKeralKeepFactory
                 // CR 118.9 — "you may play that card" with no alternate-cost
                 // rider: the grant authorises casting for the printed mana
                 // cost. Same impulse-draw primitive as EmberheartChallenger.
-                concrete.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
+                concrete.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
 
                 // CR 514.2 — "until end of turn": the grant ends at this
                 // turn's cleanup. Scheduled now, on the live game's bus when

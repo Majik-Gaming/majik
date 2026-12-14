@@ -21,5 +21,6 @@ public static class Registry
         new HandDiscardFunnel(),
         new DropDeadEventBus(),
         new ExileCastPriceArgument(),
+        new RenameCastPrice(),
     ];
 }

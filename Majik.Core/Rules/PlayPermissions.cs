@@ -136,8 +136,7 @@ public static class PlayPermissions
             .ToList();
         foreach (var card in player.Zones.Graveyard.GetCards().ToList())
         {
-            // CR 118.6 — a card with no mana cost has nothing to pay.
-            if (card is not Card concrete || IsLand(card) || string.IsNullOrWhiteSpace(concrete.ManaCost)) continue;
+            if (card is not Card concrete || IsLand(card)) continue;
 
             var ways = new List<PermittedCast>();
             if (concrete.RuntimeGraveyardCastCost is { } stamped)

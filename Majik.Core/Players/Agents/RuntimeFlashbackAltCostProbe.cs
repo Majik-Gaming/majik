@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -51,6 +52,16 @@ public sealed class RuntimeFlashbackAltCostProbe : IAlternativeCostProbe
         // double-checks via CanCastFor before bidding).
         if (!ReferenceEquals(concrete.Owner, caster)) yield break;
 
-        yield return new FlashbackAlternativeCost(cost);
+        // CR 118.6 — the judge the cast asks: nothing to propose if it can't be paid.
+        var way = new FlashbackAlternativeCost(cost);
+        if (!UnpayableCost.Applies(concrete, way)) yield return way;
+
+        // CR 702.34, 601.2b — a free flashback given beside one at its mana
+        // cost is a second way.
+        if (concrete is { RuntimeFreeFlashback: true, RuntimeFlashbackChargesItsManaCost: true }
+            && !cost.Equals(ManaCost.Zero))
+        {
+            yield return new FlashbackAlternativeCost(ManaCost.Zero);
+        }
     }
 }

@@ -102,10 +102,6 @@ public static class BloodthirstyAdversaryFactory
     /// <summary>{2}{R} — the per-iteration ETB payment cost.</summary>
     public static ManaCost PayCost => ManaCost.Parse(PayCostText);
 
-    /// <summary>{0} — the free flashback cost the recurred spell is granted
-    /// ("without paying their mana costs", CR 601.3b).</summary>
-    public static ManaCost FreeCost => ManaCost.Parse("{0}");
-
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
@@ -222,7 +218,7 @@ public static class BloodthirstyAdversaryFactory
                     // paying its mana cost (CR 601.3b); FlashbackAlternativeCost
                     // exiles it on resolution (CR 702.34b). The priority loop
                     // surfaces the cast (RuntimeFlashbackAltCostProbe).
-                    target.GrantRuntimeFlashback(FreeCost);
+                    target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost);
 
                     // CR 514.2 — clear the grant at the next Cleanup step so
                     // the free cast is bounded to this turn (matches Snapcaster).

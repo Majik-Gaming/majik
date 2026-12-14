@@ -268,7 +268,7 @@ public static class ConspiracyTheoristFactory
 
         // "If you do, you may cast it this turn." CR 118.9 runtime grant.
         if (discarded is not Card stampable) return;
-        stampable.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
+        stampable.GrantRuntimeExileCast(controller, PermittedCastPrice.ItsManaCost);
 
         // "This turn" — CR 514.2. Clear on the next Cleanup step.
         ScheduleEndOfTurnGrantClear(stampable, controller, eventBus);

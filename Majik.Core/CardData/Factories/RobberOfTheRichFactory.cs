@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   spell."</b> (CR 609.4b — deferral: spend-mana-as-any-color-permission.)
 ///   The runtime exile-cast grant now carries a
 ///   <see cref="Card.RuntimeExileCastSpendAsAnyColor"/> flag (stamped via
-///   <see cref="Card.GrantRuntimeExileCast(Player, Costs.ExileCastPrice, bool)"/>
+///   <see cref="Card.GrantRuntimeExileCast(Player, Costs.PermittedCastPrice, bool)"/>
 ///   with <c>spendAsAnyColor: true</c>). When the granted caster casts the
 ///   exiled card under the matching
 ///   <see cref="Majik.Core.Costs.ExileCastAlternativeCost"/>, the TurnDriver
@@ -190,7 +190,7 @@ public static class RobberOfTheRichFactory
                     // ExileCastAlternativeCost and folds the colored pips so any
                     // mana qualifies.
                     stampable.GrantRuntimeExileCast(
-                        caster, ExileCastPrice.ItsManaCost, spendAsAnyColor: true);
+                        caster, PermittedCastPrice.ItsManaCost, spendAsAnyColor: true);
 
                     // CR 514.2 — the grant ends at this turn's cleanup, on the
                     // live game's bus when none was captured (#3613).

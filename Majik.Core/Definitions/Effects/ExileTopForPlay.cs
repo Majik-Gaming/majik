@@ -24,7 +24,7 @@ public abstract partial record EffectDef
             {
                 if (card.Zone != ZoneType.Exile) continue;
                 var exiled = card.Ref;
-                var revoke = ExilePlayPermission.Grant(card, controller, ExileCastPrice.ItsManaCost);
+                var revoke = ExilePlayPermission.Grant(card, controller, PermittedCastPrice.ItsManaCost);
                 ExilePlayPermission.ScheduleRevocation(controller, ExilePlayExpiry.EndOfTurn,
                     ResolvingGame.EventBus(resolution, null), () =>
                     {

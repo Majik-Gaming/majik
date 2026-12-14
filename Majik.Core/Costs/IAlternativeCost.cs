@@ -21,8 +21,10 @@ public interface IAlternativeCost
     /// Whether this way's price is the card's mana cost, or based on it, so
     /// that a card with no mana cost can't be cast this way (CR 118.6). A
     /// permission to cast from another zone (CR 601.3) is carried as a cost
-    /// here but is not an alternative cost (CR 118.9): it says so. Read from
-    /// what the card was given, not from how this object was built.
+    /// here but is not an alternative cost (CR 118.9): it says so, as does a
+    /// cost an effect gave that is "equal to its mana cost" (a flashback, an
+    /// escape). Where a grant may be free or not, read from what the card was
+    /// given, not from how this object was built.
     /// </summary>
     bool ChargesItsManaCost(ICard card) => false;
 

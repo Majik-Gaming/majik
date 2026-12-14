@@ -113,7 +113,7 @@ public sealed class GateBotIsTheClientBotTests
         for (var i = 0; i < 4; i++) facade.Place(self, Take("Wastes"), ZoneType.Graveyard);
         var opt = (Card)Take("Opt");
         facade.Place(self, opt, ZoneType.Exile);
-        opt.GrantRuntimeExileCast(self, ExileCastPrice.ItsManaCost);
+        opt.GrantRuntimeExileCast(self, PermittedCastPrice.ItsManaCost);
         // CR 601.3 — permissions from outside the hand: Lurrus for the
         // creature in the graveyard, Bolas's Citadel for the top card.
         foreach (var n in new[] { "Lurrus of the Dream-Den", "Bolas's Citadel" })
