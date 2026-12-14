@@ -45,6 +45,35 @@ public sealed class PlainSourceManaOfferTests(ITestOutputHelper output)
         Assert.All(sources, source => Assert.True(source.IsTapped));
     }
 
+    /// <summary>The prompt's list asks, for each source searched in order, for
+    /// one payment that uses it. Any payment will do, so the plain lands are
+    /// tried with the most mana first: no search through every start too small
+    /// to pay (6,480 states before, for the board of
+    /// <c>ManaPromptSourcesGuardTests.BuildingTheList_IsCheap</c>).</summary>
+    [Fact]
+    public void ThePromptsList_BesideTreasuresAndSpawns_IsBuiltWithinTheBound()
+    {
+        var t = DeckCardBehaviour.LiveTable.Create(new DeckCardBehaviour.Seat(Battlefield:
+        [
+            "Forest", "Forest", "Forest", "Swamp", "Swamp", "Swamp", "Mountain", "Mountain", "Island", "Island", "Plains", "Plains",
+        ]), new DeckCardBehaviour.Seat());
+        for (var i = 0; i < 3; i++)
+        {
+            foreach (var token in new ICard[] { Tokens.TokenFactory.CreateTreasure(t.Alice), Tokens.TokenFactory.CreateEldraziSpawn(t.Alice) })
+                if (token.Zone != ZoneType.Battlefield) t.PlaceBuilt(t.Alice, token);
+        }
+        var resolver = new ManaPaymentResolver(t.Facade.ContinuousEffects);
+
+        ManaPaymentResolver.ResetSearchStates();
+        var listed = resolver.OptionsFor(t.Alice, ValueObjects.ManaCost.Parse("{4}{B}{B}{G}"), Mana.ManaSpendContext.None,
+            exclude: null, autoAvailable: false).Sources;
+
+        output.WriteLine($"list: {ManaPaymentResolver.SearchStatesTotal} states, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
+        Assert.Equal(18, listed.Count);
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 1, 2_000);
+        Assert.InRange(ManaPaymentResolver.OrderedSearchStatesTotal, 1, 100);
+    }
+
     private static Card InHand(TestGame game, Card card)
     {
         card.SetController(game.Alice);

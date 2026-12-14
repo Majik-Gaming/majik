@@ -238,9 +238,23 @@ public sealed partial class ManaPaymentResolver
                 idle: a => manual && !Needed(a));
         }
 
-        foreach (var steps in starts)
+        // An offer needs only one witness, of any size: try first the starts
+        // whose plain mana is nearest to what the cost takes. In order of
+        // fewest plain sources, every start too small to pay is searched
+        // through first (Treasures and Spawns beside twelve lands: about 800
+        // states for each source the prompt lists); with the most first, a
+        // start's spare mana must all feed a price before it is refused (a
+        // Refractor beside thirty lands).
+        var openingUnits = Count(opening).Total;
+        var order = witnessOnly
+            ? starts.Select((steps, found) => (steps, found))
+                .OrderBy(s => Math.Abs(cost.CheapestTotal - openingUnits
+                    - s.steps.Sum(step => ProjectedManaAbility.CountsOf(step).Total)))
+                .ThenBy(s => s.steps.Length).ThenBy(s => s.found).Select(s => s.steps)
+            : starts;
+        foreach (var steps in order)
         {
-            // Fewest plain sources first: a later start uses at least as many.
+            // Outside an offer, fewest plain sources first: a later start uses at least as many.
             if (best != null && (witnessOnly || steps.Length > best.Count)) break;
             if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } start) continue;
             path.Clear();
