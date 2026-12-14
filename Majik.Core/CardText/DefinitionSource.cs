@@ -34,6 +34,12 @@ public static class DefinitionSource
         calls.AddRange(face.Abilities.Select(ability => ability switch
         {
             AbilityDef.Keyword { Value: null } keyword => $"WithKeyword({Literal(keyword.Name)})",
+            TriggeredAbilityDef
+            {
+                When: TriggerDef.EntersSelf,
+                Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
+                Targets.Count: 0,
+            } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
                 when PayAndTapTargetFamily.IsManaCost(mana.Cost) && frame == PayAndTapTargetFamily.Frame(mana.Cost) =>
                 $"Activated(static costs => costs.Mana({Literal(mana.Cost)}).Tap(), static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))",

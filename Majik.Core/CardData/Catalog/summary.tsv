@@ -1,6 +1,6 @@
 metric	done	total
 rows	506	33079
-cards playable	2056	32699
+cards playable	2066	32699
 lines	3913	59770
 rows on 2 or more cards	189	3558
 rows: activated	103	6376
@@ -26,6 +26,6 @@ node readings on 10 or more cards	1682	26788
 node readings on one card	19458	26788
 cards holding a node reading on one card only	12725	32699
 cards playable if checked	543	32699
-cards wholly read	1737	32699
+cards wholly read	1747	32699
 rows on per-card games	299	33079
 one-off nodes	153	19417
