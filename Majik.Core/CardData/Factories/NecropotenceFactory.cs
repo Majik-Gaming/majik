@@ -2,9 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -33,19 +33,11 @@ namespace Majik.Core.CardData.Factories;
 ///   The skip is registered eagerly at card-build time and must be
 ///   unregistered by the caller when Necropotence leaves the battlefield
 ///   (the returned cleanup <see cref="IDisposable"/> handles that).
-/// - <b>Replacement effect — discard → exile</b>: wired against
-///   <see cref="ReplacementBus"/> when the bus-aware overload is used.
-///   The replacement watches every <see cref="ZoneMoveIntent"/> whose
-///   <see cref="ZoneMoveIntent.FromZone"/> is <see cref="ZoneType.Hand"/>
-///   and <see cref="ZoneMoveIntent.ToZone"/> is
-///   <see cref="ZoneType.Graveyard"/>, and whose card's owner is
-///   Necropotence's controller; it rewrites the destination to
-///   <see cref="ZoneType.Exile"/>. This is the engine's general
-///   "discard" funnel — discards in Majik flow through hand→graveyard
-///   zone moves (there is no dedicated DiscardEvent yet). The
-///   replacement does not fire when Necropotence is not on the
-///   battlefield (belt-and-braces guard on top of the bus Unregister
-///   contract).
+/// - <b>"Whenever you discard a card, exile that card from your graveyard"</b>:
+///   a trigger on the discard itself (<see cref="Triggers.YouDiscard"/>,
+///   CR 701.9a). The card goes to the graveyard first; on resolution it is
+///   exiled if it is still that object there (CR 400.7). A card madness sends
+///   to exile keeps its window (CR 702.35a).
 /// - <b>Activated ability — Pay 1 life: exile top of library + delayed
 ///   end-step draw</b>: cost is <see cref="AdditionalCost.PayLife"/>(1);
 ///   effect moves the top of the controller's library into exile and
@@ -68,13 +60,9 @@ namespace Majik.Core.CardData.Factories;
 ///   activatedAt) so an activation during End-step priority does not
 ///   self-fire. Multi-player turn-skipping semantics inherited from
 ///   <see cref="MishrasBaubleFactory"/> — first matching end step wins.
-/// - <b>Lifecycle auto-cleanup</b>: when Necropotence leaves the
-///   battlefield, callers must call the returned cleanup
-///   <see cref="IDisposable"/> (registry-aware overload) to unregister
-///   the skip-draw predicate and the discard replacement. The bus + the
-///   registry both no-op on null tokens, so leaking is bounded but not
-///   ideal. Auto-cleanup mirrors the
-///   <see cref="DauthiVoidwalkerFactory"/> v1 gap.
+/// - <b>Lifecycle auto-cleanup</b>: the skip-draw predicate reads where the
+///   card is, so it needs no unregistering; the returned cleanup
+///   <see cref="IDisposable"/> removes it for tests.
 /// </summary>
 [CardName("Necropotence")]
 public static class NecropotenceFactory
@@ -82,28 +70,21 @@ public static class NecropotenceFactory
     public const string CardName = "Necropotence";
 
     /// <summary>
-    /// Construct Necropotence with no registry/bus wiring — the card
-    /// shape (Enchantment, mana cost, owner, three abilities) is fully
-    /// populated but the skip-draw predicate and the discard replacement
-    /// do not actually fire. Suitable for shape tests / the dispatcher
-    /// path.
+    /// Construct Necropotence with no trigger wiring — the card shape
+    /// (Enchantment, mana cost, owner, three abilities). Suitable for shape
+    /// tests / the dispatcher path.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, replacements: null, triggerManager: null).Card;
+        Create(owner, triggerManager: null).Card;
 
     /// <summary>
-    /// Construct Necropotence fully wired against the supplied
-    /// <see cref="ReplacementBus"/> + <see cref="TriggerManager"/>. The
-    /// returned <see cref="NecropotenceWiring.Cleanup"/> disposable
-    /// unregisters the skip-draw predicate and the discard replacement
-    /// — call it when Necropotence leaves the battlefield. The
-    /// <see cref="NecropotenceWiring.Replacement"/> field exposes the
-    /// underlying replacement effect for direct unregister, mirroring
-    /// the Dauthi Voidwalker shape.
+    /// Construct Necropotence registering its discard trigger on
+    /// <paramref name="triggerManager"/> when supplied. The returned
+    /// <see cref="NecropotenceWiring.Cleanup"/> disposable removes the
+    /// skip-draw predicate.
     /// </summary>
     public static NecropotenceWiring Create(
         Player owner,
-        ReplacementBus? replacements,
         TriggerManager? triggerManager)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -135,31 +116,28 @@ public static class NecropotenceFactory
             applyEffect: null));
 
         // -----------------------------------------------------------------
-        // Replacement — "Whenever you discard a card, exile that card."
-        //
-        // CR 614 — funnelled through ZoneMoveIntent on the ReplacementBus.
-        // The engine has no DiscardEvent; discards are hand→graveyard zone
-        // moves, so we intercept those for cards owned by Necropotence's
-        // controller.
+        // "Whenever you discard a card, exile that card from your graveyard."
+        // CR 603.2, 701.9a.
         // -----------------------------------------------------------------
-        NecropotenceDiscardExileReplacement? replacement = null;
-        if (replacements != null)
-        {
-            replacement = new NecropotenceDiscardExileReplacement(card);
-            replacements.Register<ZoneMoveIntent>(replacement);
-        }
-
-        // Surface a static-ability marker describing the discard→exile
-        // replacement, so shape-only tests can inspect it without a
-        // live ReplacementBus. (Majik's <see cref="Abilities.ReplacementEffect"/>
-        // class does not implement <see cref="IAbility"/>; the live
-        // behaviour lives on the bus instead.)
-        card.AddAbility(new StaticAbility(
+        var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            description: "Whenever you discard a card, exile that card.",
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield,
-            applyEffect: null));
+            condition: Triggers.YouDiscard(),
+            effects: new IEffect[]
+            {
+                new Effect(
+                    "Necropotence: exile the discarded card from your graveyard",
+                    static async rc =>
+                    {
+                        // CR 400.7 — the object the discard put there.
+                        if (rc.TriggeringObject is { Card: var discarded }
+                            && rc.TriggeringCardHasStayedIn(discarded, ZoneType.Graveyard))
+                            await Fx.MoveToExileAsync(discarded, rc).ConfigureAwait(false);
+                    }),
+            },
+            activeZones: new[] { ZoneType.Battlefield });
+        card.AddAbility(discardTrigger);
+        triggerManager?.RegisterTriggeredAbility(discardTrigger);
 
         // -----------------------------------------------------------------
         // Activated — "Pay 1 life: Exile the top card of your library face
@@ -242,98 +220,35 @@ public static class NecropotenceFactory
 
         card.AddAbility(activated);
 
-        var cleanup = new NecropotenceCleanup(skipToken, replacements, replacement);
-        return new NecropotenceWiring(card, replacement, cleanup);
+        return new NecropotenceWiring(card, new NecropotenceCleanup(skipToken));
     }
 }
 
 /// <summary>
-/// Bundle of the artifact handles returned by the bus-aware
-/// <see cref="NecropotenceFactory.Create(Player, ReplacementBus?, TriggerManager?)"/>
-/// overload. <see cref="Cleanup"/> unregisters the skip-draw predicate
-/// and the discard replacement on dispose — call it when Necropotence
-/// leaves the battlefield.
+/// Bundle of the handles returned by
+/// <see cref="NecropotenceFactory.Create(Player, TriggerManager?)"/>.
+/// <see cref="Cleanup"/> removes the skip-draw predicate on dispose.
 /// </summary>
 public sealed record NecropotenceWiring(
     Enchantment Card,
-    NecropotenceDiscardExileReplacement? Replacement,
     IDisposable Cleanup);
 
 /// <summary>
-/// Replacement effect: when a card owned by Necropotence's controller
-/// would move from <see cref="ZoneType.Hand"/> to
-/// <see cref="ZoneType.Graveyard"/>, rewrite the destination to
-/// <see cref="ZoneType.Exile"/>. This implements the "Whenever you
-/// discard a card, exile that card" clause via the generic
-/// hand→graveyard zone-move funnel that the engine uses for discards
-/// (there is no dedicated DiscardEvent in v1).
-/// </summary>
-public sealed class NecropotenceDiscardExileReplacement : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
-{
-    Majik.Core.Cards.ICard? IReplacementSource.Source => _necropotence;
-
-    private readonly Permanent _necropotence;
-
-    public NecropotenceDiscardExileReplacement(Permanent necropotence)
-    {
-        _necropotence = necropotence ?? throw new ArgumentNullException(nameof(necropotence));
-    }
-
-    public bool OneShot => false;
-    public object? Tag => this;
-
-    public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history)
-    {
-        if (intent.FromZone != ZoneType.Hand) return false;
-        if (intent.ToZone != ZoneType.Graveyard) return false;
-        // CR 113.6 / 614.12 — only fires while Necropotence is on the
-        // battlefield. Belt-and-braces alongside the bus Unregister
-        // contract.
-        if (_necropotence.Zone != ZoneType.Battlefield) return false;
-
-        var cardOwner = intent.Card.Owner;
-        if (cardOwner == null) return false;
-        var controller = _necropotence.Controller;
-        if (controller == null) return false;
-
-        return ReferenceEquals(cardOwner, controller);
-    }
-
-    public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        intent with { ToZone = ZoneType.Exile };
-}
-
-/// <summary>
-/// Disposable cleanup handle: unregisters the skip-draw predicate from
-/// <see cref="SkipDrawRegistry"/> and the discard replacement from the
-/// supplied <see cref="ReplacementBus"/>. Idempotent — multiple
-/// <see cref="Dispose"/> calls are safe.
+/// Disposable cleanup handle: removes the skip-draw predicate from
+/// <see cref="SkipDrawRegistry"/>. Idempotent.
 /// </summary>
 internal sealed class NecropotenceCleanup : IDisposable
 {
     private readonly object _skipToken;
-    private readonly ReplacementBus? _bus;
-    private readonly NecropotenceDiscardExileReplacement? _replacement;
     private bool _disposed;
 
-    public NecropotenceCleanup(
-        object skipToken,
-        ReplacementBus? bus,
-        NecropotenceDiscardExileReplacement? replacement)
-    {
+    public NecropotenceCleanup(object skipToken) =>
         _skipToken = skipToken ?? throw new ArgumentNullException(nameof(skipToken));
-        _bus = bus;
-        _replacement = replacement;
-    }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         SkipDrawRegistry.RemoveSkip(_skipToken);
-        if (_bus != null && _replacement != null)
-        {
-            _bus.Unregister<ZoneMoveIntent>(_replacement);
-        }
     }
 }

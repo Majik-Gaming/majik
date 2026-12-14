@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Discard trigger (CR 603.1 / 701.8)</b> — "Whenever you discard a card,
 ///   this creature deals 1 damage to each opponent." Wired over the dedicated
-///   <see cref="DiscardedEvent"/> surface via <see cref="Triggers.OnDiscard"/>,
+///   <see cref="DiscardedEvent"/> surface via <see cref="Triggers.YouDiscard"/>,
 ///   gated to the controller ("you discard" — CR 109.5). On resolution each
 ///   opponent of the controller takes 1 damage (CR 119.3) via
 ///   <see cref="Fx.DealDamage"/>. The "each opponent" clause (CR 109.5 — no
@@ -167,7 +167,7 @@ public static class GlintHornBuccaneerFactory
             controller: owner,
             // CR 701.8 / 109.5 — "Whenever you discard a card" over the
             // dedicated DiscardedEvent surface, gated to the controller.
-            condition: Triggers.OnDiscard(card.Controller ?? owner),
+            condition: Triggers.YouDiscard(),
             effects: new IEffect[] { pingEffect },
             // CR 113.6 — the ability functions only from the battlefield.
             activeZones: new[] { ZoneType.Battlefield });

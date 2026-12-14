@@ -47,18 +47,13 @@ namespace Majik.Core.CardData.Factories;
 ///   paying it during the cast flow stamps <see cref="Card.WasKicked"/> = true.
 ///   Registered in <see cref="KickerAltCostProbe.DefaultLookup"/> for bot
 ///   discovery (mirrors <see cref="ScourgeOfTheSkyclavesFactory"/>).
-/// - <b>Opponent-discard trigger (CR 603.1 / CR 701.16a)</b> — "Whenever an
-///   opponent discards a card, put a +1/+1 counter on Tourach." The engine
-///   has no dedicated <c>DiscardedEvent</c>; discards funnel through
-///   <see cref="CardMovedEvent"/> with <c>FromZone == Hand &amp;&amp;
-///   ToZone == Graveyard</c> (same posture as
-///   <see cref="ContainmentConstructFactory"/> / Necropotence). This trigger
-///   gates to discards whose discarder (the moved card's owner) is NOT
-///   Tourach's controller — i.e. an opponent (CR 102.1). On resolution one
+/// - <b>Opponent-discard trigger (CR 603.1 / CR 701.9a)</b> — "Whenever an
+///   opponent discards a card, put a +1/+1 counter on Tourach."
+///   <see cref="Triggers.AnOpponentDiscards"/>: the discard itself, so one that
+///   madness or a replacement sends to exile counts. On resolution one
 ///   <see cref="CounterType.PlusOnePlusOne"/> counter is placed via
 ///   <see cref="CountersService.Add"/> so Hardened Scales / Doubling Season
-///   replacements (CR 614) can rewrite the count. CR 122.1 — fires once per
-///   discarded card.
+///   replacements (CR 614) can rewrite the count. Once per discarded card.
 /// - <b>Kicked-ETB trigger (CR 603.1 / CR 603.4 / CR 702.33b)</b> — "When
 ///   Tourach enters, if it was kicked, target opponent discards two cards at
 ///   random." Keyed on <see cref="Triggers.OnEnterBattlefieldSelf"/>;
@@ -80,9 +75,8 @@ namespace Majik.Core.CardData.Factories;
 ///   the +1/+1 counter routes through the replacement bus.
 ///
 /// ## Notes
-/// - "An opponent" / "you" (CR 102.1 / 109.5) — the discard trigger reads
-///   Tourach's live <see cref="Permanent.Controller"/>, so a control-changing
-///   effect re-homes the "you" reference and the opponent test follows it.
+/// - "An opponent" (CR 102.2 / 109.5) — read against the trigger's controller
+///   as the card is discarded, so a control-changing effect moves it.
 /// </summary>
 [CardName("Tourach, Dread Cantor")]
 public static class TourachDreadCantorFactory
@@ -127,32 +121,24 @@ public static class TourachDreadCantorFactory
         // ----------------------------------------------------------------
 
         // ----------------------------------------------------------------
-        // Opponent-discard trigger — CR 603.1 / CR 701.16a / CR 122.1.
+        // Opponent-discard trigger — CR 603.1 / CR 701.9a / CR 122.1.
         //   "Whenever an opponent discards a card, put a +1/+1 counter on
         //    Tourach."
-        // No dedicated DiscardedEvent exists; discards funnel through
-        // CardMovedEvent (Hand → Graveyard). Gate to discards by a player
-        // who is NOT Tourach's controller (an opponent — CR 102.1).
         // ----------------------------------------------------------------
-        var discardCondition = Triggers.AfterZoneChange((e, _) =>
-        {
-            if (e.FromZone != ZoneType.Hand) return false;
-            if (e.ToZone != ZoneType.Graveyard) return false;
-            var discarder = e.ArrivedCard.Owner;
-            if (discarder == null) return false;
-            // "An opponent discards" — the discarder is anyone who is NOT
-            // Tourach's controller (CR 102.1 / 109.5).
-            return !ReferenceEquals(discarder, abilitySource.Controller ?? owner);
-        });
-
         var counterEffect = Effect.WithContext(
             $"{CardName}: put a +1/+1 counter on it (an opponent discarded a card)",
-            rc => CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, replacements)));
+            rc =>
+            {
+                // CR 400.7 / 113.7a — a Tourach that left is not "Tourach" any more.
+                if (rc.Source is { } tourach && rc.SourceIsStillThatPermanent(tourach))
+                    CountersService.Add(tourach, CounterType.PlusOnePlusOne, 1,
+                        ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null));
+            });
 
         var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: discardCondition,
+            condition: Triggers.AnOpponentDiscards(),
             effects: new IEffect[] { counterEffect },
             // CR 113.6 — the ability functions only while Tourach is on the
             // battlefield.

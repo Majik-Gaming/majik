@@ -32,12 +32,13 @@ public class OneOrMoreTriggerInventoryTests
         "Inti, Seneschal of the Sun",  // you discard one or more cards
         "Marauding Mako",              // you discard one or more cards
         "Cryptcaller Chariot",         // you discard one or more cards
+        "Conspiracy Theorist",         // you discard one or more nonland cards
     ];
 
     /// <summary>The inventory entries whose event is a discard: the batched condition is over the discard itself
     /// (CR 701.9a), not the card's move, so it is one occurrence for the discard's event.</summary>
     private static readonly string[] Discards =
-        ["Hostile Investigator", "Inti, Seneschal of the Sun", "Marauding Mako", "Cryptcaller Chariot"];
+        ["Hostile Investigator", "Inti, Seneschal of the Sun", "Marauding Mako", "Cryptcaller Chariot", "Conspiracy Theorist"];
 
     /// <summary>Factories whose "one or more" text is not a per-object zone-change trigger, with the reason.</summary>
     private static readonly Dictionary<string, string> NotZoneBatches = new(StringComparer.Ordinal)
@@ -46,7 +47,6 @@ public class OneOrMoreTriggerInventoryTests
         ["AnimationModuleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["BaskingBroodscaleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["EmperorOfBonesFactory"] = "counters: CounterAddedEvent is already one event per put",
-        ["ConspiracyTheoristFactory"] = "discard: picks one discarded card; the batch choice is a separate item",
         ["AnimPakalThousandthMoonFactory"] = "attack: one declare-attackers event",
         ["HiredClawFactory"] = "attack: one declare-attackers event",
         ["SoaringThoughtThiefFactory"] = "attack: one declare-attackers event",

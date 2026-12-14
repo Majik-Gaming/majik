@@ -53,7 +53,6 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
         ["Golgari Grave-Troll"] = "#4796: dredge",
         ["Mox Diamond"] = "#4796: the land discard as it enters",
         ["Sulfuric Vortex"] = "#4796: life gain prevention",
-        ["Necropotence"] = "#4798: the discard-to-exile replacement",
     };
 
     public static TheoryData<string> InventoryNames()

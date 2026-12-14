@@ -309,6 +309,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     public TriggeringObject? TriggeringObject => Firing.Object;
 
+    /// <summary>The objects named together by this firing ("those cards", CR 608.2h).</summary>
+    public IReadOnlyList<TriggeringObject> TriggeringObjects => Firing.Objects ?? [];
+
+    internal void SetTriggeringObjects(IReadOnlyList<TriggeringObject> objects) =>
+        Firing = Firing with { Objects = objects };
+
     /// <summary>Stamp the object the trigger event named (CR 603.3), as it
     /// currently is (CR 400.7).</summary>
     public void SetTriggeringObject(Cards.Card card) => SetTriggeringObject(card, card.Ref);
@@ -414,6 +420,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var held = new List<ObjectRef>();
             if (SourceObject is { } current) held.Add(current);
             if (TriggeringObject is { } named) held.Add(named.Object);
+            foreach (var item in TriggeringObjects) held.Add(item.Object);
             held.AddRange(_held.Objects);
             held.AddRange(AlsoHeld);
             lock (_firingStamps)
@@ -806,6 +813,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringPlayer = TriggeringPlayer,
                 PreviousMonarch = Firing.PreviousMonarch,
                 TriggeringObject = TriggeringObject,
+                TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,

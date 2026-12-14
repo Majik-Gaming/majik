@@ -7324,7 +7324,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3939173dd67e	Destroy target nonland permanent. Its controller creates a Lander token.	unique	spell		1	1	0	0	Emergency Eject	not started		
 393956ccffac	Whenever Najal attacks, you may pay {M}. If you do, when you next cast an instant or sorcery spell this turn, copy it. You may choose new targets for the copy.	unique	triggered		1	1	0	0	Najal, the Storm Runner	not started		
 39395ce32187	[mode] Untap all creatures you control.	unique	spell		1	1	0	0	Roar of the Kha	not started		
-393a5f3d473b	Whenever an opponent discards a card, put a +N/+N counter on Tourach.	unique	triggered		1	1	1	0	Tourach, Dread Cantor	implemented		
+393a5f3d473b	Whenever an opponent discards a card, put a +N/+N counter on Tourach.	unique	triggered		1	1	1	1	Tourach, Dread Cantor	proved (own test)		
 393b4f3f4af1	During your turn, attacking creatures get +N/+N.	unique	static		1	1	0	0	Raph's Bravado	not started		
 393c1f7e1719	Spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn.	unique	spell		1	1	0	0	Autumn's Veil	not started		
 393e0b8b1fab	This creature can't block artifact creatures.	unique	static		1	1	0	0	Hinterland Drake	not started		
@@ -27222,7 +27222,7 @@ d284eb397ba4	{T}: Each N/N creature you control gets +N/+N until end of turn.	un
 d2858d38c573	Target opponent sacrifices a creature of their choice. If they can't, they lose N life and you draw a card. Then repeat this process for an enchantment and a planeswalker.	unique	spell		1	1	0	0	Invoke Despair	not started		
 d28b14bcfba8	{T}: You gain N life. Activate only if there are N or more brick counters on this artifact.	unique	activated		1	1	0	0	Luxa River Shrine	not started		
 d28b14d5569e	Whenever this creature deals combat damage to a player, proliferate.	candidate:d28b14d5569e	triggered		2	2	0	0	Bloated Contaminator | Thrummingbird	not started	unowned	
-d28d2318fc06	Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.	unique	triggered		1	1	1	0	Containment Construct	implemented		
+d28d2318fc06	Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.	unique	triggered		1	1	1	1	Containment Construct	proved (own test)		
 d28d47633f37	Target opponent exiles a card from their hand. If this spell was cast from a graveyard, draw a card.	unique	spell		1	1	0	0	Ruthless Negotiation	not started		
 d28dea5432e4	When this Aura enters, enchanted opponent creates a Clue token, a Food token, and a Junk token.	unique	triggered		1	1	0	0	Overencumbered	not started		
 d28e888f22bc	Destroy target artifact. You gain life equal to its mana value.	unique	spell		1	1	0	0	Divine Offering	not started		
