@@ -340,7 +340,7 @@ public class CardsBehindSharedMechanismsTests
     {
         var victim = _game.Place(Bob, new Creature("Bear", "{1}{G}", 2, 2));
 
-        Majik.Core.CardData.Factories.FrostwalkBastionFactory.ApplyCombatRider(victim, _game.Services.EventBus, Alice);
+        Majik.Core.CardData.Factories.FrostwalkBastionFactory.ApplyCombatRider(victim, Alice);
         victim.IsTapped.Should().BeTrue("CR 701.21a");
 
         await _game.RunTurnAsync(Bob, turn: 2);

@@ -33,14 +33,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Exactly one battlefield-active TriggeredAbility.
 /// - Blocks trigger fires when Wall of Frost is declared as a blocker
 ///   (via BlockersDeclaredEvent), and marks the blocked creature to
-///   skip its controller's next untap step (CR 502.1 via
-///   UntapStepRestrictions.MarkPermanentDoesNotUntap).
+///   skip its controller's next untap step (CR 502.3 via
+///   UntapStepRestrictions).
 /// - Blocks trigger does NOT fire when a different creature blocks.
 /// - The blocked creature is NOT tapped (Wall of Frost only causes
 ///   skip-untap, not a tap effect).
-/// - CR 611.2b "next untap step" one-shot: skip-untap is removed on
-///   the first Untap StepStartedEvent for the blocked creature's
-///   controller.
+/// - How long it is held is proved in games (NextUntapStepInAGameTests).
 /// </summary>
 [Trait("Color", "U")]
 public class WallOfFrostFactoryTests : IDisposable
@@ -155,7 +153,7 @@ public class WallOfFrostFactoryTests : IDisposable
         stack.Pop()!.Resolve();
 
         UntapStepRestrictions.ShouldSkipUntap(attacker, _bob).Should().BeTrue(
-            "Wall of Frost marks the blocked creature to skip its controller's next untap step (CR 502.1)");
+            "Wall of Frost marks the blocked creature to skip its controller's next untap step (CR 502.3)");
     }
 
     [Fact]
@@ -219,46 +217,5 @@ public class WallOfFrostFactoryTests : IDisposable
             "Wall of Frost's trigger does not fire when a different creature blocks");
         UntapStepRestrictions.ShouldSkipUntap(attacker, _bob).Should().BeFalse(
             "attacker is not marked for skip-untap when Wall of Frost did not block");
-    }
-
-    // -----------------------------------------------------------------------
-    // CR 611.2b — "next untap step" one-shot cleanup
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void BlocksTrigger_SkipUntap_ClearedAfterNextUntapStepOfBlockedCreaturesController()
-    {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var triggers = new TriggerManager(stack, _bus);
-
-        var wall = WallOfFrostFactory.Create(_alice, triggers);
-        wall.Owner!.Game!.Place(wall.Owner!, wall, ZoneType.Battlefield);
-
-        var attacker = new Creature("Goblin Guide", "{R}", 2, 2);
-        attacker.SetOwner(_bob);
-        attacker.SetController(_bob);
-        attacker.Owner!.Game!.Place(attacker.Owner!, attacker, ZoneType.Battlefield);
-
-        var combat = LiveAttack.Begin(_bob);
-        LiveAttack.Declare(combat.AttackingPlayer, _alice, attacker);
-        LiveAttack.Block(wall, attacker);
-
-        _bus.Publish(new BlockersDeclaredEvent(combat));
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        UntapStepRestrictions.ShouldSkipUntap(attacker, _bob).Should().BeTrue(
-            "skip is registered after trigger resolves");
-
-        // The cleanup listens on the game's bus (the resolving game's).
-        // Simulate Alice's untap step — should NOT clear the skip (wrong player).
-        _game.Services.EventBus.Publish(new StepStartedEvent(Majik.Core.StateMachine.StepStateType.Untap, _alice));
-        UntapStepRestrictions.ShouldSkipUntap(attacker, _bob).Should().BeTrue(
-            "Alice's untap step does not clear Bob's skip-untap restriction");
-
-        // Simulate Bob's (the attacker's controller) untap step — clears the skip.
-        _game.Services.EventBus.Publish(new StepStartedEvent(Majik.Core.StateMachine.StepStateType.Untap, _bob));
-        UntapStepRestrictions.ShouldSkipUntap(attacker, _bob).Should().BeFalse(
-            "Bob's next untap step removes the skip-untap restriction (CR 611.2b — one-shot)");
     }
 }

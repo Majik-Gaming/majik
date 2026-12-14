@@ -399,7 +399,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CheckLandCycl
 new Player	CardData/Factories/CheckLandCycleTests.cs	13
 new ReplacementBus	CardData/Factories/CheckLandCycleTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ChillingGraspFactoryTests.cs	1
-new EventBus	CardData/Factories/ChillingGraspFactoryTests.cs	1
 new Player	CardData/Factories/ChillingGraspFactoryTests.cs	2
 new Player	CardData/Factories/ChokedEstuaryFactoryTests.cs	10
 new ReplacementBus	CardData/Factories/ChokedEstuaryFactoryTests.cs	5
@@ -1347,7 +1346,7 @@ new Player	CardData/Factories/FrostboilSnarlFactoryTests.cs	10
 new ReplacementBus	CardData/Factories/FrostboilSnarlFactoryTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FrostwalkBastionFactoryTests.cs	5
 new ContinuousEffectsService	CardData/Factories/FrostwalkBastionFactoryTests.cs	1
-new EventBus	CardData/Factories/FrostwalkBastionFactoryTests.cs	3
+new EventBus	CardData/Factories/FrostwalkBastionFactoryTests.cs	1
 new Player	CardData/Factories/FrostwalkBastionFactoryTests.cs	2
 new Player	CardData/Factories/FugitiveWizardFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FumigateFactoryTests.cs	3
@@ -2126,7 +2125,7 @@ new Player	CardData/Factories/LightningRiftFactoryTests.cs	2
 new Stack	CardData/Factories/LightningRiftFactoryTests.cs	3
 new TriggerManager	CardData/Factories/LightningRiftFactoryTests.cs	3
 Card.Zone.set	CardData/Factories/LightningSkelementalFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/LightningSkelementalFactoryTests.cs	4
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/LightningSkelementalFactoryTests.cs	2
 new EventBus	CardData/Factories/LightningSkelementalFactoryTests.cs	1
 new Player	CardData/Factories/LightningSkelementalFactoryTests.cs	2
 new Stack	CardData/Factories/LightningSkelementalFactoryTests.cs	1
@@ -3500,7 +3499,6 @@ new Player	CardData/Factories/SlayersStrongholdFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SleepCursedFaerieFactoryTests.cs	1
 new Player	CardData/Factories/SleepCursedFaerieFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SleepFactoryTests.cs	2
-new EventBus	CardData/Factories/SleepFactoryTests.cs	1
 new Player	CardData/Factories/SleepFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SlickSequenceFactoryTests.cs	2
 new EventBus	CardData/Factories/SlickSequenceFactoryTests.cs	1
@@ -4440,8 +4438,8 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WallOfBlossom
 new Player	CardData/Factories/WallOfBlossomsFactoryTests.cs	3
 new Player	CardData/Factories/WallOfFireFactoryTests.cs	1
 new EventBus	CardData/Factories/WallOfFrostFactoryTests.cs	1
-new Stack	CardData/Factories/WallOfFrostFactoryTests.cs	4
-new TriggerManager	CardData/Factories/WallOfFrostFactoryTests.cs	4
+new Stack	CardData/Factories/WallOfFrostFactoryTests.cs	3
+new TriggerManager	CardData/Factories/WallOfFrostFactoryTests.cs	3
 new ZoneService	CardData/Factories/WallOfFrostFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WallOfOmensFactoryTests.cs	1
 new Player	CardData/Factories/WallOfOmensFactoryTests.cs	3
@@ -6172,8 +6170,8 @@ Card.Zone.set	CardData/SwordOfBodyAndMindTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SwordOfBodyAndMindTests.cs	3
 new ContinuousEffectsService	CardData/SwordOfBodyAndMindTests.cs	1
 new Player	CardData/SwordOfBodyAndMindTests.cs	2
-Card.Zone.set	CardData/SwordOfFeastAndFamineTests.cs	16
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SwordOfFeastAndFamineTests.cs	3
+Card.Zone.set	CardData/SwordOfFeastAndFamineTests.cs	12
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SwordOfFeastAndFamineTests.cs	2
 new ContinuousEffectsService	CardData/SwordOfFeastAndFamineTests.cs	4
 new Player	CardData/SwordOfFeastAndFamineTests.cs	2
 Card.Zone.set	CardData/SwordOfFireAndIceTests.cs	5

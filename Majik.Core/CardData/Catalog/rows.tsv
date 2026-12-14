@@ -12458,7 +12458,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 607553cb845b	Target opponent reveals their hand. You choose a nonland card from it. Exile that card. If the card's mana value is N or less, create a N/N white and black Spirit creature token with flying.	unique	spell		1	1	0	0	Soul Search	not started		
 607640a6a1a7	Whenever you attack with N or more creatures, creatures you control get +N/+N until end of turn.	unique	triggered		1	1	0	0	Karlov Watchdog	not started		
 607a1480f606	At the beginning of your upkeep, if each player has N or less life, transform this artifact.	unique	triggered		1	1	0	0	Cryptolith Fragment // Aurora of Emrakul	not started		
-607e1a1688c6	Whenever this land deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.	unique	triggered		1	1	1	0	Frostwalk Bastion	implemented		
+607e1a1688c6	Whenever this land deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.	unique	triggered		1	1	1	1	Frostwalk Bastion	proved (own test)		
 608a3f912f85	−N: Each opponent may discard a card. If they don't, they lose N life. Repeat this process N more times.	unique	activated		1	1	0	0	Professor Onyx	not started		
 608d791636fd	Threshold — {T}: Prevent the next N damage that would be dealt to any target this turn. Activate only if there are N or more cards in your graveyard.	unique	activated		1	1	0	0	Hallowed Healer	not started	#4890	
 60923e66236b	Sweep — Return any number of Plains you control to their owner's hand. Creatures you control get +N/+N until end of turn for each Plains returned this way.	unique	spell		1	1	0	0	Charge Across the Araba	not started		
@@ -16157,7 +16157,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7dd8c73926a2	Whenever another creature you control with flying enters, this creature gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Watcher of the Spheres	not started		
 7dda250b3941	When enchanted creature dies, return that card to the battlefield under its owner's control.	unique	triggered		1	1	0	0	Abduction	not started		
 7ddaa9213a27	Enchanted creature gets +N/+N for each Forest you control.	unique	static		1	1	0	0	Blanchwood Armor	not started		
-7ddb32f5f464	Whenever this creature blocks a creature, that creature doesn't untap during its controller's next untap step.	candidate:7ddb32f5f464	triggered		3	3	1	0	Cleric of Chill Depths | Labyrinth Minotaur | Wall of Frost	implemented	unowned	
+7ddb32f5f464	Whenever this creature blocks a creature, that creature doesn't untap during its controller's next untap step.	candidate:7ddb32f5f464	triggered		3	3	1	1	Cleric of Chill Depths | Labyrinth Minotaur | Wall of Frost	proved (own test)	unowned	
 7dddadfab6a3	Minotaur creatures you control have haste.	unique	static		1	1	0	0	Kragma Warcaller	not started		
 7dde2349728c	Each instant and sorcery card in your hand has miracle {M}.	unique	static		1	1	0	0	Lorehold, the Historian	not started		
 7ddea5439589	Creatures you control gain first strike until end of turn.	candidate:7ddea5439589	spell		2	2	1	0	Artifist Acumen | Warlord's Fury	implemented	unowned	
@@ -30827,7 +30827,7 @@ ef07ef4a1aad	{M}: Tajic gains first strike until end of turn.	unique	activated		
 ef0850022248	Enchanted land is a N/N white Wall creature with defender. It's still a land.	unique	static		1	1	0	0	Guardian Zendikon	not started		
 ef0c19ffec65	Target creature gets +N/+N until end of turn. If it's a Spirit, it gains trample until end of turn.	unique	spell		1	1	0	0	Unchecked Growth	not started		
 ef0c2ec8ae89	Whenever a creature you control attacks alone, it gains lifelink until end of turn.	unique	triggered		1	1	0	0	Battlegrace Angel	not started		
-ef0c34ffbc58	Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.	unique	spell		1	1	1	0	Sleep	implemented		
+ef0c34ffbc58	Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.	unique	spell		1	1	1	1	Sleep	proved (own test)		
 ef0d36d5853d	Whenever a Dwarf you control deals combat damage to a player or battle, create N Treasure tokens.	unique	triggered		1	1	0	0	Thorin, Company's Leader	not started		
 ef100c874b5e	Exile target creature or enchantment, then return it to the battlefield under its owner's control.	unique	spell		1	1	0	0	Flicker of Fate	not started		
 ef116f127ad4	When this creature enters, you may attach target Equipment you control to target creature you control.	unique	triggered		1	1	1	0	Kor Outfitter	implemented		
@@ -32330,7 +32330,7 @@ fa55956a7c9f	When this creature enters, exile up to N other target creature you 
 fa57c63f2431	{M}, {T}, Sacrifice this creature: Destroy all enchantments.	unique	activated		1	1	0	0	Nova Cleric	not started		
 fa57e036d860	{M}, {T}, Sacrifice this land: Create N N/N colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."	unique	activated		1	1	0	0	Spawning Bed	not started		
 fa5c5f9c71f4	When ~ enters, search your library for a basic land card or Planet card, put it onto the battlefield tapped, then shuffle.	unique	triggered		1	1	0	0	Genesis Device	not started		
-fa5f46c2d111	Tap up to N target creatures. Those creatures don't untap during their controller's next untap step.	candidate:fa5f46c2d111	spell		8	8	1	0	Chilling Grasp | Decision Paralysis | Frost Breath	implemented	unowned	
+fa5f46c2d111	Tap up to N target creatures. Those creatures don't untap during their controller's next untap step.	candidate:fa5f46c2d111	spell		8	8	1	1	Chilling Grasp | Decision Paralysis | Frost Breath	proved (own test)	unowned	
 fa6073a8b8f4	Nontoken creatures you control have riot.	candidate:fa6073a8b8f4	static		2	2	0	0	Rhythm of the Wild | Uncivil Unrest	not started	unowned	
 fa617d8e3581	Target player skips all combat phases of their next turn.	unique	spell		1	1	0	0	False Peace	not started		
 fa67f231e6ec	{M}, {T}: Exile up to N target cards from a single graveyard.	candidate:fa67f231e6ec	activated		2	2	0	0	Carrion Beetles | Rag Dealer	not started	unowned	
@@ -32914,7 +32914,7 @@ fec6c88292c6	+N: Up to N target creature can't attack or block until your next t
 fec6f3acc3ef	Enchanted creature gets +N/+N and has protection from white.	unique	static		1	1	0	0	Strength of Lunacy	not started		
 feca867cc1db	When this creature dies, return it to the battlefield transformed under your control at the beginning of the next end step.	unique	triggered		1	1	0	0	Loyal Cathar // Unhallowed Cathar	not started		
 fecabfcd73de	When Hei Bai enters, reveal cards from the top of your library until you reveal a Shrine card. You may put that card onto the battlefield. Then shuffle.	unique	triggered		1	1	0	0	Hei Bai, Forest Guardian	not started		
-feceed7909e2	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.	candidate:feceed7909e2	triggered		7	7	1	0	Abominable Treefolk | Frost Lynx | Frost Trickster	implemented	unowned	
+feceed7909e2	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.	candidate:feceed7909e2	triggered		7	7	1	1	Abominable Treefolk | Frost Lynx | Frost Trickster	proved (own test)	unowned	
 fecf8166ff8e	At the beginning of your upkeep, you may look at the top card of your library. You may cast it without paying its mana cost if it's an instant or sorcery spell.	unique	triggered		1	1	0	0	Galvanoth	not started		
 fed0d304e613	When this creature is turned face up, until end of turn, whenever a creature you control deals combat damage to a player, investigate.	unique	triggered		1	1	0	0	Mistway Spy	not started		
 fed2995a9ed1	Starting with the next opponent in turn order, each player chooses a creature you don't control. Destroy the chosen creatures.	unique	spell		1	1	0	0	Sadistic Shell Game	not started		

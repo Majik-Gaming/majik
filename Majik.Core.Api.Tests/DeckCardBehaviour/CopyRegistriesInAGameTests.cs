@@ -276,8 +276,7 @@ public sealed class CopyRegistriesInAGameTests : IDisposable
 
     // ---- untap and skip-draw restrictions (CR 502.3, 504.1) ----
 
-    // A "next untap step" freeze is lifted before that untap step, live or copied.
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5830")]
+    [Fact]
     public async Task Rule502_3_AFrozenCreatureStaysTappedThroughTheCopysUntapStep()
     {
         var bears = (Permanent)_game.Place(Bob, "Grizzly Bears");
@@ -292,10 +291,73 @@ public sealed class CopyRegistriesInAGameTests : IDisposable
 
         copy.Of(bears).IsTapped.Should().BeTrue("it doesn't untap during Bob's next untap step");
 
-        // The turn after that it does, in this same copy (the handler that ends the freeze came with it).
+        // The turn after that it does, in this same copy (the entry came with it).
         await copy.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, copy.For(Bob), turnNumber: 2, maxTurns: 5);
         copy.Of(bears).IsTapped.Should().BeFalse();
         bears.IsTapped.Should().BeTrue("the game copied has not moved");
+    }
+
+    [Fact]
+    public async Task Rule502_3_AControlChangeMadeInTheCopyMovesTheRestrictionThereOnly()
+    {
+        var bears = (Permanent)_game.Place(Bob, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueTargets([bears]);
+        await _game.EnterAsync(Alice, "Frost Lynx");
+        await _game.ResolveAsync();
+        using (var copy = Copy.Unopened(_game))
+        {
+            using var nested = copy.UnopenedFork();
+            foreach (var node in new[] { nested, copy })
+            {
+                using (node.Sandbox.Game.EnterScope())
+                    node.Sandbox.Game.Services.Effects.Register(
+                        Majik.Core.Effects.ControlEffects.Gain(node.Of(bears), node.For(Alice)));
+
+                // Bob's turn and Carol's: no untap step of its controller.
+                await node.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, node.For(Alice), turnNumber: 1, maxTurns: 3);
+                node.Of(bears).IsTapped.Should().BeTrue();
+
+                // Alice's turn: hers is the next untap step now.
+                await node.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, node.For(Carol), turnNumber: 3, maxTurns: 4);
+                node.Of(bears).IsTapped.Should().BeTrue("Alice controls it in the copy");
+
+                await node.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, node.For(Alice), turnNumber: 4, maxTurns: 7);
+                node.Of(bears).IsTapped.Should().BeFalse();
+            }
+        }
+
+        bears.Controller.Should().Be(Bob, "the game copied has not moved");
+        await _game.RunTurnAsync(Bob, 2);
+        bears.IsTapped.Should().BeTrue("it doesn't untap during Bob's next untap step");
+        await _game.RunTurnAsync(Bob, 3);
+        bears.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Rule502_3_ACopyTakenAfterTheUntapStepHasNoRestrictionLeft()
+    {
+        var bears = (Permanent)_game.Place(Bob, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueTargets([bears]);
+        await _game.EnterAsync(Alice, "Frost Lynx");
+        await _game.ResolveAsync();
+        Copy? copy = null;
+        _game.Script(Bob).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            copy = Copy.Unopened(_game);
+            return PriorityAction.Pass;
+        });
+
+        await _game.RunTurnAsync(Bob, 2);
+
+        using var made = copy.Should().NotBeNull().And.Subject.As<Copy>();
+        made.Open(Bob, StepStateType.Upkeep, turn: 2);
+        made.Of(bears).IsTapped.Should().BeTrue("it didn't untap this turn");
+        Majik.Core.Effects.UntapStepRestrictions.ShouldSkipUntap(made.Of(bears), made.For(Bob))
+            .Should().BeFalse("that untap step has passed");
+        await made.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, made.For(Bob), turnNumber: 2, maxTurns: 5);
+        made.Of(bears).IsTapped.Should().BeFalse();
     }
 
     [Fact]
@@ -398,6 +460,10 @@ public sealed class CopyRegistriesInAGameTests : IDisposable
             _scope = Sandbox.Driver.Open();
             Sandbox.Driver.SetPosition(For(active), turn, step);
         }
+
+        /// <summary>A copy of this copy, to be played on from where it is.</summary>
+        public Copy UnopenedFork() =>
+            new(Sandbox.Game.Players, Sandbox.Game.Services, Sandbox.Game.Services.TurnState);
 
         /// <summary>A copy of this copy, a nested node of the search.</summary>
         public Copy Fork(Player active)

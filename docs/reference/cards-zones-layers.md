@@ -76,3 +76,14 @@ opponents. "Permanent card" is `CurrentTypes.IsPermanentCard`, which includes Ba
 ## Durations tied to game state
 
 CR 611.2b durations bind the source or affected object as it exists at resolution (CR 400.7). The resolving ability's controller is "you" (CR 109.5), including for a stack copy that uses the same source (CR 707.10b). Use a conditional duration on the existing layer or rules effect. The service refuses a false condition at registration and retires an active effect as soon as its condition fails. If the source untaps in response, tapping it for a second activation starts a separate period. Only the second activation can create its lasting effect. CR 611.2b allows a condition to begin during the resolving ability itself. ZoneService matches departures on the intact board (CR 603.10a), commits the moves and settles durations before TriggerManager matches arrivals. A replacement that contributes entries shares the enclosing move. Entry payments and retries precede commitment. For other group writes, including combat damage and untaps replaced by stun counter removal, the same trigger manager retains ordinary occurrences while durations are pending. It matches them on the settled board before publishing the firings (CR 603.3a, 603.10). Each instruction and each SBA pass reads all conditions together. All failures are removed before teardowns can cause the next round. Under CR 502.3, the untap step determines which permanents untap before any of them untaps.
+
+## "Doesn't untap during … next untap step"
+
+It is data in `UntapStepRestrictions`, not a card's event handler: the untap step asks the store, performs its
+untap action and only then retires what that step used (CR 502.3, 611.2b), so an effect made during that step or
+after it waits for the next one. Two shapes: "its controller's next untap step" follows the permanent to a new
+controller (`SkipItsControllersNextUntapStep`, `TapAndSkipNextUntapStep`); a named player's next untap step stays
+with that player (`SkipNextUntapStepOf`, also exert, CR 701.43a). Either ends if the permanent leaves the
+battlefield (CR 400.7) or the player leaves the game. A guard (`NextUntapRestrictionGuardTests`) fails a card
+that watches the step itself. "For as long as" locks are `Majik-Gaming/majik#5865`; "whatever that player
+controls at their next untap step" is `Majik-Gaming/majik#5863`.

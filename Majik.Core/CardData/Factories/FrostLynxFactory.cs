@@ -5,7 +5,6 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
@@ -26,28 +25,15 @@ namespace Majik.Core.CardData.Factories;
 ///     (mandatory — no printed "may"). target filter enumerates creature
 ///     permanents controlled by all opponents for the bot's ranker.
 ///   - On resolution (CR 608.2b): if the target is still on the battlefield,
-///     it is tapped (CR 701.20) and then registered with
-///     <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/> so it
-///     skips its controller's next untap step (CR 502.1). The skip token is
-///     keyed by the TriggeredAbility instance; because Frost Lynx's wording
-///     says "next untap step" rather than "as long as Frost Lynx is on the
-///     battlefield", the restriction is a one-shot effect — it must be
-///     removed after one untap step fires for the target's controller.
-///   - "Next untap step" cleanup: when an <see cref="IEventBus"/> is
-///     supplied, a one-shot <see cref="StepStartedEvent"/> subscription
-///     watches for the target controller's next Untap step and removes the
-///     restriction (CR 502.1 / CR 611.2b). Without a bus the skip-untap
-///     persists in the registry and tests must call
-///     <see cref="UntapStepRestrictions.Clear"/> in their fixture teardown
-///     (this matches the test-isolation posture shared by ManaVaultFactory
-///     and ChokeFactory tests).
+///     it is tapped (CR 701.21a) and doesn't untap during its controller's
+///     next untap step
+///     (<see cref="UntapStepRestrictions.SkipItsControllersNextUntapStep"/>,
+///     CR 502.3, 611.2b), which the untap step itself ends.
 ///
 /// ## Overloads
-/// - <see cref="Create(Player)"/> — card shape + ETB trigger; no bus wiring
-///   (skip-untap persists until registry cleared). For shape tests and the
-///   <see cref="NamedCardFactory"/> dispatcher.
+/// - <see cref="Create(Player)"/> — card shape + ETB trigger. For shape tests
+///   and the <see cref="NamedCardFactory"/> dispatcher.
 /// - <see cref="Create(Player, TriggerManager?)"/> — full wiring:
-///   event bus drives automatic trigger firing and "next untap step" cleanup;
 ///   TriggerManager registers the ETB trigger for production game setup.
 /// </summary>
 [CardName("Frost Lynx")]
@@ -60,22 +46,16 @@ public static class FrostLynxFactory
 
     /// <summary>
     /// Construct Frost Lynx with the ETB trigger attached for shape
-    /// inspection. No bus wiring — skip-untap persists until the caller
-    /// clears <see cref="UntapStepRestrictions"/>. Suitable for shape tests
-    /// and the <see cref="NamedCardFactory"/> dispatcher.
+    /// inspection. For shape tests and the <see cref="NamedCardFactory"/>
+    /// dispatcher.
     /// </summary>
     public static Creature Create(Player owner)
         => Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct a fully-wired Frost Lynx.
-    ///
-    /// In a game, the ETB trigger is
+    /// Construct a fully-wired Frost Lynx: in a game the ETB trigger is
     /// registered with <paramref name="triggers"/> for automatic firing on
-    /// <see cref="CardMovedEvent"/> to the battlefield, and a one-shot
-    /// <see cref="StateMachine.StepStateType.Untap"/> step subscription
-    /// removes the per-permanent untap-skip after the target controller's
-    /// next untap step (CR 502.1 / "next untap step" wording).
+    /// <see cref="CardMovedEvent"/> to the battlefield.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
@@ -107,7 +87,7 @@ public static class FrostLynxFactory
 
         var etbEffect = Effect.WithContext(
             "Frost Lynx — tap target opponent creature; it skips its controller's next untap step",
-            rc => ResolveEtbTrigger(etbTrigger, ResolvingGame.EventBus(rc, null)));
+            rc => ResolveEtbTrigger(etbTrigger));
 
         etbTrigger = new TriggeredAbility(
             source: card,
@@ -131,9 +111,9 @@ public static class FrostLynxFactory
         return card;
     }
 
-    // --- ETB body (CR 608.2b / 701.20 / 502.1 / 611.2b) -------------------
+    // --- ETB body (CR 608.2b / 701.21a / 502.3 / 611.2b) ------------------
 
-    private static void ResolveEtbTrigger(TriggeredAbility? etbTrigger, IEventBus? eventBus)
+    private static void ResolveEtbTrigger(TriggeredAbility? etbTrigger)
     {
         if (etbTrigger == null) return;
 
@@ -144,34 +124,8 @@ public static class FrostLynxFactory
         // CR 608.2b — illegal target at resolution = no effect.
         if (target.Zone != ZoneType.Battlefield) return;
 
-        // CR 701.20 / 701.26a — tap the target creature (no-op if already tapped).
-        Majik.Core.Primitives.Fx.Tap(target, etbTrigger.Controller);
-
-        // CR 502.1 — "doesn't untap during its controller's next untap step".
-        var skipToken = new object();
-        UntapStepRestrictions.MarkPermanentDoesNotUntap(skipToken, target);
-
-        ScheduleSkipUntapCleanup(target, skipToken, eventBus);
-    }
-
-    private static void ScheduleSkipUntapCleanup(Permanent target, object skipToken, IEventBus? eventBus)
-    {
-        if (eventBus == null) return;
-
-        // One-shot: remove the skip on the FIRST Untap step that belongs
-        // to the target's current controller (CR 502.1 / "next untap step").
-        var targetController = target.Controller;
-        Action<StepStartedEvent>? cleanupHandler = null;
-        cleanupHandler = ev =>
-        {
-            var sse = ev;
-            if (sse.StepType != StepStateType.Untap) return;
-            if (!ReferenceEquals(sse.Player, targetController)) return;
-
-            UntapStepRestrictions.RemoveAll(skipToken);
-            if (cleanupHandler != null)
-                eventBus.Unsubscribe(cleanupHandler);
-        };
-        eventBus.Subscribe(cleanupHandler);
+        // "Tap target creature ... That creature doesn't untap during its
+        // controller's next untap step."
+        UntapStepRestrictions.TapAndSkipNextUntapStep(target, etbTrigger.Controller);
     }
 }

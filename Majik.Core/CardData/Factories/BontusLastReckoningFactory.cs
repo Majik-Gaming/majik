@@ -3,9 +3,7 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.StateMachine;
 using Majik.Core.Services;
 
 namespace Majik.Core.CardData.Factories;
@@ -36,20 +34,14 @@ namespace Majik.Core.CardData.Factories;
 ///        controller restriction (CR 700.3). Battlefields are snapshotted
 ///        up front because <c>MoveToGraveyard</c> mutates the zone in place.
 ///     2. <b>Lands you control don't untap during your next untap step.</b>
-///        Each <see cref="Land"/> the caster controls at resolution is
-///        registered with
-///        <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/>
-///        (CR 502.1). When an <see cref="IEventBus"/> is supplied, a one-shot
-///        <see cref="StepStartedEvent"/> handler removes all of this cast's
-///        skip tokens on the FIRST Untap step belonging to the caster
-///        ("your next untap step") — the same one-shot-cleanup mechanism
-///        <see cref="SleepFactory"/> uses, but scoped to the caster's lands
-///        rather than a target player's creatures.
+///        Each <see cref="Land"/> the caster controls at resolution doesn't
+///        untap during the caster's next untap step
+///        (<see cref="UntapStepRestrictions.SkipNextUntapStepOf"/>, CR 502.3,
+///        611.2b), which the untap step itself ends.
 ///
 /// ## Notes
-/// - The skip applies only to lands the caster controls AT RESOLUTION; lands
-///   that arrive later untap normally (the delayed effect is fixed to the
-///   permanents it tags, CR 502.1).
+/// - The lands are read at resolution. Those that arrive later should be held
+///   too (CR 611.2c): Majik-Gaming/majik#5863.
 /// </summary>
 [CardName("Bontu's Last Reckoning")]
 public static class BontusLastReckoningFactory
@@ -75,7 +67,7 @@ public static class BontusLastReckoningFactory
     /// Build Bontu's Last Reckoning's resolve effect:
     ///   1. Destroy all creatures (plain destroy — regen/indestructible apply).
     ///   2. Lands <paramref name="caster"/> controls don't untap during the
-    ///      caster's next untap step (CR 502.1).
+    ///      caster's next untap step (CR 502.3).
     /// </summary>
     /// <param name="caster">The player who cast the spell. Used to scope the
     /// untap-skip to "lands you control" and to match the one-shot cleanup to
@@ -96,7 +88,7 @@ public static class BontusLastReckoningFactory
                 async rc =>
                 {
                     await DestroyAllCreaturesAsync(allPlayers, rc).ConfigureAwait(false);
-                    SkipLandsNextUntap(caster, ResolvingGame.EventBus(rc, null));
+                    SkipLandsNextUntap(caster);
                 }),
         };
     }
@@ -128,10 +120,12 @@ public static class BontusLastReckoningFactory
     }
 
     // -----------------------------------------------------------------------
-    // Clause 2 — Lands you control don't untap next untap step (CR 502.1)
+    // Clause 2 — "Lands you control don't untap during your next untap step"
+    // (CR 502.3). The lands are read at resolution; those that join later are
+    // Majik-Gaming/majik#5863.
     // -----------------------------------------------------------------------
 
-    private static void SkipLandsNextUntap(Player caster, IEventBus? eventBus)
+    private static void SkipLandsNextUntap(Player caster)
     {
         var lands = caster.Zones.Battlefield
             .GetCards()
@@ -139,38 +133,6 @@ public static class BontusLastReckoningFactory
             .Where(p => p.HasType(CardType.Land))
             .ToList();
 
-        // Each land gets its own skip token so per-permanent idempotency in
-        // UntapStepRestrictions is maintained (same approach as SleepFactory).
-        // All tokens are collected so a single one-shot cleanup handler can
-        // sweep them.
-        var skipTokens = new List<object>(lands.Count);
-        foreach (var land in lands)
-        {
-            // CR 502.1 — "don't untap during your next untap step".
-            var skipToken = new object();
-            UntapStepRestrictions.MarkPermanentDoesNotUntap(skipToken, land);
-            skipTokens.Add(skipToken);
-        }
-
-        if (skipTokens.Count == 0 || eventBus == null) return;
-
-        // One-shot subscription: on the FIRST Untap step belonging to the
-        // caster ("your next untap step"), remove all skip registrations and
-        // unsubscribe (CR 502.1). Same one-shot pattern as SleepFactory.
-        Action<StepStartedEvent>? cleanupHandler = null;
-        cleanupHandler = ev =>
-        {
-            if (ev.StepType != StepStateType.Untap) return;
-            if (!ReferenceEquals(ev.Player, caster)) return;
-
-            foreach (var token in skipTokens)
-            {
-                UntapStepRestrictions.RemoveAll(token);
-            }
-
-            if (cleanupHandler != null)
-                eventBus.Unsubscribe(cleanupHandler);
-        };
-        eventBus.Subscribe(cleanupHandler);
+        foreach (var land in lands) UntapStepRestrictions.SkipNextUntapStepOf(land, caster);
     }
 }

@@ -60,12 +60,10 @@ namespace Majik.Core.CardData.Factories;
 ///        already-tapped creature is left tapped (CR — tapping a tapped
 ///        permanent does nothing; <see cref="Permanent.Tap"/> throws on a
 ///        double tap so the guard is mandatory).
-///     2. <b>Skips its next untap step</b> — registers the victim with
-///        <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/>
-///        (CR 502.1); a one-shot <see cref="StepStartedEvent"/> handler
-///        removes the skip after the first <see cref="StepStateType.Untap"/>
-///        step belonging to the victim's controller (CR 611.2b). Mirrors the
-///        skip-untap plumbing in <see cref="WallOfFrostFactory"/>.
+///     2. <b>Skips its next untap step</b> — it doesn't untap during its
+///        controller's next untap step
+///        (<see cref="UntapStepRestrictions.SkipItsControllersNextUntapStep"/>,
+///        CR 502.3, 611.2b).
 ///
 /// ## Deferred (v1 gaps — shared with the manland cycle)
 /// - <b>Combat math through Compute</b>: same gap as Cave of the Frost Dragon
@@ -108,8 +106,8 @@ public static class FrostwalkBastionFactory
     /// Layer 7b registration of the animate ability. May be null — the
     /// ability still resolves but no continuous effects are recorded.</param>
     /// <param name="eventBus">Event bus for the combat-damage rider (tap +
-    /// skip-untap) and its one-shot cleanup. May be null — the rider is
-    /// structurally attached but never fires.</param>
+    /// skip-untap). May be null — the rider is structurally attached but
+    /// never fires.</param>
     public static Land Create(
         Player owner,
         ContinuousEffectsService? effects,
@@ -185,27 +183,24 @@ public static class FrostwalkBastionFactory
             {
                 if (!ReferenceEquals(e.SourceCard, abilitySource)) return;
                 if (e.TargetCard is not Creature victim) return;
-                ApplyCombatRider(victim, eventBus, abilitySource.Controller);
+                ApplyCombatRider(victim, abilitySource.Controller);
             });
         }
 
         return land;
     }
 
-    // --- Combat-damage rider body (CR 701.21a / 502.1 / 611.2b) ------------
+    // --- Combat-damage rider body (CR 701.21a / 502.3 / 611.2b) ------------
 
     /// <summary>
     /// Resolve the "deals combat damage to a creature" rider against
     /// <paramref name="victim"/>: tap it (CR 701.21a, no-op if already tapped)
-    /// and register a skip of its controller's next untap step (CR 502.1),
-    /// with a one-shot <see cref="StepStartedEvent"/> cleanup (CR 611.2b).
-    /// Public so the load-bearing behaviour can be exercised directly while
-    /// the manland combat-math gap keeps an animated Land from surfacing as a
-    /// <see cref="CombatDamageDealtEvent"/> source in production combat.
+    /// and it doesn't untap during its controller's next untap step
+    /// (CR 502.3).
     /// </summary>
-    public static void ApplyCombatRider(Permanent victim, IEventBus eventBus, Player? causedBy = null)
+    public static void ApplyCombatRider(Permanent victim, Player? causedBy = null)
     {
-        UntapStepRestrictions.TapAndSkipNextUntapStep(victim, eventBus, causedBy);
+        UntapStepRestrictions.TapAndSkipNextUntapStep(victim, causedBy);
     }
 }
 
