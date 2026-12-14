@@ -68,6 +68,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         var inventory = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var reads = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         var opaqueReads = new SortedSet<string>(StringComparer.Ordinal);
+        var pricedOpaqueReads = new SortedSet<string>(StringComparer.Ordinal);
         var callbackOnly = new SortedSet<string>(StringComparer.Ordinal);
         int lines = 0, unbuildable = 0, unparsed = 0;
 
@@ -109,6 +110,8 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
                 }
                 if (a.HasOpaqueCondition) opaqueReads.Add($"{entity.Name} | condition");
                 if (a.HasOpaqueOutput) opaqueReads.Add($"{entity.Name} | production");
+                if (Majik.Core.Payments.ManaPaymentState.HasOpaqueRead(a)
+                    && !Majik.Core.Payments.ManaPaymentState.ReadsTheBoardFirst(a)) pricedOpaqueReads.Add(entity.Name);
             }
             foreach (var a in allFaces.Where(Majik.Core.Payments.ManaPaymentState.IsOpaque))
             {
@@ -160,9 +163,12 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
 
         foreach (var (key, names) in reads)
             output.WriteLine($"READ {key} ({names.Count} cards): {string.Join(" | ", names)}");
+        // #5903 — the payment search activates an ability with a read it cannot
+        // make before anything is paid, which only one that just taps can be: a
+        // priced one declares its read (ManaRead).
+        pricedOpaqueReads.Should().BeEmpty("its price could not be fed by mana that costs life or damage");
         opaqueReads.Should().BeEquivalentTo(new[]
         {
-            "Crypt of Agadeem | production",
             "Fellwar Stone | condition", "Helga, Skittish Seer | production", "Marwyn, the Nurturer | production",
             "Reflecting Pool | condition",
         }, "every callback-only mana read is inventoried");
