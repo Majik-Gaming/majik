@@ -345,7 +345,7 @@ public class Stack
                 {
                     Spell spell when players.TryGetValue(spell.Controller, out var controller)
                         && CopyCard(spell.Card) is { } card => RestoreSpell(spell, card, controller, players, rebinder),
-                    TriggeredAbility { Condition: ICopiableRulesTrigger } trigger
+                    TriggeredAbility { CanRestoreStackEntry: true } trigger
                         when players.ContainsKey(trigger.Controller)
                         && (trigger.Source is not Card sourceCard || CopyCard(sourceCard) is not null)
                         => (TriggeredAbility)rebinder.Rebind(trigger)!,
@@ -432,7 +432,7 @@ public class Stack
             Spell spell => (StackCopyKind.Spell, StackCopyReason.MissingSpellProgram
                 | (shell is null || spell.PermanentCopy?.CreateAbilities is not null
                     ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
-            TriggeredAbility { Condition: ICopiableRulesTrigger } => (StackCopyKind.Trigger,
+            TriggeredAbility { CanRestoreStackEntry: true } => (StackCopyKind.Trigger,
                 shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
             ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),

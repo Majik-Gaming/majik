@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Majik.Core.Cards;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 
 namespace Majik.Core.Abilities;
@@ -19,6 +20,7 @@ public static class KeywordTriggers
         new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
         {
             ["Melee"] = new(Melee.Build, OnAnyPermanent: false), // CR 702.121a
+            [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false), // CR 702.108a
             // CR 702.83a — a permanent's: Cathedral of War is a land.
             ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
             ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false), // CR 702.91a

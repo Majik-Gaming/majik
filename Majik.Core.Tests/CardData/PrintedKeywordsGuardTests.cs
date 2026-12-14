@@ -4,7 +4,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Xunit;
@@ -60,17 +62,14 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
             if (gained.Count > 0) output.WriteLine($"GAINED {name}: {string.Join(", ", gained.Select(k => k.Printed))}");
 
             var problems = printed.Where(k => Missing(card, k)).Select(k => k.Printed).ToList();
-            problems.AddRange(card.Abilities.OfType<TriggeredAbility>()
+            var triggers = card.Abilities.OfType<TriggeredAbility>().ToArray();
+            problems.AddRange(triggers
                 .Where(t => t.KeywordName != null)
                 .GroupBy(t => t.KeywordName!, StringComparer.OrdinalIgnoreCase)
-                .Where(g => g.Count() > 1)
+                .Where(g => !string.Equals(g.Key, "Prowess", StringComparison.OrdinalIgnoreCase) && g.Count() > 1)
                 .Select(g => $"{g.Key} trigger x{g.Count()}"));
-            // #3871 — a printed prowess has exactly one trigger, and it pumps
-            // on the game's layers service (not a factory's throwaway one).
-            if (card is Creature && printed.Any(k => k.Name == "Prowess")
-                && card.Abilities.OfType<TriggeredAbility>().Count(t => t.KeywordName == "Prowess"
-                    && Majik.Core.Keywords.ProwessFactory.PumpsOn(t, s.Effects)) != 1)
-                problems.Add("prowess trigger not on the game's layers service");
+            if (card is Creature)
+                problems.AddRange(ProwessProblems(triggers, printed.Count(k => k.Name == "Prowess"), s.Effects));
             if (problems.Count > 0) mismatches[name] = string.Join("; ", problems);
         }
 
@@ -82,6 +81,35 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         mismatches.Keys.Except(KnownMismatches.Keys).Should().BeEmpty(
             "every card has the keyword abilities it prints (CR 702)");
         KnownMismatches.Keys.Except(mismatches.Keys).Should().BeEmpty("a fixed card must leave the known list");
+    }
+
+    // CR 702.108b and #3871. All printed instances have their own trigger in the live game.
+    private static IEnumerable<string> ProwessProblems(
+        IEnumerable<TriggeredAbility> triggers, int printed, ContinuousEffectsService effects)
+    {
+        var prowess = triggers.Where(t => string.Equals(t.KeywordName, "Prowess", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (prowess.Length != printed)
+            yield return $"Prowess trigger x{prowess.Length}, expected {printed}";
+        if (prowess.Any(t => !ProwessFactory.PumpsOn(t, effects)))
+            yield return "Prowess trigger bound to another layers service";
+    }
+
+    [Theory]
+    [InlineData(2, 0, 0)]
+    [InlineData(1, 0, 1)]
+    [InlineData(3, 0, 1)]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 2)]
+    public void ProwessGuardRequiresExactlyThePrintedCountOnTheLiveService(int live, int stale, int problems)
+    {
+        using var game = new TestGame();
+        using var other = new TestGame();
+        var bearer = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var effects = game.Services.Effects;
+        var triggers = Enumerable.Range(0, live + stale)
+            .Select(i => ProwessFactory.Build(bearer, i < live ? effects : other.Services.Effects));
+
+        ProwessProblems(triggers, printed: 2, effects).Should().HaveCount(problems);
     }
 
     private static bool Missing(ICard card, PrintedKeyword k) =>

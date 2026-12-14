@@ -305,7 +305,7 @@ public static class Triggers
     }
 
     /// <summary>
-    /// CR 702.50 — Prowess. "Whenever you cast a noncreature spell, this
+    /// CR 702.108a — Prowess. "Whenever you cast a noncreature spell, this
     /// gets +1/+1 until end of turn." Fires on SpellCastEvent where the
     /// spell's controller is <paramref name="controller"/> AND the spell
     /// is non-creature.

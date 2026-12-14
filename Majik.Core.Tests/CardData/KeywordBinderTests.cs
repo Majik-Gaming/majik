@@ -6,6 +6,7 @@ using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -128,5 +129,30 @@ public class KeywordBinderTests
 
         c.Abilities.OfType<TriggeredAbility>().Where(t => t.KeywordName == "Prowess").Should().ContainSingle()
             .Which.Should().BeSameAs(built);
+    }
+
+    [Fact]
+    public void Bind_CountsPrintedProwessAfterRemovingDeadBindings()
+    {
+        using var game = new TestGame();
+        using var other = new TestGame();
+        var creature = new Creature("Double prowess", "R", 2, 2);
+        creature.SetController(game.Alice);
+        var live = game.Services.Effects;
+        var kept = ProwessFactory.Build(creature, live);
+        var dead = ProwessFactory.Build(creature, other.Services.Effects);
+        creature.AddAbility(kept);
+        creature.AddAbility(dead);
+        var entity = new CardEntity { OracleText = "Prowess, flying\nProwess" };
+
+        KeywordBinder.Bind(creature, entity, game.Alice, live);
+        var bound = creature.Abilities.OfType<TriggeredAbility>().ToArray();
+        KeywordBinder.Bind(creature, entity, game.Alice, live);
+
+        bound.Should().HaveCount(2).And.Contain(kept).And.NotContain(dead);
+        bound.Should().OnlyContain(t => ProwessFactory.PumpsOn(t, live));
+        creature.Abilities.OfType<TriggeredAbility>().Should().Equal(bound);
+        creature.Abilities.OfType<KeywordAbility>().Select(m => m.Keyword).Should()
+            .BeEquivalentTo("Prowess", "Flying");
     }
 }
