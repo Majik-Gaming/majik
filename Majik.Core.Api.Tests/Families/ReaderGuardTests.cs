@@ -50,11 +50,15 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         Families.Select(f => f.Id).Should().OnlyHaveUniqueItems();
         Families.Select(f => f.Name).Should().BeEquivalentTo(FamilyRegistry.LineFamilies.Select(f => f.Name),
             "each whole-line family has the claims of one source, and each source reads through one family");
-        Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0
-            && (f.Info.Form == ProofForm.PerCardGames || f.Info.Form == ProofForm.Scenarios));
-        var scenarioFamilies = FamilyRegistry.Audited.Where(f =>
-            Families.Any(reader => reader.Id == f.Id) && f.Info.Form == ProofForm.Scenarios).ToArray();
-        scenarioFamilies.Should().OnlyContain(f => f.Proof != null);
+        Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0);
+
+        var kitProofs = FamilyRegistry.Proofs.Where(p => p.NodeType == typeof(LineReading))
+            .Select(p => p.FamilyId).ToHashSet(StringComparer.Ordinal);
+        // Only that direction: a family with a whole-line proof may still be held by its per-card games (combat-keyword).
+        foreach (var family in Families)
+            family.Info.Form.Should().BeOneOf(
+                kitProofs.Contains(family.Id) ? [ProofForm.PerCardGames, ProofForm.Scenarios] : [ProofForm.PerCardGames],
+                "{0} may use the scenarios only with a whole-line proof discovered by the family audit", family.Id);
     }
 
     [Fact]
