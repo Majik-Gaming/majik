@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gerrard's Irregulars	hash	41888f04c88ef828	
+Gerrard's Irregulars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Soldier 4/2
+Gerrard's Irregulars	1	family:combat-keyword(trample;haste)	Trample, haste

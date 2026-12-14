@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ekundu Griffin	hash	e9defca05386b1eb	
+Ekundu Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/2
+Ekundu Griffin	1	family:combat-keyword(flying;first strike)	Flying, first strike

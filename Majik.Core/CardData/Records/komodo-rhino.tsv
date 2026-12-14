@@ -1,0 +1,4 @@
+card	line	proved by	text
+Komodo Rhino	hash	53d0b3f88f89b76b	
+Komodo Rhino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Rhino 5/2
+Komodo Rhino	1	family:combat-keyword(trample)	Trample

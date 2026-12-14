@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glacial Wall	hash	e948e9396cbc268a	
+Glacial Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Wall 0/7
+Glacial Wall	1	family:combat-keyword(defender)	Defender

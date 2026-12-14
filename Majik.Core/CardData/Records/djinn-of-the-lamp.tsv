@@ -1,0 +1,4 @@
+card	line	proved by	text
+Djinn of the Lamp	hash	a023e968c88525e1	
+Djinn of the Lamp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Djinn 5/6
+Djinn of the Lamp	1	family:combat-keyword(flying)	Flying

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arrogant Vampire	hash	467e8230f3f5fde4	
+Arrogant Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire 4/3
+Arrogant Vampire	1	family:combat-keyword(flying)	Flying

@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	316	318	4443.998	10400	18936	#4625	needs a definition
+1	definition	definition	189	191	4316.998	10273	18804	#4625	needs a definition
 2	node:1a769027d925	candidate node	21	8	27.731	94	96		keyword: Prowess
 3	row:7374e95bc121	candidate row	20	18	40.910	78	79	unowned	Hexproof
 4	row:f49be9588792	candidate row	19	10	18.000	27	27	#4890	Landfall — Whenever a land you control enters, this creature gets +N/+N until end of turn.

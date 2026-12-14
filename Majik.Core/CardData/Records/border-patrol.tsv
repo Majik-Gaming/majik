@@ -1,0 +1,4 @@
+card	line	proved by	text
+Border Patrol	hash	591369c59f110de6	
+Border Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Nomad 1/6
+Border Patrol	1	family:combat-keyword(vigilance)	Vigilance

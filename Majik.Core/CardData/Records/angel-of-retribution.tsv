@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angel of Retribution	hash	a9ba5962e6f3a185	
+Angel of Retribution	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Creature — Angel 5/5
+Angel of Retribution	1	family:combat-keyword(flying;first strike)	Flying, first strike

@@ -72,6 +72,21 @@ internal static partial class RegenerationCosts
 /// </summary>
 public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 {
+    // Prefer a card that can stay on the battlefield on its own, then one that builds its ability from text (#5911).
+    private static readonly Lazy<IReadOnlyDictionary<LineReading, string>> Exemplars = new(() =>
+    {
+        var family = new RegenerateSelfFamily();
+        return FamilyCards.PoolLines()
+            .SelectMany(c => c.Lines.Select(l => (c.Card, Reading: family.Read(c.Card, l.RecordText))))
+            .Where(candidate => candidate.Reading is not null)
+            .GroupBy(candidate => candidate.Reading!, candidate => candidate.Card)
+            .ToDictionary(group => group.Key, group => group
+                .OrderByDescending(c => int.TryParse(c.Toughness, out var toughness) && toughness > 0)
+                .ThenByDescending(c => !EmbeddedCardRepository.HasFactory(c.Name))
+                .ThenBy(c => c.Name, StringComparer.Ordinal)
+                .First().Name);
+    });
+
     public override string PartitionOf(LineReading node) =>
         RegenerationCosts.IsSpecial(node.Parameters) ? RegenerateSelfFamily.Special : RegenerateSelfFamily.Plain;
 
@@ -85,15 +100,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         scene.Facts["ways"] = RegenerationCosts.Ways(node.Parameters);
     }
 
-    // A card whose line reads as the node: one with a printed toughness, so it stays on the battlefield with nothing else done for
-    // it, and one that is built from its text where the pool has one (a factory builds its own ability, #5911).
-    private string CardThatPrints(LineReading node) => FamilyCards.PoolLines()
-        .Where(c => c.Lines.Any(l => node.Equals(Family.Read(c.Card, l.RecordText))))
-        .Select(c => c.Card)
-        .OrderByDescending(c => int.TryParse(c.Toughness, out var toughness) && toughness > 0)
-        .ThenByDescending(c => !EmbeddedCardRepository.HasFactory(c.Name))
-        .ThenBy(c => c.Name, StringComparer.Ordinal)
-        .First().Name;
+    internal static string CardThatPrints(LineReading node) => Exemplars.Value[node];
 
     protected override async Task PlayReading(LineReading node, Scene scene)
     {
@@ -270,6 +277,20 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Special)]
     public async Task Baseline_EveryReadingMakesAShield_PaidForByExactlyItsCost(string cost, string self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("regenerate-self", cost, self));
+
+    [Fact]
+    public void ExemplarLookups_AfterTheFirst_DoNotAllocate()
+    {
+        var readings = Proof().PoolReadings.ToArray();
+        _ = RegenerateSelfLineProof.CardThatPrints(readings[0]);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (var reading in readings)
+            _ = RegenerateSelfLineProof.CardThatPrints(reading);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0, "repeat lookups should use the exemplar map without reading the pool again");
+    }
 
     [Theory]
     [InlineData(Plain)]

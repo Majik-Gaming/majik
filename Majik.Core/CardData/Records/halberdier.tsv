@@ -1,0 +1,4 @@
+card	line	proved by	text
+Halberdier	hash	bb700d526dad93c3	
+Halberdier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Barbarian 3/1
+Halberdier	1	family:combat-keyword(first strike)	First strike

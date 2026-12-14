@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brimstone Dragon	hash	a8194b753db656f8	
+Brimstone Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Dragon 6/6
+Brimstone Dragon	1	family:combat-keyword(flying;haste)	Flying, haste
