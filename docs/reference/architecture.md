@@ -67,6 +67,22 @@ The monarch has two source-free trigger listeners (CR 724.2). The end-step liste
 
 A dungeon (CR 309) is data: a `DungeonDefinition` of rooms listed downwards (`Majik.Core/Dungeons/`). In a game it is a `Dungeon` in its owner's `Player.Venture`, which also holds the dungeons they own outside the game, the ones they completed and how often they ventured this turn. `Game.VentureAsync` (CR 701.49) is the one way a marker moves and a dungeon enters the game; which dungeon and which room are asked as `DecisionReason.Venture`. Each room is a triggered ability of the dungeon, controlled by its owner (CR 309.4c). `DungeonCompletedCheck` (CR 704.5t) completes a dungeon whose marker is on the bottommost room once none of its room abilities is waiting or on the stack (`TriggerManager.HasUnresolvedFrom`); venturing from that room completes it first (CR 701.49c). A leaving player's dungeon leaves with them and is not completed (CR 800.4a). Game copies carry each dungeon and its abilities. The client has no view of dungeons yet: the two dungeon events stay inside the engine, and the questions reach a seat as a choice of one mode. The dungeon cards are in no card pool: `DungeonCatalog` defines them as data, and `GameBuilder` gives every seat one of each outside the game (CR 309.2). They are Lost Mine of Phandelver, Dungeon of the Mad Mage, Tomb of Annihilation and Undercity; only "venture into Undercity" enters the last (CR 701.49d). A room's effect is shared by every game and copy, so it reads only the resolution context. A room that casts a drawn card without paying uses `FreeCast` (CR 608.2g), and one that has a player sacrifice one permanent of each of several kinds uses `SacrificeChoice.ChooseOneOfEachAsync`, which keeps as many kinds as the player's permanents can cover.
 
+What card abilities do and ask with the initiative and dungeons is in `Majik.Core/Abilities/`; a new card uses these and adds no reader of its own:
+
+| Printed words | Use |
+| --- | --- |
+| you take the initiative | `TakeInitiativeEffect.ForController` |
+| venture into the dungeon / into Undercity | `VentureEffect.ForController(VentureQuality)` |
+| if you have the initiative | `InitiativeConditions.Holds` |
+| the defending player has the initiative | `InitiativeConditions.DefendingPlayerHolds` (a planeswalker's controller counts, CR 508.5) |
+| you or a player you're attacking has the initiative | `InitiativeConditions.YouOrAPlayerYouAreAttackingHolds` (players only, attacking now, CR 508.6) |
+| whenever you attack the player who has the initiative | `AttackTheInitiativeHolderCondition` (declared attacks on the player, once) |
+| completed a dungeon / a named one / each differently named | `DungeonConditions` |
+| whenever you complete a dungeon | `DungeonCompletedCondition` |
+| each opponent can't venture more than once each turn | `RuleEffects.StaticVentureLimit()` |
+
+The venture limit is a rules effect of its source (`RuleChange.VentureOnceEachTurn`, CR 613.11), so it follows the source's controller, goes with its abilities (CR 613.1f) and is carried into game copies with the other continuous effects. `Game.VentureAsync` asks it, so it stops every venture, Undercity and the initiative's own included (CR 101.2, 701.49d). `Player.ResetTurnTrackers` starts the count again for every player as each turn starts; a venture made in a cleanup step belongs to that turn (CR 514.3a). `DungeonInventoryTests` fails on a card wording about the initiative, venturing or dungeons that none of these reads. "Room abilities trigger an additional time" has no mechanism and waits on #5310.
+
 ## Event bus
 `IEventBus` / `EventBus` in `Majik.Core/Events/`. Public `GameEvent` subclasses (`CardDrawnEvent`, `LifeChangedEvent`, `TurnStartedEvent`, `StepStartedEvent`, `PhaseStateChangedEvent`). `GameStateChangedEvent` (Initializing/Mulligan/Playing/GameOver) is defined and mapped for the wire, but nothing publishes it; the phase/step channel is `PhaseStateChangedEvent` / `StepStartedEvent`. Domain-internal events under `Majik.Core/Domain/DomainEvents/` (`SpellCastEvent`, `PriorityPassedEvent`, `StackObjectResolvedEvent`). Engine is UI-agnostic — clients subscribe.
 

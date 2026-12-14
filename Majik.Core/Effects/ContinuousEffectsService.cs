@@ -1732,6 +1732,17 @@ public sealed partial class ContinuousEffectsService
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && effect.IsLive() && effect.AppliesTo(host));
 
+    /// <summary>CR 101.2 — true while a live <see cref="RuleEffects.StaticVentureLimit"/> of an
+    /// opponent of <paramref name="player"/> applies.</summary>
+    internal bool LimitsVentures(Player player)
+    {
+        foreach (var e in _effects)
+            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.VentureOnceEachTurn && e.IsLive()
+                && e is DefinedStaticEffect { Anchor.Controller: { } controller } && controller != player)
+                return true;
+        return false;
+    }
+
     /// <summary>CR 702.122a — true while a live <see cref="RuleEffects.StaticCantCrew"/> effect reaches
     /// <paramref name="permanent"/>, which then can't be tapped to pay a crew cost.</summary>
     internal bool CantCrew(Permanent permanent)

@@ -19,7 +19,7 @@ rule	status	mechanism	owner
 100.6b	not started		
 100.7	not started		
 101.1	proved in a game	ContinuousEffectsService; RuleChange	
-101.2	proved in a game	Game	
+101.2	proved in a game	Game; ContinuousEffectsService; RuleChange; ...	
 101.2a	not started		#5311
 101.3	not started		
 101.4	proved in a game	EachPlayer; ApnapOrdering; ZoneService; ...	
@@ -727,7 +727,7 @@ rule	status	mechanism	owner
 309.5a	implemented	EffectQuestions	
 309.5b	not started		
 309.6	tested only		
-309.7	proved in a game	DungeonCompletedEvent; Game; VentureState	
+309.7	proved in a game	DungeonCompletedCondition; DungeonCompletedEvent; DungeonConditions; ...	
 310.1	not started		
 310.2	not started		
 310.3	not started		
@@ -950,7 +950,7 @@ rule	status	mechanism	owner
 508.2	proved in a game	TurnDriver	
 508.2a	not started		
 508.2b	not started		
-508.3	proved in a game	AttackDeclaring; AttackersDeclaredEvent	
+508.3	proved in a game	AttackDeclaring; AttackTheInitiativeHolderCondition; AttackersDeclaredEvent	
 508.3a	proved in a game	TriggerDef	
 508.3b	not started		
 508.3c	not started		
@@ -965,7 +965,7 @@ rule	status	mechanism	owner
 508.4e	not started		
 508.5	proved in a game	AttackTarget; CombatState; ManlandBinder; ...	
 508.5a	not started		
-508.6	proved in a game	CombatState; Melee; QuantityDef	
+508.6	proved in a game	AttackTheInitiativeHolderCondition; CombatState; InitiativeConditions; ...	
 508.7	not started		
 508.7a	not started		
 508.7b	not started		
@@ -1070,7 +1070,7 @@ rule	status	mechanism	owner
 603.2a	cited elsewhere		#5319
 603.2b	tested only		#5319
 603.2c	proved in a game	CountersService; StateBasedActions; BatchedTriggerCondition; ...	
-603.2d	not started		#5310; #5319
+603.2d	cited elsewhere		#5310; #5319
 603.2e	proved in a game	Game; ZoneService; DesignationRules; ...	
 603.2f	not started		#5319
 603.2g	tested only		#5319
@@ -1589,7 +1589,7 @@ rule	status	mechanism	owner
 701.49a	proved in a game	Game; EffectQuestions	
 701.49b	proved in a game	Game	
 701.49c	proved in a game	Game	
-701.49d	proved in a game	DungeonCatalog; DungeonDefinition; Game; ...	
+701.49d	proved in a game	Game; DungeonCatalog; DungeonDefinition; ...	
 701.50	proved in a game	CardDefRuntime; ConniveAction; ConniveFamily; ...	
 701.50a	proved in a game	ConniveAction; ConniveTargetEffectDef; CardDefRuntime	
 701.50b	proved in a game	ConniveAction	
@@ -2789,7 +2789,7 @@ rule	status	mechanism	owner
 724.7	not started		
 724.8	not started		
 724.9	not started		
-725.1	proved in a game	Game	
+725.1	proved in a game	Game; InitiativeConditions	
 725.1a	not started		
 725.1b	not started		
 725.1c	not started		
