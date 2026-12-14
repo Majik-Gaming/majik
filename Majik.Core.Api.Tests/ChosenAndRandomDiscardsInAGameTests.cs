@@ -201,6 +201,22 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(1, "no card was drawn");
     }
 
+    /// <summary>CR 609.3 — "if you do": with no card to discard, saying yes draws nothing.</summary>
+    [Fact]
+    public async Task ArtistsTalent_AcceptedWithNoCard_DrawsNothing()
+    {
+        using var game = new TestGame();
+        Stock(game);
+        game.Place(game.Alice, "Artist's Talent");
+        var discards = game.Record<DiscardedEvent>();
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await CastBolt(game);
+
+        discards.Should().BeEmpty();
+        game.Alice.Zones.Hand.Count.Should().Be(0);
+    }
+
     /// <summary>CR 603.5 — the "may", then the card (CR 701.9a), then "if you do, draw a card".</summary>
     [Fact]
     [DeckValidation.Validates("Artist's Talent", 1)]
@@ -333,6 +349,26 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         Quote(game, game.Bob, Hand(game, game.Bob, Hollow)).Should().Be("{5}");
     }
 
+    /// <summary>CR 603.4 — "if it was kicked": an unkicked Tourach makes nobody discard.</summary>
+    [Fact]
+    public async Task Tourach_NotKicked_NobodyDiscards()
+    {
+        using var game = new TestGame();
+        Stock(game);
+        Hand(game, game.Bob, "Memnite");
+        var tourach = Hand(game, game.Alice, "Tourach, Dread Cantor");
+        var discards = game.Record<DiscardedEvent>();
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1B");
+
+        (await game.CastAsync(game.Alice, tourach)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        tourach.Zone.Should().Be(ZoneType.Battlefield);
+        discards.Should().BeEmpty();
+        game.Bob.Zones.Hand.Count.Should().Be(1);
+    }
+
     /// <summary>CR 702.35a — a madness card discarded at random gives its own player the cast.</summary>
     [Fact]
     public async Task Tourach_MadnessCardsDiscardedAtRandom_GiveTheirOwnerTheWindow()
@@ -401,6 +437,27 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
 
         memnite.Zone.Should().Be(ZoneType.Exile);
         bears.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    /// <summary>CR 603.2c — "whenever you discard one or more cards" triggers once for the two cards one
+    /// instruction discards together.</summary>
+    [Fact]
+    public async Task Inti_TwoCardsDiscardedTogether_TriggerItsDiscardLineOnce()
+    {
+        using var game = new TestGame();
+        Stock(game);
+        game.Place(game.Alice, "Inti, Seneschal of the Sun");
+        var charm = Hand(game, game.Alice, "Izzet Charm");
+        var memnite = Hand(game, game.Alice, "Memnite");
+        var bears = Hand(game, game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueFromHand(memnite);
+        game.Script(game.Alice).QueueFromHand(bears);
+
+        await CastLoot(game, charm);
+
+        memnite.Zone.Should().Be(ZoneType.Graveyard);
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.Zones.Exile.GetCards().Should().ContainSingle("one trigger exiles one card");
     }
 
     /// <summary>CR 614.1a — Leyline of the Void sends the card to exile; it is still a discard.</summary>

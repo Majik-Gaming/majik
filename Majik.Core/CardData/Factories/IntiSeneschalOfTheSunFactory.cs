@@ -85,14 +85,11 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"One or more cards" batching</b>: a multi-card discard (e.g. a
-///   rummage that discards two at once) funnels as separate
-///   <see cref="CardMovedEvent"/>s, so Inti's discard trigger fires once per
-///   discarded card rather than once for the batch. v1 ships per-card
-///   triggering (over-fires impulse-draws on simultaneous multi-discards);
-///   the single-card discard path (Inti's own attack trigger, Faithless
-///   Looting one-at-a-time) is exact. Same funnel posture as Containment
-///   Construct.
+/// - <b>"One or more cards" batching</b>: the trigger is batched over the
+///   move, so the cards one instruction discards together
+///   (<see cref="DiscardChoice"/>) trigger it once (CR 603.2c). A loop that
+///   discards one card at a time (#5869) still triggers it once per card, and a
+///   discard that goes to exile (madness, a replacement) is missed (#5868).
 /// - <b>Empty-library exile</b>: an empty library makes the exile a no-op
 ///   (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// </summary>
