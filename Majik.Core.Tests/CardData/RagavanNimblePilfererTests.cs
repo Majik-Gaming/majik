@@ -12,6 +12,7 @@ using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -35,8 +36,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class RagavanNimblePilfererTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     [Fact]
     public void Ragavan_Is_LegendaryMonkeyPirate_2_1_AtCostR()
@@ -99,7 +100,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -136,7 +137,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -177,7 +178,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -211,7 +212,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.GetCards().Should().BeEmpty(
             "Bob starts with an empty library for this edge case");
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -235,16 +236,18 @@ public class RagavanNimblePilfererTests
     [Fact]
     public void Ragavan_EOTCleanup_ClearsExileCastGrant()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var stack = game.Services.Stack;
+        var triggers = game.Services.Triggers;
+        var zones = game.Services.Zones;
 
         var pilfered = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -254,7 +257,7 @@ public class RagavanNimblePilfererTests
 
         pilfered.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
 
-        // Cleanup step fires — CR 514.2 / 514.3.
+        // Cleanup step fires — CR 514.2.
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
 
         pilfered.RuntimeExileCastAllowedCaster.Should().BeNull(

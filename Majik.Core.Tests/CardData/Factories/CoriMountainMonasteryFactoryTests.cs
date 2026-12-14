@@ -142,7 +142,7 @@ public class CoriMountainMonasteryFactoryTests
     public void CoriMountainMonastery_EntersTapped_WhenNoPlainsOrIsland()
     {
         var bus = new ReplacementBus();
-        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus, eventBus: null);
+        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus);
 
         var after = ApplyEtb(bus, land, _alice);
 
@@ -155,7 +155,7 @@ public class CoriMountainMonasteryFactoryTests
     {
         var bus = new ReplacementBus();
         SeedBattlefield("Plains", _alice);
-        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus, eventBus: null);
+        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus);
 
         var after = ApplyEtb(bus, land, _alice);
 
@@ -168,7 +168,7 @@ public class CoriMountainMonasteryFactoryTests
     {
         var bus = new ReplacementBus();
         SeedBattlefield("Island", _alice);
-        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus, eventBus: null);
+        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus);
 
         var after = ApplyEtb(bus, land, _alice);
 
@@ -184,7 +184,7 @@ public class CoriMountainMonasteryFactoryTests
         var bob = new Player("Bob", 20);
         SeedBattlefield("Plains", bob);
 
-        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus, eventBus: null);
+        var land = CoriMountainMonasteryFactory.Create(_alice, replacements: bus);
         var after = ApplyEtb(bus, land, _alice);
 
         after.EntersTapped.Should().BeTrue(

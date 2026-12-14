@@ -86,7 +86,7 @@ public class StormsplitterTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = StormsplitterFactory.Create(_alice, bus, triggers);
+        var card = StormsplitterFactory.Create(_alice, triggers);
         card.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(card);
 
@@ -125,7 +125,7 @@ public class StormsplitterTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = StormsplitterFactory.Create(_alice, bus, triggers);
+        var card = StormsplitterFactory.Create(_alice, triggers);
         card.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(card);
 
@@ -153,7 +153,7 @@ public class StormsplitterTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = StormsplitterFactory.Create(_alice, bus, triggers);
+        var card = StormsplitterFactory.Create(_alice, triggers);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -172,7 +172,7 @@ public class StormsplitterTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = StormsplitterFactory.Create(_alice, bus, triggers);
+        var card = StormsplitterFactory.Create(_alice, triggers);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));
@@ -191,7 +191,7 @@ public class StormsplitterTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = StormsplitterFactory.Create(_alice, bus, triggers);
+        var card = StormsplitterFactory.Create(_alice, triggers);
         card.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(card);
 

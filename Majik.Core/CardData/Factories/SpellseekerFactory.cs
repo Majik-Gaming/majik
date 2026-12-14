@@ -50,7 +50,7 @@ public static class SpellseekerFactory
     /// registered — suitable for unit / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Spellseeker with optional runtime services. When
@@ -60,11 +60,9 @@ public static class SpellseekerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        _ = eventBus; // reserved for parity / future reveal-event wiring.
 
         var card = new Creature(
             name: CardName,

@@ -120,8 +120,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: null,
             effects: null,
-            isControllersTurn: null,
-            eventBus: null);
+            isControllersTurn: null);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -149,8 +148,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: null,
             effects: null,
-            isControllersTurn: null,
-            eventBus: null);
+            isControllersTurn: null);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -181,8 +179,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: () => new Permanent[] { bear },
             effects: null,
-            isControllersTurn: null,
-            eventBus: null);
+            isControllersTurn: null);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -201,8 +198,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: () => Array.Empty<Permanent>(),
             effects: null,
-            isControllersTurn: null,
-            eventBus: null);
+            isControllersTurn: null);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -359,8 +355,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: null,
             effects: effects,
-            isControllersTurn: () => controllersTurn,
-            eventBus: null);
+            isControllersTurn: () => controllersTurn);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -446,8 +441,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: null,
             effects: effects,
-            isControllersTurn: () => true,
-            eventBus: null);
+            isControllersTurn: () => true);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 
@@ -476,8 +470,7 @@ public class KaitoBaneOfNightmaresFactoryTests
             _alice,
             tapTargetResolver: null,
             effects: effects,
-            isControllersTurn: () => false, // opponent's turn ⇒ not animated,
-            eventBus: null);
+            isControllersTurn: () => false);
         _alice.Zones.Battlefield.AddCard(kaito);
         kaito.SetZone(ZoneType.Battlefield);
 

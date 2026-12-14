@@ -9,6 +9,13 @@ namespace Majik.Core.Definitions;
 internal interface IFaceReplacement : IReplacementSource
 {
     int FaceOrdinal { get; }
+
+    /// <summary>The wrapped effect is a prevention effect, which "damage can't be prevented" skips
+    /// (CR 615.12).</summary>
+    bool PreventsDamage { get; }
+
+    /// <summary>The wrapped effect's copy-entry ability, when it is one (CR 614.5).</summary>
+    CopyEntryAbility? CopyEntry { get; }
 }
 
 /// <summary>CR 712.8d–f, 614.12 and 712.20. A replacement is eligible only on its printed face.</summary>
@@ -18,6 +25,8 @@ internal sealed class FaceReplacement<TIntent>(
 {
     public int FaceOrdinal { get; } = faceOrdinal;
     public ICard Source => card;
+    public bool PreventsDamage => effect is IDamagePrevention;
+    public CopyEntryAbility? CopyEntry => (effect as ICopyEntryReplacement)?.Ability;
     public string? SourceName => card.Name;
 
     public bool Applies(TIntent intent, IReadOnlyList<object> history) =>

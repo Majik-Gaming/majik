@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. ETB trigger attached
 ///   for shape inspection; cycling ability attached with no event bus
 ///   (no <see cref="CardCycledEvent"/> publication).
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered for bus-driven firing; cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> against the bus.
 ///
@@ -71,20 +71,19 @@ public static class GenerousEntFactory
     /// bus (shape-only — no <see cref="CardCycledEvent"/> publication).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Generous Ent. When <paramref name="triggers"/> is
     /// supplied the ETB trigger is registered so a self-enter
     /// <see cref="Majik.Core.Events.CardMovedEvent"/> queues the
-    /// life-gain body. When <paramref name="eventBus"/> is supplied the
+    /// life-gain body. In a game the
     /// cycling resolve body publishes <see cref="CardCycledEvent"/> so
     /// CR 702.32d "Whenever a player cycles" triggers fire.
     /// </summary>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -150,8 +149,7 @@ public static class GenerousEntFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Forest),
             typedKeyword: "Forestcycling",
-            kindLabel: "Forest card",
-            eventBus: eventBus);
+            kindLabel: "Forest card");
 
         return card;
     }

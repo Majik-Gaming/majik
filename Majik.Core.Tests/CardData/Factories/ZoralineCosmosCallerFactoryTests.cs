@@ -64,7 +64,7 @@ public class ZoralineCosmosCallerFactoryTests
         reps = new ReplacementBus();
         zones = new ZoneService(bus, reps);
         triggers = new TriggerManager(stack, bus);
-        var zoraline = ZoralineCosmosCallerFactory.Create(_alice, triggers, zones, reps, bus);
+        var zoraline = ZoralineCosmosCallerFactory.Create(_alice, triggers, zones, reps);
         zoraline.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(zoraline);
         triggers.BindCard(zoraline);

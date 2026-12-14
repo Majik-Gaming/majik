@@ -75,13 +75,13 @@ public static class RagavanNimblePilfererFactory
     /// (no EOT cleanup subscription). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Ragavan with optional runtime services. When
     /// <paramref name="zoneService"/> is supplied the exile move publishes
-    /// a <see cref="CardMovedEvent"/>; when <paramref name="eventBus"/> is
-    /// supplied the runtime exile-cast grant is cleared on the next Cleanup
+    /// a <see cref="CardMovedEvent"/>; in a game
+    /// the runtime exile-cast grant is cleared on the next Cleanup
     /// step; when <paramref name="triggers"/> is supplied the combat
     /// trigger is registered so a <see cref="CombatDamageDealtEvent"/>
     /// automatically queues the ability.
@@ -89,7 +89,6 @@ public static class RagavanNimblePilfererFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -162,7 +161,7 @@ public static class RagavanNimblePilfererFactory
                     //    turn's cleanup, on the live game's bus when none
                     //    was captured (#3613).
                     ExilePlayPermission.ScheduleRevocation(
-                        owner, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), stampable.ClearRuntimeExileCast);
+                        owner, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), stampable.ClearRuntimeExileCast);
                 }
             });
 

@@ -76,7 +76,7 @@ public static class RoilingDragonstormFactory
     /// move. This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Roiling Dragonstorm.
@@ -86,14 +86,12 @@ public static class RoilingDragonstormFactory
     /// through <see cref="ZoneService.MoveCard"/> so the replacement bus fires
     /// and a <see cref="CardMovedEvent"/> is published. May be null — a raw
     /// zone move is used as fallback.</param>
-    /// <param name="eventBus">Event bus for downstream consumers. May be null.</param>
     /// <param name="triggers">When supplied, both triggers are registered so the
     /// matching <see cref="CardMovedEvent"/>s land their abilities on the stack
     /// automatically.</param>
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

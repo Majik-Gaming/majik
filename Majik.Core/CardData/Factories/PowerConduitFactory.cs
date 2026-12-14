@@ -78,7 +78,7 @@ namespace Majik.Core.CardData.Factories;
 ///   only: counter placement on the target falls through to a direct
 ///   add (no replacement bus, no event publish). Suitable for shape /
 ///   <see cref="NamedCardFactory"/> dispatch tests.
-/// - <see cref="Create(Player, ReplacementBus?, IEventBus?)"/> —
+/// - <see cref="Create(Player, ReplacementBus?)"/> —
 ///   fully wired. Counter placement on the target routes through the
 ///   replacement bus + event bus.
 ///
@@ -121,19 +121,18 @@ public static class PowerConduitFactory
     /// tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, replacements: null, eventBus: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Power Conduit. When <paramref name="replacements"/> is
     /// supplied the placement on the target permanent routes through
-    /// <see cref="CountersService.Add"/>; when <paramref name="eventBus"/>
-    /// is supplied a post-commit <see cref="CounterAddedEvent"/> is
+    /// <see cref="CountersService.Add"/>; in a game
+    /// a post-commit <see cref="CounterAddedEvent"/> is
     /// published so counters-matter triggers (Animation Module) can fire.
     /// </summary>
     public static Artifact Create(
         Player owner,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -189,7 +188,7 @@ public static class PowerConduitFactory
                 if (picked == null) return;
 
                 CountersService.Remove(source, picked, 1);
-                CountersService.Add(target, picked, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, eventBus));
+                CountersService.Add(target, picked, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null));
             });
 
         activated = new ActivatedAbility(

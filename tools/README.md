@@ -8,6 +8,20 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
 | `pr-shepherd.sh` | Watches the open pull requests and wakes a session only when one needs an agent. | `pr-shepherd.tests.sh` |
 | `catalog.sh` | Regenerates the ability catalog. | (guard test) |
+| `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
+
+## The ability status page
+
+<https://majik-gaming.github.io/majik/> shows the figures of `Majik.Core/CardData/Catalog` (#5812).
+`.github/workflows/status-page.yml` rebuilds and deploys it on every push to `main`; it is not a required check.
+
+```bash
+node tools/status-page/build-status.mjs _site/index.html   # build it locally, then open the file
+node --test tools/status-page/build-status.test.mjs        # its tests
+```
+
+The generator stops, naming the file, when a column it reads is missing or a row has a status it does not know. A new
+status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) is added to its `stages` map.
 
 ## pr-shepherd.sh
 
@@ -27,6 +41,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `NO-CI` | 10 minutes after the head commit (or the last update of the pull request) CI or `dco` never started, or the CI jobs finished and `build-test` never reported | label `needs-agent` and a comment "CI never started for <sha>" |
 | `STUCK` | Green with auto-merge on, and no queue entry 20 minutes after the push | runs `pr-refresh.sh` (up to date, auto-merge set again); not queued after 3 tries: label and comment |
 | `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment; it never sets auto-merge itself |
+| `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most. One that left the queue during the refresh and was not queued again gets the label |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it |
 
@@ -67,7 +82,7 @@ call the API to wait for a check. Everything else a session needs to know about 
 request comes from this script's lines or its wake.
 
 It never merges, closes or force-pushes, and never enqueues a pull request that was not
-already set to auto-merge; only `pr-refresh.sh` pushes or enqueues, by its own rules.
+already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
 Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the

@@ -108,7 +108,6 @@ public class CliffhavenVampireTests
     {
         var c = CliffhavenVampireFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);
@@ -129,7 +128,6 @@ public class CliffhavenVampireTests
         // CR 603.2c — the triggered ability fires once per life-gain event.
         var c = CliffhavenVampireFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);

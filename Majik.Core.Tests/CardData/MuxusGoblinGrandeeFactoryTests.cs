@@ -134,7 +134,7 @@ public class MuxusGoblinGrandeeFactoryTests
         otherGoblin.ActiveEffects = svc;
 
         var muxus = MuxusGoblinGrandeeFactory.Create(_alice,
-            continuousEffects: svc, zoneService: null, eventBus: null, triggers: null);
+            continuousEffects: svc, zoneService: null, triggers: null);
         muxus.Zone = ZoneType.Battlefield;
         muxus.ActiveEffects = svc;
 
@@ -148,7 +148,7 @@ public class MuxusGoblinGrandeeFactoryTests
         var svc = new ContinuousEffectsService();
 
         var muxus = MuxusGoblinGrandeeFactory.Create(_alice,
-            continuousEffects: svc, zoneService: null, eventBus: null, triggers: null);
+            continuousEffects: svc, zoneService: null, triggers: null);
         muxus.Zone = ZoneType.Battlefield;
         muxus.ActiveEffects = svc;
 
@@ -165,7 +165,7 @@ public class MuxusGoblinGrandeeFactoryTests
         oppGoblin.ActiveEffects = svc;
 
         var muxus = MuxusGoblinGrandeeFactory.Create(_alice,
-            continuousEffects: svc, zoneService: null, eventBus: null, triggers: null);
+            continuousEffects: svc, zoneService: null, triggers: null);
         muxus.Zone = ZoneType.Battlefield;
         muxus.ActiveEffects = svc;
 
@@ -182,7 +182,7 @@ public class MuxusGoblinGrandeeFactoryTests
         otherGoblin.ActiveEffects = svc;
 
         var muxus = MuxusGoblinGrandeeFactory.Create(_alice,
-            continuousEffects: svc, zoneService: null, eventBus: null, triggers: null);
+            continuousEffects: svc, zoneService: null, triggers: null);
         muxus.Zone = ZoneType.Battlefield;
         muxus.ActiveEffects = svc;
 

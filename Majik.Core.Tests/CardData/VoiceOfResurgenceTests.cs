@@ -93,7 +93,7 @@ public class VoiceOfResurgenceTests
         turn.StartTurn(_alice);
 
         var voice = VoiceOfResurgenceFactory.Create(
-            _alice, bus, triggers, zoneService: null,
+            _alice, triggers, zoneService: null,
             turnManager: turn, stack: stack);
         voice.SetZone(ZoneType.Battlefield);
 
@@ -128,7 +128,7 @@ public class VoiceOfResurgenceTests
         turn.StartTurn(_alice);
 
         var voice = VoiceOfResurgenceFactory.Create(
-            _alice, bus, triggers, zoneService: null,
+            _alice, triggers, zoneService: null,
             turnManager: turn, stack: stack);
         voice.SetZone(ZoneType.Battlefield);
 
@@ -147,7 +147,7 @@ public class VoiceOfResurgenceTests
         turn.StartTurn(_bob); // Bob's turn first.
 
         var voice = VoiceOfResurgenceFactory.Create(
-            _alice, bus, triggers, zoneService: null,
+            _alice, triggers, zoneService: null,
             turnManager: turn, stack: stack);
         voice.SetZone(ZoneType.Battlefield);
 

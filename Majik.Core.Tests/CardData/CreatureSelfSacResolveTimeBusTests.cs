@@ -172,7 +172,7 @@ public class CreatureSelfSacResolveTimeBusTests
         // Mint the token directly via the public token builder, threading the
         // bus exactly as the effects-aware Create overload does at ETB.
         var token = MagesAttendantFactory.CreateWizardToken(
-            alice, zones: null, stack: null, eventBus: effects.EventBus);
+            alice, zones: null, stack: null);
         _game.Place(alice, token);
 
         var sacCost = token.Abilities

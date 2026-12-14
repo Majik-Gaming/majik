@@ -57,12 +57,17 @@ public partial class Card : ICard
 
     /// <summary>CR 602.5b — how often this object's ability printed as
     /// <paramref name="ability"/> was activated on turn
-    /// <paramref name="turn"/>.</summary>
+    /// <paramref name="turn"/> (also a <see cref="CardData.TurnFlag"/> of the
+    /// object).</summary>
     internal int TimesActivatedOnTurn(string ability, int turn) =>
-        _object?.Activations is { } on && on.TryGetValue(ability, out var last) && last.Turn == turn ? last.Times : 0;
+        _object?.TimesUsedOnTurn(ability, turn) ?? 0;
 
     internal void NoteActivatedOnTurn(string ability, int turn) =>
-        (CurrentObject.Activations ??= new())[ability] = (turn, TimesActivatedOnTurn(ability, turn) + 1);
+        CurrentObject.NoteUsedOnTurn(ability, turn);
+
+    /// <summary>The ledger of the object the card is now, kept by a trigger that
+    /// is matched before its source moves and counted after (CR 603.10a).</summary>
+    internal ObjectState TurnLedger => CurrentObject;
 
     /// <summary>CR 508.1k — this object was declared as an attacker on turn
     /// <paramref name="turn"/>. One put onto the battlefield attacking never
@@ -96,12 +101,12 @@ public partial class Card : ICard
     private ExileLinks? Links => (Owner ?? Controller)?.ExileLinks;
 
     /// <summary>
-    /// CR 607.2a / 608.2h — the object of this card that "exiled with this"
-    /// refers to for a resolution about <paramref name="named"/>. A reference
-    /// to no object of this card means the permanent it is, or the one that
-    /// left the battlefield last.
+    /// CR 607.2a / 608.2h: the object of this card that a resolution about
+    /// <paramref name="named"/> means by it ("exiled with this", damage dealt by
+    /// this). A reference to no object of this card means the permanent it is, or
+    /// the one that left the battlefield last.
     /// </summary>
-    internal ObjectRef ExilingObject(ObjectRef? named)
+    internal ObjectRef ObjectMeant(ObjectRef? named)
     {
         if (named is { } reference && reference.CardId == Ref.CardId) return reference;
         return Zone == ZoneType.Battlefield ? Ref : Memory?.LatestPermanent(Ref.CardId)?.Ref ?? Ref;
@@ -876,29 +881,14 @@ public partial class Card : ICard
     /// <see cref="BattlefieldRegistrations"/>; a factory reaches this through
     /// <c>CardBuildContext.WhileOnBattlefield</c>.
     /// </summary>
-    internal void AddBattlefieldRegistration(Func<Action> register, bool restrictsCasting = false, int? faceOrdinal = null,
-        bool rebindAfterEffects = false)
+    internal void AddBattlefieldRegistration(Func<Action> register, int? faceOrdinal = null)
     {
         ArgumentNullException.ThrowIfNull(register);
-        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, restrictsCasting, faceOrdinal)
-        {
-            RebindAfterEffects = rebindAfterEffects,
-        });
+        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, faceOrdinal));
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
         (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(entry, _zone == ZoneType.Battlefield, BattlefieldFaceOrdinal);
-
-    /// <summary>
-    /// #4441 — simulation pass 2c: this copy keeps <paramref name="source"/>'s
-    /// casting-restriction registrations, so a restriction lifts as its source
-    /// leaves the battlefield in the copy and is made as one enters there. They
-    /// are rebound to the copy with the rest of its behaviour
-    /// (<see cref="RebindBehaviour"/>). Selector-based combat rules are
-    /// carried separately once the effect service has their cloned effects.
-    /// </summary>
-    internal void CarryCastingRestrictionsFrom(Card source) =>
-        _battlefieldRegistrations = source._battlefieldRegistrations?.CastingRestrictionsOnly();
 
     internal void ImportBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
         (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Import(entry);

@@ -108,7 +108,7 @@ AzoriusLotusBelcher	main	Sea Gate Restoration	4	cannot tell	line 1 (no oracle te
 AzoriusLotusBelcher	main	Sink into Stupor	4	cannot tell	line 1 (no oracle text in the card data)
 AzoriusLotusBelcher	main	Stern Scolding	3	works	
 AzoriusLotusBelcher	main	Suppression Ray	4	cannot tell	line 1 (no oracle text in the card data)
-AzoriusLotusBelcher	main	Tameshi, Reality Architect	4	cannot be cast	not playable: Tameshi, Reality Architect is not implemented in full: a game builds it without part of what its factory gives, text that counts or resets each turn does not work (#4791).
+AzoriusLotusBelcher	main	Tameshi, Reality Architect	4	works	
 AzoriusLotusBelcher	main	Tamiyo, Inquisitive Student	1	cannot tell	line 1 (no oracle text in the card data)
 AzoriusLotusBelcher	main	Thundertrap Trainer	3	cannot be cast	not playable: Thundertrap Trainer is not implemented in full: a way to cast it is never offered (Offspring, #4164).
 AzoriusLotusBelcher	main	Waterlogged Teachings	2	cannot tell	line 1 (no oracle text in the card data)
@@ -128,7 +128,7 @@ Belcher	main	Legion Leadership	4	cannot tell	line 1 (no oracle text in the card 
 Belcher	main	Manamorphose	4	cannot be cast	not playable: Manamorphose is not implemented in full: bound by a template that drops "Add two mana in any combination of colors." (#3945).
 Belcher	main	March of Reckless Joy	3	cannot tell	line 1 As an additional cost to cast this spell, you may exile a...
 Belcher	main	Orim's Chant	4	works	
-Belcher	main	Pinnacle Monk	4	cannot be cast	not playable: Pinnacle Monk is not implemented in full: a game builds it without part of what its factory gives, an ability it prints is missing (#4789).
+Belcher	main	Pinnacle Monk	4	cannot tell	line 1 (no oracle text in the card data)
 Belcher	main	Pyretic Ritual	4	works	
 Belcher	main	Razorgrass Ambush	1	cannot tell	its spell face deals damage to target attacking or blocking creature, and the position has no combat (the card data has no face text)
 Belcher	main	Shatterskull Smashing	4	cannot tell	line 1 (no oracle text in the card data)
@@ -188,7 +188,7 @@ BorosLandDestruction	main	Ghost Quarter	2	works
 BorosLandDestruction	main	Goblin Dark-Dwellers	2	works	
 BorosLandDestruction	main	Inspiring Vantage	4	works	
 BorosLandDestruction	main	Lightning Bolt	4	works	
-BorosLandDestruction	main	Magus of the Moon	2	cannot be cast	not playable: Magus of the Moon is not implemented in full: a game builds it without part of what its factory gives, a continuous effect it prints is not applied, text that applies while it is on the battlefield is not applied (#4789).
+BorosLandDestruction	main	Magus of the Moon	2	works	
 BorosLandDestruction	main	Molten Rain	4	cannot be cast	not playable: Molten Rain is not implemented in full: bound by a template that drops "If that land was nonbasic, ~ deals 2 damage to the land's controller." (#4237).
 BorosLandDestruction	main	Mountain	4	works	
 BorosLandDestruction	main	Nahiri, the Harbinger	2	works	
@@ -205,7 +205,7 @@ BorosLandDestruction	main	Wrenn and Six	2	works
 BorosLandDestruction	sideboard	Blood Moon	1	works	
 BorosLandDestruction	sideboard	Brotherhood's End	2	works	
 BorosLandDestruction	sideboard	Deflecting Palm	2	works	
-BorosLandDestruction	sideboard	Magus of the Moon	2	cannot be cast	not playable: Magus of the Moon is not implemented in full: a game builds it without part of what its factory gives, a continuous effect it prints is not applied, text that applies while it is on the battlefield is not applied (#4789).
+BorosLandDestruction	sideboard	Magus of the Moon	2	works	
 BorosLandDestruction	sideboard	Path to Exile	2	works	
 BorosLandDestruction	sideboard	Rest in Peace	2	cannot tell	line 2 If a card or token would be put into a graveyard from any...
 BorosLandDestruction	sideboard	Smash to Smithereens	2	works	
@@ -558,7 +558,7 @@ Neobrand	sideboard	Subtlety	2	cannot be cast	not playable: Subtlety is not imple
 Neobrand	sideboard	Veil of Summer	2	cannot be cast	not playable: Veil of Summer is not implemented in full: bound by a template that drops "if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn." (#3947).
 Prowess	main	Arid Mesa	2	works	
 Prowess	main	Bloodstained Mire	3	works	
-Prowess	main	Cori-Steel Cutter	4	cannot be cast	not playable: Cori-Steel Cutter is not implemented in full: a game builds it without part of what its factory gives, a continuous effect it prints is not applied, text that counts or resets each turn does not work (#4786).
+Prowess	main	Cori-Steel Cutter	4	cannot tell	line 1 Equipped creature gets +1/+1 and has trample and haste.
 Prowess	main	Dragon's Rage Channeler	4	works	
 Prowess	main	Expressive Iteration	3	cannot be cast	not playable: Expressive Iteration is not implemented in full: bound by a template that drops "You may play the exiled card this turn." (#3942).
 Prowess	main	Faithless Looting	2	works	

@@ -48,7 +48,7 @@ public class DeclareAttackersPriorityTriggerTests
     public async Task GoblinGuideAttackTrigger_ResolvesDuringDeclareAttackers_LandReachesHandBeforeDamage()
     {
         // Alice's Goblin Guide (haste) attacks Bob. Bob's top card is a LAND.
-        var guide = GoblinGuideFactory.Create(_alice, _zones, _bus, _triggers);
+        var guide = GoblinGuideFactory.Create(_alice, _zones, _triggers);
         _game.Place(_alice, guide);
 
         // Bob's library top is a Mountain (a land) — Goblin Guide's trigger
@@ -91,7 +91,7 @@ public class DeclareAttackersPriorityTriggerTests
     public async Task GoblinGuideAttackTrigger_NonLandTop_StaysOnLibrary()
     {
         // Top card is a NON-land (Grizzly Bears) — revealed but stays on top.
-        var guide = GoblinGuideFactory.Create(_alice, _zones, _bus, _triggers);
+        var guide = GoblinGuideFactory.Create(_alice, _zones, _triggers);
         _game.Place(_alice, guide);
 
         var topCreature = NamedCardFactory.Create("Grizzly Bears", _bob);

@@ -131,7 +131,6 @@ public class RangerCaptainOfEosTests : IDisposable
     {
         var rc = RangerCaptainOfEosFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(rc);
@@ -202,7 +201,6 @@ public class RangerCaptainOfEosTests : IDisposable
         var bus = new EventBus();
         var rc = RangerCaptainOfEosFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(rc);
@@ -224,7 +222,7 @@ public class RangerCaptainOfEosTests : IDisposable
         // CR 611.2b — Hope of Ghirapur's restriction on Bob lasts until its controller's next turn; the
         // end of this turn ends Ranger-Captain's "this turn" restriction and leaves Hope's.
         var bus = new EventBus();
-        var rc = RangerCaptainOfEosFactory.Create(_alice, eventBus: bus, triggers: null);
+        var rc = RangerCaptainOfEosFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(rc);
         rc.SetZone(ZoneType.Battlefield);
         CastingRestrictions.AddNoncreatureSpellRestriction(_bob); // Hope's, until Alice's next turn

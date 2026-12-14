@@ -73,15 +73,15 @@ public static class GoblinRecruiterFactory
     /// manipulation. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Goblin Recruiter with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the ETB trigger is
     /// registered so a <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>
     /// to the battlefield automatically queues the ability. The
-    /// <paramref name="zoneService"/> + <paramref name="eventBus"/>
-    /// parameters are accepted for signature parity with
+    /// <paramref name="zoneService"/> parameter is
+    /// accepted for signature parity with
     /// <see cref="GoblinMatronFactory"/> / <see cref="GoblinLackeyFactory"/>;
     /// the library re-order does not currently need either (Library is
     /// controller-owned and the move stays inside that zone).
@@ -89,12 +89,10 @@ public static class GoblinRecruiterFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _ = zoneService; // reserved for parity; library-internal move.
-        _ = eventBus;    // reserved for parity / future reveal-event wiring.
 
         var card = new Creature(
             name: CardName,

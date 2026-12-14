@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the bus won't pick it up, and without an <see cref="Effects.ContinuousEffectsService"/>
 ///   wired into <see cref="Creature.ActiveEffects"/> the pump body silently
 ///   no-ops on execute. Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, Events.IEventBus?, TriggerManager?, Effects.ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, Effects.ContinuousEffectsService?)"/>
 ///   — fully wired. Pump trigger is registered with <paramref name="triggers"/>;
 ///   <paramref name="effects"/> is bound onto the card's
 ///   <see cref="Creature.ActiveEffects"/> so live P/T reads flow through the
@@ -100,14 +100,12 @@ public static class SlickshotShowOffFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Slickshot Show-Off with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly today; reserved for future
-    /// lifecycle subscribers (LTB unregister, Plot exile-on-cast hooks).</param>
     /// <param name="triggers">TriggerManager for the cast-noncreature pump
     /// trigger. May be null — the trigger is still attached to the card
     /// shape so <see cref="ICard.Abilities"/> includes it.</param>
@@ -118,7 +116,6 @@ public static class SlickshotShowOffFactory
     /// execute.</param>
     public static Creature Create(
         Player owner,
-        Events.IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {

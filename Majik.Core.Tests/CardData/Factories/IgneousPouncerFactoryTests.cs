@@ -104,10 +104,11 @@ public class IgneousPouncerFactoryTests
         noise.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var pouncer = IgneousPouncerFactory.Create(_alice, eventBus: bus);
+        var pouncer = IgneousPouncerFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(pouncer);
         pouncer.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));

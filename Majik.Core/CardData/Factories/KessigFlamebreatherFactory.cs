@@ -68,7 +68,7 @@ public static class KessigFlamebreatherFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Kessig Flamebreather with optional runtime services. "Each
@@ -77,13 +77,10 @@ public static class KessigFlamebreatherFactory
     /// production routed build.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers
-    /// (e.g. LTB unregister); not used directly by this factory.</param>
     /// <param name="triggers">TriggerManager for the damage trigger. May be
     /// null — the trigger is still attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

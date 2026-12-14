@@ -97,14 +97,14 @@ public static class TheOneRingFactory
     /// tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct The One Ring with optional event bus + trigger manager.
+    /// Construct The One Ring with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the upkeep + ETB
     /// triggers are registered so the bus surfaces them automatically.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Artifact Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

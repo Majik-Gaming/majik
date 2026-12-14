@@ -41,3 +41,24 @@ banned-api	production: CardDef.Sorcery(string, string)	0	56	L5 #4623 (R8, R11): 
 banned-api	production: PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	0	161	L5 #4623 (R8, R11): newly banned; the counts fall as cards move to CardDefinition (L15, L16)
 banned-api	production: CardDef.Instant(string, string)	155	156	#5378: Pyrokinesis is an instant, not a sorcery: its banned CardDef.Sorcery site (one fewer) becomes this one
 direct-target-text	engine	375	376	#5757: Territorial Kavu's "card from a graveyard" target is read from its phrase (plan step 1 of #4353); a typed target filter reaches the battlefield only (#5566)
+awaited-entry	163DD401F8C3C107A77224E8727D3737C0D8D2ECD797910EAF94BE5E504B589A.1	0	1	#5772: not a new site; AnimationModuleFactory.cs re-keyed from 83C8AC83D8DF2C03 when an event-bus parameter went
+awaited-entry	4C50F67454B7C3D037C0F4A9B3293A5D1AF8B1391CBA5117BF7DE01BFAB4410D.1	0	1	#5772: not a new site; BloodtitheHarvesterFactory.cs re-keyed from 182344F858889729 when an event-bus parameter went
+awaited-entry	AFAE778255BE8E60B33A2E21CD86CF962ED2F6DE12D72D886154784328F9A178.1	0	1	#5772: not a new site; BonehoardDracosaurFactory.cs re-keyed from C7B54B26E5370B11 when an event-bus parameter went
+awaited-entry	C2F383A62D47BD9A60DB7DE9A5497A875D7E78F255A84024DC7000030963510D.1	0	1	#5772: not a new site; BonehoardDracosaurFactory.cs re-keyed from CD2B02BF51E0B85C when an event-bus parameter went
+awaited-entry	9B816D943D8604706EB71E14122A2E682E04CDB600EFAF7863CA2548556E4713.1	0	1	#5772: not a new site; GoblinRingleaderFactory.cs re-keyed from 6A36FEEDA1594353 when an event-bus parameter went
+awaited-entry	F9446DBDA95BA87FA636BF7683036429AA96B67D12C39A674934FB1A39D917B9.1	0	1	#5772: not a new site; GoldspanDragonFactory.cs re-keyed from 136865C78727E817 when an event-bus parameter went
+awaited-entry	D22F04A09D971DFCECF1C25FFAA3A369CA6CC3ABF3917539E4B5002E8AA8DA56.1	0	1	#5772: not a new site; GoldveinHydraFactory.cs re-keyed from 40D00BCCE2763946 when an event-bus parameter went
+awaited-entry	9FD869217898FA5C5A798FBAEF80D55B2AECB0CB9B12825E86EBBA2B36B9937C.1	0	1	#5772: not a new site; HangarbackWalkerFactory.cs re-keyed from 6D9C4FED8A3158DF when an event-bus parameter went
+awaited-entry	34DB6DB14627454D14BA860B26C66D9AFB32321C7EAA07FF05904DAE7A8FDAD3.1	0	1	#5772: not a new site; MagesAttendantFactory.cs re-keyed from 5445CF7EAC2F8ED3 when an event-bus parameter went
+awaited-entry	911E2B3EB06FDA36B5F0CF3BFBC28C6A0B7E5C9D068268C9A599A45E4DC8E2A7.1	0	1	#5772: not a new site; NahiriTheHarbingerFactory.cs re-keyed from F68716DB445A6B66 when an event-bus parameter went
+awaited-entry	4500A1324D0E79ABE91D45A2A1BADB415608EE752DD3CA8245625F4AC6B4F657.1	0	1	#5772: not a new site; NahiriTheHarbingerFactory.cs re-keyed from C4818FE9FF0F1580 when an event-bus parameter went
+awaited-entry	358B700B0A37BF7DF92A136B68CB46EF6C1351B11C8F8AB4A1B429EC0DFEB1AD.1	0	1	#5772: not a new site; RagavanNimblePilfererFactory.cs re-keyed from F882E9954016BC43 when an event-bus parameter went
+awaited-entry	E2D405004D09F3AC8AFF2FE4418C5682BD52B89E4F718F57B1BE0E0E16500D82.1	0	1	#5772: not a new site; ReckonerBankbusterFactory.cs re-keyed from D31DA21A7A4FA15A when an event-bus parameter went
+awaited-entry	D8D3EB0924678DFE5348D27714A5CEB89113E79F157E6D4FAC5E8234411FDB6A.1	0	1	#5772: not a new site; SheoldredWhisperingOneFactory.cs re-keyed from DD1CBEC6FCB7DFDD when an event-bus parameter went
+awaited-entry	E81FB35A64EFF3935FD3CA96BB6D9AB05657F35C21BB0BF4D03FEED9380D5390.1	0	1	#5772: not a new site; SkyclaveApparitionFactory.cs re-keyed from F3CB75EB936E4821 when an event-bus parameter went
+awaited-entry	D21773D456BE5708978EB92515FE5B803E90ECFAB176BDD411A61B0EA8BDA455.1	0	1	#5772: not a new site; SojournersCompanionFactory.cs re-keyed from C28D0410644BA053 when an event-bus parameter went
+awaited-entry	EBD20927CBAE0BEC413015CBA003E3A8519C9753EE06A9C1A77DC555C0709935.1	0	1	#5772: not a new site; SqueeDubiousMonarchFactory.cs re-keyed from 20304389AFE33D8E when an event-bus parameter went
+awaited-entry	9E3724B1119B7B0E7BFD550F803D52DCB557DEBD6507B0A7318FA9BCF89E7003.1	0	1	#5772: not a new site; SqueeDubiousMonarchFactory.cs re-keyed from 65342B7F7DCE1B3E when an event-bus parameter went
+awaited-entry	3FB7ACAC8888EE6625CECFDCEBA1216187458693A30F491DD98AB89625EEFA4F.1	0	1	#5772: not a new site; StoneforgeMysticFactory.cs re-keyed from 19F9B1E1428176F5 when an event-bus parameter went
+awaited-entry	28571B93FC83A4DFB5812A335DC50D5A6DBE3B1387D354B9FA054531C8B665AA.1	0	1	#5772: not a new site; StoneforgeMysticFactory.cs re-keyed from 3DB4095ED5F10C00 when an event-bus parameter went
+awaited-entry	296A54509E62C195AB536E4489AC34F0E53B284D4DD6997CAB885E7D7C5613BA.1	0	1	#5772: not a new site; TheGooseMotherFactory.cs re-keyed from 31429B384BAB2FC4 when an event-bus parameter went

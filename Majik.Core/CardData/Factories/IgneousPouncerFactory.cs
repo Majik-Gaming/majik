@@ -43,8 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   first matching Swamp-or-Mountain card from the controller's library
 ///   to hand (agent prompt with deterministic first-match fallback — CR
 ///   701.19a) + shuffles (CR 701.20a) + publishes
-///   <see cref="CardCycledEvent"/> (CR 702.32d) when an event bus is
-///   supplied.
+///   <see cref="CardCycledEvent"/> (CR 702.32d) in a game.
 ///
 /// ## Wiring overloads
 ///
@@ -52,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   activated abilities attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). Suitable for dispatcher /
 ///   shape / Haste-marker tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
 ///   "Whenever a player cycles" triggers fire.
 ///
@@ -73,22 +72,12 @@ public static class IgneousPouncerFactory
     public const string MountaincyclingCost = "{2}";
 
     /// <summary>
-    /// Construct Igneous Pouncer with no event bus. The swampcycling +
-    /// mountaincycling activated abilities are attached to the card shape;
-    /// activation is gated to the controller's hand by
-    /// <see cref="DiscardSelfCost.CanPay"/>. Shape-only — no
-    /// <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Igneous Pouncer. When <paramref name="eventBus"/> is
-    /// supplied each cycling resolve body publishes
+    /// Construct Igneous Pouncer. In a game
+    /// each cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -120,7 +109,7 @@ public static class IgneousPouncerFactory
         // "Cycling" marker (CR 702.32d), and on resolve tutors a matching
         // card via agent prompt / deterministic first-match fallback (CR
         // 701.19a) + shuffles (CR 701.20a) + publishes CardCycledEvent (CR
-        // 702.32d) when an event bus is supplied.
+        // 702.32d) in a game.
         // ----------------------------------------------------------------
         Func<ICard, bool> swampOrMountain = c =>
             c.HasSubtype(CardSubtype.Swamp) || c.HasSubtype(CardSubtype.Mountain);
@@ -130,16 +119,14 @@ public static class IgneousPouncerFactory
             cycleCost: new ManaCostCost(SwampcyclingCost),
             predicate: swampOrMountain,
             typedKeyword: "Swampcycling",
-            kindLabel: "Swamp or Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Swamp or Mountain card");
 
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(MountaincyclingCost),
             predicate: swampOrMountain,
             typedKeyword: "Mountaincycling",
-            kindLabel: "Swamp or Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Swamp or Mountain card");
 
         return card;
     }

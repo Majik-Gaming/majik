@@ -116,10 +116,14 @@ public static class TokenFactory
     internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>
         CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { });
 
+    /// <summary>"Create N [tokens]": they enter at one time (CR 701.7a).</summary>
+    internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, int count, ResolutionContext ctx) =>
+        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { }, count);
+
     private static async ValueTask CreateOnBattlefieldAsync(
-        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered)
+        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered, int count = 1)
     {
-        var intent = new TokenCreationIntent(controller, spec, 1);
+        var intent = new TokenCreationIntent(controller, spec, count);
         if (controller.Replacements is { } replacements)
         {
             if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced) return;
@@ -176,6 +180,14 @@ public static class TokenFactory
         if (spec.Abilities is { } abilities)
         {
             foreach (var ability in abilities(token, controller)) token.AddAbility(ability);
+        }
+        // CR 111.4, 702 — a keyword the token is created with is the ability it
+        // stands for, not only the word. Bound after the abilities above, so a
+        // copy that brought the ability does not get a second.
+        foreach (var kw in spec.Keywords ?? Array.Empty<string>())
+        {
+            CardData.KeywordBinder.BindKeywordTrigger(
+                token, new CardData.Parsing.PrintedKeyword(kw, null, null), controller, controller.Game?.Services.Effects);
         }
         // CR 707.2 — what a copy of this token copies: the characteristics
         // the effect that created it gave it.

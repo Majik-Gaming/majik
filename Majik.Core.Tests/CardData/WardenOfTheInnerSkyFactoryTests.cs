@@ -171,7 +171,7 @@ public class WardenOfTheInnerSkyFactoryTests
     {
         var svc = new ContinuousEffectsService();
         var w = WardenOfTheInnerSkyFactory.Create(
-            _alice, replacements: null, eventBus: null, continuousEffects: svc);
+            _alice, replacements: null, continuousEffects: svc);
         w.ActiveEffects = svc;
         AddToBattlefield(w);
 
@@ -208,7 +208,7 @@ public class WardenOfTheInnerSkyFactoryTests
         // counters trip the threshold just as +1/+1 counters would (CR 122.1).
         var svc = new ContinuousEffectsService();
         var w = WardenOfTheInnerSkyFactory.Create(
-            _alice, replacements: null, eventBus: null, continuousEffects: svc);
+            _alice, replacements: null, continuousEffects: svc);
         w.ActiveEffects = svc;
         AddToBattlefield(w);
 

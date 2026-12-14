@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 ///   counter placement uses the direct <see cref="CountersService.Add"/>
 ///   fallthrough (no replacement rewrites, no event publish). This is the
 ///   overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, ReplacementBus?, IEventBus?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, ReplacementBus?, ContinuousEffectsService?)"/>
 ///   — fully wired. The Flying/Vigilance static registers with the layer
 ///   system; the activated ability's counter placement routes through the
 ///   replacement bus + publishes <see cref="CounterAddedEvent"/>.
@@ -114,7 +114,7 @@ public static class WardenOfTheInnerSkyFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, replacements: null, eventBus: null, continuousEffects: null);
+        Create(owner, replacements: null, continuousEffects: null);
 
     /// <summary>
     /// Construct Warden of the Inner Sky with optional runtime services.
@@ -123,16 +123,12 @@ public static class WardenOfTheInnerSkyFactory
     /// <param name="replacements">ReplacementBus. When supplied the +1/+1
     /// counter placement routes through <see cref="CountersService.Add"/> so
     /// Hardened Scales / Doubling Season can rewrite the count (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied the counter placement
-    /// publishes <see cref="CounterAddedEvent"/> so counters-matter payoffs can
-    /// chain.</param>
     /// <param name="continuousEffects">Layers service the counter-gated
     /// Flying/Vigilance static registers against. Pass null to skip the static
     /// (shape-only).</param>
     public static Creature Create(
         Player owner,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         ContinuousEffectsService? continuousEffects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -165,7 +161,7 @@ public static class WardenOfTheInnerSkyFactory
                 // / Doubling Season rewrite the count, the post-commit
                 // CounterAddedEvent fires, and the Flying/Vigilance static's
                 // live threshold read picks up the new total.
-                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus));
+                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, null));
 
                 // CR 701.22 — scry 1. Standard ScryAction pipeline, agent-driven
                 // when an agent is registered, all-bottom default otherwise

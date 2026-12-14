@@ -23,7 +23,7 @@ public static class CrewAndSaddle
     /// system reads, so an effect that set them keeps applying (CR 613.4b).
     /// </summary>
     public static ActivatedAbility Crew(Permanent vehicle, Player controller, int power) =>
-        CrewFor(vehicle, controller, new TapCreaturesWithTotalPowerCost(vehicle, power), $"Crew {power}");
+        CrewFor(vehicle, controller, new TapCreaturesWithTotalPowerCost(vehicle, power, crews: true), $"Crew {power}");
 
     /// <summary>
     /// A crew ability paid with <paramref name="cost"/>: the printed cost, or

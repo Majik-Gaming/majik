@@ -77,7 +77,7 @@ public static class OriginSpellbombFactory
     /// dispatcher tests). Token tokens enter via the raw zone path.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null, zones: null);
+        Create(owner, triggers: null, zones: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -90,7 +90,7 @@ public static class OriginSpellbombFactory
     /// manager's first zone crossing, so no TriggerManager is needed here.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus, zones: null);
+        Create(owner, triggers: null, zones: null);
 
     /// <summary>
     /// Construct Origin Spellbomb with optional TriggerManager wiring. When
@@ -99,20 +99,16 @@ public static class OriginSpellbombFactory
     /// automatically.
     /// </summary>
     public static Artifact Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, triggers, eventBus: null, zones: null);
+        Create(owner, triggers, zones: null);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). <paramref name="zones"/> (when non-null) routes each Myr
+    /// Canonical builder. <paramref name="zones"/> (when non-null) routes each Myr
     /// token's ETB through <see cref="ZoneService"/> so CardMovedEvent fires
     /// (Soul Warden etc.). Null preserves the legacy posture.
     /// </summary>
     public static Artifact Create(
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         ZoneService? zones)
     {
         ArgumentNullException.ThrowIfNull(owner);

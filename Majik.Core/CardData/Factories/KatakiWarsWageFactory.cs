@@ -61,9 +61,9 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Production membership = all battlefields.</b> The effects-aware
 ///   instance-swap route (<c>NamedCardFactory.Create(name, owner, effects)</c>)
 ///   reaches only a 2-arg <c>Create(Player, ContinuousEffectsService)</c>
-///   overload — no <see cref="TriggerManager"/>, no opponent-battlefield
-///   enumeration, no event bus. So a fully-live Kataki in a real match needs
-///   the 5-arg <see cref="Create(Player, ContinuousEffectsService, IEventBus, TriggerManager, System.Func{System.Collections.Generic.IEnumerable{Permanent}})"/>
+///   overload — no <see cref="TriggerManager"/> and no opponent-battlefield
+///   enumeration. So a fully-live Kataki in a real match needs
+///   the 4-arg <see cref="Create(Player, ContinuousEffectsService, TriggerManager, System.Func{System.Collections.Generic.IEnumerable{Permanent}})"/>
 ///   overload to be invoked with a whole-board membership provider — the same
 ///   instance-swap prod-wiring residual already tracked for the group-grant
 ///   family (Chromatic Lantern's 3-arg lifecycle overload, the
@@ -81,7 +81,7 @@ public static class KatakiWarsWageFactory
     /// 2/1) but no live group grant. Suitable for factory-shape / naming tests.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, effects: null, eventBus: null, triggers: null, membershipProvider: null);
+        => Create(owner, effects: null, triggers: null, membershipProvider: null);
 
     /// <summary>
     /// Effects-aware overload matched by the source generator's production
@@ -93,13 +93,13 @@ public static class KatakiWarsWageFactory
     /// <see cref="ContinuousEffectsService.PlayersProvider"/> (GameFacade /
     /// Game), this overload uses the whole-battlefield gatherer so an OPPONENT's
     /// artifacts — and a stolen artifact you control but an opponent owns, which
-    /// lives in the owner's battlefield zone — are taxed too. The live event bus
-    /// is taken from <see cref="ContinuousEffectsService.EventBus"/> so the
-    /// lifecycle tracks artifacts entering / leaving / changing control. Falls
+    /// lives in the owner's battlefield zone — are taxed too. The lifecycle
+    /// follows <see cref="ContinuousEffectsService.EventBus"/>, so it tracks
+    /// artifacts entering / leaving / changing control. Falls
     /// back to the controller's own battlefield only when no roster is wired
     /// (pure card-shape tests).</para>
     ///
-    /// <para>The live <see cref="TriggerManager"/> still requires the 5-arg
+    /// <para>The live <see cref="TriggerManager"/> still requires the 4-arg
     /// overload (no per-game trigger-manager registry exists to recover it from
     /// the service) — see the type's Deferred note. Enumeration is whole-board
     /// here regardless.</para>
@@ -108,7 +108,6 @@ public static class KatakiWarsWageFactory
         => Create(
             owner,
             effects,
-            eventBus: effects?.EventBus,
             triggers: null,
             membershipProvider: effects?.PlayersProvider is { } roster
                 ? BattlefieldGroupGatherer.WholeBattlefield(roster)
@@ -126,7 +125,6 @@ public static class KatakiWarsWageFactory
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         System.Func<System.Collections.Generic.IEnumerable<Permanent>>? membershipProvider)
     {
@@ -153,7 +151,7 @@ public static class KatakiWarsWageFactory
             var lifecycle = new GrantAbilityToGroupLifecycle(
                 kataki,
                 effects,
-                eventBus,
+                effects.EventBus,
                 ObjectFilter.Is(CardType.Artifact),
                 GrantedAbility.Triggered(
                     "At the beginning of your upkeep, sacrifice this artifact unless you pay {1}.", static member => BuildUpkeepTax(member)[0]),
@@ -210,7 +208,7 @@ public static class KatakiWarsWageFactory
     /// <summary>
     /// Default candidate set when no whole-board provider is supplied: the
     /// Kataki controller's own battlefield. (A symmetric "all artifacts"
-    /// match needs every player's battlefield — supplied by the 5-arg
+    /// match needs every player's battlefield — supplied by the 4-arg
     /// overload's <c>membershipProvider</c>.)
     /// </summary>
     private static IEnumerable<Permanent> ControllerBattlefield(Permanent kataki)

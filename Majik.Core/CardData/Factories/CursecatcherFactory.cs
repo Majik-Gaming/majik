@@ -64,7 +64,7 @@ public static class CursecatcherFactory
     /// shape-only posture). This is the overload <see cref="NamedCardFactory"/>
     /// dispatches to.
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, stack: null, eventBus: null);
+    public static Creature Create(Player owner) => Create(owner, stack: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -76,26 +76,16 @@ public static class CursecatcherFactory
     /// aristocrat payoffs. Mirrors the Festival-Crasher / Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, Majik.Core.Effects.ContinuousEffectsService? effects) =>
-        Create(owner, stack: null, eventBus: effects?.EventBus);
+        Create(owner, stack: null);
 
     /// <summary>
-    /// Construct Cursecatcher with an optional live stack. When
-    /// <paramref name="stack"/> is supplied, the counter-unless-pay effect
-    /// removes the target spell from the stack via
-    /// <see cref="OracleSpellBinder.RemoveFromStack"/> (CR 701.5). When
-    /// <see langword="null"/>, the counter is a no-op (shape-only use).
-    /// </summary>
-    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack) =>
-        Create(owner, stack, eventBus: null);
-
-    /// <summary>
-    /// Construct Cursecatcher with an optional live stack + event bus. When
-    /// <paramref name="eventBus"/> is supplied the resolve-closure self-sacrifice
+    /// Construct Cursecatcher with an optional live stack + event bus. In a game
+    /// the resolve-closure self-sacrifice
     /// publishes a <see cref="Majik.Core.Events.PermanentSacrificedEvent"/>
-    /// (CR 701.16a) crediting the controller; when null the move still happens
+    /// (CR 701.16a) crediting the controller; outside a game the move still happens
     /// but nothing is published.
     /// </summary>
-    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack, Majik.Core.Events.IEventBus? eventBus)
+    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -131,11 +121,11 @@ public static class CursecatcherFactory
             "Cursecatcher — sacrifice self, then counter target spell unless its controller pays {1}",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // ---- Sacrifice Cursecatcher (self-zone-move) ----
                 // CR 701.16a — the resolve closure performs the sacrifice.
-                // Route through the bus-aware Fx.Sacrifice overload when a bus is
-                // wired so PermanentSacrificedEvent fires crediting the
+                // Route through the bus-aware Fx.Sacrifice overload in a game
+                // so PermanentSacrificedEvent fires crediting the
                 // controller; bus-less = move only.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {

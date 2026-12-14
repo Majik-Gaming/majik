@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyhunter Strike Force	hash	f7477ec96cc0d73e	
+Skyhunter Strike Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Cat Knight 2/2
+Skyhunter Strike Force	1	family:combat-keyword(flying)	Flying
+Skyhunter Strike Force	2	family:melee(this)	Melee
+Skyhunter Strike Force	3	MeleeCardsInAGameTests.SkyhunterStrikeForce_WithAnOpponentsCommander_GivesNothing, MeleeCardsInAGameTests.SkyhunterStrikeForce_WithYourCommander_GivesOtherCreaturesMelee	Lieutenant — As long as you control your commander, other creatures you control have melee.

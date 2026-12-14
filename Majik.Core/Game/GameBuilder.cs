@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Dungeons;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -44,6 +45,8 @@ public static class GameBuilder
         var players = seats
             .Select(seat => new Player(seat.Name, seat.Life ?? rules.StartingLife)).ToArray();
         var spectator = new Player("spectator", 0);
+        // CR 309.2 — every player has the dungeon cards outside the game.
+        foreach (var player in players) player.Venture.SetOutsideTheGame(DungeonCatalog.All);
 
         var services = ComposeServices(() => players.ToArray(), setup.Cards);
         var game = new Game(players, services, setup.Options, setup.Clock)
@@ -57,6 +60,8 @@ public static class GameBuilder
         using var scope = game.EnterScope();
         host?.Invoke(game);
         foreach (var observer in setup.Options.Observers) observer.Attach(game);
+        // What the host and the observers registered is this game's wiring.
+        services.MarkWiring();
 
         for (var i = 0; i < players.Length; i++) AddDeck(game, players[i], seats[i]);
         // CR 903.9b — each commander's return to the command zone, on the
@@ -172,13 +177,16 @@ public static class GameBuilder
         // CR 607.2a — and what each object has exiled.
         foreach (var links in players.Select(p => p.ExileLinks).Distinct())
             game.ExileLinks.CopyFrom(links, state.CardMap);
-        CarryLifeReplacements(players, services.Replacements, state.Rebinder);
+        // #5822 — what is in force in the game is in force in the copy, its
+        // players seated: effects, replacements, handlers and the cards' own
+        // registrations while on the battlefield.
+        StandingRegistrations.Carry(players, source?.Services, services, state);
         // The copy effects share the game's rebinder; restore their registrations on its own services
         // once the players are seated and their existing registrations have been carried.
         foreach (var effect in services.Effects.RegisteredEffects.OfType<DefinedEffect>().Where(e => e.Copy is not null).ToArray())
             effect.Copy!.RestoreInGameCopy(services.Effects);
         foreach (var player in game.Players)
-            if (player.Speed > 0) Keywords.SpeedRules.RegisterTrigger(player, services.Triggers);
+            if (player.Speed > 0) Keywords.SpeedRules.RegisterTrigger(player, services);
         // CR 903.9b — the copy's own, over its own Commander state.
         CommanderReturnReplacement.Register(game);
         // CR 601.2 and 608.2 — rebuild the announced stack programs after the
@@ -246,30 +254,6 @@ public static class GameBuilder
             }
             : new GameOptions();
 
-    /// <summary>
-    /// The source game's life replacements ("players can't gain life" from
-    /// a permanent, "your opponents can't gain life this turn") hold in the
-    /// copy too: the copy's permanents don't make their own (their
-    /// while-on-battlefield registrations close over the source game), so the
-    /// source's are carried over, each as the copy's own effect (#4757): its
-    /// source is the copy's permanent and what it reads is the copy's, so it
-    /// ends when that permanent leaves in the copy and never reads or touches
-    /// the source game. They match players by id or cover all.
-    /// </summary>
-    private static void CarryLifeReplacements(IReadOnlyList<Player> sources, ReplacementBus copy, SimRebinder rebinder)
-    {
-        if (sources.Select(p => p.Replacements).FirstOrDefault(b => b is not null) is not { } source)
-            return;
-        Carry<LifeGainIntent>();
-        Carry<LifeLossIntent>();
-
-        void Carry<TIntent>() where TIntent : class
-        {
-            foreach (var effect in source.Registered<TIntent>())
-                copy.Register((IReplacementEffect<TIntent>)rebinder.Rebind(effect)!);
-        }
-    }
-
     /// <summary>One set of services, wired to each other.</summary>
     /// <param name="players">The game's roster: what continuous effects
     /// enumerate (CR 110.2, 611.2c — a controller-scoped grant sees every
@@ -298,12 +282,14 @@ public static class GameBuilder
 
         var priority = new PriorityManager(players, stack, bus, triggers);
 
-        return new GameServices(effects, replacements, triggers, bus, zones, stack, players,
+        var services = new GameServices(effects, replacements, triggers, bus, zones, stack, players,
             attackRestrictions, sba, resolver, combat, new LandDropTracker(),
             new ControlPlayerRegistry(), new ExtraTurnQueue(), priority, new TurnState(), cards)
         {
             SpellProgramCards = cards ?? inheritedSpellProgramCards,
         };
+        services.MarkWiring();
+        return services;
     }
 
     /// <summary>

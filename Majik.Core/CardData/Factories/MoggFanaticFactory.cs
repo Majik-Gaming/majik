@@ -90,14 +90,6 @@ public static class MoggFanaticFactory
     public const int PingDamage = 1;
 
     /// <summary>
-    /// Construct Mogg Fanatic owned and controlled by
-    /// <paramref name="owner"/>. The sac-ping activated ability is attached
-    /// to the card. No bus ⇒ the self-sacrifice cost publishes nothing
-    /// (legacy shape-only posture).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -105,14 +97,14 @@ public static class MoggFanaticFactory
     /// Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Mogg Fanatic. When <paramref name="eventBus"/> is supplied the
+    /// Construct Mogg Fanatic. In a game the
     /// self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -142,7 +134,7 @@ public static class MoggFanaticFactory
             $"{CardName}: 1 damage to any target + sac self",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Sacrifice payment — battlefield → owner's graveyard.
                 // Sac BEFORE the damage so the "it deals 1 damage" source
                 // is the Fanatic on its way to the graveyard; for the
@@ -153,7 +145,7 @@ public static class MoggFanaticFactory
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {
                     // CR 701.16a — route through the bus-aware Fx.Sacrifice
-                    // overload when a bus is wired so PermanentSacrificedEvent
+                    // overload in a game so PermanentSacrificedEvent
                     // fires crediting the controller; bus-less = move only.
                     var controller = abilitySource.Controller ?? owner;
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);

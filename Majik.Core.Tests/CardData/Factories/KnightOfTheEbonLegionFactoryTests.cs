@@ -80,7 +80,7 @@ public class KnightOfTheEbonLegionFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var knight = KnightOfTheEbonLegionFactory.Create(
-            _alice, eventBus: null, triggers: null, effects: effects,
+            _alice, triggers: null, effects: effects,
             replacements: null);
 
         _alice.Zones.Battlefield.AddCard(knight);
@@ -120,7 +120,7 @@ public class KnightOfTheEbonLegionFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var knight = KnightOfTheEbonLegionFactory.Create(
-            _alice, bus, triggers, effects: null, replacements: null);
+            _alice, triggers, effects: null, replacements: null);
         _alice.Zones.Battlefield.AddCard(knight);
         knight.SetZone(ZoneType.Battlefield);
 
@@ -151,7 +151,7 @@ public class KnightOfTheEbonLegionFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var knight = KnightOfTheEbonLegionFactory.Create(
-            _alice, bus, triggers, effects: null, replacements: null);
+            _alice, triggers, effects: null, replacements: null);
         _alice.Zones.Battlefield.AddCard(knight);
         knight.SetZone(ZoneType.Battlefield);
 
@@ -174,7 +174,7 @@ public class KnightOfTheEbonLegionFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var knight = KnightOfTheEbonLegionFactory.Create(
-            _alice, bus, triggers, effects: null, replacements: null);
+            _alice, triggers, effects: null, replacements: null);
         _alice.Zones.Battlefield.AddCard(knight);
         knight.SetZone(ZoneType.Battlefield);
 

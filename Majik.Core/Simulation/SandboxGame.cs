@@ -49,7 +49,7 @@ namespace Majik.Core.Simulation;
 ///       <b>Several state groups are not cloned</b> (see
 ///       <c>MutableFieldTripwireTests</c> SKIPPED-DEFER allow-list):
 ///       MDFC back-face state, face-down intrinsic abilities, battle/saga/class
-///       state, player Ring state, and player Replacements.
+///       state, and player Replacements.
 ///     </description>
 ///   </item>
 /// </list>

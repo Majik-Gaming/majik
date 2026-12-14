@@ -187,6 +187,10 @@ public static class GuardClasses
     private static bool Follows(Type owner, Type from) =>
         (owner.Assembly == from.Assembly || owner.Assembly == typeof(GuardClasses).Assembly)
         && owner != typeof(GuardClasses)
+        // #5828 — an allow list kept as a data file is read like the dictionary it
+        // was: loading one does not make a game test a guard. The class that keeps
+        // the list is one by its member's name.
+        && Outermost(owner) != typeof(ExceptionList)
         && !GamePlumbing.Contains(Outermost(owner).Name);
 
     private static Type Outermost(Type type) => type.DeclaringType is { } outer ? Outermost(outer) : type;

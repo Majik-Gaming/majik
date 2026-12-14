@@ -234,7 +234,7 @@ public class StoneforgeMysticTests
         sword.SetZone(ZoneType.Hand);
 
         var mystic = StoneforgeMysticFactory.Create(
-            alice, zoneService: zoneService, eventBus: null, triggers: null);
+            alice, zoneService: zoneService, triggers: null);
         alice.Zones.Battlefield.AddCard(mystic);
         mystic.SetZone(ZoneType.Battlefield);
 

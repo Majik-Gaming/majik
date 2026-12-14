@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   landcycling ability attached with no event bus (no
 ///   <see cref="CardCycledEvent"/> publication). The overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Basic landcycling
+/// - <see cref="Create(Player)"/> — fully wired. Basic landcycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a
 ///   player cycles" triggers fire.
 ///
@@ -75,20 +75,11 @@ public static class TopiaryPantherFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Build Topiary Panther with no event bus. The Basic landcycling
-    /// activated ability is attached to the card shape; activation is gated to
-    /// the controller's hand by <see cref="DiscardSelfCost.CanPay"/>.
-    /// Shape-only — no <see cref="CardCycledEvent"/> publication. This is the
-    /// overload <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Build Topiary Panther. When <paramref name="eventBus"/> is supplied the
+    /// Build Topiary Panther. In a game the
     /// Basic landcycling resolve body publishes <see cref="CardCycledEvent"/>
     /// so CR 702.32d "Whenever a player cycles" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -115,8 +106,7 @@ public static class TopiaryPantherFactory
                 c.HasType(CardType.Land)
                 && c.HasSupertype(CardSupertype.Basic),
             typedKeyword: "Basic landcycling",
-            kindLabel: "basic land card",
-            eventBus: eventBus);
+            kindLabel: "basic land card");
 
         return card;
     }

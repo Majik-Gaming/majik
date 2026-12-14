@@ -115,7 +115,7 @@ public class DaiLiIndoctrinationFactoryTests
         agent.QueueFromHand(cs => cs.First(c => c.Name == "Tarmogoyf"));
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: agent, eventBus: null);
+            caster: _alice, resolver: o => o!, agent: agent);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeDiscard, _bob)))
             e.Execute();
 
@@ -132,7 +132,7 @@ public class DaiLiIndoctrinationFactoryTests
         agent.QueueFromHand(cs => cs.First(c => c.Name == "Sol Ring"));
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: agent, eventBus: null);
+            caster: _alice, resolver: o => o!, agent: agent);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeDiscard, _bob)))
             e.Execute();
 
@@ -149,7 +149,7 @@ public class DaiLiIndoctrinationFactoryTests
         // No agent → deterministic first-legal pick (the only nonland
         // permanent is the creature).
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null);
+            caster: _alice, resolver: o => o!, agent: null);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeDiscard, _bob)))
             e.Execute();
 
@@ -165,7 +165,7 @@ public class DaiLiIndoctrinationFactoryTests
         var swamp = SeedLand(_bob, "Swamp");
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null);
+            caster: _alice, resolver: o => o!, agent: null);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeDiscard, _bob)))
             e.Execute();
 
@@ -185,7 +185,7 @@ public class DaiLiIndoctrinationFactoryTests
         var land = SeedBattlefieldLand(_alice, svc);
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null, continuousEffects: svc);
+            caster: _alice, resolver: o => o!, agent: null, continuousEffects: svc);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeEarthbend, land)))
             e.Execute();
 
@@ -213,7 +213,7 @@ public class DaiLiIndoctrinationFactoryTests
         };
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null, continuousEffects: svc);
+            caster: _alice, resolver: o => o!, agent: null, continuousEffects: svc);
 
         // Resolving with a non-land target is a no-op (CR 608.2b) — must not throw.
         System.Action act = () =>
@@ -238,7 +238,7 @@ public class DaiLiIndoctrinationFactoryTests
         var land = SeedBattlefieldLand(_alice, svc);
 
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null, continuousEffects: svc);
+            caster: _alice, resolver: o => o!, agent: null, continuousEffects: svc);
         foreach (var e in def.EffectFactory(Chosen(DaiLiIndoctrinationFactory.ModeEarthbend, land)))
             e.Execute();
 
@@ -250,7 +250,7 @@ public class DaiLiIndoctrinationFactoryTests
     public void Modal_ExposesTwoModes()
     {
         var def = DaiLiIndoctrinationFactory.BuildSpellDefinition(
-            caster: _alice, resolver: o => o!, agent: null, eventBus: null);
+            caster: _alice, resolver: o => o!, agent: null);
         def.Modes.Should().HaveCount(2);
         def.TargetRequests.Should().HaveCount(2);
     }

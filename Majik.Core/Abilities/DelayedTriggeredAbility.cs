@@ -51,6 +51,10 @@ public class DelayedTriggeredAbility : TriggeredAbility
 
     private protected override int? SourceTransformsWhenCreated { get; }
 
+    /// <summary>CR 603.7b — a delayed ability of "this turn" ("at the beginning of the next main phase
+    /// this turn") that has not triggered by cleanup is gone with the turn (CR 514.2).</summary>
+    public bool ExpiresAtCleanup { get; init; }
+
     /// <summary>CR 603.7c — the objects this ability was created for.</summary>
     public About About { get; }
 

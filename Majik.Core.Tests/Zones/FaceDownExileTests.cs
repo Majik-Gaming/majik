@@ -103,7 +103,7 @@ public class FaceDownExileTests
         var stack = _game.Services.Stack;
         var zones = _game.Services.Zones;
         var triggers = _game.Services.Triggers;
-        var courier = BomatCourierFactory.Create(_alice, bus, triggers, zones);
+        var courier = BomatCourierFactory.Create(_alice, triggers, zones);
         _game.Place(_alice, courier);
         triggers.BindCard(courier);
         var top = InLibrary("Secret");

@@ -49,15 +49,14 @@ public static class CastOutFactory
     /// Build Cast Out with its enters ability, flash and cycling.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Register the enters ability with <paramref name="triggers"/> when supplied.
-    /// Cycling publishes <see cref="CardCycledEvent"/> when an event bus is supplied.
+    /// Cycling publishes <see cref="CardCycledEvent"/> in a game.
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -87,7 +86,7 @@ public static class CastOutFactory
         // CR 702.32 — Cycling {W}. Routed through the shared primitive;
         // the DiscardSelfCost hand-zone gate (CR 702.32a) + CardCycledEvent
         // publish (CR 702.32d) are appended automatically.
-        CyclingFactory.Build(card, new ManaCostCost(CyclingManaCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingManaCost));
 
         return card;
     }

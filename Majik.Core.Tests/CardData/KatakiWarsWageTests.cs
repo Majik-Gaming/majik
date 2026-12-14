@@ -80,7 +80,7 @@ public class KatakiWarsWageTests
     private Creature MakeKataki()
     {
         return KatakiWarsWageFactory.Create(
-            _alice, _effects, _bus, _triggers,
+            _alice, _effects, _triggers,
             membershipProvider: AllBattlefield);
     }
 

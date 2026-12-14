@@ -83,10 +83,11 @@ public class DesertCerodonFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var cerodon = DesertCerodonFactory.Create(_alice, eventBus: bus);
+        var cerodon = DesertCerodonFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(cerodon);
         cerodon.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));

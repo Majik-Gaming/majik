@@ -96,9 +96,7 @@ public static class DistressFactory
                         // CR 701.16 — "That player discards that card."
                         if (pick != null)
                         {
-                            victim.Zones.Hand.RemoveCard(pick);
-                            victim.Zones.Graveyard.AddCard(pick);
-                            pick.SetZone(ZoneType.Graveyard);
+                            Majik.Core.Primitives.Fx.DiscardCard(victim, pick, wasCost: false);
                         }
                     }),
                 };

@@ -238,13 +238,11 @@ public static partial class SagaBinder
             var hand = player.Zones.Hand.GetCards().ToList();
             if (hand.Count == 0) break;
 
-            var pick = await MayChooseAsync(player, hand, DecisionReason.FromHand, Majik.Core.Cards.BotIntent.Discard)
+            var pick = await ChooseOrDeclineAsync(player, hand, DecisionReason.FromHand, Majik.Core.Cards.BotIntent.Discard)
                 .ConfigureAwait(false);
             if (pick == null) break; // declined → honour "you may", stop.
 
-            player.Zones.Hand.RemoveCard(pick);
-            player.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(player, pick, wasCost: false);
             discarded++;
         }
 
@@ -256,7 +254,7 @@ public static partial class SagaBinder
     /// declines. Nobody to ask is the safe opt-out (nothing is ever discarded
     /// or sacrificed for a player).
     /// </summary>
-    private static async ValueTask<ICard?> MayChooseAsync(
+    private static async ValueTask<ICard?> ChooseOrDeclineAsync(
         Player player, IReadOnlyList<ICard> options, DecisionReason reason, Majik.Core.Cards.BotIntent intent)
     {
         var decisions = PlayerDecisions.Of(player);
@@ -272,8 +270,7 @@ public static partial class SagaBinder
     private static void DiscardFrontAndDraw(Player player, int count)
     {
         var hand = player.Zones.Hand.GetCards().Take(count).ToList();
-        Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(hand, Majik.Core.Zones.ZoneType.Graveyard);
-        DrawCards(player, hand.Count);
+        DrawCards(player, Majik.Core.Primitives.DiscardChoice.Together(hand));
     }
 
     /// <summary>Draw <paramref name="count"/> cards through the draw primitive:
@@ -442,15 +439,13 @@ public static partial class SagaBinder
         Card? discard = null;
         if (hand.Count > 0)
         {
-            discard = await MayChooseAsync(controller, hand, DecisionReason.FromHand, Majik.Core.Cards.BotIntent.Discard)
+            discard = await ChooseOrDeclineAsync(controller, hand, DecisionReason.FromHand, Majik.Core.Cards.BotIntent.Discard)
                 .ConfigureAwait(false) as Card;
         }
 
         if (discard == null) return; // "you may" declined → "when you do" never fires.
 
-        controller.Zones.Hand.RemoveCard(discard);
-        controller.Zones.Graveyard.AddCard(discard);
-        discard.SetZone(ZoneType.Graveyard);
+        Fx.DiscardCard(controller, discard, wasCost: false);
 
         // Reflexive "when you do" — return target permanent card with mana value
         // 2 or less from the graveyard to the battlefield tapped. v1 picks the
@@ -564,7 +559,7 @@ public static partial class SagaBinder
         Card? sacrifice = null;
         if (creatures.Count > 0)
         {
-            sacrifice = await MayChooseAsync(controller, creatures, DecisionReason.FromBattlefield, Majik.Core.Cards.BotIntent.None)
+            sacrifice = await ChooseOrDeclineAsync(controller, creatures, DecisionReason.FromBattlefield, Majik.Core.Cards.BotIntent.None)
                 .ConfigureAwait(false) as Card;
         }
 

@@ -151,15 +151,15 @@ public sealed class FrameBuildContext
                 using var removal = service.ChangeTogether();
                 foreach (var effect in effects) service.Unregister(effect);
             };
-        }, maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame, rebindAfterEffects: requireAbility);
+        }, maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
     }
 
     // CR 611.3a. Static effects and permissions follow the same face as abilities on the card.
-    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null, bool rebindAfterEffects = false)
+    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null)
     {
         RefuseInASection();
-        if (_host is null) _card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(register, false, FaceOrdinal)
-        { PrintedFrame = frame, RebindAfterEffects = rebindAfterEffects });
+        if (_host is null) _card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(register, FaceOrdinal)
+        { PrintedFrame = frame });
         else _host.WhileOnBattlefield(register);
     }
 }

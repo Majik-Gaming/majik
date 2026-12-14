@@ -113,7 +113,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
     public void Courser_OnBattlefield_TopLand_IsPlayableAndRevealed()
     {
         var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, bus, triggers);
+        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
 
         // Top of Alice's library is a land.
         var forest = NewLand(_alice);
@@ -137,7 +137,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
     public void Courser_OnBattlefield_TopNonLand_NotPlayable()
     {
         var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, bus, triggers);
+        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
 
         var bolt = new Instant("Lightning Bolt", "{R}");
         bolt.SetOwner(_alice);
@@ -157,7 +157,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
     public void Courser_LeavesBattlefield_PermissionRevoked()
     {
         var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, bus, triggers);
+        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
 
         var forest = NewLand(_alice);
         _alice.Zones.Library.AddCard(forest);
@@ -182,7 +182,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
     public void Courser_PlayTopLand_AdvancesRevealedTop_AndGainsOneLife()
     {
         var (zones, stack, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, bus, triggers);
+        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
         EnterBattlefield(zones, _alice, courser);
 
         // Library top is a land; a second card sits beneath it.
@@ -222,7 +222,7 @@ public class CourserOfKruphixFactoryTests : IDisposable
     public void Courser_Landfall_DoesNotFireForOpponentLand()
     {
         var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, bus, triggers);
+        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
         EnterBattlefield(zones, _alice, courser);
 
         var swamp = new Land("Swamp");

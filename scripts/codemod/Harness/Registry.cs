@@ -18,5 +18,7 @@ public static class Registry
         new FilteredObjectCosts(),
         new FilteredSpellReductions(),
         new PrintedAffinity(),
+        new HandDiscardFunnel(),
+        new DropDeadEventBus(),
     ];
 }

@@ -85,7 +85,7 @@ internal sealed class WouldDieReplacement(Permanent source, WouldDieClause claus
                 return;
 
         var registration = new Registration(source, clause, bus, zones);
-        source.AddBattlefieldRegistration(registration.Register, faceOrdinal: face, rebindAfterEffects: true);
+        source.AddBattlefieldRegistration(registration.Register, faceOrdinal: face);
     }
 
     private sealed class Registration(Permanent source, WouldDieClause clause, ReplacementBus bus, ZoneService? zones)

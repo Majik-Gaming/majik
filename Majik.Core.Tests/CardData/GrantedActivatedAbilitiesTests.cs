@@ -46,7 +46,7 @@ public class GrantedActivatedAbilitiesTests
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
         bearer.ActiveEffects = effects;
 
-        var cauldron = AgathasSoulCauldronFactory.Create(alice, effects, bus, null, lookup ?? Repo.GetByName);
+        var cauldron = AgathasSoulCauldronFactory.Create(alice, effects, null, lookup ?? Repo.GetByName);
         alice.Zones.Library.AddCard(cauldron);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
         return new Table(alice, effects, zones, cauldron, bearer);

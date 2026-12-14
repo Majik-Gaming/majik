@@ -68,11 +68,11 @@ namespace Majik.Core.CardData.Factories;
 ///   upkeep trigger is attached for shape inspection but not registered with a
 ///   <see cref="TriggerManager"/>; the exile-play grants persist (no bus) and
 ///   token creation uses the raw-zone fallback with no doubler bus.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?, ReplacementBus?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?, ReplacementBus?)"/>
 ///   — fully wired. <paramref name="triggers"/> registers the upkeep trigger so
 ///   <see cref="Majik.Core.Events.StepStartedEvent"/> auto-queues it;
-///   <paramref name="eventBus"/> schedules the "this turn" revocation of the
-///   play grants (CR 514.2); <paramref name="zones"/> routes token creation
+///   the game's event bus schedules the "this turn"
+///   revocation of the play grants (CR 514.2); <paramref name="zones"/> routes token creation
 ///   through <see cref="ZoneService"/> so ETB triggers fire (CR 603.6a);
 ///   <paramref name="replacements"/> threads token doublers.
 /// </summary>
@@ -99,13 +99,13 @@ public static class BonehoardDracosaurFactory
     /// no doubler bus).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zones: null, replacements: null);
+        Create(owner, triggers: null, zones: null, replacements: null);
 
     /// <summary>
     /// Construct Bonehoard Dracosaur. When <paramref name="triggers"/> is
     /// supplied the your-upkeep trigger is registered so
-    /// <see cref="Majik.Core.Events.StepStartedEvent"/> auto-queues it. When
-    /// <paramref name="eventBus"/> is supplied the "you may play them this
+    /// <see cref="Majik.Core.Events.StepStartedEvent"/> auto-queues it. In a game
+    /// the "you may play them this
     /// turn" grants are revoked at the controller's Cleanup (CR 514.2). When
     /// <paramref name="zones"/> is supplied token creation routes through
     /// <see cref="ZoneService"/> so ETB triggers fire (CR 603.6a). When
@@ -114,7 +114,6 @@ public static class BonehoardDracosaurFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zones,
         ReplacementBus? replacements)
@@ -160,7 +159,7 @@ public static class BonehoardDracosaurFactory
                     {
                         ExilePlayPermission.GrantUntil(
                             concrete, controller, concrete.ManaCostValue,
-                            ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus));
+                            ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
                         exiled.Add(concrete);
                     }
                 }

@@ -77,7 +77,7 @@ public class SpellgorgerWeirdFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var weird = SpellgorgerWeirdFactory.Create(_alice, bus, triggers, replacements: null);
+        var weird = SpellgorgerWeirdFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(weird);
         weird.SetZone(ZoneType.Battlefield);
 
@@ -99,7 +99,7 @@ public class SpellgorgerWeirdFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var weird = SpellgorgerWeirdFactory.Create(_alice, bus, triggers, replacements: null);
+        var weird = SpellgorgerWeirdFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(weird);
         weird.SetZone(ZoneType.Battlefield);
 
@@ -115,7 +115,7 @@ public class SpellgorgerWeirdFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var weird = SpellgorgerWeirdFactory.Create(_alice, bus, triggers, replacements: null);
+        var weird = SpellgorgerWeirdFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(weird);
         weird.SetZone(ZoneType.Battlefield);
 
@@ -132,7 +132,7 @@ public class SpellgorgerWeirdFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var weird = SpellgorgerWeirdFactory.Create(_alice, bus, triggers, replacements: null);
+        var weird = SpellgorgerWeirdFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(weird);
         weird.SetZone(ZoneType.Battlefield);
 
@@ -150,7 +150,7 @@ public class SpellgorgerWeirdFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var weird = SpellgorgerWeirdFactory.Create(_alice, bus, triggers, replacements: null);
+        var weird = SpellgorgerWeirdFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(weird);
         weird.SetZone(ZoneType.Battlefield);
 

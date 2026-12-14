@@ -68,25 +68,14 @@ public static class ScryingSheetsFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, eventBus: s.EventBus);
+        return Create(ctx.Owner);
     }
-
-    /// <summary>
-    /// Construct Scrying Sheets without an <see cref="IEventBus"/> wired.
-    /// The reveal still moves the snow card to hand; only the
-    /// <see cref="CardRevealedEvent"/> publish is skipped. This is the
-    /// overload <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
 
     /// <summary>
     /// Construct Scrying Sheets.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, a
-    /// <see cref="CardRevealedEvent"/> is published when a snow top card is
-    /// revealed. May be null.</param>
-    internal static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -114,7 +103,7 @@ public static class ScryingSheetsFactory
         // ----------------------------------------------------------------
         var lookAndRevealEffect = Effect.WithContext(
             $"{CardName}: look at top card; if snow, may reveal + put into hand",
-            rc => LookAndReveal(abilitySource.Controller ?? owner, ResolvingGame.EventBus(rc, eventBus)));
+            rc => LookAndReveal(abilitySource.Controller ?? owner, ResolvingGame.EventBus(rc, null)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,

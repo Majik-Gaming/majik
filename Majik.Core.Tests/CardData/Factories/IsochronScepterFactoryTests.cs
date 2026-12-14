@@ -103,7 +103,7 @@ public class IsochronScepterFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var scepter = IsochronScepterFactory.Create(_alice, bus, triggers);
+        var scepter = IsochronScepterFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(scepter);
         scepter.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(scepter, ZoneType.Stack, ZoneType.Battlefield));
@@ -128,7 +128,7 @@ public class IsochronScepterFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var scepter = IsochronScepterFactory.Create(_alice, bus, triggers);
+            var scepter = IsochronScepterFactory.Create(_alice, triggers);
             var bolt = InstantInHand(_alice, "{R}", "Lightning Bolt");
             _alice.Zones.Battlefield.AddCard(scepter);
             scepter.SetZone(ZoneType.Battlefield);
@@ -165,7 +165,7 @@ public class IsochronScepterFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var scepter = IsochronScepterFactory.Create(_alice, bus, triggers);
+            var scepter = IsochronScepterFactory.Create(_alice, triggers);
             var bolt = InstantInHand(_alice, "{R}", "Lightning Bolt");
             _alice.Zones.Battlefield.AddCard(scepter);
             scepter.SetZone(ZoneType.Battlefield);
@@ -196,7 +196,7 @@ public class IsochronScepterFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var scepter = IsochronScepterFactory.Create(_alice, bus, triggers);
+            var scepter = IsochronScepterFactory.Create(_alice, triggers);
             // Sorcery MV 1 (wrong type) and instant MV 3 (too expensive) — both ineligible.
             var sorcery = new Sorcery("Duress", "{B}") { Owner = _alice };
             _alice.Zones.Hand.AddCard(sorcery);

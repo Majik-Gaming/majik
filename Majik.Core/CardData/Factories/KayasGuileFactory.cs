@@ -147,8 +147,7 @@ public static class KayasGuileFactory
         IReadOnlyList<Player> allPlayers,
         IPlayerAgent? agent,
         ZoneService? zoneService = null,
-        bool entwined = false,
-        IEventBus? eventBus = null)
+        bool entwined = false)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(allPlayers);
@@ -191,7 +190,7 @@ public static class KayasGuileFactory
                     switch (raw)
                     {
                         case ModeEachOpponentSacrifices:
-                            effects.Add(BuildEachOpponentSacrificesEffect(caster, allPlayers, agent, p, eventBus));
+                            effects.Add(BuildEachOpponentSacrificesEffect(caster, allPlayers, agent, p));
                             break;
                         case ModeExileGraveyards:
                             effects.Add(BuildExileGraveyardsEffect(caster, allPlayers, p));
@@ -220,11 +219,10 @@ public static class KayasGuileFactory
         Player caster,
         IReadOnlyList<Player> allPlayers,
         IPlayerAgent? agent,
-        ChosenSpellParams p,
-        IEventBus? eventBus) =>
+        ChosenSpellParams p) =>
         new Effect($"{CardName}: each opponent sacrifices a creature of their choice", async rc =>
         {
-            var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+            var eventBusInPlay = ResolvingGame.EventBus(rc, null);
             var players = p.AllPlayers is { Count: > 0 } fresh ? fresh : allPlayers;
             if (players == null) return;
 

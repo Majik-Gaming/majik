@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   for shape inspection; no ZoneService / eventBus wiring (raw zone-move +
 ///   bus-less sacrifice fallback). Suitable for shape tests and the
 ///   <see cref="NamedCardFactory"/> dispatcher.
-/// - <see cref="Create(Player, ZoneService, IEventBus, TriggerManager)"/>
+/// - <see cref="Create(Player, ZoneService, TriggerManager)"/>
 ///   — full wiring: ZoneService routes the bounce, eventBus carries the
 ///   <see cref="PermanentSacrificedEvent"/> on the self-sac path, and
 ///   TriggerManager evaluates the ETB trigger so it fires automatically when
@@ -83,15 +83,15 @@ public static class GlintHawkFactory
     /// Suitable for shape tests and the <see cref="NamedCardFactory"/> dispatcher.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Glint Hawk.
     ///
     /// When <paramref name="zoneService"/> is supplied, the artifact return is
     /// routed through <see cref="ZoneService.MoveCard"/> so the replacement bus
-    /// fires and a <see cref="CardMovedEvent"/> is published. When
-    /// <paramref name="eventBus"/> is supplied, the self-sacrifice fallback
+    /// fires and a <see cref="CardMovedEvent"/> is published. In a game
+    ///, the self-sacrifice fallback
     /// routes through <see cref="Fx.Sacrifice(ICard)"/> so a
     /// <see cref="PermanentSacrificedEvent"/> fires (CR 701.16a). When
     /// <paramref name="triggers"/> is supplied, the ETB TriggeredAbility is
@@ -100,14 +100,11 @@ public static class GlintHawkFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="zoneService">Zone service for replacement-bus-aware moves.
     /// May be null — raw zone move is used as fallback.</param>
-    /// <param name="eventBus">Event bus for the self-sacrifice
-    /// <see cref="PermanentSacrificedEvent"/>. May be null.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
     /// against. May be null — trigger is attached to the card shape only.</param>
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -140,7 +137,7 @@ public static class GlintHawkFactory
             async rc =>
             {
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 if (etbTrigger == null) return;
 
                 var chosen = etbTrigger.ChosenTargets;

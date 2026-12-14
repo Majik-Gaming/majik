@@ -86,18 +86,24 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>The player a duration given by <see cref="UntilNextTurnOf"/> names, or null.</summary>
     internal Player? NextTurnDuration => _untilNextTurnOf;
 
-    /// <summary>A sim clone is the same effect: it keeps its creation stamp, so the
-    /// copy orders it as the live game does (CR 613.7).</summary>
-    internal void CopyCreationTimeFrom(ContinuousEffect other) => CreatedAt = other.CreatedAt;
+    /// <summary>A sim clone made by <see cref="CloneForSim"/> is the same effect: it
+    /// keeps the stamps (CR 613.7), the duration and the objects its original
+    /// was registered with, so the copy orders and ends it as the live game
+    /// does. What names a card or player is bound to the copy.</summary>
+    internal virtual void CopyStateFrom(ContinuousEffect original, Simulation.SimRebinder rebinder)
+    {
+        CreatedAt = original.CreatedAt;
+        CreatedOnTurn = original.CreatedOnTurn;
+        CreatedBy = (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
+        if (original._untilNextTurnOf is { } player) _untilNextTurnOf = (Player)rebinder.Rebind(player)!;
+        if (original.RequiredAbility is { } required)
+            RequiredAbility = ((Card)rebinder.Rebind(required.Card)!, (Abilities.IAbility)rebinder.Rebind(required.Ability)!);
+        _tracked = (List<TrackedObject>?)rebinder.Rebind(original._tracked);
+        _sourceWhenRegistered = original._sourceWhenRegistered;
+    }
 
     /// <summary>CR 613.7b — a copy of this effect made for another object is created now: stamped by the game it is made in.</summary>
     internal void RenewCreationTime(TimestampAuthority game) => CreatedAt = game.ForAnEffect();
-
-    /// <summary>Carry another effect's duration (a sim clone), the player named by <paramref name="map"/>.</summary>
-    internal void CopyNextTurnDurationFrom(ContinuousEffect other, Func<Player, Player?> map)
-    {
-        if (other._untilNextTurnOf is { } p && map(p) is { } mapped) _untilNextTurnOf = mapped;
-    }
 
     /// <summary>
     /// The 1-based turn number on which this effect was registered, stamped by

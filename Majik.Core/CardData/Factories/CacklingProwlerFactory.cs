@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structurally but NOT bus-registered (no <see cref="TriggerManager"/>); its
 ///   Morbid intervening-if reads no <see cref="TurnState"/> (null resolver →
 ///   false). This is the overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ReplacementBus?, System.Func{TurnState?})"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, System.Func{TurnState?})"/>
 ///   — fully wired: the trigger is bus-registered, the Morbid gate samples the
 ///   live turn state, and the +1/+1 placement routes through the replacement bus
 ///   + publishes <see cref="CounterAddedEvent"/>.
@@ -103,16 +103,13 @@ public static class CacklingProwlerFactory
     /// tests. This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, replacements: null,
+        Create(owner, triggers: null, replacements: null,
                turnStateResolver: null);
 
     /// <summary>
     /// Construct Cackling Prowler with optional runtime wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Routed through <see cref="CountersService.Add"/>
-    /// so the +1/+1 placement publishes <see cref="CounterAddedEvent"/>. May be
-    /// null.</param>
     /// <param name="triggers">Registers the Morbid end-step counter trigger for
     /// bus-driven firing. Null → the trigger is attached to the card but not
     /// bus-driven.</param>
@@ -126,7 +123,6 @@ public static class CacklingProwlerFactory
     /// <see cref="CacklingSlasherFactory"/>.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements,
         System.Func<TurnState?>? turnStateResolver)
@@ -170,7 +166,7 @@ public static class CacklingProwlerFactory
                     CounterType.PlusOnePlusOne,
                     CounterAmount,
                     ResolvingGame.Replacements(rc, replacements),
-                    ResolvingGame.EventBus(rc, eventBus));
+                    ResolvingGame.EventBus(rc, null));
             });
 
         var endStepTrigger = new TriggeredAbility(

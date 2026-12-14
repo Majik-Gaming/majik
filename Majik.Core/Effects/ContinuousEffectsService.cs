@@ -415,9 +415,6 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
-    // A simulation installs the registrations of an already-existing board.
-    // Power conditions cannot be judged until the whole board is installed.
-    internal bool RestoringSimulationEffects { private get; set; }
     private bool _endingConditionalEffects;
     private Action? _matchAfterDurations;
 
@@ -425,7 +422,7 @@ public sealed partial class ContinuousEffectsService
     // event bus continue to run while the instruction writes its members.
     internal bool WaitForDurations(TriggerManager triggers)
     {
-        if (RestoringSimulationEffects || (_simultaneousDepth == 0 && !_endingConditionalEffects)) return false;
+        if (_simultaneousDepth == 0 && !_endingConditionalEffects) return false;
         if (_conditionalEffects == 0 && _matchAfterDurations is null && !_endingConditionalEffects
             && OnDurationCheckpoint is null) return false;
         _matchAfterDurations ??= triggers.MatchAfterDurations;
@@ -440,7 +437,7 @@ public sealed partial class ContinuousEffectsService
     /// A control teardown can make more durations fail.</summary>
     internal void EndFailedDurations()
     {
-        if (_simultaneousDepth != 0 || _endingConditionalEffects || RestoringSimulationEffects) return;
+        if (_simultaneousDepth != 0 || _endingConditionalEffects) return;
         if (_conditionalEffects == 0 && _matchAfterDurations == null && OnDurationCheckpoint is null) return;
         _endingConditionalEffects = true;
         try
@@ -500,7 +497,7 @@ public sealed partial class ContinuousEffectsService
     internal void Register(ContinuousEffect effect, ResolutionContext? resolution)
     {
         if (effect == null) throw new ArgumentNullException(nameof(effect));
-        if (!RestoringSimulationEffects && effect is DefinedEffect { Condition: { } duration } defined)
+        if (effect is DefinedEffect { Condition: { } duration } defined)
         {
             if (_simultaneousDepth != 0)
             {
@@ -516,8 +513,6 @@ public sealed partial class ContinuousEffectsService
 
     private void Install(ContinuousEffect effect)
     {
-        if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
-        if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _registeringCopy?.StampStaticAbility(effect);
         // CR 514.2 — stamp the registration turn so a controller-keyed "until
         // your next turn" effect can survive its own creation turn's untap and
@@ -536,6 +531,20 @@ public sealed partial class ContinuousEffectsService
         effect.StampTrackedObjects();
         // CR 608.2h — and it may ask about its source as it is now.
         effect.NoteSourceObject();
+        Add(effect);
+        BumpGeneration();
+        // CR 613 — log-only surface for the portal action log. Public info
+        // (battlefield), no per-viewer masking. Null bus (sim / unit
+        // construction) → silently skipped.
+        if (_eventBus is { } bus) bus.Publish(new ContinuousEffectAddedEvent(effect));
+        else EndFailedPowerDurations();
+    }
+
+    // Puts an effect in the registry with everything the service keeps about it.
+    private void Add(ContinuousEffect effect)
+    {
+        if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
+        if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
         NoteStaticGoad(effect);
         NoteAbilityTaker(effect);
@@ -556,12 +565,6 @@ public sealed partial class ContinuousEffectsService
         {
             src.ActiveEffects = this;
         }
-        BumpGeneration();
-        // CR 613 — log-only surface for the portal action log. Public info
-        // (battlefield), no per-viewer masking. Null bus (sim / unit
-        // construction) → silently skipped.
-        if (_eventBus is { } bus) bus.Publish(new ContinuousEffectAddedEvent(effect));
-        else EndFailedPowerDurations();
     }
 
     /// <summary>
@@ -1728,6 +1731,27 @@ public sealed partial class ContinuousEffectsService
     internal bool ForbidsEnchanting(Permanent host, bool entering) =>
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && effect.IsLive() && effect.AppliesTo(host));
+
+    /// <summary>CR 101.2 — true while a live <see cref="RuleEffects.StaticVentureLimit"/> of an
+    /// opponent of <paramref name="player"/> applies.</summary>
+    internal bool LimitsVentures(Player player)
+    {
+        foreach (var e in _effects)
+            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.VentureOnceEachTurn && e.IsLive()
+                && e is DefinedStaticEffect { Anchor.Controller: { } controller } && controller != player)
+                return true;
+        return false;
+    }
+
+    /// <summary>CR 702.122a — true while a live <see cref="RuleEffects.StaticCantCrew"/> effect reaches
+    /// <paramref name="permanent"/>, which then can't be tapped to pay a crew cost.</summary>
+    internal bool CantCrew(Permanent permanent)
+    {
+        foreach (var e in _effects)
+            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.CantCrew && e.IsLive() && e.AppliesTo(permanent))
+                return true;
+        return false;
+    }
 
     /// <summary>
     /// CR 602.5 / 605.1a — true iff any registered

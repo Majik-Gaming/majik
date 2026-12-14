@@ -65,7 +65,7 @@ public static class MishrasBaubleFactory
     /// will not actually fire because no <see cref="TriggerManager"/> is
     /// available to register it. Suitable for card-shape tests only.
     /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, triggerManager: null, eventBus: null);
+    public static Artifact Create(Player owner) => Create(owner, triggerManager: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -78,17 +78,14 @@ public static class MishrasBaubleFactory
     /// through the <see cref="TriggerManager"/> overload (separate wiring).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggerManager: null, eventBus: effects?.EventBus);
+        Create(owner, triggerManager: null);
 
     /// <summary>
     /// Construct Mishra's Bauble fully wired: activating the {T}, Sacrifice
     /// ability registers the upkeep draw delayed trigger with
-    /// <paramref name="triggerManager"/>. <paramref name="eventBus"/> (when
-    /// non-null) is threaded into the self-sacrifice <see cref="AdditionalCost"/>
-    /// so the cost-payment path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// <paramref name="triggerManager"/>.
     /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggerManager, IEventBus? eventBus = null)
+    public static Artifact Create(Player owner, TriggerManager? triggerManager)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -110,7 +107,7 @@ public static class MishrasBaubleFactory
                 // told through a viewer-scoped CardRevealedEvent (#4391). An
                 // empty library publishes nothing.
                 // ----------------------------------------------------------
-                LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, eventBus),
+                LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null),
                     abilitySource.Controller ?? owner, owner, "Mishra's Bauble");
 
                 // ----------------------------------------------------------

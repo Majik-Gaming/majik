@@ -81,7 +81,7 @@ public class ExperimentalSynthesizerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = ExperimentalSynthesizerFactory.Create(_alice, bus, triggers);
+        var card = ExperimentalSynthesizerFactory.Create(_alice, triggers);
         var top = NewCardInLibrary(_alice, "Shock");
 
         // The artifact is on the battlefield; its enters-or-leaves trigger is
@@ -120,7 +120,7 @@ public class ExperimentalSynthesizerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = ExperimentalSynthesizerFactory.Create(_alice, bus, triggers);
+        var card = ExperimentalSynthesizerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);
         var other = NewCardInLibrary(_alice, "Other");

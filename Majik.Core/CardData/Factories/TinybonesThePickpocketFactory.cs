@@ -69,11 +69,11 @@ public static class TinybonesThePickpocketFactory
     /// runtime graveyard-cast grants remain until the test clears them manually
     /// (no EOT cleanup subscription). Suitable for shape / dispatcher tests.
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Tinybones with optional runtime services. When
-    /// <paramref name="eventBus"/> is supplied the runtime graveyard-cast
+    /// Construct Tinybones with optional runtime services. In a game
+    /// the runtime graveyard-cast
     /// grants are cleared on the next Cleanup step; when
     /// <paramref name="triggers"/> is supplied the combat trigger is registered
     /// so a <see cref="CombatDamageDealtEvent"/> automatically queues the
@@ -81,7 +81,6 @@ public static class TinybonesThePickpocketFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -115,7 +114,7 @@ public static class TinybonesThePickpocketFactory
             "Tinybones: grant non-owner graveyard cast of a nonland permanent card (CR 601.3e)",
             rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var victim = capturedDamaged;
                 if (victim == null) return;
 

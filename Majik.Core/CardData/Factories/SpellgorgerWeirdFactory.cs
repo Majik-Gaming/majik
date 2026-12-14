@@ -57,14 +57,12 @@ public static class SpellgorgerWeirdFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, replacements: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Spellgorger Weird with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers; not
-    /// consumed directly today.</param>
     /// <param name="triggers">When supplied, the declarative cast trigger
     /// materialised from the JSON definition is registered so a qualifying
     /// <see cref="SpellCastEvent"/> auto-queues the ability. May be null — the
@@ -73,7 +71,6 @@ public static class SpellgorgerWeirdFactory
     /// placement (CR 614). May be null — the counter is placed directly.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements)
     {

@@ -231,7 +231,7 @@ public class WallOfFrostFactoryTests : IDisposable
         var stack = new Majik.Core.Stack.Stack(_bus);
         var triggers = new TriggerManager(stack, _bus);
 
-        var wall = WallOfFrostFactory.Create(_alice, triggers, _bus);
+        var wall = WallOfFrostFactory.Create(_alice, triggers);
         wall.Owner!.Game!.Place(wall.Owner!, wall, ZoneType.Battlefield);
 
         var attacker = new Creature("Goblin Guide", "{R}", 2, 2);

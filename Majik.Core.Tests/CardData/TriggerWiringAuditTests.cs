@@ -127,6 +127,8 @@ public class TriggerWiringAuditTests
                 "by BuildDefinition when a TriggerManager is supplied; no resident ITriggeredAbility.",
             ["Summoner's Pact"] =
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
+            ["Vivien's Stampede"] =
+                "Sorcery (spell). Its draw is a delayed trigger its own resolution sets up (CR 603.7a).",
             ["Slaughter Pact"] =
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
             ["Pact of the Titan"] =

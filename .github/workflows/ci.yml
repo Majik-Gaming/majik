@@ -336,7 +336,7 @@ jobs:
         # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs, or on
         # a stale listed one (below). Also fails on a card name whose
         # cast or activation changed nothing (NoChangeDetector) that is not on
-        # Majik.Bot.Tests/FullGameGate/NoChangeAllowList.cs (the detector adds
+        # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv (the detector adds
         # about 3 s: ~10 s on 16 cores, ~12 s with 4 shards). Its own step so the signature table
         # (detailed logger) is readable in the log.
         # #4199: a listed entry (either list) that no longer occurs fails only

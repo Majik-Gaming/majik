@@ -76,7 +76,7 @@ public static class FalkenrathNobleFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, targetResolver: null, eventBus: null, triggers: null);
+        Create(owner, targetResolver: null, triggers: null);
 
     /// <summary>
     /// Construct Falkenrath Noble with optional runtime services.
@@ -88,7 +88,6 @@ public static class FalkenrathNobleFactory
     public static Creature Create(
         Player owner,
         Func<Player?>? targetResolver,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

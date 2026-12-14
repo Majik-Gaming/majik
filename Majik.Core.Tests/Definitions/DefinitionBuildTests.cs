@@ -230,13 +230,16 @@ public class DefinitionBuildTests
             built.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
             // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
-            built.Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName)
+            built.Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName).OfType<string>()
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>()
                     .Select(k => k.Name).Where(KeywordTriggers.Has), name);
+            // CR 603.1: and each printed triggered ability is one more.
+            built.Abilities.OfType<TriggeredAbility>().Count(t => t.KeywordName is null)
+                .Should().Be(frames.OfType<TriggeredAbilityDef>().Count(), name);
             // CR 611.3a: each of these permissions or grants has its own removable static ability.
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
                 .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
-                    or StaticKeywordGrant or GrantedCombatHit), name);
+                    or StaticKeywordGrant or GrantedCombatHit or StaticNoncombatDamagePreventionDef), name);
             built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
                 .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs), name);
             // CR 601.2f: each printed cost modifier is one ability carrying its own definition.
@@ -246,7 +249,8 @@ public class DefinitionBuildTests
                 || a is FrameBuildContext.StaticAbility || a is Majik.Core.Costs.CostModifierAbility
                 || a is TriggeredAbility, name);
             (_game.Services.Replacements.Count - replacementsBefore)
-                .Should().Be(frames.OfType<AsEntersChoiceDef>().Count(), $"{name}: only the replacements its records made");
+                .Should().Be(frames.Count(frame => frame is AsEntersChoiceDef or StaticNoncombatDamagePreventionDef),
+                    $"{name}: only the replacements its records made");
 
             // The other arms of the one route make the same card.
             NamedCardFactory.Create(name, Alice)!.Name.Should().Be(name);

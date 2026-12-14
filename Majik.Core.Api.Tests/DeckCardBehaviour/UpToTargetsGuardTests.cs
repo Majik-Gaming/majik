@@ -11,6 +11,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
@@ -21,7 +22,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// reads "up to …" or "any number of …" takes zero targets, and the targets
 /// prompt the engine raises for it says so (<see cref="Dtos.TargetsViewDto.MinTargets"/>
 /// = 0). And every implemented card whose printed text says "up to N target"
-/// has at least one such requirement. Resolution-time target prompts raised
+/// has at least as many such requirements as printed phrases, the widest of
+/// them taking the largest printed N. That last count is what keeps "up to two
+/// other targets" one requirement, which refuses the same target twice
+/// (CR 115.3): two requirements of one target each would not. Resolution-time target prompts raised
 /// inside an effect body are not on the built card and are not seen here.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -34,33 +38,27 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
 
     /// <summary>"up to one target", "up to two other target", "up to X target", "any number of target".</summary>
     private static readonly Regex PrintedUpTo = new(
-        @"\b(?:up\s+to\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|x|\d+)|any\s+number\s+of)\s+(?:other\s+)?target",
+        @"\b(?:up\s+to\s+(?<n>one|two|three|four|five|six|seven|eight|nine|ten|x|\d+)|any\s+number\s+of)\s+(?:other\s+)?target",
         RegexOptions.IgnoreCase);
+
+    private static readonly string[] NumberWords =
+        ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+    /// <summary>The N a <see cref="PrintedUpTo"/> phrase prints; 0 for "X" and
+    /// "any number of", which print none.</summary>
+    private static int PrintedNumber(Match phrase)
+    {
+        var n = phrase.Groups["n"].Value;
+        return int.TryParse(n, out var digits)
+            ? digits
+            : Array.IndexOf(NumberWords, n.ToLowerInvariant()) + 1;
+    }
 
     /// <summary>Cards that print "up to N target" but are known not to carry an
     /// optional requirement yet, each with its open issue. Shrink-only.</summary>
-    private static readonly Dictionary<string, string> KnownGaps = new(StringComparer.Ordinal)
-    {
-        // Requirement built with a minimum of 1 (or below the printed maximum).
-        ["Brago, King Eternal"] = "Majik-Gaming-LLC/majik#4797",
-        ["Pyrokinesis"] = "Majik-Gaming-LLC/majik#4797",
-        ["Conjurer's Bauble"] = "Majik-Gaming-LLC/majik#4353",
-        ["Phelia, Exuberant Shepherd"] = "Majik-Gaming-LLC/majik#4353",
-        ["Subtlety"] = "Majik-Gaming-LLC/majik#4353",
-        ["Sword of Hearth and Home"] = "Majik-Gaming-LLC/majik#4353",
-        ["Thraben Charm"] = "Majik-Gaming-LLC/majik#4353",
-        // Not chosen through a target requirement on the built card.
-        ["Kraul Harpooner"] = "Majik-Gaming-LLC/majik#4353",
-        ["Slogurk, the Overslime"] = "Majik-Gaming-LLC/majik#4353",
-        ["The Huntsman's Redemption"] = "Majik-Gaming-LLC/majik#4353",
-        ["Ugin, Eye of the Storms"] = "Majik-Gaming-LLC/majik#4353",
-        ["Wicked Wolf"] = "Majik-Gaming-LLC/majik#4353",
-        ["Wrenn and Realmbreaker"] = "Majik-Gaming-LLC/majik#4353",
-        // A modal mode's "up to one target" asked with a minimum of 1 once the
-        // mode is chosen (its request does not read "up to", so AsChosenMode
-        // raises it).
-        ["Heritage Reclamation"] = "Majik-Gaming-LLC/majik#4353",
-    };
+    private static readonly IReadOnlyDictionary<string, string> KnownGaps =
+        ExceptionList.Rows("Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv", columns: 3)
+            .ToDictionary(r => r[0], r => r[1], StringComparer.Ordinal);
 
     /// <summary>"Any number of targets" that must still be at least one, with
     /// the rule. Not gaps.</summary>
@@ -177,7 +175,7 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EveryImplementedCardPrintingUpToNTarget_HasAnOptionalRequirement()
+    public void EveryImplementedCardPrintingUpToNTarget_HasTheOptionalRequirementsItPrints()
     {
         var byCard = AllRequests().GroupBy(f => f.Card).ToDictionary(g => g.Key, g => g.Select(f => f.Asked).ToList());
         var printed = Live.Value.Cards.Keys
@@ -186,13 +184,21 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
         output.WriteLine($"CLASS implemented cards printing \"up to N target\": {printed.Count}");
         printed.Count.Should().BeGreaterThan(20, "the scan must reach the class");
 
-        bool Optional(string n) => byCard.TryGetValue(n, out var reqs) && reqs.Any(r => r.MinTargets == 0 && r.MaxTargets > 0);
+        bool Optional(string n)
+        {
+            var phrases = PrintedUpTo.Matches(Repo.GetByName(n)!.OracleText!);
+            var optional = byCard.GetValueOrDefault(n)?.Where(r => r.MinTargets == 0 && r.MaxTargets > 0).ToList();
+            return optional is { Count: > 0 }
+                && optional.Count >= phrases.Count
+                && optional.Max(r => r.MaxTargets) >= phrases.Max(PrintedNumber);
+        }
         var missing = printed
             .Where(n => !KnownGaps.ContainsKey(n) && !AtLeastOne.ContainsKey(n) && !Optional(n))
             .ToList();
         foreach (var n in missing)
             output.WriteLine($"MISSING {n}: " + string.Join("; ", byCard.GetValueOrDefault(n)?.Select(r => $"'{r.Description}' {r.MinTargets}..{r.MaxTargets}") ?? ["no requirement on the built card"]));
-        missing.Should().BeEmpty("a card printing \"up to N target\" carries a requirement that takes zero targets");
+        missing.Should().BeEmpty("a card printing \"up to N target\" carries, for each phrase, a requirement " +
+            "that takes zero targets, and one that takes N different ones");
         KnownGaps.Keys.Except(printed).Should().BeEmpty("an entry for a card no longer in the class leaves the list");
         KnownGaps.Keys.Where(Optional).Should().BeEmpty("a fixed gap leaves the list (shrink-only)");
     }

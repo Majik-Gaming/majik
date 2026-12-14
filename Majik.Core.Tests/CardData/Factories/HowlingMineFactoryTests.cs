@@ -75,7 +75,7 @@ public class HowlingMineFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mine = HowlingMineFactory.Create(_alice, bus, triggers);
+        var mine = HowlingMineFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);
 
@@ -101,7 +101,7 @@ public class HowlingMineFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mine = HowlingMineFactory.Create(_alice, bus, triggers);
+        var mine = HowlingMineFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);
 
@@ -134,7 +134,7 @@ public class HowlingMineFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mine = HowlingMineFactory.Create(_alice, bus, triggers);
+        var mine = HowlingMineFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);
         mine.Tap();
@@ -154,7 +154,7 @@ public class HowlingMineFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mine = HowlingMineFactory.Create(_alice, bus, triggers);
+        var mine = HowlingMineFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(mine);
         mine.SetZone(ZoneType.Battlefield);
 

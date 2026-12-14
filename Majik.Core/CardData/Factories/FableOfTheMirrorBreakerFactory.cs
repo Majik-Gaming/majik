@@ -72,7 +72,7 @@ public static class FableOfTheMirrorBreakerFactory
     /// chapter III uses the shared return-transformed operation. Suitable for
     /// identity / shape / dispatcher tests.</summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>Construct Fable of the Mirror-Breaker with optional runtime
     /// services.</summary>
@@ -80,8 +80,6 @@ public static class FableOfTheMirrorBreakerFactory
     /// <param name="zoneService">Optional zone service — routes token ETB
     /// + the chapter-III exile/return through <see cref="ZoneService"/> so
     /// <see cref="CardMovedEvent"/> publishes.</param>
-    /// <param name="eventBus">Optional event bus, forwarded to the Saga
-    /// binder for downstream subscribers.</param>
     /// <param name="triggers">Optional trigger manager — registers the
     /// chapter-I Goblin's attack→Treasure trigger and the transformed
     /// Reflection's delayed end-step token sacrifice.</param>
@@ -92,7 +90,6 @@ public static class FableOfTheMirrorBreakerFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<int>? rummageChoice = null)
     {
@@ -123,7 +120,7 @@ public static class FableOfTheMirrorBreakerFactory
             Keywords = "",
         };
         SagaBinder.Bind(saga, entity, effects: null, zones: zoneService,
-            triggers: triggers, eventBus: eventBus, fableRummageChoice: rummageChoice);
+            triggers: triggers, fableRummageChoice: rummageChoice);
 
         LegacyPermanentFaces.BindTransformingFront(saga, BackName, zoneService, triggers);
         return saga;

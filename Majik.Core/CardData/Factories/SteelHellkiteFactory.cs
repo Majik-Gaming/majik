@@ -2,13 +2,12 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.Core.Services;
+using Majik.Core.Game;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -39,43 +38,21 @@ namespace Majik.Core.CardData.Factories;
 ///   <list type="bullet">
 ///     <item>Mana cost <c>{X}</c> via <see cref="ManaCostCost"/>; X reads the
 ///     per-activation ledger (<see cref="ResolutionContext.ChosenX"/>).</item>
-///     <item><b>Combat-damage-victim tracking (RE-SOURCE-SAFE)</b>: an
-///     event-bus subscriber on <see cref="CombatDamageDealtEvent"/>
-///     accumulates the players dealt combat damage this turn, keyed by the
-///     damage-source permanent
-///     (<c>Dictionary&lt;Permanent, HashSet&lt;Player&gt;&gt;</c>). Only damage
-///     to a player counts: damage to a creature or planeswalker is not damage
-///     dealt to its controller.
-///     Keying by source — rather than gating
-///     on a captured Steel Hellkite reference — is what makes the "damaged by
-///     this creature this turn" linkage RE-SOURCEABLE: the {X} sweep is marked
-///     <see cref="ActivatedAbility.RebindSafe"/> and reads its victim set off
-///     its LIVE source (<see cref="ResolutionContext.Source"/>), so when
-///     Agatha's Soul Cauldron re-homes it to a BEARER via
-///     <see cref="ActivatedAbility.RebindTo"/> the sweep destroys permanents
-///     whose controller the BEARER damaged (CR 707.2 / 613.1f), never the
-///     exiled Steel Hellkite's stale linkage. The map is reset on
-///     <see cref="TurnStartedEvent"/> (CR 700.5 — "this turn" memory ends at
-///     the cleanup step; resetting on the next turn-start is observationally
-///     identical and discards stale state across turn boundaries).</item>
+///     <item><b>"Dealt combat damage by this creature this turn"</b> is a query
+///     on the turn's history of damage (<see cref="TurnState.WasDealtDamageBy(Player, ObjectRef, bool)"/>)
+///     about the object the ability is of (<see cref="ResolutionContext.SourceObject"/>,
+///     CR 113.7a, 608.2h): a Steel Hellkite that left after activation still sweeps,
+///     one that came back is a new object with no damage (CR 400.7), and a bearer of
+///     the ability (Agatha's Soul Cauldron) reads its own. Damage to a creature or
+///     planeswalker is not damage dealt to its controller (CR 120.3).</item>
 ///     <item><b>"Activate only once each turn" (CR 602.5b)</b>, and no timing
 ///     restriction beyond that: the ability is usable whenever its controller
 ///     has priority, in the combat damage step included. The limit follows this
 ///     card; a copy of the ability on another permanent (Agatha's Soul
 ///     Cauldron) is not limited.</item>
-///     <item>Sweep iterates every battlefield read from the live
-///     <c>ctx.Game.AllPlayers</c> (falls back to controller-only when no live
-///     game context) and destroys every <b>nonland</b> permanent (Scryfall
-///     oracle "each nonland permanent" — land detection via
-///     <see cref="Card.HasType"/>(<see cref="CardType.Land"/>)) whose
-///     <see cref="Card.ManaCostValue"/>'s total equals X AND whose controller
-///     is in the tracked victim set for the sweep's live source.</item>
+///     <item>The sweep destroys every <b>nonland</b> permanent with mana value X
+///     that a damaged player controls.</item>
 ///   </list>
-///
-/// ## Entry points
-/// - <see cref="Create(CardBuildContext)"/> — what a game builds: everything.
-/// - <see cref="Create(Player)"/> — the shape; with no game no combat damage is
-///   seen, so the sweep destroys nothing.
 /// </summary>
 [CardName("Steel Hellkite")]
 public static class SteelHellkiteFactory
@@ -85,17 +62,7 @@ public static class SteelHellkiteFactory
     public const int Power = 5;
     public const int Toughness = 5;
 
-    /// <summary>Steel Hellkite as a game builds it.</summary>
-    public static Creature Create(CardBuildContext ctx)
-    {
-        ArgumentNullException.ThrowIfNull(ctx);
-        return Build(ctx.Owner, ctx);
-    }
-
-    /// <summary>The printed shape, with no game to see combat damage.</summary>
-    public static Creature Create(Player owner) => Build(owner, ctx: null);
-
-    private static Creature Build(Player owner, CardBuildContext? ctx)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -151,21 +118,6 @@ public static class SteelHellkiteFactory
             rebindSafe: true));
 
         // ----------------------------------------------------------------
-        // Combat-damage-victim tracker (RE-SOURCE-SAFE, agatha-rebind…sweep).
-        //
-        // The players dealt combat damage THIS turn, keyed BY THE DAMAGE-SOURCE
-        // PERMANENT (CR 510.1c), so that when Agatha's Soul Cauldron re-homes
-        // the {X} sweep to a BEARER (ActivatedAbility.RebindTo), the sweep reads
-        // what the bearer damaged, never the exiled Steel Hellkite.
-        //
-        // Reset as each turn starts ("this turn").
-        // ----------------------------------------------------------------
-        var combatVictimsBySource = new Dictionary<Permanent, HashSet<Player>>();
-
-        ctx?.Services.EventBus.Subscribe<CombatDamageDealtEvent>(e => TrackCombatVictim(e, combatVictimsBySource));
-        ctx?.Services.EventBus.Subscribe<TurnStartedEvent>(_ => combatVictimsBySource.Clear());
-
-        // ----------------------------------------------------------------
         // {X}: Destroy each nonland permanent with mana value X whose
         // controller was dealt combat damage by this creature this turn.
         // Activate only once each turn (CR 602.5b). Destroy: CR 701.7.
@@ -177,17 +129,7 @@ public static class SteelHellkiteFactory
                 // CR 107.3 — the X chosen for this activation.
                 var x = ctx.ChosenX ?? 0;
 
-                // RE-SOURCE — "this creature" is the ability's LIVE source
-                // (ResolutionContext.Source: the bearer when re-homed by Agatha,
-                // Steel Hellkite itself otherwise). Fall back to `card` only on
-                // the context-less legacy/shape path. The victim set is the one
-                // tracked for THAT source.
-                var sweepSource = ctx.Source ?? abilitySource;
-                var victims = combatVictimsBySource.TryGetValue(sweepSource, out var v)
-                    ? v
-                    : EmptyVictims;
-
-                await ResolveDestroySweepAsync(owner, x, ctx.Game?.AllPlayers, victims, ctx).ConfigureAwait(false);
+                await ResolveDestroySweepAsync(x, ctx).ConfigureAwait(false);
             });
 
         card.AddAbility(new ActivatedAbility(
@@ -203,42 +145,17 @@ public static class SteelHellkiteFactory
         return card;
     }
 
-    private static readonly IReadOnlySet<Player> EmptyVictims = new HashSet<Player>();
-
-    // --- Combat-damage-victim tracker (CR 510.1c / 700.5) -----------------
-    // RE-SOURCE-SAFE: keyed by the damage-SOURCE permanent (e.Source), not the
-    // captured Steel Hellkite, so the "damaged by this creature this turn"
-    // linkage is per-source and a re-homed (Agatha) ability reads the bearer's
-    // own victim set off ResolutionContext.Source.
-    private static void TrackCombatVictim(
-        CombatDamageDealtEvent e,
-        Dictionary<Permanent, HashSet<Player>> combatVictimsBySource)
-    {
-        if (e.Source is null) return;
-        if (e.Amount <= 0) return;
-
-        // CR 120 — only a player who was dealt damage; TargetPlayer is null
-        // when a creature or planeswalker was.
-        if (e.TargetPlayer is not { } victim) return;
-
-        if (!combatVictimsBySource.TryGetValue(e.Source, out var set))
-        {
-            set = new HashSet<Player>();
-            combatVictimsBySource[e.Source] = set;
-        }
-        set.Add(victim);
-    }
-
     // --- {X}: destroy sweep (CR 701.7b) -----------------------------------
-    private static async ValueTask ResolveDestroySweepAsync(
-        Player owner,
-        int x,
-        IReadOnlyList<Player>? allPlayers,
-        IReadOnlySet<Player> combatVictims, ResolutionContext rc)
+    private static async ValueTask ResolveDestroySweepAsync(int x, ResolutionContext rc)
     {
-        if (combatVictims.Count == 0) return;
+        // CR 113.7a, 608.2h — "this creature" is the object the ability is of (the
+        // bearer when re-homed), also once it has left the battlefield.
+        if ((rc.SourceObject ?? rc.Source?.Ref) is not { } source
+            || ResolvingGame.Services(rc)?.TurnState is not { } turn
+            || rc.Game?.AllPlayers is not { } players) return;
 
-        var players = allPlayers ?? (IReadOnlyList<Player>)new[] { owner };
+        var damaged = players.Where(p => turn.WasDealtDamageBy(p, source, combat: true)).ToHashSet();
+        if (damaged.Count == 0) return;
 
         // "each NONLAND permanent" — a land's mana value is 0, so without this
         // filter X=0 would sweep lands too.
@@ -246,7 +163,7 @@ public static class SteelHellkiteFactory
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .OfType<Permanent>()
             .Where(c => !c.HasType(CardType.Land)
-                && c.Controller != null && combatVictims.Contains(c.Controller)
+                && c.Controller != null && damaged.Contains(c.Controller)
                 && c.ManaCostValue.TotalValue == x)
             .ToList();
         // CR 701.7, 702.12b — the destroy funnel: indestructible and regeneration apply.

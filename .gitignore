@@ -67,3 +67,6 @@ __pycache__/
 
 # Test run output (coverage reports hold local paths)
 **/TestResults/
+
+# The ability status page built locally (tools/status-page)
+_site/

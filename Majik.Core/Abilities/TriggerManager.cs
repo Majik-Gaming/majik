@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
@@ -39,6 +40,8 @@ public class TriggerManager
     /// guard compares counts, #3654 stage 1).</summary>
     public int RegisteredCount => _abilities.Count;
     private readonly List<ITriggeredAbility> _pending = new();
+    // Taken off _pending to be put on the stack, and not all there yet.
+    private readonly List<ITriggeredAbility> _announcing = new();
     private readonly HashSet<ICard> _boundCards = new();
 
     // Cached snapshot of _abilities for the evaluation loops. Rebuilt lazily
@@ -106,14 +109,63 @@ public class TriggerManager
 
     public int PendingCount => _pending.Count;
 
+    /// <summary>The abilities registered now, in the order they are matched.</summary>
+    internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
+
+    /// <summary>
+    /// #5823 — the triggered abilities in force here are in force in
+    /// <paramref name="copy"/>, the manager of a simulated copy of the game
+    /// (CR 603.2, 603.6): the same registrations in the same order, each bound
+    /// to the copy, with the source suppressions and the suppression count.
+    /// Delayed abilities and what has already triggered are not carried here
+    /// (#5533), and neither is what the copy is wired with itself
+    /// (<paramref name="wiring"/>).
+    /// </summary>
+    internal void CarryInto(TriggerManager copy, SimRebinder rebinder,
+        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring)
+    {
+        copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
+        foreach (var (token, suppressed) in _sourceSuppressions)
+            copy._sourceSuppressions.Add((rebinder.Rebind(token)!,
+                (Func<ITriggeredAbility, bool>)rebinder.Rebind(suppressed)!));
+
+        if (_boundCards.Count > 0)
+        {
+            copy._boundCards.EnsureCapacity(_boundCards.Count);
+            // Not BindCard: reading a library card's abilities binds it now, and most are never
+            // needed (Card.RebindBehaviourWhenNeeded). What is registered for it is carried below.
+            foreach (var card in _boundCards)
+                if (cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
+        }
+
+        foreach (var ability in _abilities)
+        {
+            if (wiring.Contains(ability)
+                || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
+                continue;
+            copy.AddAbility((ITriggeredAbility)rebinder.Rebind(ability)!);
+        }
+
+        // CR 603.3 — a first firing is the registered object itself. One that has triggered and is
+        // not carried leaves no stamp of its source on the copy's ability for a later firing to take.
+        foreach (var waiting in _pending)
+            if (waiting is TriggeredAbility firing && !CarriedWhileWaiting(firing) && _abilities.Contains(firing))
+                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+        foreach (var waiting in _announcing)
+            if (waiting is TriggeredAbility firing && _abilities.Contains(firing))
+                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+    }
+
+    // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.
+    private static bool CarriedWhileWaiting(TriggeredAbility firing) =>
+        firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant;
+
     /// <summary>Carry supported firings in their original order, without firing again.</summary>
     internal void CarryWaitingTriggersFrom(TriggerManager source, Func<TriggeredAbility, TriggeredAbility> rebind)
     {
-        // CR 113.7a, 603.3 — a queued firing is independent of the grant that
-        // produced it. Rebind the firing itself, even if its source has lost the ability.
+        // Rebind the firing itself, even if its source has lost the ability.
         foreach (var waiting in source._pending)
-            if (waiting is TriggeredAbility firing
-                && (firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant))
+            if (waiting is TriggeredAbility firing && CarriedWhileWaiting(firing))
                 _pending.Add(rebind(firing));
     }
 
@@ -123,6 +175,15 @@ public class TriggerManager
         bool Matches(Majik.Core.Stack.IStackObject item) => item is TriggeredAbility
             { SourceObject: { } origin } ability && origin == source && (filter is null || filter(ability));
         return _pending.Any(Matches) || _stack.GetAll().Any(Matches);
+    }
+
+    /// <summary>CR 704.5t — whether an ability whose source is <paramref name="source"/> has
+    /// triggered and not yet left the stack: waiting, being put on the stack or on it.</summary>
+    internal bool HasUnresolvedFrom(object source)
+    {
+        bool From(ITriggeredAbility ability) => ReferenceEquals(ability.Source, source);
+        return _pending.Any(From) || _announcing.Any(From)
+            || _stack.GetAll().Any(item => item is ITriggeredAbility ability && From(ability));
     }
 
     /// <summary>The abilities that triggered since <see cref="PendingCount"/>
@@ -139,6 +200,7 @@ public class TriggerManager
             if (at < 0) continue;
             _pending.RemoveAt(at);
             if (firings[i].Condition is IRecordsTriggerFiring record) record.Withdrawn(firings[i]);
+            GiveBackTurnUse(firings[i]);
             (firings[i] as TriggeredAbility)?.ForgetLatestFiring();
         }
     }
@@ -250,7 +312,7 @@ public class TriggerManager
     /// </summary>
     public void ExpireTurnScopedDelayedTriggers()
     {
-        foreach (var ability in _abilities.OfType<RepeatingDelayedTriggeredAbility>()
+        foreach (var ability in _abilities.OfType<DelayedTriggeredAbility>()
             .Where(a => a.ExpiresAtCleanup).ToList())
         {
             RemoveAbility(ability);
@@ -295,6 +357,24 @@ public class TriggerManager
         (ability as TriggeredAbility)?.NoteSourceWhenTriggered(waitsForTheStack: true, source);
         _pending.Add(ability);
         if (ability.Condition is IRecordsTriggerFiring record) record.Queued(ability);
+    }
+
+    // CR 603.2 — the waiting firings that used one of a turn's limited number,
+    // with the ledger each was counted on: an undone one gives it back (CR 732.1).
+    private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, string Key, int Turn)> _turnUses = new();
+
+    private static int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? 0;
+
+    private static bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
+        ledger.TimesUsedOnTurn(ability.TurnUseKey, TurnOf(ability)) >= ability.TimesEachTurn;
+
+    private void GiveBackTurnUse(ITriggeredAbility firing)
+    {
+        var at = _turnUses.FindLastIndex(use => ReferenceEquals(use.Firing, firing));
+        if (at < 0) return;
+        var (_, ledger, key, turn) = _turnUses[at];
+        _turnUses.RemoveAt(at);
+        ledger.ForgetUseOnTurn(key, turn);
     }
 
     /// <summary>
@@ -657,9 +737,19 @@ public class TriggerManager
                 && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
             if (!(trigger?.CanBePutOnStack(before) ?? ability.CanBePutOnStack())) return null;
+            // CR 603.2 — "triggers only once each turn", of the object that is
+            // the source now: one that looks back at its own departure is
+            // matched before the move and counted after it (CR 603.10a).
+            ObjectState? ledger = null;
+            if (trigger?.OnceEachTurnLine is not null)
+            {
+                ledger = (trigger.Source as Card ?? throw new InvalidOperationException(
+                    $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
+                if (UsedUp(trigger, ledger)) return null;
+            }
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default,
                 new TriggerSourceAtMove(trigger?.SourceObject, before?.Controller ?? trigger?.ControllerNow(),
-                    before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source)));
+                    before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source)), ledger);
         }
         finally
         {
@@ -681,6 +771,8 @@ public class TriggerManager
             };
             if (batch is not null && !batch.FirstOccurrenceOf(ability)) return;
         }
+        // CR 603.2 — two events may both have matched before either was counted.
+        if (match.TurnLedger is { } counted && UsedUp((TriggeredAbility)ability, counted)) return;
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
@@ -688,6 +780,12 @@ public class TriggerManager
             trigger.RestoreFiring(match.Values);
             trigger.RestoreSourceObject(match.Source.Object);
             firing = trigger;
+        }
+        if (match.TurnLedger is { } ledger)
+        {
+            var (key, turn) = (((TriggeredAbility)ability).TurnUseKey, TurnOf(ability));
+            ledger.NoteUsedOnTurn(key, turn);
+            _turnUses.Add((firing, ledger, key, turn));
         }
         Queue(firing, match.Source);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
@@ -705,14 +803,23 @@ public class TriggerManager
     private readonly struct Announcements : IDisposable
     {
         private readonly IReadOnlyList<TriggerGroup> _groups;
+        private readonly List<ITriggeredAbility> _announcing;
+        private readonly int _mark;
 
-        public Announcements(IReadOnlyList<TriggerGroup> groups)
+        public Announcements(IReadOnlyList<TriggerGroup> groups, List<ITriggeredAbility> announcing)
         {
             _groups = groups;
+            _announcing = announcing;
+            _mark = announcing.Count;
+            foreach (var group in groups) announcing.AddRange(group.Abilities);
             Mark(true);
         }
 
-        public void Dispose() => Mark(false);
+        public void Dispose()
+        {
+            _announcing.RemoveRange(_mark, _announcing.Count - _mark);
+            Mark(false);
+        }
 
         private void Mark(bool announcing)
         {
@@ -780,6 +887,7 @@ public class TriggerManager
 
         var groups = PendingInStackOrder(activePlayer, turnOrder: null);
         _pending.Clear();
+        _turnUses.Clear();
 
         foreach (var group in groups)
         {
@@ -857,8 +965,9 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
-        using var announcements = new Announcements(groups);
+        using var announcements = new Announcements(groups, _announcing);
         _pending.Clear();
+        _turnUses.Clear();
 
         foreach (var group in groups)
         {
@@ -1034,6 +1143,7 @@ public class TriggerManager
         _onAnotherTriggering = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
+        _turnUses.Clear();
         _returns.Clear();
         _boundCards.Clear();
     }

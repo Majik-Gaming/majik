@@ -129,7 +129,7 @@ public static class HeritageReclamationFactory
             // Mode 1 — destroy target enchantment.
             TargetRequest.For(TargetSpec.Target("target enchantment", min: 0, max: 1), BotIntent.Removal),
             // Mode 2 — exile up to one target card from a graveyard (then draw).
-            TargetRequest.For(TargetSpec.Target("target card in a graveyard", min: 0, max: 1), BotIntent.Removal),
+            TargetRequest.For(TargetSpec.Target("up to one target card from a graveyard", min: 0, max: 1), BotIntent.Removal),
         };
 
         return new SpellDefinition(
@@ -221,11 +221,12 @@ public static class HeritageReclamationFactory
                 }
             }
 
-            // CR 121 — "Draw a card." Runs regardless of whether a graveyard
+            // CR 121 — "Draw a card." The resolving spell's controller's (a
+            // copy's is its own, CR 707.10). Runs regardless of whether a graveyard
             // card was chosen/exiled (the printed text doesn't gate the draw on
             // the exile). Empty library flags the state-based draw-from-empty
             // loss (CR 704.5c / CR 120.3); same simplification as
             // TreasureCruiseFactory's draw loop.
-            Fx.DrawCards(caster, 1);
+            await Fx.DrawCardsAsync(rc.YouOf(caster), 1, rc).ConfigureAwait(false);
         });
 }

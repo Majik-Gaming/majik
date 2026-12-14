@@ -66,19 +66,12 @@ namespace Majik.Core.CardData.Factories;
 public static class SnapcasterMageFactory
 {
     /// <summary>
-    /// Construct Snapcaster Mage with no event bus wiring. The ETB grant
-    /// will be set on resolution but the EOT-cleanup hook is inert (no
-    /// bus subscription). Suitable for shape tests / dispatcher use.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Snapcaster Mage with optional event bus. When the bus is
-    /// supplied, the ETB effect subscribes to <see cref="StepStartedEvent"/>
+    /// Construct Snapcaster Mage. In a game,
+    /// the ETB effect subscribes to <see cref="StepStartedEvent"/>
     /// and clears the runtime flashback grant on the next Cleanup step
     /// (CR 514.2).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -109,7 +102,7 @@ public static class SnapcasterMageFactory
             "Snapcaster Mage — target instant or sorcery in your graveyard gains flashback until end of turn (cost = its mana cost)",
             rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 if (etb == null) return;
                 var chosen = etb.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;

@@ -87,7 +87,7 @@ public static class SwordOfFeastAndFamineFactory
     /// with a <see cref="TriggerManager"/>.
     /// </summary>
     public static Artifact Create(Player owner)
-        => Create(owner, continuousEffects: null, eventBus: null, triggers: null);
+        => Create(owner, continuousEffects: null, triggers: null);
 
     /// <summary>
     /// Constructs Sword of Feast and Famine with optional runtime
@@ -102,7 +102,6 @@ public static class SwordOfFeastAndFamineFactory
     public static Artifact Create(
         Player owner,
         ContinuousEffectsService? continuousEffects,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -88,7 +88,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CountersService.Add"/> fallthrough (no replacement-bus
 ///   rewrites, no event publish); tokens enter via the raw zone path.
 ///   Suitable for shape / dispatcher tests.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, ZoneService?)"/>
 ///   — fully wired. Triggers register; counter placement routes through
 ///   the replacement bus + publishes <see cref="CounterAddedEvent"/>;
 ///   token ETBs publish <see cref="CardMovedEvent"/> via ZoneService.
@@ -124,7 +124,7 @@ public static class HangarbackWalkerFactory
     /// / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null, zones: null);
+        Create(owner, triggers: null, replacements: null, zones: null);
 
     /// <summary>
     /// Construct Hangarback Walker with optional runtime services.
@@ -137,10 +137,6 @@ public static class HangarbackWalkerFactory
     /// placements route through <see cref="CountersService.Add"/> so
     /// Hardened Scales / Doubling Season can rewrite the count
     /// (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied counter
-    /// placements publish <see cref="CounterAddedEvent"/> so
-    /// Animation-Module-style "+1/+1 counters were put on …" triggers
-    /// can chain.</param>
     /// <param name="zones">ZoneService. When supplied Thopter tokens
     /// ETB publishes <see cref="CardMovedEvent"/> so downstream ETB
     /// listeners (Soul Warden, Mentor of the Meek) fire.</param>
@@ -148,7 +144,6 @@ public static class HangarbackWalkerFactory
         Player owner,
         TriggerManager? triggers,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         ZoneService? zones)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -268,7 +263,7 @@ public static class HangarbackWalkerFactory
             ctx =>
             {
                 if (abilitySource.Zone != ZoneType.Battlefield) return;
-                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus));
+                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, null));
             });
 
         var activatedAbility = new ActivatedAbility(

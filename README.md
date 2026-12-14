@@ -21,6 +21,8 @@ The Magic: The Gathering Comprehensive Rules (**2025-11-14**) are canonical for 
 
 Status and task lists live on the project board, not in this repository: <https://github.com/users/bg9m9r/projects/4>.
 
+How much of the card pool works, ability by ability, is on the [ability status page](https://majik-gaming.github.io/majik/), rebuilt from the card catalog on every push to `main` ([how](./tools/README.md#the-ability-status-page)).
+
 ## Projects
 
 Solution: `Majik.sln`.
@@ -100,7 +102,7 @@ public sealed class LightningBoltFactory : NamedCardFactory
 
 "Implemented" is not "validated". Two suites prove cards by playing real games.
 
-- **Deck validation** (`Majik.Core.Api.Tests/DeckValidation/`). For each validated deck (Burn, Yawgmoth) a generated table (`*-validation.tsv`) has one row per printed line of each card, naming the tests that prove it. A test proves a line with `[Validates("Card", line)]`; line 0 is the card's characteristics. Lines no test proves yet are listed in `UnprovedLines.cs`, each naming an open issue; `DeckValidationTableTests` fails if the list and the tests disagree. See `DeckValidation/README.md`.
+- **Deck validation** (`Majik.Core.Api.Tests/DeckValidation/`). For each validated deck (Burn, Yawgmoth) a generated table (`*-validation.tsv`) has one row per printed line of each card, naming the tests that prove it. A test proves a line with `[Validates("Card", line)]`; line 0 is the card's characteristics. Lines no test proves yet are listed in `unproved-lines.tsv`, each naming an open issue; `DeckValidationTableTests` fails if the list and the tests disagree. See `DeckValidation/README.md`.
 - **Independent re-proof** (`Majik.Core.Api.Tests/IndependentReprove/`). Probes that replay each deck's lines through `LiveTable`, sending only wire commands a client could send.
 - **Full-game gate** (`Majik.Bot.Tests/FullGameGate/`). Every ordered pair of bot deck archetypes, two seeds each, the real bot on both seats: no fault, no zone desync (every card in exactly one zone), no handler exception, no action that changes nothing. Known failures are allow-listed by signature, each naming an issue.
 - **Deck soak** (opt-in, not in CI). 200 seeded games per validated deck, with the same checks:

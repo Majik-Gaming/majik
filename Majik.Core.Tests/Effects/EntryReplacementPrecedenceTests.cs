@@ -133,15 +133,7 @@ public sealed class EntryReplacementPrecedenceTests
         var sentinel = (Permanent)game.Game.CreateCard(game.Alice, "Rusted Sentinel");
         // The printed Essence ability is still unbound on main. Supply its
         // entry replacement on the real bus, after the Sentinel's own replacement.
-        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
-            (move, _) => ReferenceEquals(move.Card, sentinel) && move.ToZone == ZoneType.Battlefield,
-            (move, _) =>
-            {
-                CopyEffects.RegisterCopy(game.Services.Effects, sentinel, essence,
-                    tracking: ObjectTracking.NextBattlefieldObject);
-                return move;
-            },
-            step: ReplacementStep.EnterAsCopy));
+        game.Services.Replacements.Register(new EssenceCopy(sentinel, essence, game.Services.Effects));
         game.Services.Replacements.Registered<ZoneMoveIntent>()
             .Should().ContainSingle(effect => ReferenceEquals(effect.EntryAbilitySource, sentinel));
 
@@ -151,6 +143,25 @@ public sealed class EntryReplacementPrecedenceTests
         sentinel.IsTapped.Should().BeFalse();
     }
 
+    // What Essence of the Wild's line does to an entering creature, as a copy-entry
+    // replacement names itself (#5825, CR 614.5).
+    private sealed class EssenceCopy(Permanent entrant, Permanent essence, ContinuousEffectsService effects)
+        : ICopyEntryReplacement
+    {
+        public CopyEntryAbility Ability { get; } = new(entrant, "Essence of the Wild");
+        public ReplacementStep Step => ReplacementStep.EnterAsCopy;
+        public bool OneShot => false;
+        public object? Tag => this;
+
+        public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
+            ReferenceEquals(intent.Card, entrant) && intent.ToZone == ZoneType.Battlefield;
+
+        public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
+        {
+            CopyEffects.RegisterCopy(effects, entrant, essence, tracking: ObjectTracking.NextBattlefieldObject);
+            return intent;
+        }
+    }
 }
 
 [Trait("Category", "Guard")]
@@ -198,6 +209,8 @@ public sealed class EntryReplacementPrecedenceGuardTests
         replacements.Should().Contain(typeof(EntersAsCopyReplacement));
         foreach (var type in replacements)
         {
+            // #5825, CR 614.5 — a copy it makes may carry the same ability again.
+            type.Should().BeAssignableTo<ICopyEntryReplacement>();
             var effect = (IReplacementEffect<ZoneMoveIntent>)RuntimeHelpers.GetUninitializedObject(type);
             effect.Step.Should().Be(ReplacementStep.EnterAsCopy, type.Name);
         }

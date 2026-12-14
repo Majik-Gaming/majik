@@ -94,17 +94,17 @@ public static class OmenOfTheSeaFactory
     /// (unchanged from the prior single-arg prod posture).
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Omen of the Sea with optional <see cref="TriggerManager"/>
     /// wiring. When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a battlefield <see cref="Events.CardMovedEvent"/> places it
-    /// on the stack automatically (CR 603.3). When <paramref name="eventBus"/>
-    /// is supplied the self-sacrifice activation cost publishes a
+    /// on the stack automatically (CR 603.3). In a game
+    /// the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Enchantment Create(Player owner, TriggerManager? triggers, IEventBus? eventBus = null)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -160,7 +160,7 @@ public static class OmenOfTheSeaFactory
             async ctx =>
             {
                 // Sacrifice payment stub: move Battlefield → Graveyard.
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
 
                 // CR 701.22 — Scry 2.
                 await ScryAction.RunAsync(ctx.You(abilitySource), ScryAmount, ctx).ConfigureAwait(false);

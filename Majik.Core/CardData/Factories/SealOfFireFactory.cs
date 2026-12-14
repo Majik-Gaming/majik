@@ -48,8 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="AdditionalCost.Sacrifice(Cards.Permanent)"/> now
 ///   performs the move-to-graveyard itself (via <c>ZoneService</c> when a
-///   per-player service is registered, raw zones otherwise) AND — when a bus
-///   is supplied OR routed through the central <see cref="IBusAwareCost"/>
+///   per-player service is registered, raw zones otherwise) AND — in a game
+/// OR routed through the central <see cref="IBusAwareCost"/>
 ///   seam at <c>CostPayment.PayCosts</c> — publishes a
 ///   <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
 ///   cost-payer. The effects-aware <c>Create(Player, ContinuousEffectsService)</c>
@@ -70,14 +70,6 @@ public static class SealOfFireFactory
     public const int PingDamage = 2;
 
     /// <summary>
-    /// Construct Seal of Fire owned and controlled by <paramref name="owner"/>.
-    /// The "Sacrifice: 2 damage to any target" activated ability is attached
-    /// to the card. No bus ⇒ the self-sacrifice cost publishes nothing
-    /// (legacy shape-only posture).
-    /// </summary>
-    public static Enchantment Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -85,14 +77,14 @@ public static class SealOfFireFactory
     /// Spellbomb seam.
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Seal of Fire. When <paramref name="eventBus"/> is supplied the
+    /// Construct Seal of Fire. In a game the
     /// self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus)
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -125,7 +117,7 @@ public static class SealOfFireFactory
                     Fx.DealDamageAny(target, PingDamage);
                 }
 
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
             });
 
         pingAbility = new ActivatedAbility(

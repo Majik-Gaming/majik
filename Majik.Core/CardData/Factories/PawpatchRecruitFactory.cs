@@ -86,7 +86,7 @@ public static class PawpatchRecruitFactory
 
     /// <summary>Shape-only construction (no live trigger-manager wiring).</summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, counterRecipientResolver: null);
+        Create(owner, triggers: null, counterRecipientResolver: null);
 
     /// <summary>
     /// Construct Pawpatch Recruit. When <paramref name="triggers"/> is supplied
@@ -96,15 +96,12 @@ public static class PawpatchRecruitFactory
     /// surfaces as pending but its counter side no-ops.
     /// </summary>
     public static Creature Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, eventBus: null, triggers: triggers, counterRecipientResolver: null);
+        Create(owner, triggers: triggers, counterRecipientResolver: null);
 
     /// <summary>
     /// Construct Pawpatch Recruit with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for live wiring; currently unused by the
-    /// becomes-the-target trigger (it reads no turn-scoped state). May be
-    /// null.</param>
     /// <param name="triggers">TriggerManager the Offspring ETB + becomes-the-
     /// target triggers are registered with so they surface as pending. May be
     /// null.</param>
@@ -117,7 +114,6 @@ public static class PawpatchRecruitFactory
     /// <see cref="HeartfireHeroFactory"/>). May be null.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<Creature, Creature?>? counterRecipientResolver)
     {

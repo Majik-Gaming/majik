@@ -65,7 +65,6 @@ Beast Whisperer	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
 Bedlam Reveler	ContinuousEffectsService	Factory:owner/name/args	-	-
 Bedlam Reveler	TriggerManager	Factory:owner/name/args	-	-
-Bedlam Reveler	ZoneService	Factory:owner/name/args	-	-
 Bellowing Crier	TriggerManager	Factory:owner/name/args	-	-
 Beza, the Bounding Spring	TriggerManager	Factory:owner/name/args	-	-
 Big Game Hunter	TriggerManager	Factory:owner/name/args	-	-
@@ -132,9 +131,9 @@ Cackling Prowler	TurnState	Factory:owner/name/args	-	-
 Cadaver Imp	TriggerManager	Factory:owner/name/args	-	-
 Cadaver Imp	ZoneService	Factory:owner/name/args	-	-
 Call to the Netherworld	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
-Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Caretaker's Talent	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Caretaker's Talent	ContinuousEffectsService	Factory:owner/name/args	-	-
+Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
+Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
 Cast Out	TriggerManager	Factory:owner/name/args	-	-
@@ -161,9 +160,6 @@ Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
 Containment Construct	TriggerManager	Factory:owner/name/args	-	-
 Conversion	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Conversion	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	ContinuousEffectsService	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
-Cori-Steel Cutter	TriggerManager	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
-Cori-Steel Cutter	ZoneService	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
 Counterbalance	Stack	Factory:owner/name/args	-	-
 Counterbalance	TriggerManager	Factory:owner/name/args	-	-
@@ -232,8 +228,8 @@ Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
 Electrostatic Field	TriggerManager	Factory:owner/name/args	-	-
 Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
-Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Elvish Warmaster	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
+Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
 Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
 Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Empty the Warrens	Stack	Factory:owner/name/args	RubyStorm	-
@@ -252,9 +248,9 @@ Enduring Courage	ZoneService	Factory:effects	-	-
 Enduring Curiosity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Curiosity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Curiosity	ZoneService	Factory:owner/name/args	-	-
-Enduring Innocence	ContinuousEffectsService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Enduring Innocence	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Enduring Innocence	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
+Enduring Innocence	ContinuousEffectsService	Factory:owner/name/args	-	-
+Enduring Innocence	TriggerManager	Factory:owner/name/args	-	-
+Enduring Innocence	ZoneService	Factory:owner/name/args	-	-
 Enduring Tenacity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
@@ -415,7 +411,6 @@ Helpful Hunter	TriggerManager	Factory:owner/name/args	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
-Hollow One	TurnState	Factory:owner/name/args	-	-
 Honest Rutstein	TriggerManager	Factory:owner/name/args	-	-
 Honest Rutstein	ZoneService	Factory:owner/name/args	-	-
 Honored Crop-Captain	TriggerManager	Factory:owner/name/args	-	-
@@ -531,7 +526,6 @@ Mage's Attendant	TriggerManager	Factory:effects	-	-
 Mage's Attendant	ZoneService	Factory:effects	-	-
 Magebane Lizard	TriggerManager	Factory:owner/name/args	-	-
 Magmatic Hellkite	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
-Magus of the Moon	ContinuousEffectsService	Factory:owner/name/args	BorosLandDestruction	effect:DefinedStaticEffect | handler:CardMovedEvent
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Maha, Its Feathers Night	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
@@ -678,8 +672,6 @@ Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
 Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
 Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
-Pinnacle Monk	ContinuousEffectsService	FrontFactory:owner/name/args	Belcher	ability:TriggeredAbility
-Pinnacle Monk	TriggerManager	FrontFactory:owner/name/args	Belcher	ability:TriggeredAbility
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
 Plated Geopede	TriggerManager	Factory:owner/name/args	-	-
 Plumecreed Escort	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -701,7 +693,6 @@ Pugnacious Hammerskull	TriggerManager	Factory:owner/name/args	-	-
 Puresteel Paladin	TriggerManager	Factory:owner/name/args	-	-
 Pyromancer Ascension	Stack	Factory:owner/name/args	RubyStorm	-
 Pyromancer Ascension	TriggerManager	Factory:owner/name/args	RubyStorm	-
-Quantum Riddler	TriggerManager	Factory:owner/name/args	DimirMidrange | EsperBlink | GoryoVengeance | Rhinos	handler:CardMovedEvent | replacement:QuantumRiddlerDrawCountReplacement
 Questing Beast	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedEffect
 Questing Beast	TriggerManager	Factory:owner/name/args	-	effect:DefinedEffect
 Quietus Spike	TriggerManager	Factory:owner/name/args	-	-
@@ -813,8 +804,6 @@ Severance Priest	ZoneService	Factory:owner/name/args	-	-
 Shaman of Spring	TriggerManager	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Shardless Agent	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos | SultaiMidrange	-
-Sheltered by Ghosts	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
-Sheltered by Ghosts	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
@@ -873,9 +862,6 @@ Spirited Companion	TriggerManager	Factory:owner/name/args	-	-
 Spiteful Prankster	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
-Splinter Twin	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Splinter Twin	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Splinter Twin	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Sprite Dragon	ReplacementBus	Factory:owner/name/args	-	-
@@ -894,8 +880,6 @@ Static Prison	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Steamcore Scholar	TriggerManager	Factory:owner/name/args	-	-
 Steel Overseer	ReplacementBus	Factory:owner/name/args	-	-
 Steppe Lynx	TriggerManager	Factory:owner/name/args	-	-
-Sticky Fingers	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Sticky Fingers	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Stitcher's Supplier	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	ZoneService	Factory:owner/name/args	-	-
@@ -956,7 +940,6 @@ Sword of the Meek	ContinuousEffectsService	Factory:owner/name/args	-	effect:Defi
 Sword of the Meek	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sword of the Meek	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sythis, Harvest's Hand	TriggerManager	Factory:owner/name/args	-	-
-Tameshi, Reality Architect	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	handler:TurnStartedEvent
 Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect

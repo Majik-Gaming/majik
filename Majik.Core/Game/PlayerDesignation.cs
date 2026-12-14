@@ -99,9 +99,18 @@ internal sealed class PlayerDesignation(Game game, DesignationRules rules)
         // CR 724.2, 725.2, 113.7a. A change retires the old holder's listeners.
         // Firings already waiting or on the stack keep their controller.
         var triggers = game.Services.Triggers;
-        foreach (var ability in _inherent) triggers.RetireTriggeredAbility(ability);
+        foreach (var ability in _inherent)
+        {
+            triggers.RetireTriggeredAbility(ability);
+            game.Services.Wiring.Remove(ability);
+        }
         _inherent = next is null ? [] : rules.InherentTriggers(next);
-        foreach (var ability in _inherent) triggers.RegisterTriggeredAbility(ability);
+        foreach (var ability in _inherent)
+        {
+            // #5823 — a copy of the game gives its holder their own (RestoreFrom).
+            game.Services.Wiring.Add(ability);
+            triggers.RegisterTriggeredAbility(ability);
+        }
 
         // CR 724.5. Invalidate cached characteristics and settle ability grants
         // before observers and triggers read the new designation.

@@ -87,10 +87,10 @@ public static class SeasonedPyromancerFactory
     /// for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Seasoned Pyromancer with optional event bus and trigger
+    /// Construct Seasoned Pyromancer with optional trigger
     /// manager. When <paramref name="triggers"/> is supplied, the ETB
     /// trigger is registered so
     /// <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s
@@ -98,7 +98,6 @@ public static class SeasonedPyromancerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {
@@ -223,17 +222,15 @@ public static class SeasonedPyromancerFactory
             var hand = controller.Zones.Hand.GetCards().ToList();
             if (hand.Count == 0) break;
 
-            var pick = await PickDiscardAsync(decisions, controller, hand).ConfigureAwait(false);
+            var pick = await ChooseDiscardAsync(decisions, controller, hand).ConfigureAwait(false);
 
-            controller.Zones.Hand.RemoveCard(pick);
-            controller.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(controller, pick, wasCost: false);
             discarded.Add(pick);
         }
         return discarded;
     }
 
-    private static async ValueTask<ICard> PickDiscardAsync(IDecisions decisions, Player controller, List<ICard> hand)
+    private static async ValueTask<ICard> ChooseDiscardAsync(IDecisions decisions, Player controller, List<ICard> hand)
     {
         if (!decisions.IsSeated(controller)) return hand[^1];
         return await decisions.FromHandAsync(controller, hand, BotIntent.Discard, otherwise: hand[^1])

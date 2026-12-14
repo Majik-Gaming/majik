@@ -205,10 +205,11 @@ public class UnearthFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var unearth = UnearthFactory.Create(_alice, eventBus: bus);
+        var unearth = UnearthFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(unearth);
         unearth.SetZone(ZoneType.Hand);
 

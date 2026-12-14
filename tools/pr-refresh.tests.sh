@@ -173,7 +173,14 @@ case "$1 $2" in
         # The enqueue check reads auto-merge back (query autoMergeCheck) and may run the
         # mutation. $FAKE_GH/automerge: "never" (it stays unset), "mutation" (set once the
         # mutation ran), else set at once.
+        # dequeuePullRequest notes where the branch of $FAKE_GH/pr stood then;
+        # $FAKE_GH/dequeue-fails makes it fail. $FAKE_GH/pr-after is what the pull
+        # request reads as from the second read on.
         case "$*" in
+            *dequeuePullRequest*)
+                [[ ! -f $FAKE_GH/dequeue-fails ]] || exit 1
+                branch=$(cut -f4 "$FAKE_GH/pr")
+                echo "dequeue $(git -C "$FAKE_ORIGIN" rev-parse "$branch") $*" >>"$FAKE_GH/calls" ;;
             *enablePullRequestAutoMerge*) echo "mutation $*" >>"$FAKE_GH/calls"; : >"$FAKE_GH/mutated" ;;
             *autoMergeCheck*)
                 case $(cat "$FAKE_GH/automerge" 2>/dev/null) in
@@ -181,7 +188,9 @@ case "$1 $2" in
                     mutation) [[ -f $FAKE_GH/mutated ]] && printf 'PR_node\tset\n' || printf 'PR_node\tunset\n' ;;
                     *) printf 'PR_node\tset\n' ;;
                 esac ;;
-            *) answer pr ;;
+            *)
+                answer pr
+                [[ ! -f $FAKE_GH/pr-after ]] || mv "$FAKE_GH/pr-after" "$FAKE_GH/pr" ;;
         esac ;;
     "api "*"runs?head_sha="*) answer head-runs ;;
     "api "*"runs?event=merge_group"*) answer queue-run ;;
@@ -194,7 +203,7 @@ case "$1 $2" in
 esac
 EOF
 chmod +x "$T/bin/dotnet" "$T/bin/gh"
-export PATH="$T/bin:$PATH" FAKE_GH=$T/gh REFRESH_SLEEP=true
+export PATH="$T/bin:$PATH" FAKE_GH=$T/gh FAKE_ORIGIN=$T/origin.git REFRESH_SLEEP=true
 
 # ---- the repository -----------------------------------------------------------
 
@@ -227,7 +236,7 @@ mkdir -p Majik.Core && : >Majik.Core/BannedApiFunnels.tsv
 mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Tests/DeckCoverage
 printf '# kind\tfile\tcount\nadd\tA.cs\t2\nadd\tB.cs\t1\n' >Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 printf 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\n' >Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
-echo '["Card|1"] = 1,' >Majik.Core.Tests/Multiplayer/UnprovedThreeSeatLines.cs
+printf 'Wording\tCard\t1\t5\n' >Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
 printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >tools/test-slot.sh
 chmod +x tools/*.sh
 printf 'line\t1\tbase\n' >Majik.Core/CardData/Records/a-card.tsv
@@ -242,6 +251,16 @@ S	c.cs	3
 printf '*/BannedApiBaseline.tsv merge=majik-rows
 Majik.TestSupport/ratchet-growth.tsv merge=majik-rows
 ' >.gitattributes
+# #5828 — exception lists: names, one file with counts, and the list whose
+# switch is "manual" (never run here, merged by row like the others).
+NOT_YET=Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv
+SITES=Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv
+NOCHANGE=Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv
+mkdir -p Majik.Core.Api.Tests/DeckValidation Majik.Core.Tests/Effects Majik.Bot.Tests/FullGameGate
+printf '# card, why\nApe\t#1 why\nBear\t#2 why\nCat\t#3 why\nDog\t#4 why\n' >$NOT_YET
+printf '# file, sites\nA.cs\t3\nB.cs\t1\n' >$SITES
+printf '# signature, category, issue, reason\nAlpha\tDefect\t1\tx\nBravo\tDefect\t2\tx\n' >$NOCHANGE
+printf '%s merge=majik-rows\n' $NOT_YET $SITES $NOCHANGE >>.gitattributes
 git add -A
 git update-index --chmod=+x tools/test-slot.sh tools/pr-refresh.sh
 git commit -qm base
@@ -251,6 +270,7 @@ branch() { # branch <name> <command>: a pull request branch off the base
     git switch -q -c "$1" main && eval "$2" && git add -A && git commit -qm "$1" && git push -q origin "$1"
     git switch -q main
 }
+drop() { sed -i "/^$2\t/d" "$1"; } # drop <list> <key>
 record() { printf 'line\t1\t%s\n' "$1" >Majik.Core/CardData/Records/a-card.tsv; }
 growth() { printf 'r\t%s\t0\t1\twhy\n' "$1" >>Majik.TestSupport/ratchet-growth.tsv; }
 branch pr-clean 'echo x >clean.txt'
@@ -268,10 +288,19 @@ branch pr-dry 'record theirs-pr'
 branch pr-auto 'echo y >auto.txt'
 branch pr-broken 'echo z >broken.txt'
 branch pr-docs 'mkdir docs && echo notes >docs/notes.md'
+# Each branch drops (or lowers) its own entry; main drops the neighbours below.
+branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $NOCHANGE Bravo'
+branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
+branch pr-lists-rows 'drop $NOT_YET Bear'
+branch pr-lists-same 'sed -i "s/^Ape\t#1 why/Ape\t#7 theirs/" $NOT_YET'
 for name in drift raise worse checkfail current none opt-out; do branch "pr-$name" "echo $name >$name.txt"; done
 
 record from-main
 growth a
+drop $NOT_YET Cat
+sed -i "s/^Ape\t#1 why/Ape\t#8 ours/" $NOT_YET
+sed -i "s/^A.cs\t3/A.cs\t2/" $SITES
+drop $NOCHANGE Alpha
 echo 'class Source { int a = 3; }' >Majik.Core/Source.cs
 git rm -q Majik.Server.Tests/Snapshots/openapi.v1.json
 mkdir -p Majik.Server.Tests/Snapshots/openapi && echo main >Majik.Server.Tests/Snapshots/openapi/document.json
@@ -298,7 +327,7 @@ drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/d
 no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
-SEATS=Majik.Core.Tests/Multiplayer/UnprovedThreeSeatLines.cs
+SEATS=Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
 listed_switches() { awk -F'\t' '!/^#/ && $4 != "manual" && $5 ~ /^MAJIK_/ {print $5}' scripts/generated-tables.tsv | sort -u; }
 ran_switches() { grep -ohE 'MAJIK_(UPDATE|REGEN)_[A-Z_]+' "$FAKE_GH/dotnet-calls" | sort -u; }
 
@@ -373,6 +402,33 @@ run --branch pr-rows
 check "rows of a hand-kept table are merged by row" line "REGENERATED pr-rows*"
 check "both rows are there" test "$(file pr-rows Majik.TestSupport/ratchet-growth.tsv | grep -c '^r')" == 2
 
+# ---- exception lists (#5828) ----------------------------------------------------
+
+entries() { file "$1" "$2" | grep -v '^#' | cut -f1,2 | tr '\t\n' '= ' ; }
+
+no_drift
+run --branch pr-lists
+check "branches that drop different entries of a list merge without an agent" line "REGENERATED pr-lists"
+check "both entries stay removed, the neighbours too" test "$(entries pr-lists $NOT_YET)" == "Ape=#8 ours Dog=#4 why "
+check "a count both sides lowered alike keeps it" test "$(entries pr-lists $SITES)" == "A.cs=2 B.cs=1 "
+check "a list with a manual switch merges by row too" test -z "$(entries pr-lists $NOCHANGE)"
+check "it holds main" merged pr-lists
+check "the lists' guard classes ran" grep -q '^check .*EffectsOnAnimatedCreaturesGuardTests' "$FAKE_GH/dotnet-calls"
+check "and no allow-list was rewritten" test -z "$(grep NOCHANGE "$FAKE_GH/dotnet-calls")"
+
+no_drift
+run --branch pr-lists-add
+check "an entry added between two others, one of which main changed or removed, merges too" line "REGENERATED pr-lists-add*"
+check "and the list stays sorted" test "$(entries pr-lists-add $NOT_YET)" == "Ape=#8 ours Bear=#2 why Bee=#9 new Dog=#4 why "
+
+run --rows-only pr-lists-rows
+check "the merge CI does after a push to main takes the lists too" line "REFRESHED pr-lists-rows (rows merged: $NOT_YET)*"
+check "with the removal kept" test "$(entries pr-lists-rows $NOT_YET)" == "Ape=#8 ours Dog=#4 why "
+
+run --branch pr-lists-same
+check "the same entry changed on both sides still needs an agent" line "NEEDS-AGENT pr-lists-same *$NOT_YET*"
+check "the branch is untouched" untouched pr-lists-same
+
 run --branch pr-source
 check "a source conflict needs an agent" line "NEEDS-AGENT pr-source *Majik.Core/Source.cs*"
 check "and lists every conflicted path" line "*Records/a-card.tsv*"
@@ -422,8 +478,8 @@ check "main is never pushed to" line "SKIPPED main *"
 
 # pr <state> <branch> <mergeable> <merge queue entry or -> <auto-merge> <last removal reason>
 pr() {
-    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,check-runs,job-count,automerge,mutated}
-    printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
+    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\tPR_node\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
 }
 failed_run() { # failed_run <test name>...: the head's CI failed on these tests
     printf '111\tCI\tcompleted\tfailure\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
@@ -796,6 +852,105 @@ check "a total above both parents needs an agent" line "NEEDS-AGENT pr-ban-twice
 check "the branch is untouched" untouched pr-ban-twice
 
 check "nothing of those is left either" no_leftovers
+
+# ---- an UNMERGEABLE queue entry (#5831) -------------------------------------------
+
+git pull -q --ff-only origin main
+branch q-tables 'record theirs-q'
+branch q-source 'record theirs-q; echo "class Source { int a = 7; }" >Majik.Core/Source.cs'
+branch q-clean 'echo q >q-clean.txt'
+for name in fail stuck moved gone hand refused; do branch "q-$name" 'record theirs-q'; done
+record from-main-q
+echo 'class Source { int a = 8; }' >Majik.Core/Source.cs
+git commit -qam 'main moves under the queue' && git push -q origin main
+main_before=$(git rev-parse main)
+# shellcheck disable=SC2016  # the hook's own $1
+printf '#!/bin/sh\n[ "$1" != refs/heads/q-refused ]\n' >"$T/origin.git/hooks/update"
+RECORD=Majik.Core/CardData/Records/a-card.tsv
+queued() { pr OPEN "$1" CONFLICTING "${2:-UNMERGEABLE}" false -; }
+# after <branch> <queue entry or -> [last removal reason]: what the second read of
+# the pull request says
+after() {
+    printf 'OPEN\tfalse\tmain\t%s\t%s\tCONFLICTING\t%s\tfalse\t%s\tPR_node\n' "$1" "$(tip "$1")" "$2" "${3:--}" >"$FAKE_GH/pr-after"
+}
+not_dequeued() { ! grep -q '^dequeue ' "$FAKE_GH/calls" 2>/dev/null; }
+no_drift
+rm -f "$FAKE_GH/uses"  # the ban tests' build report
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-q\n'
+
+queued q-tables
+run --dry-run 7
+check "a dry run of an unmergeable entry says what it would do" line "REGENERATED 7 (would re-enqueue)(dry run: still queued*"
+check "and dequeues and enqueues nothing" not_called
+check "and pushes nothing" untouched q-tables
+
+queued q-tables
+run 7
+check "an unmergeable entry in conflict in tables only is refreshed and queued again" line "REGENERATED 7 (re-enqueued)*"
+check "taken out of the queue by its node id" called '^dequeue .*id=PR_node'
+check "before anything was pushed" called "^dequeue $(git rev-parse q-tables) "
+check "and put back after it" test "$(grep -oE '^(dequeue|pr merge)' "$FAKE_GH/calls" | paste -sd'|' -)" == "dequeue|pr merge"
+check "with auto-merge" called '^pr merge 7 -R .* --auto$'
+check "the pushed record is the regenerated one" test "$(file q-tables $RECORD)" == "$(printf 'line\t1\tregenerated-q')"
+check "it holds main" merged q-tables
+
+queued q-source
+rm -f "$FAKE_GH/dotnet-calls"
+run 7
+check "a conflict outside the tables needs an agent, naming it" line "NEEDS-AGENT 7 conflicts with main outside the generated tables: Majik.Core/Source.cs"
+check "nothing is built" test ! -f "$FAKE_GH/dotnet-calls"
+check "it stays in the queue" not_called
+check "and the branch is untouched" untouched q-source
+
+queued q-clean
+run 7
+check "no conflict with main: left to the queue" line "QUEUED 7 (unmergeable, no conflict with main)"
+check "nothing is called" not_called
+check "and the branch is untouched" untouched q-clean
+
+queued q-fail
+FAKE_DOTNET=fail run 7
+check "a regeneration that fails needs an agent" line "NEEDS-AGENT 7 *regeneration failed*"
+check "and the entry stays in the queue" not_called
+check "and the branch is untouched" untouched q-fail
+
+queued q-stuck
+: >"$FAKE_GH/dequeue-fails"
+run 7
+check "a dequeue that fails is tried again later" line "SKIPPED 7 (could not take it out of the merge queue*"
+check "nothing is enqueued" not_called
+check "and the branch is untouched" untouched q-stuck
+
+queued q-moved
+after q-moved AWAITING_CHECKS
+run 7
+check "an entry the queue is building again is left there" line "SKIPPED 7 (could not refresh: the queue entry is awaiting_checks now)"
+check "not dequeued" not_called
+check "and the branch is untouched" untouched q-moved
+
+queued q-gone
+after q-gone - MERGE_CONFLICT
+run 7
+check "one the queue removed meanwhile is refreshed and queued again" line "REGENERATED 7 (re-enqueued)*"
+check "without a dequeue" not_dequeued
+
+queued q-hand
+after q-hand - MANUAL
+run 7
+check "one a person took out meanwhile is left out" line "SKIPPED 7 (could not refresh: it was taken out of the merge queue by hand)"
+check "nothing is enqueued" not_called
+check "and the branch is untouched" untouched q-hand
+
+queued q-refused
+run 7
+check "a push refused after the dequeue needs an agent" line "NEEDS-AGENT 7 taken out of the merge queue, then: push rejected*"
+check "and it is not enqueued" test "$(grep -c '^pr merge' "$FAKE_GH/calls")" == 0
+
+queued q-tables QUEUED
+run 7
+check "a healthy queue entry is still left alone" line "SKIPPED 7 (in the merge queue)"
+check "main was not pushed to" test "$(tip main)" == "$main_before"
+check "no worktree or ref of those is left" no_leftovers
 
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"

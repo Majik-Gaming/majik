@@ -76,7 +76,7 @@ public class ShrineOfBurningRageFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var shrine = ShrineOfBurningRageFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var shrine = ShrineOfBurningRageFactory.Create(_alice, triggers: triggers);
         _alice.Zones.Battlefield.AddCard(shrine);
         shrine.SetZone(ZoneType.Battlefield);
         triggers.BindCard(shrine);
@@ -96,7 +96,7 @@ public class ShrineOfBurningRageFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var shrine = ShrineOfBurningRageFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var shrine = ShrineOfBurningRageFactory.Create(_alice, triggers: triggers);
         _alice.Zones.Battlefield.AddCard(shrine);
         shrine.SetZone(ZoneType.Battlefield);
         triggers.BindCard(shrine);

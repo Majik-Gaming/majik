@@ -28,6 +28,7 @@ public static class RuleEffects
     private static readonly RuleChange CantAttack = new RuleChange.CantAttack();
     private static readonly RuleChange CantBlock = new RuleChange.CantBlock();
     private static readonly RuleChange CantBeBlocked = new RuleChange.CantBeBlocked();
+    private static readonly RuleChange CantCrew = new RuleChange.CantCrew();
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
     /// <summary>CR 701.15, 611.3a — the selected creatures are goaded by the source's controller.</summary>
@@ -38,6 +39,21 @@ public static class RuleEffects
     }
 
     private sealed record GoadDesignation(ContinuousEffectDef Definition) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source =>
+                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+                requireAbility: true);
+    }
+
+    /// <summary>"Each opponent can't venture into the dungeon more than once each turn" (CR 101.2,
+    /// 611.3a): a static ability of the source, asked by <see cref="Game.Game.VentureAsync"/>. It is
+    /// lost with the source's abilities (CR 613.1f), and it is its current controller's.</summary>
+    internal static FrameDef StaticVentureLimit() =>
+        new VentureLimit(Definition(Selector.Source, new RuleChange.VentureOnceEachTurn(),
+            DurationDef.WhileAbilityExists));
+
+    private sealed record VentureLimit(ContinuousEffectDef Definition) : FrameDef
     {
         internal override void Materialize(FrameBuildContext context) =>
             context.WhileOnBattlefield(this, source =>
@@ -114,6 +130,22 @@ public static class RuleEffects
         Created(ChangeFor(restriction), target, untilEndOfTurn, new RuleBinding(),
             untilEndOfTurn ? ObjectTracking.ThisObject : ObjectTracking.None);
 
+    /// <summary>"[Target] can't attack/block/be blocked until <paramref name="controller"/>'s next
+    /// turn" (CR 611.2): that object only (CR 400.7).</summary>
+    public static DefinedEffect CantUntilNextTurnOf(
+        CombatRestriction restriction, Permanent target, Player controller)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var effect = new DefinedEffect(
+            Definition(Selector.Source, ChangeFor(restriction), DurationDef.UntilYourNextTurn),
+            Layer.Rules, target)
+        {
+            Rule = new RuleBinding(),
+        };
+        effect.UntilNextTurnOf(controller);
+        return effect;
+    }
+
     /// <summary>"Creatures [that match] can't ...", re-asked at each check.</summary>
     public static DefinedEffect Cant(
         CombatRestriction restriction, Func<Permanent, bool> which, bool untilEndOfTurn = false)
@@ -137,6 +169,14 @@ public static class RuleEffects
     {
         ValidateStaticSelector(which);
         return Static(source, ChangeFor(restriction), SelectorBinding, which);
+    }
+
+    /// <summary>CR 611.3, 702.122a — "[selected permanents] can't crew Vehicles", a static ability of
+    /// <paramref name="source"/>, asked by the crew cost.</summary>
+    public static DefinedStaticEffect StaticCantCrew(Permanent source, Selector which)
+    {
+        ValidateStaticSelector(which);
+        return Static(source, CantCrew, SelectorBinding, which);
     }
 
     internal static void ValidateStaticSelector(Selector which)

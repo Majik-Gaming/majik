@@ -83,7 +83,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         CastSpell(_alice, bus);
@@ -99,7 +99,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         CastSpell(_alice, bus);
@@ -116,7 +116,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         CastSpell(_bob, bus);
@@ -132,7 +132,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         CastSpell(_alice, bus);
@@ -157,7 +157,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         CastSpell(_alice, bus);
@@ -179,7 +179,7 @@ public class LeylineOfLightningFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfLightningFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfLightningFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         var pw = new Planeswalker("Some Walker", "{4}", startingLoyalty: 4);

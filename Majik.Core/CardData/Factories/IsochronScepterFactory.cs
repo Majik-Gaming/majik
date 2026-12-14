@@ -91,7 +91,7 @@ public static class IsochronScepterFactory
     /// dispatcher / shape tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, spellDefinitionLookup: null);
+        Create(owner, triggers: null, spellDefinitionLookup: null);
 
     /// <summary>
     /// Construct Isochron Scepter with optional runtime services. When
@@ -108,7 +108,6 @@ public static class IsochronScepterFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<ICard, SpellDefinition?>? spellDefinitionLookup = null)
     {

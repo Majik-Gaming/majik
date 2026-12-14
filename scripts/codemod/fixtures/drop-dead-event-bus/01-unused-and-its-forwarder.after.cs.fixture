@@ -1,0 +1,20 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Unused")]
+public static class UnusedFactory
+{
+    /// <summary>With the game's event bus it
+    /// publishes. In a game it draws, and
+    /// in a game
+    /// it gains; through
+    /// the game's event bus.</summary>
+    /// <param name="owner">The owner.</param>
+    public static Card Create(Player owner)
+    {
+        return new Card();
+    }
+
+    public static Card Twice(Player owner) => Create(owner);
+}

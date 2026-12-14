@@ -99,7 +99,7 @@ public class YoungPyromancerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var yp = YoungPyromancerFactory.Create(_alice, bus, triggers);
+        var yp = YoungPyromancerFactory.Create(_alice, triggers);
         yp.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -131,7 +131,7 @@ public class YoungPyromancerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var yp = YoungPyromancerFactory.Create(_alice, bus, triggers);
+        var yp = YoungPyromancerFactory.Create(_alice, triggers);
         yp.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -160,7 +160,7 @@ public class YoungPyromancerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var yp = YoungPyromancerFactory.Create(_alice, bus, triggers);
+        var yp = YoungPyromancerFactory.Create(_alice, triggers);
         yp.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -182,7 +182,7 @@ public class YoungPyromancerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var yp = YoungPyromancerFactory.Create(_alice, bus, triggers);
+        var yp = YoungPyromancerFactory.Create(_alice, triggers);
         yp.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));

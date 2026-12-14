@@ -78,7 +78,7 @@ public static class TheHuntsmansRedemptionFactory
     /// without a <see cref="ContinuousEffectsService"/>). Suitable for identity
     /// / shape / dispatcher tests.</summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null, effects: null);
+        => Create(owner, zoneService: null, triggers: null, effects: null);
 
     /// <summary>Construct The Huntsman's Redemption with optional runtime
     /// services.</summary>
@@ -86,8 +86,6 @@ public static class TheHuntsmansRedemptionFactory
     /// <param name="zoneService">Optional zone service — routes the chapter-I
     /// token, chapter-II sacrifice + tutor through <see cref="ZoneService"/> so
     /// <see cref="CardMovedEvent"/> publishes.</param>
-    /// <param name="eventBus">Optional event bus, forwarded to the Saga binder
-    /// for downstream subscribers.</param>
     /// <param name="triggers">Optional trigger manager — routes the chapter
     /// abilities through the stack (CR 714.2b).</param>
     /// <param name="effects">Optional continuous-effects service — required for
@@ -95,7 +93,6 @@ public static class TheHuntsmansRedemptionFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {
@@ -117,7 +114,7 @@ public static class TheHuntsmansRedemptionFactory
             Keywords = "",
         };
         SagaBinder.Bind(saga, entity, effects: effects, zones: zoneService,
-            triggers: triggers, eventBus: eventBus);
+            triggers: triggers);
 
         return saga;
     }

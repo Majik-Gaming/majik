@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ipnu Rivulet	hash	a62ac74a17d4f08a	
+Ipnu Rivulet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Desert
+Ipnu Rivulet	1	LifeManaLinesInAGameTests.ADesert_PaysOneLifeForItsColor_AndItsFreeLineCostsNone	{T}: Add {C}.
+Ipnu Rivulet	2	LifeManaLinesInAGameTests.ADesert_PaysOneLifeForItsColor_AndItsFreeLineCostsNone, LifeManaLinesInAGameTests.APermanentThatBecomesACopy_HasTheAbilityAsItsOwn, LifeManaLinesInAGameTests.AfterAControlChange_AtFourSeats_TheNewControllerPays	{T}, Pay 1 life: Add {U}.
+Ipnu Rivulet	3	-	{1}{U}, {T}, Sacrifice a Desert: Target player mills four cards.

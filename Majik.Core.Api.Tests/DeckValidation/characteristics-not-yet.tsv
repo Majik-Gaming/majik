@@ -1,0 +1,11 @@
+# CharacteristicsInAGameTests: cards whose line 0 does not hold yet. They are not claimed (#4334).
+# A card that now works fails the test, so its line is removed. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# card, the open item first then why
+Hagra Mauling // Hagra Broodpit	#5744 Blocked by Majik-Gaming/majik#5744
+Ironfist Crusher	#4859 Blocked by Majik-Gaming/majik#4859
+Lotus Bloom	#5740 Blocked by Majik-Gaming/majik#5740
+Quantum Riddler	#4162 Warp is never offered, so the card is refused and cannot be cast
+Sticky Fingers	#4034 its granted trigger is not proved, so the card is refused and cannot be cast
+Urza's Mine	#4373 the snapshot shows the subtype "Urzas", not "Urza's"
+Urza's Power Plant	#4373 the snapshot shows the subtype "Urzas", not "Urza's"
+Urza's Tower	#4373 the snapshot shows the subtype "Urzas", not "Urza's"

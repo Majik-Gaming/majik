@@ -72,7 +72,7 @@ public class SunscorchedDesertFactoryTests
     {
         var (zones, _, triggers, rep) = BuildEngine();
 
-        var desert = SunscorchedDesertFactory.Create(_alice, eventBus: null, triggers, rep);
+        var desert = SunscorchedDesertFactory.Create(_alice, triggers, rep);
         desert.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(desert);
         triggers.BindCard(desert);
@@ -138,7 +138,7 @@ public class SunscorchedDesertFactoryTests
     {
         var (zones, stack, triggers, rep) = BuildEngine();
 
-        var desert = SunscorchedDesertFactory.Create(_alice, eventBus: null, triggers, rep);
+        var desert = SunscorchedDesertFactory.Create(_alice, triggers, rep);
         desert.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(desert);
         triggers.BindCard(desert);
@@ -186,7 +186,7 @@ public class SunscorchedDesertFactoryTests
         _bob.Zones.Battlefield.AddCard(grizzly);
         grizzly.SetZone(ZoneType.Battlefield);
 
-        var desert = SunscorchedDesertFactory.Create(_alice, eventBus: null, triggers, rep);
+        var desert = SunscorchedDesertFactory.Create(_alice, triggers, rep);
         desert.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(desert);
         triggers.BindCard(desert);
@@ -226,7 +226,7 @@ public class SunscorchedDesertFactoryTests
         _bob.Zones.Battlefield.AddCard(pw);
         pw.SetZone(ZoneType.Battlefield);
 
-        var desert = SunscorchedDesertFactory.Create(_alice, eventBus: null, triggers, rep);
+        var desert = SunscorchedDesertFactory.Create(_alice, triggers, rep);
         desert.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(desert);
         triggers.BindCard(desert);
@@ -256,7 +256,7 @@ public class SunscorchedDesertFactoryTests
     {
         var (zones, stack, triggers, rep) = BuildEngine();
 
-        var desert = SunscorchedDesertFactory.Create(_alice, eventBus: null, triggers, rep);
+        var desert = SunscorchedDesertFactory.Create(_alice, triggers, rep);
         desert.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(desert);
         triggers.BindCard(desert);

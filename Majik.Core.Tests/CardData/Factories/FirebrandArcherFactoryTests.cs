@@ -102,7 +102,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -127,7 +127,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewSorcerySpell(_alice, "Lava Spike")));
@@ -151,7 +151,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewArtifactSpell(_alice, "Mishra's Bauble")));
@@ -175,7 +175,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -196,7 +196,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));
@@ -217,7 +217,7 @@ public class FirebrandArcherFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var fa = FirebrandArcherFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         fa.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));

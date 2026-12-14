@@ -53,8 +53,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 605.1 — mana abilities don't use the stack).
 /// - <b>Cycling {color}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{color}</c>). When the bus is
-///   supplied, cycling resolve publishes
+///   <see cref="ManaCostCost"/>(<c>{color}</c>). In a game,
+/// cycling resolve publishes
 ///   <see cref="CardCycledEvent"/> (CR 702.32d "Whenever a player
 ///   cycles a card") so Lightning Rift / Astral Slide / Decree of
 ///   Justice triggers fire.
@@ -96,7 +96,7 @@ public static class OnslaughtCyclingLandFactory
     /// publish <see cref="CardCycledEvent"/>).
     /// </summary>
     public static Land Create(Player owner, string[] args) =>
-        Create(owner, args, eventBus: null, replacements: null);
+        Create(owner, args, replacements: null);
 
     /// <summary>
     /// Construct an Onslaught cycling-land with full bus wiring.
@@ -106,14 +106,11 @@ public static class OnslaughtCyclingLandFactory
     /// <c>[0] = printed card name</c>,
     /// <c>[1] = produced mana colour (single-letter)</c>,
     /// <c>[2] = printed land subtype</c>.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against.</param>
     public static Land Create(
         Player owner,
         string[] args,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -158,7 +155,7 @@ public static class OnslaughtCyclingLandFactory
         // appends the DiscardSelfCost hand-zone gate (CR 702.32a) and
         // the CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost(color), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost(color));
 
         return land;
     }

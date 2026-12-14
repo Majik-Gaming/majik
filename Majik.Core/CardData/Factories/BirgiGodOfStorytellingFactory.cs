@@ -96,9 +96,9 @@ public static class BirgiGodOfStorytellingFactory
     /// trigger-manager wiring on the single-arg overload (shape / dispatcher
     /// path).
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

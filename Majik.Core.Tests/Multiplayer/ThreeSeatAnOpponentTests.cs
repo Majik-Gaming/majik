@@ -1082,4 +1082,35 @@ public class ThreeSeatAnOpponentTests
         (await ActivateFromGraveyardAsync(gladiator)).Should().BeTrue("Carol has three and Bob does not");
         gladiator.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    [Fact]
+    [ThreeSeatProof("Glory to the Empire!", 1, An)]
+    public async Task GloryToTheEmpire_CountsBothOpponents()
+    {
+        _game.Enter(Alice, "Glory to the Empire!");
+        await _game.ResolveAsync();
+
+        Alice.Zones.Battlefield.GetCards().OfType<Creature>().Count(c => c.IsToken).Should().Be(2);
+        foreach (var opponent in Opponents)
+            opponent.Zones.Battlefield.GetCards().Should().BeEmpty("the tokens are yours");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [ThreeSeatProof("Grenzo's Ruffians", 2, An)]
+    public async Task GrenzosRuffians_HittingEitherOpponent_DealsThatMuchToTheOther(bool hitCarol)
+    {
+        var (hit, other) = hitCarol ? (Carol, Bob) : (Bob, Carol);
+        GiveLibrary(Alice, 3);
+        var ruffians = (Creature)_game.Place(Alice, "Grenzo's Ruffians");
+        ruffians.ClearSummoningSickness();
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(ruffians, hit)]));
+
+        await _game.RunTurnAsync(Alice);
+
+        hit.LifeTotal.Should().Be(17, "2 power and melee for one opponent attacked");
+        other.LifeTotal.Should().Be(17);
+        Alice.LifeTotal.Should().Be(20);
+    }
 }

@@ -5,12 +5,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -45,10 +42,16 @@ public class CoriSteelCutterFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
 
-    private static Majik.Core.Spells.Spell NewInstantSpell(Player controller, string name = "Lightning Bolt")
+    private static readonly string[] Library = Enumerable.Repeat("Wastes", 6).ToArray();
+
+    private static TestGame NewGame() => new(alice: new(Deck: Library), bob: new(Deck: Library));
+
+    private static async Task CastFog(TestGame game, Player caster)
     {
-        var instant = new Instant(name, "R") { Owner = controller };
-        return new Majik.Core.Spells.Spell(instant, controller);
+        var fog = game.Place(caster, "Fog", ZoneType.Hand);
+        game.AddMana(caster, "G");
+        (await game.CastAsync(caster, fog)).Should().BeTrue();
+        await game.ResolveAsync();
     }
 
     // -----------------------------------------------------------------------
@@ -99,54 +102,30 @@ public class CoriSteelCutterFactoryTests
     /// <summary>
     /// "Equipped creature gets +1/+1 and has trample and haste."
     /// CR 613 — Layer 7c for the +1/+1 boost, Layer 6 for the granted
-    /// keywords. The two AttachedBoostEffects gate on the source being on
-    /// the battlefield AND attached.
+    /// keywords. Both gate on the source being on the battlefield AND attached.
     /// </summary>
     [Fact]
     public void CoriSteelCutter_WhileAttached_PumpsEquippedCreaturePlusOnePlusOne_AndGrantsTrampleHaste()
     {
-        var effects = new ContinuousEffectsService();
-        var cutter = CoriSteelCutterFactory.Create(_alice, effects, zoneService: null, eventBus: null, triggers: null);
+        using var game = NewGame();
+        var cutter = (Permanent)game.Place(game.Alice, "Cori-Steel Cutter");
+        var bearer = (Creature)game.Place(game.Alice, "Grizzly Bears");
 
-        // Wire a bearer creature on the battlefield.
-        var bearer = new Creature("Bear", "1G", 2, 2) { Owner = _alice, Controller = _alice };
-        bearer.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(bearer);
-        bearer.ActiveEffects = effects;
-
-        // Put Cori-Steel Cutter onto the battlefield and attach it.
-        cutter.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(cutter);
         cutter.AttachTo(bearer);
 
-        // CR 613 Layer 7c — the +1/+1 lands on the bearer.
         bearer.Power.Should().Be(3, "+1 to base 2 power while equipped");
         bearer.Toughness.Should().Be(3, "+1 to base 2 toughness while equipped");
-
-        // CR 613.1c — granted Trample + Haste keywords visible on the
-        // working keyword set (the layers compute populates
-        // CreatureCharacteristics.Keywords).
-        var chars = effects.Compute(bearer);
-        chars.Keywords.Should().Contain("Trample",
-            "Cori-Steel Cutter grants trample to the equipped creature (Layer 6)");
-        chars.Keywords.Should().Contain("Haste",
-            "Cori-Steel Cutter grants haste to the equipped creature (Layer 6)");
+        var keywords = game.Services.Effects.Compute(bearer).Keywords;
+        keywords.Should().Contain("Trample", "Cori-Steel Cutter grants trample to the equipped creature (Layer 6)");
+        keywords.Should().Contain("Haste", "Cori-Steel Cutter grants haste to the equipped creature (Layer 6)");
     }
 
     [Fact]
     public void CoriSteelCutter_WhileNotAttached_DoesNotBuffOtherCreatures()
     {
-        var effects = new ContinuousEffectsService();
-        var cutter = CoriSteelCutterFactory.Create(_alice, effects, zoneService: null, eventBus: null, triggers: null);
-
-        var loner = new Creature("Bear", "1G", 2, 2) { Owner = _alice, Controller = _alice };
-        loner.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(loner);
-        loner.ActiveEffects = effects;
-
-        cutter.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(cutter);
-        // No AttachTo call — the equipment is unattached.
+        using var game = NewGame();
+        game.Place(game.Alice, "Cori-Steel Cutter");
+        var loner = (Creature)game.Place(game.Alice, "Grizzly Bears");
 
         loner.Power.Should().Be(2);
         loner.Toughness.Should().Be(2);
@@ -159,105 +138,55 @@ public class CoriSteelCutterFactoryTests
     /// <summary>
     /// Flurry — "Whenever you cast your second spell each turn, create a 1/1
     /// white Monk creature token with prowess. You may attach this Equipment
-    /// to it." CR 603.1 + Tarkir: Dragonstorm Flurry keyword. The trigger
-    /// only fires on the exact transition to 2 casts per turn; the first
-    /// cast must publish its own SpellCastEvent so the predicate increments.
+    /// to it." CR 603.1.
     /// </summary>
     [Fact]
-    public void Flurry_SecondSpellThisTurn_SpawnsMonkTokenAndAttachesCutter()
+    public async Task Flurry_SecondSpellThisTurn_SpawnsMonkTokenAndAttachesCutter()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
-        var effects = new ContinuousEffectsService();
+        using var game = NewGame();
+        var cutter = (Permanent)game.Place(game.Alice, "Cori-Steel Cutter");
+        game.Script(game.Alice).QueueYesNo(true);
 
-        var cutter = CoriSteelCutterFactory.Create(_alice, effects, zones, bus, triggers);
-        cutter.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(cutter);
-        triggers.BindCard(cutter);
-
-        // First cast — predicate increments to 1, no trigger fires.
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
-        triggers.PendingCount.Should().Be(0,
+        await CastFog(game, game.Alice);
+        game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().BeEmpty(
             "Flurry requires the controller's SECOND cast — first cast is silent");
+        await CastFog(game, game.Alice);
 
-        // Second cast — predicate increments to 2 and the Flurry trigger
-        // fires.
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Shock")));
-        triggers.PendingCount.Should().Be(1,
-            "Flurry trigger queues on the controller's second cast this turn");
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        // One new creature on Alice's battlefield — the Monk token.
-        var newCreatures = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .ToList();
-        newCreatures.Should().HaveCount(1, "Flurry spawns exactly one Monk token");
-
-        var token = newCreatures[0];
+        var token = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should()
+            .ContainSingle("Flurry spawns exactly one Monk token").Subject;
         token.Name.Should().Be("Monk");
         token.IsToken.Should().BeTrue("CR 111 — Flurry creates a token");
-        token.HasSubtype(CardSubtype.Monk).Should().BeTrue(
-            "the spawned token carries the Monk creature subtype");
+        token.HasSubtype(CardSubtype.Monk).Should().BeTrue("the spawned token carries the Monk creature subtype");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
-        token.Controller.Should().BeSameAs(_alice);
-
-        token.Abilities.OfType<KeywordAbility>()
-            .Should().Contain(a => a.Keyword == "Prowess",
-                "CR 702.108 — printed token has Prowess; KeywordAbility marker " +
-                "attached via TokenFactory's Keywords list (live pump deferred)");
-
-        // CR 117 — the may-clause is auto-accepted at v1; the Equipment
-        // ends up attached to the new Monk token.
-        cutter.AttachedTo.Should().BeSameAs(token,
-            "Flurry auto-accepts the may-clause and attaches Cori-Steel Cutter " +
-            "to the spawned Monk token");
+        token.Controller.Should().BeSameAs(game.Alice);
+        token.Abilities.OfType<KeywordAbility>().Should().Contain(a => a.Keyword == "Prowess");
+        token.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(a => a.KeywordName == "Prowess",
+            "CR 702.108 — the token's prowess is a triggered ability");
+        cutter.AttachedTo.Should().BeSameAs(token);
     }
 
-    /// <summary>
-    /// Per-turn count must reset on <see cref="TurnStartedEvent"/> (CR 500.1).
-    /// After a new turn, the very next cast must count as the first again —
-    /// the second cast of the new turn fires Flurry, not the second cast
-    /// across the lifetime of the card.
-    /// </summary>
+    /// <summary>The count is per turn (CR 500.1): the first cast of a new turn is
+    /// the first again.</summary>
     [Fact]
-    public void Flurry_PerTurnCount_ResetsOnTurnStart()
+    public async Task Flurry_PerTurnCount_ResetsOnTurnStart()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var effects = new ContinuousEffectsService();
+        using var game = NewGame();
+        game.Place(game.Alice, "Cori-Steel Cutter");
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(true);
+        int Monks() => game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Monk");
 
-        var cutter = CoriSteelCutterFactory.Create(_alice, effects, zoneService: null, eventBus: bus, triggers: triggers);
-        cutter.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(cutter);
-        triggers.BindCard(cutter);
+        await CastFog(game, game.Alice);
+        await CastFog(game, game.Alice);
+        Monks().Should().Be(1);
 
-        // Burn the first two casts in turn 1 — fires once.
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice)));
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice)));
-        triggers.PendingCount.Should().Be(1);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        // New turn — count resets.
-        bus.Publish(new TurnStartedEvent(_alice, turnNumber: 2));
-
-        // First cast of turn 2 must NOT fire Flurry (the counter starts at 0
-        // for the new turn).
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice)));
-        triggers.PendingCount.Should().Be(0,
-            "TurnStartedEvent must reset the per-turn cast count so the first " +
-            "cast of the new turn is once again the first cast");
-
-        // Second cast of turn 2 fires.
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice)));
-        triggers.PendingCount.Should().Be(1,
-            "the second cast of the new turn fires Flurry");
+        await game.RunTurnAsync(game.Alice);
+        game.SetTurn(game.Alice, turn: 2);
+        await CastFog(game, game.Alice);
+        Monks().Should().Be(1, "the first cast of the new turn is once again the first cast");
+        await CastFog(game, game.Alice);
+        Monks().Should().Be(2, "the second cast of the new turn fires Flurry");
     }
 
     // -----------------------------------------------------------------------

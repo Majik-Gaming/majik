@@ -141,6 +141,12 @@ public abstract record Selector
     /// ("as long as enchanted creature is red").</summary>
     public static Selector AttachedToMatching(ObjectFilter filter) => new AttachedToSelector(filter);
 
+    /// <summary><see cref="Described(string)"/> for a phrase that says "mana value X or less, where X is
+    /// [a number of the game]" (CR 107.3i): <paramref name="x"/> is counted for the viewer each time the
+    /// candidates are asked for.</summary>
+    public static Selector Described(string description, Majik.Core.Definitions.QuantityDef x) =>
+        new CountedSelector(description ?? string.Empty, x ?? throw new ArgumentNullException(nameof(x)));
+
     /// <summary>The permanents (objects on the battlefield, CR 109.2) that
     /// match <paramref name="filter"/>; all of them without one.</summary>
     public static Selector Permanents(ObjectFilter? filter = null) =>
@@ -247,6 +253,15 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
     /// permanent an ability is of. Null where no source is known.</summary>
     public object? Source { get; init; }
 
+    /// <summary>CR 113.7a, 602.2b — the object the ability is of, as named when it
+    /// was activated or triggered (<see cref="TargetChooser.SourceObject"/>); null
+    /// while none is named yet.</summary>
+    public Cards.ObjectRef? SourceObject { get; init; }
+
+    /// <summary>"This creature" as an object (CR 400.7): <see cref="SourceObject"/>,
+    /// else what <see cref="SourceCard"/> is now.</summary>
+    public Cards.ObjectRef? SourceRef => SourceObject ?? (SourceCard as Cards.Card)?.Ref;
+
     /// <summary>"That player" of the triggered ability whose targets these are:
     /// the player this firing's event named (CR 603.2, 603.3d,
     /// <see cref="Majik.Core.Abilities.TriggeredAbility.TriggeringPlayer"/>).
@@ -267,6 +282,12 @@ internal sealed record DescribedSelector(string Description) : Selector
 {
     public override IReadOnlyList<object> Select(SelectorView view) =>
         TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
+}
+
+internal sealed record CountedSelector(string Description, Majik.Core.Definitions.QuantityDef X) : Selector
+{
+    public override IReadOnlyList<object> Select(SelectorView view) =>
+        TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, X.For(view.Viewer));
 }
 
 internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector

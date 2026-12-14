@@ -113,7 +113,7 @@ public class GoblinDarkDwellersFactoryTests
         bolt.SetZone(ZoneType.Graveyard);
         _alice.Zones.Graveyard.AddCard(bolt);
 
-        var gdd = GoblinDarkDwellersFactory.Create(_alice, _bus);
+        var gdd = GoblinDarkDwellersFactory.Create(_alice);
         gdd.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(gdd);
 

@@ -48,7 +48,7 @@ public class CollectiveBrutalityTests
         new(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
 
     private SpellDefinition Def(IPlayerAgent? agent = null) =>
-        CollectiveBrutalityFactory.BuildDefinition(_alice, o => o, agent, _bus);
+        CollectiveBrutalityFactory.BuildDefinition(_alice, o => o, agent);
 
     private Sorcery NewBrutality()
     {

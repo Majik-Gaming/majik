@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
+using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -23,6 +24,9 @@ namespace Majik.Core.Tests.Primitives;
 /// parameter of the method (its caller chose it), or the method asks a seat
 /// (<c>IDecisions.Ask</c>, <c>DiscardChoice</c>, <c>EachPlayer</c>, an agent's
 /// choice), or it is in <see cref="Known"/> with the rule that makes it right.</item>
+/// <item>(#5654) no code puts a hand card into a graveyard by hand: such a card is
+/// not counted as discarded, and nothing that triggers on a discard sees it. The
+/// sites left only fall (they are compared with main).</item>
 /// </list>
 /// </summary>
 [Trait("Category", "Guard")]
@@ -30,7 +34,7 @@ public sealed class DiscardChoiceGuardTests(ITestOutputHelper output)
 {
     /// <summary>Where a method gets its card from a seat.</summary>
     private static readonly Regex Asks = new(
-        @"\bAsk\w*\(|\bChoose\w*\(|DiscardChoice\.|EachPlayer\.|\bDecision\b|ChooseOne<|ChooseSome<|\bFromHandAsync\(|PlayerDecisions\.",
+        @"\bAsk\w*\(|\bChoose\w*\(|DiscardChoice\.|EachPlayer\.|\bDecision\b|ChooseOne<|ChooseSome<|\b(May)?FromHandAsync\(|PlayerDecisions\.",
         RegexOptions.CultureInvariant);
 
     /// <summary>
@@ -143,6 +147,74 @@ public sealed class DiscardChoiceGuardTests(ITestOutputHelper output)
         Known.Where(static k => !k.Value.Reason.Contains("CR ", StringComparison.Ordinal)).Select(static k => k.Key)
             .Should().BeEmpty("a card the player did not choose is right only by a rule: cite it");
     }
+
+    /// <summary>The places in <paramref name="source"/> that take a card from a hand to a graveyard without
+    /// <c>Fx.DiscardCard</c>: a hand removal paired with a graveyard add, a move from the hand to the
+    /// graveyard, or a batch move to the graveyard in a member that reads a hand.</summary>
+    internal static IEnumerable<Site> Bypasses(string source, string file)
+    {
+        var root = CSharpSyntaxTree.ParseText(source).GetRoot();
+        foreach (var member in root.DescendantNodes().OfType<MemberDeclarationSyntax>().Where(static m => m is not (TypeDeclarationSyntax or BaseNamespaceDeclarationSyntax)))
+        {
+            var calls = member.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Select(static c => (Call: c, Text: Regex.Replace(c.Expression.ToString(), @"\s+", ""),
+                    Arguments: c.ArgumentList.Arguments.Select(static a => Regex.Replace(a.Expression.ToString(), @"\s+", "")).ToList()))
+                .ToList();
+            var fromHand = calls.Where(static c => c.Text.EndsWith("Hand.RemoveCard", StringComparison.Ordinal) && c.Arguments.Count == 1)
+                .Select(static c => c.Arguments[0]).ToHashSet();
+            var readsAHand = member.ToString().Contains("Zones.Hand", StringComparison.Ordinal);
+            foreach (var (call, text, arguments) in calls)
+            {
+                var toGraveyard = arguments.Any(static a => a.EndsWith("ZoneType.Graveyard", StringComparison.Ordinal));
+                var bypass = text.EndsWith("Graveyard.AddCard", StringComparison.Ordinal)
+                        ? arguments.Count == 1 && fromHand.Contains(arguments[0])
+                    : text.EndsWith("MoveNonbattlefieldCards", StringComparison.Ordinal)
+                        ? toGraveyard && readsAHand
+                    // MoveCard(card, from, to): from the hand, not back to it.
+                    : toGraveyard && text.EndsWith("MoveCard", StringComparison.Ordinal)
+                        && arguments.FindIndex(static a => a.EndsWith("ZoneType.Hand", StringComparison.Ordinal)) is >= 0 and var from
+                        && from < arguments.FindIndex(static a => a.EndsWith("ZoneType.Graveyard", StringComparison.Ordinal));
+                if (bypass)
+                    yield return new Site(file, call.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+                        Regex.Replace(call.ToString(), @"\s+", " "));
+            }
+        }
+    }
+
+    private static IReadOnlyDictionary<string, int> BypassesIn(Ratchet.ITree tree) =>
+        tree.FilesContaining("Majik.Core", ".cs", "Graveyard")
+            .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal)
+                && !f.EndsWith("/Primitives/Fx.cs", StringComparison.Ordinal))
+            .Select(f => (File: f, Count: Bypasses(tree.Read(f)!, f).Count()))
+            .Where(static f => f.Count > 0)
+            .ToDictionary(static f => f.File, static f => f.Count);
+
+    [Fact]
+    public void NoMoreHandCardsReachAGraveyardOutsideTheDiscardFunnel()
+    {
+        foreach (var (file, count) in BypassesIn(Ratchet.Working).OrderBy(static f => f.Key, StringComparer.Ordinal))
+            output.WriteLine($"{count} {file}");
+
+        Ratchet.Rises("hand-to-graveyard", BypassesIn).Should().BeEmpty(
+            "a card a player discards goes through Fx.DiscardCard (DiscardChoice asks which, or takes a whole hand), "
+            + "which counts it and tells what triggers on a discard (CR 701.9a)");
+    }
+
+    [Theory]
+    [InlineData("var c = me.Zones.Hand.GetCards().First(); me.Zones.Hand.RemoveCard(c); me.Zones.Graveyard.AddCard(c);")]
+    [InlineData("zones.MoveCard(given, ZoneType.Hand, ZoneType.Graveyard, me);")]
+    [InlineData("ZoneService.MoveNonbattlefieldCards(me.Zones.Hand.GetCards(), ZoneType.Graveyard);")]
+    public void TheScan_FlagsAHandCardPutIntoAGraveyard(string body) =>
+        Bypasses(InAMethod(body), "Sample.cs").Should().ContainSingle();
+
+    [Theory]
+    [InlineData("Fx.DiscardCard(me, given, wasCost: false);")]
+    [InlineData("me.Zones.Hand.RemoveCard(given); me.Zones.Exile.AddCard(given);")]
+    [InlineData("zones.MoveCard(given, ZoneType.Stack, ZoneType.Graveyard, me);")]
+    [InlineData("zones.MoveCard(given, ZoneType.Graveyard, ZoneType.Hand, me);")]
+    [InlineData("ZoneService.MoveNonbattlefieldCards(milled, ZoneType.Graveyard);")]
+    public void TheScan_PassesOtherMoves(string body) =>
+        Bypasses(InAMethod(body), "Sample.cs").Should().BeEmpty();
 
     // ── The scan sees what it must ──────────────────────────────────────
 

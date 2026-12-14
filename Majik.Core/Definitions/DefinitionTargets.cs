@@ -11,7 +11,8 @@ internal static class DefinitionTargets
     {
         foreach (var spec in targets)
         {
-            if (spec.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } && !spec.Filter.Equals(Selector.Described(spec.Description)))
+            if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or CountedSelector)
+                && !spec.Filter.Equals(Selector.Described(spec.Description)))
                 throw new ArgumentException(
                     $"Target requirement \"{spec.Description}\" holds a runtime-bound selector: a definition needs a battlefield filter or TargetSpec.Target.",
                     nameof(targets));

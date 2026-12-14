@@ -13,11 +13,17 @@ namespace Majik.Core.Effects;
 /// affected object's controller) chooses the order; this bus is the one place
 /// that decides when they are asked, for every kind of event
 /// (<see cref="Choices{TIntent}"/>). A "can't" comes first (CR 614.17), and
-/// each effect applies at most once per event (CR 616.1f, tracked by
-/// <c>Tag</c>).
+/// each effect applies at most once per event (CR 614.5, 616.1f, tracked by
+/// <c>Tag</c>; a copy-entry ability by its <see cref="CopyEntryAbility"/>,
+/// which the copy of it that a copied object brings shares).
 /// </summary>
 public sealed class ReplacementBus
 {
+    /// <summary>The steps one event may take besides one for each registered replacement. No
+    /// real event comes near it: one past it is a replacement that returns under a new identity
+    /// each time it applies.</summary>
+    private const int StepsPerEvent = 64;
+
     private readonly List<object> _effects = new();
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
@@ -117,6 +123,26 @@ public sealed class ReplacementBus
     private bool ItsAbilityIsLost(object effect) =>
         _staticOf.TryGetValue(effect, out var permanent) && permanent.HasLostItsOwnAbilities;
 
+    /// <summary>#5822 — every replacement in force here is in force in
+    /// <paramref name="copy"/>, a simulated copy's bus, in the same order
+    /// (CR 614): each bound to the copy. <paramref name="wiring"/> are the
+    /// game's own rules, which the copy registers for itself.</summary>
+    internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
+    {
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            var effect = _effects[i];
+            if (wiring?.Contains(effect) == true) continue;
+            var made = rebinder.Rebind(effect)!;
+            copy._effects.Add(made);
+            if (_staticOf.TryGetValue(effect, out var permanent))
+                copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
+        }
+        foreach (var suppressor in _suppressors)
+            copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
+        if (UsedSince is { } used) copy.UsedSince = used.Select(effect => rebinder.Rebind(effect)!).ToList();
+    }
+
     /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
     internal List<object>? UsedSince { get; set; }
@@ -213,7 +239,7 @@ public sealed class ReplacementBus
                 }
                 application.Current = await step.Effect.ReplaceAsync(step.Event, step.History, ctx).ConfigureAwait(false);
                 if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
-                    chain.Save(application.Current, step.History, step.Effect.Tag ?? step.Effect, step.Effect.IsProhibition);
+                    chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
             }
         }
         finally { chain?.Dispose(); }
@@ -265,8 +291,11 @@ public sealed class ReplacementBus
         public IEnumerable<Application<TIntent>> Steps(IReadOnlyList<IReplacementEffect<TIntent>>? plan = null,
             bool skipChoices = false)
         {
+            var cap = StepsPerEvent + bus._effects.Count;
+            var steps = 0;
             while (Current is { } current && bus.ApplicableNow(current, History) is { } eligible)
             {
+                if (++steps > cap) throw Endless<TIntent>(cap, History);
                 Effect = eligible[0];
                 _choices = [];
                 if (eligible.Count > 1)
@@ -279,24 +308,29 @@ public sealed class ReplacementBus
                 var previousCopy = EntryCopy(before);
                 yield return this;
                 if (before?.ToZone == Zones.ZoneType.Battlefield && Current is ZoneMoveIntent after)
-                    VerifyEntryStep(Effect.Step, before, after, previousCopy);
+                    VerifyEntryStep(Effect, before, after, previousCopy);
                 if (Effect.OneShot && !(skipChoices && Effect.RequiresChoice && !Effect.AsksOnEveryPath))
                 {
                     if (bus._effects.Remove(Effect)) bus.UsedSince?.Add(Effect);
                 }
                 if (prohibited) yield break;
-                (_applied ??= []).Add(Effect.Tag ?? Effect);
+                (_applied ??= []).Add(HistoryKey(Effect));
             }
         }
     }
+
+    private static ReplacementLoopException Endless<TIntent>(int cap, IReadOnlyList<object> history) =>
+        new($"More than {cap} replacement steps for one {typeof(TIntent).Name} (CR 614.5). Applied: "
+            + string.Join(", ", history.Select(key => key.GetType().Name).Distinct()));
 
     private static CopyGifts? EntryCopy(ZoneMoveIntent? move) =>
         move is { ToZone: Zones.ZoneType.Battlefield, Card: Cards.Permanent { ActiveEffects.HasRegisteredCopyEffect: true } card }
             ? CopyGifts.Latest(card.ActiveEffects!, card, asEntering: true)?.Copy : null;
 
-    private static void VerifyEntryStep(ReplacementStep step, ZoneMoveIntent before, ZoneMoveIntent after,
+    private static void VerifyEntryStep(IReplacementEffect effect, ZoneMoveIntent before, ZoneMoveIntent after,
         CopyGifts? previousCopy)
     {
+        var step = effect.Step;
         if (after.ToZone != Zones.ZoneType.Battlefield) return;
         var required = before.Controller != after.Controller ? ReplacementStep.IncomingControl
             : !ReferenceEquals(previousCopy, EntryCopy(after)) ? ReplacementStep.EnterAsCopy
@@ -304,7 +338,23 @@ public sealed class ReplacementBus
             : ReplacementStep.Other;
         if (step > required)
             throw new InvalidOperationException($"Entry replacement declared {step} but changed the event at {required}.");
+        // What it copied may carry this same ability again: without an identity for it, the
+        // carried one would apply too, and so on.
+        if (required == ReplacementStep.EnterAsCopy && CopyEntryOf(effect) is null)
+            throw new InvalidOperationException(
+                $"{effect.GetType().Name} changes the entrant's copy but has no CopyEntryAbility; CR 614.5.");
     }
+
+    private static CopyEntryAbility? CopyEntryOf(object effect) => effect switch
+    {
+        ICopyEntryReplacement copy => copy.Ability,
+        Definitions.IFaceReplacement face => face.CopyEntry,
+        _ => null,
+    };
+
+    /// <summary>CR 614.5 — what an effect that has had its opportunity is remembered as.</summary>
+    private static object HistoryKey<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class =>
+        (object?)CopyEntryOf(effect) ?? effect.Tag ?? effect;
 
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history)
         where TIntent : class
@@ -321,7 +371,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
-                || (unpreventable && effect is IDamagePrevention) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
+                || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
             if (entering is not null && ReferenceEquals(effect.EntryAbilitySource, entering))
@@ -361,7 +411,7 @@ public sealed class ReplacementBus
     private static bool AlreadyApplied<TIntent>(IReplacementEffect<TIntent> eff, IReadOnlyList<object> history)
         where TIntent : class
     {
-        var key = (object?)eff.Tag ?? eff;
+        var key = HistoryKey(eff);
         if (!history.Contains(key)) return false;
         return !eff.MayApplyMoreThanOnce || Equals(history[^1], key);
     }
@@ -529,7 +579,7 @@ public sealed class ReplacementBus
                 }
                 var instead = eff.Instead(current);
                 var next = eff.Preview(current, history);
-                var tag = eff.Tag ?? eff;
+                var tag = HistoryKey(eff);
                 if (!used.Contains(tag)) used.Add(tag);
                 history.Add(tag);
                 path.Add(eff);

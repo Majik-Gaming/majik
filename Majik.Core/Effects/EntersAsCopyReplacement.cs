@@ -19,24 +19,30 @@ namespace Majik.Core.Effects;
 /// battlefield. Where no game is running nobody can be asked, and the first
 /// candidate is taken.</para>
 /// </summary>
-public sealed class EntersAsCopyReplacement : IReplacementEffect<ZoneMoveIntent>
+public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
 {
     private readonly ICard _card;
     private readonly EntersAsCopy _line;
     private readonly ContinuousEffectsService _effects;
     private readonly ReplacementBus _bus;
+    private readonly CopyEntryAbility _ability;
 
+    /// <param name="origin">The printed name of the card whose text holds the line.</param>
     public EntersAsCopyReplacement(
         ICard card,
         EntersAsCopy line,
         ContinuousEffectsService effects,
-        ReplacementBus bus)
+        ReplacementBus bus,
+        string origin)
     {
         _card = card ?? throw new ArgumentNullException(nameof(card));
         _line = line ?? throw new ArgumentNullException(nameof(line));
         _effects = effects ?? throw new ArgumentNullException(nameof(effects));
         _bus = bus ?? throw new ArgumentNullException(nameof(bus));
+        _ability = new(card, origin ?? throw new ArgumentNullException(nameof(origin)));
     }
+
+    CopyEntryAbility ICopyEntryReplacement.Ability => _ability;
 
     /// <summary>The line as read from the card.</summary>
     public EntersAsCopy Line => _line;

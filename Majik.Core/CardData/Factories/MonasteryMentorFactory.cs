@@ -42,17 +42,11 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Token trigger is attached
 ///   for shape observability; Prowess trigger is NOT wired (no effects service).
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?, ZoneService?)"/>
 ///   — fully wired. Prowess trigger registered when <paramref name="effects"/>
 ///   is supplied; token trigger registered when <paramref name="triggers"/>
 ///   is supplied.
 ///
-/// ## Deferred (v1 gaps)
-/// - Prowess on Monk tokens: TokenFactory Keywords list could carry "Prowess"
-///   but the ProwessFactory.Build() requires a Creature reference + a live
-///   ContinuousEffectsService, which isn't available at token-creation time
-///   without a wider TokenFactory refactor. Deferred to the broader token-
-///   keyword-wiring pass.
 /// </summary>
 [CardName("Monastery Mentor")]
 public static class MonasteryMentorFactory
@@ -71,14 +65,12 @@ public static class MonasteryMentorFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Monastery Mentor with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly by this factory; reserved
-    /// for future lifecycle subscribers (e.g. LTB unregister).</param>
     /// <param name="triggers">TriggerManager for the Prowess trigger (via
     /// <see cref="ProwessFactory"/>) and the token trigger. May be null —
     /// triggers are still attached to the card shape.</param>
@@ -89,7 +81,6 @@ public static class MonasteryMentorFactory
     /// CardMovedEvent fires. Pass null for raw zone moves.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects,
         ZoneService? zoneService = null)
@@ -160,8 +151,7 @@ public static class MonasteryMentorFactory
 
     /// <summary>
     /// CR 111 / 111.6 — create one 1/1 Monk creature token under
-    /// <paramref name="controller"/>'s control.
-    /// "With prowess" on the token is deferred — see factory xmldoc.
+    /// <paramref name="controller"/>'s control, with prowess (CR 111.4).
     /// </summary>
     public static Creature CreateMonkToken(
         Player controller,
@@ -174,10 +164,8 @@ public static class MonasteryMentorFactory
             Power: TokenPower,
             Toughness: TokenToughness,
             Subtypes: new[] { CardSubtype.Monk },
-            Keywords: null,
-            // CR 105 / CR 111.4 — printed "1/1 white Monk creature token
-            // with prowess". The Prowess keyword on the token is deferred
-            // (see class xmldoc) but the colour identity is now stamped.
+            Keywords: new[] { "Prowess" },
+            // CR 105 / CR 111.4 — "1/1 white Monk creature token with prowess".
             Colors: new[] { Majik.Core.ValueObjects.ManaColor.White });
 
         return TokenFactory.CreateOnBattlefield(spec, controller, zoneService);

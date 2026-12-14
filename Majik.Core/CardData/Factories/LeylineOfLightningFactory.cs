@@ -64,14 +64,14 @@ public static class LeylineOfLightningFactory
     /// <see cref="TriggerManager"/>.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Constructs Leyline of Lightning. When <paramref name="triggers"/> is
     /// supplied the on-cast trigger is registered so a controller-cast
     /// <see cref="SpellCastEvent"/> surfaces it as pending.
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

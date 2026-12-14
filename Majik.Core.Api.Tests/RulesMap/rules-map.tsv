@@ -19,7 +19,7 @@ rule	status	mechanism	owner
 100.6b	not started		
 100.7	not started		
 101.1	proved in a game	ContinuousEffectsService; RuleChange	
-101.2	proved in a game	Game	
+101.2	proved in a game	Game; ContinuousEffectsService; RuleChange; ...	
 101.2a	not started		#5311
 101.3	not started		
 101.4	proved in a game	EachPlayer; ApnapOrdering; ZoneService; ...	
@@ -136,7 +136,7 @@ rule	status	mechanism	owner
 107.3f	not started		
 107.3g	implemented	Transmute	
 107.3h	not started		
-107.3i	not started		
+107.3i	implemented	Selector	
 107.3j	not started		
 107.3k	not started		
 107.3m	proved in a game	EntersWithCountersBinder; EntersWithCountersReplacement; CardMovedEvent; ...	
@@ -175,7 +175,7 @@ rule	status	mechanism	owner
 108.2	implemented	GraveyardExileClause	
 108.2a	not started		
 108.2b	implemented	GraveyardExileClause	
-108.3	proved in a game	BoardObject; Card; Scenario	
+108.3	proved in a game	BoardObject; Card; ReturnPermanentYouControlCost; ...	
 108.3a	not started		
 108.3b	not started		
 108.4	proved in a game	CardBuildContext; TriggeredAbility; Triggers; ...	
@@ -213,9 +213,9 @@ rule	status	mechanism	owner
 110.5c	not started		
 110.5d	proved in a game	Fx	
 111.1	proved in a game	TokenFactory; LandActivatedAbilityBinder; TargetCandidateService; ...	
-111.2	proved in a game	CardDefRuntime; OracleTriggeredAbilityBinder	
+111.2	proved in a game	CardDefRuntime; EffectDef; OracleTriggeredAbilityBinder	
 111.3	proved in a game	CopyGifts; TokenFactory; ZoneService	
-111.4	proved in a game	TokenFactory; CardColors; TokensSpellFactory; ...	
+111.4	proved in a game	TokenFactory; CardColors; EffectDef; ...	
 111.5	cited elsewhere		
 111.6	proved in a game	FinalityCounterReplacement; ZoneService; ZoneType	
 111.7	proved in a game	CardDefRuntime; PermanentSacrificedEvent; WheneverAPlayerSacrificesPermanentTriggerDef; ...	
@@ -393,7 +393,7 @@ rule	status	mechanism	owner
 118.10	proved in a game	Card; Spell; BecomeCast; ...	
 118.11	implemented	ObjectCostSelection	
 118.12	proved in a game	PayLifeOrEntersTappedFamily; ConvokeAdditionalCost; CounterUnlessPayTemplate; ...	
-118.12a	not started		
+118.12a	implemented	DungeonCatalog	
 118.12b	not started		
 118.13	not started		
 118.13a	not started		
@@ -408,13 +408,13 @@ rule	status	mechanism	owner
 119.1e	not started		
 119.2	cited elsewhere		
 119.3	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; Player; ...	
-119.4	proved in a game	OracleManaBinder; ActivatedAbility; DamageDivisionDefaults; ...	
+119.4	proved in a game	ActivatedAbility; DamageDivisionDefaults; ManaPaymentResolver; ...	
 119.4a	not started		
 119.4b	not started		
 119.5	cited elsewhere		
 119.6	proved in a game	CantGainLife	
 119.7	proved in a game	CantGainLife; DamageSpellFactory; Fx; ...	
-119.8	proved in a game	Fx; LifeLossIntent; LifePayment; ...	
+119.8	proved in a game	Fx; CostedManaLine; LifeLossIntent; ...	
 119.9	proved in a game	DamageFunnel; CombatFlow; Player; ...	
 119.10	not started		
 120.1	proved in a game	DamageFunnel; DamageSourceScope; DamageSpellFactory; ...	
@@ -443,8 +443,8 @@ rule	status	mechanism	owner
 120.9	not started		
 120.10	cited elsewhere		
 121.1	proved in a game	Fx; OracleActivatedAbilityBinder; CardDefRuntime; ...	
-121.2	proved in a game	Fx; LibraryKeywordAction; PersistFactory; ...	
-121.2a	implemented	LibraryKeywordAction	
+121.2	proved in a game	EffectDef; Fx; LibraryKeywordAction; ...	
+121.2a	proved in a game	LibraryKeywordAction	
 121.2b	not started		
 121.2c	tested only		
 121.2d	not started		
@@ -636,7 +636,7 @@ rule	status	mechanism	owner
 301.5	proved in a game	AffectedAttachedFamily; ObjectFilter; PermanentState; ...	
 301.5a	not started		
 301.5b	not started		
-301.5c	proved in a game	EquipActivatedAbility; AttachmentLegalityCheck; Permanent	
+301.5c	proved in a game	EquipActivatedAbility; AttachmentLegalityCheck; EquipmentEntry; ...	
 301.5d	proved in a game	OracleActivatedAbilityBinder	
 301.5e	cited elsewhere		
 301.5f	implemented	Affected; AffectedAttachedFamily; Attachment	
@@ -689,7 +689,7 @@ rule	status	mechanism	owner
 305.6	proved in a game	EffectiveManaAbilities; HeuristicBotAgent; BasicLandManaColors; ...	
 305.7	proved in a game	AdditiveLandSubtypeBinder; EffectiveManaAbilities; ContinuousEffectsService; ...	
 305.8	proved in a game	BasicLand	
-305.9	proved in a game	ProposeTheSpell; Card	
+305.9	proved in a game	ProposeTheSpell; Card; TurnDriver	
 306.1	cited elsewhere		
 306.2	not started		
 306.3	not started		
@@ -701,7 +701,7 @@ rule	status	mechanism	owner
 306.5d	not started		
 306.6	not started		
 306.7	proved in a game	BackFaceCharacteristics; CardDefRuntime; Fx; ...	
-306.8	implemented	Permanent	
+306.8	proved in a game	Permanent	
 306.9	not started		
 307.1	proved in a game	ActivationLegality; ProposeTheSpell; RulesEngine; ...	
 307.2	not started		
@@ -712,22 +712,22 @@ rule	status	mechanism	owner
 308.1	not started		
 308.2	implemented	OracleActivatedAbilityBinder	
 308.3	cited elsewhere		
-309.1	not started		
-309.2	not started		
-309.2a	not started		
+309.1	implemented	DungeonDefinition	
+309.2	proved in a game	Dungeon; DungeonCatalog; Game; ...	
+309.2a	implemented	Dungeon	
 309.2b	not started		
 309.2c	not started		
 309.2d	not started		
-309.3	not started		
-309.4	not started		
-309.4a	not started		
+309.3	proved in a game	Dungeon; VentureState	
+309.4	implemented	DungeonDefinition	
+309.4a	implemented	Dungeon; Game	
 309.4b	not started		
-309.4c	not started		
-309.5	cited elsewhere		
-309.5a	not started		
+309.4c	proved in a game	Dungeon; DungeonRoomDefinition; VentureMarkerMovedEvent	
+309.5	proved in a game	DungeonDefinition	
+309.5a	implemented	EffectQuestions	
 309.5b	not started		
-309.6	not started		
-309.7	not started		
+309.6	tested only		
+309.7	proved in a game	DungeonCompletedCondition; DungeonCompletedEvent; DungeonConditions; ...	
 310.1	not started		
 310.2	not started		
 310.3	not started		
@@ -876,7 +876,7 @@ rule	status	mechanism	owner
 500.5b	not started		
 500.6	implemented	GameDriver; TurnDriver	
 500.7	proved in a game	ControlPlayerRegistry; GameDriver; ExtraTurnQueue; ...	
-500.8	tested only		#5323
+500.8	proved in a game	EffectDef	
 500.9	cited elsewhere		#5323
 500.10	not started		
 500.10a	not started		
@@ -889,12 +889,12 @@ rule	status	mechanism	owner
 502.3	proved in a game	UntapStepRestrictions; Fx; MayRemainTappedAbility; ...	
 502.4	not started		
 503.1	cited elsewhere		
-503.1a	implemented	ControllerStepDef	
+503.1a	proved in a game	TriggerDef	
 503.2	not started		
 504.1	proved in a game	TurnDriver	
 504.2	not started		
-505.1	tested only		
-505.1a	cited elsewhere		#5323
+505.1	proved in a game	EffectDef	
+505.1a	tested only		#5323
 505.1b	proved in a game	AdditionalCombatQueue; TurnDriver	
 505.2	not started		
 505.3	not started		
@@ -903,7 +903,7 @@ rule	status	mechanism	owner
 505.6	cited elsewhere		
 505.6a	not started		
 505.6b	not started		
-506.1	proved in a game	TurnDriver; TurnState	
+506.1	proved in a game	TurnDriver; TurnState; EffectDef	
 506.2	proved in a game	CombatState; CreatureAttacksEvent; AnnihilatorFactory; ...	
 506.2a	not started		
 506.2b	not started		
@@ -932,8 +932,8 @@ rule	status	mechanism	owner
 506.8e	not started		
 506.8f	not started		
 506.8g	not started		
-507.1	not started		
-507.2	tested only		
+507.1	tested only		
+507.2	proved in a game	TriggerDef	
 508.1	proved in a game	TurnState; RemoteAgent; TurnDriver; ...	
 508.1a	proved in a game	CombatDeclarationRules; CombatValidator; RemoteAgent; ...	
 508.1b	proved in a game	CombatDeclarationRules; AttackRequest; AttackProposal; ...	
@@ -950,8 +950,8 @@ rule	status	mechanism	owner
 508.2	proved in a game	TurnDriver	
 508.2a	not started		
 508.2b	not started		
-508.3	proved in a game	AttackDeclaring; AttackersDeclaredEvent	
-508.3a	tested only		
+508.3	proved in a game	AttackDeclaring; AttackTheInitiativeHolderCondition; AttackersDeclaredEvent	
+508.3a	proved in a game	TriggerDef	
 508.3b	not started		
 508.3c	not started		
 508.3d	not started		
@@ -965,7 +965,7 @@ rule	status	mechanism	owner
 508.4e	not started		
 508.5	proved in a game	AttackTarget; CombatState; ManlandBinder; ...	
 508.5a	not started		
-508.6	proved in a game	CombatState; Melee	
+508.6	proved in a game	AttackTheInitiativeHolderCondition; CombatState; InitiativeConditions; ...	
 508.7	not started		
 508.7a	not started		
 508.7b	not started		
@@ -1002,7 +1002,7 @@ rule	status	mechanism	owner
 510.1c	proved in a game	CombatDamageAssignment; CombatDamageChoice; CombatFlow; ...	
 510.1d	proved in a game	CombatDamageAssignment; CombatDamageChoice; CombatFlow; ...	
 510.1e	proved in a game	CombatDamageAssignment; CombatFlow	
-510.2	proved in a game	CombatFlow; CombatState; CardDefRuntime; ...	
+510.2	proved in a game	CombatFlow; CombatState; TriggerDef; ...	
 510.3	not started		
 510.3a	not started		
 510.4	proved in a game	CombatFlow; TurnDriver; CombatDamageAssignment	
@@ -1012,7 +1012,7 @@ rule	status	mechanism	owner
 512.1	not started		
 513.1	proved in a game	AtBeginningOfYourEndStepTriggerDef	
 513.1a	proved in a game	OracleTriggeredAbilityBinder	
-513.2	implemented	MonarchTriggers	
+513.2	proved in a game	MonarchTriggers	
 514.1	proved in a game	TurnDriver; DiscardCostPolicy; Fx; ...	
 514.2	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; TurnDriver; ...	
 514.3	implemented	GameStateDto; TurnDriver	
@@ -1066,14 +1066,14 @@ rule	status	mechanism	owner
 603.1	proved in a game	OracleTriggeredAbilityBinder; CardDefRuntime; ManlandBinder; ...	
 603.1a	not started		#5338
 603.1b	not started		#5338
-603.2	proved in a game	Triggers; OracleTriggeredAbilityBinder; KeywordActionBinder; ...	
+603.2	proved in a game	Triggers; TriggerManager; OracleTriggeredAbilityBinder; ...	
 603.2a	cited elsewhere		#5319
-603.2b	cited elsewhere		#5319
+603.2b	tested only		#5319
 603.2c	proved in a game	CountersService; StateBasedActions; BatchedTriggerCondition; ...	
-603.2d	not started		#5310; #5319
+603.2d	cited elsewhere		#5310; #5319
 603.2e	proved in a game	Game; ZoneService; DesignationRules; ...	
 603.2f	not started		#5319
-603.2g	cited elsewhere		#5319
+603.2g	tested only		#5319
 603.2h	not started		#5319
 603.3	proved in a game	TriggeredAbility; CardDefRuntime; TriggerManager; ...	
 603.3a	proved in a game	ManlandBinder; TriggeredAbility; OracleActivatedAbilityBinder; ...	
@@ -1089,8 +1089,8 @@ rule	status	mechanism	owner
 603.6d	proved in a game	CardDefRuntime; CardDefTriggeredAbility; TriggeredAbilityDefinition	
 603.6e	proved in a game	CardDefRuntime; OracleTriggeredAbilityBinder; ExileUntilLeavesEffectDef; ...	
 603.7	proved in a game	LandActivatedAbilityBinder; OracleActivatedAbilityBinder; CardDefRuntime; ...	
-603.7a	proved in a game	EarthbendAction; LandActivatedAbilityBinder	
-603.7b	implemented	CardMovedEvent; DecisionReason; RepeatingDelayedTriggeredAbility; ...	
+603.7a	proved in a game	EarthbendAction; EffectDef; LandActivatedAbilityBinder	
+603.7b	proved in a game	CardMovedEvent; DecisionReason; DelayedTriggeredAbility; ...	
 603.7c	proved in a game	About; DelayedTriggeredAbility; TriggeredAbility; ...	
 603.7d	proved in a game	ManlandBinder; OpeningHandRevealAddManaTrigger; OpeningHandRevealLook4Trigger; ...	
 603.7e	proved in a game	RepeatingDelayedTriggeredAbility; TriggerManager; TurnDriver	
@@ -1121,7 +1121,7 @@ rule	status	mechanism	owner
 605.1	proved in a game	ManaAbility; OracleManaBinder; ConvokeAdditionalCost; ...	
 605.1a	proved in a game	OracleManaBinder; ActivatedAbilityRestrictions; ManaAbility; ...	
 605.1b	proved in a game	TriggeredMana; TriggeredManaAbility	
-605.2	not started		
+605.2	tested only		
 605.3	proved in a game	OracleManaBinder; ManaAbility; ActivationPipeline; ...	
 605.3a	proved in a game	Payment; ManaPaymentResolver; ManaAbility; ...	
 605.3b	proved in a game	TapForManaFamily	
@@ -1171,7 +1171,7 @@ rule	status	mechanism	owner
 608.2e	cited elsewhere		
 608.2f	cited elsewhere		
 608.2g	proved in a game	CardDefRuntime; ResolutionContext; RevealHandTopBottomChosenTemplate; ...	
-608.2h	proved in a game	OracleActivatedAbilityBinder; Game; PermanentState; ...	
+608.2h	proved in a game	OracleActivatedAbilityBinder; EffectDef; Game; ...	
 608.2i	not started		
 608.2j	cited elsewhere		
 608.2k	not started		
@@ -1188,7 +1188,7 @@ rule	status	mechanism	owner
 608.3g	not started		
 609.1	not started		
 609.2	cited elsewhere		
-609.3	proved in a game	CasterDiscardsEffect; DiscardChoice; ChooseSome; ...	
+609.3	proved in a game	CasterDiscardsEffect; DiscardChoice; DungeonCatalog; ...	
 609.4	not started		
 609.4a	not started		
 609.4b	proved in a game	ManaColorSubstitutionPermission; TotalCost; Card; ...	
@@ -1201,7 +1201,7 @@ rule	status	mechanism	owner
 610.1	not started		
 610.2	not started		
 610.3	proved in a game	CardDefRuntime; ExileUntilSourceLeaves; TriggerManager; ...	
-610.3a	not started		
+610.3a	tested only		
 610.3b	cited elsewhere		
 610.3c	proved in a game	ExileUntilSourceLeaves; CardDefRuntime; ExileUntilLeavesEffectDef; ...	
 610.3d	implemented	TriggerManager; SacrificeCostHelper	
@@ -1213,14 +1213,14 @@ rule	status	mechanism	owner
 610.5	not started		
 611.1	implemented	AffectedAttachedFamily; AffectedGroupFamily; AffectedTargetFamily; ...	
 611.2	proved in a game	RuleEffects; ContinuousEffect; TrackedObject; ...	
-611.2a	proved in a game	ActivatedSelfBlockingFamily; DurationDef; TargetCreatureGetsFamily; ...	
+611.2a	proved in a game	ActivatedSelfBlockingFamily; DurationDef; EffectDef; ...	
 611.2b	proved in a game	ContinuousEffectsService; CardDefRuntime; DurationDef; ...	
 611.2c	proved in a game	Affected; BattlefieldGroupGatherer; ContinuousEffectsService; ...	
 611.2d	not started		#5319
 611.2e	tested only		#5319
 611.2f	not started		#5319
 611.3	proved in a game	RuleEffects; ContinuousEffect; AbilityEffects; ...	
-611.3a	proved in a game	CardBuildContext; ContinuousEffectsService; DurationDef; ...	
+611.3a	proved in a game	ContinuousEffectsService; CardBuildContext; DurationDef; ...	
 611.3b	tested only		#5321
 611.3c	not started		#5321
 611.3d	not started		#5321
@@ -1244,13 +1244,13 @@ rule	status	mechanism	owner
 613.1f	proved in a game	OracleActivatedAbilityBinder; ContinuousEffectsService; ManlandBinder; ...	
 613.1g	proved in a game	OracleTriggeredAbilityBinder; CardDefRuntime; ContinuousEffect; ...	
 613.2	proved in a game	CardDefRuntime; PermanentCharacteristics; TreasureManaModifierStaticAbility; ...	
-613.2a	proved in a game	CopiedFace; CopyEffects; CopyGifts; ...	
+613.2a	proved in a game	ContinuousEffectsService; CopiedFace; CopyEffects; ...	
 613.2b	proved in a game	Creature; BoardObject; ContinuousEffectsService; ...	
 613.2c	not started		
 613.3	proved in a game	LayerEngine; AbilityDef; EarthbendAction	
 613.4	proved in a game	LayerEngine; LayerPart; PtEffects; ...	
 613.4a	proved in a game	LegacyBoard; AbilityDef; ActiveEffect; ...	
-613.4b	proved in a game	ManlandBinder; CrewAndSaddle; LayerPart; ...	
+613.4b	proved in a game	ManlandBinder; CrewAndSaddle; EffectDef; ...	
 613.4c	proved in a game	PumpEffectFamily; Creature; LayerEngine; ...	
 613.4d	proved in a game	ContinuousEffectsService; CreatureCharacteristics; LayerPart	
 613.5	not started		
@@ -1285,7 +1285,7 @@ rule	status	mechanism	owner
 614.2	not started		
 614.3	not started		
 614.4	not started		
-614.5	proved in a game	ReplacementBus; CommanderReturnReplacement; EntryBatch; ...	
+614.5	proved in a game	ReplacementBus; CommanderReturnReplacement; CopyEntryAbility; ...	
 614.6	proved in a game	MoxDiamondEntersReplacementEffect; ZoneService; DredgeFactory; ...	
 614.7	not started		
 614.7a	not started		
@@ -1333,7 +1333,7 @@ rule	status	mechanism	owner
 616.1c	proved in a game	DamageDoubleReplacement; DamageHalveRoundedUpReplacement; DamageIncreaseReplacement; ...	
 616.1d	implemented	DayboundEntry; ReplacementBus; ReplacementStep	#5313; #5318
 616.1e	implemented	ReplacementBus; ReplacementStep	#5313; #5318
-616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; LibraryActionReplacement	
+616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; CopyEntryAbility; ...	
 616.1g	not started		#5313; #5318
 616.2	not started		
 700.1	cited elsewhere		
@@ -1375,9 +1375,9 @@ rule	status	mechanism	owner
 701.1	not started		
 701.2	not started		
 701.2a	not started		
-701.3	implemented	EquipActivatedAbility; EquipmentEntry	
-701.3a	tested only		
-701.3b	proved in a game	Permanent	
+701.3	proved in a game	EquipActivatedAbility; EquipmentEntry	
+701.3a	proved in a game	EquipmentEntry	
+701.3b	proved in a game	ActivatedAbility; Permanent	
 701.3c	not started		
 701.3d	cited elsewhere		
 701.4	cited elsewhere		
@@ -1390,7 +1390,7 @@ rule	status	mechanism	owner
 701.6a	proved in a game	Fx; OracleSpellBinder; SpellCounterReason; ...	
 701.6b	tested only		
 701.7	proved in a game	DestroySpellFactory; SagaBinder; OracleActivatedAbilityBinder; ...	
-701.7a	cited elsewhere		
+701.7a	implemented	EffectDef; TokenFactory	
 701.7b	cited elsewhere		
 701.7c	cited elsewhere		
 701.8	proved in a game	Fx; DestroyTargetFamily; DiscardCardsAdditionalCost; ...	
@@ -1458,7 +1458,7 @@ rule	status	mechanism	owner
 701.20d	not started		
 701.20e	proved in a game	DecisionReason; EffectQuestions; PromptDto; ...	
 701.21	proved in a game	CardDefRuntime; OracleActivatedAbilityBinder; Permanent; ...	
-701.21a	proved in a game	ZoneService; OracleActivatedAbilityBinder; SacrificeChoice; ...	
+701.21a	proved in a game	SacrificeChoice; ZoneService; OracleActivatedAbilityBinder; ...	
 701.22	proved in a game	OracleTriggeredAbilityBinder; DecisionReason; EffectQuestions; ...	
 701.22a	tested only		
 701.22b	proved in a game	KeywordActionEvent; LibraryKeywordAction	
@@ -1585,11 +1585,11 @@ rule	status	mechanism	owner
 701.47d	not started		
 701.48	not started		
 701.48a	not started		
-701.49	tested only		
-701.49a	not started		
-701.49b	tested only		
-701.49c	tested only		
-701.49d	not started		
+701.49	proved in a game	DecisionReason; Game; VentureEffect; ...	
+701.49a	proved in a game	Game; EffectQuestions	
+701.49b	proved in a game	Game	
+701.49c	proved in a game	Game	
+701.49d	proved in a game	Game; DungeonCatalog; DungeonDefinition; ...	
 701.50	proved in a game	CardDefRuntime; ConniveAction; ConniveFamily; ...	
 701.50a	proved in a game	ConniveAction; ConniveTargetEffectDef; CardDefRuntime	
 701.50b	proved in a game	ConniveAction	
@@ -1705,7 +1705,7 @@ rule	status	mechanism	owner
 702.5c	not started		
 702.5d	not started		
 702.6	proved in a game	EquipActivatedAbility; EquipFamily; MechanicPrimitiveRegistry; ...	
-702.6a	tested only		#5337
+702.6a	proved in a game	ActivatedAbility	
 702.6b	implemented	EquipActivatedAbility	#5337
 702.6c	tested only		#5337
 702.6d	tested only		#5337
@@ -1839,7 +1839,7 @@ rule	status	mechanism	owner
 702.28b	proved in a game	BlockLegality	
 702.28c	not started		
 702.29	proved in a game	CyclingFamily; TypedCyclingFactory; ZoneKeywordFamily; ...	
-702.29a	proved in a game	LandActivatedAbilityBinder; ActivationZone; ZoneKeywords	
+702.29a	proved in a game	LandActivatedAbilityBinder; ActivationZone; CostAmount; ...	
 702.29b	not started		#5337
 702.29c	proved in a game	TypedCyclingFactory; CyclingFactory; DiscardSelfCost	
 702.29d	proved in a game	CyclingFactory; DiscardedEvent	
@@ -2169,7 +2169,7 @@ rule	status	mechanism	owner
 702.121a	proved in a game	MeleeKeywordFamily; CombatState; EscalateSpec; ...	
 702.121b	proved in a game	MeleeKeywordFamily; Melee	
 702.122	proved in a game	CrewAndSaddle; KeywordEnforcement	
-702.122a	proved in a game	CrewAndSaddle; ITapChoiceCost; KeywordBinder; ...	
+702.122a	proved in a game	ContinuousEffectsService; CrewAndSaddle; ITapChoiceCost; ...	
 702.122b	not started		
 702.122c	not started		
 702.122d	not started		
@@ -2397,7 +2397,7 @@ rule	status	mechanism	owner
 702.179a	implemented	StartYourEnginesCheck	
 702.179b	not started		
 702.179c	implemented	SpeedRules	
-702.179d	implemented	GameBuilder; SpeedRules	
+702.179d	proved in a game	GameBuilder; SpeedRules	
 702.179e	implemented	ConditionDef; Player; SpeedRules	
 702.179f	implemented	Player; QuantityDef; SpeedRules	
 702.180	proved in a game	LandActivatedAbilityBinder	
@@ -2494,7 +2494,7 @@ rule	status	mechanism	owner
 704.5q	proved in a game	InfectDamageReplacement; ContinuousEffectsService; CounterCancellationCheck; ...	
 704.5r	proved in a game	Permanent; SagaBinder	
 704.5s	proved in a game	SagaSacrificedCheck	
-704.5t	not started		#5303; #5333
+704.5t	proved in a game	DungeonCompletedCheck; Game; TriggerManager	
 704.5u	not started		#5303; #5333
 704.5v	proved in a game	BattleDestroyedCheck; GameBuilder; TriggerManager	
 704.5w	proved in a game	BattleDestroyedCheck; CombatState	
@@ -2789,14 +2789,14 @@ rule	status	mechanism	owner
 724.7	not started		
 724.8	not started		
 724.9	not started		
-725.1	proved in a game	Game	
+725.1	proved in a game	Game; InitiativeConditions	
 725.1a	not started		
 725.1b	not started		
 725.1c	not started		
 725.1d	not started		
 725.1e	not started		
 725.1f	not started		
-725.2	proved in a game	DesignationRules; InitiativeTriggers; PlayerDesignation	
+725.2	proved in a game	InitiativeTriggers; DesignationRules; PlayerDesignation	
 725.2a	not started		
 725.2b	not started		
 725.2c	not started		
@@ -2891,7 +2891,7 @@ rule	status	mechanism	owner
 800.4f	implemented	ChoiceOrigin; DecisionChannel; PayUnlessCounterRider	
 800.4g	implemented	ChoiceOrigin; ContextOpponents; DecisionChannel; ...	
 800.4h	implemented	ChoiceOrigin; Game; TargetCollection	
-800.4i	proved in a game	CombatState; DecisionChannel	
+800.4i	proved in a game	CombatState; DecisionChannel; QuantityDef	
 800.4j	proved in a game	Game; TurnDriver; PriorityManager	
 800.4k	proved in a game	ControlPlayerRegistry; GameDriver; TurnDriver	
 800.4m	proved in a game	Game; GameDriver; TurnDriver	
@@ -3102,7 +3102,7 @@ rule	status	mechanism	owner
 903.3a	proved in a game	DeckValidator	
 903.3b	not started		
 903.3c	not started		
-903.3d	not started		
+903.3d	tested only		
 903.3e	not started		
 903.4	proved in a game	OracleManaBinder; Card; CardColors; ...	
 903.4a	proved in a game	CommanderDto; CommanderInfo	

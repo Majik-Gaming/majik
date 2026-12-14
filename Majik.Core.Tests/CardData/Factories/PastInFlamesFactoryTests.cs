@@ -10,6 +10,8 @@ using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
+using Majik.Core.Abilities;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -36,8 +38,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "R")]
 public class PastInFlamesFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     // ── Identity + dispatch ───────────────────────────────────────────────────
 
@@ -137,14 +139,17 @@ public class PastInFlamesFactoryTests
     // ── CR 514.2 — EOT cleanup via event bus ──────────────────────────────────
 
     [Fact]
-    public void Resolve_WithEventBus_GrantsClearOnCleanupStep()
+    public async Task Resolve_WithEventBus_GrantsClearOnCleanupStep()
     {
-        var bus = new EventBus();
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
         var bolt = SeedGraveyard<Instant>("Lightning Bolt", "R", _alice);
         var ponder = SeedGraveyard<Sorcery>("Ponder", "U", _alice);
 
-        var effects = PastInFlamesFactory.BuildResolveEffect(_alice, bus);
-        foreach (var e in effects) e.Execute();
+        var effects = PastInFlamesFactory.BuildResolveEffect(_alice);
+        foreach (var e in effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         bolt.RuntimeFlashbackCost.Should().NotBeNull();
         ponder.RuntimeFlashbackCost.Should().NotBeNull();
@@ -166,7 +171,7 @@ public class PastInFlamesFactoryTests
     {
         var bolt = SeedGraveyard<Instant>("Lightning Bolt", "R", _alice);
 
-        var effects = PastInFlamesFactory.BuildResolveEffect(_alice, eventBus: null);
+        var effects = PastInFlamesFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         bolt.RuntimeFlashbackCost.Should().NotBeNull();

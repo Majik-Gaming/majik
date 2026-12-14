@@ -311,10 +311,11 @@ public class NimbleObstructionistFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = NimbleObstructionistFactory.Create(_alice, stack: null, triggers: null, eventBus: bus);
+        var card = NimbleObstructionistFactory.Create(_alice, stack: null, triggers: null);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2U"));

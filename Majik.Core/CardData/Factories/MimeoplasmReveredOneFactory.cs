@@ -89,7 +89,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (no <see cref="ContinuousEffectsService"/> to register the copy effect
 ///   on). This is the overload <see cref="NamedCardFactory"/> dispatches
 ///   to.</item>
-///   <item><see cref="Create(Player, ContinuousEffectsService?, TriggerManager?, ReplacementBus?, IEventBus?)"/>
+///   <item><see cref="Create(Player, ContinuousEffectsService?, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired; the ETB trigger registers, the as-enters counters route
 ///   through the replacement + event buses, and the copy ability registers its
 ///   characteristics + 0/0 effects on the continuous-effects service.</item>
@@ -115,7 +115,7 @@ public static class MimeoplasmReveredOneFactory
     /// the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, effects: null, triggers: null, replacements: null, eventBus: null);
+        Create(owner, effects: null, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Mimeoplasm with optional runtime services.
@@ -131,15 +131,11 @@ public static class MimeoplasmReveredOneFactory
     /// <param name="replacements">Routed through
     /// <see cref="CountersService.Add"/> for the as-enters counters (Hardened
     /// Scales / Doubling Season bumps — CR 614).</param>
-    /// <param name="eventBus">Publishes the <see cref="CounterAddedEvent"/> for
-    /// the as-enters counters so "+1/+1 counters were put on …" triggers can
-    /// chain.</param>
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
         TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -165,7 +161,7 @@ public static class MimeoplasmReveredOneFactory
             $"{CardName}: exile up to X creature cards from your graveyard; " +
             "enter with three +1/+1 counters per card exiled",
             async ctx => await ResolveEnterAsync(
-                abilitySource, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false));
+                abilitySource, ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false));
 
         var enterTrigger = new TriggeredAbility(
             source: card,

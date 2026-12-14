@@ -45,6 +45,16 @@ public static class DamageSourceScope
         _ => stackObject,
     };
 
+    /// <summary>CR 400.7 — the object that source is for the stack object: the one it named as
+    /// it was cast, activated or triggered. Null where it named none.</summary>
+    internal static ObjectRef? ObjectOf(object? stackObject) => stackObject switch
+    {
+        Spells.Spell spell => spell.SourceObject,
+        Abilities.ActivatedAbility activated => activated.SourceObject,
+        Abilities.TriggeredAbility triggered => triggered.SourceObject,
+        _ => null,
+    };
+
     private sealed class Restore(object? previous) : IDisposable
     {
         private bool _done;

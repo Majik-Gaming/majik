@@ -89,13 +89,6 @@ public static class InsidiousFungusFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Shape-only build (no event bus). This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to for shape / dispatcher
-    /// tests — the self-sacrifice publishes nothing.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -104,16 +97,12 @@ public static class InsidiousFungusFactory
     /// (CR 701.16a) crediting the cost-payer.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into all three modes' self-sacrifice <see cref="AdditionalCost"/>
-    /// + the resolve-path <see cref="SacrificeSelfAsync"/> fallback so the sacrifice
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null
-    /// preserves the publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -121,9 +110,9 @@ public static class InsidiousFungusFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        AttachMode(card, owner, eventBus, CardType.Artifact, "target artifact");
-        AttachMode(card, owner, eventBus, CardType.Enchantment, "target enchantment");
-        AttachDrawLandMode(card, owner, eventBus);
+        AttachMode(card, owner, CardType.Artifact, "target artifact");
+        AttachMode(card, owner, CardType.Enchantment, "target enchantment");
+        AttachDrawLandMode(card, owner);
 
         return card;
     }
@@ -135,8 +124,7 @@ public static class InsidiousFungusFactory
     /// on the battlefield (CR 608.2b), then the source is sacrificed.
     /// </summary>
     private static void AttachMode(
-        Permanent card, Player owner, IEventBus? eventBus,
-        CardType requiredType, string targetDescription)
+        Permanent card, Player owner, CardType requiredType, string targetDescription)
     {
         ActivatedAbility? ability = null;
         var effect = new Effect(
@@ -156,7 +144,7 @@ public static class InsidiousFungusFactory
                     await Fx.MoveToGraveyardAsync(target, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                 }
 
-                await SacrificeSelfAsync(card, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(card, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
             });
 
         ability = new ActivatedAbility(
@@ -182,7 +170,7 @@ public static class InsidiousFungusFactory
     /// target. Draws one card (CR 121.1), runs the optional land play, then
     /// sacrifices the source.
     /// </summary>
-    private static void AttachDrawLandMode(Permanent card, Player owner, IEventBus? eventBus)
+    private static void AttachDrawLandMode(Permanent card, Player owner)
     {
         var effect = new Effect(
             $"{CardName} — draw a card, may put a land from hand tapped + sac self",
@@ -201,7 +189,7 @@ public static class InsidiousFungusFactory
                 // Arboreal Grazer's shape path).
                 await PutLandFromHandTappedAsync(controller, ctx).ConfigureAwait(false);
 
-                await SacrificeSelfAsync(card, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await SacrificeSelfAsync(card, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
             });
 
         var ability = new ActivatedAbility(

@@ -199,7 +199,7 @@ public class NahiriTheHarbingerFactoryTests : IDisposable
         var nahiri = NahiriTheHarbingerFactory.Create(
             _alice,
             targetResolver: () => new Permanent[] { enchantment },
-            zoneService: null, triggers: null, eventBus: null, random: null);
+            zoneService: null, triggers: null, random: null);
         _alice.Zones.Battlefield.AddCard(nahiri);
 
         nahiri.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2).Activate();
@@ -229,7 +229,7 @@ public class NahiriTheHarbingerFactoryTests : IDisposable
         var nahiri = NahiriTheHarbingerFactory.Create(
             _alice,
             targetResolver: () => new Permanent[] { untapped, tapped },
-            zoneService: null, triggers: null, eventBus: null, random: null);
+            zoneService: null, triggers: null, random: null);
 
         nahiri.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2).Activate();
 
@@ -255,7 +255,7 @@ public class NahiriTheHarbingerFactoryTests : IDisposable
         var nahiri = NahiriTheHarbingerFactory.Create(
             _alice,
             targetResolver: () => new Permanent[] { land, untappedArtifact },
-            zoneService: null, triggers: null, eventBus: null, random: null);
+            zoneService: null, triggers: null, random: null);
 
         nahiri.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2).Activate();
 
@@ -317,7 +317,6 @@ public class NahiriTheHarbingerFactoryTests : IDisposable
             targetResolver: null,
             zoneService: null,
             triggers: triggers,
-            eventBus: null,
             random: null);
         _alice.Zones.Battlefield.AddCard(nahiri);
         nahiri.SetZone(ZoneType.Battlefield);

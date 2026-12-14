@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="Create(Player)"/> — card shape only; abilities attached for
 ///   observability, nothing registered with a service.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?, Majik.Core.Stack.Stack?, Func{IReadOnlyList{Player}}?, Func{Player, Permanent?})"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?, Majik.Core.Stack.Stack?, Func{IReadOnlyList{Player}}?, Func{Player, Permanent?})"/>
 ///   — fully wired: registers the free-spell counter trigger, lets the sac
 ///   ability grant indestructible + tempt off live services.
 ///
@@ -80,15 +80,13 @@ public static class BoromirWardenOfTheTowerFactory
     /// a trigger manager. Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, continuousEffects: null,
+        Create(owner, triggers: null, continuousEffects: null,
             stack: null, allPlayersResolver: null, ringBearerChooser: null);
 
     /// <summary>
     /// Construct Boromir with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Bus the free-spell counter trigger and the Ring
-    /// subsystem subscribe to.</param>
     /// <param name="triggers">When supplied, the free-spell counter trigger is
     /// registered so opponent casts drive it automatically, and the Ring's
     /// staged abilities self-register when Boromir tempts.</param>
@@ -105,7 +103,6 @@ public static class BoromirWardenOfTheTowerFactory
     /// creature the controller controls.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? continuousEffects,
         Majik.Core.Stack.Stack? stack,
@@ -192,7 +189,7 @@ public static class BoromirWardenOfTheTowerFactory
             ctx =>
             {
                 var continuousEffectsInPlay = ResolvingGame.Effects(ctx, continuousEffects);
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 var controller = ctx.Controller ?? ctx.Source?.Controller ?? owner;
                 // CR 613.1f / 702.12 — indestructible until end of turn for
                 // every creature the controller controls (mirrors Boros Charm

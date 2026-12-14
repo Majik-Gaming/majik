@@ -1,0 +1,16 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Front")]
+public static class FrontFactory
+{
+    public static Card Create(Player owner) => new Card();
+}
+
+[CardName("Back")]
+public static class BackFactory
+{
+    public static Card Create(Player owner, int level) =>
+        FrontFactory.Create(owner);
+}

@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. The trigger is attached for
 ///   shape inspection but not registered with a <see cref="TriggerManager"/>.
 ///   This is the overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?, Func{Player, IPlayerAgent?}?)"/>
+/// - <see cref="Create(Player, TriggerManager?, Func{Player, IPlayerAgent?}?)"/>
 ///   — fully wired (bus-driven firing + per-player agent override for tests).
 /// </summary>
 [CardName("Painful Quandary")]
@@ -85,12 +85,12 @@ public static class PainfulQuandaryFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null, agentSelector: null);
+        Create(owner, triggers: null, agentSelector: null);
 
     /// <summary>
     /// Construct Painful Quandary with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the opponent-cast trigger is
-    /// registered for bus-driven firing. <paramref name="eventBus"/> backs the
+    /// registered for bus-driven firing. The game's event bus backs the
     /// discard move's zone-change publication. <paramref name="agentSelector"/>
     /// overrides the affected opponent's agent for deterministic tests; null
     /// reads each affected player's live agent from
@@ -99,7 +99,6 @@ public static class PainfulQuandaryFactory
     public static Enchantment Create(
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         Func<Player, IPlayerAgent?>? agentSelector)
     {
         ArgumentNullException.ThrowIfNull(owner);

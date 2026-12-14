@@ -97,7 +97,7 @@ public class SramSeniorEdificerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sram = SramSeniorEdificerFactory.Create(_alice, bus, triggers);
+        var sram = SramSeniorEdificerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(sram);
         sram.SetZone(ZoneType.Battlefield);
 
@@ -121,7 +121,7 @@ public class SramSeniorEdificerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sram = SramSeniorEdificerFactory.Create(_alice, bus, triggers);
+        var sram = SramSeniorEdificerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(sram);
         sram.SetZone(ZoneType.Battlefield);
 
@@ -142,7 +142,7 @@ public class SramSeniorEdificerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sram = SramSeniorEdificerFactory.Create(_alice, bus, triggers);
+        var sram = SramSeniorEdificerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(sram);
         sram.SetZone(ZoneType.Battlefield);
 
@@ -163,7 +163,7 @@ public class SramSeniorEdificerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sram = SramSeniorEdificerFactory.Create(_alice, bus, triggers);
+        var sram = SramSeniorEdificerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(sram);
         sram.SetZone(ZoneType.Battlefield);
 
@@ -182,7 +182,7 @@ public class SramSeniorEdificerTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sram = SramSeniorEdificerFactory.Create(_alice, bus, triggers);
+        var sram = SramSeniorEdificerFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(sram);
         sram.SetZone(ZoneType.Battlefield);
 

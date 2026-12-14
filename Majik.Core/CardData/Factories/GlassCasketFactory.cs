@@ -37,7 +37,7 @@ public static class GlassCasketFactory
     /// Construct Glass Casket with its entry trigger attached.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Glass Casket and register its entry trigger when
@@ -45,7 +45,6 @@ public static class GlassCasketFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

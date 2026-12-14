@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Cycling activated
 ///   ability attached without an event bus (no CardCycledEvent
 ///   publication). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so "Whenever a
 ///   player cycles" triggers fire.
 ///
@@ -59,20 +59,11 @@ public static class CensorFactory
     public const string CyclingCost = "{U}";
 
     /// <summary>
-    /// Construct Censor with no event bus. The cycling activated ability
-    /// is attached to the card shape; activation is gated to the
-    /// controller's hand by <see cref="DiscardSelfCost.CanPay"/>. Shape-
-    /// only — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Instant Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Censor. When <paramref name="eventBus"/> is supplied the
+    /// Construct Censor. In a game the
     /// cycling resolve body publishes <see cref="CardCycledEvent"/> so
     /// CR 702.32d "Whenever a player cycles a card" triggers fire.
     /// </summary>
-    public static Instant Create(Player owner, IEventBus? eventBus)
+    public static Instant Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -86,7 +77,7 @@ public static class CensorFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

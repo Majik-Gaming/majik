@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Cycling activated
 ///   ability attached without an event bus (no CardCycledEvent
 ///   publication). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so "Whenever a
 ///   player cycles" triggers fire.
 ///
@@ -74,23 +74,14 @@ public static class MiscalculationFactory
     public const int UnlessPayGeneric = 2;
 
     /// <summary>
-    /// Construct Miscalculation with no event bus. The cycling activated
-    /// ability is attached to the card shape; activation is gated to the
-    /// controller's hand by <see cref="DiscardSelfCost.CanPay"/>. Shape-only
-    /// — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Cards.Instant Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
     /// Construct Miscalculation. The card shape (Instant {1}{U}, blue) is
     /// materialized from the embedded JSON definition; the Cycling {2}
-    /// activated ability is then layered on via the shared primitive. When
-    /// <paramref name="eventBus"/> is supplied the cycling resolve body
+    /// activated ability is then layered on via the shared primitive. In a game
+    /// the cycling resolve body
     /// publishes <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a
     /// player cycles a card" triggers fire.
     /// </summary>
-    public static Cards.Instant Create(Player owner, IEventBus? eventBus)
+    public static Cards.Instant Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -103,7 +94,7 @@ public static class MiscalculationFactory
         // gate (CR 702.32a) and the CardCycledEvent publish (CR 702.32d)
         // automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

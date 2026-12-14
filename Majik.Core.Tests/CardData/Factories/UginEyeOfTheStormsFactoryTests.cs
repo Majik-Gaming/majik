@@ -127,7 +127,6 @@ public class UginEyeOfTheStormsFactoryTests
             // effect must skip the colourless and exile the red (and only
             // one).
             colouredPermanentResolver: () => new[] { colourlessGolem, redGoblin },
-            eventBus: null,
             random: null);
         _alice.Zones.Battlefield.AddCard(ugin);
         ugin.SetZone(ZoneType.Battlefield);

@@ -36,8 +36,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class RobberOfTheRichTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     private Creature MakeCard(string name, string cost, Player owner)
     {
@@ -117,7 +117,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -145,7 +145,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -187,7 +187,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -231,7 +231,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -254,7 +254,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Hand.AddCard(MakeCard("Forest", "", _bob));
         _bob.Zones.Library.GetCards().Should().BeEmpty();
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -272,10 +272,12 @@ public class RobberOfTheRichTests
     [Fact]
     public void Robber_EOTCleanup_ClearsExileCastGrant()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var stack = game.Services.Stack;
+        var triggers = game.Services.Triggers;
+        var zones = game.Services.Zones;
 
         _bob.Zones.Hand.AddCard(MakeCard("Forest", "", _bob));
 
@@ -283,7 +285,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 

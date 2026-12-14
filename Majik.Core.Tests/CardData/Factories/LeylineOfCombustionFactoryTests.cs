@@ -88,7 +88,7 @@ public class LeylineOfCombustionFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfCombustionFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfCombustionFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         var bear = NewCreature(_alice);
@@ -109,7 +109,7 @@ public class LeylineOfCombustionFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfCombustionFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfCombustionFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         var bolt = new Instant("Lightning Bolt", "R") { Owner = _bob };
@@ -127,7 +127,7 @@ public class LeylineOfCombustionFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfCombustionFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfCombustionFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         var bear = NewCreature(_alice);
@@ -152,7 +152,7 @@ public class LeylineOfCombustionFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var leyline = LeylineOfCombustionFactory.Create(_alice, bus, triggers);
+        var leyline = LeylineOfCombustionFactory.Create(_alice, triggers);
         PlaceOnBattlefield(leyline, _alice);
 
         var bear = NewCreature(_alice);

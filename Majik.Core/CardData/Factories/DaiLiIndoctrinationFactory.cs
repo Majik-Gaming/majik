@@ -119,8 +119,6 @@ public static class DaiLiIndoctrinationFactory
     /// maps a chosen target token to its live game object.</param>
     /// <param name="agent">Agent that picks the nonland permanent to discard
     /// (mode 0). Null → deterministic first-legal pick.</param>
-    /// <param name="eventBus">Optional bus for the reveal event (mode 0). Null
-    /// in shape-only fixtures (the reveal is a no-op then).</param>
     /// <param name="continuousEffects">Optional per-turn continuous-effects
     /// service for the Earthbend animate layer (mode 1). When null the animate
     /// effect is skipped (counters + return trigger still apply).</param>
@@ -128,7 +126,6 @@ public static class DaiLiIndoctrinationFactory
         Player caster,
         Func<object, object> resolver,
         IPlayerAgent? agent,
-        IEventBus? eventBus,
         ContinuousEffectsService? continuousEffects = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
@@ -172,7 +169,7 @@ public static class DaiLiIndoctrinationFactory
                     switch (raw)
                     {
                         case ModeDiscard:
-                            effectsOut.Add(BuildDiscardEffect(p, resolver, agent, eventBus));
+                            effectsOut.Add(BuildDiscardEffect(p, resolver, agent));
                             break;
                         case ModeEarthbend:
                             effectsOut.Add(BuildEarthbendEffect(caster, p, resolver, continuousEffects));
@@ -190,8 +187,7 @@ public static class DaiLiIndoctrinationFactory
     private static IEffect BuildDiscardEffect(
         ChosenSpellParams p,
         Func<object, object> resolver,
-        IPlayerAgent? agent,
-        IEventBus? eventBus) =>
+        IPlayerAgent? agent) =>
         new Effect(
             $"{CardName} — reveal hand → caster picks a nonland permanent → discard",
             async rc =>
@@ -204,7 +200,7 @@ public static class DaiLiIndoctrinationFactory
                 if (resolver(slot[0]) is not Player victim) return;
 
                 // CR 701.16 — reveal the hand.
-                using var revealedHand = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, eventBus), victim, CardName);
+                using var revealedHand = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, null), victim, CardName);
 
                 // CR 700.2 — "You choose a nonland permanent card from it."
                 // Permanent types (CR 110.4): artifact, battle, creature,
@@ -228,9 +224,7 @@ public static class DaiLiIndoctrinationFactory
                     : legal[0];
 
                 // CR 701.16 — "That player discards that card."
-                victim.Zones.Hand.RemoveCard(pick);
-                victim.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
+                Majik.Core.Primitives.Fx.DiscardCard(victim, pick, wasCost: false);
             });
 
     /// <summary>

@@ -71,7 +71,7 @@ public static class SubterraneanSchoonerFactory
     /// structural tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, explorerPicker: null);
+        Create(owner, triggers: null, explorerPicker: null);
 
     /// <summary>
     /// Construct Subterranean Schooner with optional runtime services. When
@@ -84,7 +84,6 @@ public static class SubterraneanSchoonerFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<Player, Creature?>? explorerPicker)
     {
@@ -124,7 +123,7 @@ public static class SubterraneanSchoonerFactory
                     decisions: ctx.Decisions,
                     game: ctx.Game,
                     replacements: null,
-                    eventBus: ResolvingGame.EventBus(ctx, eventBus),
+                    eventBus: ResolvingGame.EventBus(ctx, null),
                     zones: ZoneServiceRegistry.Get(controller),
                     ct: ctx.Ct).ConfigureAwait(false);
             });

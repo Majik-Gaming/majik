@@ -13,7 +13,6 @@ activated	CardData/Factories/CauldronFamiliarFactory.cs	1
 activated	CardData/Factories/CausticCaterpillarFactory.cs	1
 activated	CardData/Factories/CindervinesFactory.cs	1
 activated	CardData/Factories/CodexShredderFactory.cs	1
-activated	CardData/Factories/ConjurersBaubleFactory.cs	1
 activated	CardData/Factories/CoriMountainMonasteryFactory.cs	1
 activated	CardData/Factories/CrypticCoatFactory.cs	1
 activated	CardData/Factories/DalkovanEncampmentFactory.cs	1
@@ -78,9 +77,7 @@ activated	CardData/Factories/SneakAttackFactory.cs	1
 activated	CardData/Factories/SojournersCompanionFactory.cs	1
 activated	CardData/Factories/SoulGuideLanternFactory.cs	2
 activated	CardData/Factories/SpawningPoolFactory.cs	1
-activated	CardData/Factories/SplinterTwinFactory.cs	1
 activated	CardData/Factories/SqueeDubiousMonarchFactory.cs	1
-activated	CardData/Factories/SteelHellkiteFactory.cs	1
 activated	CardData/Factories/SteelshaperApprenticeFactory.cs	1
 activated	CardData/Factories/StoneforgeMysticFactory.cs	1
 activated	CardData/Factories/SunbeamSpellbombFactory.cs	2

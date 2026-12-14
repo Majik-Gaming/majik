@@ -95,7 +95,7 @@ public static class RobberOfTheRichFactory
     /// zone moves with no EOT cleanup.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, triggers: null, eventBus: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Robber of the Rich with optional live wiring. When
@@ -103,15 +103,14 @@ public static class RobberOfTheRichFactory
     /// registered so a <see cref="CreatureAttacksEvent"/> for this card (with
     /// the intervening-if satisfied) queues the ability. When
     /// <paramref name="zoneService"/> is supplied the exile move publishes a
-    /// <see cref="CardMovedEvent"/>; when <paramref name="eventBus"/> is
-    /// supplied the runtime exile-cast grant is cleared on the next Cleanup
+    /// <see cref="CardMovedEvent"/>; in a game
+    /// the runtime exile-cast grant is cleared on the next Cleanup
     /// step.
     /// </summary>
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -129,7 +128,7 @@ public static class RobberOfTheRichFactory
         // checks let this creature attack / tap the turn it enters.
         card.AddAbility(new KeywordAbility("Haste", card, owner));
 
-        AttachAttackExileTrigger(card, owner, zoneService, triggers, eventBus);
+        AttachAttackExileTrigger(card, owner, zoneService, triggers);
 
         return card;
     }
@@ -143,8 +142,7 @@ public static class RobberOfTheRichFactory
         Permanent card,
         Player owner,
         ZoneService? zoneService,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         var effect = Effect.WithContext(
             "Robber of the Rich: exile top of defending player's library + may-cast grant",
@@ -197,7 +195,7 @@ public static class RobberOfTheRichFactory
                     // live game's bus when none was captured (#3613).
                     {
                         ExilePlayPermission.ScheduleRevocation(
-                            caster, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), stampable.ClearRuntimeExileCast);
+                            caster, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), stampable.ClearRuntimeExileCast);
                     }
                 }
             });

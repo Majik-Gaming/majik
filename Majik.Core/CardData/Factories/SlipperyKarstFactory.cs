@@ -49,8 +49,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Cycling {2}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
 ///   <see cref="ManaCostCost"/>(<c>"2"</c>). The primitive appends the
-///   <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, when a
-///   bus is supplied, publishes <see cref="CardCycledEvent"/> on resolve
+///   <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, in a game,
+/// publishes <see cref="CardCycledEvent"/> on resolve
 ///   (CR 702.32d) so Lightning Rift / Astral Slide triggers fire.
 /// </summary>
 [CardName("Slippery Karst")]
@@ -68,21 +68,17 @@ public static class SlipperyKarstFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Slippery Karst with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d). When
-    /// null no event fires (shape-only path).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against. When
     /// null the land enters untapped (shape-only path).</param>
     public static Land Create(
         Player owner,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -108,9 +104,9 @@ public static class SlipperyKarstFactory
         // Cycling {2}. CR 702.32 — "{2}, Discard this card: Draw a card."
         // Cycle cost is ManaCostCost("2") (generic); the primitive appends
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) when a bus is supplied.
+        // CardCycledEvent publish (CR 702.32d) in a game.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost("2"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("2"));
 
         return land;
     }

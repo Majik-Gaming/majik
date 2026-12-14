@@ -103,17 +103,16 @@ public static class SedgemoorWitchFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Sedgemoor Witch with optional event bus + trigger manager.
+    /// Construct Sedgemoor Witch with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the magecraft cast-half
     /// trigger is registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>.
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

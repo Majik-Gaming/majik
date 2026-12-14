@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.Events;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -87,10 +88,11 @@ public class SavaiTriomeFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = SavaiTriomeFactory.Create(_alice, eventBus: bus, replacements: null);
+        var triome = SavaiTriomeFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 
@@ -119,7 +121,7 @@ public class SavaiTriomeFactoryTests
     public void SavaiTriome_RegistersEntersTappedReplacement_WhenBusSupplied()
     {
         var replacements = new ReplacementBus();
-        var triome = SavaiTriomeFactory.Create(_alice, eventBus: null, replacements: replacements);
+        var triome = SavaiTriomeFactory.Create(_alice, replacements: replacements);
 
         triome.Should().NotBeNull();
         // The replacement is registered on the supplied bus (CR 614.1c);

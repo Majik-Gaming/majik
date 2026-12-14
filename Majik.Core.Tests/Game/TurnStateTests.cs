@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -14,6 +15,82 @@ using Xunit;
 public class TurnStateTests
 {
     private readonly TestGame _game = new();
+
+    // -----------------------------------------------------------------------
+    // #5774 — the turn's damage, one row for each damage event (CR 120.3)
+    // -----------------------------------------------------------------------
+
+    private static DamageDealt ToPlayer(ObjectRef source, Player player, bool combat = true) =>
+        new(source, player.Id, null, 1, combat);
+
+    [Fact]
+    public void WasDealtDamageBy_AsksForThatObject_ThatRecipient_AndThatKindOfDamage()
+    {
+        var ts = new TurnState();
+        var source = new ObjectRef(Guid.NewGuid(), 1);
+        var creature = new ObjectRef(Guid.NewGuid(), 1);
+
+        ts.RecordDamage(ToPlayer(source, _game.Bob));
+        ts.RecordDamage(new(source, null, creature, 2, Combat: false));
+
+        ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeTrue();
+        ts.WasDealtDamageBy(_game.Bob, source, combat: false).Should().BeFalse();
+        ts.WasDealtDamageBy(_game.Alice, source, combat: true).Should().BeFalse();
+        ts.WasDealtDamageBy(_game.Bob, source with { Incarnation = 2 }, combat: true)
+            .Should().BeFalse("CR 400.7: a new object");
+        ts.WasDealtDamageBy(creature, source, combat: false).Should().BeTrue();
+        ts.WasDealtDamageBy(creature, source, combat: true).Should().BeFalse();
+        ts.WasDealtDamageBy(creature with { Incarnation = 2 }, source, combat: false).Should().BeFalse();
+        ts.PlayersDealtCombatDamageThisTurn.Should().Be(1);
+    }
+
+    [Fact]
+    public void AReversal_ForgetsOnlyTheDamageRecordedAfterTheActionBegan()
+    {
+        var ts = new TurnState();
+        var before = new ObjectRef(Guid.NewGuid(), 1);
+        var after = new ObjectRef(Guid.NewGuid(), 1);
+        ts.RecordDamage(ToPlayer(before, _game.Bob));
+
+        var reverse = ts.RememberForReversal();
+        ts.RecordDamage(ToPlayer(after, _game.Alice));
+        reverse();
+
+        ts.WasDealtDamageBy(_game.Bob, before, combat: true).Should().BeTrue();
+        ts.WasDealtDamageBy(_game.Alice, after, combat: true).Should().BeFalse("CR 732.1");
+        ts.PlayersDealtCombatDamageThisTurn.Should().Be(1);
+    }
+
+    [Fact]
+    public void ACopy_HasTheDamage_WithItsOwnPlayers()
+    {
+        var ts = new TurnState();
+        var source = new ObjectRef(Guid.NewGuid(), 1);
+        var creature = new ObjectRef(Guid.NewGuid(), 3);
+        ts.RecordDamage(ToPlayer(source, _game.Bob));
+        ts.RecordDamage(new(source, null, creature, 2, Combat: true));
+
+        var copy = new TurnState();
+        copy.CopyFrom(ts, new Dictionary<Guid, ICard>(), new Dictionary<Player, Player> { [_game.Bob] = _game.Alice });
+
+        copy.WasDealtDamageBy(_game.Alice, source, combat: true).Should().BeTrue("Alice stands for Bob in the copy");
+        copy.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeFalse();
+        copy.WasDealtDamageBy(creature, source, combat: true).Should().BeTrue();
+        ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeTrue("the original is untouched");
+    }
+
+    [Fact]
+    public void ANewTurn_ForgetsTheDamage()
+    {
+        var ts = new TurnState();
+        var source = new ObjectRef(Guid.NewGuid(), 1);
+        ts.RecordDamage(ToPlayer(source, _game.Bob));
+
+        ts.Reset();
+
+        ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeFalse();
+        ts.PlayersDealtCombatDamageThisTurn.Should().Be(0);
+    }
 
     // -----------------------------------------------------------------------
     // Pure unit tests — TurnState in isolation

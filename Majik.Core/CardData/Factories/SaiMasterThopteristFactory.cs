@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Both abilities are
 ///   attached to the card; the cast trigger is NOT registered (no
 ///   trigger manager supplied). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?)"/>
 ///   — fully wired. Cast trigger registered when
 ///   <paramref name="triggers"/> is supplied; <paramref name="zoneService"/>
 ///   threaded into <see cref="TokenFactory.CreateOnBattlefield"/> so token
@@ -103,14 +103,12 @@ public static class SaiMasterThopteristFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Sai, Master Thopterist with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not consumed directly here; reserved for
-    /// future LTB / lifecycle hooks.</param>
     /// <param name="triggers">TriggerManager for the artifact-cast
     /// trigger. May be null — the trigger is still attached to the card
     /// shape.</param>
@@ -121,7 +119,6 @@ public static class SaiMasterThopteristFactory
     /// as <see cref="WhirlerVirtuosoFactory"/>'s single-arg path).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {

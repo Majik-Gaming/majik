@@ -83,7 +83,7 @@ public static class HorizonSpellbombFactory
     /// for shape and dispatcher tests).
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -96,27 +96,14 @@ public static class HorizonSpellbombFactory
     /// manager's first zone crossing, so no TriggerManager is needed here.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Horizon Spellbomb with optional <see cref="TriggerManager"/>
-    /// wiring. When <paramref name="triggers"/> is supplied, the dies trigger is
-    /// registered so a Battlefield → Graveyard <c>CardMovedEvent</c> places it on
-    /// the stack automatically.
-    /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, triggers, eventBus: null);
-
-    /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is threaded
-    /// into the self-sacrifice <see cref="AdditionalCost"/> so the cost-payment
-    /// path publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
-    /// Null preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

@@ -57,7 +57,7 @@ public static class SmugglersCopterFactory
     /// manager. Suitable for dispatcher / structural tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Smuggler's Copter with optional runtime services. When
@@ -67,7 +67,6 @@ public static class SmugglersCopterFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

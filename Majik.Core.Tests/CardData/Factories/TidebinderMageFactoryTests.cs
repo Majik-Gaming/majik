@@ -38,8 +38,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "U")]
 public class TidebinderMageFactoryTests : IDisposable
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     public void Dispose()
     {
@@ -220,12 +220,14 @@ public class TidebinderMageFactoryTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void TidebinderMage_Lock_PersistsUntilSourceLeavesBattlefield()
+    public async Task TidebinderMage_Lock_PersistsUntilSourceLeavesBattlefield()
     {
-        var bus = new EventBus();
-        var triggers = new TriggerManager(new Majik.Core.Stack.Stack(bus), bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var triggers = new TriggerManager(game.Services.Stack, bus);
 
-        var tide = TidebinderMageFactory.Create(_alice, bus, triggers);
+        var tide = TidebinderMageFactory.Create(_alice, triggers);
         tide.SetOwner(_alice);
         tide.SetController(_alice);
         tide.SetZone(ZoneType.Battlefield);
@@ -238,7 +240,8 @@ public class TidebinderMageFactoryTests : IDisposable
         {
             new object[] { target },
         });
-        foreach (var e in etb.Effects) e.Execute();
+        foreach (var e in etb.Effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         UntapStepRestrictions.ShouldSkipUntap(target, _bob).Should().BeTrue(
             "the lock holds while Alice still controls Tidebinder Mage");

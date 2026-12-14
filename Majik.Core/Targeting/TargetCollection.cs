@@ -262,9 +262,7 @@ public static class TargetCollection
 
             var spec = req.Spec;
             var live = Candidates(spec, ctx, who, current);
-            var ownPoolEmpty = req.Filter is null
-                ? req.LegalCandidates.Count == 0
-                : req.ReadsItsPhrase;
+            var ownPoolEmpty = OwnPoolEmpty(req);
 
             // CR 601.2c — "any other target": the earlier request's picks are
             // not candidates. With no pool of its own, the pool is the earlier
@@ -296,8 +294,8 @@ public static class TargetCollection
 
             // CR 601.2f-h — a total that depends on the first target: only the
             // targets whose total can be paid, while there is one.
-            if (payable is not null && collected.Count == 0 && live.Where(payable).ToList() is { Count: > 0 } affordable)
-                live = affordable;
+            if (collected.Count == 0)
+                live = Affordable(live, payable);
 
             var poolUnknown = live.Count == 0 && ownPoolEmpty
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
@@ -309,10 +307,7 @@ public static class TargetCollection
                     $"Cannot {verb} {SourceName(card, labelSource)}: target request '{req.Description}' " +
                     $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
-            var promptReq = ReferenceEquals(live, req.LegalCandidates)
-                ? req
-                : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
-            if (labelSource != null) promptReq = promptReq.WithSourceLabel(labelSource);
+            var promptReq = Prompted(req, live, ownPoolEmpty, labelSource);
             promptReq = promptReq with
             {
                 RequirementIndex = promptIndex,
@@ -495,6 +490,35 @@ public static class TargetCollection
         Permanent perm => perm.Controller ?? perm.Owner,
         _ => null,
     };
+
+    /// <summary>CR 601.2c, 602.2b — the first target request of an activation
+    /// of <paramref name="source"/>'s ability as it would be prompted now, for
+    /// a player weighing whether to activate it.</summary>
+    internal static TargetRequest PreviewActivation(
+        TargetRequest req, GameContext ctx, Player chooser, object source, Func<object, bool>? payable)
+    {
+        ctx = ctx.AsSeenBy(chooser);
+        var who = new TargetChooser(chooser, source, X: 0) { SourceObject = (source as Card)?.Ref };
+        var live = Affordable(Candidates(req.Spec, ctx, who, current: null), payable);
+        return Prompted(req, live, OwnPoolEmpty(req), source);
+    }
+
+    private static bool OwnPoolEmpty(TargetRequest req) =>
+        req.Filter is null ? req.LegalCandidates.Count == 0 : req.ReadsItsPhrase;
+
+    /// <summary>CR 601.2f-h — a total that depends on the first target: only the
+    /// targets whose total can be paid, while there is one.</summary>
+    private static IReadOnlyList<object> Affordable(IReadOnlyList<object> live, Func<object, bool>? payable) =>
+        payable is not null && live.Where(payable).ToList() is { Count: > 0 } affordable ? affordable : live;
+
+    private static TargetRequest Prompted(
+        TargetRequest req, IReadOnlyList<object> live, bool ownPoolEmpty, object? labelSource)
+    {
+        var prompt = ReferenceEquals(live, req.LegalCandidates)
+            ? req
+            : req.WithCandidates(live) with { CandidatesSynthesized = ownPoolEmpty && live.Count > 0 };
+        return labelSource is null ? prompt : prompt.WithSourceLabel(labelSource);
+    }
 
     internal static IReadOnlyList<object> ResolveLivePool(
         TargetRequest req, GameContext ctx, bool synthesizeWhenEmpty = true, object? source = null)

@@ -104,9 +104,9 @@ Consign to Memory	1	Keyword:Replicate	absent	Replicate: a player seat is never o
 Consign to Memory	2	SpellText	judged by the cast	spell text: judged by the cast	Counter target triggered ability or colorless spell.
 Consult the Star Charts	1	Keyword:Kicker	present	kicked cast option	Kicker {1}{U}
 Consult the Star Charts	2	SpellText	judged by the cast	spell text: judged by the cast	Look at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.
-Cori-Steel Cutter	1	Static	cannot tell	the permanent never reached the battlefield	Equipped creature gets +1/+1 and has trample and haste.
-Cori-Steel Cutter	2	Triggered	cannot tell	the permanent never reached the battlefield	Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it.
-Cori-Steel Cutter	3	Keyword:Equip	present	activated ability	Equip {1}{R}
+Cori-Steel Cutter	1	Static	cannot tell	no object of its shape; left over: 2 event handlers	Equipped creature gets +1/+1 and has trample and haste.
+Cori-Steel Cutter	2	Triggered	present	triggered ability	Flurry — Whenever you cast your second spell each turn, create a 1/1 white Monk creature token with prowess. You may attach this Equipment to it.
+Cori-Steel Cutter	3	Keyword:Equip	present	activated: resolved and changed the game	Equip {1}{R}
 Counterspell	1	SpellText	judged by the cast	spell text: judged by the cast	Counter target spell.
 Crashing Footfalls	1	Keyword:Suspend	present	suspend option	Suspend 4—{G}
 Crashing Footfalls	2	SpellText	judged by the cast	spell text: judged by the cast	Create two 4/4 green Rhino creature tokens with trample.
@@ -326,7 +326,7 @@ Lush Portico	1	Static	present	entered tapped	This land enters tapped.
 Lush Portico	2	Triggered	present	triggered ability	When this land enters, surveil 1.
 Lórien Revealed	1	SpellText	judged by the cast	spell text: judged by the cast	Draw three cards.
 Lórien Revealed	2	Keyword:Cycling	present	activated: resolved and changed the game	Islandcycling {1}
-Magus of the Moon	1	Static	cannot tell	the permanent never reached the battlefield	Nonbasic lands are Mountains.
+Magus of the Moon	1	Static	present	static ability or continuous effect	Nonbasic lands are Mountains.
 Mana Tithe	1	SpellText	judged by the cast	spell text: judged by the cast	Counter target spell unless its controller pays {1}.
 Manamorphose	1	SpellText	judged by the cast	spell text: judged by the cast	Add two mana in any combination of colors.
 Manamorphose	2	SpellText	judged by the cast	spell text: judged by the cast	Draw a card.
@@ -574,8 +574,8 @@ Talisman of Impulse	1	Mana	present	mana ability	{T}: Add {C}.
 Talisman of Impulse	2	Mana	present	mana ability	{T}: Add {R} or {G}. This artifact deals 1 damage to you.
 Talisman of Resilience	1	Mana	present	mana ability	{T}: Add {C}.
 Talisman of Resilience	2	Mana	present	mana ability	{T}: Add {B} or {G}. This artifact deals 1 damage to you.
-Tameshi, Reality Architect	1	Triggered	cannot tell	the permanent never reached the battlefield	Whenever one or more noncreature permanents are returned to hand, draw a card. This ability triggers only once each turn.
-Tameshi, Reality Architect	2	Activated	cannot tell	the permanent never reached the battlefield	{X}{W}, Return a land you control to its owner's hand: Return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.
+Tameshi, Reality Architect	1	Triggered	present	triggered ability	Whenever one or more noncreature permanents are returned to hand, draw a card. This ability triggers only once each turn.
+Tameshi, Reality Architect	2	Activated	present	activated: resolved and changed the game	{X}{W}, Return a land you control to its owner's hand: Return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.
 Tamiyo, Inquisitive Student	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)
 Tasigur, the Golden Fang	1	Keyword:Delve	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Delve
 Tasigur, the Golden Fang	2	Activated	present	activated: resolved and changed the game	{2}{G/U}{G/U}: Mill two cards, then return a nonland card of an opponent's choice from your graveyard to your hand.

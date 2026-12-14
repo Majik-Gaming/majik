@@ -65,7 +65,7 @@ public static class GuttersnipeFactory
     /// dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Guttersnipe with optional runtime services.
@@ -75,13 +75,10 @@ public static class GuttersnipeFactory
     /// damage is correct on the production routed build.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers
-    /// (e.g. LTB unregister); not used directly by this factory.</param>
     /// <param name="triggers">TriggerManager for the damage trigger. May be
     /// null — the trigger is still attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

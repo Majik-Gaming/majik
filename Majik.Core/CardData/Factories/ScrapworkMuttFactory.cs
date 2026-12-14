@@ -187,9 +187,7 @@ public static class ScrapworkMuttFactory
                 .ConfigureAwait(false)
             : hand[^1];
 
-        controller.Zones.Hand.RemoveCard(pick);
-        controller.Zones.Graveyard.AddCard(pick);
-        pick.SetZone(ZoneType.Graveyard);
+        Fx.DiscardCard(controller, pick, wasCost: false);
 
         // "If you do, draw a card." CR 121.1 — the draw is conditioned on the
         // discard above having happened (it did). Empty library mid-draw

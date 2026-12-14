@@ -72,7 +72,7 @@ public static class GravediggerFactory
     /// trigger is NOT registered with a <see cref="TriggerManager"/>.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Gravedigger with optional runtime wiring. When
@@ -85,7 +85,6 @@ public static class GravediggerFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

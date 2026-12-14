@@ -560,11 +560,18 @@ public abstract record RuleChange
 
     internal sealed record CantUntapDuringStep : RuleChange;
 
+    /// <summary>CR 702.122a — the permanent can't be tapped to pay a crew cost. Saddling is not crewing.</summary>
+    internal sealed record CantCrew : RuleChange;
+
     /// <summary>CR 702.171b — the permanent is saddled.</summary>
     internal sealed record Saddled : RuleChange;
 
     /// <summary>CR 701.19 — a player pays to search a library.</summary>
     internal sealed record SearchNeedsPayment : RuleChange;
+
+    /// <summary>CR 101.2 — each opponent of the source's controller can't venture more than once each
+    /// turn.</summary>
+    internal sealed record VentureOnceEachTurn : RuleChange;
 
     /// <summary>The duration of something another registry holds (a player's
     /// hexproof, a casting restriction), which is removed as it ends.</summary>

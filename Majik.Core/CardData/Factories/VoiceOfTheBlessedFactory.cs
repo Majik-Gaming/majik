@@ -71,7 +71,7 @@ namespace Majik.Core.CardData.Factories;
 ///   structurally (no <see cref="TriggerManager"/> registration); the keyword
 ///   statics are NOT registered (no continuous-effects service). This is the
 ///   overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, ContinuousEffectsService?)"/>
 ///   — fully wired. The trigger registers so a qualifying
 ///   <see cref="LifeChangedEvent"/> auto-queues the ability; the keyword statics
 ///   register with the layer system; counter placement routes through the
@@ -97,7 +97,7 @@ public static class VoiceOfTheBlessedFactory
     /// tests. This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null, continuousEffects: null);
+        Create(owner, triggers: null, replacements: null, continuousEffects: null);
 
     /// <summary>
     /// Construct Voice of the Blessed with optional runtime services.
@@ -109,16 +109,12 @@ public static class VoiceOfTheBlessedFactory
     /// <param name="replacements">ReplacementBus. When supplied the +1/+1
     /// counter placement routes through <see cref="CountersService.Add"/> so
     /// Hardened Scales / Doubling Season can rewrite the count (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied the counter placement
-    /// publishes <see cref="CounterAddedEvent"/> so counters-matter payoffs can
-    /// chain.</param>
     /// <param name="continuousEffects">Layers service the counter-gated keyword
     /// statics register against. Pass null to skip them (shape-only).</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         ContinuousEffectsService? continuousEffects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -142,7 +138,7 @@ public static class VoiceOfTheBlessedFactory
         // ----------------------------------------------------------------
         var counterEffect = Effect.WithContext(
             $"{CardName}: put a +1/+1 counter on it (controller gained life)",
-            rc => CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, eventBus)));
+            rc => CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null)));
 
         var lifegainTrigger = new TriggeredAbility(
             source: card,

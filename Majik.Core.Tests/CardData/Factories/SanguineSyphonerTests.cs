@@ -58,7 +58,7 @@ public class SanguineSyphonerTests
     [Fact]
     public void AttackTrigger_EachOpponentLosesOne_AndControllerGainsOne()
     {
-        var c = SanguineSyphonerFactory.Create(_alice, eventBus: null, triggers: null);
+        var c = SanguineSyphonerFactory.Create(_alice, triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);
         c.SetZone(ZoneType.Battlefield);
@@ -76,7 +76,7 @@ public class SanguineSyphonerTests
     public void AttackTrigger_MultipleAttacks_DrainAndGainEachTime()
     {
         // CR 603.2c — the triggered ability resolves once per attack event.
-        var c = SanguineSyphonerFactory.Create(_alice, eventBus: null, triggers: null);
+        var c = SanguineSyphonerFactory.Create(_alice, triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);
         c.SetZone(ZoneType.Battlefield);

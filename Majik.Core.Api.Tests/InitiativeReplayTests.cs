@@ -148,6 +148,8 @@ public sealed class InitiativeReplayTests
                         _game.Alice.Zones.Battlefield.GetCards().Where(c => c.Name is "Grizzly Bears" or "Hill Giant")
                             .Select(c => new AttackerDeclarationDto(c.InstanceId, _game.Bob.Id)).ToArray()),
                     nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
+                    // The holder's venture into Undercity searches for a basic land (CR 725.2).
+                    nameof(ChooseLibraryPickCommand) => new ChooseLibraryPickCommand(prompt.Candidates![0].InstanceId),
                     _ when prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) => new PassPriorityCommand(),
                     _ => throw new InvalidOperationException(string.Join(", ", prompt.ExpectedKinds)),
                 };
