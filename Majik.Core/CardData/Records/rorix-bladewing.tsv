@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rorix Bladewing	hash	7dc2dafdd7d57fed	
+Rorix Bladewing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Legendary Creature — Dragon 6/5
+Rorix Bladewing	1	family:combat-keyword(flying;haste)	Flying, haste

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warriors of Wakanda	hash	397912bc18e331e0	
+Warriors of Wakanda	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior 4/4
+Warriors of Wakanda	1	family:combat-keyword(trample)	Trample

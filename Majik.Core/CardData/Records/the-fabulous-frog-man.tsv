@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Fabulous Frog-Man	hash	1f06dde3d42d6013	
+The Fabulous Frog-Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Human Hero 3/3
+The Fabulous Frog-Man	1	family:combat-keyword(reach)	Reach

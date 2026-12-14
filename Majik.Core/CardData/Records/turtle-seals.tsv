@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turtle-Seals	hash	cc57ff41948e79ba	
+Turtle-Seals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Turtle Seal 2/4
+Turtle-Seals	1	family:combat-keyword(vigilance)	Vigilance

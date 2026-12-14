@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakmor Bat	hash	15c9ce7799931afc	
+Dakmor Bat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Bat 1/1
+Dakmor Bat	1	family:combat-keyword(flying)	Flying

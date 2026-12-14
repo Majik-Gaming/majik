@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wind Spirit	hash	d2b69d5656855804	
+Wind Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental Spirit 3/2
+Wind Spirit	1	family:combat-keyword(flying)	Flying
+Wind Spirit	2	family:combat-keyword(menace)	Menace

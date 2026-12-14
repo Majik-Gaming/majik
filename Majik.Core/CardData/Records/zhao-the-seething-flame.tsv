@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zhao, the Seething Flame	hash	0ccbac9f57c2a5e4	
+Zhao, the Seething Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Legendary Creature — Human Soldier 5/5
+Zhao, the Seething Flame	1	family:combat-keyword(menace)	Menace

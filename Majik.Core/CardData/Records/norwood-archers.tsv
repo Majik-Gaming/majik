@@ -1,0 +1,4 @@
+card	line	proved by	text
+Norwood Archers	hash	c9aa6e261cf7068a	
+Norwood Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elf Archer 3/3
+Norwood Archers	1	family:combat-keyword(reach)	Reach

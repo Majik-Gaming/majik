@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keen-Eyed Archers	hash	e95b8ba07a5359e8	
+Keen-Eyed Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Elf Archer 2/2
+Keen-Eyed Archers	1	family:combat-keyword(reach)	Reach
