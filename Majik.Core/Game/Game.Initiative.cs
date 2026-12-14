@@ -12,7 +12,12 @@ public sealed partial class Game
     public Player? Initiative => _initiative?.Holder;
 
     private PlayerDesignation InitiativeDesignation => _initiative ??= new(this, new(
-        InherentTriggers: holder => [InitiativeTriggers.Takeover(holder)],
+        InherentTriggers: holder =>
+        [
+            InitiativeTriggers.Takeover(holder),
+            InitiativeTriggers.Upkeep(holder),
+            InitiativeTriggers.Taken(holder),
+        ],
         CanHold: player => !player.HasLost,
         AnnounceChange: (previous, next) =>
         {

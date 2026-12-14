@@ -136,7 +136,7 @@ public sealed class InitiativeTests
         attack.Insert(0, new(source, defender));
         if (kind != "noncombat") await AttackAsync(table, [.. attack]);
 
-        Assert.Equal(expectedFirings, firings.Count(f => Equals(f.Ability.Source, Source)));
+        Assert.Equal(expectedFirings, firings.Count(IsTakeover));
         if (expectedFirings > 0)
         {
             Assert.Same(table.Alice, table.Game.Initiative);
@@ -169,7 +169,7 @@ public sealed class InitiativeTests
 
         await AttackAsync(table, new(unblocked, table.Carol), new(blocked, table.Bob));
 
-        var fired = firings.Where(f => Equals(f.Ability.Source, Source)).ToList();
+        var fired = firings.Where(IsTakeover).ToList();
         Assert.Equal(2, fired.Count);
         Assert.All(fired, f => Assert.Same(table.Carol, f.Ability.Controller));
         Assert.Equal(new[] { table.Alice.Name, table.Bob.Name },
@@ -304,7 +304,7 @@ public sealed class InitiativeTests
         Assert.Equal(new (Player?, Player)[] { (null, table.Alice), (table.Alice, table.Alice) },
             takes.Select(e => (e.Previous, e.Taker)));
         Assert.Same(table.Alice, table.Game.Initiative);
-        Assert.Equal(baseline + 1, triggers.RegisteredCount);
+        Assert.Equal(baseline + 3, triggers.RegisteredCount);
 
         var attacker = table.Place(table.Bob, new Creature("Bob attacker", "1", 2, 2));
         var firings = table.Record<TriggeredAbilityTriggeredEvent>();
@@ -313,7 +313,7 @@ public sealed class InitiativeTests
 
         Takeover(firings);
         Assert.Same(table.Bob, table.Game.Initiative);
-        Assert.Equal(baseline + 1, triggers.RegisteredCount);
+        Assert.Equal(baseline + 3, triggers.RegisteredCount);
     }
 
     [Theory]
@@ -371,6 +371,8 @@ public sealed class InitiativeTests
         var game = table.Game;
         Assert.True(game.TakeInitiative(table.Bob));
         var takes = table.Record<InitiativeTakenEvent>();
+        // Bob's venture for taking it (CR 725.2) still waits.
+        var waiting = table.Services.Triggers.PendingCount;
 
         if (draw) game.Leave(table.Players, LeaveReason.Draw);
         else game.Leave(table.Bob, LeaveReason.Conceded);
@@ -378,7 +380,7 @@ public sealed class InitiativeTests
         // CR 104.1 — the game is over; nobody takes anything.
         Assert.False(game.TakeInitiative(table.Alice));
         Assert.Empty(takes);
-        Assert.Equal(0, table.Services.Triggers.PendingCount);
+        Assert.Equal(waiting, table.Services.Triggers.PendingCount);
         using var other = new TestGame();
         Assert.False(game.TakeInitiative(other.Bob));
         Assert.Null(other.Game.Initiative);
@@ -460,7 +462,7 @@ public sealed class InitiativeTests
         Assert.NotNull(fork);
         Assert.Contains($"{table.Bob.Name} (initiative)", before);
         Assert.Equal(before, Fingerprint(fork.Game));
-        Assert.Equal(1, fork.Game.Services.Triggers.RegisteredCount);
+        Assert.Equal(3, fork.Game.Services.Triggers.RegisteredCount);
         Assert.Equal(onStack ? 0 : 1, fork.Game.Services.Triggers.PendingCount);
         Assert.Equal(onStack ? 1 : 0, fork.Game.Services.Stack.GetAll().Count);
         Assert.Same(fork.State.PlayerFor(table.Bob), fork.Game.Initiative);
@@ -498,6 +500,9 @@ public sealed class InitiativeTests
     {
         string[] library = ["Mountain", "Island", "Plains", "Swamp", "Forest"];
         var table = new TestGame(alice: new(Deck: library), bob: new(Deck: library), carol: new(Deck: library));
+        // These tests are of the designation and the takeover: with no dungeon to enter, the
+        // ventures of CR 725.2 do nothing. UndercityTests prove them.
+        foreach (var player in table.Players) player.Venture.SetOutsideTheGame([]);
         if (bobHolds) Assert.True(table.Game.TakeInitiative(table.Bob));
         return table;
     }
@@ -506,7 +511,10 @@ public sealed class InitiativeTests
         table.Place(table.Alice, new Creature("Attacker", "1", 2, 2));
 
     private static TriggeredAbilityTriggeredEvent Takeover(IEnumerable<TriggeredAbilityTriggeredEvent> firings) =>
-        Assert.Single(firings, e => Equals(e.Ability.Source, Source));
+        Assert.Single(firings, IsTakeover);
+
+    private static bool IsTakeover(TriggeredAbilityTriggeredEvent e) =>
+        InitiativeTriggers.KindOf(e.Ability) == InitiativeTriggers.TakeoverKind;
 
     private static async Task AttackAsync(TestGame table, params AttackerDeclaration[] attackers)
     {

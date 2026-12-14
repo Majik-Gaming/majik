@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Game;
 
@@ -9,9 +10,28 @@ namespace Majik.Core.Game;
 internal static class InitiativeTriggers
 {
     internal const string TakeoverKind = "InitiativeTakeover";
+    internal const string UpkeepKind = "InitiativeUpkeepVenture";
+    internal const string TakenKind = "InitiativeTakenVenture";
 
-    internal static string? KindOf(ITriggeredAbility ability) =>
-        ability.Condition is CreaturesHitHolder ? TakeoverKind : null;
+    internal static string? KindOf(ITriggeredAbility ability) => ability.Condition switch
+    {
+        CreaturesHitHolder => TakeoverKind,
+        HolderUpkeep => UpkeepKind,
+        HolderTookIt => TakenKind,
+        _ => null,
+    };
+
+    internal static TriggeredAbility Upkeep(Player holder) => new(
+        source: "The initiative",
+        controller: holder,
+        condition: new HolderUpkeep(),
+        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]);
+
+    internal static TriggeredAbility Taken(Player holder) => new(
+        source: "The initiative",
+        controller: holder,
+        condition: new HolderTookIt(),
+        effects: [VentureEffect.ForEventPlayer(VentureQuality.Undercity)]);
 
     internal static TriggeredAbility Takeover(Player holder) => new(
         source: "The initiative",
@@ -35,6 +55,43 @@ internal static class InitiativeTriggers
                 return false;
 
             trigger.SetTriggeringPlayer(hit.Controller);
+            return true;
+        }
+    }
+
+    // CR 725.2 — "at the beginning of the upkeep of the player who has the
+    // initiative, that player ventures into Undercity".
+    private sealed class HolderUpkeep : ICopiableRulesTrigger
+    {
+        public Type EventType => typeof(StepStartedEvent);
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability)
+        {
+            if (e is not StepStartedEvent { StepType: StepStateType.Upkeep, Player: { HasLost: false } player }
+                || !ReferenceEquals(player, ability.Controller)
+                || ability is not TriggeredAbility trigger)
+                return false;
+
+            trigger.SetTriggeringPlayer(player);
+            return true;
+        }
+    }
+
+    // CR 725.2, 725.4-5 — "whenever a player takes the initiative, that player
+    // ventures into Undercity": a change, a retake and a succession alike. The
+    // taker holds it, and its listeners are installed, when the event is raised.
+    private sealed class HolderTookIt : ICopiableRulesTrigger
+    {
+        public Type EventType => typeof(InitiativeTakenEvent);
+
+        public bool Matches(GameEvent e, ITriggeredAbility ability)
+        {
+            if (e is not InitiativeTakenEvent { Taker: { HasLost: false } taker }
+                || !ReferenceEquals(taker, ability.Controller)
+                || ability is not TriggeredAbility trigger)
+                return false;
+
+            trigger.SetTriggeringPlayer(taker);
             return true;
         }
     }
