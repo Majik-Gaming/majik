@@ -43,9 +43,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolution (reanimate, CR 608)</b>: returns the first artifact
 ///   card in the controller's graveyard to the battlefield under the
 ///   controller's control. Movement is routed through
-///   <see cref="ZoneService.MoveCard"/> when a service is supplied so
-///   reanimation ETB triggers fire (CR 603.6a); raw zone manipulation
-///   otherwise.
+///   the game's <see cref="ZoneService.MoveCard"/> so reanimation ETB
+///   triggers fire (CR 603.6a).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Target selection prompt</b>: both the sacrificed artifact and
@@ -67,49 +66,17 @@ namespace Majik.Core.CardData.Factories;
 [CardName("Goblin Engineer")]
 public static class GoblinEngineerFactory
 {
-    /// <summary>
-    /// Construct Goblin Engineer with no live runtime services (the
-    /// shape / dispatcher path). The ETB trigger is attached but not
-    /// registered; the activated ability is attached with its
-    /// {R}, {T}, Sacrifice-an-artifact cost shape. The effect bodies
-    /// use raw zone moves (no ZoneService) and the default first-match
-    /// selectors for the sacrificed artifact and the reanimated
-    /// graveyard artifact.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+    /// <summary>Goblin Engineer as a game builds it. It registers nothing: the
+    /// card's zone binds the enters trigger (CR 603.6), and the activated ability
+    /// reads the game it resolves in.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
-    /// build dispatches to (the source generator recognises
-    /// <c>Create(Player, ContinuousEffectsService)</c>; a creature gets the
-    /// <c>[CardName]</c> factory instance-swap in production, so this IS the
-    /// prod path). Threads <c>effects.EventBus</c> so the activated ability's
-    /// "Sacrifice an artifact" cost (a chosen artifact, NOT the source) publishes
-    /// a <see cref="PermanentSacrificedEvent"/> (CR 701.16a) when the
-    /// sacrificed artifact moves to the graveyard at resolution. The ETB
-    /// <see cref="TriggerManager"/> / <see cref="ZoneService"/> are not reachable
-    /// through <see cref="ContinuousEffectsService"/>, so they stay null here
-    /// (unchanged from the prior single-arg prod posture).
-    /// </summary>
-    public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, zoneService: null, eventBus: effects?.EventBus, triggers: null);
-
-    /// <summary>
-    /// Construct Goblin Engineer with optional runtime services. When
-    /// <paramref name="triggers"/> is supplied, the ETB trigger is
-    /// registered so a <see cref="CardMovedEvent"/> to the battlefield
-    /// places it on the stack automatically. When
-    /// <paramref name="zoneService"/> is supplied, the activated
-    /// ability's sacrificed-artifact move and the reanimation move
-    /// are routed through <see cref="ZoneService.MoveCard"/> so ETB /
-    /// dies triggers fire (CR 603.6a).
-    /// </summary>
-    public static Creature Create(
-        Player owner,
-        ZoneService? zoneService,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
+    /// <summary>The printed card and its abilities, with no game.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -159,7 +126,6 @@ public static class GoblinEngineerFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(etbTrigger);
-        triggers?.RegisterTriggeredAbility(etbTrigger);
 
         // ----------------------------------------------------------------
         // Activated ability — {R}, {T}, Sacrifice an artifact:
@@ -169,11 +135,10 @@ public static class GoblinEngineerFactory
         // The sacrifice is a cost (SacrificeFilteredCost below): the
         // controller chooses the artifact as the ability is activated.
         // ----------------------------------------------------------------
-        var activatedEffect = Effect.WithContext(
+        var activatedEffect = new Effect(
             "Goblin Engineer: sacrifice an artifact, reanimate target artifact card from your graveyard",
-            rc =>
+            async rc =>
             {
-                var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 // Reanimation pick — first artifact card in the
                 // controller's graveyard. Permanent-only is not required
                 // here; CR 110.4 — every artifact card is a permanent
@@ -182,21 +147,9 @@ public static class GoblinEngineerFactory
                     .FirstOrDefault(c => c is Artifact || c.HasType(CardType.Artifact));
                 if (graveyardArtifact == null) return; // CR 117.x — no-op.
 
-                if (zoneServiceInPlay != null)
-                {
-                    zoneServiceInPlay.MoveCard(
-                        graveyardArtifact,
-                        ZoneType.Graveyard,
-                        ZoneType.Battlefield,
-                        owner);
-                }
-                else
-                {
-                    owner.Zones.Graveyard.RemoveCard(graveyardArtifact);
-                    owner.Zones.Battlefield.AddCard(graveyardArtifact);
-                    graveyardArtifact.SetZone(ZoneType.Battlefield);
-                    graveyardArtifact.SetController(owner);
-                }
+                // CR 614.12 — the awaited move: a choice made as it enters is asked.
+                await Fx.ReturnFromGraveyardToBattlefieldAsync(graveyardArtifact, owner, rc, ResolvingGame.Zones(rc, null))
+                    .ConfigureAwait(false);
             });
 
         // Costs: {R}, {T}, sacrifice an artifact (CR 602.2b).
@@ -209,7 +162,7 @@ public static class GoblinEngineerFactory
                 AdditionalCost.Tap(card),
                 // CR 602.2b / 701.21a — the artifact is chosen and sacrificed
                 // as the ability is activated (the shared sacrifice choice).
-                new SacrificeFilteredCost(p => p.HasType(CardType.Artifact), "sacrifice an artifact", eventBus),
+                new SacrificeFilteredCost(p => p.HasType(CardType.Artifact), "sacrifice an artifact"),
             },
             effects: new IEffect[] { activatedEffect });
 

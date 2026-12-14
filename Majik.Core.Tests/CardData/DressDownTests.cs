@@ -17,20 +17,13 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// End-to-end tests for Dress Down — Enchantment {1}{U}, Flash.
-///   "Creatures lose all abilities and have base power and toughness 1/1.
-///    At the beginning of the end step, sacrifice Dress Down."
+/// Tests for Dress Down — Enchantment {1}{U}, Flash.
+///   "When this enchantment enters, draw a card. Creatures lose all abilities.
+///    At the beginning of the end step, sacrifice this enchantment."
 ///
-/// Validates:
-///   * Card identity + dispatch + Flash keyword.
-///   * CR 613.6 — Layer 6 strip of abilities on every creature in the
-///     ETB-time pool.
-///   * CR 613.7b — Layer 7b set-base 1/1 overriding printed P/T (and
-///     CDA-driven P/T like Tarmogoyf's).
-///   * LTB restores printed P/T and keywords.
-///   * CR 500.4 / CR 603.1 — end-step sacrifice trigger fires on the
-///     controller's End step and resolves by moving Dress Down to the
-///     graveyard.
+/// The ability removal is layer 6 (CR 613.1f) and applies to whatever is a
+/// creature while Dress Down is on the battlefield (CR 611.3a). It is played in
+/// a game and a game copy in <c>BusRowCardsInAGameTests</c>.
 /// </summary>
 public class DressDownTests
 {
@@ -86,137 +79,81 @@ public class DressDownTests
     }
 
     // ------------------------------------------------------------------
-    // CR 613.6 — Layer 6 strip
+    // CR 613.1f — layer 6
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// Goblin Guide has Haste (a printed keyword). With Dress Down on the
-    /// battlefield, Layer 6 strips Haste from the working
-    /// CreatureCharacteristics.
-    /// </summary>
-    [Fact]
-    public void DressDown_OnBattlefield_StripsKeywordFromCreature()
+    private Creature Hasty()
     {
-        // Build Goblin Guide (vanilla 2/2 with Haste) and put it on the
-        // battlefield BEFORE Dress Down enters — must be in the ETB pool.
-        var goblinGuide = new Creature("Goblin Guide", "{R}", 2, 2,
+        var guide = new Creature("Goblin Guide", "{R}", 2, 2,
             subtypes: new[] { CardSubtype.Goblin })
         {
             ActiveEffects = _effects,
         };
-        goblinGuide.SetController(_alice);
-        goblinGuide.AddAbility(new KeywordAbility("Haste", goblinGuide, _alice));
-        StartInLibrary(goblinGuide, _alice);
-        _zones.MoveCard(goblinGuide, ZoneType.Library, ZoneType.Battlefield, _alice);
+        guide.SetController(_alice);
+        guide.AddAbility(new KeywordAbility("Haste", guide, _alice));
+        StartInLibrary(guide, _alice);
+        return guide;
+    }
 
-        // Baseline — Haste is on the effective keyword set.
-        _effects.Compute(goblinGuide).Keywords.Should().Contain("Haste");
-
-        // Dress Down enters and snapshots the battlefield (Goblin Guide is
-        // in the pool).
+    private Enchantment DressDownEnters()
+    {
         var dd = (Enchantment)_game.Game.CreateCard(_alice, "Dress Down");
         StartInLibrary(dd, _alice);
         _zones.MoveCard(dd, ZoneType.Library, ZoneType.Battlefield, _alice);
-
-        var underDressDown = _effects.Compute(goblinGuide);
-        ExpectedFailure.Because(3773, () =>
-        {
-            underDressDown.Keywords.Should().NotContain("Haste",
-                "CR 613.6 — Layer 6 ability-removing effect strips all keywords");
-        });
+        return dd;
     }
 
-    // ------------------------------------------------------------------
-    // CR 613.7b — Layer 7b base 1/1 override (including over a CDA)
-    // ------------------------------------------------------------------
-
-    /// <summary>
-    /// Tarmogoyf's CDA (CR 613.2 Layer 7a) computes from graveyards. Under
-    /// Dress Down (Layer 6 strip + Layer 7b 1/1), the CDA is suppressed
-    /// because its Source has been stripped (CR 613.8 dependency from
-    /// AbilityEffects.LoseAll), AND the 7b set-base overrides whatever
-    /// Layer 7a produced anyway. Net effect: Tarmogoyf is 1/1.
-    /// </summary>
     [Fact]
-    public void DressDown_OverridesTarmogoyfCdaTo_1_1()
+    public void DressDown_StripsKeywords_FromCreaturesAlreadyThereAndEnteringLater()
+    {
+        var there = Hasty();
+        var later = Hasty();
+        _zones.MoveCard(there, ZoneType.Library, ZoneType.Battlefield, _alice);
+        _effects.Compute(there).Keywords.Should().Contain("Haste");
+
+        DressDownEnters();
+        _zones.MoveCard(later, ZoneType.Library, ZoneType.Battlefield, _alice);
+
+        foreach (var creature in new[] { there, later })
+        {
+            var under = _effects.Compute(creature);
+            under.Keywords.Should().NotContain("Haste", "it loses all abilities");
+            (under.Power, under.Toughness).Should().Be((2, 2), "Dress Down sets no power or toughness");
+        }
+    }
+
+    /// <summary>Tarmogoyf's characteristic-defining ability is gone before layer 7a
+    /// (CR 613.1f, 613.4a), so nothing defines its <c>*</c> (CR 208.2a).</summary>
+    [Fact]
+    public void DressDown_TarmogoyfLosesItsDefiningAbility()
     {
         var goyf = ((Creature)_game.Game.CreateCard(_alice, "Tarmogoyf")).InGame(_effects, _alice, _bob);
         goyf.ActiveEffects = _effects;
         StartInLibrary(goyf, _alice);
         _zones.MoveCard(goyf, ZoneType.Library, ZoneType.Battlefield, _alice);
 
-        // Seed two card types into a graveyard so the CDA would normally
-        // produce 2/3.
-        var instant = new Card("Spell", "", cardTypes: new[] { CardType.Instant });
-        var creatureCard = new Card("Some Creature", "", cardTypes: new[] { CardType.Creature });
-        _game.Place(_alice, instant, ZoneType.Graveyard);
-        _game.Place(_alice, creatureCard, ZoneType.Graveyard);
-
-        // Baseline — Tarmogoyf is 2/3 from two distinct card types.
+        _game.Place(_alice, new Card("Spell", "", cardTypes: new[] { CardType.Instant }), ZoneType.Graveyard);
+        _game.Place(_alice, new Card("Some Creature", "", cardTypes: new[] { CardType.Creature }), ZoneType.Graveyard);
         var baseline = _effects.Compute(goyf);
-        baseline.Power.Should().Be(2);
-        baseline.Toughness.Should().Be(3);
+        (baseline.Power, baseline.Toughness).Should().Be((2, 3));
 
-        // Dress Down resolves and snapshots Tarmogoyf into the pool.
-        var dd = (Enchantment)_game.Game.CreateCard(_alice, "Dress Down");
-        StartInLibrary(dd, _alice);
-        _zones.MoveCard(dd, ZoneType.Library, ZoneType.Battlefield, _alice);
+        DressDownEnters();
 
-        var underDressDown = _effects.Compute(goyf);
-        ExpectedFailure.Because(3773, () =>
-        {
-            underDressDown.Power.Should().Be(1,
-                "CR 613.7b — Layer 7b set-base P/T overrides Tarmogoyf's CDA");
-            underDressDown.Toughness.Should().Be(1);
-        });
+        var under = _effects.Compute(goyf);
+        (under.Power, under.Toughness).Should().Be((0, 1));
     }
 
-    // ------------------------------------------------------------------
-    // LTB restoration
-    // ------------------------------------------------------------------
-
-    /// <summary>
-    /// When Dress Down leaves the battlefield (e.g. end-step sac, removal),
-    /// the static-effect lifecycle unregisters both the Layer 6 strip and
-    /// every Layer 7b override. Affected creatures revert to printed P/T
-    /// and printed keywords.
-    /// </summary>
     [Fact]
-    public void DressDown_LeavesBattlefield_RestoresAbilitiesAndPT()
+    public void DressDown_LeavingTheBattlefield_RestoresAbilities()
     {
-        var goblinGuide = new Creature("Goblin Guide", "{R}", 2, 2,
-            subtypes: new[] { CardSubtype.Goblin })
-        {
-            ActiveEffects = _effects,
-        };
-        goblinGuide.SetController(_alice);
-        goblinGuide.AddAbility(new KeywordAbility("Haste", goblinGuide, _alice));
-        StartInLibrary(goblinGuide, _alice);
-        _zones.MoveCard(goblinGuide, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var guide = Hasty();
+        _zones.MoveCard(guide, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var dd = DressDownEnters();
+        _effects.Compute(guide).Keywords.Should().NotContain("Haste");
 
-        var dd = (Enchantment)_game.Game.CreateCard(_alice, "Dress Down");
-        StartInLibrary(dd, _alice);
-        _zones.MoveCard(dd, ZoneType.Library, ZoneType.Battlefield, _alice);
+        _zones.MoveCard(dd, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        // Mid-state sanity — Haste stripped, P/T 1/1.
-        var under = _effects.Compute(goblinGuide);
-        ExpectedFailure.Because(3773, () =>
-        {
-            under.Keywords.Should().NotContain("Haste");
-            under.Power.Should().Be(1);
-            under.Toughness.Should().Be(1);
-
-            // Send Dress Down to the graveyard — the static-effect lifecycle
-            // should observe the CardMovedEvent and unregister everything.
-            _zones.MoveCard(dd, ZoneType.Battlefield, ZoneType.Graveyard);
-
-            var restored = _effects.Compute(goblinGuide);
-            restored.Keywords.Should().Contain("Haste",
-                "Layer 6 effect unregistered → printed keyword restored");
-            restored.Power.Should().Be(2,
-                "Layer 7b effect unregistered → printed P/T restored");
-            restored.Toughness.Should().Be(2);
-        });
+        _effects.Compute(guide).Keywords.Should().Contain("Haste");
     }
 
     // ------------------------------------------------------------------

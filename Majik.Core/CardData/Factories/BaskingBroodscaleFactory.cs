@@ -75,20 +75,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TokenFactory.CreateEldraziSpawn"/>.</item>
 /// </list>
 ///
-/// ## Wiring overloads
-/// <list type="bullet">
-///   <item><see cref="Create(Player)"/> — shape only; the trigger is
-///   attached for shape / dispatcher tests but not registered with any
-///   <see cref="TriggerManager"/>, and the Adapt ability has no live
-///   <see cref="ReplacementBus"/> / <see cref="IEventBus"/>, so its
-///   placement won't surface a <see cref="CounterAddedEvent"/>.</item>
-///   <item><see cref="Create(Player, ZoneService?, TriggerManager?, ReplacementBus?, IEventBus?)"/>
-///   — fully wired; the Adapt placement routes through the replacement +
-///   event buses so the counters-placed trigger fires, and the Spawn
-///   token's ETB routes through <paramref name="zones"/> so its
-///   <see cref="CardMovedEvent"/> publishes.</item>
-/// </list>
-///
 /// The Eldrazi Spawn token carries its "Sacrifice this creature: Add {C}."
 /// mana ability (sacrifice-cost, no-tap) via the shared
 /// <see cref="TokenFactory.CreateEldraziSpawn"/> helper.
@@ -103,40 +89,17 @@ public static class BaskingBroodscaleFactory
 
     private const string DevoidKeyword = "Devoid";
 
-    /// <summary>
-    /// Construct Basking Broodscale with no live wiring. The
-    /// counters-placed trigger is attached for shape observability but not
-    /// registered with any <see cref="TriggerManager"/>; the Adapt ability
-    /// has no replacement / event bus, so its placement won't publish a
-    /// <see cref="CounterAddedEvent"/>. Suitable for shape / dispatcher
-    /// tests.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, zones: null, triggers: null, replacements: null, eventBus: null);
+    /// <summary>Basking Broodscale as a game builds it. It registers nothing: the
+    /// card's zone binds the counters-placed trigger (CR 603.6), and both effects
+    /// read the game they resolve in.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Construct Basking Broodscale with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="zones">When supplied, the Eldrazi Spawn token's ETB
-    /// routes through <see cref="ZoneService.MoveCardTo"/> so
-    /// <see cref="CardMovedEvent"/> publishes for zone-change
-    /// subscribers.</param>
-    /// <param name="triggers">When supplied, the counters-placed trigger
-    /// registers so a qualifying <see cref="CounterAddedEvent"/>
-    /// automatically queues it (CR 603.2).</param>
-    /// <param name="replacements">Routed through
-    /// <see cref="CountersService.Add"/> for the Adapt placement (Hardened
-    /// Scales / Doubling Season bumps).</param>
-    /// <param name="eventBus">Publishes the <see cref="CounterAddedEvent"/>
-    /// that the token trigger listens for. When null, Adapt still places
-    /// the counter but no event surfaces (suitable for shape tests).</param>
-    public static Creature Create(
-        Player owner,
-        ZoneService? zones,
-        TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+    /// <summary>The printed card and its abilities, with no game.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -162,7 +125,7 @@ public static class BaskingBroodscaleFactory
         // post-commit CounterAddedEvent publishes — which the token
         // trigger below subscribes to.
         var adaptAbility = AdaptFactory.Build(
-            card, AdaptCost, AdaptAmount, replacements, eventBus);
+            card, AdaptCost, AdaptAmount);
         card.AddAbility(adaptAbility);
 
         // ----------------------------------------------------------------
@@ -201,7 +164,7 @@ public static class BaskingBroodscaleFactory
                 // CR 111.10 — 0/1 colourless Eldrazi Spawn with its
                 // "Sacrifice this creature: Add {C}." (sacrifice-cost) mana
                 // ability via the shared helper.
-                TokenFactory.CreateEldraziSpawn(controller, ResolvingGame.Zones(ctx, zones));
+                TokenFactory.CreateEldraziSpawn(controller, ResolvingGame.Zones(ctx, null));
             });
 
         var tokenTrigger = new TriggeredAbility(
@@ -214,7 +177,6 @@ public static class BaskingBroodscaleFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(tokenTrigger);
-        triggers?.RegisterTriggeredAbility(tokenTrigger);
 
         return card;
     }

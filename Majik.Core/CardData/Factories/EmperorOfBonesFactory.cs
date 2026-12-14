@@ -127,7 +127,9 @@ public static class EmperorOfBonesFactory
     ///   the Adapt counter-placement / return-side counter-placement
     ///   route for Hardened Scales etc. bumps.</item>
     ///   <item><paramref name="eventBus"/> publishes the
-    ///   <see cref="CounterAddedEvent"/> that ability 3 listens for.</item>
+    ///   <see cref="CounterAddedEvent"/> of the return's finality counter.
+    ///   The Adapt counters ability 3 listens for are published by the game
+    ///   the ability resolves in.</item>
     ///   <item><paramref name="agent"/> may surface the begin-combat
     ///   target prompt in v2; v1 ignores it and uses the deterministic
     ///   auto-target.</item>
@@ -194,7 +196,7 @@ public static class EmperorOfBonesFactory
         // returns the activated ability; we mount it on the source.
         // ----------------------------------------------------------------
         var adaptAbility = AdaptFactory.Build(
-            card, AdaptCost, AdaptAmount, replacements, eventBus);
+            card, AdaptCost, AdaptAmount, replacements);
         card.AddAbility(adaptAbility);
 
         // ----------------------------------------------------------------

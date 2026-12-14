@@ -13,6 +13,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -214,69 +215,52 @@ public class EmperorOfBonesFactoryTests
             .Which.Should().BeSameAs(rig.Emperor);
     }
 
-    [Fact]
-    public void Ability3_CounterTrigger_ReturnsExiledCreature_WithFinalityCounter_AndHaste()
+    /// <summary>A game with Emperor of Bones and a creature card exiled with it,
+    /// after Adapt has resolved and its counter trigger with it.</summary>
+    private static async Task<(TestGame Game, Creature Emperor, Creature Zombie)> AdaptedWithACardExiled()
     {
-        var rig = MakeEmperor();
+        var game = new TestGame();
+        var emperor = (Creature)game.Place(game.Alice, "Emperor of Bones");
+        var zombie = new Creature("Test Zombie", "{B}", 2, 2);
+        game.Place(game.Alice, zombie, ZoneType.Exile);
+        emperor.RecordExiledBy(emperor.Ref, zombie);
+        game.AddMana(game.Alice, "1B");
 
-        // Seed a creature into Alice's exile + the Emperor's ledger.
-        var zombie = new Creature("Test Zombie", "{B}", 2, 2)
-        { Owner = _alice, Controller = _alice };
-        zombie.SetZone(ZoneType.Exile);
-        _alice.Zones.Exile.AddCard(zombie);
-        rig.Emperor.RecordExiledBy(rig.Emperor.Ref, zombie);
+        (await game.ActivateAsync(game.Alice, emperor.Abilities.OfType<ActivatedAbility>().Single()))
+            .Should().BeTrue("Adapt 2 is activated");
+        await game.ResolveAsync();
+        return (game, emperor, zombie);
+    }
 
-        // Adapt 2 — fires CountersService.Add → CounterAddedEvent →
-        // ability 3 trigger.
-        var adapt = rig.Emperor.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var eff in adapt.Effects) eff.Execute();
-
-        rig.Triggers.PutPendingTriggersOnStack(_alice);
-        while (!rig.Stack.IsEmpty) rig.Stack.Pop()!.Resolve();
+    [Fact]
+    public async Task Ability3_CounterTrigger_ReturnsExiledCreature_WithFinalityCounter_AndHaste()
+    {
+        var (game, emperor, zombie) = await AdaptedWithACardExiled();
+        using var _ = game;
 
         zombie.Zone.Should().Be(ZoneType.Battlefield);
-        zombie.Controller.Should().BeSameAs(_alice);
+        zombie.Controller.Should().BeSameAs(game.Alice);
         zombie.Counters.Count(CounterType.Finality)
             .Should().Be(1, because: "the return rider says 'with a finality counter on it'");
         zombie.HasSummoningSickness.Should().BeFalse(because: "haste");
 
         // No longer exiled with the Emperor.
-        rig.Emperor.CardsExiledWithThis.Should().NotContain(zombie);
+        emperor.CardsExiledWithThis.Should().NotContain(zombie);
     }
 
     [Fact]
-    public void EndToEnd_FinalityRedirectsDelayedSacToExile_NotGraveyard()
+    public async Task EndToEnd_FinalityRedirectsDelayedSacToExile_NotGraveyard()
     {
-        var rig = MakeEmperor();
-
-        var zombie = new Creature("Test Zombie", "{B}", 2, 2)
-        { Owner = _alice, Controller = _alice };
-        zombie.SetZone(ZoneType.Exile);
-        _alice.Zones.Exile.AddCard(zombie);
-        rig.Emperor.RecordExiledBy(rig.Emperor.Ref, zombie);
-
-        // Adapt 2 → ability 3 → zombie returns with finality counter.
-        var adapt = rig.Emperor.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var eff in adapt.Effects) eff.Execute();
-        rig.Triggers.PutPendingTriggersOnStack(_alice);
-        while (!rig.Stack.IsEmpty) rig.Stack.Pop()!.Resolve();
-
+        var (game, _, zombie) = await AdaptedWithACardExiled();
+        using var scope = game;
         zombie.Zone.Should().Be(ZoneType.Battlefield);
         zombie.Counters.Count(CounterType.Finality).Should().Be(1);
 
-        // Ensure StepStartedEvent.Timestamp strictly post-dates the
-        // delayed-trigger resolvedAt fence (DelayedTriggeredAbility uses
-        // an event-time gate).
-        System.Threading.Thread.Sleep(5);
-
-        var endStep = new StepStartedEvent(StepStateType.End, _alice);
-        rig.Bus.Publish(endStep);
-        rig.Triggers.PutPendingTriggersOnStack(_alice);
-        while (!rig.Stack.IsEmpty) rig.Stack.Pop()!.Resolve();
+        await game.BeginStepAsync(StepStateType.End);
 
         zombie.Zone.Should().Be(ZoneType.Exile,
             because: "finality counter redirects sac → exile (CR 122.1m)");
-        _alice.Zones.Exile.GetCards().Should().Contain(zombie);
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(zombie);
+        game.Alice.Zones.Exile.GetCards().Should().Contain(zombie);
+        game.Alice.Zones.Graveyard.GetCards().Should().NotContain(zombie);
     }
 }

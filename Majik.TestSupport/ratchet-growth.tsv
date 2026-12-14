@@ -62,5 +62,6 @@ awaited-entry	9E3724B1119B7B0E7BFD550F803D52DCB557DEBD6507B0A7318FA9BCF89E7003.1
 awaited-entry	3FB7ACAC8888EE6625CECFDCEBA1216187458693A30F491DD98AB89625EEFA4F.1	0	1	#5772: not a new site; StoneforgeMysticFactory.cs re-keyed from 19F9B1E1428176F5 when an event-bus parameter went
 awaited-entry	28571B93FC83A4DFB5812A335DC50D5A6DBE3B1387D354B9FA054531C8B665AA.1	0	1	#5772: not a new site; StoneforgeMysticFactory.cs re-keyed from 3DB4095ED5F10C00 when an event-bus parameter went
 awaited-entry	296A54509E62C195AB536E4489AC34F0E53B284D4DD6997CAB885E7D7C5613BA.1	0	1	#5772: not a new site; TheGooseMotherFactory.cs re-keyed from 31429B384BAB2FC4 when an event-bus parameter went
+awaited-entry	218C12228FC2D934B6E11B8F4624AD4F4256FB5C3FE1E4611BB6E8B3F86C84F1.1	0	1	#5844: not a new site; BaskingBroodscaleFactory.cs re-keyed from C687788FA5A1E1F4 when the bus overload went
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal	0	1	#5798: a per-thread counter a test resets to bound the states of one payment question, over all its searches
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal	0	1	#5798: a per-thread counter a test resets to bound the states of one payment question, over all its searches

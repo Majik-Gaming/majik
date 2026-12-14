@@ -2056,7 +2056,7 @@ Cards under `Majik.Core/CardData/Cards/*.json`:
 | Layer 4 aura-attached retype | Done (#160) | `Effects/TypeEffects.SetLandTypes` with `Selector.AttachedTo` |
 | Layer 4 mass land retype | Done (#157) | `Effects/RetypeLandsStaticEffect.cs` |
 | Layer 4 grant land subtype | Done | `Effects/GrantLandSubtypeStaticEffect.cs` |
-| Layer 6 lose all abilities (Humility / Dress Down) | Done (#149) | `Effects/LoseAllAbilitiesEffect.cs`, `DressDownStaticEffect.cs` |
+| Layer 6 lose all abilities (Humility / Dress Down) | Done (#149) | `Effects/LoseAllAbilitiesEffect.cs`, `AbilityEffects.PermanentsLoseAll` |
 | Layer 6 grant keyword (Lord-style) | Done | `Effects/LordStaticEffect.cs` |
 | Layer 6 prowess pump | Done | `Effects/ProwessPumpEffect.cs` |
 | Layer 7a CDA P/T (Tarmogoyf) | Done (#173) | `Effects/CdaPowerToughnessEffect.cs` |

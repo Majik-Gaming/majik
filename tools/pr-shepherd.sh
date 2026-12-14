@@ -5,8 +5,9 @@
 # tools/pr-refresh.sh, and says nothing else. Git Bash; needs gh and python (and
 # whatever pr-refresh.sh needs, for the refreshes).
 #
-#   tools/pr-shepherd.sh [--once] [--wake-on-merge PR[,PR...]] [--dry-run] [--repo OWNER/NAME] [PR...]
-#   tools/pr-shepherd.sh --loop [--interval SECONDS] [--wake-on-merge PR[,PR...]] [--dry-run] [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh [--once] [--wake-on-merge PR[,PR...]] [--quiet-after MINUTES] [--dry-run] [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh --loop [--interval SECONDS] [--wake-on-merge PR[,PR...]] [--quiet-after MINUTES] [--dry-run]
+#                        [--repo OWNER/NAME] [PR...]
 #   --once        one pass, then exit (the default)
 #   --loop        a pass every --interval seconds (90 or more; 90 is the default)
 #                 until a pull request newly needs an agent, or a named one
@@ -17,6 +18,9 @@
 #                 positional ones, but do not limit the pass, and a queue drop, a
 #                 conflict or a flaky failure on one is refreshed as on any other.
 #                 This is how a session waits for a merge: it writes no watcher.
+#   --quiet-after MINUTES
+#                 wake again for a "needs-agent" pull request with no new commit
+#                 and no new comment for this long (45 is the default)
 #   --dry-run     decides and prints; writes nothing to GitHub, runs no refresh
 #   --repo        the repository read (default Majik-Gaming/majik). Refreshes
 #                 always act on the repository pr-refresh.sh is checked out in.
@@ -27,6 +31,15 @@
 # that has auto-merge off but should be watched), or the queue dropped it in the
 # last 6 hours (a drop clears auto-merge). The label "needs-agent" takes a pull
 # request out of the watch: an agent has it; remove the label when it is done.
+#
+# That agent may stop without a word (#5851), so the label is timed for every open
+# pull request but a draft and one the merge queue can still merge, whether or not
+# it is watched otherwise (the label "hold" does not stop the timer). The time runs
+# from the first pass that saw the label on the head commit, or from the last
+# comment written or edited since. When it reaches --quiet-after the pass prints
+# "<number> NEEDS-AGENT needs-agent, no activity for <m> min" and wakes, once for
+# each head commit. Only commits and comments count: an agent that is running tests
+# looks quiet, so the wake asks for a check, not for a replacement.
 #
 # One line per pull request on stdout: <number> <STATE> <detail>
 #   MERGING     in the merge queue (read from the queue entry: GitHub clears the
@@ -64,7 +77,7 @@
 #               was not queued again (the refresh was stopped half way) gets the
 #               label
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
-#   NEEDS-AGENT labelled "needs-agent" (now, or earlier)
+#   NEEDS-AGENT labelled "needs-agent" (now, or earlier; or its agent went quiet)
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
 #   MERGED      a --wake-on-merge pull request was merged
@@ -72,9 +85,12 @@
 #
 # Exit status and the wake line:
 #   --once  prints "WAKE <numbers>" when this pass added the label needs-agent to
-#           at least one pull request, else "QUIET"; exits 0.
+#           at least one pull request, or found one gone quiet, else "QUIET";
+#           exits 0.
 #   --loop  keeps running; exits 0 with a last line "WAKE <numbers>" when a pass
-#           newly labelled a pull request. Nothing else but DONE ends it.
+#           did either. Nothing else but DONE ends it.
+#           A number woken for a quiet agent is followed by the reason:
+#           "WAKE 12 (needs-agent, no activity for 46 min) 15".
 #   Both    "DONE merged=<numbers|-> closed=<numbers|->" and exit 0 when a
 #           --wake-on-merge pull request was merged or closed (numbers separated
 #           by commas). When the same pass also labelled one, WAKE follows DONE.
@@ -95,6 +111,9 @@
 # what it did in $TMPDIR/pr-shepherd-state-<repo>: a pull request is reported once
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
+# The quiet timer is in the same file: needs:<pr>:<sha> is when the label was first
+# seen, cleared:<pr>:<sha> that it was seen gone, quiet:<pr>:<sha> that the wake
+# was given. These three are kept 30 days, the other lines 3.
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
 # and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
 set -uo pipefail
@@ -116,6 +135,8 @@ DROP_MAX_AGE=21600   # a drop older than this was dealt with or left alone on pu
 RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull request and commit
 MAX_TRIES=3
 KEEP_STATE=259200
+KEEP_QUIET=2592000   # the quiet timer's lines are kept longer: a wake is once for each head commit
+QUIET_AFTER=45       # minutes without a commit or comment before a needs-agent pull request wakes again
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold
 WATCH_LABEL=shepherd
@@ -136,9 +157,10 @@ state_put() { [[ $DRY_RUN == 1 ]] || echo "$1 $(now)" >>"$STATE"; }
 
 state_prune() {
     [[ -f $STATE ]] || return 0
-    local cutoff tmp=$STATE.$$
+    local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
-    awk -v cutoff="$cutoff" '$2 + 0 >= cutoff' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    quiet=$(($(now) - KEEP_QUIET))
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$2 + 0 >= ($1 ~ /^(needs|cleared|quiet):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- the decision ---------------------------------------------------------------
@@ -148,11 +170,12 @@ state_prune() {
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
 #   REC key            a fact to put in the state file (when this is no dry run)
-# action: none | label:<kind> | refresh:<kind>, kind red, conflict, drop, noci, giveup.
+# action: none | wake:quiet | label:<kind> | refresh:<kind>, kind red, conflict, drop,
+# noci, giveup.
 classify() {
     local json=$1
     shift
-    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX" "$@" <<'PY'
+    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))" "$@" <<'PY'
 import json, os, re, sys
 from datetime import datetime, timezone
 
@@ -161,8 +184,8 @@ explicit = {int(a.lstrip('#')) for a in sys.argv[6:]}
 named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
- needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max) = knobs.split('|')
-unqueued_after, unmergeable_after, ahead_max = int(unqueued_after), int(unmergeable_after), int(ahead_max)
+ needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after) = knobs.split('|')
+unqueued_after, unmergeable_after, ahead_max, quiet_after = map(int, (unqueued_after, unmergeable_after, ahead_max, quiet_after))
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
 US = '\x1f'
@@ -259,6 +282,27 @@ for pr in prs['nodes']:
     # A --wake-on-merge pull request keeps this look too (naming it takes nothing
     # away): a session would otherwise wait for a merge nobody asked for.
     probe_named = num in named and not watched_anyway and may_be_unqueued
+
+    # needs-agent with nothing happening: its agent may have stopped (#5851). Timed
+    # here, before the watch is asked: the label is on pull requests nothing else
+    # would look at.
+    needs_key = 'needs:%d:%s' % (num, sha)
+    since = max(state.get(needs_key, [0]))
+    timing = since > max(state.get('cleared:%d:%s' % (num, sha), [0]))
+    if needs_label not in labels:
+        if timing:
+            out('REC', 'cleared:%d:%s' % (num, sha))
+    elif not pr['isDraft'] and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
+        if not timing:
+            since = now
+            out('REC', needs_key)
+        idle = now - max([since] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
+        if idle >= quiet_after and 'quiet:%d:%s' % (num, sha) not in state:
+            reason = 'needs-agent, no activity for %d min' % (idle // 60)
+            out('PR', num, 'NEEDS-AGENT', reason + ' (no new commit or comment: check its agent, which may still be at work)',
+                'wake:quiet', sha, reason, '1' if auto else '0')
+            continue
+
     if not watched and not probe:
         continue
 
@@ -486,6 +530,7 @@ label_pr() {
     fi
     WOKEN+=("$pr")
     state_put "labelled:${kind%%:*}:$pr:$sha"
+    state_put "needs:$pr:$sha"   # the quiet timer runs from the label
     # An agent has it now: what happens to it next is no refresh stopped half way.
     state_put "back:$pr:$sha"
     body="<!-- pr-shepherd:${kind%%:*}:$sha -->
@@ -493,7 +538,7 @@ label_pr() {
     if [[ $auto == 1 ]]; then
         body+=$'\n\nAuto-merge is still on. It does not queue this pull request while it is in this state.'
     fi
-    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when an agent has taken it over."
+    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when its agent has finished; the agent is timed while the label is on."
     $SLEEP 1
     if gh api -X POST "repos/$REPO/issues/$pr/comments" -f "body=$body" </dev/null >/dev/null 2>"$ERR"; then
         NOTE="labelled $NEEDS_LABEL and commented"
@@ -620,7 +665,7 @@ pass() {
                 labels(first: 30) { nodes { name } }
                 autoMergeRequest { enabledAt }
                 mergeQueueEntry { state position }
-                comments(last: 20) { nodes { body } }
+                comments(last: 20) { nodes { body updatedAt } }
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
                 }
@@ -676,6 +721,7 @@ pass() {
         fi
         kind=${action#*:}
         case $action in
+            wake:*) state_put "quiet:$number:$sha"; WOKEN+=("$number ($why)") ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || true ;;
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" ;;
         esac
@@ -727,6 +773,14 @@ main() {
                     exit 2
                 fi
                 interval=$1
+                shift
+                ;;
+            --quiet-after)
+                if ! (($#)) || ! [[ $1 =~ ^[1-9][0-9]*$ ]]; then
+                    echo "pr-shepherd: --quiet-after wants a number of minutes, 1 or more" >&2
+                    exit 2
+                fi
+                QUIET_AFTER=$1
                 shift
                 ;;
             --repo)

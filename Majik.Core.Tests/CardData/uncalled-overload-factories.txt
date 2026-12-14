@@ -56,7 +56,6 @@ BanditsTalentFactory
 BaneOfBalaGedFactory
 BanishingLightFactory
 BaronAirshipKingdomFactory
-BaskingBroodscaleFactory
 BastionOfRemembranceFactory
 BeastWhispererFactory
 BeastbondOutcasterFactory
@@ -135,7 +134,6 @@ ChandraTorchOfDefianceFactory
 CharmingPrinceFactory
 CheckLandCycleFactory
 ChokeFactory
-ChromaticLanternFactory
 ChromaticStarFactory
 CinderBarrensFactory
 CindervinesFactory
@@ -206,7 +204,6 @@ DragonbackLancerFactory
 DragonsClawFactory
 DrakusethMawOfFlamesFactory
 DreamrootCascadeFactory
-DressDownFactory
 DriftingMeadowFactory
 DrossforgeBridgeFactory
 DryadMilitantFactory
@@ -234,7 +231,6 @@ EnduringCourageFactory
 EnduringCuriosityFactory
 EnduringInnocenceFactory
 EnduringTenacityFactory
-EnduringVitalityFactory
 EngineeredPlagueFactory
 EsikasChariotFactory
 EsperSentinelFactory
@@ -290,7 +286,6 @@ FrilledMysticFactory
 FrostLynxFactory
 FrostwalkBastionFactory
 FuryFactory
-GalvanicRelayFactory
 GarruksUprisingFactory
 GavonyTownshipFactory
 GeistOfSaintTraftFactory
@@ -314,7 +309,6 @@ GlintHornBuccaneerFactory
 GlintNestCraneFactory
 GlintSleeveSiphonerFactory
 GlissaSunslayerFactory
-GoblinEngineerFactory
 GoblinGuideFactory
 GoblinInstigatorFactory
 GoblinLackeyFactory
@@ -400,7 +394,6 @@ IntiSeneschalOfTheSunFactory
 InundatedArchiveFactory
 IridescentVinelasherFactory
 IsochronScepterFactory
-ItThatBetraysFactory
 IzzetGuildgateFactory
 IzzetStaticasterFactory
 JaceTheMindSculptorFactory
@@ -446,7 +439,6 @@ KozilekTheGreatDistortionFactory
 KozileksPredatorFactory
 KozileksReturnFactory
 KrangMasterMindFactory
-KrenkoBaronOfTinStreetFactory
 KrenkoMobBossFactory
 KrenkoTinStreetKingpinFactory
 KrosanTuskerFactory
@@ -615,7 +607,6 @@ PriestOfForgottenGodsFactory
 PrimevalTitanFactory
 PromptoArgentumFactory
 PsychicFrogFactory
-PteramanderFactory
 PugnaciousHammerskullFactory
 PuresteelPaladinFactory
 PyromancerAscensionFactory
@@ -920,7 +911,6 @@ ValakutStoneforgeFactory
 ValakutTheMoltenPinnacleFactory
 ValleyFloodcallerFactory
 ValleyMightcallerFactory
-VampiricRitesFactory
 VastwoodThicketFactory
 VaultbornTyrantFactory
 VectorImperialCapitalFactory

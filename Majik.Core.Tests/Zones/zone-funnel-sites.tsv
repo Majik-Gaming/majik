@@ -172,7 +172,7 @@ set-after-add	CardData/Factories/GenesisWaveFactory.cs	2
 set-after-add	CardData/Factories/GhostQuarterFactory.cs	1
 set-after-add	CardData/Factories/GiftsUngivenFactory.cs	1
 set-after-add	CardData/Factories/GlimpseTheImpossibleFactory.cs	2
-set-after-add	CardData/Factories/GoblinEngineerFactory.cs	2
+set-after-add	CardData/Factories/GoblinEngineerFactory.cs	1
 set-after-add	CardData/Factories/GoblinLackeyFactory.cs	1
 set-after-add	CardData/Factories/GoblinLoreFactory.cs	1
 set-after-add	CardData/Factories/GreenSunsZenithFactory.cs	1

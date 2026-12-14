@@ -64,17 +64,6 @@ namespace Majik.Core.CardData.Factories;
 ///       ability is activated; this subclass reads live controller state at
 ///       the moment <see cref="Majik.Core.Game.Activating.ActivationPipeline"/> calls Pay).</item>
 /// </list>
-///
-/// <para>
-/// <b>Wiring overloads</b>: both <see cref="Create(Player)"/> and the
-/// reduction logic are self-contained — the cost subclass needs only the
-/// live card to find its controller's graveyard, so there is no separate
-/// "shape vs. wired" split for the reduction. The
-/// <paramref name="replacements"/> / <paramref name="eventBus"/> pair only
-/// affects the Adapt counter-placement surface (Hardened Scales /
-/// "whenever +1/+1 counters are put on" triggers), matching
-/// <see cref="EmperorOfBonesFactory"/>'s posture.
-/// </para>
 /// </summary>
 [CardName("Pteramander")]
 public static class PteramanderFactory
@@ -88,31 +77,17 @@ public static class PteramanderFactory
     public const int BasePower = 1;
     public const int BaseToughness = 1;
 
-    /// <summary>
-    /// Construct Pteramander for the dispatcher / shape-test path: no
-    /// <see cref="ReplacementBus"/> or <see cref="IEventBus"/> wired. The
-    /// graveyard cost reduction is fully live regardless (it reads the
-    /// card's controller at pay time); the Adapt counter-placement just
-    /// won't publish <see cref="CounterAddedEvent"/> without an event bus.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, replacements: null, eventBus: null);
+    /// <summary>Pteramander as a game builds it. It registers nothing: the Adapt
+    /// effect reads the game it resolves in, and the cost reads the card's
+    /// controller as it is paid.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Construct Pteramander with optional engine plumbing.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="replacements">Optional <see cref="ReplacementBus"/>
-    /// routed through <see cref="CountersService.Add"/> for the Adapt
-    /// counter placement (Hardened Scales / Doubling Season — CR 614).</param>
-    /// <param name="eventBus">Optional <see cref="IEventBus"/> the
-    /// post-commit <see cref="CounterAddedEvent"/> publishes on (surface for
-    /// "whenever +1/+1 counters are put on" triggers). Null ⇒ counters still
-    /// commit, no event surfaces.</param>
-    public static Creature Create(
-        Player owner,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+    /// <summary>The printed card and its abilities, with no game.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -139,7 +114,7 @@ public static class PteramanderFactory
         // re-wrap it with the graveyard-reducing cost below.
         // ----------------------------------------------------------------
         var baseAdapt = AdaptFactory.Build(
-            card, AdaptCost, AdaptAmount, replacements, eventBus);
+            card, AdaptCost, AdaptAmount);
 
         // ----------------------------------------------------------------
         // "This ability costs {1} less to activate for each instant and

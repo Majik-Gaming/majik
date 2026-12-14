@@ -4,7 +4,6 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -41,14 +40,14 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>"Creatures you control have '{T}: Add one mana of any color.'"
 ///   (CR 613.1f)</b>: a Layer-6 group ability-grant via
-///   <see cref="Majik.Core.Effects.AbilityEffects.PermanentsHave"/>, wired by
-///   <see cref="GrantAbilityToGroupLifecycle"/> — the SAME machinery Chromatic
+///   <see cref="Majik.Core.Effects.AbilityEffects.PermanentsHave"/>, held while
+///   this is on the battlefield — the same machinery Chromatic
 ///   Lantern uses for "Lands you control have …", differing only in the scope
 ///   predicate (every Creature this card's controller controls, INCLUDING
 ///   Enduring Vitality itself, rather than every Land). Each member is granted
 ///   five fresh single-colour <see cref="ManaAbility"/> instances (CR 605.1a —
-///   "any color" = five distinct single-colour mana abilities); live membership
-///   is recomputed as creatures enter / leave / change control (CR 611.2c), and
+///   "any color" = five distinct single-colour mana abilities); membership is not
+///   locked (CR 611.3a), and
 ///   the granted mana abilities surface through
 ///   <see cref="EffectiveManaAbilities"/> so each creature taps for any colour.
 ///
@@ -73,55 +72,23 @@ public static class EnduringVitalityFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
-    /// <summary>
-    /// Construct Enduring Vitality with no live runtime services. The Vigilance
-    /// marker + the dies trigger are attached for shape inspection (no live
-    /// group mana-grant, no type-strip). This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to for pure card-shape tests.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, effects: null, eventBus: null, zoneService: null, allPlayersProvider: null);
+    /// <summary>Enduring Vitality as a game builds it. CR 613.1f, 611.3a —
+    /// "Creatures you control have …" is held while this is on the battlefield;
+    /// the card's zone binds the dies trigger (CR 603.6).</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source => AbilityEffects.PermanentsHave(
+            source,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl,
+            GrantedAbility.ActivatedSet("{T}: Add one mana of any color.", member => BuildAnyColorMana(member, source))));
+        return card;
+    }
 
-    /// <summary>
-    /// Production effects-aware overload matched by the source generator's
-    /// instance-swap dispatch (<c>NamedCardFactory.CreateGeneratedWithEffects</c>
-    /// requires this exact <c>Create(Player, ContinuousEffectsService)</c>
-    /// signature). Wires both the Layer-6 "Creatures you control" group mana
-    /// grant AND the Layer-4 dies → type-strip against the live service, taking
-    /// the event bus + players provider off the service so the grant tracks
-    /// creatures entering / leaving / changing control across both battlefields
-    /// (CR 110.2 / 611.2c). Without this overload the routed build would fall
-    /// back to <see cref="Create(Player)"/> and drop the group grant in
-    /// production.
-    /// </summary>
-    public static Creature Create(Player owner, ContinuousEffectsService? effects)
-        => Create(owner, effects, eventBus: effects?.EventBus, zoneService: null, allPlayersProvider: null);
-
-    /// <summary>
-    /// Construct Enduring Vitality with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">When supplied, (a) the Layer-6 "Creatures you
-    /// control have '{T}: Add one mana of any color.'" group grant is wired via
-    /// a <see cref="GrantAbilityToGroupLifecycle"/>, and (b) the returned card's
-    /// "It's an enchantment" effect is registered on it.</param>
-    /// <param name="eventBus">Bus the group-grant lifecycle subscribes for
-    /// <see cref="CardMovedEvent"/> so membership tracks zone moves. May be
-    /// null.</param>
-    /// <param name="zoneService">When supplied, the dies trigger's graveyard →
-    /// battlefield return routes through <see cref="ZoneService.MoveCard"/> so
-    /// ETB triggers fire (CR 603.6a); raw-zone fallback otherwise.</param>
-    /// <param name="allPlayersProvider">Whole-battlefield candidate gatherer for
-    /// the group grant (so a creature you control but an opponent owns is
-    /// enumerated — CR 110.2 / 700.6). Falls back to the service's
-    /// <see cref="ContinuousEffectsService.PlayersProvider"/>, then to the
-    /// controller's own battlefield.</param>
-    public static Creature Create(
-        Player owner,
-        ContinuousEffectsService? effects,
-        IEventBus? eventBus,
-        ZoneService? zoneService,
-        System.Func<System.Collections.Generic.IEnumerable<Player>?>? allPlayersProvider)
+    /// <summary>The card, its vigilance and its dies trigger, with no game to hold
+    /// the grant.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -151,39 +118,11 @@ public static class EnduringVitalityFactory
                     rc =>
                     {
                         if (rc.SourceIsStillThatCard(abilitySource, ZoneType.Graveyard))
-                            ReturnAsEnchantment(abilitySource, ResolvingGame.Zones(rc, zoneService), ResolvingGame.Effects(rc, effects));
+                            ReturnAsEnchantment(abilitySource, ResolvingGame.Zones(rc, null), ResolvingGame.Effects(rc, null));
                     }),
             },
             activeZones: [ZoneType.Battlefield]);
         card.AddAbility(diesTrigger);
-
-        if (effects != null)
-        {
-            card.ActiveEffects = effects;
-
-            // CR 613.1f — "Creatures you control have '{T}: Add one mana of any
-            // color.'" Same Layer-6 group-grant machinery as Chromatic Lantern,
-            // scoped to every Creature this card's controller controls
-            // (including Enduring Vitality itself). Live membership; the granted
-            // mana abilities surface through EffectiveManaAbilities. Prefer an
-            // explicit whole-battlefield gatherer (so a stolen creature you
-            // control but an opponent owns is enumerated — CR 110.2 / 700.6),
-            // falling back to the service's players provider, then to the
-            // controller's own battlefield (pure card-shape tests).
-            var players = allPlayersProvider ?? effects.PlayersProvider;
-            var membership = players != null
-                ? BattlefieldGroupGatherer.WholeBattlefield(players)
-                : (System.Func<System.Collections.Generic.IEnumerable<Permanent>>)(() => ControllerBattlefield(abilitySource));
-
-            var lifecycle = new GrantAbilityToGroupLifecycle(
-                card,
-                effects,
-                eventBus,
-                ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl,
-                GrantedAbility.ActivatedSet("{T}: Add one mana of any color.", member => BuildAnyColorMana(member, abilitySource)),
-                membership);
-            lifecycle.Attach();
-        }
 
         return card;
     }
@@ -234,19 +173,5 @@ public static class EnduringVitalityFactory
             new ManaAbility(member, controller, ManaCost.Parse("R")),
             new ManaAbility(member, controller, ManaCost.Parse("G")),
         };
-    }
-
-    /// <summary>
-    /// Live candidate set for the group grant: every permanent on Enduring
-    /// Vitality's controller's battlefield. The <c>scope</c> predicate further
-    /// filters to creatures the controller controls.
-    /// </summary>
-    private static IEnumerable<Permanent> ControllerBattlefield(Permanent source)
-    {
-        var controller = source.Controller;
-        if (controller == null) return Array.Empty<Permanent>();
-        return controller.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
     }
 }

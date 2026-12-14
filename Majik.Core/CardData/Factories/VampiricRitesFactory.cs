@@ -3,7 +3,6 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 
@@ -56,9 +55,8 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 602 — activated ability "[Cost]: [Effect]".
 /// - CR 119.3 — "You gain 1 life."
 /// - CR 120 — "draw a card."
-/// - CR 701.16a — sacrificing the creature publishes a
-///   <see cref="PermanentSacrificedEvent"/> when an event bus is threaded
-///   (effects-aware build) so aristocrat payoffs fire.
+/// - CR 701.21a — sacrificing the creature publishes a
+///   <see cref="Events.PermanentSacrificedEvent"/> so aristocrat payoffs fire.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Sacrifice-target prompt fallback</b>: on paths that don't prompt
@@ -83,33 +81,17 @@ public static class VampiricRitesFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
-    /// <summary>
-    /// Construct Vampiric Rites owned and controlled by
-    /// <paramref name="owner"/>. Shape-only — no event bus, so paying the
-    /// sacrifice cost publishes nothing (legacy posture; dispatcher /
-    /// structural tests).
-    /// </summary>
-    public static Enchantment Create(Player owner) => Create(owner, eventBus: null);
+    /// <summary>Vampiric Rites as a game builds it. It registers nothing: paying
+    /// the sacrifice publishes <see cref="Events.PermanentSacrificedEvent"/> in the
+    /// game it is paid in (CR 701.21a).</summary>
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
-    /// build dispatches to (the source generator recognises
-    /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
-    /// overload — Festival-Crasher / Aura-of-Silence seam). Threads
-    /// <c>effects.EventBus</c> into the sacrifice cost so paying it publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// cost-payer — the seam aristocrat payoffs read.
-    /// </summary>
-    public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
-
-    /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the <see cref="SacrificeFilteredCost"/> so paying
-    /// it publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null
-    /// preserves the legacy publish-nothing posture.
-    /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus)
+    /// <summary>The printed card and its ability, with no game.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -146,9 +128,8 @@ public static class VampiricRitesFactory
                 new ManaCostCost(AbilityManaCost),
                 // Vampiric Rites isn't a creature, so "another" is vacuously
                 // satisfied — any creature the controller controls is eligible
-                // (CR 602.1). Bus on the cost so the live activation path
-                // publishes PermanentSacrificedEvent (CR 701.16a).
-                SacrificeFilteredCost.ACreature(card, eventBus),
+                // (CR 602.1).
+                SacrificeFilteredCost.ACreature(card),
             },
             effects: new IEffect[] { resolveEffect });
 

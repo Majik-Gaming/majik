@@ -84,17 +84,6 @@ public sealed class UncalledOverloadGuardTests
         ["Bandit's Talent"] = 4707,
         ["Caretaker's Talent"] = 4707,
         ["Stormchaser's Talent"] = 4707,
-        // Moved to Create(CardBuildContext).
-        ["Basking Broodscale"] = 5844,
-        ["Chromatic Lantern"] = 5844,
-        ["Dress Down"] = 5844,
-        ["Enduring Vitality"] = 5844,
-        ["Galvanic Relay"] = 5844,
-        ["Goblin Engineer"] = 5844,
-        ["It That Betrays"] = 5844,
-        ["Krenko, Baron of Tin Street"] = 5844,
-        ["Pteramander"] = 5844,
-        ["Vampiric Rites"] = 5844,
     };
 
     private const string Madness = "CR 702.35 — the discard funnel applies madness from MadnessCatalog";

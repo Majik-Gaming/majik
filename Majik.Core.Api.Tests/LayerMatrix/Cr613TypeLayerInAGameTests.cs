@@ -148,10 +148,7 @@ public sealed class Cr613TypeLayerInAGameTests
     /// implemented pair for "an ability removed in layer 6 has already applied in
     /// layer 4" is Magus of the Moon + Dress Down. Magus ruling: "If Magus of the
     /// Moon loses its abilities, it continues to turn nonbasic lands into Mountains"
-    /// (CR 613.6), whichever arrived first.
-    /// Dress Down removes nothing in a real game yet (#3773), so these two pin only the Magus part;
-    /// <c>ContextBuiltDeckCardsInAGameTests.Magus_ThatHasLostItsAbilities_StillMakesMountains</c> removes
-    /// its ability with Merfolk Trickster.</summary>
+    /// (CR 613.6), whichever arrived first.</summary>
     [Fact]
     public async Task Rule613_6_DressDownAfterMagusOfTheMoon_NonbasicLandsAreStillMountains()
     {
@@ -164,14 +161,16 @@ public sealed class Cr613TypeLayerInAGameTests
         var vault = t.In(t.Alice, ZoneType.Battlefield, "Mutavault");
         CardSnapshotDto? underMagus = null, underBoth = null;
         var dressZone = ZoneType.Library;
+        var magusAbilities = -1;
         await t.RunAsync(Look.InMain(t, 
             () => LiveTable.Cast(magus),
             () => { underMagus = Look.At(t, vault); return LiveTable.Cast(dress); },
-            () => { underBoth = Look.At(t, vault); dressZone = dress.Zone; return null; }));
+            () => { underBoth = Look.At(t, vault); dressZone = dress.Zone; magusAbilities = ((Permanent)magus).Abilities.Count(); return null; }));
 
         t.Problems.Should().BeEmpty();
         dressZone.Should().Be(ZoneType.Battlefield, "read before Dress Down's end-step sacrifice");
         underMagus!.Subtypes.Should().BeEquivalentTo(["Mountain"]);
+        magusAbilities.Should().Be(0, "Magus has lost its abilities");
         underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "layer 4 applied before layer 6 removed Magus's ability (CR 613.6)");
     }
 
@@ -186,14 +185,16 @@ public sealed class Cr613TypeLayerInAGameTests
         var dress = t.In(t.Alice, ZoneType.Hand, "Dress Down");
         var vault = t.In(t.Alice, ZoneType.Battlefield, "Mutavault");
         CardSnapshotDto? underBoth = null;
+        var magusAbilities = -1;
         await t.RunAsync(Look.InMain(t, 
             () => LiveTable.Cast(dress),
             () => LiveTable.Cast(magus),
-            () => { underBoth = Look.At(t, vault); return null; }));
+            () => { underBoth = Look.At(t, vault); magusAbilities = ((Permanent)magus).Abilities.Count(); return null; }));
 
         t.Problems.Should().BeEmpty();
         magus.Zone.Should().Be(ZoneType.Battlefield);
         underBoth.Should().NotBeNull("the read step ran");
+        magusAbilities.Should().Be(0, "Magus has lost its abilities");
         underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "CR 613.6: subtype effects apply before ability removal, in either order");
     }
 
