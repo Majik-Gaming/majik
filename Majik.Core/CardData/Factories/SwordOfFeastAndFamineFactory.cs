@@ -6,6 +6,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -39,11 +40,8 @@ namespace Majik.Core.CardData.Factories;
 ///   current <see cref="Permanent.AttachedTo"/> AND whose
 ///   <see cref="DamageDealtEvent.TargetPlayer"/> is non-null (CR 510 /
 ///   CR 603.1). On resolution:
-///     1. the damaged player discards a card — v1 deterministically picks
-///        the first card in hand (same v1 policy as
-///        <see cref="LilianaOfTheVeilFactory"/>'s +1 each-player-discards
-///        and <see cref="FaithlessLootingFactory"/>'s last-2-in-hand;
-///        agent prompt deferred);
+///     1. the damaged player chooses and discards a card (CR 701.9a,
+///        <see cref="DiscardChoice"/>);
 ///     2. every <see cref="Land"/> the Sword's controller controls on the
 ///        battlefield is untapped (CR 701.20 — untap a permanent). Each
 ///        <see cref="Permanent.Untap"/> call is guarded by an
@@ -67,10 +65,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Attach-target prompt</b> for "target creature you control"
 ///   (CR 702.6b) — v1 deterministic first creature.
-/// - <b>Discard prompt</b> — v1 picks the first card in the damaged
-///   player's hand. Agent-driven "you choose which card you discard" (CR
-///   701.16a — damaged player chooses) is deferred behind the same prompt
-///   queue as Liliana of the Veil + Faithless Looting.
 /// </summary>
 [CardName("Sword of Feast and Famine")]
 public static class SwordOfFeastAndFamineFactory
@@ -140,37 +134,18 @@ public static class SwordOfFeastAndFamineFactory
         //   "Whenever equipped creature deals combat damage to a player,
         //    that player discards a card and you untap all lands you
         //    control."
-        // The predicate captures the damaged player off the event so the
-        // resolved effect targets the correct hand at fire time. The
-        // capture lives in a closure shared with the effect — CR 603.3
-        // evaluates the trigger condition before the ability hits the
-        // stack, so the captured player is fresh by the time the effect
-        // resolves (same pattern as RagavanNimblePilfererFactory).
+        // The condition stamps the damaged player as this firing's "that
+        // player" (CR 603.3), read at resolution off the context.
         // ----------------------------------------------------------------
-        Player? capturedDamaged = null;
-
-        var combatEffect = Effect.WithContext(
+        var combatEffect = new Effect(
             $"{CardName}: damaged player discards 1 + untap all your lands",
-            rc =>
+            async rc =>
             {
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
 
-                // 1) Damaged player discards a card (CR 701.16a). v1
-                //    deterministic first-card-in-hand pick; the printed
-                //    "that player discards a card" leaves the chooser
-                //    as the discarding player, but no agent prompt is
-                //    wired yet.
-                var victim = capturedDamaged;
-                if (victim != null)
-                {
-                    var pick = victim.Zones.Hand.GetCards().FirstOrDefault();
-                    if (pick != null)
-                    {
-                        victim.Zones.Hand.RemoveCard(pick);
-                        victim.Zones.Graveyard.AddCard(pick);
-                        pick.SetZone(ZoneType.Graveyard);
-                    }
-                }
+                // 1) CR 701.9a — "that player discards a card": they choose.
+                if (rc.TriggeringPlayer is { } victim)
+                    await DiscardChoice.DiscardAsync(rc, victim, 1).ConfigureAwait(false);
 
                 // 2) Untap all lands the Sword's controller controls
                 //    (CR 701.20). Permanent.Untap() throws on an
@@ -186,13 +161,13 @@ public static class SwordOfFeastAndFamineFactory
         var combatTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
+            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, ability) =>
             {
                 var equipped = abilitySource.AttachedTo;
                 if (equipped == null) return false;
                 if (!ReferenceEquals(e.Source, equipped)) return false;
                 if (e.TargetPlayer == null) return false; // damage to a player only
-                capturedDamaged = e.TargetPlayer;
+                (ability as TriggeredAbility)?.SetTriggeringPlayer(e.TargetPlayer);
                 return true;
             }),
             effects: new IEffect[] { combatEffect },
