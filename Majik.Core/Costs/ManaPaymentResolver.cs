@@ -383,7 +383,10 @@ public sealed partial class ManaPaymentResolver
         // The cheapest tier of costs that pays (see above) and its selection.
         // Tier k + 1 has every option of tier k, so whether a tier pays rises
         // with k: the dearest tier answers no in one search, and halving finds
-        // the cheapest one that pays (#5798).
+        // the cheapest one that pays (#5798). That asks the dearest tier first,
+        // which only the compact search answers cheaply: with a source that is
+        // searched in order or a filter (#5808), the tiers are tried cheapest
+        // first, so a payment never searches sources it does not come to.
         (List<IManaAbility>? Chosen, int Tier) SelectByCostTier()
         {
             var everyCandidate = candidates;
@@ -392,18 +395,28 @@ public sealed partial class ManaPaymentResolver
                 // from a painland or Talisman) is already in every pass, so it says
                 // nothing about what adding the source costs.
                 .OrderBy(c => c.Abilities.Where(a => !IsFree(a)).Min(CostRank)).ToList();
-            var best = Tier(costed.Count);
+            List<IManaAbility>? best = null;
             var low = 0;
-            var high = best is null ? 0 : costed.Count;
-            while (low < high)
+            var high = costed.Count;
+            if (EveryTierIsCompact(everyCandidate.Select(c => c.Abilities).ToList(), spend))
             {
-                var middle = (low + high) / 2;
-                if (Tier(middle) is { } found)
+                best = Tier(high);
+                if (best is null) low = high;
+                while (low < high)
                 {
-                    best = found;
-                    high = middle;
+                    var middle = (low + high) / 2;
+                    if (Tier(middle) is { } found)
+                    {
+                        best = found;
+                        high = middle;
+                    }
+                    else low = middle + 1;
                 }
-                else low = middle + 1;
+            }
+            else
+            {
+                while ((best = Tier(low)) is null && low < high) low++;
+                high = low;
             }
             candidates = everyCandidate;
             return (best, best is null ? int.MaxValue : high);
@@ -570,7 +583,8 @@ public sealed partial class ManaPaymentResolver
     // and energy left, and among the fewest sources the least life and damage,
     // then the least energy, win (#5798). A state also carries what is left of
     // each, no more than the later sources could still take, so a surplus
-    // does not split states.
+    // does not split states. Both are packed (the two slacks beside the index,
+    // the score in one number), so a search without costs carries no more.
     internal static int[]? SearchPayment(ManaCounts[][] outputs, ManaCounts pool, ManaCost cost,
         bool everySource = false, int required = -1, ResourceCost[][]? costs = null, ResourceBudget funds = default)
     {
@@ -603,10 +617,9 @@ public sealed partial class ManaPaymentResolver
         }
 
         int[]? best = null;
-        // Sources used, then life paid or dealt, then energy: less is better.
-        var bestScore = (Sources: int.MaxValue, Life: 0, Energy: 0);
+        var bestScore = long.MaxValue;
         var path = new int[count];
-        var memo = new Dictionary<(int Index, Remainder Left, int Life, int Energy), (int, int, int)>();
+        var memo = new Dictionary<(int Layer, Remainder Left), long>();
         var budget = EffectiveSearchBudget;
         Visit(0, remaining, 0, funds.Life, funds.Energy, 0, 0);
         return best;
@@ -616,8 +629,8 @@ public sealed partial class ManaPaymentResolver
             // A source that must be used still has its price to pay.
             if (left.Total == 0 && (costs is null || (everySource ? index == count : required < index)))
             {
-                var score = (everySource ? count : used + (required >= index ? 1 : 0), life, energy);
-                if (score.CompareTo(bestScore) >= 0) return;
+                var score = Score(everySource ? count : used + (required >= index ? 1 : 0), life, energy);
+                if (score >= bestScore) return;
                 bestScore = score;
                 best = (int[])path.Clone();
                 Array.Fill(best, everySource ? 0 : -1, index, count - index);
@@ -628,27 +641,30 @@ public sealed partial class ManaPaymentResolver
             if (left.Total > total || !left.Typed.Remove(types).IsEmpty || left.Snow > snow + left.Held.Total) return;
             int minimum = left.Total == 0 ? used : used + 1 + (left.Total - 1) / largest;
             // Nothing below this state beats what it starts from.
-            var floor = (everySource ? count : minimum, life, energy);
-            if (floor.CompareTo(bestScore) >= 0) return;
+            var floor = Score(everySource ? count : minimum, life, energy);
+            if (floor >= bestScore) return;
 
-            var key = (index, left, Math.Min(lifeLeft, lifeAhead), Math.Min(energyLeft, energyAhead));
-            if (memo.TryGetValue(key, out var earlier) && earlier.CompareTo((used, life, energy)) <= 0) return;
-            if (memo.Count < budget) memo[key] = (used, life, energy);
+            var slack = Math.Min(lifeLeft, lifeAhead) + (funds.Life + 1) * Math.Min(energyLeft, energyAhead);
+            var key = (index + count * slack, left);
+            var reached = Score(used, life, energy);
+            if (memo.TryGetValue(key, out var earlier) && earlier <= reached) return;
+            if (memo.Count < budget) memo[key] = reached;
             LastSearchStates++;
             SearchStatesTotal++;
 
-            var seen = new HashSet<(Remainder, ResourceCost)>();
+            var seen = new HashSet<(Remainder, int)>();
             for (var o = 0; o < outputs[index].Length; o++)
             {
                 var price = costs is null ? default : costs[index][o];
                 var taken = price.Life + (funds.CountsDamage ? price.Damage : 0);
                 if (taken > lifeLeft || price.Energy > energyLeft) continue;
                 var next = left.After(outputs[index][o]);
-                if ((!everySource && index != required && next == left) || !seen.Add((next, price))) continue;
+                if ((!everySource && index != required && next == left)
+                    || !seen.Add((next, price.Life | price.Damage << 10 | price.Energy << 20))) continue;
                 path[index] = o;
                 Visit(index + 1, next, used + 1, lifeLeft - taken, energyLeft - price.Energy,
                     life + price.Life + price.Damage, energy + price.Energy);
-                if (floor.CompareTo(bestScore) >= 0) return;
+                if (floor >= bestScore) return;
             }
             if (!everySource && index != required)
             {
@@ -656,6 +672,9 @@ public sealed partial class ManaPaymentResolver
                 Visit(index + 1, left, used, lifeLeft, energyLeft, life, energy);
             }
         }
+
+        // Sources used, then life paid or dealt, then energy: less is better.
+        static long Score(int sources, int life, int energy) => (long)sources << 40 | (long)life << 20 | (uint)energy;
     }
 
     /// <summary>The payment context of this search's game, for a test that

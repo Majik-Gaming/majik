@@ -135,6 +135,13 @@ public sealed partial class ManaPaymentResolver
             || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
 
+    /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
+    /// search for any part of <paramref name="options"/>: no filter, no tap
+    /// choice, no source used twice and no order-dependent cost.</summary>
+    private static bool EveryTierIsCompact(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend) =>
+        spend?.HasTapChoices != true && !HasRepeatedSources(options) && !HasOrderDependentCosts(options, spend)
+        && !options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
+
     private static bool HasRepeatedSources(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
     {
         var sources = new HashSet<object>(ReferenceEqualityComparer.Instance);

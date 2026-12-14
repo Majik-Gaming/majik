@@ -387,6 +387,51 @@ public sealed class ManaPaymentResourceSearchTests(ITestOutputHelper output)
         answer.States.Should().BeLessThanOrEqualTo(Bound(14, "{10}{U}{U}{U}", life: 2));
     }
 
+    // ── Auto-pay's tiers ──────────────────────────────────────────────────
+
+    // A regression guard: halving finds the same tier the linear walk did, the
+    // fewest priced sources, life before damage.
+    [Theory]
+    [InlineData("{U}{U}", 1, 0)]
+    [InlineData("{U}{U}{U}", 2, 0)]
+    [InlineData("{U}{U}{U}{U}", 2, 1)]
+    [InlineData("{U}{U}{U}{U}{U}{U}", 2, 3)]
+    public void AutoPay_TakesAsFewPricedSourcesAsPay_LifeBeforeDamage(string cost, int life, int damage)
+    {
+        using var game = new TestGame();
+        Place(game, "Shivan Reef", 3);
+        Place(game, "Mana Confluence", 2);
+        Place(game, "Island", 1);
+
+        var answer = Select(game, game.Alice, cost);
+
+        answer.Ok.Should().BeTrue();
+        (answer.LifePaid, answer.Damage).Should().Be((life, damage));
+        answer.Ordered.Should().Be(0);
+    }
+
+    // With a source searched in order (#5808), the dearest tier costs the most,
+    // so auto-pay comes to a priced source only when the cheaper tiers fail.
+    [Fact]
+    public void WithASourceSearchedInOrder_PricedSourcesItDoesNotNeed_AreNotSearched()
+    {
+        long States(int confluences)
+        {
+            using var game = new TestGame();
+            // Metalcraft: the Opal reads the board, so it is searched in order.
+            Place(game, "Mox Opal", 1);
+            Place(game, "Ornithopter", 2);
+            Place(game, "Island", 2);
+            Place(game, "Mana Confluence", confluences);
+            var answer = Select(game, game.Alice, "{2}{U}");
+            answer.Ok.Should().BeTrue();
+            answer.LifePaid.Should().Be(0);
+            return answer.States;
+        }
+
+        States(confluences: 8).Should().Be(States(confluences: 0));
+    }
+
     // ── Seats, copies, forks and manual payment ───────────────────────────
 
     // 17 — the budget is the controller's life, not the owner's.
@@ -565,7 +610,10 @@ public sealed class ManaPaymentResourceSearchTests(ITestOutputHelper output)
                 steps.Sum(a => a.ExtraCost?.Energy ?? 0));
             var was = Price(expected!);
             var now = Price(actual);
-            if (actual.Count != expected!.Count || now.Life + now.Damage > was.Life + was.Damage || now.Energy > was.Energy)
+            // Least life and damage first, then least energy: a life saved may
+            // cost an energy the ordered search's first witness did not spend.
+            if (actual.Count != expected!.Count
+                || (now.Life + now.Damage, now.Energy).CompareTo((was.Life + was.Damage, was.Energy)) > 0)
                 disagreements.Add($"{label}: ordered {expected.Count} sources {was}, resource {actual.Count} sources {now}");
 
             paid++;

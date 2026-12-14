@@ -24,19 +24,25 @@ public sealed class OrderedSearchReasonInventoryTests
 
     private static Row Slow(string board) => new(Item: Open, SlowBoard: board);
 
+    // Each slow board is the named sources with 8 Taiga, and the states the
+    // ordered search visits for one question (measured for #5798).
+    private const string FilterBoard = "Dimir Signet, {8}{U}{B}, unpayable: 2,304 states";
+
     /// <summary>Why an ability is tracked (<see cref="ManaPaymentState.ReasonFor"/>).</summary>
     private static readonly IReadOnlyDictionary<OrderedReason, Row> Abilities = new Dictionary<OrderedReason, Row>
     {
         [OrderedReason.PaidLife] = Bounded(nameof(ManaPaymentResourceSearchTests.TwoLifeSourcesAmongTwelveLands_WithOneLife_AreRefusedWithinTheBound)),
         [OrderedReason.DamageToYou] = Bounded(nameof(ManaPaymentResourceSearchTests.BothTalismans_PayTheTwoColouredPips_AmongTwelveLands)),
         [OrderedReason.PaidEnergy] = Bounded(nameof(ManaPaymentResourceSearchTests.TwoEnergySources_WithOneEnergy_AreRefusedWithinTheBound)),
-        [OrderedReason.ManaPrice] = Slow(BOARD_MANAPRICE),
-        [OrderedReason.CostComponent] = Slow(BOARD_COMPONENT),
-        [OrderedReason.Counter] = Slow(BOARD_COUNTER),
-        [OrderedReason.SacrificeOrDiscard] = Slow(BOARD_SACRIFICE),
-        [OrderedReason.Opaque] = Slow(BOARD_OPAQUE),
-        [OrderedReason.Repeatable] = Slow(BOARD_REPEATABLE),
-        [OrderedReason.ReadsPaymentState] = Slow(BOARD_READS),
+        // A mana price with life, energy or a counter beside it: no card
+        // measured builds one. It is paid like a filter's mana price.
+        [OrderedReason.ManaPrice] = Slow(FilterBoard),
+        [OrderedReason.CostComponent] = Slow("2 Springleaf Drum + 1 creature, {8}{U}{U}, unpayable: 11,976 states"),
+        [OrderedReason.Counter] = Slow("2 Gemstone Mine, {8}{U}{U}, payable: 25,264 states"),
+        [OrderedReason.SacrificeOrDiscard] = Slow("2 Phyrexian Tower + 1 creature, named, {8}{B}{B}{B}{B}, unpayable: 8,960 states"),
+        [OrderedReason.Opaque] = Slow("2 Arena of Glory, {10}{R}, unpayable: 18,176 states"),
+        [OrderedReason.Repeatable] = Slow("Heritage Druid + 2 Elvish Mystic, {8}{U}{U}, unpayable: 6,300 states"),
+        [OrderedReason.ReadsPaymentState] = Slow("Reflecting Pool + Mana Confluence, {8}{U}{U}, payable: 25,328 states"),
     };
 
     /// <summary>The reasons that are about the board or the payment, not one
@@ -45,11 +51,11 @@ public sealed class OrderedSearchReasonInventoryTests
     /// spell, and variable output, which also skips the quick upper bound.</summary>
     private static readonly IReadOnlyDictionary<string, Row> Board = new Dictionary<string, Row>(StringComparer.Ordinal)
     {
-        ["filter"] = Slow("Dimir Signet + 12 Taiga, {12}{U}{B} (unpayable): 53,248 states"),
-        ["repeated source"] = Slow(BOARD_REPEATED),
-        ["tap choices of the spell"] = Slow(BOARD_TAPS),
-        ["object costs of the spell"] = Slow(BOARD_OBJECTS),
-        ["variable output"] = Slow(BOARD_VARIABLE),
+        ["filter"] = Slow(FilterBoard),
+        ["repeated source"] = Slow("Phyrexian Altar named twice + 2 creatures, {8}{U}{U}, payable: 25,583 states"),
+        ["tap choices of the spell"] = Slow("2 Mana Confluence + 1 creature, 1 life, a spell that taps a creature, {8}{U}{U}: 19,884 states"),
+        ["object costs of the spell"] = Slow("2 Mana Confluence + Lotus Petal + 1 creature, named, a spell that sacrifices a creature, {9}{U}{U}: 87,519 states"),
+        ["variable output"] = Slow("Cabal Coffers + Swamp + Mana Confluence, {8}{U}{U}, unpayable: 30,986 states"),
     };
 
     [Fact]
