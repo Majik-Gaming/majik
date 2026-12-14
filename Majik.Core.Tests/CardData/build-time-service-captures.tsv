@@ -1,0 +1,34 @@
+# BuildTimeServiceCaptureGuardTests: the sites the resolving-game rewriter cannot rewrite (#4165).
+# Shrink-only: lower or remove a line when its file is fixed. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# file, why, sites
+ArenaOfGloryFactory.cs	Exert callback subscribes at build on the captured bus: no resolution context (#4165)	2
+ArtistsTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	1
+BanditsTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	1
+BattlefieldRegistrations.cs	Not an effect body: the registration behind CardBuildContext, made as the card enters the battlefield of the game it was built for (correct; #4788)	1
+BlockLegality.cs	Combat rules, not an effect body: a LINQ predicate reading the game's layers service at declaration (correct; #4187)	1
+BloodthirstyAdversaryFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+BontusLastReckoningFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+CaretakersTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	3
+ChillingGraspFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+CombatDeclarationRules.cs	Combat rules, not an effect body: LINQ predicates reading the game's layers service at declaration (correct; #4187)	2
+CryptcallerChariotFactory.cs	Event subscription made at build on the captured bus (#4165)	1
+EffectDefinition.cs	JSON effect factory delegate has no resolution context (#4165)	1
+FlashbackFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+FrostLynxFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+FrostwalkBastionFactory.cs	One event subscription made at build on the captured bus (#4165)	1
+GoryosVengeanceFactory.cs	Splice delegate (controller => ..) has no resolution context (#4165)	2
+KeywordBinder.cs	A LINQ predicate run at build in a binder given the live game's services, not an effect body (correct; #4165)	1
+MaraudingMakoFactory.cs	Event subscription made at build on the captured bus (#4165)	2
+PayUnlessCounterRider.cs	Passes the stack to OracleSpellBinder.LiveStack(stack, ctx, ..), which returns the resolving game's (correct; #4187)	1
+Proliferate.cs	ProliferateEffect passes its services to Proliferate.RunAsync(ctx, ..), which reads ResolvingGame (correct; #4187)	2
+ProwessFactory.cs	The pump registers on the layers service the trigger is bound to (BoundServices identifies a prowess trigger by it); the simulated copy is #4165 (#4187)	1
+SagaBinder.cs	Legacy chapter bodies pass their build-time services to effect helpers (#4165, #3845)	8
+SengirVampireFactory.cs	Event subscription made at build on the captured bus (#4165)	2
+SleepFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+StormchasersTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	1
+ThroughTheBreachFactory.cs	Splice delegate (controller => ..) has no resolution context (#4165)	2
+TidebinderMageFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1
+UnderworldBreachFactory.cs	Event subscription made at build on the captured bus (#4165)	2
+UntapStepRestrictions.cs	The tap-and-skip helper's own handler on the bus it is given (correct); moved here from FrostwalkBastionFactory.cs (#4619)	1
+VoiceOfResurgenceFactory.cs	Trigger condition (e, _) => .. reads the captured stack (#4165)	2
+WallOfFrostFactory.cs	Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)	1

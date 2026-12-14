@@ -76,18 +76,16 @@ public class DeckValidationTableTests(ITestOutputHelper output)
     /// deck's lines that are proved or gone (#5085); none is added.</summary>
     private static void RemoveProvedLines(string deck, IReadOnlyCollection<string> unproved)
     {
-        var path = Path.Combine(Here(), "UnprovedLines.cs");
+        var path = Path.Combine(Ratchet.RepoRoot(), UnprovedLines.List);
         var source = File.ReadAllText(path);
-        var left = GeneratedTables.WithoutEntries(source, nameof(UnprovedLines.Entries), UnprovedLines.Entries.Keys
-            .Where(k => k.StartsWith(deck + "|", StringComparison.Ordinal) && !unproved.Contains(k)).ToList());
+        var left = ExceptionList.Without(source, r => r[0] == deck && !unproved.Contains($"{r[0]}|{r[1]}|{r[2]}"));
         if (left != source) File.WriteAllText(path, left);
     }
 
     [Fact]
-    public void TheUnprovedLineList_IsSorted_WellFormed_AndEachEntryNamesAnIssue()
+    public void TheUnprovedLineList_IsWellFormed_AndEachEntryNamesAnIssue()
     {
         var keys = UnprovedLines.Entries.Keys.ToList();
-        keys.Should().Equal(keys.OrderBy(k => k, StringComparer.Ordinal), "one entry per line, sorted, so parallel edits merge");
         foreach (var k in keys)
         {
             var parts = k.Split('|');

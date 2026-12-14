@@ -1,0 +1,12 @@
+# InvariantAllowList: invariant violations known today, each with the item that tracks it (#4465).
+# Gate: the full-game gate's games produce them; SoakOnly: only the longer chaos soak does.
+# Shrink-only: a fix removes its lines. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# list (Gate or SoakOnly), violation key, item
+Gate	400.1|in-two-zones|Legion Leadership	4154
+Gate	400.1|in-two-zones|Suppression Ray	4154
+Gate	601.2|activate|Dryad Arbor	4503
+Gate	601.2|activate|Tameshi, Reality Architect	4503
+SoakOnly	506.4|not-a-creature	4489
+SoakOnly	601.2|cast|Kozilek's Command	4502
+SoakOnly	601.2|cast|Prismatic Ending	4501
+SoakOnly	601.2|cast|Thoughtseize	4501

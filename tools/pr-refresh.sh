@@ -14,7 +14,8 @@
 #
 # The tables and their generators are listed in scripts/generated-tables.tsv. A
 # conflicted table is first merged by row, so a ban the branch adds keeps its
-# baseline rows (#5184). A regeneration is committed only when no row got worse
+# baseline rows (#5184), and two branches that drop different entries of a test's
+# exception list (name "exceptions", #5828) both keep their removal. A regeneration is committed only when no row got worse
 # (for the banned-API baselines: no member above both sides' totals) and the
 # guard tests of the tables pass. It costs less when nothing drifted: the guards run first and the
 # generators only when one fails (not for a conflicted table or --regenerate),
@@ -136,10 +137,14 @@ load_tables() {
     TABLES_PROBLEM=''
     # Split once: classify_path runs for thousands of files.
     PATHS=() KINDS=()
-    local path judge switch
+    local path key judge switch
     for line in "${ROWS[@]}"; do
-        IFS='|' read -r name path _ judge switch _ <<<"$line"
-        [[ $judge != manual ]] || continue
+        IFS='|' read -r name path key judge switch _ <<<"$line"
+        # A "manual" switch is never run here; its rows still merge by row.
+        if [[ $judge == manual ]]; then
+            [[ $key != - ]] || continue
+            switch=-
+        fi
         [[ $switch != - ]] || name=rows
         PATHS+=("$path") KINDS+=("$name")
     done

@@ -128,14 +128,10 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
     /// issue, so nothing is added.</summary>
     private static void RemoveProvedLines(IEnumerable<ThreeSeatTable.Row> rows)
     {
-        var path = Path.Combine(Here(), "UnprovedThreeSeatLines.cs");
+        var path = Path.Combine(Ratchet.RepoRoot(), UnprovedThreeSeatLines.List);
+        var unproved = rows.Where(r => r.Tests.Count == 0).Select(r => $"{r.Wording}|{r.Key}").ToHashSet();
         var source = File.ReadAllText(path);
-        var left = source;
-        foreach (var (wording, list) in UnprovedThreeSeatLines.Listed)
-        {
-            var unproved = rows.Where(r => r.Wording == wording && r.Tests.Count == 0).Select(r => r.Key).ToHashSet();
-            left = GeneratedTables.WithoutEntries(left, wording.ToString(), list.Keys.Where(k => !unproved.Contains(k)).ToList());
-        }
+        var left = ExceptionList.Without(source, r => !unproved.Contains($"{r[0]}|{r[1]}|{r[2]}"));
         if (left != source) File.WriteAllText(path, left);
     }
 
@@ -168,7 +164,6 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
             $"a \"{name}\" line with no three-seat proof must be listed in UnprovedThreeSeatLines with the open issue that says why (Card|Line)");
         listed.Except(unproved).Should().BeEmpty(
             $"these lines are proved (or do not exist) now: remove them from UnprovedThreeSeatLines, it only shrinks; {GeneratedTables.HowToRegenerate("seats")}");
-        listed.Should().Equal(listed.OrderBy(k => k, StringComparer.Ordinal), "one entry per line, sorted, so parallel edits merge");
         list.Where(e => e.Value <= 0).Select(e => e.Key)
             .Should().BeEmpty("every unproved line names its issue");
     }

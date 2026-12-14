@@ -332,32 +332,14 @@ public class UnimplementedCardsTests
     /// the item that makes it playable, or is refused for a way to cast that
     /// is never offered (<see cref="UnimplementedCards.TryGetCastWay"/>, which
     /// names its item; owner decision, 2026-12-07, #4825). Shrink-only: a card
-    /// leaves when its item is fixed; a new entry needs the owner.
+    /// leaves when its item is fixed; a new entry needs the owner. The list is
+    /// <c>deck-cards-not-implemented.tsv</c> (#5828).
     /// </summary>
-    private static readonly IReadOnlyDictionary<string, int> DeckCardsNotImplemented = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        // PartialTemplateBinds (c): spells bound with part of their text dropped.
-        ["Damnation"] = 3939,
-        ["Expressive Iteration"] = 3942,
-        ["Galvanic Blast"] = 4232, ["Glimpse the Impossible"] = 3943, ["Kozilek's Return"] = 3944,
-        ["Manamorphose"] = 3945, ["March of Wretched Sorrow"] = 4236,
-        ["Molten Rain"] = 4237, ["Soul Spike"] = 4236, ["Stock Up"] = 3941, ["Supreme Verdict"] = 3938,
-        ["Tear Asunder"] = 3946, ["Thraben Charm"] = 4233, ["Veil of Summer"] = 3947, ["Wrath of God"] = 3939,
-        // UnimplementedCards.Lines.
-        ["World Breaker"] = 4021,
-        // Built with an ability the card does not print (#4908's pool guard); owner decisions #4884, #4885.
-        ["Shadowspear"] = 4913, ["Subtlety"] = 4913, ["Umezawa's Jitte"] = 4913,
-        // Auras are not attached when cast.
-        // UnsupportedSpells and split cards with no half supported: no rules at all (#3617).
-        ["Consult the Star Charts"] = 3617, ["Desperate Ritual"] = 3617,
-        ["Irencrag Feat"] = 3617, ["Past in Flames"] = 3617, ["Reckless Impulse"] = 3617,
-        ["Wrenn's Resolve"] = 3617, ["Boom // Bust"] = 3617,
-        // A mana line on the back face that no mode binds (unresolved-mana-lines.tsv).
-        ["Pinnacle Monk"] = 4074,
-        // UncalledOverloadLosses: built with less than their factory gives (owner decision, 2026-12-07, #4885).
-        ["Ocelot Pride"] = 4789,
-        ["Skateboard"] = 4790,
-    };
+    private static readonly IReadOnlyDictionary<string, int> DeckCardsNotImplemented =
+        ExceptionList.Rows(DeckCardsNotImplementedList, columns: 3)
+            .ToDictionary(r => r[0], r => ExceptionList.Number(r[1]), StringComparer.Ordinal);
+
+    private const string DeckCardsNotImplementedList = "Majik.Core.Api.Tests/deck-cards-not-implemented.tsv";
 
     [Fact]
     public void EveryBuiltInDeckCard_IsPlayable_OrListedWithItsItem()
