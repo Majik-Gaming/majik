@@ -122,7 +122,7 @@ public sealed class UndercityTests
         var trigger = new TriggeredAbility(source, table.Bob,
             new EventTriggerCondition<StepStartedEvent>((e, _) =>
                 e.StepType == StepStateType.Upkeep && ReferenceEquals(e.Player, table.Alice)),
-            effects: [VentureEffect.ForController(VentureQuality.Undercity)]);
+            effects: [Majik.Core.Abilities.VentureEffect.ForController(VentureQuality.Undercity)]);
         source.AddAbility(trigger);
         table.Services.Triggers.RegisterTriggeredAbility(trigger);
 
