@@ -68,7 +68,6 @@ Smoke	handler:CardMovedEvent
 Soaring Thought-Thief	effect:DefinedStaticEffect
 Spirit of the Labyrinth	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spiteful Prankster	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
-Splinter Twin	effect:DefinedStaticEffect
 Stasis	handler:CardMovedEvent
 Static Orb	handler:CardMovedEvent
 Sticky Fingers	effect:DefinedStaticEffect

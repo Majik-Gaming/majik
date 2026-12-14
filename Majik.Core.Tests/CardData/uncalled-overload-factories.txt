@@ -843,7 +843,6 @@ SpiritOfTheLabyrinthFactory
 SpiritedCompanionFactory
 SpitefulPranksterFactory
 SplashLasherFactory
-SplinterTwinFactory
 SplitskinDollFactory
 SpringbloomDruidFactory
 SpriteDragonFactory

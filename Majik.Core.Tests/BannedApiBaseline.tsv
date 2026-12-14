@@ -6104,7 +6104,6 @@ new EventBus	CardData/SpiritedCompanionFactoryTests.cs	1
 new Player	CardData/SpiritedCompanionFactoryTests.cs	1
 new Stack	CardData/SpiritedCompanionFactoryTests.cs	1
 new TriggerManager	CardData/SpiritedCompanionFactoryTests.cs	1
-new StackResolver	CardData/SplinterTwinTests.cs	1
 new Player	CardData/SpringleafDrumTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SpuriousCastPromptTests.cs	2
 new EventBus	CardData/SpuriousCastPromptTests.cs	2
