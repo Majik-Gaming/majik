@@ -5,11 +5,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -38,14 +36,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 public class PinnacleMonkFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
-
-    // ── Spell helpers ─────────────────────────────────────────────────────────
-
-    private static Majik.Core.Spells.Spell NewInstantSpell(Player controller) =>
-        new(new Instant("Lightning Bolt", "R") { Owner = controller }, controller);
-
-    private static Majik.Core.Spells.Spell NewCreatureSpell(Player controller) =>
-        new(new Creature("Grizzly Bears", "1G", 2, 2) { Owner = controller }, controller);
 
     // ── Card identity ─────────────────────────────────────────────────────────
 
@@ -101,8 +91,8 @@ public class PinnacleMonkFactoryTests
     [Fact]
     public void PinnacleMonk_FullyWired_HasTwoTriggeredAbilities_ProwessAndEtb()
     {
-        var effects = new ContinuousEffectsService();
-        var pm = PinnacleMonkFactory.Create(_alice, eventBus: null, triggers: null, effects: effects);
+        using var game = new TestGame();
+        var pm = game.Place(game.Alice, "Pinnacle Monk");
 
         pm.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "Prowess trigger + ETB trigger both wired on full path");
@@ -233,54 +223,40 @@ public class PinnacleMonkFactoryTests
     // ── Prowess pump on noncreature spell ─────────────────────────────────────
 
     [Fact]
-    public void CastingNoncreatureSpell_PumpsMonkPlusOnePlusOneEndOfTurn()
+    public async Task CastingNoncreatureSpell_PumpsMonkPlusOnePlusOneEndOfTurn()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var effects = new ContinuousEffectsService();
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library));
+        var pm = (Creature)game.Place(game.Alice, "Pinnacle Monk");
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
 
-        var pm = PinnacleMonkFactory.Create(_alice, bus, triggers, effects);
-        pm.SetZone(ZoneType.Battlefield);
+        (await game.CastAsync(game.Alice, bolt, game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
 
-        bus.Publish(new SpellCastEvent(NewInstantSpell(_alice)));
-
-        triggers.PendingCount.Should().BeGreaterThanOrEqualTo(1,
-            "Prowess trigger fires on noncreature spell");
-        // Resolve just the Prowess trigger (ETB trigger is not pending here).
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        // Prowess: Pinnacle Monk is 3/3 until end of turn (CR 702.108 / Layer 7c).
+        // CR 702.108 / Layer 7c.
         pm.Power.Should().Be(3);
         pm.Toughness.Should().Be(3);
 
         // End-of-turn cleanup expires the pump (CR 514.2).
-        effects.ExpireEndOfTurn();
+        await game.RunTurnAsync(game.Bob);
         pm.Power.Should().Be(2);
         pm.Toughness.Should().Be(2);
     }
 
     [Fact]
-    public void CastingCreatureSpell_DoesNotPumpPinnacleMonk()
+    public async Task CastingCreatureSpell_DoesNotPumpPinnacleMonk()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var effects = new ContinuousEffectsService();
+        using var game = new TestGame();
+        var pm = (Creature)game.Place(game.Alice, "Pinnacle Monk");
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
 
-        var pm = PinnacleMonkFactory.Create(_alice, bus, triggers, effects);
-        pm.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice)));
-
-        // Neither Prowess nor ETB triggers fire for creature spells.
-        // (ETB is a CardMovedEvent, not SpellCastEvent — it won't fire here.)
-        var prowessTriggers = triggers.PendingCount;
-        prowessTriggers.Should().Be(0,
-            "Prowess only triggers on noncreature spells (CR 702.108)");
+        (await game.CastAsync(game.Alice, bears)).Should().BeTrue();
+        await game.ResolveAsync();
 
         pm.Power.Should().Be(2, "no pump — creature spell does not trigger Prowess");
         pm.Toughness.Should().Be(2);
     }
+
+    private static readonly string[] Library = Enumerable.Repeat("Wastes", 8).ToArray();
 }

@@ -166,7 +166,6 @@ Llanowar Visionary	IEventBus	Factory:owner/name/args	-	-
 Lórien Revealed	IEventBus	Factory:owner/name/args	AzoriusControl | Rhinos	-
 Mage's Attendant	IEventBus	Factory:effects	-	-
 Magebane Lizard	IEventBus	Factory:owner/name/args	-	-
-Magus of the Moon	IEventBus	Factory:owner/name/args	BorosLandDestruction	effect:DefinedStaticEffect | handler:CardMovedEvent
 Mana Vault	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Marauding Blight-Priest	IEventBus	Factory:owner/name/args	-	-
 Marauding Mako	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -214,7 +213,6 @@ Phantasmal Bear	IEventBus	Factory:owner/name/args	-	-
 Phyrexian Arena	IEventBus	Factory:owner/name/args	-	-
 Phyrexian Obliterator	IEventBus	Factory:owner/name/args	-	-
 Pinnacle Emissary	IEventBus	Factory:owner/name/args	Affinity	-
-Pinnacle Monk	IEventBus	FrontFactory:owner/name/args	Belcher	ability:TriggeredAbility
 Plaguecrafter	IEventBus	Factory:owner/name/args	-	-
 Portable Hole	IEventBus	Factory:owner/name/args	-	-
 Power Conduit	IEventBus	Factory:owner/name/args	-	-
@@ -224,7 +222,6 @@ Pteramander	IEventBus	Factory:owner/name/args	-	-
 Pugnacious Hammerskull	IEventBus	Factory:owner/name/args	-	-
 Puresteel Paladin	IEventBus	Factory:owner/name/args	-	-
 Pyrite Spellbomb	IEventBus	Factory:effects	-	-
-Quantum Riddler	IEventBus	Factory:owner/name/args	DimirMidrange | EsperBlink | GoryoVengeance | Rhinos	handler:CardMovedEvent | replacement:QuantumRiddlerDrawCountReplacement
 Ragavan, Nimble Pilferer	IEventBus	Factory:owner/name/args	BorosEnergy | DomainZoo	-
 Ranger-Captain of Eos	IEventBus	Factory:owner/name/args	BorosEnergy	-
 Ratchet Bomb	IEventBus	Factory:effects	EldraziTron	-

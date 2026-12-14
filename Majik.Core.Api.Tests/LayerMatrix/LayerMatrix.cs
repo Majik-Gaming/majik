@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.LayerMatrix;
 internal static class LayerIssues
 {
     /// <summary>A factory whose effects overload takes more parameters than the dispatcher calls wires no effect
-    /// (Magus of the Moon, Leyline of the Guildpact, Harbinger of the Seas, Dryad of the Ilysian Grove, Garruk's Uprising).</summary>
+    /// (Leyline of the Guildpact, Harbinger of the Seas, Dryad of the Ilysian Grove, Garruk's Uprising).</summary>
     public const int LongerOverloadNotDispatched = 3654;
     /// <summary>Dress Down does nothing in a real game.</summary>
     public const int DressDownDoesNothing = 3773;

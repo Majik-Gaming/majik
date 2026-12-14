@@ -2282,7 +2282,7 @@ ICard.HasType(CardType)	CardData/Factories/PyromancerAscensionFactory.cs	2
 non-static card lambda	CardData/Factories/PyromancerAscensionFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/PyromancersGogglesFactory.cs	2
 non-static card lambda	CardData/Factories/PyromancersGogglesFactory.cs	3
-non-static card lambda	CardData/Factories/QuantumRiddlerFactory.cs	3
+non-static card lambda	CardData/Factories/QuantumRiddlerFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/QuenchFactory.cs	1
 non-static card lambda	CardData/Factories/QuenchFactory.cs	2
 class test: Creature	CardData/Factories/QuestingBeastFactory.cs	1
