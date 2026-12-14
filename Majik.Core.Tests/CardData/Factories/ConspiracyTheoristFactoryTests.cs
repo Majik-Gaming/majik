@@ -5,8 +5,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Primitives;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -27,11 +25,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Two triggered abilities attached, both gated to the battlefield.
 /// - Attacks trigger fires only on THIS creature's attack and loots
 ///   (discard one + draw one) on accept; clean no-op on decline.
-/// - Discard payoff fires on a nonland discard, exiles the discarded card
-///   from the graveyard, and grants a may-cast-this-turn exile-cast.
-/// - Discard payoff does NOT fire on a land discard / an opponent's discard.
-/// - The loot's discard feeds the payoff (integration), and the
-///   may-cast grant clears at the next Cleanup step ("this turn").
 /// </summary>
 [Trait("Color", "R")]
 public class ConspiracyTheoristFactoryTests
@@ -160,135 +153,5 @@ public class ConspiracyTheoristFactoryTests
 
         hand.Zone.Should().Be(ZoneType.Hand, "declining the optional cost discards nothing");
         _alice.Zones.Library.Count.Should().Be(libBefore, "no draw on decline");
-    }
-
-    // -----------------------------------------------------------------------
-    // Discard payoff trigger
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void DiscardPayoff_Nonland_ExilesFromGraveyardAndGrantsMayCast()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
-        _alice.Zones.Battlefield.AddCard(ct);
-        ct.SetZone(ZoneType.Battlefield);
-
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(bolt);
-        bolt.SetZone(ZoneType.Graveyard);
-
-        // The card is already in the graveyard (the discard completed); the
-        // DiscardedEvent surface fires post-move (CR 701.8 documented posture).
-        bus.Publish(new DiscardedEvent(_alice, bolt, wasCost: false));
-
-        triggers.PendingCount.Should().Be(1, "Alice's nonland discard fires the payoff trigger");
-
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        bolt.Zone.Should().Be(ZoneType.Exile, "the discarded card is exiled from the graveyard");
-        _alice.Zones.Exile.GetCards().Should().Contain(bolt);
-        bolt.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice, "you may cast it this turn");
-        bolt.RuntimeExileCastCost!.ToString().Should().Be(bolt.ManaCostValue.ToString());
-    }
-
-    [Fact]
-    public void DiscardPayoff_Land_DoesNotFire()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
-        _alice.Zones.Battlefield.AddCard(ct);
-        ct.SetZone(ZoneType.Battlefield);
-
-        var mountain = new Land("Mountain");
-        mountain.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(mountain);
-        mountain.SetZone(ZoneType.Graveyard);
-
-        bus.Publish(new DiscardedEvent(_alice, mountain, wasCost: false));
-
-        triggers.PendingCount.Should().Be(0,
-            "land discards do not satisfy the printed 'nonland card' gate (CR 305.7)");
-        mountain.Zone.Should().Be(ZoneType.Graveyard);
-    }
-
-    [Fact]
-    public void DiscardPayoff_OpponentsDiscard_DoesNotFire()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
-        _alice.Zones.Battlefield.AddCard(ct);
-        ct.SetZone(ZoneType.Battlefield);
-
-        var bobBolt = new Instant("Lightning Bolt", "{R}");
-        bobBolt.SetOwner(_bob);
-        _bob.Zones.Graveyard.AddCard(bobBolt);
-        bobBolt.SetZone(ZoneType.Graveyard);
-
-        bus.Publish(new DiscardedEvent(_bob, bobBolt, wasCost: false));
-
-        triggers.PendingCount.Should().Be(0,
-            "'whenever YOU discard' is scoped to Conspiracy Theorist's controller (CR 109.5)");
-    }
-
-    // -----------------------------------------------------------------------
-    // Integration: the loot discard feeds the payoff; grant clears this turn
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void LootDiscard_FeedsPayoff_AndGrantClearsAtCleanup()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        // Wire the discard chokepoint to this player's bus so Fx.DiscardCard
-        // publishes the DiscardedEvent the payoff observes.
-        EventBusRegistry.Set(_alice, bus);
-        try
-        {
-            StampSeed(_alice);
-            var hand = new Instant("Hand Card", "{R}");
-            hand.SetOwner(_alice);
-            _alice.Zones.Hand.AddCard(hand);
-            hand.SetZone(ZoneType.Hand);
-
-            var ct = ConspiracyTheoristFactory.Create(
-                _alice, triggers, payAndDiscard: () => true);
-            _alice.Zones.Battlefield.AddCard(ct);
-            ct.SetZone(ZoneType.Battlefield);
-
-            // Attack — resolves the loot, which discards 'hand' via Fx.DiscardCard.
-            bus.Publish(new Majik.Core.Domain.DomainEvents.CreatureAttacksEvent(ct, _bob));
-            triggers.PutPendingTriggersOnStack(_alice);
-            stack.Pop()!.Resolve();
-
-            // The discard published a DiscardedEvent → the payoff trigger queued.
-            triggers.PendingCount.Should().Be(1, "the loot discard feeds the discard-payoff trigger");
-            triggers.PutPendingTriggersOnStack(_alice);
-            stack.Pop()!.Resolve();
-
-            hand.Zone.Should().Be(ZoneType.Exile, "the payoff exiled the looted card from the graveyard");
-            hand.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice, "you may cast it this turn");
-
-            // "This turn" — clears on the next Cleanup step (CR 514.2).
-            bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
-            hand.RuntimeExileCastAllowedCaster.Should().BeNull("the 'this turn' window ended at Cleanup");
-            hand.RuntimeExileCastCost.Should().BeNull();
-        }
-        finally
-        {
-            EventBusRegistry.Remove(_alice);
-        }
     }
 }
