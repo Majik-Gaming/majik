@@ -881,29 +881,14 @@ public partial class Card : ICard
     /// <see cref="BattlefieldRegistrations"/>; a factory reaches this through
     /// <c>CardBuildContext.WhileOnBattlefield</c>.
     /// </summary>
-    internal void AddBattlefieldRegistration(Func<Action> register, bool restrictsCasting = false, int? faceOrdinal = null,
-        bool rebindAfterEffects = false)
+    internal void AddBattlefieldRegistration(Func<Action> register, int? faceOrdinal = null)
     {
         ArgumentNullException.ThrowIfNull(register);
-        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, restrictsCasting, faceOrdinal)
-        {
-            RebindAfterEffects = rebindAfterEffects,
-        });
+        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, faceOrdinal));
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
         (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(entry, _zone == ZoneType.Battlefield, BattlefieldFaceOrdinal);
-
-    /// <summary>
-    /// #4441 — simulation pass 2c: this copy keeps <paramref name="source"/>'s
-    /// casting-restriction registrations, so a restriction lifts as its source
-    /// leaves the battlefield in the copy and is made as one enters there. They
-    /// are rebound to the copy with the rest of its behaviour
-    /// (<see cref="RebindBehaviour"/>). Selector-based combat rules are
-    /// carried separately once the effect service has their cloned effects.
-    /// </summary>
-    internal void CarryCastingRestrictionsFrom(Card source) =>
-        _battlefieldRegistrations = source._battlefieldRegistrations?.CastingRestrictionsOnly();
 
     internal void ImportBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
         (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Import(entry);
