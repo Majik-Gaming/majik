@@ -44,12 +44,8 @@ namespace Majik.Core.CardData.Factories;
 ///   additional-cost overload of <see cref="ManaAbility"/> with the printed
 ///   <b>{1}</b> as the extra cost (same shape as the Signet cycle —
 ///   <see cref="BorosSignetFactory"/>):
-///     - <c>canActivateCheck</c> gates on untapped AND
-///       <see cref="ManaPool.CanPay"/>({1}) (CR 605.3a — the cost must be
-///       payable, so we never tap only to no-op on payment).
-///     - <c>additionalCostPayer</c> = <c>p =&gt; p.PayMana({1})</c> — the
-///       printed {1}, deducted from the pool atomically with the self-tap
-///       (CR 605.1). The activator picks the colour by picking the matching
+///     - <see cref="ManaAbility"/> checks and pays the declared {1} from
+///       the controller's pool (CR 109.5, 605.3). The activator picks the colour by picking the matching
 ///       ability slot, so no separate colour prompt is needed.
 /// - <b>{4}, {T}, Sacrifice this land: Put two +1/+1 counters on target
 ///   creature. Activate only as a sorcery.</b> — an
@@ -108,8 +104,7 @@ public static class CaveOfTemptationFactory
         //
         // Five ManaAbility instances (one per WUBRG). Each pays the printed
         // {1} as an additional cost (the Signet "{1}, {T}: Add …" shape):
-        //   - canActivateCheck: on the battlefield, untapped, and the pool
-        //     can pay {1} (CR 605.3a — the cost must be payable).
+        //   - canActivateCheck: on the battlefield and untapped.
         //   - additionalCostPayer: PayMana({1}) — deducted atomically with
         //     the self-tap.
         // ----------------------------------------------------------------
@@ -208,11 +203,7 @@ public sealed class CaveOfTemptationManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(colorPip),
-            // CR 605.3a — the cost must be payable: on the battlefield,
-            // untapped, and the pool can pay the printed {1}.
-            canActivateCheck: ManaRead.Cost(() => source.Zone == ZoneType.Battlefield
-                && !source.IsTapped
-                && controller.ManaPool.CanPay(ManaCost.Parse("1"))),
+            canActivateCheck: ManaRead.Cost(() => source.Zone == ZoneType.Battlefield && !source.IsTapped),
             // CR 605.1 — pay {1} atomically with the self-tap.
             additionalCostPayer: ManaAbilityCosts.PayMana(ManaCost.Parse("1")))
     {

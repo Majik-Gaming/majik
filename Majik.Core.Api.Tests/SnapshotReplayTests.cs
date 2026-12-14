@@ -47,6 +47,70 @@ public class SnapshotReplayTests
     private const int Seed = 1234;
 
     [Fact]
+    public async Task PayAndTapTarget_ReplaysAnActivationAndABlinkThatInvalidatesItsTarget()
+    {
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Blinding Mage", "Plains"]),
+            new Seat(Hand: ["Ephemerate"], Battlefield: ["Grizzly Bears", "Plains"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var source = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Blinding Mage");
+        var target = (Permanent)original.Bob.Zones.Battlefield.CardsView.Single(c => c.Name == "Grizzly Bears");
+        var priorTarget = target.Ref;
+        var taps = new List<Permanent>();
+        original.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.PermanentTappedEvent>(e => taps.Add(e.Permanent));
+        var sentActivation = false;
+        var sentResponse = false;
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 3, rng: new GameRandom(Seed), ct: cancel.Token);
+            while (true)
+            {
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (sentResponse && target.Ref != priorTarget && original.LiveStack.Count == 0 &&
+                    prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+
+                GameCommand command;
+                if (!sentActivation && prompt.PlayerId == original.Alice.Id &&
+                    prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == source.InstanceId) == true)
+                {
+                    command = new ActivateAbilityCommand(source.InstanceId, source.Abilities.OfType<ActivatedAbility>().Single().Id);
+                    sentActivation = true;
+                }
+                else if (!sentResponse && original.LiveStack.Top is StackActivation && prompt.PlayerId == original.Bob.Id &&
+                    prompt.LegalActions is { } legal && original.Bob.Zones.Hand.CardsView.FirstOrDefault(
+                        card => card.Name == "Ephemerate" && legal.CastableCardIds.Contains(card.InstanceId)) is { } blink)
+                {
+                    target.IsTapped.Should().BeFalse();
+                    command = LiveTable.Cast(blink);
+                    sentResponse = true;
+                }
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+                    command = new ChooseTargetsCommand([target.InstanceId]);
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else command = NextCommand(original, prompt);
+                await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+            taps.Count(permanent => permanent == source).Should().Be(1);
+            taps.Should().NotContain(target);
+            source.IsTapped.Should().BeTrue();
+            target.IsTapped.Should().BeFalse();
+            using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, ct: cancel.Token)
+                .WaitAsync(HangGuard.Bound);
+            Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+    }
+
+    [Fact]
     public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken()
     {
         const string equipmentName = "Batterskull";

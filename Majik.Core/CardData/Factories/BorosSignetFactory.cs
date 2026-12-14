@@ -27,10 +27,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <item><c>manaGenerated</c> = <c>{R}{W}</c> — both coloured pips emitted
 ///     together in one atomic step (CR 605.1 — a mana ability, never on the
 ///     stack).</item>
-///   <item><c>canActivateCheck</c> = <c>!IsTapped &amp;&amp;
-///     ManaPool.CanPay({1})</c> — the {T} (untap) half plus the {1}
-///     affordability gate, so activation never taps the signet only to no-op
-///     on payment.</item>
+///   <item><see cref="Majik.Core.Abilities.ManaAbility"/> checks the {T}
+///     and the declared {1} against its current controller's pool
+///     (CR 109.5, 602.2, 605.3).</item>
 ///   <item><c>additionalCostPayer</c> = <c>PayMana({1})</c> — the printed {1}
 ///     extra cost, deducted from the pool atomically with the {T} tap
 ///     (CR 605.1).</item>

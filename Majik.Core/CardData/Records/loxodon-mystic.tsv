@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Mystic	hash	be2df7a00d81dda4	
+Loxodon Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Elephant Cleric 3/3
+Loxodon Mystic	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.
