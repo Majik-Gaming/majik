@@ -54,6 +54,7 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
     public async Task Rule702_108a_ProwessOfPermanentsAlreadyThereTriggersOnceInTheCopy()
     {
         var spear = _game.Place(Alice, "Monastery Swiftspear");
+        var monk = _game.Place(Alice, "Pinnacle Monk // Mystic Peak");
         var bolt = _game.Place(Alice, "Lightning Bolt", ZoneType.Hand);
         _game.SetTurn(Alice);
         using var copy = new GameCopy(_game);
@@ -61,7 +62,9 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         await CastAsync(copy, Alice, copy.Of(bolt), "R", copy.Of(Bob));
 
         Power(copy.Of(spear)).Should().Be(2);
+        Power(copy.Of(monk)).Should().Be(3, "prowess pumps once");
         Power(spear).Should().Be(1, "the game copied cast nothing");
+        Power(monk).Should().Be(2);
     }
 
     [Fact]

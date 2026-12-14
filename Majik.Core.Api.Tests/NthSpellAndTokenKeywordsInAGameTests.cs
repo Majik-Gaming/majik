@@ -78,8 +78,23 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
     private static ActivatedAbility Equip(Permanent equipment) =>
         equipment.Abilities.OfType<ActivatedAbility>().Single();
 
-    private static SandboxGame Fork(TestGame game) => SandboxGame.From(game.Players, new GameRandom(1),
-        _ => new DeterministicBotAgent(), liveStack: game.Services.Stack, cardRepo: game.Services.Cards);
+    private static SandboxGame Fork(TestGame game, IPlayerAgent? agent = null) => SandboxGame.From(game.Players,
+        new GameRandom(1), _ => agent ?? new DeterministicBotAgent(), liveStack: game.Services.Stack,
+        cardRepo: game.Services.Cards);
+
+    private static async Task CastIn(SandboxGame fork, Player caster, Card card)
+    {
+        StartingMana.AddManaToPool(caster, Majik.Core.ValueObjects.ManaCost.Parse("G"));
+        (await fork.Driver.ActAsync(caster, new PriorityAction.CastSpell(fork.State.CardMap[card.InstanceId], [])))
+            .Should().BeTrue();
+        await fork.Driver.PriorityRoundAsync();
+    }
+
+    private static async Task ToCombat(SandboxGame fork)
+    {
+        fork.Driver.BeginStep(StepStateType.BeginningOfCombat);
+        await fork.Driver.PriorityRoundAsync();
+    }
 
     // ── Flurry: the second spell each turn ──────────────────────────────
 
@@ -507,19 +522,46 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
     {
         using var game = Table();
         var phoenix = game.Place(game.Alice, "Arclight Phoenix", ZoneType.Graveyard);
+        var later = Enumerable.Range(0, 3).Select(_ => game.Place(game.Alice, Fog, ZoneType.Hand)).ToArray();
         for (var i = 0; i < 3; i++) await CastFog(game, game.Alice);
 
-        var fork = Fork(game);
-        var copy = fork.State.CardMap[phoenix.InstanceId].Abilities.OfType<TriggeredAbility>().Single();
-        copy.InterveningIf!().Should().BeTrue("the fork has the three spells of this turn");
+        var fork = Fork(game, new ScriptedAgent { PlainAnswers = true });
+        var alice = fork.State.PlayerFor(game.Alice);
+        var copy = fork.State.CardMap[phoenix.InstanceId];
         using (fork.Driver.Open())
         {
             await fork.Driver.RunTurnAsync(fork.State.PlayerFor(game.Bob), 2);
+            await fork.Driver.RunTurnAsync(alice, 3);
+            copy.Zone.Should().Be(ZoneType.Graveyard, "the three spells were cast two turns ago");
+
+            fork.Driver.SetPosition(alice, 3, StepStateType.PreCombatMain);
+            foreach (var fog in later) await CastIn(fork, alice, fog);
+            await ToCombat(fork);
         }
 
-        copy.InterveningIf!().Should().BeFalse("the fork's turn has ended");
-        phoenix.Abilities.OfType<TriggeredAbility>().Single().InterveningIf!().Should()
-            .BeTrue("the live game's turn has not");
+        copy.Zone.Should().Be(ZoneType.Battlefield, "the fork counts its own three");
+        phoenix.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact] // CR 603.2, 603.4: the spells cast before the copy was made count there.
+    public async Task ArclightPhoenix_InAForkAfterTwoSpells_ReturnsOnTheThird()
+    {
+        using var game = Table();
+        var phoenix = game.Place(game.Alice, "Arclight Phoenix", ZoneType.Graveyard);
+        var third = game.Place(game.Alice, Fog, ZoneType.Hand);
+        for (var i = 0; i < 2; i++) await CastFog(game, game.Alice);
+
+        var fork = Fork(game, new ScriptedAgent { PlainAnswers = true });
+        var alice = fork.State.PlayerFor(game.Alice);
+        using (fork.Driver.Open())
+        {
+            fork.Driver.SetPosition(alice, 1, StepStateType.PreCombatMain);
+            await CastIn(fork, alice, third);
+            await ToCombat(fork);
+        }
+
+        fork.State.CardMap[phoenix.InstanceId].Zone.Should().Be(ZoneType.Battlefield);
+        phoenix.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact] // CR 603.2: the copied ability triggers in the copy.
@@ -534,8 +576,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
         using (fork.Driver.Open())
         {
             fork.Driver.SetPosition(fork.State.PlayerFor(game.Alice), 1, StepStateType.PreCombatMain);
-            fork.Driver.BeginStep(StepStateType.BeginningOfCombat);
-            await fork.Driver.PriorityRoundAsync();
+            await ToCombat(fork);
         }
 
         copy.Zone.Should().Be(ZoneType.Battlefield);
