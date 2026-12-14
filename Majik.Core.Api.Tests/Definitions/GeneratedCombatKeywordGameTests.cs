@@ -28,6 +28,7 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// go: a copy (CR 707.2), a control change (CR 109.5), three seats, a player who concedes in combat (CR 800.4a), a
 /// new object (CR 400.7), the bot's copy of the game and a saved game. Each card here is built by its definition.
 /// </summary>
+[Trait("NotAGuard", "games of eight named cards; it reads the pool only through the family's per-card games")]
 public sealed class GeneratedCombatKeywordGameTests
 {
     private const string Menace = "Mek'leth Berserker";
