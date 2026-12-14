@@ -103,7 +103,25 @@ public class DefinitionRecordsTests
         (typeof(ConditionDef.YouControlAtLeast), () => new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardType.Artifact))),
         (typeof(UnlockBounceDef), () => new UnlockBounceDef(0)),
         (typeof(CombatHitDrawDef), () => new CombatHitDrawDef(1)),
-        (typeof(ControllerStepDef), () => new ControllerStepDef(Majik.Core.StateMachine.StepStateType.Upkeep, new EffectDef.TransformSelf())),
+        (typeof(TriggeredAbilityDef), () => new TriggeredAbilityDef(new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep), new EffectDef.TransformSelf())),
+        (typeof(TriggerDef.EntersSelf), () => new TriggerDef.EntersSelf()),
+        (typeof(TriggerDef.AttacksSelf), () => new TriggerDef.AttacksSelf()),
+        (typeof(TriggerDef.CombatDamageToAnOpponent), () => new TriggerDef.CombatDamageToAnOpponent()),
+        (typeof(TriggerDef.YourCreaturesHitAPlayer), () => new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.PowerAtLeast(7))),
+        (typeof(TriggerDef.YourStep), () => new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep)),
+        (typeof(StaticNoncombatDamagePreventionDef), () => new StaticNoncombatDamagePreventionDef(ObjectFilter.Is(CardSubtype.Spirit))),
+        (typeof(QuantityDef.Opponents), () => new QuantityDef.Opponents()),
+        (typeof(QuantityDef.PlayersAttackedThisCombat), () => new QuantityDef.PlayersAttackedThisCombat()),
+        (typeof(QuantityDef.PlayersDealtCombatDamageThisTurn), () => new QuantityDef.PlayersDealtCombatDamageThisTurn()),
+        (typeof(EffectDef.BecomeArtifactCreatures), () => new EffectDef.BecomeArtifactCreatures(new Affected.Target(0), 3, 3)),
+        (typeof(EffectDef.SacrificeAtNextEndStep), () => new EffectDef.SacrificeAtNextEndStep(new Affected.Target(0))),
+        (typeof(EffectDef.AtNextMainPhase), () => new EffectDef.AtNextMainPhase(new EffectDef.Draw(QuantityDef.Of(1)))),
+        (typeof(EffectDef.Draw), () => new EffectDef.Draw(QuantityDef.Of(2))),
+        (typeof(EffectDef.CreateCreatureTokens), () => new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 1, ManaColor.Red,
+            Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"))),
+        (typeof(EffectDef.ReturnToBattlefield), () => new EffectDef.ReturnToBattlefield(new Affected.Target(0))),
+        (typeof(EffectDef.DealThatMuchToEachOtherOpponent), () => new EffectDef.DealThatMuchToEachOtherOpponent()),
+        (typeof(EffectDef.AdditionalCombatIfFirst), () => new EffectDef.AdditionalCombatIfFirst()),
         (typeof(EffectDef.PayLifeForManaUntilEndOfTurn), () => new EffectDef.PayLifeForManaUntilEndOfTurn(1, "{C}")),
         (typeof(EffectDef.ExileTopForPlay), () => new EffectDef.ExileTopForPlay(2)),
         (typeof(EffectDef.TransformSelf), () => new EffectDef.TransformSelf()),
@@ -137,7 +155,7 @@ public class DefinitionRecordsTests
     [Fact]
     public void EveryRecordOfADefinitionIsCovered_ByAMakerHere()
     {
-        var bases = new[] { typeof(CostDef), typeof(EffectDef), typeof(Affected), typeof(QuantityDef), typeof(LinkDef), typeof(FrameDef), typeof(ConditionDef) };
+        var bases = new[] { typeof(CostDef), typeof(EffectDef), typeof(Affected), typeof(QuantityDef), typeof(LinkDef), typeof(FrameDef), typeof(ConditionDef), typeof(TriggerDef) };
         var concrete = typeof(CardDefinition).Assembly.GetTypes()
             .Where(t => !t.IsAbstract && bases.Any(b => b.IsAssignableFrom(t)) && t != typeof(CardDefinition))
             .Concat([typeof(FaceDef), typeof(PrintedFace), typeof(SpellDef), typeof(ModeDef), typeof(TimingDef), typeof(CardDefinition)])

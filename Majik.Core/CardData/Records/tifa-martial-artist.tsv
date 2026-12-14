@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tifa, Martial Artist	hash	06d538c9fa262a9d	
+Tifa, Martial Artist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G}{W} Legendary Creature — Human Monk 4/4
+Tifa, Martial Artist	1	family:melee(this)	Melee
+Tifa, Martial Artist	2	MeleeCardsInAGameTests.Tifa_ASevenPowerHit_UntapsYourCreatures_AndAddsOneCombat, MeleeCardsInAGameTests.Tifa_ASixPowerHit_DoesNothing, MeleeCardsInAGameTests.Tifa_DamageToAPlaneswalker_DoesNothing, MeleeCardsInAGameTests.Tifa_GoneWithItsTriggerOnTheStack_StillUntapsAndAddsTheCombat, MeleeCardsInAGameTests.Tifa_TwoPlayersHit_TriggersForEach	Whenever one or more creatures you control with power 7 or greater deal combat damage to a player, untap all creatures you control. If it's the first combat phase of your turn, there is an additional combat phase after this phase.

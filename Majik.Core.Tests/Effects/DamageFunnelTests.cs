@@ -200,4 +200,25 @@ public class DamageFunnelTests
         bus.ExpireEndOfTurn();
         DamageFunnel.Deal(bob, 3, bolt, bus: bus).Should().Be(0, "the suppression ends with the turn, so the shield prevents again");
     }
+
+    /// <summary>CR 615.12 — a prevention a legacy face factory registered is bound to its printed face
+    /// (CR 712.8d, the same wrapper a definition's static prevention and a copied face get): it is still a
+    /// prevention, so damage that can't be prevented skips it (#5790).</summary>
+    [Fact]
+    public void DamageThatCantBePrevented_SkipsAPreventionBoundToAPrintedFace()
+    {
+        var bob = _game.Bob;
+        var bolt = new Instant("Lightning Bolt", "{R}");
+        var bearer = _game.Place(_game.Alice, new Creature("Shield bearer", "", 1, 1));
+        var bus = _game.Services.Replacements;
+        var start = bus.Count;
+        bus.Register<DamageIntent>(new PreventAll());
+        bus.BindToPrintedFace(start, bearer, bearer.UpFaceOrdinal);
+        bus.Registered<DamageIntent>().Should().Contain(e => e is Majik.Core.Definitions.IFaceReplacement);
+
+        DamageFunnel.Deal(bob, 3, bolt, bus: bus).Should().Be(0, "on the face it is printed on, it prevents");
+
+        bus.RegisterSuppressor(new DamageCantBePreventedThisTurn());
+        DamageFunnel.Deal(bob, 3, bolt, bus: bus).Should().Be(3, "the face-bound shield is a prevention (CR 615.12)");
+    }
 }

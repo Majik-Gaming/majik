@@ -15,7 +15,7 @@ public static class DelverOfSecretsFactory
     public const string FrontCost = "{U}";
 
     public static Seq<Seq<AbilityDef>> FaceFrames { get; } = Seq.Of(
-        Seq.Of<AbilityDef>(new ControllerStepDef(StateMachine.StepStateType.Upkeep,
+        Seq.Of<AbilityDef>(new TriggeredAbilityDef(new TriggerDef.YourStep(StateMachine.StepStateType.Upkeep),
             new EffectDef.RevealTopIf(Seq.Of(CardType.Instant, CardType.Sorcery), new EffectDef.TransformSelf()))),
         Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying")));
 

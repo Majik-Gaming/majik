@@ -87,6 +87,8 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
             var bears = (Creature)g.Place(you, "Grizzly Bears");
             bears.ClearSummoningSickness();
             attacks.Add(new(bears, other));
+            // Another line of the card may ask for a creature of yours (Fang of the Pack's); the Bears answer it.
+            g.Script(you).QueueTargets([bears]);
         }
 
         var (fired, seen) = await Fight(g, you, card, attacks);

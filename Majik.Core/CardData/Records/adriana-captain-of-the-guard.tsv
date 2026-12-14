@@ -1,0 +1,5 @@
+card	line	proved by	text
+Adriana, Captain of the Guard	hash	2ff2697e202b3087	
+Adriana, Captain of the Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Human Knight 4/4
+Adriana, Captain of the Guard	1	family:melee(this)	Melee
+Adriana, Captain of the Guard	2	MeleeCardsInAGameTests.OtherCreaturesYouControlHaveMelee, MeleeCardsInAGameTests.TitaniaAndAdriana_GiveEachOtherASecondMelee	Other creatures you control have melee.
