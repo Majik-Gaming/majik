@@ -256,7 +256,6 @@ Seasoned Pyromancer	IEventBus	Factory:owner/name/args	BorosEnergy | BorosLandDes
 Sedgemoor Witch	IEventBus	Factory:owner/name/args	-	-
 Sengir Vampire	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Shaman of Spring	IEventBus	Factory:owner/name/args	-	-
-Sheltered by Ghosts	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Sheoldred, Whispering One	IEventBus	Factory:owner/name/args	-	-
 Shrine of Burning Rage	IEventBus	Factory:effects	-	-
 Sigarda's Aid	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

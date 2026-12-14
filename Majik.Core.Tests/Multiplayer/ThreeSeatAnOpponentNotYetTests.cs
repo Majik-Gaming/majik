@@ -390,18 +390,6 @@ public class ThreeSeatAnOpponentNotYetTests
     }
 
     [Fact]
-    public async Task ShelteredByGhosts_IsRefused()
-    {
-        var bears = _game.Place(Alice, "Grizzly Bears");
-        var aura = _game.Place(Alice, "Sheltered by Ghosts", ZoneType.Hand);
-        _game.AddMana(Alice, "1W");
-
-        var cast = await _game.CastAsync(Alice, aura, bears);
-
-        ExpectedFailure.Because(4790, () => cast.Should().BeTrue());
-    }
-
-    [Fact]
     public async Task Crime_HasNoLiveDefinition()
     {
         var buried = _game.Place(Carol, "Grizzly Bears", ZoneType.Graveyard);

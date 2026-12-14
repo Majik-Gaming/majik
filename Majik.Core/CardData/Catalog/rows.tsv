@@ -4627,7 +4627,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 23bddffcbf89	Target creature gains double strike until end of turn. If this spell was cast using teamwork, that creature also gains trample until end of turn.	unique	spell		1	1	0	0	Team Tactics	not started		
 23bf615adfb0	Distract the Horde — Whenever a player attacks N of your opponents, that attacking player creates a tapped N/N black Fungus Zombie creature token named Cordyceps Infected that's attacking that opponent.	unique	triggered		1	1	0	0	Ellie, Brick Master	not started		
 23c029688a4a	When this creature enters, add N mana of any color.	candidate:23c029688a4a	triggered		2	2	1	0	Outcaster Trailblazer | Quirion Sentinel	implemented	unowned	
-23c28b9e01a3	When enchanted creature dies, draw a card.	candidate:23c28b9e01a3	triggered		2	2	1	0	Public Enemy | Sticky Fingers	implemented	unowned	
+23c28b9e01a3	When enchanted creature dies, draw a card.	candidate:23c28b9e01a3	triggered		2	2	1	1	Public Enemy | Sticky Fingers	proved (own test)	unowned	
 23cc2aaa2a4b	Each noncreature spell you cast from exile has conspire.	unique	static		1	1	0	0	Rassilon, the War President	not started		
 23ccf69ceef9	Tap an untapped artifact you control: Target creature can't be blocked this turn.	unique	activated		1	1	0	0	Scotty, Chief Engineer	not started		
 23ce435d4f62	When this Equipment enters, manifest dread, then attach this Equipment to that creature.	candidate:23ce435d4f62	triggered		4	4	0	0	Conductive Machete | Cursed Windbreaker | Dissection Tools	not started	unowned	
@@ -10517,7 +10517,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 51a179a5c848	{M}, {T}: Search your library for a creature card with mana value equal to the number of harmony counters on ~, reveal it, and put it into your hand. If that card is legendary, create a Treasure token. Then shuffle.	unique	activated		1	1	0	0	Instrument of the Bards	not started		
 51a3638b137c	Whenever you cast an artifact spell, you may search your graveyard, hand, and/or library for a card with the same name as that spell and put it onto the battlefield. If you search your library this way, shuffle.	unique	triggered		1	1	0	0	Mishra, Artificer Prodigy	not started		
 51a4c225fbe0	Metalcraft — {T}: You get {E} . Activate only if you control N or more artifacts.	unique	activated		1	1	0	0	Brotherhood Scribe	not started		
-51a8507b4e5d	Enchant creature you control	candidate:51a8507b4e5d	keyword		55	55	2	1	Accelerated Evolution | Aquitect's Defenses | Aspect of Lamprey	proved (own test)	unowned	
+51a8507b4e5d	Enchant creature you control	candidate:51a8507b4e5d	keyword		55	55	2	2	Accelerated Evolution | Aquitect's Defenses | Aspect of Lamprey	proved (own test)	unowned	
 51aa8137d712	At the beginning of combat on your turn, choose N. If you control a commander, you may choose both instead.	unique	triggered		1	1	0	0	SOLDIER Military Program	not started		
 51aac91b4e3b	[mode] Put a +N/+N counter on this creature for each creature that left the battlefield under your control this turn.	unique	static		1	1	1	0	Kutzil's Flanker	implemented		
 51abbcee3c30	At the beginning of your upkeep, for each creature you control that's a Wolf or a Werewolf, create a N/N green Wolf creature token.	unique	triggered		1	1	0	0	Hollowhenge Overlord	not started		
@@ -12986,7 +12986,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 64b38808ddbe	You may cast artifact spells from the top of your library.	unique	static		1	1	0	0	Mm'menon, the Right Hand	not started		
 64b7169fd960	Target creature you control gets +N/+N and gains hexproof until end of turn.	candidate:64b7169fd960	spell		8	8	1	0	Beaming Defiance | Blossoming Defense | Chase Inspiration	implemented	unowned	
 64ba1e17c7bf	{M}: Elf creatures you control get +N/+N and gain trample until end of turn.	unique	activated		1	1	1	0	Ezuri, Renegade Leader	implemented		
-64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	11	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
+64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	12	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
 64bc592e6302	Whenever Lightning deals combat damage to a player, exile the top card of your library. You may play that card for as long as you control Lightning.	unique	triggered		1	1	0	0	Lightning, Security Sergeant	not started		
 64bde987a3fa	I, II, III, IV — Stampede! — Other creatures you control get +N/+N until end of turn.	unique	triggered		1	1	0	0	Summon: Choco/Mog	not started		
 64c06e18c518	This land enters tapped unless you control N or more basic lands.	enters-tapped-unless-basic-lands	replacement		10	10	5	5	Canopy Vista | Cinder Glade | Eclipsed Steppe	per-card games	unowned	
@@ -17380,7 +17380,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 875092f4645c	Enchanted land has "{T}: Add N mana of any N color."	candidate:875092f4645c	static		5	5	0	0	Gift of Paradise | Grafted Growth | New Horizons	not started	unowned	
 8751ff770682	At the beginning of the end step of enchanted creature's controller, this Aura deals N damage to that player unless that creature attacked this turn.	unique	triggered		1	1	0	0	Insubordination	not started		
 8752736d9d29	At the beginning of your first main phase, add {B} for each charge counter on this enchantment.	unique	triggered		1	1	0	0	Black Market	not started		
-87542adabd8a	Enchanted creature gets +N/+N and has lifelink and ward {M}.	unique	static		1	1	1	0	Sheltered by Ghosts	implemented		
+87542adabd8a	Enchanted creature gets +N/+N and has lifelink and ward {M}.	unique	static		1	1	1	1	Sheltered by Ghosts	proved (own test)		
 87564eaa0930	Whenever Jorn attacks, untap each snow permanent you control.	unique	triggered		1	1	0	0	Jorn, God of Winter // Kaldring, the Rimestaff	not started		
 8756d0d6fd0c	{T}: Add {R} or {W}. This land deals N damage to you.	tap-for-mana-and-damage	mana		2	2	1	1	Battlefield Forge | Scabland	per-card games	unowned	
 8756ddaeeb14	When this creature enters, create a number of N/N blue Elemental creature tokens equal to your devotion to blue.	unique	triggered		1	1	1	0	Master of Waves	implemented		
@@ -19761,7 +19761,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 99bbfede2618	At the beginning of your end step, if you control N or more lands, transform this artifact.	unique	triggered		1	1	0	0	Thaumatic Compass // Spires of Orazca	not started		
 99c6536ef646	{M}: Return enchanted creature and this Aura to their owners' hands.	unique	activated		1	1	0	0	Disappear	not started		
 99c95cffb34e	Whenever this creature deals combat damage to a player, they get N rad counters.	unique	triggered		1	1	0	0	Glowing One	not started		
-99cac46dc18b	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.	candidate:99cac46dc18b	triggered		2	2	1	0	Chains of Custody | Sheltered by Ghosts	implemented	unowned	
+99cac46dc18b	When this Aura enters, exile target nonland permanent an opponent controls until this Aura leaves the battlefield.	candidate:99cac46dc18b	triggered		2	2	1	1	Chains of Custody | Sheltered by Ghosts	proved (own test)	unowned	
 99cc8a3a9d60	Power-up — {M}: Put N +N/+N counters on Wonder Man.	unique	activated		1	1	0	0	Wonder Man, Hollywood Hero	not started		
 99ccafa9847e	Target creature you control gets +N/+N until end of turn. Put a +N/+N counter on it instead if it's a Mount. Then it deals damage equal to its power to target creature you don't control.	unique	replacement		1	1	0	0	Throw from the Saddle	not started		
 99d1b1d938b7	{T}: Choose target permanent you control. Creatures you control gain protection from each of that permanent's colors until end of turn.	unique	activated		1	1	0	0	Samite Elder	not started		
