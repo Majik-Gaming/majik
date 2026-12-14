@@ -5,6 +5,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardText;
 
 /// <summary>#5893 — the <c>generate-definitions</c> command, run over a folder of its own.</summary>
+[Trait("NotAGuard", "tests of the command over a temporary folder of its own")]
 public sealed class GenerateDefinitionsCommandTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("majik-generated-").FullName;

@@ -21,6 +21,7 @@ namespace Majik.Core.Tests.CardText;
 /// definition for, the reasons it writes none, the class name and the file text.
 /// The pool cards named here are read from the embedded seed.
 /// </summary>
+[Trait("NotAGuard", "unit tests of the generator; the guard over the generated cards is GeneratedDefinitionGuardTests")]
 public sealed class DefinitionGeneratorTests
 {
     internal static CardEntity Row(

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
@@ -7,7 +6,6 @@ using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 
@@ -24,7 +22,7 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// with a definition by <c>CharacteristicsInAGameTests</c>.
 /// </summary>
 [Trait("Category", "Guard")]
-public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
+public sealed class GeneratedDefinitionGuardTests
 {
     private const string Command = "run `dotnet run --project Majik.Console -- generate-definitions --existing`";
 
@@ -86,7 +84,6 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing()
     {
-        var watch = Stopwatch.StartNew();
         // Asked only for a card with a rules line: the claims walk the whole pool.
         var claims = new Lazy<HashSet<(string, int)>>(() => FamilyRegistry.Claims().Select(c => c.Item1).ToHashSet());
         var problems = new List<string>();
@@ -104,7 +101,6 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
             var committed = (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!;
             problems.AddRange(Problems(row, committed, File.ReadAllText(path), line => claims.Value.Contains((name, line))));
         }
-        output.WriteLine($"generated definitions: {classes.Count} checked in {watch.ElapsedMilliseconds} ms");
 
         problems.Take(40).Should().BeEmpty();
     }
