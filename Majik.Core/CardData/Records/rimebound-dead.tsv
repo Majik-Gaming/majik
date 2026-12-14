@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rimebound Dead	hash	4028d3e9d12bf10e	
+Rimebound Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Snow Creature — Skeleton 1/1
+Rimebound Dead	1	family:regenerate-self({S})	{S}: Regenerate this creature.

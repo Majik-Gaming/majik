@@ -140,7 +140,7 @@ public static class CryptOfAgadeemFactory
         //     2. Controller's mana pool can pay {2} (read-only check).
         //
         //   manaGenerator lambda:
-        //     1. Count black creature cards in the owner's graveyard.
+        //     1. Count black creature cards in the controller's graveyard.
         //     2. Return N × {B} (ManaCost.Zero when N == 0 — CR 605.1c).
         //
         //   additionalCostPayer (runs after the {T} tap):
@@ -151,7 +151,9 @@ public static class CryptOfAgadeemFactory
         land.AddAbility(new ManaAbility(
             source: land,
             controller: owner,
-            manaGenerator: () => BuildBlackMana(CountBlackCreatureCardsInGraveyard(owner)),
+            // #5903 — declared, so the payment search can activate it after
+            // life or damage has been taken to feed the {2}.
+            manaGenerator: ManaRead.Graveyard(abilitySource, cards => BuildBlackMana(CountBlackCreatureCards(cards))),
             canActivateCheck: ManaRead.Cost(() =>
                 !abilitySource.IsTapped
                 && owner.ManaPool.CanPay(TapAdditionalCost)),
@@ -170,10 +172,13 @@ public static class CryptOfAgadeemFactory
     /// </summary>
     public static int CountBlackCreatureCardsInGraveyard(Player controller)
     {
-        if (controller == null) return 0;
+        return controller == null ? 0 : CountBlackCreatureCards(controller.Zones.Graveyard.GetCards());
+    }
 
+    private static int CountBlackCreatureCards(IEnumerable<ICard> cards)
+    {
         var count = 0;
-        foreach (var card in controller.Zones.Graveyard.GetCards())
+        foreach (var card in cards)
         {
             if (card.HasType(CardType.Creature)
                 && CardColors.GetColors(card).Contains(ManaColor.Black))

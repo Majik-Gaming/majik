@@ -8,13 +8,15 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// #5808, #5862 — CR 601.2g: mana abilities are activated before the cost is
+/// #5808, #5862, #5903 — CR 601.2g: mana abilities are activated before the cost is
 /// paid, in any order. A plain source (tap only, fixed output, nothing another
 /// cost chooses) and an order-free one (the same, but costing life, damage to
 /// you or energy) need no earlier activation, and change only their own tapped
 /// status, the pool and those totals. So a payment can be reordered with them
 /// first: <see cref="FindOrderedPayment"/> decides them here, once, in their
-/// fixed order, and searches in order only over the other sources.
+/// fixed order, and searches in order only over the other sources. A tap-only
+/// ability with an opaque read is decided with them and activated before
+/// anything is paid (<see cref="ManaPaymentState.ReadsTheBoardFirst"/>).
 /// <para>An order-free source is left to the search in order where the order
 /// can matter (<see cref="DecidedFirst"/>).</para>
 /// </summary>
@@ -91,15 +93,21 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>Whether every ability of a source is a plain one or an
     /// order-free one: it taps once and costs nothing else but life, damage to
-    /// you or energy, makes the same mana whenever it is activated, and makes
-    /// mana anything may be paid with. A snow unit is not plain while an {S}
-    /// symbol is to be paid (CR 107.4h).</summary>
+    /// you or energy, makes the same mana whenever it is activated (or reads
+    /// the board before anything is paid, #5903), and makes mana anything may
+    /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
+    /// (CR 107.4h).</summary>
     private static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters) =>
         abilities.All(ability => ability.TapsAsCost
-            && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability))
+            && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability)
+                || ManaPaymentState.ReadsTheBoardFirst(ability))
             && !ManaPaymentState.HasVariableOutput(ability)
-            && !(ManaPaymentState.BaseAbility(ability) is ManaAbility a
-                && (a.ConditionRead is not null || a.HasOpaqueCondition || a.HasOpaqueOutput))
+            // Of the abilities with a read, only an opaque one that just taps
+            // (activated first); an order-free one with an opaque read could
+            // see the life it pays.
+            && (ManaPaymentState.ReadsTheBoardFirst(ability)
+                || !ManaPaymentState.HasOpaqueRead(ability)
+                    && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null })
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
                 unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
@@ -108,26 +116,30 @@ public sealed partial class ManaPaymentResolver
     private static bool TakesResources(IManaAbility ability) => ability.ExtraCost is { Life: > 0 } or { Energy: > 0 };
 
     /// <summary>
-    /// #5862 — which of the <paramref name="plain"/> sources are decided first.
-    /// One that takes life, damage or energy stays in the search in order when
-    /// another source there makes the order matter:
+    /// #5862, #5903 — which of the <paramref name="plain"/> sources are decided
+    /// first. One that takes life, damage or energy stays in the search in order
+    /// when another source there makes the order matter:
     /// <list type="bullet">
-    /// <item>an ability with an opaque condition or output, which may not be
-    /// activated after a resource is paid
-    /// (<see cref="ManaPaymentState.Advance"/>);</item>
-    /// <item>for one that deals damage, an ability there that pays life, which
-    /// cannot be paid once the damage has taken it (CR 119.4, 120.3). Not when
-    /// the life total covers every source, or the last life or a Phyrexian
-    /// symbol's life is kept back: then only the sum matters.</item>
+    /// <item>an ability with an opaque read that costs more than its tap, which
+    /// may not be activated after a resource is paid
+    /// (<see cref="ManaPaymentState.Advance"/>) and may need their mana;</item>
+    /// <item>for one that deals damage, an ability there that pays life after
+    /// something else (a mana price), which their mana may have to feed before
+    /// the life is paid (CR 119.4, 120.3). Not when the life total covers every
+    /// source, or the last life or a Phyrexian symbol's life is kept back: then
+    /// only the sum matters. A life payment nothing comes before
+    /// (<see cref="ManaPaymentState.PaysLifeAhead"/>) is simply made before the
+    /// damage.</item>
     /// </list>
     /// </summary>
     private static SourceGroup[] DecidedFirst(SourceGroup[] plain, SourceGroup[] groups, Player payer, bool keepLastLife, int reservedLife)
     {
         var others = groups.Except(plain).SelectMany(group => group.Abilities).ToArray();
-        if (others.Any(a => ManaPaymentState.BaseAbility(a) is ManaAbility { HasOpaqueCondition: true } or ManaAbility { HasOpaqueOutput: true }))
+        if (others.Any(a => ManaPaymentState.HasOpaqueRead(a) && !ManaPaymentState.ReadsTheBoardFirst(a)))
             return plain.Where(group => !group.Abilities.Any(TakesResources)).ToArray();
 
-        if (keepLastLife || reservedLife > 0 || !others.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 }))
+        if (keepLastLife || reservedLife > 0 || !others.Any(a =>
+                a.ExtraCost is { Life: > 0, DamageToController: 0 } && !ManaPaymentState.PaysLifeAhead(a)))
             return plain;
         var mostTaken = groups.Sum(group => group.Abilities.Max(a => a.ExtraCost?.Life ?? 0));
         var takenAgain = groups.Any(group => ManaPaymentState.CanUseMoreThanOnce(group.Abilities)
@@ -201,14 +213,16 @@ public sealed partial class ManaPaymentResolver
     /// </summary>
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
-        bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds)
+        bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds,
+        bool searchPaysLife)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
         var states = new List<PlainState> { new(start, 0, 0, 0, 0, 0, null) };
-        // Life paid is told apart from damage only where it can run out.
-        var paidRunsOut = !funds.CountsDamage && funds.Life < sources.Sum(abilities =>
-            abilities.Max(a => a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0));
+        // Life paid is told apart from damage only where it can run out: among
+        // these sources, or in the search over the others.
+        var paidRunsOut = !funds.CountsDamage && (searchPaysLife || funds.Life < sources.Sum(abilities =>
+            abilities.Max(a => a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0)));
         foreach (var abilities in sources)
         {
             // A source that need not be used: every state so far stands.
@@ -305,6 +319,13 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>No state.</summary>
     private const int None = -1;
+
+    /// <summary>#5903 — where a step of a found payment goes among the rest:
+    /// an opaque read before anything is paid, then the life payments nothing
+    /// comes before, then the others as they were. Neither spends mana made
+    /// by an earlier step.</summary>
+    private static int Ahead(IManaAbility step) =>
+        ManaPaymentState.ReadsTheBoardFirst(step) ? 0 : ManaPaymentState.PaysLifeAhead(step) ? 1 : 2;
 
     /// <summary><paramref name="state"/> after <paramref name="steps"/>, or null
     /// when one of them cannot be activated (the life reserved for a Phyrexian

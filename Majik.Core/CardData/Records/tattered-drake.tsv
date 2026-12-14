@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tattered Drake	hash	f5dfe4827f5db387	
+Tattered Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Zombie Drake 2/2
+Tattered Drake	1	family:combat-keyword(flying)	Flying
+Tattered Drake	2	family:regenerate-self({B})	{B}: Regenerate this creature.

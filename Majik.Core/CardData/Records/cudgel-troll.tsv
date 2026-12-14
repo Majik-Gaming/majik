@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cudgel Troll	hash	a398ee6b82e00252	
+Cudgel Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Troll 4/3
+Cudgel Troll	1	family:regenerate-self({G})	{G}: Regenerate this creature.

@@ -157,6 +157,18 @@ public static class AbilityCatalog
         public string PerCardForm => Proved ? "definition-built" : "per-card games";
     }
 
+    /// <summary>The scenario cells of a family with a real game: one for each scenario and declared partition. An excluded
+    /// scenario is not one, and neither is a cell of a partition the family does not have (a pair proof, or a cell written
+    /// before the family had partitions): <c>required</c> counts only the declared ones.</summary>
+    internal static int PassingCells(AuditedFamily family, IEnumerable<ProofCell> cells, Func<string, bool> isRealGame)
+    {
+        var partitions = family.Info.PartitionsOrDefault;
+        return cells.Where(c => c.Family == family.Id && partitions.Contains(c.Partition))
+            .Where(c => !family.Info.Exclusions.Any(e => e.Scenario == c.Scenario && (e.Partition is null || e.Partition == c.Partition)))
+            .Where(c => isRealGame(c.Test))
+            .Select(c => (c.Scenario, c.Partition)).Distinct().Count();
+    }
+
     private static Dictionary<string, Standing> Standings(IEnumerable<string> names)
     {
         var audited = FamilyRegistry.Audited;
@@ -176,11 +188,7 @@ public static class AbilityCatalog
             var partitions = family.Info.PartitionsOrDefault;
             var excluded = partitions.Sum(p => family.Info.Exclusions.Count(e => e.Partition is null || e.Partition == p));
             var required = partitions.Count * RequiredScenarios - excluded;
-            var passing = FamilyRegistry.Cells.Where(c => c.Family == family.Id)
-                .Where(c => !family.Info.Exclusions.Any(e => e.Scenario == c.Scenario && (e.Partition is null || e.Partition == c.Partition)))
-                .Where(c => !c.Partition.StartsWith(FamilyPairs.Prefix, StringComparison.Ordinal))
-                .Where(c => real.TryGetValue(c.Test, out var ok) ? ok : real[c.Test] = FamilyRegistry.IsRealGame(c.Test).Real)
-                .Select(c => (c.Scenario, c.Partition)).Distinct().Count();
+            var passing = PassingCells(family, cells, test => real.TryGetValue(test, out var ok) ? ok : real[test] = FamilyRegistry.IsRealGame(test).Real);
             var blocks = family.Info.Form == ProofForm.PerCardGames
                 ? passing >= required
                     ? "proved per card: the readings and mutations are not audited yet (L16)"
