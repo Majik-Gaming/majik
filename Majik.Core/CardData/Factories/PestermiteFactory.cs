@@ -34,16 +34,9 @@ namespace Majik.Core.CardData.Factories;
 ///   the battlefield (CR 608.2b — illegal-on-resolution → clean no-op).
 ///
 /// ## Splinter Twin pairing (the famous Twin combo)
-/// When Splinter Twin's granted "{T}: create token copy" ability is
-/// activated on Pestermite, the spawned token is a copy of Pestermite
-/// per CR 706.2 — so it inherits Pestermite's printed ETB trigger AND
-/// the bearer's Twin-granted activated ability. The token's own ETB
-/// fires (CR 603.6a) with a free choice of target; pointing the untap
-/// at the still-tapped original Pestermite recharges the Twin engine
-/// for a second activation. Repeat ad infinitum (the classic UR Twin
-/// loop). See
-/// <see cref="Majik.Core.Tests.Effects.SplinterTwinTokenChainTests"/>
-/// for the token-inheritance / chain assertions.
+/// Activating the ability Splinter Twin grants Pestermite makes a token copy
+/// whose enters trigger can untap the original, which then activates it again.
+/// The token does not have the granted ability (CR 707.2).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Agent-driven "may" / tap-or-untap mode prompt</b>: v1 collapses
