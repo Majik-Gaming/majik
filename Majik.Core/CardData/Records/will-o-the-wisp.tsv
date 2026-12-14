@@ -1,0 +1,5 @@
+card	line	proved by	text
+Will-o'-the-Wisp	hash	2547d47584de7126	
+Will-o'-the-Wisp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Spirit 0/1
+Will-o'-the-Wisp	1	family:combat-keyword(flying)	Flying
+Will-o'-the-Wisp	2	family:regenerate-self({B})	{B}: Regenerate this creature.

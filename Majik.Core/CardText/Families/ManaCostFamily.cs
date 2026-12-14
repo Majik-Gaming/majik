@@ -23,8 +23,11 @@ public sealed partial class ManaCostFamily : INodeFamily<CostDef.Mana>
         Form = ProofForm.Scenarios,
     };
 
+    /// <summary>Whether the words are a mana cost this family reads.</summary>
+    internal static bool IsCost(string text) => Symbols().IsMatch(text);
+
     public CostDef.Mana? Read(Phrase phrase, IGrammar grammar) =>
-        Symbols().IsMatch(phrase.Text) ? new CostDef.Mana(phrase.Text) : null;
+        IsCost(phrase.Text) ? new CostDef.Mana(phrase.Text) : null;
 
     public string Render(CostDef.Mana node, IRenderer renderer) => node.Cost;
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pewter Golem	hash	0dcf6d826f64ebbc	
+Pewter Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 4/2
+Pewter Golem	1	family:regenerate-self({1}{B})	{1}{B}: Regenerate this creature.
