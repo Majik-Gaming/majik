@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Effects;
 
@@ -91,6 +92,20 @@ public static class UntapStepRestrictions
         // Keyed by source token for per-source removability.
         internal readonly List<(object Token, Permanent Target)> ExtraUntaps = new();
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game untaps as the game does (CR 502.3).</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+            {
+                foreach (var (token, target, during, obj) in PermanentSkips)
+                    copy.PermanentSkips.Add((rebinder.Bound(token), rebinder.Bound(target),
+                        during is null ? null : rebinder.Bound(during), obj));
+                foreach (var (token, subtype) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype));
+                foreach (var cap in CountCaps) copy.CountCaps.Add(rebinder.Bound(cap));
+                foreach (var (token, target) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target)));
+            }
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();

@@ -186,6 +186,18 @@ public sealed class AttackRestrictionRegistry
     public void Unregister(AttackRequirement r) => _requirements.Remove(r);
     internal Action? RefreshRequirements { get; set; }
 
+    /// <summary>#5824 — a copy of the game has the same restrictions,
+    /// requirements and costs, over its own objects (CR 508.1c-h, 509.1d). What
+    /// the game itself registers (<paramref name="wiring"/>: goad, CR 701.15)
+    /// the copy makes for itself.</summary>
+    internal void CarryInto(AttackRestrictionRegistry copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
+    {
+        foreach (var restriction in _entries) copy.Register(rebinder.Bound(restriction));
+        foreach (var requirement in _requirements)
+            if (wiring?.Contains(requirement) != true) copy.Register(rebinder.Bound(requirement));
+        foreach (var cost in _blockCosts) copy.Register(rebinder.Bound(cost));
+    }
+
     internal int RequirementCount
     {
         get

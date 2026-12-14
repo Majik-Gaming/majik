@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
@@ -31,6 +32,14 @@ public static class FlashGrantRegistry
     {
         internal readonly List<(object Token, Func<ICard, bool> Predicate)> Grants = new();
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game has the same grants (CR 702.8a).</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+                foreach (var (token, predicate) in Grants)
+                    copy.Grants.Add((rebinder.Bound(token), rebinder.Bound(predicate)));
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();

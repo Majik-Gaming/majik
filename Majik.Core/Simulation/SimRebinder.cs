@@ -292,6 +292,9 @@ internal sealed class SimRebinder
         return false;
     }
 
+    /// <summary><see cref="Rebind"/> of a reference that is there.</summary>
+    internal T Bound<T>(T original) where T : class => (T)Rebind(original)!;
+
     /// <summary>The copy already made for <paramref name="original"/>, or null.</summary>
     internal object? Held(object original) => _memo.GetValueOrDefault(original);
 
