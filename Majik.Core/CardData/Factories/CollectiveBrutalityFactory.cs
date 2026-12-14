@@ -243,9 +243,7 @@ public static class CollectiveBrutalityFactory
                 : eligible[0];
 
             // CR 701.16 — "That player discards that card."
-            victim.Zones.Hand.RemoveCard(pick);
-            victim.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(victim, pick, wasCost: false);
         });
 
     // -----------------------------------------------------------------------

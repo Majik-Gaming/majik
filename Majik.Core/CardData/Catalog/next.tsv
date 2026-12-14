@@ -27,10 +27,10 @@ rank	unit	kind	completes	share	cards	lines	owner	unit text
 26	node:bf57179cc5bd	candidate node	19	78.055	310	310		keyword: Defender
 27	row:4a014063ab17	candidate row	19	28.200	38	38	unowned	{M}, {T}: Tap target creature.
 28	row:93d57cd59989	candidate row	18	20.000	22	22	unowned	Target creature gets +N/+N and gains trample until end of turn.
-29	row:7374e95bc121	candidate row	17	40.410	78	79	unowned	Hexproof
-30	row:f1f0ae94c4c9	candidate row	17	22.000	28	28	#4891	Forestwalk
-31	node:e23c1ca792a0	candidate node	17	19.669	28	28		keyword: Forestwalk
-32	family:cycling	family	16	141.817	298	298	#5337	cycling
+29	family:cycling	family	17	142.317	298	298	#5337	cycling
+30	row:7374e95bc121	candidate row	17	40.410	78	79	unowned	Hexproof
+31	row:f1f0ae94c4c9	candidate row	17	22.000	28	28	#4891	Forestwalk
+32	node:e23c1ca792a0	candidate node	17	19.669	28	28		keyword: Forestwalk
 33	node:b528b01a7576	candidate node	16	77.683	393	399		keyword: Menace
 34	row:6789c3591d52	candidate row	15	45.167	87	87	unowned	This creature can't block.
 35	family:counter-target-spell	family	15	35.333	57	57	unowned	counter-target-spell

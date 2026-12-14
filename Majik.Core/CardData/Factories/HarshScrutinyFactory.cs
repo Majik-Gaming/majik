@@ -154,9 +154,7 @@ public static class HarshScrutinyFactory
                         // still resolves.
                         if (pick != null)
                         {
-                            victim.Zones.Hand.RemoveCard(pick);
-                            victim.Zones.Graveyard.AddCard(pick);
-                            pick.SetZone(ZoneType.Graveyard);
+                            Majik.Core.Primitives.Fx.DiscardCard(victim, pick, wasCost: false);
                         }
 
                         var context = rc.Agent == null && agent != null ? rc with { Controller = caster, Agent = agent } : rc;

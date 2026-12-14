@@ -203,8 +203,7 @@ public static class CollectiveDefianceFactory
 
             // CR 701.16 — discard ALL cards in the target's hand, counting them.
             var hand = target.Zones.Hand.GetCards().ToList();
-            var count = hand.Count;
-            Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(hand, Majik.Core.Zones.ZoneType.Graveyard);
+            var count = Majik.Core.Primitives.DiscardChoice.Together(hand);
 
             // CR 121 — "then draws that many cards." Each top-of-library draw;
             // an empty library mid-draw flags the SBA loss (CR 704.5b).
