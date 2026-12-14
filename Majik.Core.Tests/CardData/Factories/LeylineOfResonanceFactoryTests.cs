@@ -66,7 +66,7 @@ public class LeylineOfResonanceFactoryTests
         var bus = new EventBus();
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
-        var leyline = LeylineOfResonanceFactory.Create(owner, bus, triggers);
+        var leyline = LeylineOfResonanceFactory.Create(owner, triggers);
         PlaceOnBattlefield(leyline, owner);
         return (bus, stack, triggers, leyline);
     }

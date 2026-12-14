@@ -102,7 +102,7 @@ public class MagebaneLizardFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var turnState = new TurnState();
 
-        var ml = MagebaneLizardFactory.Create(_alice, bus, triggers);
+        var ml = MagebaneLizardFactory.Create(_alice, triggers);
         ml.SetZone(ZoneType.Battlefield);
 
         // Alice casts her first noncreature spell this turn. The prod tally is
@@ -131,7 +131,7 @@ public class MagebaneLizardFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var turnState = new TurnState();
 
-        var ml = MagebaneLizardFactory.Create(_alice, bus, triggers);
+        var ml = MagebaneLizardFactory.Create(_alice, triggers);
         ml.SetZone(ZoneType.Battlefield);
 
         // Three noncreature spells cast this turn (the third triggers now).
@@ -161,7 +161,7 @@ public class MagebaneLizardFactoryTests
         var turnState = new TurnState();
 
         // Lizard is Alice's, but Bob (the opponent) is the one casting.
-        var ml = MagebaneLizardFactory.Create(_alice, bus, triggers);
+        var ml = MagebaneLizardFactory.Create(_alice, triggers);
         ml.SetZone(ZoneType.Battlefield);
 
         turnState.RecordSpellCast(_bob, new HashSet<ManaColor> { ManaColor.Red }, isNoncreatureSpell: true);
@@ -187,7 +187,7 @@ public class MagebaneLizardFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ml = MagebaneLizardFactory.Create(_alice, bus, triggers);
+        var ml = MagebaneLizardFactory.Create(_alice, triggers);
         ml.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -207,7 +207,7 @@ public class MagebaneLizardFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ml = MagebaneLizardFactory.Create(_alice, bus, triggers);
+        var ml = MagebaneLizardFactory.Create(_alice, triggers);
         ml.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstant(_alice, "Lightning Bolt")));

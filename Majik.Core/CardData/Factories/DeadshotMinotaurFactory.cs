@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   activated ability attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired cycling
+/// - <see cref="Create(Player)"/> — fully wired cycling
 ///   (publishes <see cref="CardCycledEvent"/> on resolve).
 ///
 /// CR rule references: 205.3m (Minotaur subtype), 603.6a (ETB trigger),
@@ -74,22 +74,12 @@ public static class DeadshotMinotaurFactory
     public const int EtbDamage = 3;
 
     /// <summary>
-    /// Construct Deadshot Minotaur with no event bus. The ETB damage trigger
-    /// and the cycling activated ability are attached to the card shape;
-    /// cycling resolve draws a card but publishes no
-    /// <see cref="CardCycledEvent"/>. Suitable for dispatcher / shape /
-    /// cost-stack tests. This is the overload <see cref="NamedCardFactory"/>
-    /// dispatches to.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Deadshot Minotaur. When <paramref name="eventBus"/> is
-    /// supplied the cycling resolve body publishes
+    /// Construct Deadshot Minotaur. In a game
+    /// the cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player cycles
     /// a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -151,7 +141,7 @@ public static class DeadshotMinotaurFactory
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

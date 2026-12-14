@@ -176,7 +176,7 @@ public class CuratorOfMysteriesFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var curator = CuratorOfMysteriesFactory.Create(_alice, triggers: null, eventBus: bus);
+        var curator = CuratorOfMysteriesFactory.Create(_alice, triggers: null);
         _alice.Zones.Hand.AddCard(curator);
         curator.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));

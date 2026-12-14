@@ -75,19 +75,17 @@ public static class FerventChampionFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Fervent Champion with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Unused; kept for the shared factory shape.</param>
     /// <param name="triggers">When supplied, the attack trigger is registered
     /// so a <see cref="CreatureAttacksEvent"/> for Fervent Champion lands it
     /// on the stack automatically.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -82,7 +82,7 @@ public class PhyrexianObliteratorFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ob = PhyrexianObliteratorFactory.Create(_alice, bus, triggers);
+        var ob = PhyrexianObliteratorFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ob);
         ob.SetZone(ZoneType.Battlefield);
 
@@ -129,7 +129,7 @@ public class PhyrexianObliteratorFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ob = PhyrexianObliteratorFactory.Create(_alice, bus, triggers);
+        var ob = PhyrexianObliteratorFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ob);
         ob.SetZone(ZoneType.Battlefield);
 
@@ -169,7 +169,7 @@ public class PhyrexianObliteratorFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ob = PhyrexianObliteratorFactory.Create(_alice, bus, triggers);
+        var ob = PhyrexianObliteratorFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ob);
         ob.SetZone(ZoneType.Battlefield);
 
@@ -200,7 +200,7 @@ public class PhyrexianObliteratorFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ob = PhyrexianObliteratorFactory.Create(_alice, bus, triggers);
+        var ob = PhyrexianObliteratorFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ob);
         ob.SetZone(ZoneType.Battlefield);
 
@@ -229,7 +229,7 @@ public class PhyrexianObliteratorFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ob = PhyrexianObliteratorFactory.Create(_alice, bus, triggers);
+        var ob = PhyrexianObliteratorFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ob);
         ob.SetZone(ZoneType.Battlefield);
 

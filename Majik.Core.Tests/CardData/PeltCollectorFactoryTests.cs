@@ -173,8 +173,7 @@ public class PeltCollectorFactoryTests
     {
         var svc = new ContinuousEffectsService();
         var p = PeltCollectorFactory.Create(
-            _alice, triggers: null, replacements: null, eventBus: null,
-            continuousEffects: svc);
+            _alice, triggers: null, replacements: null, continuousEffects: svc);
         p.ActiveEffects = svc;
         _alice.Zones.Battlefield.AddCard(p);
         p.SetZone(ZoneType.Battlefield);

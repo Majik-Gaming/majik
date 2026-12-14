@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only (ETB + target triggers
 ///   attached to the card; not registered with a TriggerManager).
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger is registered for CardMovedEvents; target trigger
 ///   is registered for TargetsChosenEvents.
 ///
@@ -87,7 +87,7 @@ public static class FblthpTheLostFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Fblthp, the Lost with optional event-bus / trigger-manager
@@ -107,7 +107,6 @@ public static class FblthpTheLostFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -229,9 +228,6 @@ public static class FblthpTheLostFactory
 
         card.AddAbility(targetTrigger);
         triggers?.RegisterTriggeredAbility(targetTrigger);
-
-        // eventBus retained for parity with other live-wiring overloads.
-        _ = eventBus;
 
         return card;
     }

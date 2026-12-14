@@ -245,7 +245,7 @@ public class NightshadeAssassinFactoryTests
         agent.QueueChoice(cands => cands);
         AgentRegistry.Set(_alice, agent);
 
-        var assassin = NightshadeAssassinFactory.Create(_alice, bus, triggers: null);
+        var assassin = NightshadeAssassinFactory.Create(_alice, triggers: null);
         PutOnBattlefield(assassin, _alice);
 
         var etb = assassin.Abilities.OfType<TriggeredAbility>().Single();
@@ -275,7 +275,7 @@ public class NightshadeAssassinFactoryTests
         agent.QueueChoice(cands => cands);
         AgentRegistry.Set(_alice, agent);
 
-        var assassin = NightshadeAssassinFactory.Create(_alice, bus, triggers: null);
+        var assassin = NightshadeAssassinFactory.Create(_alice, triggers: null);
         PutOnBattlefield(assassin, _alice);
 
         var etb = assassin.Abilities.OfType<TriggeredAbility>().Single();

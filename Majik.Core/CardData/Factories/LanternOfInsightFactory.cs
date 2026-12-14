@@ -66,14 +66,6 @@ public static class LanternOfInsightFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Construct Lantern of Insight owned and controlled by
-    /// <paramref name="owner"/>. The top-card-revealed static rider and the
-    /// "{T}, Sacrifice: target player shuffles" activated ability are attached
-    /// structurally.
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c>; an artifact gets the
@@ -83,15 +75,15 @@ public static class LanternOfInsightFactory
     /// (CR 701.16a).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
     /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -126,7 +118,7 @@ public static class LanternOfInsightFactory
             async rc =>
             {
                 var controller = abilitySource.Controller ?? owner;
-                await SacrificeSelfAsync(abilitySource, owner, controller, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, controller, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 Player targetPlayer = controller;
                 if (shuffleAbility != null

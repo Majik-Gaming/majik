@@ -94,16 +94,6 @@ public static class SojournersCompanionFactory
     // Basic land names per CR 305.6 — local copy keeps the factory free
     // of an internal-template dependency (SearchSpellFactory exposes its
     /// <summary>
-    /// Construct Sojourner's Companion owned and controlled by
-    /// <paramref name="owner"/>. Wires the Affinity-for-artifacts cost
-    /// reducer + keyword marker + the {2}, {T}, Sac tutor activated
-    /// ability. Shape-only — no event bus, so the self-sacrifice cost
-    /// publishes nothing (legacy posture; suitable for dispatcher /
-    /// structural tests).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -113,15 +103,15 @@ public static class SojournersCompanionFactory
     /// crediting the cost-payer.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
     /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -157,7 +147,7 @@ public static class SojournersCompanionFactory
             $"{CardName}: tutor a basic land -> battlefield tapped + sac self",
             async ctx =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
 
                 var candidates = owner.Zones.Library.GetCards()
                     .Where(c => Majik.Core.Cards.BasicLand.Is(c))

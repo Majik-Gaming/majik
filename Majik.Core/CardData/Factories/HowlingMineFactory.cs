@@ -65,7 +65,7 @@ public static class HowlingMineFactory
     /// tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Howling Mine fully wired against the supplied
@@ -75,7 +75,6 @@ public static class HowlingMineFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

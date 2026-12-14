@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Haste + Prowess
 ///   keyword markers attached; Prowess trigger is NOT wired (no effects
 ///   service). Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. Prowess trigger registered when <paramref name="effects"/>
 ///   is supplied; <see cref="TriggerManager"/> registration when
 ///   <paramref name="triggers"/> is supplied.
@@ -65,7 +65,7 @@ public static class MonasterySwiftspearFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, s.EventBus, s.Triggers, s.Effects);
+        return Create(ctx.Owner, s.Triggers, s.Effects);
     }
 
     /// <summary>
@@ -75,14 +75,12 @@ public static class MonasterySwiftspearFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Monastery Swiftspear with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly by this factory; reserved
-    /// for future lifecycle subscribers (e.g. LTB unregister).</param>
     /// <param name="triggers">TriggerManager for the Prowess trigger
     /// (via <see cref="ProwessFactory"/>). May be null — the trigger is
     /// still attached to the card shape.</param>
@@ -91,7 +89,6 @@ public static class MonasterySwiftspearFactory
     /// not wired when null.</param>
     internal static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {

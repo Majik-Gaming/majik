@@ -62,21 +62,19 @@ public static class JetmirsGardenFactory
     /// production binder, not here.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Jetmir's Garden with optional bus wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Reserved for parity with the analogue
     /// land factories. Enters-tapped (CR 614.1c) is registered by
     /// <see cref="Majik.Core.CardData.EntersTappedBinder"/> on the
     /// production load path off the oracle text, so this factory does not
     /// register it even when a bus is supplied — passing it keeps the
     /// signature aligned with sibling cycling-land factories.</param>
-    public static Land Create(Player owner, IEventBus? eventBus, ReplacementBus? replacements)
+    public static Land Create(Player owner, ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _ = replacements; // enters-tapped owned by EntersTappedBinder (CR 614.1c)
@@ -104,7 +102,7 @@ public static class JetmirsGardenFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) when a bus is supplied.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost("3"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("3"));
 
         return land;
     }

@@ -50,7 +50,7 @@ public static class RoilingVortexFactory
     public static Enchantment Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        return Create(ctx.Owner, triggers: null, replacements: ctx.Services.Replacements, eventBus: ctx.Services.EventBus);
+        return Create(ctx.Owner, triggers: null, replacements: ctx.Services.Replacements);
     }
 
     /// <summary>
@@ -62,8 +62,7 @@ public static class RoilingVortexFactory
     internal static Enchantment Create(
         Player owner,
         TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus = null)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

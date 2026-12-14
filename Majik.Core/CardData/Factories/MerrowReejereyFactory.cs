@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player, ContinuousEffectsService?)"/> — anthem
 ///   wired against the layers service (cast trigger attached but not
 ///   registered). Mirrors the Merfolk-lord analogues.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — cast
+/// - <see cref="Create(Player, TriggerManager?)"/> — cast
 ///   trigger registered so <see cref="SpellCastEvent"/>s route through it.
 ///
 /// ## Deferred (v1 gaps)
@@ -82,7 +82,7 @@ public static class MerrowReejereyFactory
     /// dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, continuousEffects: null, eventBus: null, triggers: null);
+        => Create(owner, continuousEffects: null, triggers: null);
 
     /// <summary>
     /// Construct Merrow Reejerey with the anthem wired against
@@ -90,15 +90,15 @@ public static class MerrowReejereyFactory
     /// structurally but not registered (no trigger manager supplied).
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? continuousEffects)
-        => Create(owner, continuousEffects, eventBus: null, triggers: null);
+        => Create(owner, continuousEffects, triggers: null);
 
     /// <summary>
     /// Construct Merrow Reejerey with the cast trigger registered against
     /// <paramref name="triggers"/>. The anthem is not wired (no effects
     /// service supplied).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
-        => Create(owner, continuousEffects: null, eventBus, triggers);
+    public static Creature Create(Player owner, TriggerManager? triggers)
+        => Create(owner, continuousEffects: null, triggers);
 
     /// <summary>
     /// Construct a fully-wireable Merrow Reejerey.
@@ -106,20 +106,15 @@ public static class MerrowReejereyFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="continuousEffects">Layers service to register the
     /// +1/+1 anthem against (CR 613.7c). May be null — no live bonus.</param>
-    /// <param name="eventBus">Event bus (unused directly — the trigger
-    /// routes via <paramref name="triggers"/>); accepted to mirror the
-    /// <see cref="SramSeniorEdificerFactory"/> wiring shape.</param>
     /// <param name="triggers">TriggerManager to register the cast trigger
     /// against. May be null — the trigger is still attached to the card
     /// shape but won't fire off the bus.</param>
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? continuousEffects,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        _ = eventBus; // accepted for wiring symmetry; trigger routes via TriggerManager.
 
         var card = new Creature(
             name: CardName,

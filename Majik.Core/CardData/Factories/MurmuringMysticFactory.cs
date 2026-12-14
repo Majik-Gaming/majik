@@ -60,7 +60,7 @@ public static class MurmuringMysticFactory
     /// Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Murmuring Mystic with optional event bus + trigger manager.
@@ -70,7 +70,6 @@ public static class MurmuringMysticFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Creature.ActiveEffects"/> the pump / grant body silently
 ///   no-ops). Suitable for dispatcher / structural tests. This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. The trigger fires from the bus when a trigger manager is
 ///   supplied; the effects service is bound onto the card's
 ///   <see cref="Creature.ActiveEffects"/> so the UEOT pump / keyword grant apply
@@ -101,15 +101,12 @@ public static class HandThatFeedsFactory
     /// no-ops. Suitable for dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Hand That Feeds with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers; the
-    /// EOT expiry is automatic via the effects' <c>ExpiresAtEndOfTurn</c> flag,
-    /// so the bus is not consumed directly today.</param>
     /// <param name="triggers">When supplied, the delirium attack trigger is
     /// registered so a <see cref="Majik.Core.Domain.DomainEvents.CreatureAttacksEvent"/>
     /// for this creature lands it on the stack (subject to the delirium gate).</param>
@@ -118,7 +115,6 @@ public static class HandThatFeedsFactory
     /// Menace keyword grant apply through the layers compute.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {

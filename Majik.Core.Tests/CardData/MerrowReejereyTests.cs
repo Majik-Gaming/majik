@@ -175,7 +175,7 @@ public class MerrowReejereyTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var lord = MerrowReejereyFactory.Create(_alice, bus, triggers);
+        var lord = MerrowReejereyFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(lord);
         lord.SetZone(ZoneType.Battlefield);
 
@@ -212,7 +212,7 @@ public class MerrowReejereyTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var lord = MerrowReejereyFactory.Create(_alice, bus, triggers);
+        var lord = MerrowReejereyFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(lord);
         lord.SetZone(ZoneType.Battlefield);
 
@@ -244,7 +244,7 @@ public class MerrowReejereyTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var lord = MerrowReejereyFactory.Create(_alice, bus, triggers);
+        var lord = MerrowReejereyFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(lord);
         lord.SetZone(ZoneType.Battlefield);
 
@@ -261,7 +261,7 @@ public class MerrowReejereyTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var lord = MerrowReejereyFactory.Create(_alice, bus, triggers);
+        var lord = MerrowReejereyFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(lord);
         lord.SetZone(ZoneType.Battlefield);
 

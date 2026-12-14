@@ -124,7 +124,7 @@ public static class BounceLandCycleFactory
     /// <c>[2] = produced mana colour B (single letter)</c>.
     /// </param>
     public static Land Create(Player owner, string[] args) =>
-        Create(owner, args, zoneService: null, eventBus: null, triggers: null, replacements: null);
+        Create(owner, args, zoneService: null, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct the bounce land identified by <paramref name="args"/>
@@ -135,9 +135,6 @@ public static class BounceLandCycleFactory
     /// <param name="zoneService">When supplied, the ETB bounce routes
     /// through <see cref="ZoneService.MoveCard"/> so LTB triggers /
     /// replacements on the returned land fire.</param>
-    /// <param name="eventBus">Currently unused — kept symmetric with the
-    /// other land factories so future event-emitting upgrades (reveal /
-    /// targeting prompts) can plug in without changing the call shape.</param>
     /// <param name="triggers">When supplied, the ETB bounce trigger is
     /// registered so a battlefield <see cref="CardMovedEvent"/> places
     /// it on the stack automatically (CR 603.6a).</param>
@@ -147,7 +144,6 @@ public static class BounceLandCycleFactory
         Player owner,
         string[] args,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements)
     {
@@ -159,8 +155,6 @@ public static class BounceLandCycleFactory
                 $"BounceLandCycleFactory needs args = [name, colourA, colourB] (got {args.Length}).",
                 nameof(args));
         }
-
-        _ = eventBus; // reserved (see param docs)
 
         var cardName = args[0];
         var colourA = args[1];

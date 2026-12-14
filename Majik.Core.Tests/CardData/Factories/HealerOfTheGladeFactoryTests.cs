@@ -127,7 +127,7 @@ public class HealerOfTheGladeFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggerManager = new TriggerManager(stack, bus);
 
-        var healer = HealerOfTheGladeFactory.Create(alice, bus, triggerManager);
+        var healer = HealerOfTheGladeFactory.Create(alice, triggerManager);
         healer.SetZone(ZoneType.Battlefield);
 
         // Simulate the card entering the battlefield via a CardMovedEvent.

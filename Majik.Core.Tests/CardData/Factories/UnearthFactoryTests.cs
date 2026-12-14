@@ -208,7 +208,7 @@ public class UnearthFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var unearth = UnearthFactory.Create(_alice, eventBus: bus);
+        var unearth = UnearthFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(unearth);
         unearth.SetZone(ZoneType.Hand);
 

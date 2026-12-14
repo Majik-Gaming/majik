@@ -94,7 +94,7 @@ public static class BrainMaggotFactory
     /// dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Brain Maggot with optional runtime services. When
@@ -104,7 +104,6 @@ public static class BrainMaggotFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

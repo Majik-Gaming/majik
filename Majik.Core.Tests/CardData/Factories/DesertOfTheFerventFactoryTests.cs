@@ -89,7 +89,6 @@ public class DesertOfTheFerventFactoryTests
 
         var desert = DesertOfTheFerventFactory.Create(
             _alice,
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(desert);
         desert.SetZone(ZoneType.Hand);

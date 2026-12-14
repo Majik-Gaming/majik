@@ -100,7 +100,7 @@ public class DaringWaveriderFactoryTests
         blast.SetZone(ZoneType.Graveyard);
         _alice.Zones.Graveyard.AddCard(blast);
 
-        var dwv = DaringWaveriderFactory.Create(_alice, _bus);
+        var dwv = DaringWaveriderFactory.Create(_alice);
         dwv.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(dwv);
 

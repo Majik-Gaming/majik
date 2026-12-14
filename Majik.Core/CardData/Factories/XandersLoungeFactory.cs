@@ -48,22 +48,17 @@ public static class XandersLoungeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("xanders-lounge");
 
-    /// <summary>Construct Xander's Lounge owned and controlled by
-    /// <paramref name="owner"/> (shape-only path — cycling does not publish
-    /// <see cref="CardCycledEvent"/>).</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>Construct Xander's Lounge with optional bus wiring so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
 
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."
         // The shared primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(land, new ManaCostCost("3"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("3"));
 
         return land;
     }

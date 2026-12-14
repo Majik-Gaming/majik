@@ -114,7 +114,7 @@ public class PaleRecluseFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = PaleRecluseFactory.Create(_alice, eventBus: bus);
+        var card = PaleRecluseFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));
@@ -172,7 +172,7 @@ public class PaleRecluseFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = PaleRecluseFactory.Create(_alice, eventBus: bus);
+        var card = PaleRecluseFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));

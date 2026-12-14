@@ -86,7 +86,7 @@ public class DesertCerodonFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var cerodon = DesertCerodonFactory.Create(_alice, eventBus: bus);
+        var cerodon = DesertCerodonFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(cerodon);
         cerodon.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));

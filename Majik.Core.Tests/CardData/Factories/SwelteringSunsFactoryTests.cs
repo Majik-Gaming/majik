@@ -118,7 +118,7 @@ public class SwelteringSunsFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var suns = SwelteringSunsFactory.Create(_alice, bus);
+        var suns = SwelteringSunsFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(suns);
         suns.SetZone(ZoneType.Hand);
 

@@ -88,7 +88,7 @@ public static class MausoleumWandererFactory
     /// Suitable for dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, stack: null, triggers: null, continuousEffects: null, eventBus: null);
+        Create(owner, stack: null, triggers: null, continuousEffects: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -102,33 +102,11 @@ public static class MausoleumWandererFactory
     /// single-arg routed posture); only the sacrifice-bus seam is added.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, stack: null, triggers: null, continuousEffects: effects, eventBus: effects?.EventBus);
-
-    /// <summary>
-    /// Construct Mausoleum Wanderer with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="stack">Active stack — when supplied the sac/counter
-    /// activated ability removes the targeted spell from the stack on
-    /// resolution via <see cref="OracleSpellBinder.RemoveFromStack"/>.
-    /// May be null for shape tests.</param>
-    /// <param name="triggers">TriggerManager — when supplied the Spirit-
-    /// ETB pump trigger is registered so a "Spirit enters" CardMovedEvent
-    /// lands the pump on the stack automatically. May be null — the
-    /// trigger is still attached to the card shape.</param>
-    /// <param name="continuousEffects">Layers service — required for the
-    /// +1/+1 EOT pump (<see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>). May be
-    /// null — the trigger fires but the pump is a no-op.</param>
-    public static Creature Create(
-        Player owner,
-        Majik.Core.Stack.Stack? stack,
-        TriggerManager? triggers,
-        ContinuousEffectsService? continuousEffects) =>
-        Create(owner, stack, triggers, continuousEffects, eventBus: null);
+        Create(owner, stack: null, triggers: null, continuousEffects: effects);
 
     /// <summary>
     /// Construct Mausoleum Wanderer with optional runtime services + event bus.
-    /// When <paramref name="eventBus"/> is supplied, paying the self-sacrifice
+    /// In a game, paying the self-sacrifice
     /// activation cost publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a) for aristocrat payoffs.
     /// </summary>
@@ -136,8 +114,7 @@ public static class MausoleumWandererFactory
         Player owner,
         Majik.Core.Stack.Stack? stack,
         TriggerManager? triggers,
-        ContinuousEffectsService? continuousEffects,
-        IEventBus? eventBus)
+        ContinuousEffectsService? continuousEffects)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -231,7 +208,7 @@ public static class MausoleumWandererFactory
         // ----------------------------------------------------------------
         var counterEffect = new Effect(
             "Mausoleum Wanderer — sac self, then counter target instant or sorcery unless its controller pays {X}",
-            ctx => ResolveCounterActivationAsync(ctx, abilitySource, owner, ResolvingGame.Stack(ctx, stack), ResolvingGame.EventBus(ctx, eventBus)));
+            ctx => ResolveCounterActivationAsync(ctx, abilitySource, owner, ResolvingGame.Stack(ctx, stack)));
 
         var ability = new ActivatedAbility(
             source: card,
@@ -261,8 +238,7 @@ public static class MausoleumWandererFactory
         ResolutionContext ctx,
         Permanent card,
         Player owner,
-        Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus)
+        Majik.Core.Stack.Stack? stack)
     {
         // RE-SOURCE: the live source permanent at resolution (the BEARER when
         // re-homed by Agatha), falling back to `card` on the legacy sync path.
@@ -273,7 +249,7 @@ public static class MausoleumWandererFactory
         int x = subject is Creature creature ? ctx.SourceView(creature).Power : 0;
 
         // CR 400.7 — a Wanderer that came back is not the one sacrificed.
-        if (!ctx.SourceHasLeft(subject)) await SacrificeSelfAsync(subject, owner, eventBus, ctx).ConfigureAwait(false);
+        if (!ctx.SourceHasLeft(subject)) await SacrificeSelfAsync(subject, owner, ctx).ConfigureAwait(false);
 
         // Game-global stack: prefer the live context's stack, fall back to the
         // captured stack on the legacy sync path.
@@ -292,7 +268,7 @@ public static class MausoleumWandererFactory
         OracleSpellBinder.CounterSpell(liveStack, spell);
     }
 
-    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         // CR 701.16a — route the resolve-closure sacrifice through the bus-aware
         // Fx.Sacrifice overload when a bus is wired so PermanentSacrificedEvent

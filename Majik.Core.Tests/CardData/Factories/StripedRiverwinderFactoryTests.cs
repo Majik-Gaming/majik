@@ -93,7 +93,7 @@ public class StripedRiverwinderFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var riverwinder = StripedRiverwinderFactory.Create(_alice, eventBus: bus);
+        var riverwinder = StripedRiverwinderFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(riverwinder);
         riverwinder.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));

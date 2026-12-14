@@ -97,7 +97,7 @@ public static class PriestOfFellRitesFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Priest of Fell Rites with optional runtime services. When
@@ -110,7 +110,6 @@ public static class PriestOfFellRitesFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only; triggers attached but not
 ///   registered with a trigger manager. Active-player + stack gates are
 ///   loose (any opponent spell will satisfy the cast-trigger predicate).
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?, TurnManager?, Majik.Core.Stack.Stack?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?, TurnManager?, Majik.Core.Stack.Stack?)"/>
 ///   — full wiring. When <paramref name="turnManager"/> AND
 ///   <paramref name="stack"/> are both supplied, the cast-trigger predicate
 ///   enforces the "during your turn OR controller has spell on stack"
@@ -98,15 +98,13 @@ public static class VoiceOfResurgenceFactory
     /// Suitable for shape / unit tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null,
+        Create(owner, triggers: null, zoneService: null,
             turnManager: null, stack: null);
 
     /// <summary>
     /// Construct Voice of Resurgence with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers
-    /// (not used directly).</param>
     /// <param name="triggers">TriggerManager for the cast + dies triggers.
     /// May be null — both triggers are still attached to the card shape.</param>
     /// <param name="zoneService">Optional zone service so token-ETB
@@ -122,7 +120,6 @@ public static class VoiceOfResurgenceFactory
     /// in-response half is loose.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService,
         TurnManager? turnManager,

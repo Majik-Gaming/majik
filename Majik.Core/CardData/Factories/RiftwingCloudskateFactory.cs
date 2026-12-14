@@ -80,7 +80,7 @@ public static class RiftwingCloudskateFactory
     /// zone move when invoked. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Riftwing Cloudskate. When
@@ -94,7 +94,6 @@ public static class RiftwingCloudskateFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

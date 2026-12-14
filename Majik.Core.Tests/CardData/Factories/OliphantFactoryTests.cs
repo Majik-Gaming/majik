@@ -132,7 +132,7 @@ public class OliphantFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var oliphaunt = OliphantFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var oliphaunt = OliphantFactory.Create(_alice, triggers: triggers);
         oliphaunt.SetZone(ZoneType.Battlefield);
 
         var bob = new Player("Bob", 20);
@@ -148,7 +148,7 @@ public class OliphantFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var oliphaunt = OliphantFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var oliphaunt = OliphantFactory.Create(_alice, triggers: triggers);
         oliphaunt.SetZone(ZoneType.Battlefield);
 
         var otherCreature = new Creature("Grizzly Bears", "{1}{G}", 2, 2);

@@ -78,14 +78,12 @@ public static class ArchonOfCrueltyFactory
     /// <see cref="TriggerManager"/>. Suitable for dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, targetAgent: null);
+        Create(owner, triggers: null, targetAgent: null);
 
     /// <summary>
     /// Construct Archon of Cruelty with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus (parity with other ETB
-    /// factories; reserved for future event routing).</param>
     /// <param name="triggers">TriggerManager — when supplied, both the ETB
     /// and attack triggers are registered so the appropriate domain events
     /// land them on the stack automatically.</param>
@@ -94,7 +92,6 @@ public static class ArchonOfCrueltyFactory
     /// null falls back to deterministic first-item picks.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         IPlayerAgent? targetAgent)
     {
@@ -128,7 +125,7 @@ public static class ArchonOfCrueltyFactory
         IEffect BuildEffect(Func<TriggeredAbility?> getTrigger, string label) =>
             new Effect(
                 $"{CardName}: {label} — target opponent sacs creature/planeswalker, discards, loses {LifeSwing}; you draw, gain {LifeSwing}",
-                rc => ResolveTriggerBodyAsync(getTrigger(), rc.You(abilitySource), targetAgent, ResolvingGame.EventBus(rc, eventBus), rc));
+                rc => ResolveTriggerBodyAsync(getTrigger(), rc.You(abilitySource), targetAgent, rc));
 
         // ----------------------------------------------------------------
         // ETB trigger — "Whenever this creature enters, …"
@@ -173,13 +170,13 @@ public static class ArchonOfCrueltyFactory
         TriggeredAbility? trigger,
         Player controller,
         IPlayerAgent? targetAgent,
-        IEventBus? eventBus, ResolutionContext rc)
+        ResolutionContext rc)
     {
         var opponent = ResolveTargetOpponent(trigger);
         if (opponent is null) return; // no target chosen → no-op
 
         // Step 1: opponent sacrifices a creature or planeswalker (CR 701.16).
-        await SacrificeCreatureOrPlaneswalkerAsync(opponent, targetAgent, eventBus, rc).ConfigureAwait(false);
+        await SacrificeCreatureOrPlaneswalkerAsync(opponent, targetAgent, rc).ConfigureAwait(false);
 
         // Step 2: opponent discards a card (CR 701.8).
         await OpponentDiscardsAsync(opponent, targetAgent).ConfigureAwait(false);
@@ -208,7 +205,7 @@ public static class ArchonOfCrueltyFactory
     private static async ValueTask SacrificeCreatureOrPlaneswalkerAsync(
         Player opponent,
         IPlayerAgent? targetAgent,
-        IEventBus? eventBus, ResolutionContext rc)
+        ResolutionContext rc)
     {
         // CR 101.1 / 305.1 — "creature or planeswalker" = battlefield permanents
         // with CardType.Creature OR CardType.Planeswalker controlled by opponent.

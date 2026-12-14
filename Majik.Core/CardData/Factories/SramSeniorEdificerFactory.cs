@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. Trigger is attached for
 ///   inspection; not registered (no live event bus).
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. Trigger registered with <paramref name="triggers"/> so
 ///   <see cref="SpellCastEvent"/>s on the bus route it to the stack.
 ///
@@ -57,7 +57,7 @@ public static class SramSeniorEdificerFactory
     /// Suitable for dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Sram with optional runtime services. When
@@ -67,7 +67,6 @@ public static class SramSeniorEdificerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

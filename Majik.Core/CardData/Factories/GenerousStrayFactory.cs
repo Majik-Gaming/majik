@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. The ETB trigger is
 ///   attached for structural inspection; it is NOT registered (no trigger
 ///   manager supplied). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. The ETB trigger is registered when <paramref name="triggers"/>
 ///   is supplied so a <see cref="CardMovedEvent"/> to the battlefield
 ///   automatically places it on the stack (CR 603.3).
@@ -50,7 +50,7 @@ public static class GenerousStrayFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Generous Stray. When <paramref name="triggers"/> is
@@ -61,7 +61,6 @@ public static class GenerousStrayFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

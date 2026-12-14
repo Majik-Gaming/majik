@@ -99,7 +99,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -136,7 +136,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -177,7 +177,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -211,7 +211,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.GetCards().Should().BeEmpty(
             "Bob starts with an empty library for this edge case");
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 
@@ -244,7 +244,7 @@ public class RagavanNimblePilfererTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, bus, triggers);
+        var rag = RagavanNimblePilfererFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(rag);
         rag.SetZone(ZoneType.Battlefield);
 

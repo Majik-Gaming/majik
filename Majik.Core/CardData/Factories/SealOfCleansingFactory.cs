@@ -68,15 +68,6 @@ public static class SealOfCleansingFactory
     public const string Slug = "seal-of-cleansing";
 
     /// <summary>
-    /// Construct Seal of Cleansing owned and controlled by
-    /// <paramref name="owner"/>, with its self-sacrifice destroy ability
-    /// attached. Shape-only — no event bus, so the self-sacrifice cost
-    /// publishes nothing (legacy posture; dispatcher / shape / direct-
-    /// resolution tests, same as the Spellbomb factories).
-    /// </summary>
-    public static Enchantment Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c>; an enchantment gets the
@@ -86,15 +77,15 @@ public static class SealOfCleansingFactory
     /// (CR 701.16a) crediting the cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
     /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus)
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -145,7 +136,7 @@ public static class SealOfCleansingFactory
 
                 // Self-sacrifice (cost paid — happens regardless of whether a
                 // legal target remained at resolution).
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
             });
 
         destroyAbility = new ActivatedAbility(

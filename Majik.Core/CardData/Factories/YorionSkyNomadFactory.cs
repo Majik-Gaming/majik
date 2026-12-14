@@ -102,15 +102,12 @@ public static class YorionSkyNomadFactory
     /// a <see cref="TriggerManager"/>.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null, pickPermanents: null);
+        Create(owner, triggers: null, zoneService: null, pickPermanents: null);
 
     /// <summary>
     /// Constructs Yorion with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / controller.</param>
-    /// <param name="eventBus">Bus used for <see cref="StepStartedEvent"/>
-    /// to wire the delayed end-step return. Required for the
-    /// return-half to fire end-to-end.</param>
     /// <param name="triggers">Manager that registers the ETB trigger
     /// and (at ETB resolution time) the delayed end-step return.
     /// Required for both halves to fire end-to-end.</param>
@@ -124,7 +121,6 @@ public static class YorionSkyNomadFactory
     /// (CR 700.2 deterministic v1).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService,
         Func<Player, Permanent, IReadOnlyList<Permanent>>? pickPermanents)
@@ -160,7 +156,7 @@ public static class YorionSkyNomadFactory
 
         var etbEffect = new Effect(
             $"{CardName} — exile any number of other nonland permanents you own & control; return at next end step (CR 603.7)",
-            async rc => await ResolveEtbAsync(abilitySource, rc.You(abilitySource), ResolvingGame.EventBus(rc, eventBus), ResolvingGame.Triggers(rc, triggers), ResolvingGame.Zones(rc, zoneService), pickPermanents, rc).ConfigureAwait(false));
+            async rc => await ResolveEtbAsync(abilitySource, rc.You(abilitySource), ResolvingGame.EventBus(rc, null), ResolvingGame.Triggers(rc, triggers), ResolvingGame.Zones(rc, zoneService), pickPermanents, rc).ConfigureAwait(false));
 
         var etb = new TriggeredAbility(
             source: card,

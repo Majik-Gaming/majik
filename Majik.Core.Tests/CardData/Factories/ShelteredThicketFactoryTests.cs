@@ -85,7 +85,7 @@ public class ShelteredThicketFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var thicket = ShelteredThicketFactory.Create(_alice, bus);
+        var thicket = ShelteredThicketFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(thicket);
         thicket.SetZone(ZoneType.Hand);
 

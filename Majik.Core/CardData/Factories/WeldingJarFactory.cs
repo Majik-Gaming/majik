@@ -61,14 +61,6 @@ public static class WeldingJarFactory
     public const string PrintedManaCost = "{0}";
 
     /// <summary>
-    /// Construct Welding Jar — a {0} Artifact whose sole printed ability is
-    /// "Sacrifice this artifact: Regenerate target artifact." Shape-only — no
-    /// event bus, so the self-sacrifice cost publishes nothing (legacy posture;
-    /// suitable for dispatcher / structural tests).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -78,15 +70,15 @@ public static class WeldingJarFactory
     /// crediting the cost-payer.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
     /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -116,7 +108,7 @@ public static class WeldingJarFactory
             $"{CardName}: regenerate target artifact (sacrifice self)",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Self-sacrifice: Battlefield → Graveyard. Idempotent if
                 // somehow already off the battlefield (mirrors
                 // TormodsCryptFactory.SacrificeSelf shape).

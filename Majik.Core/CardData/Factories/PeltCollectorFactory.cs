@@ -80,7 +80,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CountersService.Add"/> fallthrough (no replacement rewrites,
 ///   no event publish). This is the overload <see cref="NamedCardFactory"/>
 ///   dispatches to.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, ContinuousEffectsService?)"/>
 ///   — fully wired. The enter-or-dies trigger registers; counter placement
 ///   routes through the replacement bus + publishes
 ///   <see cref="CounterAddedEvent"/>; the Trample static registers with the
@@ -116,7 +116,7 @@ public static class PeltCollectorFactory
     /// dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null, continuousEffects: null);
+        Create(owner, triggers: null, replacements: null, continuousEffects: null);
 
     /// <summary>
     /// Construct Pelt Collector with optional runtime services.
@@ -130,10 +130,6 @@ public static class PeltCollectorFactory
     /// counter placement routes through <see cref="CountersService.Add"/>
     /// so Hardened Scales / Doubling Season can rewrite the count
     /// (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied the counter
-    /// placement publishes <see cref="CounterAddedEvent"/> so
-    /// counters-matter payoffs (Animation Module, Conclave Mentor) can
-    /// chain.</param>
     /// <param name="continuousEffects">Layers service the counter-gated
     /// Trample static registers against. Pass null to skip the static
     /// (shape-only).</param>
@@ -141,7 +137,6 @@ public static class PeltCollectorFactory
         Player owner,
         TriggerManager? triggers,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         ContinuousEffectsService? continuousEffects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -199,7 +194,7 @@ public static class PeltCollectorFactory
                 // Scales / Doubling Season rewrite the count and the
                 // post-commit CounterAddedEvent fires.
                 if (!rc.SourceIsStillThatPermanent(abilitySource)) return;
-                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, eventBus));
+                CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null));
             });
 
         var trigger = new TriggeredAbility(

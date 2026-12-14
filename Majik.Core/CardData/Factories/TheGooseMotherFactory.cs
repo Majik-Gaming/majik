@@ -86,7 +86,7 @@ namespace Majik.Core.CardData.Factories;
 ///   for shape / dispatcher tests but not registered with any
 ///   <see cref="TriggerManager"/>, and counter placements / Food ETBs bypass
 ///   the replacement / event / zone buses.</item>
-///   <item><see cref="Create(Player, ZoneService?, TriggerManager?, ReplacementBus?, IEventBus?)"/>
+///   <item><see cref="Create(Player, ZoneService?, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired; the three triggers register, the ETB counters route
 ///   through the replacement + event buses (Hardened Scales / Animation
 ///   Module), and every Food token's ETB routes through
@@ -125,7 +125,7 @@ public static class TheGooseMotherFactory
     /// to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zones: null, triggers: null, replacements: null, eventBus: null);
+        Create(owner, zones: null, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct The Goose Mother with optional runtime services.
@@ -140,15 +140,11 @@ public static class TheGooseMotherFactory
     /// <param name="replacements">Routed through
     /// <see cref="CountersService.Add"/> for the ETB counters (Hardened Scales
     /// / Doubling Season bumps — CR 614).</param>
-    /// <param name="eventBus">Publishes the <see cref="CounterAddedEvent"/>
-    /// for the ETB counters so "+1/+1 counters were put on …" triggers can
-    /// chain.</param>
     public static Creature Create(
         Player owner,
         ZoneService? zones,
         TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

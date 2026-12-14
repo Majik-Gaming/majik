@@ -117,7 +117,7 @@ public static class UginEyeOfTheStormsFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Planeswalker Create(Player owner) =>
-        Create(owner, colouredPermanentResolver: null, eventBus: null, random: null);
+        Create(owner, colouredPermanentResolver: null, random: null);
 
     /// <summary>
     /// Construct Ugin, Eye of the Storms.
@@ -128,16 +128,12 @@ public static class UginEyeOfTheStormsFactory
     /// permanent that's one or more colors" clause. v1 picks the first
     /// still-coloured, still-on-battlefield candidate. May be null — the
     /// clause then no-ops ("up to one" → zero).</param>
-    /// <param name="eventBus">Bus used to schedule the −11 grant's
-    /// end-of-turn cleanup (CR 514.2). May be null — the grant then
-    /// persists until a caller clears it (tests).</param>
     /// <param name="random">Shuffle source for the −11 "then shuffle"
     /// (CR 400.7). May be null — the library is left in order (a no-op
     /// shuffle is rules-immaterial for the observable contract).</param>
     public static Planeswalker Create(
         Player owner,
         Func<IReadOnlyList<Card>>? colouredPermanentResolver,
-        IEventBus? eventBus,
         GameRandom? random)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -259,7 +255,7 @@ public static class UginEyeOfTheStormsFactory
             // captured (#3613).
             if (picks.Count > 0)
             {
-                ExilePlayPermission.ScheduleRevocation(controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), () =>
+                ExilePlayPermission.ScheduleRevocation(controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), () =>
                 {
                     foreach (var card in picks) card.ClearRuntimeExileCast();
                 });

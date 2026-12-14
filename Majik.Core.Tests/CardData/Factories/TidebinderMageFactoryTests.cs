@@ -225,7 +225,7 @@ public class TidebinderMageFactoryTests : IDisposable
         var bus = new EventBus();
         var triggers = new TriggerManager(new Majik.Core.Stack.Stack(bus), bus);
 
-        var tide = TidebinderMageFactory.Create(_alice, bus, triggers);
+        var tide = TidebinderMageFactory.Create(_alice, triggers);
         tide.SetOwner(_alice);
         tide.SetController(_alice);
         tide.SetZone(ZoneType.Battlefield);

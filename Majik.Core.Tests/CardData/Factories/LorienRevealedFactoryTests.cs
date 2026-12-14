@@ -180,7 +180,7 @@ public class LorienRevealedFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = LorienRevealedFactory.Create(_alice, bus);
+        var card = LorienRevealedFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 

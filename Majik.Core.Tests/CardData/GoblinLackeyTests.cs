@@ -92,7 +92,7 @@ public class GoblinLackeyTests
         _alice.Zones.Hand.AddCard(goblinPiledriver);
         goblinPiledriver.SetZone(ZoneType.Hand);
 
-        var lackey = GoblinLackeyFactory.Create(_alice, zones, bus, triggers);
+        var lackey = GoblinLackeyFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(lackey);
         lackey.SetZone(ZoneType.Battlefield);
 
@@ -121,7 +121,7 @@ public class GoblinLackeyTests
         // Empty hand — the trigger should still resolve gracefully.
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
 
-        var lackey = GoblinLackeyFactory.Create(_alice, zones, bus, triggers);
+        var lackey = GoblinLackeyFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(lackey);
         lackey.SetZone(ZoneType.Battlefield);
 
@@ -152,7 +152,7 @@ public class GoblinLackeyTests
         _alice.Zones.Hand.AddCard(bears);
         bears.SetZone(ZoneType.Hand);
 
-        var lackey = GoblinLackeyFactory.Create(_alice, zones, bus, triggers);
+        var lackey = GoblinLackeyFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(lackey);
         lackey.SetZone(ZoneType.Battlefield);
 
@@ -184,7 +184,7 @@ public class GoblinLackeyTests
         _alice.Zones.Hand.AddCard(mogg);
         mogg.SetZone(ZoneType.Hand);
 
-        var lackey = GoblinLackeyFactory.Create(_alice, zones, bus, triggers);
+        var lackey = GoblinLackeyFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(lackey);
         lackey.SetZone(ZoneType.Battlefield);
 

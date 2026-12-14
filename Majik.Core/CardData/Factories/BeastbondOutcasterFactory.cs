@@ -65,14 +65,14 @@ public static class BeastbondOutcasterFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Beastbond Outcaster with optional event bus + trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a battlefield-enter event queues it automatically.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

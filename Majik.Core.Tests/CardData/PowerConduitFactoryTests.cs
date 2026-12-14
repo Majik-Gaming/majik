@@ -231,7 +231,7 @@ public class PowerConduitFactoryTests
     public void Activated_Resolve_RoutesPlacementThroughReplacementBus_HardenedScalesBumps()
     {
         var bus = new ReplacementBus();
-        var pc = PowerConduitFactory.Create(_alice, bus, eventBus: null);
+        var pc = PowerConduitFactory.Create(_alice, bus);
         PutOnBattlefield(_alice, pc);
 
         var scales = HardenedScalesFactory.Create(_alice, bus);
@@ -265,7 +265,7 @@ public class PowerConduitFactoryTests
         var observed = new List<CounterAddedEvent>();
         bus.Subscribe<CounterAddedEvent>(observed.Add);
 
-        var pc = PowerConduitFactory.Create(_alice, replacements: null, eventBus: bus);
+        var pc = PowerConduitFactory.Create(_alice, replacements: null);
         PutOnBattlefield(_alice, pc);
 
         var source = new Creature("Source", "{1}", 1, 1);

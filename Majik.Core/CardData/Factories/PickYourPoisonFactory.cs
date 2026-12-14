@@ -120,8 +120,7 @@ public static class PickYourPoisonFactory
     public static SpellDefinition BuildDefinition(
         Player caster,
         IReadOnlyList<Player> allPlayers,
-        IPlayerAgent? agent,
-        IEventBus? eventBus = null)
+        IPlayerAgent? agent)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(allPlayers);
@@ -153,7 +152,7 @@ public static class PickYourPoisonFactory
                     if (!seen.Add(raw)) continue;      // CR 700.2d — each mode at most once
                     if (seen.Count > PickCount) break; // CR 700.2d — pick count cap
 
-                    effectsOut.Add(BuildModeEffect(raw, caster, allPlayers, agent, p, eventBus));
+                    effectsOut.Add(BuildModeEffect(raw, caster, allPlayers, agent, p));
                 }
                 return effectsOut;
             });
@@ -164,8 +163,7 @@ public static class PickYourPoisonFactory
         Player caster,
         IReadOnlyList<Player> allPlayers,
         IPlayerAgent? agent,
-        ChosenSpellParams p,
-        IEventBus? eventBus)
+        ChosenSpellParams p)
     {
         var (label, filter) = mode switch
         {
@@ -187,7 +185,7 @@ public static class PickYourPoisonFactory
 
         return new Effect($"{CardName}: each opponent sacrifices a {label} of their choice", async rc =>
         {
-            var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+            var eventBusInPlay = ResolvingGame.EventBus(rc, null);
             // Prefer the resolution-time player list when the runtime supplies
             // it; otherwise use the list captured at cast time.
             var players = p.AllPlayers is { Count: > 0 } fresh ? fresh : allPlayers;

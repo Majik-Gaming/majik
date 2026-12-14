@@ -67,7 +67,7 @@ public static class ThirdPathIconoclastFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Third Path Iconoclast with optional event bus + trigger
@@ -76,15 +76,12 @@ public static class ThirdPathIconoclastFactory
     /// <see cref="SpellCastEvent"/>.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly by this factory; reserved for
-    /// future lifecycle subscribers (e.g. LTB unregister).</param>
     /// <param name="triggers">TriggerManager for the token trigger. May be
     /// null — the trigger is still attached to the card shape.</param>
     /// <param name="zoneService">Optional zone service so the token-ETB
     /// CardMovedEvent fires. Pass null for a raw battlefield placement.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

@@ -78,7 +78,7 @@ public static class MagebaneLizardFactory
     /// dispatches to (production routed build).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Magebane Lizard with an optional event bus + trigger manager.
@@ -87,13 +87,10 @@ public static class MagebaneLizardFactory
     /// <see cref="SpellCastEvent"/>.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers; not
-    /// used directly by this factory.</param>
     /// <param name="triggers">TriggerManager for the ping trigger. May be null —
     /// the trigger is still attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -144,7 +144,7 @@ public class LightUpTheStageTests
 
         var top = NewCardInLibrary(_alice, "Top", "{R}");
 
-        var effects = LightUpTheStageFactory.BuildResolveEffect(_alice, bus);
+        var effects = LightUpTheStageFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
@@ -174,7 +174,7 @@ public class LightUpTheStageTests
         // No bus → no scheduling. Test path must manually clear if desired.
         var top = NewCardInLibrary(_alice, "Top", "{R}");
 
-        var effects = LightUpTheStageFactory.BuildResolveEffect(_alice, eventBus: null);
+        var effects = LightUpTheStageFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);

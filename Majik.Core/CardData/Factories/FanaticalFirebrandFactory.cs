@@ -104,14 +104,6 @@ public static class FanaticalFirebrandFactory
     public const int PingDamage = 1;
 
     /// <summary>
-    /// Construct Fanatical Firebrand owned and controlled by
-    /// <paramref name="owner"/>. Haste keyword marker + the tap-sac-ping
-    /// activated ability are attached to the card. No bus ⇒ the self-sacrifice
-    /// cost publishes nothing (legacy shape-only posture).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -119,14 +111,14 @@ public static class FanaticalFirebrandFactory
     /// Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Fanatical Firebrand. When <paramref name="eventBus"/> is
-    /// supplied the self-sacrifice activation cost publishes a
+    /// Construct Fanatical Firebrand. In a game
+    /// the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -166,7 +158,7 @@ public static class FanaticalFirebrandFactory
             $"{CardName}: 1 damage to any target + sac self",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 var subject = (ctx.Source as Permanent) ?? abilitySource;
 
                 // Sacrifice payment — battlefield → controller's graveyard.

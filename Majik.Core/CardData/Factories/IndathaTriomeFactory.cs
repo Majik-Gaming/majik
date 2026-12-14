@@ -56,17 +56,10 @@ public static class IndathaTriomeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("indatha-triome");
 
-    /// <summary>Construct Indatha Triome owned and controlled by
-    /// <paramref name="owner"/>. Shape-only path — no event bus, so cycling
-    /// does not publish <see cref="CardCycledEvent"/>.</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>Construct Indatha Triome with optional bus wiring for the
     /// cycling resolve publication (CR 702.32d).</summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against.</param>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -76,7 +69,7 @@ public static class IndathaTriomeFactory
         // The shared primitive appends DiscardSelfCost (CR 702.32a hand-zone
         // gate), the "Cycling" keyword marker, and the CardCycledEvent
         // publish (CR 702.32d) when a bus is supplied.
-        CyclingFactory.Build(land, new ManaCostCost("{3}"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("{3}"));
 
         return land;
     }

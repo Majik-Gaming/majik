@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>; lord static not registered (no
 ///   layers service); battlefield moves use raw zone manipulation.
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, ContinuousEffectsService?, ZoneService?, IEventBus?, TriggerManager?)"/>
+/// - <see cref="Create(Player, ContinuousEffectsService?, ZoneService?, TriggerManager?)"/>
 ///   — fully wired. Lord static registers with
 ///   <paramref name="continuousEffects"/>; ETB trigger registers with
 ///   <paramref name="triggers"/>; reveals publish on
@@ -107,7 +107,6 @@ public static class MuxusGoblinGrandeeFactory
         Create(owner,
             continuousEffects: null,
             zoneService: null,
-            eventBus: null,
             triggers: null);
 
     /// <summary>
@@ -122,9 +121,6 @@ public static class MuxusGoblinGrandeeFactory
     /// <see cref="ZoneService.MoveCard"/> so <see cref="CardMovedEvent"/>
     /// publishes for ETB-trigger / replacement subscribers (Containment
     /// Priest, Soul Warden, etc.).</param>
-    /// <param name="eventBus">When supplied, each of the six peeked cards
-    /// publishes a <see cref="CardRevealedEvent"/> with reason
-    /// <c>"muxus"</c>.</param>
     /// <param name="triggers">When supplied, the ETB trigger registers
     /// with the bus so a battlefield-entry move automatically queues
     /// the ability on the stack (CR 603.2).</param>
@@ -132,7 +128,6 @@ public static class MuxusGoblinGrandeeFactory
         Player owner,
         ContinuousEffectsService? continuousEffects,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -179,7 +174,7 @@ public static class MuxusGoblinGrandeeFactory
         var etbEffect = Effect.WithContext(
             $"{CardName}: reveal top {EtbRevealCount}, Goblin creatures → battlefield, " +
             "rest → bottom of library in random order",
-            rc => ResolveEtb(rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService), ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveEtb(rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService), ResolvingGame.EventBus(rc, null)));
 
         var etbTrigger = new TriggeredAbility(
             source: card,

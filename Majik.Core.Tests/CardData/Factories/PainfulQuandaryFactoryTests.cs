@@ -81,7 +81,7 @@ public class PainfulQuandaryFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var quandary = PainfulQuandaryFactory.Create(
-            _alice, triggers, bus, agentSelector: null);
+            _alice, triggers, agentSelector: null);
         _alice.Zones.Battlefield.AddCard(quandary);
         quandary.SetZone(ZoneType.Battlefield);
 
@@ -100,7 +100,7 @@ public class PainfulQuandaryFactoryTests
         var triggers = new TriggerManager(stack, bus);
 
         var quandary = PainfulQuandaryFactory.Create(
-            _alice, triggers, bus, agentSelector: null);
+            _alice, triggers, agentSelector: null);
         _alice.Zones.Battlefield.AddCard(quandary);
         quandary.SetZone(ZoneType.Battlefield);
 

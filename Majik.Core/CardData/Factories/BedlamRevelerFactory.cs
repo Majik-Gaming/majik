@@ -76,7 +76,7 @@ namespace Majik.Core.CardData.Factories;
 ///   for shape inspection. Prowess trigger is NOT wired (no continuous-
 ///   effects service). The ETB trigger has no <see cref="TriggerManager"/>
 ///   registration. Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. The ETB trigger is registered when
 ///   <paramref name="triggers"/> is supplied; the Prowess trigger is
 ///   wired when <paramref name="effects"/> is supplied. The ETB discards
@@ -119,14 +119,12 @@ public static class BedlamRevelerFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Bedlam Reveler with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers
-    /// (LTB unregister, etc.). Not used directly by this factory today.</param>
     /// <param name="triggers">When supplied, the ETB trigger registers
     /// so a <see cref="Majik.Core.Events.CardMovedEvent"/> Stack →
     /// Battlefield for this card lands the trigger on the stack
@@ -138,7 +136,6 @@ public static class BedlamRevelerFactory
     /// marker still attaches).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {

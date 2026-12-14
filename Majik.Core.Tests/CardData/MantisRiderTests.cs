@@ -342,7 +342,7 @@ public class MantisRiderTests
             bob.Zones.Battlefield.AddCard(target);
             target.SetZone(ZoneType.Battlefield);
 
-            var mage = ReflectorMageFactory.Create(alice, zoneService: null, eventBus: bus, triggers: null);
+            var mage = ReflectorMageFactory.Create(alice, zoneService: null, triggers: null);
             var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
             etb.SetChosenTargets(new IReadOnlyList<object>[]
             {

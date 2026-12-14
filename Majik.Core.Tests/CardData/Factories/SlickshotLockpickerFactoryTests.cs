@@ -161,7 +161,7 @@ public class SlickshotLockpickerFactoryTests
     public void GrantedFlashback_ExpiresAtEndOfTurn_WhenBusWired()
     {
         var bus = new EventBus();
-        var card = SlickshotLockpickerFactory.Create(_alice, bus);
+        var card = SlickshotLockpickerFactory.Create(_alice);
         var bolt = GraveInstant("Lightning Bolt", "{R}");
 
         ResolveEtbWithTarget(card, bolt);

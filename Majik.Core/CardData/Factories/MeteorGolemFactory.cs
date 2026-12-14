@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Overloads
 /// - <see cref="Create(Player)"/> — card shape + ETB trigger attached. No
 ///   TriggerManager wiring; suitable for shape / dispatcher tests.
-/// - <see cref="Create(Player, IEventBus, TriggerManager)"/> — full wiring:
+/// - <see cref="Create(Player, TriggerManager)"/> — full wiring:
 ///   ETB registered for automatic firing on Meteor Golem's own
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/> into
 ///   <see cref="ZoneType.Battlefield"/>.
@@ -91,19 +91,16 @@ public static class MeteorGolemFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Meteor Golem with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus — reserved for parity with other
-    /// ETB factories. May be null.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
     /// against. May be null — trigger remains attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

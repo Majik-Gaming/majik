@@ -81,7 +81,7 @@ public static class BridgeFromBelowFactory
     /// via the runtime overload.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Bridge from Below with optional runtime services.
@@ -94,7 +94,6 @@ public static class BridgeFromBelowFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

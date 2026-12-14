@@ -231,7 +231,7 @@ public class FlickerwispFactoryTests
         grizzly.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(grizzly);
 
-        var wisp = FlickerwispFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var wisp = FlickerwispFactory.Create(_alice, triggers: triggers);
         var etb = wisp.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[]
         {
@@ -282,7 +282,7 @@ public class FlickerwispFactoryTests
         // Owner-keyed zone: the card lives in Bob's battlefield zone.
         _bob.Zones.Battlefield.AddCard(stolen);
 
-        var wisp = FlickerwispFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var wisp = FlickerwispFactory.Create(_alice, triggers: triggers);
         var etb = wisp.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[]
         {
@@ -332,7 +332,7 @@ public class FlickerwispFactoryTests
         grizzly.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(grizzly);
 
-        var wisp = FlickerwispFactory.Create(_alice, eventBus: bus, triggers: triggerManager);
+        var wisp = FlickerwispFactory.Create(_alice, triggers: triggerManager);
 
         // Pre-set target on the ETB trigger before it fires via the bus.
         var etb = wisp.Abilities.OfType<TriggeredAbility>().Single();

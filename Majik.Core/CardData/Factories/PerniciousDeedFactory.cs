@@ -54,17 +54,6 @@ namespace Majik.Core.CardData.Factories;
 public static class PerniciousDeedFactory
 {
     /// <summary>
-    /// Construct Pernicious Deed. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to on the production routed
-    /// build; the sweep reads every player's battlefield from the LIVE
-    /// resolution context (<c>ctx.Game.AllPlayers</c>) at resolution, so it is
-    /// correct in real games. Activated ability resolves with X = 0 (single-arg
-    /// path can't know X — see the announced X deferral).
-    /// </summary>
-    public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -74,18 +63,17 @@ public static class PerniciousDeedFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
     /// resolve-path sweep closure so the sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
     public static Enchantment Create(
-        Player owner,
-        IEventBus? eventBus)
+        Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

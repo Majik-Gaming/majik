@@ -88,7 +88,7 @@ public static class TidehollowScullerFactory
     /// dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Tidehollow Sculler with optional runtime services. When
@@ -97,7 +97,6 @@ public static class TidehollowScullerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

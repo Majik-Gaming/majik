@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   activated abilities attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). Suitable for dispatcher /
 ///   shape / Haste-marker tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
 ///   "Whenever a player cycles" triggers fire.
 ///
@@ -73,22 +73,12 @@ public static class IgneousPouncerFactory
     public const string MountaincyclingCost = "{2}";
 
     /// <summary>
-    /// Construct Igneous Pouncer with no event bus. The swampcycling +
-    /// mountaincycling activated abilities are attached to the card shape;
-    /// activation is gated to the controller's hand by
-    /// <see cref="DiscardSelfCost.CanPay"/>. Shape-only — no
-    /// <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Igneous Pouncer. When <paramref name="eventBus"/> is
-    /// supplied each cycling resolve body publishes
+    /// Construct Igneous Pouncer. In a game
+    /// each cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -130,16 +120,14 @@ public static class IgneousPouncerFactory
             cycleCost: new ManaCostCost(SwampcyclingCost),
             predicate: swampOrMountain,
             typedKeyword: "Swampcycling",
-            kindLabel: "Swamp or Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Swamp or Mountain card");
 
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(MountaincyclingCost),
             predicate: swampOrMountain,
             typedKeyword: "Mountaincycling",
-            kindLabel: "Swamp or Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Swamp or Mountain card");
 
         return card;
     }

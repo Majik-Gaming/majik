@@ -124,7 +124,7 @@ public class TopiaryPantherFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = TopiaryPantherFactory.Create(_alice, bus);
+        var card = TopiaryPantherFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 

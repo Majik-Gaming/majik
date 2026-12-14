@@ -92,7 +92,7 @@ public class XandersLoungeFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = XandersLoungeFactory.Create(_alice, eventBus: bus);
+        var triome = XandersLoungeFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

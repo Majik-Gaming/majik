@@ -88,7 +88,7 @@ public class CanyonSloughFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var slough = CanyonSloughFactory.Create(_alice, eventBus: bus, replacements: null);
+        var slough = CanyonSloughFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(slough);
         slough.SetZone(ZoneType.Hand);
 
@@ -117,7 +117,7 @@ public class CanyonSloughFactoryTests
     public void CanyonSlough_RegistersEntersTappedReplacement_WhenBusSupplied()
     {
         var replacements = new ReplacementBus();
-        var slough = CanyonSloughFactory.Create(_alice, eventBus: null, replacements: replacements);
+        var slough = CanyonSloughFactory.Create(_alice, replacements: replacements);
 
         slough.Should().NotBeNull();
         // The replacement is registered on the supplied bus (CR 614.1c); the

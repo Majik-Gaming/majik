@@ -106,7 +106,6 @@ public class DriftingMeadowFactoryTests
 
         var meadow = DriftingMeadowFactory.Create(
             _alice,
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(meadow);
         meadow.SetZone(ZoneType.Hand);

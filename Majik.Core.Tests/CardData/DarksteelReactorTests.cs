@@ -114,7 +114,7 @@ public class DarksteelReactorTests
         var opponents = new[] { _bob };
         // A game-built Reactor has no win condition at all (#4807), so "not lost"
         // could not fail on it: this case keeps the overload that has one.
-        var reactor = DarksteelReactorFactory.Create(_alice, eventBus: null, triggers: null, opponents: opponents);
+        var reactor = DarksteelReactorFactory.Create(_alice, triggers: null, opponents: opponents);
         PutOnBattlefield(reactor);
 
         // Pre-seed 18 charges so the next upkeep tick reaches 19 (still

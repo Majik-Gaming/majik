@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Cycling attached
 ///   without an event bus (no CardCycledEvent publication); enters-tapped
 ///   omitted. Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, ReplacementBus?)"/> — fully
+/// - <see cref="Create(Player, ReplacementBus?)"/> — fully
 ///   wired.
 /// </summary>
 [CardName("Desert of the Glorified")]
@@ -74,17 +74,15 @@ public static class DesertOfTheGlorifiedFactory
     /// gated to the controller's hand by <see cref="DiscardSelfCost.CanPay"/>.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Desert of the Glorified with full bus wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against.</param>
-    public static Land Create(Player owner, IEventBus? eventBus, ReplacementBus? replacements)
+    public static Land Create(Player owner, ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -112,7 +110,7 @@ public static class DesertOfTheGlorifiedFactory
         // card." The primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost(CyclingCost));
 
         return land;
     }

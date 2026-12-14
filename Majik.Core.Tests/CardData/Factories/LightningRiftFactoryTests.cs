@@ -163,7 +163,6 @@ public class LightningRiftFactoryTests
         var thicket = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Tranquil Thicket", "G", "Forest" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(thicket);
         thicket.SetZone(ZoneType.Hand);

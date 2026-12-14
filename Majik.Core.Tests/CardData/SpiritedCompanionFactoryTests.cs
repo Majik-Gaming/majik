@@ -111,7 +111,7 @@ public class SpiritedCompanionFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = SpiritedCompanionFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var card = SpiritedCompanionFactory.Create(_alice, triggers: triggers);
 
         var top = NewCardInLibrary(_alice, "TopCard");
 

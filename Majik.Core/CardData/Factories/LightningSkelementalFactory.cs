@@ -119,7 +119,7 @@ public static class LightningSkelementalFactory
     /// resolve-time-fx-sacrifice-bus pay-down; mirrors Spark Elemental).
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, zoneService: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Lightning Skelemental with full runtime wiring.
@@ -131,16 +131,10 @@ public static class LightningSkelementalFactory
     /// <param name="zoneService">Zone service the sacrifice routes through so
     /// LTB / zone-change events fire. May be null — raw-zone sacrifice path via
     /// <see cref="Fx.Sacrifice"/>.</param>
-    /// <param name="eventBus">Bus the end-step self-sacrifice publishes
-    /// <see cref="PermanentSacrificedEvent"/> on (CR 701.16a). When supplied the
-    /// resolve-time sac routes through
-    /// <see cref="Fx.Sacrifice(ICard)"/>; null falls back to
-    /// the publish-nothing path (zone-service move / bare <see cref="Fx.Sacrifice"/>).</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ZoneService? zoneService,
-        IEventBus? eventBus = null)
+        ZoneService? zoneService)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -219,7 +213,7 @@ public static class LightningSkelementalFactory
             $"{CardName}: at the beginning of the end step, sacrifice this creature",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 // Only sacrifice while still on the battlefield (it may have
                 // already left — e.g. died in combat earlier the same turn).

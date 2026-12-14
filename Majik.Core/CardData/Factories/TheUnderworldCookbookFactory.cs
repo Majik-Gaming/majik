@@ -94,15 +94,6 @@ public static class TheUnderworldCookbookFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Construct The Underworld Cookbook owned and controlled by
-    /// <paramref name="owner"/>. Both activated abilities are attached
-    /// structurally; the Food-token ETB and the grave→hand return use
-    /// direct-zone mutation (no <see cref="ZoneService"/> wired in this
-    /// shape-test posture).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c>; an artifact gets the
@@ -112,16 +103,16 @@ public static class TheUnderworldCookbookFactory
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the graveyard-return self-sacrifice
     /// <see cref="AdditionalCost"/> so the cost-payment path publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -131,7 +122,7 @@ public static class TheUnderworldCookbookFactory
         card.SetController(owner);
 
         AttachFoodCreationAbility(card, owner);
-        AttachGraveyardReturnAbility(card, owner, eventBus);
+        AttachGraveyardReturnAbility(card, owner);
 
         return card;
     }
@@ -174,7 +165,7 @@ public static class TheUnderworldCookbookFactory
     /// hand return that honours the ability's <see cref="TargetRequest"/>
     /// chosen at activation time (CR 602.2b).
     /// </summary>
-    private static void AttachGraveyardReturnAbility(Permanent card, Player owner, IEventBus? eventBus)
+    private static void AttachGraveyardReturnAbility(Permanent card, Player owner)
     {
         ActivatedAbility? ability = null;
 
@@ -187,7 +178,7 @@ public static class TheUnderworldCookbookFactory
                 // behaviour is observable even when the generic
                 // AdditionalCost.Sacrifice payment is a no-op stub (same
                 // posture as RenegadeMapFactory / ExpeditionMapFactory).
-                await SacrificeSelfAsync(card, owner, controller, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(card, owner, controller, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
                 ResolveGraveyardReturn(controller, ability);
             });
 

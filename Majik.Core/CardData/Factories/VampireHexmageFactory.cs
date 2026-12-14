@@ -72,16 +72,6 @@ public static class VampireHexmageFactory
     public const string Slug = "vampire-hexmage";
 
     /// <summary>
-    /// Construct Vampire Hexmage owned and controlled by
-    /// <paramref name="owner"/>. The First strike keyword marker + the
-    /// sacrifice-to-remove-counters activated ability are attached to the
-    /// card. No bus ⇒ the resolve-closure sacrifice publishes nothing (legacy
-    /// shape-only posture). This is the overload <see cref="NamedCardFactory"/>
-    /// dispatches to.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises a two-param
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -91,15 +81,15 @@ public static class VampireHexmageFactory
     /// Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Vampire Hexmage. When <paramref name="eventBus"/> is supplied
+    /// Construct Vampire Hexmage. In a game
     /// the resolve-closure self-sacrifice publishes a
     /// <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a) crediting the
     /// controller; when null the move still happens but nothing is published.
     /// </summary>
-    public static Creature Create(Player owner, Events.IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -128,7 +118,7 @@ public static class VampireHexmageFactory
             $"{CardName}: sacrifice self + remove all counters from target permanent",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Sacrifice payment — battlefield → owner's graveyard.
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
                 // when a bus is wired so PermanentSacrificedEvent fires; bus-less

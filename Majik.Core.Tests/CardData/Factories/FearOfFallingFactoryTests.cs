@@ -56,7 +56,7 @@ public class FearOfFallingFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = FearOfFallingFactory.Create(alice, triggers, bus);
+        var card = FearOfFallingFactory.Create(alice, triggers);
         alice.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);
         card.ClearSummoningSickness();
@@ -95,7 +95,7 @@ public class FearOfFallingFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = FearOfFallingFactory.Create(alice, triggers, bus);
+        var card = FearOfFallingFactory.Create(alice, triggers);
         alice.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);
         card.ClearSummoningSickness();

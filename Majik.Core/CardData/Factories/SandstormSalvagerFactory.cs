@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   bus-driven, and without a <see cref="ContinuousEffectsService"/> the
 ///   trample grant no-ops (the +1/+1 counters still land). This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, ZoneService?, TriggerManager?, ContinuousEffectsService?, ReplacementBus?, IEventBus?)"/>
+/// - <see cref="Create(Player, ZoneService?, TriggerManager?, ContinuousEffectsService?, ReplacementBus?)"/>
 ///   — fully wired.
 /// </summary>
 [CardName("Sandstorm Salvager")]
@@ -93,7 +93,7 @@ public static class SandstormSalvagerFactory
     /// </summary>
     public static Creature Create(Player owner) =>
         Create(owner, zones: null, triggers: null, continuousEffects: null,
-               replacements: null, eventBus: null);
+               replacements: null);
 
     /// <summary>
     /// Construct Sandstorm Salvager with optional runtime services.
@@ -110,15 +110,12 @@ public static class SandstormSalvagerFactory
     /// controlled token). Null → no trample grant (counters still land).</param>
     /// <param name="replacements">Optional <see cref="ReplacementBus"/> routed
     /// through <see cref="CountersService.Add"/> for the +1/+1 placement.</param>
-    /// <param name="eventBus">Routed through <see cref="CountersService.Add"/> so
-    /// each +1/+1 placement publishes <see cref="CounterAddedEvent"/>.</param>
     public static Creature Create(
         Player owner,
         ZoneService? zones,
         TriggerManager? triggers,
         ContinuousEffectsService? continuousEffects,
-        ReplacementBus? replacements = null,
-        IEventBus? eventBus = null)
+        ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -184,7 +181,7 @@ public static class SandstormSalvagerFactory
                         // Hardened Scales / Doubling Season rewrite the count.
                         CountersService.Add(
                             token, CounterType.PlusOnePlusOne, CounterAmount,
-                            ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus));
+                            ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, null));
                     }
                 }
 

@@ -110,15 +110,6 @@ public static class BloodthirstyAdversaryFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Canonical build: Creature — Vampire, {1}{R}, 2/2, Haste, plus the ETB
-    /// reflexive trigger. This is the overload <see cref="NamedCardFactory"/>
-    /// dispatches to. No event bus ⇒ the flashback grants the ETB stamps have
-    /// no auto-cleanup hook (callers manage end-of-turn manually); the count +
-    /// counters + grant still apply.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the source generator recognises and the
     /// <b>production</b> <c>GameFacade</c> routed build dispatches to (via
     /// <see cref="NamedCardFactory.Create(string, Player, ContinuousEffectsService?)"/>).
@@ -131,15 +122,15 @@ public static class BloodthirstyAdversaryFactory
     /// Stormbreath Dragon.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
     /// Construct Bloodthirsty Adversary, attaching the ETB reflexive trigger.
-    /// When <paramref name="eventBus"/> is supplied the flashback grants the ETB
+    /// In a game the flashback grants the ETB
     /// stamps are cleared on the next Cleanup step (CR 514.2); when null the
     /// grants persist (shape / direct-call path).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -235,7 +226,7 @@ public static class BloodthirstyAdversaryFactory
 
                     // CR 514.2 — clear the grant at the next Cleanup step so
                     // the free cast is bounded to this turn (matches Snapcaster).
-                    ScheduleEndOfTurnClear(ResolvingGame.EventBus(ctx, eventBus), target);
+                    ScheduleEndOfTurnClear(ResolvingGame.EventBus(ctx, null), target);
                 }
             });
 

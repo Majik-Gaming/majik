@@ -98,7 +98,7 @@ public static class ShrineOfBurningRageFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -111,10 +111,10 @@ public static class ShrineOfBurningRageFactory
     /// routed activation path; the structural overload below leaves it null.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
     /// sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a). <paramref name="triggers"/> (when non-null) registers the
@@ -122,7 +122,6 @@ public static class ShrineOfBurningRageFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -200,7 +199,7 @@ public static class ShrineOfBurningRageFactory
             $"{CardName}: deal damage = charge counters to any target",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Snapshot BEFORE the sacrifice — once the Shrine is in the
                 // graveyard its Counters bag is gone (CR 121.2).
                 var damage = rc.SourceView(abilitySource).Status.Counters.Count(CounterType.Charge);

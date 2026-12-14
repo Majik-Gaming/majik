@@ -73,7 +73,7 @@ public class PugnaciousHammerskullFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = PugnaciousHammerskullFactory.Create(_alice, bus, triggers);
+        var card = PugnaciousHammerskullFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, card);
 
         bus.Publish(new AttackersDeclaredEvent(AttackWith(_alice, card)));
@@ -93,7 +93,7 @@ public class PugnaciousHammerskullFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = PugnaciousHammerskullFactory.Create(_alice, bus, triggers);
+        var card = PugnaciousHammerskullFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, card);
 
         // Another Dinosaur Alice controls — the intervening-if gate fails.
@@ -116,7 +116,7 @@ public class PugnaciousHammerskullFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = PugnaciousHammerskullFactory.Create(_alice, bus, triggers);
+        var card = PugnaciousHammerskullFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, card);
 
         // A non-Dinosaur creature does NOT satisfy "another Dinosaur".
@@ -141,7 +141,7 @@ public class PugnaciousHammerskullFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = PugnaciousHammerskullFactory.Create(_alice, bus, triggers);
+        var card = PugnaciousHammerskullFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, card);
 
         // A different creature attacks; Hammerskull stays home → no trigger.

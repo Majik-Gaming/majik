@@ -101,7 +101,7 @@ public static class ZoralineCosmosCallerFactory
     /// </summary>
     public static Creature Create(Player owner) =>
         Create(owner, triggers: null, zoneService: null,
-            replacements: null, eventBus: null);
+            replacements: null);
 
     /// <summary>The real game's build (#4006): finality counters (CR 122.1m) are a rule of the game once a card can put them, registered on the game's bus when the card is built and kept after it leaves; the counters it puts go through the bus of the game they are put in (CountersService).</summary>
     public static Creature Create(CardBuildContext ctx)
@@ -110,7 +110,7 @@ public static class ZoralineCosmosCallerFactory
         return ctx.ReplacementsForTheGame(bus =>
         {
             FinalityCounterReplacement.Register(bus);
-            return Create(ctx.Owner, triggers: null, zoneService: null, replacements: null, eventBus: null);
+            return Create(ctx.Owner, triggers: null, zoneService: null, replacements: null);
         });
     }
 
@@ -126,7 +126,7 @@ public static class ZoralineCosmosCallerFactory
     ///   <item><paramref name="replacements"/> is where
     ///   <see cref="FinalityCounterReplacement"/> registers and where the
     ///   finality counter placement routes.</item>
-    ///   <item><paramref name="eventBus"/> publishes the
+    ///   <item>The game's event bus publishes the
     ///   <see cref="CounterAddedEvent"/> for downstream counters-matter
     ///   triggers.</item>
     /// </list>
@@ -135,8 +135,7 @@ public static class ZoralineCosmosCallerFactory
         Player owner,
         TriggerManager? triggers,
         ZoneService? zoneService,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -189,13 +188,13 @@ public static class ZoralineCosmosCallerFactory
         // ----------------------------------------------------------------
         var etbReanimate = BuildReanimateAbility(
             card, owner, Triggers.OnEnterBattlefieldSelf(card),
-            zoneService, replacements, eventBus);
+            zoneService, replacements);
         card.AddAbility(etbReanimate);
         triggers?.RegisterTriggeredAbility(etbReanimate);
 
         var attackReanimate = BuildReanimateAbility(
             card, owner, Triggers.OnAttackSelf(card),
-            zoneService, replacements, eventBus);
+            zoneService, replacements);
         card.AddAbility(attackReanimate);
         triggers?.RegisterTriggeredAbility(attackReanimate);
 
@@ -210,14 +209,14 @@ public static class ZoralineCosmosCallerFactory
     /// </summary>
     private static TriggeredAbility BuildReanimateAbility(
         Permanent zoraline, Player owner, ITriggerCondition condition,
-        ZoneService? zoneService, ReplacementBus? replacements, IEventBus? eventBus)
+        ZoneService? zoneService, ReplacementBus? replacements)
     {
         var effect = new Effect(
             $"{CardName}: may pay {ReflexiveManaCost} and {ReflexiveLifeCost} life; " +
             "when you do, return target nonland permanent card with mana value 3 or " +
             "less from your graveyard with a finality counter",
             async ctx => await ResolveReanimate(
-                    zoraline, owner, ResolvingGame.Zones(ctx, zoneService), ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus), ctx)
+                    zoraline, owner, ResolvingGame.Zones(ctx, zoneService), ResolvingGame.Replacements(ctx, replacements), ctx)
                 .ConfigureAwait(false));
 
         return new TriggeredAbility(
@@ -240,7 +239,7 @@ public static class ZoralineCosmosCallerFactory
     private static async System.Threading.Tasks.ValueTask ResolveReanimate(
         Permanent zoraline, Player owner,
         ZoneService? zoneService, ReplacementBus? replacements,
-        IEventBus? eventBus, ResolutionContext ctx)
+        ResolutionContext ctx)
     {
         var controller = ctx.You(zoraline);
         var manaCost = ManaCost.Parse(ReflexiveManaCost);
@@ -296,7 +295,7 @@ public static class ZoralineCosmosCallerFactory
                         if (pick is Permanent finalityTarget)
                         {
                             CountersService.Add(
-                                finalityTarget, CounterType.Finality, 1, ResolvingGame.Replacements(returnRc, replacements), ResolvingGame.EventBus(returnRc, eventBus));
+                                finalityTarget, CounterType.Finality, 1, ResolvingGame.Replacements(returnRc, replacements), ResolvingGame.EventBus(returnRc, null));
                         }
                     }),
                 },

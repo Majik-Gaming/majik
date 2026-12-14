@@ -109,7 +109,7 @@ public class DesertOfTheMindfulFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var desert = DesertOfTheMindfulFactory.Create(_alice, eventBus: bus);
+        var desert = DesertOfTheMindfulFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(desert);
         desert.SetZone(ZoneType.Hand);
 

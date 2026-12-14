@@ -67,21 +67,17 @@ public static class PugnaciousHammerskullFactory
     /// as pending (suitable for dispatcher / structural tests).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Pugnacious Hammerskull with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers; not
-    /// used directly today (the trigger condition + intervening-if read live
-    /// state, no event-bus subscription needed).</param>
     /// <param name="triggers">TriggerManager the attack trigger registers with
     /// so it surfaces as pending. May be null — the trigger is still attached to
     /// the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -87,7 +87,7 @@ public static class DetentionSphereFactory
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Detention Sphere with optional runtime services. When
@@ -96,7 +96,6 @@ public static class DetentionSphereFactory
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

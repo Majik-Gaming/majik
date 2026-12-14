@@ -167,7 +167,7 @@ public class HorrorOfTheBrokenLandsFactoryTests
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
         var horror = HorrorOfTheBrokenLandsFactory.Create(
-            _alice, effects: null, triggers: null, eventBus: bus);
+            _alice, effects: null, triggers: null);
         _alice.Zones.Hand.AddCard(horror);
         horror.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("B"));

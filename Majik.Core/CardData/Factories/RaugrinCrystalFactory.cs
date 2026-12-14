@@ -43,22 +43,17 @@ public static class RaugrinCrystalFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("raugrin-crystal");
 
-    /// <summary>Construct Raugrin Crystal owned and controlled by
-    /// <paramref name="owner"/> (shape-only path — cycling does not publish
-    /// <see cref="CardCycledEvent"/>).</summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>Construct Raugrin Crystal with optional bus wiring so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         var artifact = (Artifact)CardDefinitionFactory.Build(Definition, owner);
 
         // Cycling {2}. CR 702.32 — "{2}, Discard this card: Draw a card."
         // The shared primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(artifact, new ManaCostCost("2"), eventBus);
+        CyclingFactory.Build(artifact, new ManaCostCost("2"));
 
         return artifact;
     }

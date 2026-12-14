@@ -83,7 +83,7 @@ public static class TheMeathookMassacreFactory
     /// dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct The Meathook Massacre with optional runtime services.
@@ -97,7 +97,6 @@ public static class TheMeathookMassacreFactory
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

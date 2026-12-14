@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 /// <b>Wiring overloads</b>: <see cref="Create(Player)"/> attaches the full
 /// ability shape (Haste marker, attacks trigger, activated ability) with no
 /// live bus / trigger / zone wiring — suitable for dispatcher / shape tests.
-/// <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/>
+/// <see cref="Create(Player, TriggerManager?, ZoneService?)"/>
 /// registers the attacks trigger with <paramref name="triggers"/> and routes
 /// zone moves through <paramref name="zones"/> when supplied. Same two-mode
 /// posture as <see cref="EmperorOfBonesFactory"/> / <see cref="BedlamRevelerFactory"/>.
@@ -86,14 +86,12 @@ public static class BomatCourierFactory
     /// populated; live bus-driven trigger firing is a no-op.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zones: null);
+        Create(owner, triggers: null, zones: null);
 
     /// <summary>
     /// Construct Bomat Courier with optional engine plumbing.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle subscribers.
-    /// Not used directly today.</param>
     /// <param name="triggers">When supplied, the attacks trigger registers
     /// so a <see cref="Majik.Core.Domain.DomainEvents.CreatureAttacksEvent"/>
     /// for this creature lands the trigger on the stack (CR 508.1f).</param>
@@ -103,7 +101,6 @@ public static class BomatCourierFactory
     /// Raw zone manipulation otherwise.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zones)
     {

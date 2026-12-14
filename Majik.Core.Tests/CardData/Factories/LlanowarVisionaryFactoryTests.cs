@@ -99,7 +99,7 @@ public class LlanowarVisionaryFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var visionary = LlanowarVisionaryFactory.Create(_alice, bus, triggers);
+        var visionary = LlanowarVisionaryFactory.Create(_alice, triggers);
         visionary.SetZone(ZoneType.Battlefield);
 
         // Seed library with two cards.

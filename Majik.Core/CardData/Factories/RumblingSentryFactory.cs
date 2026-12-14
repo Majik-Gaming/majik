@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger attached to card
 ///   for shape inspection; not registered with a <see cref="TriggerManager"/>.
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, Events.IEventBus?, TriggerManager?)"/> —
+/// - <see cref="Create(Player, TriggerManager?)"/> —
 ///   fully wired. ETB trigger registered with <paramref name="triggers"/>
 ///   so <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s on the
 ///   bus route it to the stack.
@@ -63,7 +63,7 @@ public static class RumblingSentryFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Rumbling Sentry with optional runtime services. When
@@ -73,7 +73,6 @@ public static class RumblingSentryFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        Events.IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

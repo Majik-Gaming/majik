@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Cycle-or-discard
 ///   trigger attached for shape inspection; cycling ability attached
 ///   with no event bus (shape-only — no CardCycledEvent publication).
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. The cycle trigger is registered so CardCycledEvent
 ///   publications auto-queue it; cycling resolve publishes against the
 ///   supplied bus.
@@ -81,19 +81,18 @@ public static class CuratorOfMysteriesFactory
     /// an event bus (shape-only — no CardCycledEvent publication).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Curator of Mysteries. When <paramref name="triggers"/>
     /// is supplied the cycle trigger is registered so
-    /// <see cref="CardCycledEvent"/> publications auto-queue it. When
-    /// <paramref name="eventBus"/> is supplied the cycling resolve body
+    /// <see cref="CardCycledEvent"/> publications auto-queue it. In a game
+    /// the cycling resolve body
     /// publishes <see cref="CardCycledEvent"/> on resolve.
     /// </summary>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -185,7 +184,7 @@ public static class CuratorOfMysteriesFactory
         // ----------------------------------------------------------------
         // Cycling {U} — CR 702.32.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

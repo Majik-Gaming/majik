@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the card for shape inspection; not registered with a
 ///   <see cref="TriggerManager"/>. Suitable for dispatcher / structural
 ///   tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered with <paramref name="triggers"/> so
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s on the
 ///   bus route it to the stack. Reveal publishes a
@@ -87,20 +87,19 @@ public static class CoilingOracleFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Coiling Oracle with optional runtime services. When
     /// <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s
-    /// published on the bus route it to the stack. When
-    /// <paramref name="eventBus"/> is supplied, the reveal step publishes a
+    /// published on the bus route it to the stack. In a game
+    ///, the reveal step publishes a
     /// <see cref="CardRevealedEvent"/> so portal / log subscribers can
     /// flash the card.
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -144,7 +143,7 @@ public static class CoilingOracleFactory
                 // CR 701.16 — public reveal. Publish event when bus is
                 // available so portal / log subscribers can flash the card.
                 using var showing = HiddenZoneReveals.Show([top], ZoneType.Library);
-                ResolvingGame.EventBus(rc, eventBus)?.Publish(new CardRevealedEvent(
+                ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                     top, controller, ZoneType.Library, CardName));
 
                 if (top.HasType(CardType.Land))

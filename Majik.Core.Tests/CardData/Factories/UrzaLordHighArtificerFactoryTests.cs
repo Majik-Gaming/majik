@@ -81,7 +81,7 @@ public class UrzaLordHighArtificerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var urza = UrzaLordHighArtificerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(urza, _alice);
 
         FireEtb(urza);
@@ -106,7 +106,7 @@ public class UrzaLordHighArtificerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var urza = UrzaLordHighArtificerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(urza, _alice);
 
         FireEtb(urza);

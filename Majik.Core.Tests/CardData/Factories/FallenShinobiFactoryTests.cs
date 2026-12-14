@@ -117,7 +117,7 @@ public class FallenShinobiFactoryTests
         var deep = new Creature("Memnite", "0", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(deep); deep.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -144,7 +144,7 @@ public class FallenShinobiFactoryTests
         _bob.Zones.Library.AddCard(top1); top1.SetZone(ZoneType.Library);
         _bob.Zones.Library.AddCard(top2); top2.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -184,7 +184,7 @@ public class FallenShinobiFactoryTests
         var topCard = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(topCard); topCard.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -209,7 +209,7 @@ public class FallenShinobiFactoryTests
         var only = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(only); only.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -238,7 +238,7 @@ public class FallenShinobiFactoryTests
         _bob.Zones.Library.AddCard(top1); top1.SetZone(ZoneType.Library);
         _bob.Zones.Library.AddCard(top2); top2.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 

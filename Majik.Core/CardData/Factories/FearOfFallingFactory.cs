@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="NamedCardFactory"/> dispatch target). Flying + the attacks
 ///   trigger are attached; without a <see cref="TriggerManager"/> the bus
 ///   won't fire the trigger.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully wired.
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired.
 /// </summary>
 [CardName("Fear of Falling")]
 public static class FearOfFallingFactory
@@ -60,7 +60,7 @@ public static class FearOfFallingFactory
     /// target). Flying + the attacks trigger are attached to the card shape.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Fear of Falling with optional runtime services.
@@ -68,13 +68,9 @@ public static class FearOfFallingFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">When supplied, the attacks trigger is
     /// registered.</param>
-    /// <param name="eventBus">When supplied, the debuff's "until your next
-    /// turn" expiry is scheduled on the controller's next
-    /// <see cref="TurnStartedEvent"/>.</param>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -106,7 +102,7 @@ public static class FearOfFallingFactory
             $"{CardName}: target creature defending player controls gets -2/-0 and loses flying until your next turn",
             rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var chosen = attackTrigger?.ChosenTargets;
                 if (chosen is not { Count: > 0 } || chosen[0].Count == 0) return;
                 if (chosen[0][0] is not Creature target) return;

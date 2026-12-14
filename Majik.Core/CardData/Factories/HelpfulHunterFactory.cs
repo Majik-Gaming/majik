@@ -39,14 +39,14 @@ public static class HelpfulHunterFactory
     /// shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Helpful Hunter with optional event bus + trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so bus events queue it automatically.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

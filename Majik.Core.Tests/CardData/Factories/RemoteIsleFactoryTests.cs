@@ -80,7 +80,7 @@ public class RemoteIsleFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var isle = RemoteIsleFactory.Create(_alice, bus);
+        var isle = RemoteIsleFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(isle);
         isle.SetZone(ZoneType.Hand);
 

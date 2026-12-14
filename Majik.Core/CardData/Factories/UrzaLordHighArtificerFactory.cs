@@ -101,15 +101,12 @@ public static class UrzaLordHighArtificerFactory
     /// fully functional. Suitable for identity / shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null, effects: null);
+        Create(owner, triggers: null, zoneService: null, effects: null);
 
     /// <summary>
     /// Construct Urza with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional. When supplied, the impulse {5}
-    /// ability's "until end of turn" grant clears on the next
-    /// <see cref="StepStateType.Cleanup"/> step (CR 514.2).</param>
     /// <param name="triggers">Optional. When supplied, the ETB trigger is
     /// registered so <see cref="CardMovedEvent"/> publications auto-queue
     /// it.</param>
@@ -121,7 +118,6 @@ public static class UrzaLordHighArtificerFactory
     /// the token is a 0/0 SBA victim.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService,
         ContinuousEffectsService? effects)
@@ -184,7 +180,7 @@ public static class UrzaLordHighArtificerFactory
         // ----------------------------------------------------------------
         var impulseEffect = Effect.WithContext(
             $"{CardName}: shuffle library, exile top, may play it (free) until EOT",
-            ctx => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(ctx, eventBus)));
+            ctx => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(ctx, null)));
 
         var impulseAbility = new ActivatedAbility(
             source: card,

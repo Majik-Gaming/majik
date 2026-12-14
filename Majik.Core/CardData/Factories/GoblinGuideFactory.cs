@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>; reveal/move uses raw zone manipulation
 ///   (no <see cref="CardRevealedEvent"/> publish). Suitable for
 ///   dispatcher / structural tests.
-/// - <see cref="Create(Player, ZoneService?, IEventBus?, TriggerManager?)"/>
+/// - <see cref="Create(Player, ZoneService?, TriggerManager?)"/>
 ///   — fully wired. The attack trigger registers with
 ///   <paramref name="triggers"/>; reveals publish on
 ///   <paramref name="eventBus"/>; land moves route through
@@ -84,7 +84,7 @@ public static class GoblinGuideFactory
     /// dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Goblin Guide with optional runtime services.
@@ -94,9 +94,6 @@ public static class GoblinGuideFactory
     /// routes through <see cref="ZoneService.MoveCard"/> so
     /// <see cref="CardMovedEvent"/> publishes for zone-change
     /// subscribers.</param>
-    /// <param name="eventBus">When supplied, the top-of-library reveal
-    /// publishes a <see cref="CardRevealedEvent"/> with reason
-    /// <c>"goblin-guide"</c>.</param>
     /// <param name="triggers">When supplied, the attack trigger registers
     /// with the bus so a <see cref="CreatureAttacksEvent"/> matching
     /// Goblin Guide as the attacker automatically queues the ability
@@ -104,7 +101,6 @@ public static class GoblinGuideFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -148,7 +144,7 @@ public static class GoblinGuideFactory
                 // its zone. Publish a CardRevealedEvent so portal /
                 // observers can flash the top card.
                 using var showing = HiddenZoneReveals.Show([top], ZoneType.Library);
-                ResolvingGame.EventBus(rc, eventBus)?.Publish(new CardRevealedEvent(
+                ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                     top, victim, ZoneType.Library, "goblin-guide"));
 
                 if (!top.HasType(CardType.Land)) return; // Non-land — stays

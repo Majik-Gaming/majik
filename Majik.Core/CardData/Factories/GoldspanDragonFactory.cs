@@ -74,7 +74,7 @@ public static class GoldspanDragonFactory
     /// the Treasure creation uses a raw battlefield add with no event bus.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Goldspan Dragon with optional live wiring. When
@@ -86,7 +86,6 @@ public static class GoldspanDragonFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {

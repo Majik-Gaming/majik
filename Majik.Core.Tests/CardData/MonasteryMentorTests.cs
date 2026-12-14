@@ -88,7 +88,7 @@ public class MonasteryMentorTests
     {
         // Fully-wired path — prowess trigger AND token trigger both attached.
         var effects = new ContinuousEffectsService();
-        var mm = MonasteryMentorFactory.Create(_alice, eventBus: null, triggers: null, effects: effects);
+        var mm = MonasteryMentorFactory.Create(_alice, triggers: null, effects: effects);
         mm.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2);
     }
 
@@ -104,7 +104,7 @@ public class MonasteryMentorTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var mm = MonasteryMentorFactory.Create(_alice, bus, triggers, effects);
+        var mm = MonasteryMentorFactory.Create(_alice, triggers, effects);
         mm.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -146,7 +146,7 @@ public class MonasteryMentorTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var mm = MonasteryMentorFactory.Create(_alice, bus, triggers, effects);
+        var mm = MonasteryMentorFactory.Create(_alice, triggers, effects);
         mm.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -175,7 +175,7 @@ public class MonasteryMentorTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var mm = MonasteryMentorFactory.Create(_alice, bus, triggers, effects);
+        var mm = MonasteryMentorFactory.Create(_alice, triggers, effects);
         mm.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));

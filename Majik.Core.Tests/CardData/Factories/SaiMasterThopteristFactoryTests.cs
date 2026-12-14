@@ -113,7 +113,7 @@ public class SaiMasterThopteristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sai = SaiMasterThopteristFactory.Create(_alice, bus, triggers, zoneService: null);
+        var sai = SaiMasterThopteristFactory.Create(_alice, triggers, zoneService: null);
         sai.SetZone(ZoneType.Battlefield);
 
         var before = _alice.Zones.Battlefield.GetCards()
@@ -150,7 +150,7 @@ public class SaiMasterThopteristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sai = SaiMasterThopteristFactory.Create(_alice, bus, triggers, zoneService: null);
+        var sai = SaiMasterThopteristFactory.Create(_alice, triggers, zoneService: null);
         sai.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewArtifactCreatureSpell(_alice, "Ornithopter")));
@@ -166,7 +166,7 @@ public class SaiMasterThopteristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sai = SaiMasterThopteristFactory.Create(_alice, bus, triggers, zoneService: null);
+        var sai = SaiMasterThopteristFactory.Create(_alice, triggers, zoneService: null);
         sai.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -184,7 +184,7 @@ public class SaiMasterThopteristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var sai = SaiMasterThopteristFactory.Create(_alice, bus, triggers, zoneService: null);
+        var sai = SaiMasterThopteristFactory.Create(_alice, triggers, zoneService: null);
         sai.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewArtifactSpell(_bob, "Bob's Mox")));

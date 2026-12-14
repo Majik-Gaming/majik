@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   unwired so <see cref="Creature.Power"/> falls back to base P/T (0) unless
 ///   counters are reflected by a bound effects service. Suitable for shape /
 ///   dispatcher tests.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?, ZoneService?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?, ContinuousEffectsService?)"/>
 ///   — fully wired. Dies trigger registers; Treasure ETBs publish
 ///   <see cref="CardMovedEvent"/> via ZoneService; the effects service is bound
 ///   so the binder-placed +1/+1 counters raise <see cref="Creature.Power"/>
@@ -83,7 +83,7 @@ public static class GoldveinHydraFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null, zones: null, effects: null);
+        Create(owner, triggers: null, zones: null, effects: null);
 
     /// <summary>
     /// Construct Goldvein Hydra with optional runtime services.
@@ -91,9 +91,6 @@ public static class GoldveinHydraFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">TriggerManager. When supplied the dies-Treasures
     /// trigger registers for bus-driven firing (CR 603.2).</param>
-    /// <param name="eventBus">EventBus (reserved; carried for parity with the
-    /// other wired factories — Treasure ETB events flow through
-    /// <paramref name="zones"/>).</param>
     /// <param name="zones">ZoneService. When supplied Treasure tokens ETB
     /// publishes <see cref="CardMovedEvent"/> so downstream ETB listeners fire.</param>
     /// <param name="effects">ContinuousEffectsService bound onto the card so the
@@ -104,7 +101,6 @@ public static class GoldveinHydraFactory
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         ZoneService? zones,
         ContinuousEffectsService? effects)
     {

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Token trigger is attached
 ///   for shape observability; Prowess trigger is NOT wired (no effects service).
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?, ZoneService?)"/>
 ///   — fully wired. Prowess trigger registered when <paramref name="effects"/>
 ///   is supplied; token trigger registered when <paramref name="triggers"/>
 ///   is supplied.
@@ -65,14 +65,12 @@ public static class MonasteryMentorFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Monastery Mentor with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly by this factory; reserved
-    /// for future lifecycle subscribers (e.g. LTB unregister).</param>
     /// <param name="triggers">TriggerManager for the Prowess trigger (via
     /// <see cref="ProwessFactory"/>) and the token trigger. May be null —
     /// triggers are still attached to the card shape.</param>
@@ -83,7 +81,6 @@ public static class MonasteryMentorFactory
     /// CardMovedEvent fires. Pass null for raw zone moves.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects,
         ZoneService? zoneService = null)

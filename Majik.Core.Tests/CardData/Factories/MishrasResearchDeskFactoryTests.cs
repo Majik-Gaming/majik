@@ -156,7 +156,7 @@ public class MishrasResearchDeskFactoryTests
         agent.QueueFromRevealed(second); // choose the second exiled card
 
         var desk = MishrasResearchDeskFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, agent: agent);
+            _alice, triggers: null, zoneService: null, agent: agent);
         _alice.Zones.Battlefield.AddCard(desk);
         desk.SetZone(ZoneType.Battlefield);
 
@@ -205,7 +205,7 @@ public class MishrasResearchDeskFactoryTests
         NewCardInLibrary("Dark Ritual", "{B}");
 
         var desk = MishrasResearchDeskFactory.Create(
-            _alice, eventBus: bus, triggers: null, zoneService: null, agent: null);
+            _alice, triggers: null, zoneService: null, agent: null);
         _alice.Zones.Battlefield.AddCard(desk);
         desk.SetZone(ZoneType.Battlefield);
 

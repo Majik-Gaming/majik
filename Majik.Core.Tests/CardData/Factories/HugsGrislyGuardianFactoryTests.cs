@@ -149,7 +149,7 @@ public class HugsGrislyGuardianFactoryTests
     public void EotCleanup_FirstCleanupKeepsGrant_SecondClears()
     {
         var bus = new EventBus();
-        var hugs = HugsGrislyGuardianFactory.Create(_alice, bus, triggers: null);
+        var hugs = HugsGrislyGuardianFactory.Create(_alice, triggers: null);
 
         var top = NewCardInLibrary("Top", "{R}");
 

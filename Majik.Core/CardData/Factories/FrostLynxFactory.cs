@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape + ETB trigger; no bus wiring
 ///   (skip-untap persists until registry cleared). For shape tests and the
 ///   <see cref="NamedCardFactory"/> dispatcher.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — full wiring:
+/// - <see cref="Create(Player, TriggerManager?)"/> — full wiring:
 ///   event bus drives automatic trigger firing and "next untap step" cleanup;
 ///   TriggerManager registers the ETB trigger for production game setup.
 /// </summary>
@@ -65,12 +65,12 @@ public static class FrostLynxFactory
     /// and the <see cref="NamedCardFactory"/> dispatcher.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Frost Lynx.
     ///
-    /// When <paramref name="eventBus"/> is supplied, the ETB trigger is
+    /// In a game, the ETB trigger is
     /// registered with <paramref name="triggers"/> for automatic firing on
     /// <see cref="CardMovedEvent"/> to the battlefield, and a one-shot
     /// <see cref="StateMachine.StepStateType.Untap"/> step subscription
@@ -78,15 +78,10 @@ public static class FrostLynxFactory
     /// next untap step (CR 502.1 / "next untap step" wording).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus for bus-driven ETB trigger firing and
-    /// skip-untap cleanup. May be null — trigger is structurally attached
-    /// only and the skip-untap persists until <see cref="UntapStepRestrictions.Clear"/>
-    /// is called.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
     /// against. May be null — trigger is attached to the card shape only.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -112,7 +107,7 @@ public static class FrostLynxFactory
 
         var etbEffect = Effect.WithContext(
             "Frost Lynx — tap target opponent creature; it skips its controller's next untap step",
-            rc => ResolveEtbTrigger(etbTrigger, ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveEtbTrigger(etbTrigger, ResolvingGame.EventBus(rc, null)));
 
         etbTrigger = new TriggeredAbility(
             source: card,

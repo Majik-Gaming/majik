@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — single-arg dispatcher path. The cast
 ///   trigger is attached structurally; no bus / trigger-manager / zone-service
 ///   wiring. Suitable for <see cref="NamedCardFactory"/> dispatch / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/> —
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?)"/> —
 ///   fully-wired overload. The cast trigger is registered so the bus surfaces it
 ///   on a matching <see cref="SpellCastEvent"/>; tokens publish
 ///   <see cref="CardMovedEvent"/> on ETB and the delayed end-step exile is
@@ -98,7 +98,7 @@ public static class StormsplitterFactory
     /// registered. Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Stormsplitter with optional event bus + trigger manager +
@@ -109,7 +109,6 @@ public static class StormsplitterFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

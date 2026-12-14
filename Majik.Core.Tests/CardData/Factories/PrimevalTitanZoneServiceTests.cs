@@ -86,7 +86,6 @@ public class PrimevalTitanZoneServiceTests : IDisposable
             _alice,
             new[] { "Simic Growth Chamber", "G", "U" },
             zoneService: zones,
-            eventBus: _bus,
             triggers: triggers,
             replacements: replacements);
 
@@ -149,7 +148,6 @@ public class PrimevalTitanZoneServiceTests : IDisposable
             _alice,
             new[] { "Simic Growth Chamber", "G", "U" },
             zoneService: zones,
-            eventBus: _bus,
             triggers: triggers,
             replacements: replacements);
         _alice.Zones.Library.AddCard(simic);

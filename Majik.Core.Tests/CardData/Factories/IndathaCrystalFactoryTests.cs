@@ -105,7 +105,7 @@ public class IndathaCrystalFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crystal = IndathaCrystalFactory.Create(_alice, eventBus: bus);
+        var crystal = IndathaCrystalFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(crystal);
         crystal.SetZone(ZoneType.Hand);
 

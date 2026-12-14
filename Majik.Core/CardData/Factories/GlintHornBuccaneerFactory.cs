@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. The discard trigger is attached
 ///   as a marker (not registered; no event bus). Suitable for dispatcher /
 ///   shape / cost-stack tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> —
+/// - <see cref="Create(Player, TriggerManager?)"/> —
 ///   fully wired: the discard trigger registers with the
 ///   <see cref="TriggerManager"/> so a controller-scoped
 ///   <see cref="DiscardedEvent"/> queues it.
@@ -104,22 +104,18 @@ public static class GlintHornBuccaneerFactory
     /// dispatch / cost-stack tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Glint-Horn Buccaneer with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved — the discard trigger is driven by the
-    /// supplied <paramref name="triggers"/> manager off bus-published
-    /// <see cref="DiscardedEvent"/>s. May be null.</param>
     /// <param name="triggers">TriggerManager the discard trigger registers with
     /// so a controller-scoped <see cref="DiscardedEvent"/> queues it
     /// (CR 603.3). May be null — the trigger is still attached to the card
     /// shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -132,7 +128,6 @@ public static class GlintHornBuccaneerFactory
         AddDiscardPingTrigger(card, owner, triggers);
         AddAttackingLootAbility(card, owner);
 
-        _ = eventBus;
         return card;
     }
 

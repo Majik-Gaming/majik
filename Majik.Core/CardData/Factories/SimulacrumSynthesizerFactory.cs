@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///   attached for shape inspection; neither is registered with a
 ///   <see cref="TriggerManager"/>, and the Construct token's +1/+1 rider
 ///   no-ops (no effects service). Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?, ContinuousEffectsService?)"/>
 ///   — fully wired. Both triggers are registered when
 ///   <paramref name="triggers"/> is supplied; <paramref name="zoneService"/>
 ///   threads the Construct token's battlefield entry through
@@ -105,14 +105,12 @@ public static class SimulacrumSynthesizerFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null, effects: null);
+        Create(owner, triggers: null, zoneService: null, effects: null);
 
     /// <summary>
     /// Construct Simulacrum Synthesizer with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not consumed directly here; reserved for future
-    /// LTB / lifecycle hooks.</param>
     /// <param name="triggers">Optional. When supplied, both the ETB scry
     /// trigger and the another-artifact-ETB token trigger are registered so
     /// <see cref="CardMovedEvent"/> publications auto-queue them.</param>
@@ -124,13 +122,11 @@ public static class SimulacrumSynthesizerFactory
     /// is a 0/0 SBA victim.</param>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService,
         ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        _ = eventBus;
 
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Artifact)CardDefinitionFactory.Build(definition, owner);

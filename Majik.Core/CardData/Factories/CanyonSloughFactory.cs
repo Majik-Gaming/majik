@@ -57,19 +57,16 @@ public static class CanyonSloughFactory
     /// publish <see cref="CardCycledEvent"/>).
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Canyon Slough with full bus wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against.</param>
     public static Land Create(
         Player owner,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -104,7 +101,7 @@ public static class CanyonSloughFactory
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost("2"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("2"));
 
         return land;
     }

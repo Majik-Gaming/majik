@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   mountaincycling ability are attached; trigger is NOT registered with
 ///   any <see cref="TriggerManager"/> (no event bus). Suitable for
 ///   dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. The attack trigger is registered with
 ///   <paramref name="triggers"/> so <c>CreatureAttacksEvent</c> from
 ///   Oliphaunt lands it on the stack automatically.
@@ -99,22 +99,17 @@ public static class OliphantFactory
     /// shape tests and the <see cref="NamedCardFactory"/> dispatcher path.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Oliphaunt with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied the mountaincycling resolve
-    /// body publishes <see cref="CardCycledEvent"/> so CR 702.32d
-    /// "Whenever a player cycles a card" triggers fire. Also required by
-    /// <paramref name="triggers"/> for the attack-trigger subscription.</param>
     /// <param name="triggers">When supplied, the attack trigger is
     /// registered so a <see cref="Majik.Core.Domain.DomainEvents.CreatureAttacksEvent"/>
     /// from Oliphaunt automatically queues the ability.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -216,8 +211,7 @@ public static class OliphantFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Mountain),
             typedKeyword: "Mountaincycling",
-            kindLabel: "Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Mountain card");
 
         return card;
     }

@@ -178,7 +178,7 @@ public class MiscalculationFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = MiscalculationFactory.Create(_alice, eventBus: bus);
+        var card = MiscalculationFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Zero.AddGenericCost(2));

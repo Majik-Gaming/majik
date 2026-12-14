@@ -89,7 +89,7 @@ public class IrrigatedFarmlandFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var land = IrrigatedFarmlandFactory.Create(_alice, eventBus: bus);
+        var land = IrrigatedFarmlandFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(land);
         land.SetZone(ZoneType.Hand);
 

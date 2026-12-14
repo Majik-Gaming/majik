@@ -87,7 +87,7 @@ public static class SeasonedPyromancerFactory
     /// for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Seasoned Pyromancer with optional event bus and trigger
@@ -98,7 +98,6 @@ public static class SeasonedPyromancerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

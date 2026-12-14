@@ -166,7 +166,7 @@ public class ShamanOfSpringFactoryTests
         c1.SetZone(ZoneType.Library);
 
         var triggerManager = new TriggerManager(stack, bus);
-        var shaman = ShamanOfSpringFactory.Create(alice, eventBus: null, triggers: triggerManager);
+        var shaman = ShamanOfSpringFactory.Create(alice, triggers: triggerManager);
 
         // Place shaman on battlefield so the ETB condition evaluates (CR 603.6a).
         shaman.SetZone(ZoneType.Battlefield);

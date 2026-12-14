@@ -117,7 +117,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -145,7 +145,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -187,7 +187,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -231,7 +231,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(topCard);
         topCard.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -254,7 +254,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Hand.AddCard(MakeCard("Forest", "", _bob));
         _bob.Zones.Library.GetCards().Should().BeEmpty();
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 
@@ -283,7 +283,7 @@ public class RobberOfTheRichTests
         _bob.Zones.Library.AddCard(pilfered);
         pilfered.SetZone(ZoneType.Library);
 
-        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers, bus);
+        var robber = RobberOfTheRichFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(robber);
         robber.SetZone(ZoneType.Battlefield);
 

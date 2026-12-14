@@ -121,15 +121,12 @@ public static class MishrasResearchDeskFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null, agent: null);
+        Create(owner, triggers: null, zoneService: null, agent: null);
 
     /// <summary>
     /// Construct a fully-wired Mishra's Research Desk.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, the impulse resolve effect
-    /// schedules its "until the end of your next turn" exile-cast cleanup on
-    /// the controller's next-turn Cleanup step (CR 514.2).</param>
     /// <param name="triggers">When supplied, each unearth activation registers
     /// its own one-shot delayed end-step exile trigger (CR 603.7 /
     /// 702.85c).</param>
@@ -141,7 +138,6 @@ public static class MishrasResearchDeskFactory
     /// card.</param>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService,
         IPlayerAgent? agent)
@@ -152,7 +148,7 @@ public static class MishrasResearchDeskFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Artifact)CardDefinitionFactory.Build(definition, owner);
 
-        AddImpulseAbility(card, owner, eventBus, agent);
+        AddImpulseAbility(card, owner, agent);
         // Unearth (CR 702.84) is bound from the keyword line for every card
         // that prints it: Majik.Core.Keywords.Unearth, by KeywordBinder.
 
@@ -167,11 +163,11 @@ public static class MishrasResearchDeskFactory
     /// CR 514.2 duration.
     /// </summary>
     private static void AddImpulseAbility(
-        Permanent card, Player owner, IEventBus? eventBus, IPlayerAgent? agent)
+        Permanent card, Player owner, IPlayerAgent? agent)
     {
         var impulseEffect = new Effect(
             $"{CardName}: exile top two, choose one, may play it until end of your next turn",
-            ctx => ResolveImpulseAsync(card, owner, ResolvingGame.EventBus(ctx, eventBus), agent, ctx));
+            ctx => ResolveImpulseAsync(card, owner, ResolvingGame.EventBus(ctx, null), agent, ctx));
 
         var impulseAbility = new ActivatedAbility(
             source: card,

@@ -56,7 +56,7 @@ public static class AetherVialFactory
     /// battlefield move. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Aether Vial with optional runtime services. When
@@ -71,7 +71,6 @@ public static class AetherVialFactory
     public static Artifact Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

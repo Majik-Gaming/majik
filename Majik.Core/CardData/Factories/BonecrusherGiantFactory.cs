@@ -79,7 +79,7 @@ public static class BonecrusherGiantFactory
     /// executing the effect directly.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Bonecrusher Giant with optional event bus + trigger
@@ -88,7 +88,7 @@ public static class BonecrusherGiantFactory
     /// <see cref="TargetsChosenEvent"/> matching this Bonecrusher Giant
     /// automatically surfaces as pending.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -143,7 +143,7 @@ public static class BonecrusherGiantFactory
                 }
 
 
-                Majik.Core.Effects.DamageFunnel.Deal(target, 2, abilitySource, events: ResolvingGame.EventBus(rc, eventBus)); // #3991: the trigger's source, one damage event
+                Majik.Core.Effects.DamageFunnel.Deal(target, 2, abilitySource, events: ResolvingGame.EventBus(rc, null)); // #3991: the trigger's source, one damage event
 
                 capturedSpellController = null;
             });

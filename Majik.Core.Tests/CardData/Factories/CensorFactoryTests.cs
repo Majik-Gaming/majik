@@ -174,7 +174,7 @@ public class CensorFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var censor = CensorFactory.Create(_alice, eventBus: bus);
+        var censor = CensorFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(censor);
         censor.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));

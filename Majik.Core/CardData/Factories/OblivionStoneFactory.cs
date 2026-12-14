@@ -80,16 +80,6 @@ public static class OblivionStoneFactory
     public const string Cost = "{3}";
 
     /// <summary>
-    /// Construct Oblivion Stone. Both activated abilities scan every player's
-    /// battlefield read from the LIVE resolution context
-    /// (<c>ctx.Game.AllPlayers</c>) at resolution — no captured player
-    /// resolver, so they are correct on the production routed build (mirrors
-    /// #2551). With no live game context the scans fall back to the
-    /// controller's battlefield (shape-only paths).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -99,16 +89,16 @@ public static class OblivionStoneFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
     /// resolve-path sweep closure so the sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -182,7 +172,7 @@ public static class OblivionStoneFactory
             $"{CardName}: destroy each nonland permanent without a fate counter; remove all fate counters",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 // Self-sac stub — perform the zone move so visible state
                 // matches CR 701.16 BEFORE the sweep scans the battlefield.
                 // When a bus is wired (prod effects-aware build) route through

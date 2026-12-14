@@ -77,7 +77,7 @@ public class DesertOfTheGlorifiedFactoryTests
         var bus = new Majik.Core.Events.EventBus();
         var replacements = new ReplacementBus();
 
-        var land = DesertOfTheGlorifiedFactory.Create(_alice, eventBus: bus, replacements: replacements);
+        var land = DesertOfTheGlorifiedFactory.Create(_alice, replacements: replacements);
 
         // CR 614.1c — moving to the battlefield should be replaced to enter tapped.
         var intent = new ZoneMoveIntent(land, ZoneType.Hand, ZoneType.Battlefield);
@@ -98,7 +98,7 @@ public class DesertOfTheGlorifiedFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var land = DesertOfTheGlorifiedFactory.Create(_alice, eventBus: bus, replacements: null);
+        var land = DesertOfTheGlorifiedFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(land);
         land.SetZone(ZoneType.Hand);
 

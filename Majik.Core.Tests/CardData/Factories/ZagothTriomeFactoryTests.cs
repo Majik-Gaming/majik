@@ -92,7 +92,7 @@ public class ZagothTriomeFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = ZagothTriomeFactory.Create(_alice, eventBus: bus);
+        var triome = ZagothTriomeFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

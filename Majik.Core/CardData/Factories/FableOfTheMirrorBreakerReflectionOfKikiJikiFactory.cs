@@ -65,9 +65,8 @@ public static class FableOfTheMirrorBreakerReflectionOfKikiJikiFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         System.Func<int>? rummageChoice = null)
         => FableOfTheMirrorBreakerFactory.Create(
-            owner, zoneService, eventBus, triggers, rummageChoice);
+            owner, zoneService, triggers, rummageChoice);
 }

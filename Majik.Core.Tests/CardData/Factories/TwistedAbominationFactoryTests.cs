@@ -105,7 +105,7 @@ public class TwistedAbominationFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var abomination = TwistedAbominationFactory.Create(_alice, eventBus: bus);
+        var abomination = TwistedAbominationFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(abomination);
         abomination.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));

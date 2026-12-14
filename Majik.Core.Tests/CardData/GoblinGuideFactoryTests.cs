@@ -120,7 +120,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         // Bob's library: land on top, plus a follower below.
         var land = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
@@ -190,7 +190,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         bears.SetOwner(_bob);
@@ -225,7 +225,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         var revealed = new List<CardRevealedEvent>();
         bus.Subscribe<CardRevealedEvent>(revealed.Add);
@@ -246,7 +246,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         // Bob has a Planeswalker. Build it as a Planeswalker permanent.
         var pw = new Planeswalker("Liliana of the Veil", "{1}{B}{B}", 3);

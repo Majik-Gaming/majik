@@ -94,7 +94,6 @@ public class SlipperyKarstFactoryTests
 
         var karst = SlipperyKarstFactory.Create(
             _alice,
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(karst);
         karst.SetZone(ZoneType.Hand);

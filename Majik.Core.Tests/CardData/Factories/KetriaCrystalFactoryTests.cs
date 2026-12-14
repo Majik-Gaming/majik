@@ -115,7 +115,7 @@ public class KetriaCrystalFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crystal = KetriaCrystalFactory.Create(_alice, eventBus: bus);
+        var crystal = KetriaCrystalFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(crystal);
         crystal.SetZone(ZoneType.Hand);
 

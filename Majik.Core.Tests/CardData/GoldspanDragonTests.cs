@@ -138,7 +138,7 @@ public class GoldspanDragonTests
         var triggers = new TriggerManager(stack, _bus);
 
         var dragon = GoldspanDragonFactory.Create(
-            _alice, eventBus: _bus, triggers: triggers, zoneService: _zones);
+            _alice, triggers: triggers, zoneService: _zones);
         _alice.Zones.Battlefield.AddCard(dragon);
         dragon.SetZone(ZoneType.Battlefield);
 
@@ -160,7 +160,7 @@ public class GoldspanDragonTests
         var triggers = new TriggerManager(stack, _bus);
 
         var dragon = GoldspanDragonFactory.Create(
-            _alice, eventBus: _bus, triggers: triggers, zoneService: _zones);
+            _alice, triggers: triggers, zoneService: _zones);
         _alice.Zones.Battlefield.AddCard(dragon);
         dragon.SetZone(ZoneType.Battlefield);
 

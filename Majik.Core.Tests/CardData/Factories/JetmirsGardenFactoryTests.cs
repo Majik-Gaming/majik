@@ -110,7 +110,7 @@ public class JetmirsGardenFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var garden = JetmirsGardenFactory.Create(_alice, eventBus: bus, replacements: null);
+        var garden = JetmirsGardenFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(garden);
         garden.SetZone(ZoneType.Hand);
 

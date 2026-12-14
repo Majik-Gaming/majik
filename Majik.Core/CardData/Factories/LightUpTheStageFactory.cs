@@ -90,8 +90,7 @@ public static class LightUpTheStageFactory
     /// printed mana cost, until the end of the caster's next turn (CR 514.2).
     /// </summary>
     public static IReadOnlyList<IEffect> BuildResolveEffect(
-        Player caster,
-        IEventBus? eventBus = null)
+        Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
 
@@ -129,7 +128,7 @@ public static class LightUpTheStageFactory
                     // ExilePlayPermission scheduler: one shared revocation at
                     // the cleanup of the caster's next turn.
                     ExilePlayPermission.ScheduleRevocation(
-                        caster, ExilePlayExpiry.EndOfYourNextTurn, ResolvingGame.EventBus(rc, eventBus),
+                        caster, ExilePlayExpiry.EndOfYourNextTurn, ResolvingGame.EventBus(rc, null),
                         () => { foreach (var s in stamped) s.ClearRuntimeExileCast(); });
                 }),
         };

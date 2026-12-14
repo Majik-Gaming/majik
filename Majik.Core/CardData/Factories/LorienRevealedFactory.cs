@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Islandcycling ability
 ///   attached with no event bus (no <see cref="CardCycledEvent"/>
 ///   publication). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Islandcycling
+/// - <see cref="Create(Player)"/> — fully wired. Islandcycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
 ///   "Whenever a player cycles" triggers fire.
 ///
@@ -73,20 +73,11 @@ public static class LorienRevealedFactory
     public const int DrawCount = 3;
 
     /// <summary>
-    /// Build Lórien Revealed with no event bus. The Islandcycling activated
-    /// ability is attached to the card shape; activation is gated to the
-    /// controller's hand by <see cref="DiscardSelfCost.CanPay"/>. Shape-only
-    /// — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Sorcery Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Build Lórien Revealed. When <paramref name="eventBus"/> is supplied
+    /// Build Lórien Revealed. In a game
     /// the Islandcycling resolve body publishes <see cref="CardCycledEvent"/>
     /// so CR 702.32d "Whenever a player cycles" triggers fire.
     /// </summary>
-    public static Sorcery Create(Player owner, IEventBus? eventBus)
+    public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -111,8 +102,7 @@ public static class LorienRevealedFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Island),
             typedKeyword: "Islandcycling",
-            kindLabel: "Island card",
-            eventBus: eventBus);
+            kindLabel: "Island card");
 
         return card;
     }

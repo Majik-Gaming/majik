@@ -84,15 +84,6 @@ public static class CodexShredderFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Construct Codex Shredder owned and controlled by
-    /// <paramref name="owner"/>. Both activated abilities are attached
-    /// structurally; the grave→hand return uses direct-zone mutation
-    /// (no <see cref="ZoneService"/> wired in this shape posture — same as
-    /// <see cref="TheUnderworldCookbookFactory"/>).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -102,16 +93,16 @@ public static class CodexShredderFactory
     /// crediting the cost-payer.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> on the
     /// graveyard-return ability so the cost-payment path publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -121,7 +112,7 @@ public static class CodexShredderFactory
         card.SetController(owner);
 
         AttachMillAbility(card, owner);
-        AttachGraveyardReturnAbility(card, owner, eventBus);
+        AttachGraveyardReturnAbility(card, owner);
 
         return card;
     }
@@ -183,7 +174,7 @@ public static class CodexShredderFactory
     /// time (CR 602.2b). Unlike The Underworld Cookbook, ANY card type is a
     /// legal target.
     /// </summary>
-    private static void AttachGraveyardReturnAbility(Permanent card, Player owner, IEventBus? eventBus)
+    private static void AttachGraveyardReturnAbility(Permanent card, Player owner)
     {
         ActivatedAbility? ability = null;
 
@@ -196,7 +187,7 @@ public static class CodexShredderFactory
                 // behaviour is observable even when the generic
                 // AdditionalCost.Sacrifice payment is a no-op stub (same
                 // posture as RenegadeMapFactory / TheUnderworldCookbookFactory).
-                await SacrificeSelfAsync(card, owner, controller, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(card, owner, controller, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
                 ResolveGraveyardReturn(controller, ability);
             });
 

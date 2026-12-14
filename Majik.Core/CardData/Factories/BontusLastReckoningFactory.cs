@@ -82,14 +82,9 @@ public static class BontusLastReckoningFactory
     /// "your next untap step".</param>
     /// <param name="allPlayers">All players whose battlefields are swept for
     /// the "destroy all creatures" clause — typically <c>Game.Players</c>.</param>
-    /// <param name="eventBus">Event bus for the one-shot "your next untap
-    /// step" cleanup. When null, the skip-untap registrations persist until
-    /// the caller clears <see cref="UntapStepRestrictions"/> (test-isolation
-    /// posture shared with <see cref="SleepFactory"/>).</param>
     public static IReadOnlyList<IEffect> BuildResolveEffect(
         Player caster,
-        IReadOnlyList<Player> allPlayers,
-        IEventBus? eventBus)
+        IReadOnlyList<Player> allPlayers)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(allPlayers);
@@ -101,7 +96,7 @@ public static class BontusLastReckoningFactory
                 async rc =>
                 {
                     await DestroyAllCreaturesAsync(allPlayers, rc).ConfigureAwait(false);
-                    SkipLandsNextUntap(caster, ResolvingGame.EventBus(rc, eventBus));
+                    SkipLandsNextUntap(caster, ResolvingGame.EventBus(rc, null));
                 }),
         };
     }

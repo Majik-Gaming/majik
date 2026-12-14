@@ -70,14 +70,6 @@ public static class InsolentNeonateFactory
     public const int Toughness = 1;
 
     /// <summary>
-    /// Construct Insolent Neonate owned and controlled by
-    /// <paramref name="owner"/>. Menace keyword marker + the discard-sac-
-    /// draw activated ability are attached to the card. No bus ⇒ the
-    /// self-sacrifice cost publishes nothing (legacy shape-only posture).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -85,14 +77,14 @@ public static class InsolentNeonateFactory
     /// Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Insolent Neonate. When <paramref name="eventBus"/> is supplied
+    /// Construct Insolent Neonate. In a game
     /// the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -138,7 +130,7 @@ public static class InsolentNeonateFactory
             $"{CardName}: sacrifice self + draw a card",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 var subject = (ctx.Source as Permanent) ?? abilitySource;
                 var drawer = ctx.Controller ?? subject.Controller ?? owner;
 

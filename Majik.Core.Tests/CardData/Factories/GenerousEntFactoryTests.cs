@@ -126,7 +126,7 @@ public class GenerousEntFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var ent = GenerousEntFactory.Create(_alice, triggers: null, eventBus: bus);
+        var ent = GenerousEntFactory.Create(_alice, triggers: null);
         _alice.Zones.Hand.AddCard(ent);
         ent.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("G"));

@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///   abilities attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). Suitable for dispatcher /
 ///   shape tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
 ///   "Whenever a player cycles" triggers fire.
 ///
@@ -60,22 +60,12 @@ public static class ValleyRannetFactory
     public const string CyclingCost = "{2}";
 
     /// <summary>
-    /// Construct Valley Rannet with no event bus. Both typecycling
-    /// activated abilities are attached to the card shape; activation is
-    /// gated to the controller's hand by
-    /// <see cref="DiscardSelfCost.CanPay"/>. Shape-only — no
-    /// <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Valley Rannet. When <paramref name="eventBus"/> is
-    /// supplied each typecycling resolve body publishes
+    /// Construct Valley Rannet. In a game
+    /// each typecycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -104,16 +94,14 @@ public static class ValleyRannetFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: static c => c.HasSubtype(CardSubtype.Mountain),
             typedKeyword: "Mountaincycling",
-            kindLabel: "Mountain card",
-            eventBus: eventBus);
+            kindLabel: "Mountain card");
 
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: static c => c.HasSubtype(CardSubtype.Forest),
             typedKeyword: "Forestcycling",
-            kindLabel: "Forest card",
-            eventBus: eventBus);
+            kindLabel: "Forest card");
 
         return card;
     }

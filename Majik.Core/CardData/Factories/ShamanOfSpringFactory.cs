@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. The ETB trigger is
 ///   attached for shape observability; NOT registered with any trigger
 ///   manager. Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered with <paramref name="triggers"/> when
 ///   supplied so live bus events queue it. <paramref name="eventBus"/> is
 ///   accepted for future lifecycle hooks (not consumed in v1).
@@ -48,19 +48,16 @@ public static class ShamanOfSpringFactory
     /// Suitable for dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Shaman of Spring with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future lifecycle hooks; not
-    /// consumed in v1.</param>
     /// <param name="triggers">TriggerManager for the ETB draw trigger.
     /// May be null — the trigger is still attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

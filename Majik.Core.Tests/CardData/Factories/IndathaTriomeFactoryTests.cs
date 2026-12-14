@@ -140,7 +140,7 @@ public class IndathaTriomeFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = IndathaTriomeFactory.Create(_alice, eventBus: bus);
+        var triome = IndathaTriomeFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

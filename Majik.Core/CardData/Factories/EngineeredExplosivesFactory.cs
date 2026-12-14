@@ -60,15 +60,6 @@ namespace Majik.Core.CardData.Factories;
 public static class EngineeredExplosivesFactory
 {
     /// <summary>
-    /// Construct Engineered Explosives with no live runtime wiring.
-    /// Sunburst ETB applies zero counters (single-arg path can't know X);
-    /// the activated ability scans only the controller's battlefield.
-    /// Suitable for shape / dispatcher tests.
-    /// </summary>
-    public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -78,18 +69,17 @@ public static class EngineeredExplosivesFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
     /// resolve-path sweep closure so the sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
     public static Artifact Create(
-        Player owner,
-        IEventBus? eventBus)
+        Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

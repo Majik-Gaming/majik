@@ -59,18 +59,13 @@ public static class IrrigatedFarmlandFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("irrigated-farmland");
 
-    /// <summary>Construct Irrigated Farmland owned and controlled by
-    /// <paramref name="owner"/>. Shape-only path — cycling does not publish
-    /// <see cref="CardCycledEvent"/>.</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>
     /// Construct Irrigated Farmland owned and controlled by
-    /// <paramref name="owner"/>. When an <paramref name="eventBus"/> is
+    /// <paramref name="owner"/>. When an the game's event bus is
     /// supplied the cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d) so cycling-trigger cards fire.
     /// </summary>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -80,7 +75,7 @@ public static class IrrigatedFarmlandFactory
         // Cycle cost is the generic ManaCostCost("2"); CyclingFactory appends
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(land, new ManaCostCost("2"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("2"));
 
         return land;
     }

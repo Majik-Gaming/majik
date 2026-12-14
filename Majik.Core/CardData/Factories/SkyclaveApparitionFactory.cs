@@ -59,21 +59,17 @@ public static class SkyclaveApparitionFactory
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Skyclave Apparition with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / controller.</param>
-    /// <param name="eventBus">Event bus. When supplied, the LTB condition
-    /// uses <see cref="CardMovedEvent"/> routing. Not strictly required for
-    /// the current direct-invoke test style, but wired for completeness.</param>
     /// <param name="triggers">When supplied, both triggered abilities are
     /// registered so their respective events land them on the stack
     /// automatically.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

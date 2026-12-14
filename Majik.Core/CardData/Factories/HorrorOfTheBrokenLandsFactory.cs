@@ -75,7 +75,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="NamedCardFactory"/> dispatches to.
 /// - <see cref="Create(Player, ContinuousEffectsService?, TriggerManager?)"/>
 ///   — pump wired against the supplied layers service + trigger registered.
-/// - <see cref="Create(Player, ContinuousEffectsService?, TriggerManager?, IEventBus?)"/>
+/// - <see cref="Create(Player, ContinuousEffectsService?, TriggerManager?)"/>
 ///   — fully wired; cycling resolve publishes CardCycledEvent.
 ///
 /// CR rule references: 205.3m (Horror subtype), 603.1 (triggered ability),
@@ -101,19 +101,7 @@ public static class HorrorOfTheBrokenLandsFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, effects: null, triggers: null, eventBus: null);
-
-    /// <summary>
-    /// Construct Horror of the Broken Lands with the pump wired against the
-    /// supplied <paramref name="effects"/> service and the trigger registered
-    /// with <paramref name="triggers"/>. No event bus — cycling stays
-    /// shape-only.
-    /// </summary>
-    public static Creature Create(
-        Player owner,
-        ContinuousEffectsService? effects,
-        TriggerManager? triggers)
-        => Create(owner, effects, triggers, eventBus: null);
+        => Create(owner, effects: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Horror of the Broken Lands.
@@ -125,14 +113,10 @@ public static class HorrorOfTheBrokenLandsFactory
     /// <param name="triggers">TriggerManager the cycle trigger registers with
     /// so a <see cref="CardCycledEvent"/> auto-queues the pump. May be
     /// null.</param>
-    /// <param name="eventBus">When supplied, the cycling resolve body
-    /// publishes <see cref="CardCycledEvent"/> (CR 702.32d). May be
-    /// null.</param>
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -218,7 +202,7 @@ public static class HorrorOfTheBrokenLandsFactory
         // primitive; the primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

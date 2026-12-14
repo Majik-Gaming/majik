@@ -108,7 +108,7 @@ public static class SelflessSpiritFactory
             async rc =>
             {
                 var continuousEffectsInPlay = ResolvingGame.Effects(rc, continuousEffects);
-                await SacrificeSelfAsync(abilitySource, owner, continuousEffectsInPlay?.EventBus, rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
 
                 if (continuousEffectsInPlay == null) return;
 
@@ -142,13 +142,13 @@ public static class SelflessSpiritFactory
 
     /// <summary>
     /// CR 701.16 — sacrifice <paramref name="card"/> from the RESOLVE closure.
-    /// When <paramref name="eventBus"/> is supplied the sacrifice routes through
+    /// In a game the sacrifice routes through
     /// the bus-aware <see cref="Primitives.Fx.Sacrifice(ICard, Player, Events.IEventBus)"/>
     /// overload so a <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a)
     /// fires crediting the controller; when null the bare overload moves it
     /// without publishing. Idempotent.
     /// </summary>
-    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, Events.IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
         var controller = card.Controller ?? owner;

@@ -51,7 +51,7 @@ public static class WallOfOmensFactory
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Wall of Omens with optional event bus and trigger manager.
@@ -60,11 +60,9 @@ public static class WallOfOmensFactory
     /// automatically places it on the stack (CR 603.3).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus — unused in v1 but accepted for
-    /// API symmetry with other ETB-draw factories.</param>
     /// <param name="triggers">Trigger manager to register the ETB ability
     /// with. May be null for shape / unit tests.</param>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

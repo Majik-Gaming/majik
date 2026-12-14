@@ -138,7 +138,7 @@ public class HandThatFeedsTests
     {
         var bus = new EventBus();
         var effects = new ContinuousEffectsService(bus);
-        var card = HandThatFeedsFactory.Create(_alice, bus, triggers: null, effects);
+        var card = HandThatFeedsFactory.Create(_alice, triggers: null, effects);
         SeatOnBattlefield(card);
 
         // Printed body before the trigger resolves.

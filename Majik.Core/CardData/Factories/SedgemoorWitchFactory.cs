@@ -103,7 +103,7 @@ public static class SedgemoorWitchFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Sedgemoor Witch with optional event bus + trigger manager.
@@ -113,7 +113,6 @@ public static class SedgemoorWitchFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

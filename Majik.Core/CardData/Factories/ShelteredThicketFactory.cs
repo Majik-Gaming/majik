@@ -60,21 +60,12 @@ public static class ShelteredThicketFactory
         CardDefinitionLoader.FromEmbeddedResource("sheltered-thicket");
 
     /// <summary>
-    /// Construct Sheltered Thicket owned and controlled by
-    /// <paramref name="owner"/>. Shape-only — the cycling activated ability
-    /// is attached without an event bus (no <see cref="CardCycledEvent"/>
-    /// publication).
-    /// </summary>
-    public static Land Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Sheltered Thicket. When <paramref name="eventBus"/> is
-    /// supplied the cycling resolve body publishes
+    /// Construct Sheltered Thicket. In a game
+    /// the cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -85,7 +76,7 @@ public static class ShelteredThicketFactory
         // primitive; it appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost(CyclingCost));
 
         return land;
     }

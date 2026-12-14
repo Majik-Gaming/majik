@@ -120,7 +120,6 @@ public class OnslaughtCyclingLandFactoryTests
         var thicket = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Tranquil Thicket", "G", "Forest" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(thicket);
         thicket.SetZone(ZoneType.Hand);
@@ -158,7 +157,6 @@ public class OnslaughtCyclingLandFactoryTests
         var steppe = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Secluded Steppe", "W", "Plains" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(steppe);
         steppe.SetZone(ZoneType.Hand);
@@ -265,7 +263,6 @@ public class OnslaughtCyclingLandFactoryTests
         var moor = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Barren Moor", "B", "Swamp" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(moor);
         moor.SetZone(ZoneType.Hand);
@@ -303,7 +300,6 @@ public class OnslaughtCyclingLandFactoryTests
         var cave = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Forgotten Cave", "R", "Mountain" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(cave);
         cave.SetZone(ZoneType.Hand);

@@ -189,7 +189,7 @@ public class SnapcasterMageTests
         bolt.SetZone(ZoneType.Graveyard);
         _alice.Zones.Graveyard.AddCard(bolt);
 
-        var snap = SnapcasterMageFactory.Create(_alice, _bus);
+        var snap = SnapcasterMageFactory.Create(_alice);
         snap.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(snap);
 
@@ -253,7 +253,7 @@ public class SnapcasterMageTests
 
     private Creature SnapcasterInHand(Player owner)
     {
-        var s = SnapcasterMageFactory.Create(owner, _bus);
+        var s = SnapcasterMageFactory.Create(owner);
         s.SetZone(ZoneType.Hand);
         owner.Zones.Hand.AddCard(s);
         return s;

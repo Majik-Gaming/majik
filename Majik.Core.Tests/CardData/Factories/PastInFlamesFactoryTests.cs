@@ -143,7 +143,7 @@ public class PastInFlamesFactoryTests
         var bolt = SeedGraveyard<Instant>("Lightning Bolt", "R", _alice);
         var ponder = SeedGraveyard<Sorcery>("Ponder", "U", _alice);
 
-        var effects = PastInFlamesFactory.BuildResolveEffect(_alice, bus);
+        var effects = PastInFlamesFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         bolt.RuntimeFlashbackCost.Should().NotBeNull();
@@ -166,7 +166,7 @@ public class PastInFlamesFactoryTests
     {
         var bolt = SeedGraveyard<Instant>("Lightning Bolt", "R", _alice);
 
-        var effects = PastInFlamesFactory.BuildResolveEffect(_alice, eventBus: null);
+        var effects = PastInFlamesFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         bolt.RuntimeFlashbackCost.Should().NotBeNull();

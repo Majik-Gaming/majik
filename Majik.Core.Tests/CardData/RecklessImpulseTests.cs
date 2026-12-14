@@ -147,7 +147,7 @@ public class RecklessImpulseTests
         var top1 = NewCardInLibrary(_alice, "Top1", "{R}");
         var top2 = NewCardInLibrary(_alice, "Top2", "{1}{R}");
 
-        var effects = RecklessImpulseFactory.BuildResolveEffect(_alice, bus);
+        var effects = RecklessImpulseFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         top1.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
@@ -181,7 +181,7 @@ public class RecklessImpulseTests
         var top1 = NewCardInLibrary(_alice, "Top1", "{R}");
         var top2 = NewCardInLibrary(_alice, "Top2", "{1}{R}");
 
-        var effects = RecklessImpulseFactory.BuildResolveEffect(_alice, eventBus: null);
+        var effects = RecklessImpulseFactory.BuildResolveEffect(_alice);
         foreach (var e in effects) e.Execute();
 
         top1.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);

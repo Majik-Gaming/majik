@@ -190,7 +190,7 @@ public class KrosanTuskerFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var tusker = KrosanTuskerFactory.Create(_alice, triggers: null, eventBus: bus);
+        var tusker = KrosanTuskerFactory.Create(_alice, triggers: null);
         _alice.Zones.Hand.AddCard(tusker);
         tusker.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("{2}{G}"));

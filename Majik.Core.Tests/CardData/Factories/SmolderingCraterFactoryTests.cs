@@ -104,7 +104,7 @@ public class SmolderingCraterFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crater = SmolderingCraterFactory.Create(_alice, eventBus: bus, replacements: null);
+        var crater = SmolderingCraterFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(crater);
         crater.SetZone(ZoneType.Hand);
 

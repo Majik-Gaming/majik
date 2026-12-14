@@ -78,14 +78,14 @@ public static class AetherHubFactory
     /// shape tests.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Aether Hub with optional event bus + trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger
     /// is registered so the bus surfaces it automatically.
     /// </summary>
-    public static Land Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Land Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

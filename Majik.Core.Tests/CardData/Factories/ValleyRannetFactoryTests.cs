@@ -152,7 +152,7 @@ public class ValleyRannetFactoryTests
         CardCycledEvent? local = null;
         bus.Subscribe<CardCycledEvent>(e => local = e);
 
-        var card = ValleyRannetFactory.Create(owner, bus);
+        var card = ValleyRannetFactory.Create(owner);
         owner.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         owner.AddManaToPool(ManaCost.Parse("2"));

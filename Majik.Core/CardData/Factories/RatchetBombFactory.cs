@@ -70,16 +70,6 @@ public static class RatchetBombFactory
     private const string ManaCost = "{2}";
 
     /// <summary>
-    /// Construct Ratchet Bomb. The sweep scans every player's battlefield for
-    /// nonland permanents with mv = charge counters, read from the LIVE
-    /// resolution context (<c>ctx.Game.AllPlayers</c>) at resolution — no
-    /// captured player resolver, so it is correct on the production routed
-    /// build (mirrors #2551). With no live game context the sweep falls back to
-    /// the controller's battlefield (shape-only paths).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -89,16 +79,16 @@ public static class RatchetBombFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
+    /// Canonical builder. The game's event bus is
     /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
     /// resolve-path sweep closure so the sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
     /// legacy publish-nothing posture.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -147,7 +137,7 @@ public static class RatchetBombFactory
             $"{CardName}: destroy each nonland permanent with mv = charge counters",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 // Snapshot before the sacrifice — once Ratchet Bomb is in
                 // the graveyard its Counters bag is gone (CR 121.2).
                 var target = ctx.SourceView(abilitySource).Status.Counters.Count(CounterType.Charge);

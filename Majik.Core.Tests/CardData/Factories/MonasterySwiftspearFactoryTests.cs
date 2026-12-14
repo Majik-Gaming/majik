@@ -102,7 +102,7 @@ public class MonasterySwiftspearFactoryTests
     public void MonasterySwiftspear_FullyWired_HasProwessTriggeredAbility()
     {
         var effects = new ContinuousEffectsService();
-        var s = MonasterySwiftspearFactory.Create(_alice, eventBus: null, triggers: null, effects: effects);
+        var s = MonasterySwiftspearFactory.Create(_alice, triggers: null, effects: effects);
 
         s.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "the prowess trigger is the only triggered ability");
@@ -120,7 +120,7 @@ public class MonasterySwiftspearFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var s = MonasterySwiftspearFactory.Create(_alice, bus, triggers, effects);
+        var s = MonasterySwiftspearFactory.Create(_alice, triggers, effects);
         s.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -151,7 +151,7 @@ public class MonasterySwiftspearFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var s = MonasterySwiftspearFactory.Create(_alice, bus, triggers, effects);
+        var s = MonasterySwiftspearFactory.Create(_alice, triggers, effects);
         s.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));

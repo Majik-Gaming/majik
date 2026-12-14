@@ -182,7 +182,7 @@ public class DeadshotMinotaurFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var minotaur = DeadshotMinotaurFactory.Create(_alice, eventBus: bus);
+        var minotaur = DeadshotMinotaurFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(minotaur);
         minotaur.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));

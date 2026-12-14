@@ -130,7 +130,7 @@ public class IntiSeneschalOfTheSunFactoryTests
 
         // Target the attacking Bear; default "may" = discard.
         var card = IntiSeneschalOfTheSunFactory.Create(
-            _alice, bus, triggers, effects,
+            _alice, triggers, effects,
             attackTargetResolver: combat => bear,
             mayDiscard: () => true);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
@@ -167,7 +167,7 @@ public class IntiSeneschalOfTheSunFactoryTests
         bear.ActiveEffects = effects;
 
         var card = IntiSeneschalOfTheSunFactory.Create(
-            _alice, bus, triggers, effects,
+            _alice, triggers, effects,
             attackTargetResolver: combat => bear,
             mayDiscard: () => false); // decline the "you may discard"
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
@@ -195,7 +195,7 @@ public class IntiSeneschalOfTheSunFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = IntiSeneschalOfTheSunFactory.Create(_alice, bus, triggers, effects);
+        var card = IntiSeneschalOfTheSunFactory.Create(_alice, triggers, effects);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
 
         var bobBear = NewAttacker(_bob, "BobBear", 2, 2);
@@ -219,7 +219,7 @@ public class IntiSeneschalOfTheSunFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = IntiSeneschalOfTheSunFactory.Create(_alice, bus, triggers, effects);
+        var card = IntiSeneschalOfTheSunFactory.Create(_alice, triggers, effects);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
 
         var top = NewCardInLibrary(_alice, "TopCard");
@@ -251,7 +251,7 @@ public class IntiSeneschalOfTheSunFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = IntiSeneschalOfTheSunFactory.Create(_alice, bus, triggers, effects);
+        var card = IntiSeneschalOfTheSunFactory.Create(_alice, triggers, effects);
         card.Owner!.Game!.Place(card.Owner!, card, ZoneType.Battlefield);
 
         NewCardInLibrary(_alice, "TopCard");

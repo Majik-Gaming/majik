@@ -97,7 +97,7 @@ public static class MirrorpoolFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, zones: s.Zones, replacements: s.Replacements, eventBus: s.EventBus);
+        return Create(ctx.Owner, zones: s.Zones, replacements: s.Replacements);
     }
 
     /// <summary>
@@ -108,7 +108,7 @@ public static class MirrorpoolFactory
     /// live stack (shape path). Enters-tapped is omitted (no ReplacementBus).
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, zones: null, replacements: null, eventBus: null);
+        Create(owner, zones: null, replacements: null);
 
     /// <summary>
     /// Construct Mirrorpool with optional runtime services.
@@ -118,14 +118,10 @@ public static class MirrorpoolFactory
     /// CardMovedEvent fires (Impact Tremors / Soul Warden etc.). May be null.</param>
     /// <param name="replacements">When supplied, the unconditional enters-tapped
     /// replacement (CR 614.1c) is registered against it.</param>
-    /// <param name="eventBus">When supplied, the sacrifice cost publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) so aristocrat
-    /// payoffs fire on the sac-cost activation paths. May be null.</param>
     internal static Land Create(
         Player owner,
         ZoneService? zones,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

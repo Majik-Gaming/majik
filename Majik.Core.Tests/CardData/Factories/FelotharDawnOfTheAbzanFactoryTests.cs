@@ -59,7 +59,7 @@ public class FelotharDawnOfTheAbzanFactoryTests
     private Creature MakeFelotharOnBattlefield()
     {
         var felothar = FelotharDawnOfTheAbzanFactory.Create(
-            _alice, triggers: null, eventBus: _bus);
+            _alice, triggers: null);
         OnBattlefield(felothar, _alice);
         return felothar;
     }

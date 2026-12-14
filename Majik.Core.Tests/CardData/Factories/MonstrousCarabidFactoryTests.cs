@@ -82,7 +82,7 @@ public class MonstrousCarabidFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var carabid = MonstrousCarabidFactory.Create(_alice, eventBus: bus);
+        var carabid = MonstrousCarabidFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(carabid);
         carabid.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));
