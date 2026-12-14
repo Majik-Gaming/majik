@@ -108,6 +108,39 @@ public sealed class AbilityCatalogGuardTests
             .Should().OnlyContain(m => m.Done <= m.Total);
     }
 
+    [Theory]
+    [InlineData("Flying", "Storm Crow", "Wind Drake", true)] // a family reads every line
+    [InlineData("Hexproof", "Angler Turtle", "Arboretum Elemental", false)] // one identical candidate row
+    [InlineData("Haste", "Raging Goblin", "Cragplate Baloth", false)] // a family row; "Hexproof, haste" is not read
+    public void AKeywordReadingWithAnEquivalentRowUnit_IsRankedOnce(string reading, string first, string second, bool readWhole)
+    {
+        var pool = AbilityCatalog.Pool().Where(c => c.Name == first || c.Name == second).ToList();
+        var result = AbilityCatalog.Build(pool, new AbilityCatalog.Owners());
+        var node = result.Nodes.Should().ContainSingle(n => n.Kind == NodeSplitter.Keyword && n.Reading == reading).Which;
+        var row = result.Rows.Should().ContainSingle(r => r.Text == reading).Which;
+        var unit = row.Family.StartsWith("candidate:", StringComparison.Ordinal) ? "row:" + row.Id : "family:" + row.Family;
+
+        node.Cards.Should().Be(2);
+        row.Cards.Should().Be(2);
+        if (readWhole) node.Status.Should().BeOneOf(AbilityCatalog.ReaderExists, AbilityCatalog.FamilyProved);
+        else node.Status.Should().BeOneOf(AbilityCatalog.Implemented, AbilityCatalog.NotStarted);
+        // A done row leaves the list once its family is proved; the node unit is never listed beside it.
+        if (row.Done) result.Next.Should().NotContain(u => u.Id == unit);
+        else result.Next.Should().ContainSingle(u => u.Id == unit && u.Cards == 2);
+        result.Next.Should().NotContain(u => u.Id == "node:" + node.Id);
+    }
+
+    [Fact]
+    public void AKeywordReadingWithAnUncoveredLevelBand_KeepsItsNodeUnit()
+    {
+        var pool = AbilityCatalog.Pool().Where(c => c.Name is "Storm Crow" or "Coralhelm Commander").ToList();
+        var result = AbilityCatalog.Build(pool, new AbilityCatalog.Owners());
+        var node = result.Nodes.Should().ContainSingle(n => n.Kind == NodeSplitter.Keyword && n.Reading == "Flying").Which;
+
+        node.Status.Should().BeOneOf(AbilityCatalog.Implemented, AbilityCatalog.NotStarted);
+        result.Next.Should().Contain(u => u.Id == "node:" + node.Id);
+    }
+
     [Fact]
     public void AnXAndAFixedNumber_AreTwoRows_AndNoRowMixesThem()
     {
