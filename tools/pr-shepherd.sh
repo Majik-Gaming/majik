@@ -60,7 +60,9 @@
 #               set again); any other conflict gets the label, naming the files;
 #               so does an entry that merges cleanly with main. While entries are
 #               ahead of it and it does not conflict with main, it waits for them
-#               (an hour at most)
+#               (an hour at most). One that left the queue during that refresh and
+#               was not queued again (the refresh was stopped half way) gets the
+#               label
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier)
 #   GONE        a PR named on the command line that is not open; with
@@ -229,7 +231,19 @@ for pr in prs['nodes']:
             drop_at = epoch(events[0]['createdAt'])
     dropped = drop_at is not None and now - drop_at <= drop_max
 
-    watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped)
+    # An UNMERGEABLE entry handed to pr-refresh.sh takes it out of the queue to
+    # push (#5831). Until it is seen queued or with auto-merge again, its removal
+    # is not a person's: a refresh stopped half way must not go unnoticed.
+    def latest(prefix):
+        return max((max(v) for k, v in state.items() if k.startswith(prefix)), default=0)
+    tried = latest('try:unmergeable:%d:' % num)
+    handled = tried > latest('back:%d:' % num) and now - tried <= drop_max
+    if handled and (auto or (queue is not None and str(queue['state']).upper() != 'UNMERGEABLE')):
+        out('REC', 'back:%d:%s' % (num, sha))
+    stranded = (handled and not auto and queue is None and not dropped and not pr['isDraft']
+                and bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent'
+                and hold_label not in labels)
+    watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped or stranded)
     watched_anyway = watched
     if explicit or num in named:
         watched = True
@@ -291,6 +305,12 @@ for pr in prs['nodes']:
         continue
     if needs_label in labels:
         result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
+        continue
+    if stranded:
+        if done('refresh'):
+            result('DROPPED', '(reported for %s)' % short(sha))
+        else:
+            result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
 
     # When the head commit reached GitHub: the commit date, or the last update of

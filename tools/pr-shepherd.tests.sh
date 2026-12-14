@@ -391,6 +391,41 @@ check "with needs-agent the entry is the agent's" has "64 NEEDS-AGENT (labelled 
 check "nothing is run or written" test ! -s "$FAKE_GH/calls"
 now_is 1800000000
 
+# The refresh takes it out of the queue to push. Stopped half way (nothing back
+# from pr-refresh), it is out with what looks like a person's removal: the label.
+ENTRY='[{"n":65,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+OUTSIDE='[{"n":65,"event":["REMOVED","MANUAL",60],"contexts":'"$CI_GREEN"'}]'
+fresh
+unmergeable "$ENTRY"
+now_is $((NOW + 100))
+world "$OUTSIDE"
+shep --once
+check "out of the queue after a refresh that did not finish: the label" has "65 DROPPED left the merge queue during a refresh"
+check "added once" test "$(count_calls issues/65/comments)" == 1
+check "and WAKE 65" test "${OUT##*$'\n'}" == "WAKE 65"
+shep --once
+check "only once" test "$(count_calls issues/65/comments)" == 1
+now_is 1800000000
+# Seen with auto-merge on again, a later removal by hand is a person's.
+fresh
+echo "REGENERATED 65 (re-enqueued)" >"$FAKE_GH/refresh-65"
+unmergeable "$ENTRY"
+now_is $((NOW + 100))
+world '[{"n":65,"auto":true,"contexts":'"$CI_RUNNING"'}]'
+shep --once
+now_is $((NOW + 100))
+world "$OUTSIDE"
+shep --once
+check "queued again since, then taken out by hand: left alone" test "$OUT" == QUIET
+check "no label" uncalled "labels"
+now_is 1800000000
+# A removal by hand of one never handed to pr-refresh is left alone as before.
+fresh
+world "$OUTSIDE"
+shep --once
+check "a removal by hand with no refresh before it: left alone" test "$OUT" == QUIET
+NOW=1800000000
+
 # A dry run runs nothing.
 fresh
 world "$UNMERGEABLE"
