@@ -1,6 +1,7 @@
 using System.Text;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
@@ -32,6 +33,12 @@ public static class DefinitionSource
         calls.AddRange(face.Abilities.Select(ability => ability switch
         {
             AbilityDef.Keyword { Value: null } keyword => $"WithKeyword({Literal(keyword.Name)})",
+            TriggeredAbilityDef
+            {
+                When: TriggerDef.EntersSelf,
+                Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
+                Targets.Count: 0,
+            } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
             _ => throw new NotSupportedException($"{card.Card}: the writer has no builder call for {ability}."),
         }));
 

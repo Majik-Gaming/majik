@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	292	292	4422.881	10401	18937	#4625	needs a definition
+1	definition	definition	282	282	4412.881	10391	18926	#4625	needs a definition
 2	row:101348383e7b	candidate row	29	31	67.583	109	110	unowned	{M}: Regenerate this creature.
 3	row:2a4e679deb90	candidate row	25	0	59.876	175	175	unowned	Equipped creature gets +N/+N.
 4	row:4a014063ab17	candidate row	23	19	28.200	38	38	unowned	{M}, {T}: Tap target creature.

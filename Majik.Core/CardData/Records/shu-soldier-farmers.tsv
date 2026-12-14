@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shu Soldier-Farmers	hash	785171d14808a397	
+Shu Soldier-Farmers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 2/4
+Shu Soldier-Farmers	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

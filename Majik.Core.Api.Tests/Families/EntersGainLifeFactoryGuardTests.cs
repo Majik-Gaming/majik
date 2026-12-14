@@ -34,12 +34,13 @@ public sealed class EntersGainLifeFactoryGuardTests
     {
         if (Ratchet.Base is not { } baseline) return;
         // Use the compiled attributes for new code, including names assembled from constants.
-        var now = Count(typeof(CardNameAttribute).Assembly.GetTypes().SelectMany(type =>
-            type.GetCustomAttributes<CardNameAttribute>(inherit: false)
+        var now = Count(typeof(CardNameAttribute).Assembly.GetTypes()
+            .Where(type => DefinitionGenerator.CardOfGenerated(type) is null)
+            .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
                 .Select(a => (a.Name, type.Namespace?.EndsWith(".Defined", StringComparison.Ordinal) == true))));
         var cardNames = string.Join('|', Readers.Value.Order(StringComparer.Ordinal).Select(Regex.Escape));
         var previous = Count(baseline.MatchingFiles(Engine, $"\"({cardNames})\"")
-            .Where(path => path.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(path => path.EndsWith(".cs", StringComparison.Ordinal) && !path.Contains("/Defined/Generated/", StringComparison.Ordinal))
             .SelectMany(path => SourceNames(baseline.Read(path)!)
                 .Select(name => (name, path.Contains("/Defined/", StringComparison.Ordinal)))));
         Ratchet.Compare(RatchetName, now, previous, [])

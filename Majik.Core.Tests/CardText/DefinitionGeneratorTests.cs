@@ -90,6 +90,28 @@ public sealed class DefinitionGeneratorTests
         NewCards.AwaitsDefinition(sentinel.Name).Should().BeTrue();
     }
 
+    [Fact]
+    public void RadiantsDragoons_StillNeedsItsEchoLine()
+    {
+        var row = Pool("Radiant's Dragoons");
+
+        Refused(row).Should().Equal("line 1 is not read whole by any family");
+        NewCards.AwaitsDefinition(row.Name).Should().BeTrue();
+        CardImplementation.IsPlayable(row.Name, out var reason).Should().BeFalse();
+        reason.Should().Contain("new card with no card definition");
+    }
+
+    [Fact]
+    public void ACombatKeywordAndAnEntryGain_AreWrittenInPrintedOrder()
+    {
+        var card = Written(Pool("Valkyrior Skyrider"));
+
+        card.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Flying"),
+            new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));
+        DefinitionSource.Write(card).Should().Contain(
+            ".WithKeyword(\"Flying\")\n        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));\n");
+    }
+
     [Theory]
     [InlineData("Ward {2}")]
     [InlineData("Flying, ward {2}")]
