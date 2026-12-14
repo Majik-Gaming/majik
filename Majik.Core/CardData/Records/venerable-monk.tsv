@@ -1,0 +1,4 @@
+card	line	proved by	text
+Venerable Monk	hash	fa75ed77f22ca13f	
+Venerable Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk Cleric 2/2
+Venerable Monk	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

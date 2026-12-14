@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Lindwurm	hash	6064c15edc0554d3	
+Ravenous Lindwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Wurm 6/6
+Ravenous Lindwurm	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

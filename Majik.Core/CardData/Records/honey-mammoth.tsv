@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honey Mammoth	hash	279c299a34b89f2e	
+Honey Mammoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elephant 6/6
+Honey Mammoth	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

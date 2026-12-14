@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mossbeard Ancient	hash	d858c4dbad5ab3b5	
+Mossbeard Ancient	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Treefolk 7/7
+Mossbeard Ancient	1	family:combat-keyword(trample)	Trample
+Mossbeard Ancient	2	family:enters-gain-life(5)	When this creature enters, you gain 5 life.
