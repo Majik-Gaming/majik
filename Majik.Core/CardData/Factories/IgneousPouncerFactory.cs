@@ -43,8 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   first matching Swamp-or-Mountain card from the controller's library
 ///   to hand (agent prompt with deterministic first-match fallback — CR
 ///   701.19a) + shuffles (CR 701.20a) + publishes
-///   <see cref="CardCycledEvent"/> (CR 702.32d) when an event bus is
-///   supplied.
+///   <see cref="CardCycledEvent"/> (CR 702.32d) in a game.
 ///
 /// ## Wiring overloads
 ///
@@ -110,7 +109,7 @@ public static class IgneousPouncerFactory
         // "Cycling" marker (CR 702.32d), and on resolve tutors a matching
         // card via agent prompt / deterministic first-match fallback (CR
         // 701.19a) + shuffles (CR 701.20a) + publishes CardCycledEvent (CR
-        // 702.32d) when an event bus is supplied.
+        // 702.32d) in a game.
         // ----------------------------------------------------------------
         Func<ICard, bool> swampOrMountain = c =>
             c.HasSubtype(CardSubtype.Swamp) || c.HasSubtype(CardSubtype.Mountain);

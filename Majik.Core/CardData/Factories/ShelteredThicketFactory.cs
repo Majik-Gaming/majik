@@ -39,8 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="DesertCerodonFactory"/>. The primitive appends the
 /// <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a), attaches the
 /// <see cref="KeywordAbility"/> "Cycling" marker, and on resolve draws a
-/// card then publishes <see cref="CardCycledEvent"/> (CR 702.32d) when a
-/// bus is supplied.
+/// card then publishes <see cref="CardCycledEvent"/> (CR 702.32d) in a game.
 /// </para>
 ///
 /// <para>

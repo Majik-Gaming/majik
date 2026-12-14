@@ -47,8 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   wired. ETB trigger registered with <paramref name="triggers"/> so
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s on the
 ///   bus route it to the stack. Reveal publishes a
-///   <see cref="CardRevealedEvent"/> when an <paramref name="eventBus"/>
-///   is supplied.
+///   <see cref="CardRevealedEvent"/> in a game.
 ///
 /// ## Design notes
 /// The reveal-then-branch pattern is structurally identical to Nadu, Winged

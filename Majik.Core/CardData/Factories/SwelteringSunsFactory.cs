@@ -36,8 +36,8 @@ namespace Majik.Core.CardData.Factories;
 ///    <see cref="CyclingFactory.Build"/> primitive (as used by the
 ///    Onslaught cycling lands / Tranquil Thicket). The cycle cost is
 ///    <see cref="ManaCostCost"/>(<c>{3}</c>); the primitive appends the
-///    <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, when
-///    a bus is supplied, publishes <see cref="CardCycledEvent"/> after the
+///    <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, in a game,
+/// publishes <see cref="CardCycledEvent"/> after the
 ///    draw (CR 702.32d "Whenever a player cycles a card").
 ///
 /// ## CR notes

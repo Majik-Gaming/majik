@@ -81,7 +81,7 @@ public static class MagebaneLizardFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Magebane Lizard with an optional event bus + trigger manager.
+    /// Construct Magebane Lizard with an optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the ping trigger is
     /// registered so the bus surfaces it as pending on a matching noncreature
     /// <see cref="SpellCastEvent"/>.

@@ -37,8 +37,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flying</b> (CR 702.9) surfaced as
 ///   <see cref="KeywordAbility"/>("Flying"); combat code reads the marker
 ///   via <see cref="Majik.Core.Combat.CombatAbilities.HasFlying"/>.
-/// - <b>Per-turn damage-recipient tracking</b>: when an event bus is
-///   supplied the factory subscribes to
+/// - <b>Per-turn damage-recipient tracking</b>: in a game
+/// the factory subscribes to
 ///   <see cref="CombatDamageDealtEvent"/> and stamps the targeted
 ///   player's id into <see cref="_damagedThisTurn"/> whenever Hope deals
 ///   combat damage to that player (CR 510). A

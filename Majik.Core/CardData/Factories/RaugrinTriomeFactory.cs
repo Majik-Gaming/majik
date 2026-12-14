@@ -49,7 +49,7 @@ public static class RaugrinTriomeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("raugrin-triome");
 
-    /// <summary>Construct Raugrin Triome with optional bus wiring so the
+    /// <summary>Construct Raugrin Triome so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

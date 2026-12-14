@@ -49,7 +49,7 @@ public static class SparasHeadquartersFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("sparas-headquarters");
 
-    /// <summary>Construct Spara's Headquarters with optional bus wiring so the
+    /// <summary>Construct Spara's Headquarters so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

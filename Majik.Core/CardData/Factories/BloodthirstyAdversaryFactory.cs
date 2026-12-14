@@ -127,7 +127,7 @@ public static class BloodthirstyAdversaryFactory
     /// <summary>
     /// Construct Bloodthirsty Adversary, attaching the ETB reflexive trigger.
     /// In a game the flashback grants the ETB
-    /// stamps are cleared on the next Cleanup step (CR 514.2); when null the
+    /// stamps are cleared on the next Cleanup step (CR 514.2); outside a game the
     /// grants persist (shape / direct-call path).
     /// </summary>
     public static Creature Create(Player owner)

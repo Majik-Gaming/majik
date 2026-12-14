@@ -73,8 +73,8 @@ namespace Majik.Core.CardData.Factories;
 ///   deferred.
 /// - <b>Public reveal event</b>: a dedicated <c>CardRevealedEvent</c>
 ///   for UI fan-out is not synthesised by the factory shell path; the
-///   target's hand state is already publicly inspectable when a live
-///   event bus is wired at the game level.
+///   target's hand state is already publicly inspectable in a game
+/// at the game level.
 /// - <b>Empty / land-only hand</b>: v1 leaves the LTB return as a
 ///   no-op when no exile occurred, matching the printed "Exile that
 ///   card" semantics (no card → no return).

@@ -191,7 +191,7 @@ public static class VexingDevilFactory
                     // — sacrifice (battlefield → graveyard, Sacrifice reason).
                     // A single acceptance triggers a single sacrifice; once
                     // sacrificed the Devil has left the battlefield, so stop
-                    // walking the remaining opponents. When a bus is supplied
+                    // walking the remaining opponents. In a game
                     // (the prod effects-aware build) route through Fx.Sacrifice(
                     // perm, player, bus) so a PermanentSacrificedEvent fires
                     // (CR 701.16a) crediting the controller as the sacrificing

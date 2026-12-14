@@ -50,7 +50,7 @@ public static class YoungPyromancerFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Young Pyromancer with optional event bus + trigger manager.
+    /// Construct Young Pyromancer with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the token trigger is
     /// registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>.

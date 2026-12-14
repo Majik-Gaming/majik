@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.CardData.EntersTappedBinder"/> off the oracle text.
 /// - <b>Cycling {2}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>"2"</c>). When the bus is supplied, cycling
+///   <see cref="ManaCostCost"/>(<c>"2"</c>). In a game, cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d "Whenever a
 ///   player cycles a card") so Lightning Rift / Astral Slide / Decree of
 ///   Justice triggers fire.

@@ -87,8 +87,8 @@ public static class GoblinDarkDwellersFactory
     public const int MaxTargetManaValue = 3;
 
     /// <summary>
-    /// Construct Goblin Dark-Dwellers with an optional event bus. When the bus
-    /// is supplied, the ETB effect subscribes to <see cref="StepStartedEvent"/>
+    /// Construct Goblin Dark-Dwellers. In a game,
+    /// the ETB effect subscribes to <see cref="StepStartedEvent"/>
     /// and clears the runtime flashback grant on the next Cleanup step
     /// (CR 514.2) if the granted card was not cast.
     /// </summary>

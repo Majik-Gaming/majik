@@ -73,10 +73,7 @@ public static class WeldingJarFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(Player owner)
     {
@@ -113,7 +110,7 @@ public static class WeldingJarFactory
                 // somehow already off the battlefield (mirrors
                 // TormodsCryptFactory.SacrificeSelf shape).
                 //
-                // CR 701.16a — when a bus is supplied (the prod effects-aware
+                // CR 701.16a — in a game (the prod effects-aware
                 // build), route the resolve-time self-sacrifice through the
                 // bus-aware Fx.Sacrifice so a PermanentSacrificedEvent is
                 // published for aristocrat payoffs (Mayhem Devil, Blood Artist).

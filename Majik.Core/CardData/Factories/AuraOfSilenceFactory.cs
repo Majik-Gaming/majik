@@ -190,8 +190,7 @@ public static class AuraOfSilenceFactory
     /// now paid as the activation cost via
     /// <see cref="AdditionalCost.Sacrifice(Cards.Permanent)"/>,
     /// which performs the zone move AND publishes
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) when the bus is
-    /// threaded (the effects-aware <c>Create</c> overload / the central
+    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) in a game (the central
     /// <see cref="IBusAwareCost"/> cost-payment seam). In the live path the
     /// cost already moved the card, so this closure no-ops.
     ///

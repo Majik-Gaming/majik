@@ -51,8 +51,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ActivatedAbility"/> + a "Cycling" <see cref="KeywordAbility"/>
 ///   marker, layers <see cref="DiscardSelfCost"/> (CR 702.32a hand-zone
 ///   gate), and on resolve draws a card then publishes
-///   <see cref="CardCycledEvent"/> (CR 702.32d) when an event bus is
-///   supplied — identical to <see cref="MonstrousCarabidFactory"/>.
+///   <see cref="CardCycledEvent"/> (CR 702.32d) in a game
+/// — identical to <see cref="MonstrousCarabidFactory"/>.
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — card shape only. ETB trigger + cycling

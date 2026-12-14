@@ -69,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///   posture as <see cref="BrainMaggotFactory"/> / <see cref="GriefFactory"/>).
 /// - <b>Public reveal event</b>: a dedicated <c>CardRevealedEvent</c> for UI
 ///   fan-out is not synthesised by the factory shell path; the target's hand
-///   state is already publicly inspectable when a live event bus is wired.
+///   state is already publicly inspectable in a game.
 /// - <b>Empty / land-only hand</b>: v1 leaves the LTB return as a no-op when
 ///   no exile occurred, matching the printed "Exile that card" semantics
 ///   (no card → no return).

@@ -82,11 +82,7 @@ public static class RatchetBombFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
-    /// resolve-path sweep closure so the sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
-    /// legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(Player owner)
     {
@@ -144,7 +140,7 @@ public static class RatchetBombFactory
 
                 // Sacrifice payment is a no-op stub at the engine level —
                 // move Ratchet Bomb to its owner's graveyard here so SBAs +
-                // visible state line up with CR 701.16. When a bus is wired
+                // visible state line up with CR 701.16. In a game
                 // (prod effects-aware build) route through Fx.Sacrifice so the
                 // resolve-only dispatcher/test path publishes
                 // PermanentSacrificedEvent (CR 701.16a); the live activation

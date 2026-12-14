@@ -62,7 +62,7 @@ public static class KetriaTriomeFactory
         return land;
     }
 
-    /// <summary>Construct Ketria Triome with optional bus wiring so the
+    /// <summary>Construct Ketria Triome so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

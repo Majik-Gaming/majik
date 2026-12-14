@@ -79,7 +79,7 @@ public static class SlickshotLockpickerFactory
     /// <summary>
     /// Construct Slickshot Lockpicker, attaching the Snapcaster-style ETB
     /// flashback-grant trigger. In a game the
-    /// grant is cleared on the next Cleanup step (CR 514.2); when null the grant
+    /// grant is cleared on the next Cleanup step (CR 514.2); outside a game the grant
     /// persists (shape / direct-call path).
     /// </summary>
     public static Creature Create(Player owner)

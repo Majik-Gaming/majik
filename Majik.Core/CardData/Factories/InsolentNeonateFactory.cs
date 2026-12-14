@@ -136,7 +136,7 @@ public static class InsolentNeonateFactory
 
                 // Sacrifice payment — battlefield → owner's graveyard.
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
-                // when a bus is wired so PermanentSacrificedEvent fires; bus-less
+                // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
                 if (subject.Zone == ZoneType.Battlefield)
                 {

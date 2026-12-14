@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Cycling), layers <see cref="DiscardSelfCost"/> (CR 702.32a hand-zone
 ///   gate), and on resolve tutors the first Mountain card from the
 ///   controller's library to hand (CR 701.19a) + shuffles (CR 701.20a) +
-///   publishes <see cref="CardCycledEvent"/> (when an event bus is supplied).
+///   publishes <see cref="CardCycledEvent"/> (in a game).
 ///
 /// ## Wiring overloads
 ///
@@ -67,8 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///   wired. The attack trigger is registered with
 ///   <paramref name="triggers"/> so <c>CreatureAttacksEvent</c> from
 ///   Oliphaunt lands it on the stack automatically.
-///   <see cref="CardCycledEvent"/> is published on cycling resolve when
-///   <paramref name="eventBus"/> is supplied.
+///   <see cref="CardCycledEvent"/> is published on cycling resolve in a game.
 ///
 /// CR rule references: 105.2 (color from pips), 202.3 (mana value),
 /// 508.1f (attack trigger timing), 603.1 (triggered ability), 608.2b
@@ -204,7 +203,7 @@ public static class OliphantFactory
         // CR 702.32a), and on resolve tutors a Mountain card via
         // agent-driven pick / deterministic first-match fallback (CR
         // 701.19a) + shuffles (CR 701.20a) + publishes CardCycledEvent
-        // (CR 702.32d) when an event bus is supplied.
+        // (CR 702.32d) in a game.
         // ----------------------------------------------------------------
         TypedCyclingFactory.Build(
             source: card,

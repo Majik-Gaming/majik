@@ -80,9 +80,8 @@ public static class FelidarSaviorFactory
     /// <summary>
     /// Construct Felidar Savior with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the ETB counter-placement
-    /// trigger registers so a battlefield entry auto-queues it. When
-    /// <paramref name="replacements"/> / the game's event bus are
-    /// supplied each +1/+1 counter placement routes through the replacement
+    /// trigger registers so a battlefield entry auto-queues it. When <paramref name="replacements"/> is supplied
+    /// each +1/+1 counter placement routes through the replacement
     /// bus (CR 614) and publishes <see cref="CounterAddedEvent"/>.
     /// </summary>
     public static Creature Create(

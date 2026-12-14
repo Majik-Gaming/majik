@@ -83,10 +83,7 @@ public static class MishrasBaubleFactory
     /// <summary>
     /// Construct Mishra's Bauble fully wired: activating the {T}, Sacrifice
     /// ability registers the upkeep draw delayed trigger with
-    /// <paramref name="triggerManager"/>. The game's event bus
-    /// is threaded into the self-sacrifice <see cref="AdditionalCost"/>
-    /// so the cost-payment path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// <paramref name="triggerManager"/>.
     /// </summary>
     public static Artifact Create(Player owner, TriggerManager? triggerManager)
     {

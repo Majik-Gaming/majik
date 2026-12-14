@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the printed "tapped" rider is applied after the move.
 /// - <b>Cycling {B}{R}{G}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{B}{R}{G}</c>). When a bus is supplied the
+///   <see cref="ManaCostCost"/>(<c>{B}{R}{G}</c>). In a game the
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d).
 ///
 /// ## Deferred (matches every tutor factory)

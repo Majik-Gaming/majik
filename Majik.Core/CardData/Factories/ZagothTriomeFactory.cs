@@ -48,7 +48,7 @@ public static class ZagothTriomeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("zagoth-triome");
 
-    /// <summary>Construct Zagoth Triome with optional bus wiring so the
+    /// <summary>Construct Zagoth Triome so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

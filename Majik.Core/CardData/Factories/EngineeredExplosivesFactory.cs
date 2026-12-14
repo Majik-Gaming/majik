@@ -72,11 +72,7 @@ public static class EngineeredExplosivesFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
-    /// resolve-path sweep closure so the sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
-    /// legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(
         Player owner)

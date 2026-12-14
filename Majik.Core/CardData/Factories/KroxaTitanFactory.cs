@@ -166,7 +166,7 @@ public static class KroxaTitanFactory
                 if (abilitySource.Zone != ZoneType.Battlefield || rc.SourceHasLeft(abilitySource)) return;
                 if (rc.SourceView(abilitySource).Cast.WasCastForEscape) return; // CR 702.138b — escaped gate.
                 // CR 701.16 — sacrifice bypasses Indestructible / regeneration.
-                // When a bus is supplied (the prod effects-aware build) route
+                // In a game (the prod effects-aware build) route
                 // through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player.

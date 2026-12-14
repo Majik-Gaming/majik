@@ -83,11 +83,7 @@ public static class GoblinCratermakerFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into BOTH modes' self-sacrifice <see cref="AdditionalCost"/> +
-    /// the resolve-path <c>SacrificeSelf</c> fallback so the sacrifice
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null
-    /// preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Creature Create(Player owner)
     {

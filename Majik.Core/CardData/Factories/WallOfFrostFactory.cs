@@ -77,8 +77,8 @@ public static class WallOfFrostFactory
     /// Construct a fully-wired Wall of Frost.
     ///
     /// When <paramref name="triggers"/> is supplied, the blocks trigger
-    /// is registered for bus-driven firing. When the game's event bus
-    /// is also supplied, each skip-untap registration receives a one-shot
+    /// is registered for bus-driven firing. In a game,
+    /// each skip-untap registration receives a one-shot
     /// <see cref="StepStartedEvent"/> cleanup handler (CR 611.2b).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>

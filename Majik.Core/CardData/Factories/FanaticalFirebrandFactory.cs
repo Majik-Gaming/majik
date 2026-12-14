@@ -171,7 +171,7 @@ public static class FanaticalFirebrandFactory
                 if (subject.Zone == ZoneType.Battlefield)
                 {
                     // CR 701.16a — route the resolve-closure sacrifice through
-                    // the bus-aware Fx.Sacrifice overload when a bus is wired so
+                    // the bus-aware Fx.Sacrifice overload in a game so
                     // PermanentSacrificedEvent fires; bus-less = move only.
                     var controller = subject.Controller ?? owner;
                     await Fx.SacrificeAsync(subject, ctx).ConfigureAwait(false);

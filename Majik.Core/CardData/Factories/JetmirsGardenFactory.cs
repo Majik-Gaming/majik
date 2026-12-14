@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
 ///   <see cref="ManaCostCost"/>(<c>"3"</c>), i.e. 3 generic mana. The
 ///   primitive appends the <see cref="DiscardSelfCost"/> hand-zone gate
-///   (CR 702.32a) and, when a bus is supplied, publishes
+///   (CR 702.32a) and, in a game, publishes
 ///   <see cref="CardCycledEvent"/> on resolve (CR 702.32d).</item>
 /// </list>
 /// </summary>
@@ -65,14 +65,14 @@ public static class JetmirsGardenFactory
         Create(owner, replacements: null);
 
     /// <summary>
-    /// Construct Jetmir's Garden with optional bus wiring.
+    /// Construct Jetmir's Garden.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="replacements">Reserved for parity with the analogue
     /// land factories. Enters-tapped (CR 614.1c) is registered by
     /// <see cref="Majik.Core.CardData.EntersTappedBinder"/> on the
     /// production load path off the oracle text, so this factory does not
-    /// register it even when a bus is supplied — passing it keeps the
+    /// register it even in a game — passing it keeps the
     /// signature aligned with sibling cycling-land factories.</param>
     public static Land Create(Player owner, ReplacementBus? replacements)
     {
@@ -100,7 +100,7 @@ public static class JetmirsGardenFactory
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."
         // Cycle cost is 3 generic mana; the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
-        // CardCycledEvent publish (CR 702.32d) when a bus is supplied.
+        // CardCycledEvent publish (CR 702.32d) in a game.
         // ----------------------------------------------------------------
         CyclingFactory.Build(land, new ManaCostCost("3"));
 

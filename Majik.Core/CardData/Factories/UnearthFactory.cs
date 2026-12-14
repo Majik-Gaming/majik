@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CyclingFactory.Build"/> primitive with a {2} generic cost.
 ///   Attaches the <see cref="ActivatedAbility"/> +
 ///   <see cref="KeywordAbility"/> "Cycling" marker. Discard + draw CR 702.29a;
-///   <see cref="CardCycledEvent"/> published when an event bus is supplied
+///   <see cref="CardCycledEvent"/> published in a game
 ///   (CR 702.29d).
 ///
 /// ## MV filter (CR 202.3b)

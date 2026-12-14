@@ -72,7 +72,7 @@ public static class BottleGnomesFactory
     /// <summary>
     /// Construct Bottle Gnomes. In a game the
     /// self-sacrifice activation cost publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a); when null the move
+    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a); outside a game the move
     /// still happens but nothing is published.
     /// </summary>
     public static Creature Create(Player owner)
@@ -121,7 +121,7 @@ public static class BottleGnomesFactory
     /// In a game the sacrifice routes through
     /// the bus-aware <see cref="Primitives.Fx.Sacrifice(ICard)"/>
     /// overload so a <see cref="PermanentSacrificedEvent"/> (CR 701.16a) fires;
-    /// when null the bare overload moves it without publishing. Idempotent —
+    /// outside a game the bare overload moves it without publishing. Idempotent —
     /// guarded so a cost-already-paid re-entry is a no-op (the cost-seam publish
     /// and this resolve publish never both fire).
     /// </summary>

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   mana abilities don't use the stack).
 /// - <b>Cycling {2}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{2}</c>). When the bus is supplied,
+///   <see cref="ManaCostCost"/>(<c>{2}</c>). In a game,
 ///   cycling resolve publishes <see cref="CardCycledEvent"/>
 ///   (CR 702.32d) so Lightning Rift / Astral Slide triggers fire.
 /// </summary>

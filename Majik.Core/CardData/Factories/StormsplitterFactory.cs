@@ -101,7 +101,7 @@ public static class StormsplitterFactory
         Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
-    /// Construct Stormsplitter with optional event bus + trigger manager +
+    /// Construct Stormsplitter with optional trigger manager +
     /// zone service. When <paramref name="triggers"/> is supplied the cast
     /// trigger is registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>, and each resolution registers a delayed

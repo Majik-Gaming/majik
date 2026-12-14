@@ -92,11 +92,7 @@ public static class OblivionStoneFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
-    /// resolve-path sweep closure so the sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
-    /// legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(Player owner)
     {
@@ -175,7 +171,7 @@ public static class OblivionStoneFactory
                 var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 // Self-sac stub — perform the zone move so visible state
                 // matches CR 701.16 BEFORE the sweep scans the battlefield.
-                // When a bus is wired (prod effects-aware build) route through
+                // In a game (prod effects-aware build) route through
                 // Fx.Sacrifice so the resolve-only dispatcher/test path
                 // publishes PermanentSacrificedEvent (CR 701.16a); the live
                 // activation path already moved + published via the sac cost,

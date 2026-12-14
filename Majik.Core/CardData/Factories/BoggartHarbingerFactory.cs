@@ -71,8 +71,8 @@ public static class BoggartHarbingerFactory
     /// <paramref name="triggers"/> is supplied the ETB trigger is registered
     /// so a <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/> to
     /// the battlefield automatically queues the ability. The
-    /// <paramref name="zoneService"/> + the game's event bus
-    /// parameters are accepted for signature parity with
+    /// <paramref name="zoneService"/> parameter is
+    /// accepted for signature parity with
     /// <see cref="GoblinRecruiterFactory"/>; the library re-order does not
     /// currently need either (Library is controller-owned and the move stays
     /// inside that zone).

@@ -44,7 +44,7 @@ public static class ElvishVisionaryFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Elvish Visionary with optional event bus and trigger manager.
+    /// Construct Elvish Visionary with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a <see cref="CardMovedEvent"/> to the battlefield
     /// automatically places it on the stack (CR 603.3).

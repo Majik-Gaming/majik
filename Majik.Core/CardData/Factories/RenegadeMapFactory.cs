@@ -77,10 +77,7 @@ public static class RenegadeMapFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(Player owner)
     {

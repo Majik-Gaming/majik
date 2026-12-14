@@ -81,7 +81,7 @@ public static class AetherHubFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Aether Hub with optional event bus + trigger manager.
+    /// Construct Aether Hub with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger
     /// is registered so the bus surfaces it automatically.
     /// </summary>

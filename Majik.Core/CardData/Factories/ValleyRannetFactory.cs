@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Mountain/Forest card from the controller's library to hand
 ///   (agent prompt with deterministic first-match fallback — CR 701.19a) +
 ///   shuffles (CR 701.20a) + publishes <see cref="CardCycledEvent"/>
-///   (CR 702.32d) when an event bus is supplied.
+///   (CR 702.32d) in a game.
 ///
 /// ## Wiring overloads
 ///
@@ -87,7 +87,7 @@ public static class ValleyRannetFactory
         // TypedCyclingFactory primitive, which appends the DiscardSelfCost
         // hand-zone gate (CR 702.29a), attaches the typed keyword + the
         // generic "Cycling" marker, and on resolve tutors + shuffles +
-        // publishes CardCycledEvent when an event bus is supplied.
+        // publishes CardCycledEvent in a game.
         // --------------------------------------------------------------------
         TypedCyclingFactory.Build(
             source: card,

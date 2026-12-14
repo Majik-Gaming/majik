@@ -101,7 +101,7 @@ public static class YavimayaElderFactory
     /// wiring. In a game the sac-draw
     /// activated ability's resolve-closure self-sacrifice publishes a
     /// <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// controller; when null the move still happens but nothing is published.
+    /// controller; outside a game the move still happens but nothing is published.
     /// </summary>
     public static Creature Create(Player owner, TriggerManager? triggers)
     {
@@ -174,7 +174,7 @@ public static class YavimayaElderFactory
     /// overload so a <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a)
     /// fires crediting the controller (and, when registered with a
     /// TriggerManager, the elder's own dies trigger still fires off the
-    /// CardMovedEvent the move publishes); when null the bare overload moves it
+    /// CardMovedEvent the move publishes); outside a game the bare overload moves it
     /// without publishing. Idempotent.
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)

@@ -102,10 +102,7 @@ public static class OriginSpellbombFactory
         Create(owner, triggers, zones: null);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). <paramref name="zones"/> (when non-null) routes each Myr
+    /// Canonical builder. <paramref name="zones"/> (when non-null) routes each Myr
     /// token's ETB through <see cref="ZoneService"/> so CardMovedEvent fires
     /// (Soul Warden etc.). Null preserves the legacy posture.
     /// </summary>

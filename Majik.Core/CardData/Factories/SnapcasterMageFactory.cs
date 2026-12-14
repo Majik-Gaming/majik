@@ -66,8 +66,8 @@ namespace Majik.Core.CardData.Factories;
 public static class SnapcasterMageFactory
 {
     /// <summary>
-    /// Construct Snapcaster Mage with optional event bus. When the bus is
-    /// supplied, the ETB effect subscribes to <see cref="StepStartedEvent"/>
+    /// Construct Snapcaster Mage. In a game,
+    /// the ETB effect subscribes to <see cref="StepStartedEvent"/>
     /// and clears the runtime flashback grant on the next Cleanup step
     /// (CR 514.2).
     /// </summary>

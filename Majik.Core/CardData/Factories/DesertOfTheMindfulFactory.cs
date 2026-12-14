@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   isn't double-registered).
 /// - <b>Cycling {1}{U}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{1}{U}</c>). When a bus is supplied the
+///   <see cref="ManaCostCost"/>(<c>{1}{U}</c>). In a game the
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d
 ///   "Whenever a player cycles a card") so Lightning Rift / Astral Slide /
 ///   Drift of Phantasms-style triggers fire.

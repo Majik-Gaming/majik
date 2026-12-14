@@ -100,11 +100,7 @@ public static class InsidiousFungusFactory
         Create(owner);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into all three modes' self-sacrifice <see cref="AdditionalCost"/>
-    /// + the resolve-path <see cref="SacrificeSelfAsync"/> fallback so the sacrifice
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null
-    /// preserves the publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
     public static Creature Create(Player owner)
     {

@@ -71,8 +71,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player, TriggerManager?, ZoneService?, ReplacementBus?)"/>
 ///   — fully wired. <paramref name="triggers"/> registers the upkeep trigger so
 ///   <see cref="Majik.Core.Events.StepStartedEvent"/> auto-queues it;
-///   <paramref name="eventBus"/> schedules the "this turn" revocation of the
-///   play grants (CR 514.2); <paramref name="zones"/> routes token creation
+///   the game's event bus schedules the "this turn"
+///   revocation of the play grants (CR 514.2); <paramref name="zones"/> routes token creation
 ///   through <see cref="ZoneService"/> so ETB triggers fire (CR 603.6a);
 ///   <paramref name="replacements"/> threads token doublers.
 /// </summary>

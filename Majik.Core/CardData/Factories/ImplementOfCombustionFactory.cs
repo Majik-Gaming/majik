@@ -96,10 +96,7 @@ public static class ImplementOfCombustionFactory
     /// Construct Implement of Combustion with optional trigger-manager wiring.
     /// When <paramref name="triggers"/> is supplied, the dies trigger is
     /// registered so the bus surfaces it automatically (mirrors Ichor
-    /// Wellspring's two-arg pattern). The game's event bus
-    /// is threaded into the self-sacrifice <see cref="AdditionalCost"/>
-    /// so the cost-payment path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// Wellspring's two-arg pattern).
     /// </summary>
     public static Artifact Create(Player owner, TriggerManager? triggers)
     {

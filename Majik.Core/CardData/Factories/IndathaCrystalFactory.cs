@@ -45,7 +45,7 @@ public static class IndathaCrystalFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("indatha-crystal");
 
-    /// <summary>Construct Indatha Crystal with optional bus wiring so the
+    /// <summary>Construct Indatha Crystal so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Artifact Create(Player owner)

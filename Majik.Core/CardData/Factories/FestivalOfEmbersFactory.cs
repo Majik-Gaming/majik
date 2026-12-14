@@ -63,8 +63,8 @@ namespace Majik.Core.CardData.Factories;
 ///   too.
 /// - <b>Activated — "{1}{R}: Sacrifice this enchantment" (CR 602)</b>: an
 ///   <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/>("{1}{R}")
-///   cost whose effect sacrifices Festival itself (CR 701.16a). When a bus is
-///   supplied the sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
+///   cost whose effect sacrifices Festival itself (CR 701.16a). In a game
+/// the sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
 ///   crediting the controller (aristocrat seam).
 ///
 /// ## Deferred (v1 gaps)

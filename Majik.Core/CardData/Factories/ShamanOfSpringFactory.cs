@@ -30,8 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   manager. Suitable for dispatcher / shape tests.
 /// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered with <paramref name="triggers"/> when
-///   supplied so live bus events queue it. <paramref name="eventBus"/> is
-///   accepted for future lifecycle hooks (not consumed in v1).
+///   supplied so live bus events queue it.
 /// </summary>
 [CardName("Shaman of Spring")]
 public static class ShamanOfSpringFactory

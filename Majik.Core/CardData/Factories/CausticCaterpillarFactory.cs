@@ -100,7 +100,7 @@ public static class CausticCaterpillarFactory
     /// Construct Caustic Caterpillar. In a game
     ///, the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// cost-payer; when null the move still happens but nothing is published.
+    /// cost-payer; outside a game the move still happens but nothing is published.
     /// </summary>
     public static Creature Create(Player owner)
     {

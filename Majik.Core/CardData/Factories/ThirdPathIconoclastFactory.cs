@@ -70,7 +70,7 @@ public static class ThirdPathIconoclastFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Third Path Iconoclast with optional event bus + trigger
+    /// Construct Third Path Iconoclast with optional trigger
     /// manager. When <paramref name="triggers"/> is supplied the token trigger
     /// is registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>.

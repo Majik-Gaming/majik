@@ -54,7 +54,7 @@ public static class WallOfOmensFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Wall of Omens with optional event bus and trigger manager.
+    /// Construct Wall of Omens with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a <see cref="CardMovedEvent"/> to the battlefield
     /// automatically places it on the stack (CR 603.3).

@@ -63,7 +63,7 @@ public static class MurmuringMysticFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Murmuring Mystic with optional event bus + trigger manager.
+    /// Construct Murmuring Mystic with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the token trigger is
     /// registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>.

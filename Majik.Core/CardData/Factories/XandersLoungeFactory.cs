@@ -48,7 +48,7 @@ public static class XandersLoungeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("xanders-lounge");
 
-    /// <summary>Construct Xander's Lounge with optional bus wiring so the
+    /// <summary>Construct Xander's Lounge so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

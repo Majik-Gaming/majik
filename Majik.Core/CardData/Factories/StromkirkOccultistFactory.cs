@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   of the CONTROLLER's library is exiled and stamped with a runtime
 ///   exile-cast grant (<see cref="Card.GrantRuntimeExileCast"/>) for its
 ///   printed mana cost, allowed caster = the controller; the grant clears at
-///   end of turn (CR 514.2) when an event bus is wired. Same impulse shape as
+///   end of turn (CR 514.2) in a game. Same impulse shape as
 ///   Ragavan, but the exiled card comes from the controller's OWN library and
 ///   the grant is "this turn" (Ragavan exiles the defending player's card).
 ///

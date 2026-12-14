@@ -45,7 +45,7 @@ public static class SpiritedCompanionFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Spirited Companion with optional event bus + trigger manager.
+    /// Construct Spirited Companion with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so bus events queue it automatically.
     /// </summary>

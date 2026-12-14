@@ -68,7 +68,7 @@ public static class BeastbondOutcasterFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Beastbond Outcaster with optional event bus + trigger manager.
+    /// Construct Beastbond Outcaster with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a battlefield-enter event queues it automatically.
     /// </summary>

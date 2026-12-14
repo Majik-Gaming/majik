@@ -48,8 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <see cref="AdditionalCost.Sacrifice(Cards.Permanent)"/> now
 ///   performs the move-to-graveyard itself (via <c>ZoneService</c> when a
-///   per-player service is registered, raw zones otherwise) AND — when a bus
-///   is supplied OR routed through the central <see cref="IBusAwareCost"/>
+///   per-player service is registered, raw zones otherwise) AND — in a game
+/// OR routed through the central <see cref="IBusAwareCost"/>
 ///   seam at <c>CostPayment.PayCosts</c> — publishes a
 ///   <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
 ///   cost-payer. The effects-aware <c>Create(Player, ContinuousEffectsService)</c>

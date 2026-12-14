@@ -53,7 +53,7 @@ public static class CastOutFactory
 
     /// <summary>
     /// Register the enters ability with <paramref name="triggers"/> when supplied.
-    /// Cycling publishes <see cref="CardCycledEvent"/> when an event bus is supplied.
+    /// Cycling publishes <see cref="CardCycledEvent"/> in a game.
     /// </summary>
     public static Enchantment Create(
         Player owner,

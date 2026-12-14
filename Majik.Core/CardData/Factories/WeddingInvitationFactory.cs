@@ -98,10 +98,7 @@ public static class WeddingInvitationFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// live activation cost path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(
         Player owner,

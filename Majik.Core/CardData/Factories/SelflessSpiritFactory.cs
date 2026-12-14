@@ -145,7 +145,7 @@ public static class SelflessSpiritFactory
     /// In a game the sacrifice routes through
     /// the bus-aware <see cref="Primitives.Fx.Sacrifice(ICard, Player, Events.IEventBus)"/>
     /// overload so a <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a)
-    /// fires crediting the controller; when null the bare overload moves it
+    /// fires crediting the controller; outside a game the bare overload moves it
     /// without publishing. Idempotent.
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)

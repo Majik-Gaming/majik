@@ -43,7 +43,7 @@ public static class RaugrinCrystalFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("raugrin-crystal");
 
-    /// <summary>Construct Raugrin Crystal with optional bus wiring so the
+    /// <summary>Construct Raugrin Crystal so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Artifact Create(Player owner)

@@ -50,8 +50,8 @@ namespace Majik.Core.CardData.Factories;
 ///   dispatcher / structural tests.
 /// - <see cref="Create(Player, ZoneService?, TriggerManager?)"/>
 ///   — fully wired. The attack trigger registers with
-///   <paramref name="triggers"/>; reveals publish on
-///   <paramref name="eventBus"/>; land moves route through
+///   <paramref name="triggers"/>; reveals publish on the game's
+///   event bus; land moves route through
 ///   <paramref name="zoneService"/>.
 ///
 /// ## Deferred (v1 gaps)

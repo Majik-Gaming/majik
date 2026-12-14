@@ -82,7 +82,7 @@ public static class BonecrusherGiantFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Bonecrusher Giant with optional event bus + trigger
+    /// Construct Bonecrusher Giant with optional trigger
     /// manager. When <paramref name="triggers"/> is supplied, the
     /// targeted-by-spell trigger is registered so a
     /// <see cref="TargetsChosenEvent"/> matching this Bonecrusher Giant

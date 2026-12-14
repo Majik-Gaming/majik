@@ -61,8 +61,8 @@ public static class IrrigatedFarmlandFactory
 
     /// <summary>
     /// Construct Irrigated Farmland owned and controlled by
-    /// <paramref name="owner"/>. When an the game's event bus is
-    /// supplied the cycling resolve publishes <see cref="CardCycledEvent"/>
+    /// <paramref name="owner"/>. In a game
+    /// the cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d) so cycling-trigger cards fire.
     /// </summary>
     public static Land Create(Player owner)

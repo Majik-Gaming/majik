@@ -76,8 +76,7 @@ namespace Majik.Core.CardData.Factories;
 ///   routed through CountersService (no Modern card keys on Charge-counter
 ///   placement). Same as Darksteel Reactor / Ratchet Bomb.
 /// - <b>Sacrifice cost as a real cost</b>: the effect closure performs the
-///   zone move (publishing <see cref="PermanentSacrificedEvent"/> when a bus
-///   is wired) — same stub posture as Ratchet Bomb / Blast Zone.
+///   zone move (publishing <see cref="PermanentSacrificedEvent"/> in a game) — same stub posture as Ratchet Bomb / Blast Zone.
 /// - <b>Target prompts</b>: come through
 ///   <see cref="ActivatedAbility.ChosenTargets"/> at resolve time; illegal /
 ///   absent target at resolution = the damage step is skipped (CR 608.2b),
@@ -114,10 +113,7 @@ public static class ShrineOfBurningRageFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Canonical builder. The game's event bus is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). <paramref name="triggers"/> (when non-null) registers the
+    /// Canonical builder. <paramref name="triggers"/> (when non-null) registers the
     /// two charge-counter triggers so the bus surfaces them automatically.
     /// </summary>
     public static Artifact Create(
@@ -214,7 +210,7 @@ public static class ShrineOfBurningRageFactory
                 }
 
                 // Sacrifice payment — move the Shrine to its owner's graveyard
-                // (CR 701.16). Route through Fx.Sacrifice when a bus is wired so
+                // (CR 701.16). Route through Fx.Sacrifice in a game so
                 // the resolve-only path publishes PermanentSacrificedEvent
                 // (CR 701.16a); otherwise do the raw zone move.
                 if (abilitySource.Zone == ZoneType.Battlefield && !rc.SourceHasLeft(abilitySource))

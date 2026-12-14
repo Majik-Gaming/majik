@@ -48,7 +48,7 @@ public static class DesertOfTheTrueFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("desert-of-the-true");
 
-    /// <summary>Construct Desert of the True with optional bus wiring so the
+    /// <summary>Construct Desert of the True so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Land Create(Player owner)

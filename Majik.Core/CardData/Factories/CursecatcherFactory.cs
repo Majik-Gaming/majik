@@ -82,7 +82,7 @@ public static class CursecatcherFactory
     /// Construct Cursecatcher with an optional live stack + event bus. In a game
     /// the resolve-closure self-sacrifice
     /// publishes a <see cref="Majik.Core.Events.PermanentSacrificedEvent"/>
-    /// (CR 701.16a) crediting the controller; when null the move still happens
+    /// (CR 701.16a) crediting the controller; outside a game the move still happens
     /// but nothing is published.
     /// </summary>
     public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack)
@@ -124,8 +124,8 @@ public static class CursecatcherFactory
                 var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // ---- Sacrifice Cursecatcher (self-zone-move) ----
                 // CR 701.16a — the resolve closure performs the sacrifice.
-                // Route through the bus-aware Fx.Sacrifice overload when a bus is
-                // wired so PermanentSacrificedEvent fires crediting the
+                // Route through the bus-aware Fx.Sacrifice overload in a game
+                // so PermanentSacrificedEvent fires crediting the
                 // controller; bus-less = move only.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {

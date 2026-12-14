@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   mana abilities don't use the stack).
 /// - <b>Cycling {1}{G}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>"1G"</c>). When the bus is supplied the
+///   <see cref="ManaCostCost"/>(<c>"1G"</c>). In a game the
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d)
 ///   so cycling-triggers fire.
 /// </summary>

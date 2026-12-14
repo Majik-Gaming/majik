@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Onslaught cycle posture).
 /// - <b>Cycling {1}{R}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{1}{R}</c>). When the bus is supplied,
+///   <see cref="ManaCostCost"/>(<c>{1}{R}</c>). In a game,
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d
 ///   "Whenever a player cycles a card") so cycling-payoff triggers fire.
 /// </summary>

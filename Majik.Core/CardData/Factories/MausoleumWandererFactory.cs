@@ -271,7 +271,7 @@ public static class MausoleumWandererFactory
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         // CR 701.16a — route the resolve-closure sacrifice through the bus-aware
-        // Fx.Sacrifice overload when a bus is wired so PermanentSacrificedEvent
+        // Fx.Sacrifice overload in a game so PermanentSacrificedEvent
         // fires crediting the controller; bus-less = move only.
         if (card.Zone != ZoneType.Battlefield) return;
         var controller = card.Controller ?? owner;

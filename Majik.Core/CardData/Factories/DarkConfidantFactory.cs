@@ -60,7 +60,7 @@ public static class DarkConfidantFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Dark Confidant with optional event bus + trigger manager.
+    /// Construct Dark Confidant with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the upkeep trigger is
     /// registered so an Upkeep <see cref="StepStartedEvent"/> for the
     /// controller automatically places it on the stack.

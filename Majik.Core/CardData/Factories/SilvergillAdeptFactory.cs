@@ -58,7 +58,7 @@ public static class SilvergillAdeptFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Silvergill Adept with optional event bus and trigger manager.
+    /// Construct Silvergill Adept with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a <see cref="CardMovedEvent"/> to the battlefield
     /// automatically places it on the stack (CR 603.3).

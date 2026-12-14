@@ -87,7 +87,7 @@ public static class VampireHexmageFactory
     /// Construct Vampire Hexmage. In a game
     /// the resolve-closure self-sacrifice publishes a
     /// <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// controller; when null the move still happens but nothing is published.
+    /// controller; outside a game the move still happens but nothing is published.
     /// </summary>
     public static Creature Create(Player owner)
     {
@@ -121,7 +121,7 @@ public static class VampireHexmageFactory
                 var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Sacrifice payment — battlefield → owner's graveyard.
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
-                // when a bus is wired so PermanentSacrificedEvent fires; bus-less
+                // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {

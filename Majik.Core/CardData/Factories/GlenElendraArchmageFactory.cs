@@ -120,7 +120,7 @@ public static class GlenElendraArchmageFactory
                 var stackInPlay = ResolvingGame.Stack(rc, stack);
                 // ---- Sacrifice self ----
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
-                // when a bus is wired so PermanentSacrificedEvent fires; bus-less
+                // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {

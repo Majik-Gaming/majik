@@ -59,7 +59,7 @@ public static class SeaGateOracleFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Sea Gate Oracle with optional event bus and trigger manager.
+    /// Construct Sea Gate Oracle with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a <see cref="CardMovedEvent"/> to the battlefield
     /// automatically places it on the stack (CR 603.3).

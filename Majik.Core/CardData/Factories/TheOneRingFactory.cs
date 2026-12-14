@@ -100,7 +100,7 @@ public static class TheOneRingFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct The One Ring with optional event bus + trigger manager.
+    /// Construct The One Ring with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the upkeep + ETB
     /// triggers are registered so the bus surfaces them automatically.
     /// </summary>

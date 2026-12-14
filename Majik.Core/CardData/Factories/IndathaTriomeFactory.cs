@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaCostCost"/>(<c>{3}</c>). The primitive appends the
 ///   <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a), attaches
 ///   the <c>Cycling</c> <see cref="Majik.Core.Abilities.KeywordAbility"/>
-///   marker, and — when a bus is supplied — publishes
+///   marker, and — in a game — publishes
 ///   <see cref="CardCycledEvent"/> on resolve (CR 702.32d) so
 ///   Astral Slide / Lightning Rift-style "whenever a player cycles a card"
 ///   triggers fire.
@@ -56,8 +56,8 @@ public static class IndathaTriomeFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("indatha-triome");
 
-    /// <summary>Construct Indatha Triome with optional bus wiring for the
-    /// cycling resolve publication (CR 702.32d).</summary>
+    /// <summary>Construct Indatha Triome with its cycling
+    /// resolve publication (CR 702.32d).</summary>
     /// <param name="owner">Card owner / initial controller.</param>
     public static Land Create(Player owner)
     {
@@ -68,7 +68,7 @@ public static class IndathaTriomeFactory
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."
         // The shared primitive appends DiscardSelfCost (CR 702.32a hand-zone
         // gate), the "Cycling" keyword marker, and the CardCycledEvent
-        // publish (CR 702.32d) when a bus is supplied.
+        // publish (CR 702.32d) in a game.
         CyclingFactory.Build(land, new ManaCostCost("{3}"));
 
         return land;

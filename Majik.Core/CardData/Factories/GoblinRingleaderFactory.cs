@@ -38,8 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 603.4 does not apply — the oracle text has no "if" at trigger time).
 ///   On resolution:
 ///   1. Reveal the top four cards of the controller's library (CR 701.16 —
-///      a public reveal; one <see cref="CardRevealedEvent"/> per card when an
-///      event bus is supplied). Fewer than four available → reveal what's
+///      a public reveal; one <see cref="CardRevealedEvent"/> per card in a game). Fewer than four available → reveal what's
 ///      there (graceful short-circuit).
 ///   2. Every revealed card with the Goblin subtype (CR 205.3m,
 ///      <c>HasSubtype(CardSubtype.Goblin)</c>) goes Library → Hand.
@@ -60,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ETB trigger registered with <paramref name="triggers"/> so a
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/> to the
 ///   battlefield routes it to the stack (CR 603.3); reveal publishes
-///   <see cref="CardRevealedEvent"/> when <paramref name="eventBus"/> is given.
+///   <see cref="CardRevealedEvent"/> in a game.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Bottom-ordering choice</b>: "in any order" is resolved
@@ -145,7 +144,7 @@ public static class GoblinRingleaderFactory
                 using var showing = HiddenZoneReveals.Show(revealed, ZoneType.Library);
                 foreach (var seen in revealed)
                 {
-                    // CR 701.16 — public reveal. Publish when a bus is wired so
+                    // CR 701.16 — public reveal. Publish in a game so
                     // portal / log subscribers can flash each revealed card.
                     ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                         seen, controller, ZoneType.Library, CardName));

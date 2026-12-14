@@ -42,7 +42,7 @@ public static class HelpfulHunterFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Helpful Hunter with optional event bus + trigger manager.
+    /// Construct Helpful Hunter with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so bus events queue it automatically.
     /// </summary>

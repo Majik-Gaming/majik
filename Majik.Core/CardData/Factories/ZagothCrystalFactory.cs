@@ -37,8 +37,8 @@ namespace Majik.Core.CardData.Factories;
 /// "Cycling {2}" (CR 702.32) is wired through the shared
 /// <see cref="CyclingFactory.Build"/> primitive with cycle cost
 /// <see cref="ManaCostCost"/>(<c>{2}</c>). The primitive appends the
-/// <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, when an
-/// event bus is supplied, publishes <see cref="CardCycledEvent"/> on resolve
+/// <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, in a game,
+/// publishes <see cref="CardCycledEvent"/> on resolve
 /// (CR 702.32d) so "Whenever a player cycles a card" triggers fire.
 /// </summary>
 [CardName("Zagoth Crystal")]

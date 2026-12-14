@@ -76,7 +76,7 @@ public static class FirebrandArcherFactory
         Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Firebrand Archer with an optional event bus + trigger manager.
+    /// Construct Firebrand Archer with an optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the burn trigger is
     /// registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>. "Each opponent" is read from the live

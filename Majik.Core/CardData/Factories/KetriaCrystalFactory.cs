@@ -43,7 +43,7 @@ public static class KetriaCrystalFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("ketria-crystal");
 
-    /// <summary>Construct Ketria Crystal with optional bus wiring so the
+    /// <summary>Construct Ketria Crystal so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
     public static Artifact Create(Player owner)

@@ -117,7 +117,7 @@ public static class MindslaverFactory
                 // Self-sac stub — perform the zone move so visible state
                 // matches CR 701.16. Done first so the target-player
                 // record is independent of Mindslaver's zone. CR 701.16a —
-                // when a bus is supplied (prod effects-aware build) route
+                // in a game (prod effects-aware build) route
                 // through Fx.Sacrifice so a PermanentSacrificedEvent is
                 // published; in the live activation path the cost already
                 // moved the slaver, so this no-ops (single publish either way).

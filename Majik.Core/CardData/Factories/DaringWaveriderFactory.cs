@@ -82,8 +82,8 @@ public static class DaringWaveriderFactory
     public const int MaxTargetManaValue = 4;
 
     /// <summary>
-    /// Construct Daring Waverider with an optional event bus. When the bus is
-    /// supplied, the ETB effect subscribes to <see cref="StepStartedEvent"/> and
+    /// Construct Daring Waverider. In a game,
+    /// the ETB effect subscribes to <see cref="StepStartedEvent"/> and
     /// clears the runtime flashback grant on the next Cleanup step (CR 514.2) if
     /// the granted card was not cast.
     /// </summary>

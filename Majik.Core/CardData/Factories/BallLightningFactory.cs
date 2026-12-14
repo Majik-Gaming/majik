@@ -132,7 +132,7 @@ public static class BallLightningFactory
 
                 // CR 701.16 — sacrifice (battlefield → owner's graveyard,
                 // Sacrifice reason so Indestructible / regeneration gates don't
-                // apply). When a bus is supplied (the prod effects-aware build)
+                // apply). In a game (the prod effects-aware build)
                 // route through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player — the seam aristocrat

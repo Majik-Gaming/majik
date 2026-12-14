@@ -74,8 +74,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="NamedCardFactory"/> dispatches to.
 /// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired. <paramref name="triggers"/> registers the ETB + attack
-///   triggers; <paramref name="eventBus"/> publishes the sacrifice /
-///   counter-added events; <paramref name="replacements"/> lets the +1/+1
+///   triggers; the game's event bus publishes the
+///   sacrifice / counter-added events; <paramref name="replacements"/> lets the +1/+1
 ///   counters be rewritten by replacement effects.
 ///
 /// ## Deferred (v1 gaps)

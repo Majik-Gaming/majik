@@ -145,7 +145,7 @@ public static class MoggFanaticFactory
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {
                     // CR 701.16a — route through the bus-aware Fx.Sacrifice
-                    // overload when a bus is wired so PermanentSacrificedEvent
+                    // overload in a game so PermanentSacrificedEvent
                     // fires crediting the controller; bus-less = move only.
                     var controller = abilitySource.Controller ?? owner;
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
