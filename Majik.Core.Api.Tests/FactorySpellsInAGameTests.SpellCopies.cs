@@ -91,6 +91,5 @@ public partial class FactorySpellsInAGameTests
         hits.Should().Contain("Grizzly Bears");
     }
 
-    // Storm's copies (CR 702.40a) are proved in Majik.Core.Tests
-    // SpellCopyEffectsTests: in a real game storm counts no spells yet (#3593).
+    // Storm's copies (CR 702.40a) are proved in DeckCardBehaviour/StormInAGameTests.
 }

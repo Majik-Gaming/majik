@@ -17,7 +17,7 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for Brain Freeze (Scourge, {U}{U}, Instant).
+/// Tests for Brain Freeze (Scourge, {1}{U}, Instant).
 ///
 /// Oracle: "Target player mills three cards. Storm (When you cast this
 /// spell, copy it for each spell cast before it this turn. You may
@@ -27,8 +27,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Identity (name, type, cost, colour) + NamedCardFactory dispatch.
 /// - Structural Storm trigger attached (CR 702.40).
 /// - Mill 3 resolves against the chosen target player.
-/// - Cast as 1st spell this turn (no other spells) → 1x mill 3, no copies.
-/// - Cast as 4th spell this turn → 1x mill 3 + 3 copies = 12 cards milled.
+/// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 // Brain Freeze is not in the card data, so no game can build it by name: these
 // tests call its factory.
@@ -43,13 +42,13 @@ public class BrainFreezeTests
     // ---------------------------------------------------------------
 
     [Fact]
-    public void Create_HasInstantShape_BlueDoubleCost()
+    public void Create_HasInstantShape_OneGenericOneBlue()
     {
         var bf = BrainFreezeFactory.Create(_alice);
 
         bf.Name.Should().Be("Brain Freeze");
         bf.HasType(CardType.Instant).Should().BeTrue();
-        bf.ManaCost.Should().Be("{U}{U}");
+        bf.ManaCost.Should().Be("{1}{U}");
         bf.ManaCostValue.TotalValue.Should().Be(2);
         CardColors.GetColors(bf).Should().Contain(ManaColor.Blue);
         bf.Owner.Should().BeSameAs(_alice);
@@ -64,7 +63,7 @@ public class BrainFreezeTests
         dispatched.Should().BeOfType<Instant>();
         dispatched.Name.Should().Be("Brain Freeze");
         dispatched.HasType(CardType.Instant).Should().BeTrue();
-        dispatched.ManaCost.Should().Be("{U}{U}");
+        dispatched.ManaCost.Should().Be("{1}{U}");
     }
 
     // ---------------------------------------------------------------
@@ -84,7 +83,7 @@ public class BrainFreezeTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.40a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     [Fact]
@@ -99,7 +98,7 @@ public class BrainFreezeTests
 
         var selfSpell = new Majik.Core.Spells.Spell(bf, _alice);
 
-        var cond = (EventTriggerCondition<SpellCastEvent>)trigger.Condition;
+        var cond = trigger.Condition;
         cond.Matches(new SpellCastEvent(selfSpell), trigger).Should().BeTrue();
         cond.Matches(new SpellCastEvent(otherSpell), trigger).Should().BeFalse();
     }
@@ -135,145 +134,5 @@ public class BrainFreezeTests
 
         _bob.Zones.Library.Count.Should().Be(2);
         _bob.Zones.Graveyard.Count.Should().Be(3);
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — first spell this turn (no copies)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsFirstSpellThisTurn_Mills3_NoCopies()
-    {
-        // Seed Bob's library so we can count mills.
-        for (int i = 0; i < 10; i++)
-        {
-            var c = new Instant($"Junk{i}", "{U}");
-            _game.Place(_bob, c, ZoneType.Library);
-        }
-
-        var ts = new TurnState();
-        var stack = _game.Services.Stack;
-
-        var bf = BrainFreezeFactory.Create(_alice);
-        // Construct the spell with the mill-3-target-Bob effect baked in
-        // (same way SpellCastFlow would build it from BuildDefinition).
-        var def = BrainFreezeFactory.BuildDefinition(targetResolver: raw => raw);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { _bob } },
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            bf, _alice, targets: null, costs: null, effects: spellEffects);
-        _game.Place(_alice, bf, ZoneType.Stack);
-
-        // Simulate the TurnState bookkeeping that TurnDriver does on cast
-        // (CR 700.6 / 702.40a — the spell being cast is counted as it is
-        // announced).
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.SpellsCastByPlayer(_alice).Should().Be(1);
-
-        // Build the storm trigger directly with our live ts + stack so the
-        // helper sees them at evaluate time. (NamedCardFactory shape-only
-        // path attaches a no-stack/no-turnstate trigger we can't read from.)
-        var stormTrigger = Majik.Core.Keywords.StormHelper.Build(bf, _alice, stack, ts);
-
-        // Evaluate the trigger condition (same path TriggerManager uses) so
-        // it captures the storm count.
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // Resolve the storm trigger's effects (copy creation), then the
-        // spell's own effects (mill 3) — Brain Freeze itself is the only
-        // spell cast this turn, so storm count is zero and no copies fire.
-        foreach (var e in stormTrigger.Effects) e.Execute();
-        foreach (var e in spell.Effects) e.Execute();
-
-        _bob.Zones.Graveyard.Count.Should().Be(3, "no copies; just the original mill 3");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — fourth spell this turn (3 copies + original = 12 mill)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsFourthSpellThisTurn_Mills12_ThreeCopies()
-    {
-        // Seed Bob's library deeply.
-        for (int i = 0; i < 20; i++)
-        {
-            var c = new Instant($"Junk{i}", "{U}");
-            _game.Place(_bob, c, ZoneType.Library);
-        }
-
-        var ts = new TurnState();
-        var stack = _game.Services.Stack;
-
-        // Alice already cast three spells before Brain Freeze this turn.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        // Now she casts Brain Freeze — TurnDriver increments the tally
-        // (typed SpellCastEvent subscriber fires before the global
-        // TriggerManager handler).
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.SpellsCastByPlayer(_alice).Should().Be(4);
-
-        var bf = BrainFreezeFactory.Create(_alice);
-        var def = BrainFreezeFactory.BuildDefinition(targetResolver: raw => raw);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { _bob } },
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            bf, _alice, targets: null, costs: null, effects: spellEffects);
-        _game.Place(_alice, bf, ZoneType.Stack);
-
-        var stormTrigger = Majik.Core.Keywords.StormHelper.Build(bf, _alice, stack, ts);
-
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // SpellCopier.PushCopyOfTopSpell now pushes each copy as a distinct
-        // stack object (CR 706.10a); the storm trigger's effect runs, putting
-        // 3 copies on the stack. Drain the stack so each copy resolves (and
-        // then ceases to exist, CR 707.10c), then resolve the original's
-        // effects. Each copy is independent and pinned to Bob.
-        foreach (var e in stormTrigger.Effects) e.Execute();
-        _game.Services.Resolver.ResolveAll(stack);
-        foreach (var e in spell.Effects) e.Execute();
-
-        // 3 copies × mill 3 + original mill 3 = 12.
-        _bob.Zones.Graveyard.Count.Should().Be(12,
-            "3 storm copies × 3 + original mill 3 = 12");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — null TurnState fallback (no-op count, trigger still fires)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void StormTrigger_NullTurnState_FiresWithoutCopies()
-    {
-        // The default Create(owner) overload wires null TurnState + null
-        // stack. The trigger should still match the source spell, and the
-        // effect should no-op without copies (no crash).
-        for (int i = 0; i < 5; i++)
-        {
-            var c = new Instant($"Junk{i}", "{U}");
-            _game.Place(_bob, c, ZoneType.Library);
-        }
-
-        var bf = BrainFreezeFactory.Create(_alice);
-        _game.Place(_alice, bf, ZoneType.Stack);
-        var stormTrigger = bf.Abilities.OfType<TriggeredAbility>().Single();
-
-        var spell = new Majik.Core.Spells.Spell(bf, _alice);
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // Effect should not throw and should not mill.
-        var act = () => { foreach (var e in stormTrigger.Effects) e.Execute(); };
-        act.Should().NotThrow();
-        _bob.Zones.Graveyard.Count.Should().Be(0);
     }
 }

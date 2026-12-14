@@ -13,43 +13,20 @@ namespace Majik.Core.CardData.Factories;
 /// Named-card factory for Tendrils of Agony (Scourge, {2}{B}{B}).
 ///
 /// Sorcery. Oracle text:
-///   "Target opponent loses 2 life and you gain 2 life.
+///   "Target player loses 2 life and you gain 2 life.
 ///    Storm (When you cast this spell, copy it for each spell cast before
 ///    it this turn. You may choose new targets for the copies.)"
 ///
 /// ## Implemented (v1)
 /// - Sorcery {2}{B}{B} (Black) card shape with owner / controller wired.
 /// - <b>Life swing</b> — <see cref="BuildDefinition"/> declares a single
-///   "target opponent" <see cref="TargetRequest"/> and on resolve the
-///   chosen player loses 2 life (<see cref="Player.LoseLife"/>) and the
-///   controller gains 2 life (<see cref="Player.GainLife"/>). Mirrors
-///   <see cref="BrainFreezeFactory.BuildDefinition"/>'s target-resolver
-///   plumbing — illegal-target picks (resolver returns a non-Player)
-///   no-op per CR 608.2b.
-/// - <b>Storm trigger (CR 702.40)</b> — built via
-///   <see cref="StormHelper.Build"/>. Fires on this spell's
-///   <see cref="Majik.Core.Domain.DomainEvents.SpellCastEvent"/> with
-///   <c>activeZones = Stack</c> and copies the spell for each OTHER spell
-///   the controller has cast this turn. Storm count is read from
-///   <see cref="TurnState.SpellsCastByPlayer"/> at trigger-evaluation
-///   time; copies are re-executions of the original spell's effect list
-///   via <see cref="Majik.Core.Services.SpellCopier"/>. The observable
-///   contract: N copies → N additional 2-life swings against the original
-///   chosen opponent. CR 702.40a's "you may choose new targets for the
-///   copies" rider is deferred (see <see cref="StormHelper"/> +
-///   <see cref="Majik.Core.Services.SpellCopier"/>).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Retargeting copies</b>: CR 702.40a — inherited from
-///   <see cref="Majik.Core.Services.SpellCopier"/>; all copies hit the
-///   original chosen opponent.
-/// - <b>Copies as distinct stack objects</b>: inherited from
-///   <see cref="Majik.Core.Services.SpellCopier"/>; copies re-execute the
-///   original effect list in place rather than pushing real
-///   <see cref="Majik.Core.Spells.ISpell"/> stack items.
-/// - <b>Action validator filtering</b>: target list is "target opponent";
-///   the agent's pick is honoured verbatim (no extra opponent-only
-///   filtering yet — same gap as <see cref="GriefFactory"/>).
+///   "target player" <see cref="TargetRequest"/> (either player, its caster
+///   too: CR 115.1) and on resolve the chosen player loses 2 life and the
+///   controller gains 2 life. An illegal target (resolver returns a
+///   non-Player) no-ops per CR 608.2b.
+/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
+///   each other spell cast before it this turn, by any player; the copies'
+///   controller may choose new targets for them (CR 707.10c).
 /// </summary>
 [CardName("Tendrils of Agony")]
 public static class TendrilsOfAgonyFactory
@@ -59,10 +36,7 @@ public static class TendrilsOfAgonyFactory
     public const int LifeSwing = 2;
 
     /// <summary>
-    /// Construct Tendrils of Agony as a Sorcery card with no Storm trigger
-    /// registered. Suitable for shape / dispatcher tests. Use the
-    /// <see cref="Create(Player, TriggerManager, Majik.Core.Stack.Stack, TurnState)"/>
-    /// overload for fully-wired storm firing.
+    /// Tendrils of Agony as a Sorcery card with its storm trigger.
     /// </summary>
     public static Sorcery Create(Player owner)
     {
@@ -72,39 +46,25 @@ public static class TendrilsOfAgonyFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Attach the storm trigger structurally (no stack / turn-state
-        // wired — shape-only). The trigger is still inspectable via
-        // card.Abilities for shape tests; firing requires the
-        // bus-wired overload.
-        var storm = StormHelper.Build(card, owner, stack: null, turnState: null);
-        card.AddAbility(storm);
+        card.AddAbility(StormHelper.Build(card, owner));
 
         return card;
     }
 
     /// <summary>
-    /// Construct Tendrils of Agony with full storm wiring. The storm
-    /// trigger is registered with <paramref name="triggers"/>, reads
-    /// spells-cast counts from <paramref name="turnState"/> at trigger-
-    /// evaluation time, and creates copies on <paramref name="stack"/>
-    /// via <see cref="Majik.Core.Services.SpellCopier.PushCopyOfTopSpell"/>.
+    /// <see cref="Create(Player)"/> with the storm trigger registered on
+    /// <paramref name="triggers"/>.
     /// </summary>
-    public static Sorcery Create(
-        Player owner,
-        TriggerManager triggers,
-        Majik.Core.Stack.Stack stack,
-        TurnState turnState)
+    public static Sorcery Create(Player owner, TriggerManager triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(triggers);
-        ArgumentNullException.ThrowIfNull(stack);
-        ArgumentNullException.ThrowIfNull(turnState);
 
         var card = new Sorcery(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
 
-        var storm = StormHelper.Build(card, owner, stack, turnState);
+        var storm = StormHelper.Build(card, owner);
         card.AddAbility(storm);
         triggers.RegisterTriggeredAbility(storm);
 
@@ -138,7 +98,7 @@ public static class TendrilsOfAgonyFactory
             HasVariableX: false,
             TargetRequests: new[]
             {
-                TargetRequest.For(TargetSpec.Opponent()),
+                TargetRequest.For(TargetSpec.Player(), BotIntent.Burn),
             },
             EffectFactory: p =>
             {
@@ -147,7 +107,7 @@ public static class TendrilsOfAgonyFactory
                 return new IEffect[]
                 {
                     new Effect(
-                        $"{CardName} — target opponent loses {LifeSwing} life and you gain {LifeSwing} life",
+                        $"{CardName} — target player loses {LifeSwing} life and you gain {LifeSwing} life",
                         () =>
                         {
                             // CR 608.2b — illegal target: life-loss half

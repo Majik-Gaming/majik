@@ -181,8 +181,8 @@ public sealed class BotRetargetsCopiesInAGameTests
     }
 
     /// <summary>The Wurm survives either spell, so both the cast and the copy
-    /// belong at Alice's face. Grapeshot makes no storm copies in a real game
-    /// yet (#3593); Reverberate makes one.</summary>
+    /// belong at Alice's face. Grapeshot is the first spell of the turn, so storm
+    /// makes no copy; Reverberate makes one.</summary>
     [Theory]
     [InlineData("Lightning Bolt", 14)]
     [InlineData("Grapeshot", 18)]

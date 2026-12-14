@@ -27,9 +27,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Structural Storm trigger attached (CR 702.39 / CR 702.40).
 /// - Resolve body deals 1 damage to a chosen player target.
 /// - Resolve body deals 1 damage to a chosen creature target.
-/// - Cast as 1st spell this turn (0 other spells) → 1 hit, no copies.
-/// - Cast as 6th spell this turn (5 other spells) → 6 hits total (original + 5 copies).
-/// - Copies may choose new targets (tested independently per copy).
+/// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 [Trait("Color", "R")]
 public class GrapeshotFactoryTests
@@ -71,7 +69,7 @@ public class GrapeshotFactoryTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.39a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     [Fact]
@@ -86,7 +84,7 @@ public class GrapeshotFactoryTests
 
         var selfSpell = new Majik.Core.Spells.Spell(gs, _alice);
 
-        var cond = (EventTriggerCondition<SpellCastEvent>)trigger.Condition;
+        var cond = trigger.Condition;
         cond.Matches(new SpellCastEvent(selfSpell), trigger).Should().BeTrue();
         cond.Matches(new SpellCastEvent(otherSpell), trigger).Should().BeFalse();
     }
@@ -147,109 +145,5 @@ public class GrapeshotFactoryTests
 
         bear.Damage.Should().Be(1, "Grapeshot deals 1 damage to target creature");
         _bob.LifeTotal.Should().Be(20, "player untouched when targeting creature");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — first spell this turn (0 copies, 1 hit total)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsFirstSpellThisTurn_OneHit_NoCopies()
-    {
-        var ts = new TurnState();
-        var stack = new Majik.Core.Stack.Stack();
-
-        var gs = GrapeshotFactory.Create(_alice);
-        var def = GrapeshotFactory.BuildSpellDefinition(resolver: x => x);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { _bob } },
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            gs, _alice, targets: null, costs: null, effects: spellEffects);
-        gs.SetZone(ZoneType.Stack);
-
-        // TurnDriver increments before storm evaluates.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(1);
-
-        var stormTrigger = Majik.Core.Keywords.StormHelper.Build(gs, _alice, stack, ts);
-
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // Resolve storm (0 copies) then the original (1 hit).
-        foreach (var e in stormTrigger.Effects) e.Execute();
-        foreach (var e in spell.Effects) e.Execute();
-
-        _bob.LifeTotal.Should().Be(19,
-            "only the original Grapeshot fires — 1 damage; storm count is 0 (no copies)");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — sixth spell this turn (5 copies + original = 6 hits)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsSixthSpellThisTurn_SixHits_FiveCopies()
-    {
-        var ts = new TurnState();
-        var stack = new Majik.Core.Stack.Stack();
-
-        // Alice already cast 5 spells before Grapeshot.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        // Now Grapeshot itself is cast (TurnDriver increment).
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(6);
-
-        var gs = GrapeshotFactory.Create(_alice);
-        var def = GrapeshotFactory.BuildSpellDefinition(resolver: x => x);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { _bob } },
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            gs, _alice, targets: null, costs: null, effects: spellEffects);
-        gs.SetZone(ZoneType.Stack);
-
-        var stormTrigger = Majik.Core.Keywords.StormHelper.Build(gs, _alice, stack, ts);
-
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // Resolve storm (5 copies each dealing 1) then original (1). Each copy
-        // is now a distinct stack object (CR 706.10a); drain the stack to
-        // resolve them (then they cease to exist, CR 707.10c).
-        foreach (var e in stormTrigger.Effects) e.Execute();
-        new Majik.Core.Services.StackResolver().ResolveAll(stack);
-        foreach (var e in spell.Effects) e.Execute();
-
-        _bob.LifeTotal.Should().Be(14,
-            "5 storm copies × 1 dmg + original 1 dmg = 6 total; 20 - 6 = 14");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — null TurnState fallback (no-op count, trigger still fires)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void StormTrigger_NullTurnState_FiresWithoutCopies()
-    {
-        var gs = GrapeshotFactory.Create(_alice);
-        gs.SetZone(ZoneType.Stack);
-        var stormTrigger = gs.Abilities.OfType<TriggeredAbility>().Single();
-
-        var spell = new Majik.Core.Spells.Spell(gs, _alice);
-        var evt = new SpellCastEvent(spell);
-        stormTrigger.Condition.Matches(evt, stormTrigger).Should().BeTrue();
-
-        // Effect should not throw and should not deal damage.
-        var act = () => { foreach (var e in stormTrigger.Effects) e.Execute(); };
-        act.Should().NotThrow();
-        _bob.LifeTotal.Should().Be(20);
     }
 }

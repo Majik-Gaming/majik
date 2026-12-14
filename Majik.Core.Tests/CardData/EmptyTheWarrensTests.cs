@@ -26,8 +26,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Identity (name, type, cost, colour) + NamedCardFactory dispatch.
 /// - Structural Storm trigger attached (CR 702.40).
 /// - Two 1/1 red Goblin tokens enter on resolution.
-/// - Cast as 1st spell this turn → 2 tokens total, no storm copies.
-/// - Cast as 4th spell this turn → 2 + 3 copies × 2 = 8 tokens total.
+/// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 public class EmptyTheWarrensTests
 {
@@ -80,7 +79,7 @@ public class EmptyTheWarrensTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.40a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public class EmptyTheWarrensTests
         var otherSpell = new Majik.Core.Spells.Spell(other, _alice);
         var selfSpell = new Majik.Core.Spells.Spell(card, _alice);
 
-        var cond = (EventTriggerCondition<SpellCastEvent>)trigger.Condition;
+        var cond = trigger.Condition;
         cond.Matches(new SpellCastEvent(selfSpell), trigger).Should().BeTrue();
         cond.Matches(new SpellCastEvent(otherSpell), trigger).Should().BeFalse();
     }
@@ -145,107 +144,5 @@ public class EmptyTheWarrensTests
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Should().HaveCount(2);
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — first spell this turn (no copies)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsFirstSpellThisTurn_TwoTokens_NoCopies()
-    {
-        var ts = new TurnState();
-        var stack = _game.Services.Stack;
-
-        var card = (Sorcery)_game.Game.CreateCard(_alice, "Empty the Warrens");
-        var def = EmptyTheWarrensFactory.BuildDefinition(_alice);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: Array.Empty<IReadOnlyList<object>>(),
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            card, _alice, targets: null, costs: null, effects: spellEffects);
-        _game.Place(_alice, card, ZoneType.Stack);
-
-        // CR 700.6 / 702.40a — the spell being cast is counted on
-        // announcement (TurnDriver bookkeeping).
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(1);
-
-        var storm = Majik.Core.Keywords.StormHelper.Build(card, _alice, stack, ts);
-        var evt = new SpellCastEvent(spell);
-        storm.Condition.Matches(evt, storm).Should().BeTrue();
-
-        foreach (var e in storm.Effects) e.Execute();
-        foreach (var e in spell.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().HaveCount(2, "first spell — no storm copies, just the printed 2 tokens.");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — fourth spell this turn (3 copies × 2 + original 2 = 8)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void Cast_AsFourthSpellThisTurn_EightTokens_ThreeCopies()
-    {
-        var ts = new TurnState();
-        var stack = _game.Services.Stack;
-
-        // Alice already cast three other spells before Empty the Warrens.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(4);
-
-        var card = (Sorcery)_game.Game.CreateCard(_alice, "Empty the Warrens");
-        var def = EmptyTheWarrensFactory.BuildDefinition(_alice);
-        var spellEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: Array.Empty<IReadOnlyList<object>>(),
-            Mana: PaymentPlan.Empty));
-        var spell = new Majik.Core.Spells.Spell(
-            card, _alice, targets: null, costs: null, effects: spellEffects);
-        _game.Place(_alice, card, ZoneType.Stack);
-
-        var storm = Majik.Core.Keywords.StormHelper.Build(card, _alice, stack, ts);
-        var evt = new SpellCastEvent(spell);
-        storm.Condition.Matches(evt, storm).Should().BeTrue();
-
-        // SpellCopier.PushCopyOfTopSpell pushes each copy as a distinct stack
-        // object (CR 706.10a); draining the stack resolves them (then they
-        // cease to exist, CR 707.10c). Observable contract is 3 copies × 2 +
-        // original 2 = 8 tokens.
-        foreach (var e in storm.Effects) e.Execute();
-        _game.Services.Resolver.ResolveAll(stack);
-        foreach (var e in spell.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Should().HaveCount(8, "3 storm copies × 2 + original 2 = 8 tokens.");
-    }
-
-    // ---------------------------------------------------------------
-    // Storm — null TurnState fallback (no-op count, no crash)
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void StormTrigger_NullTurnState_FiresWithoutCopies()
-    {
-        var card = (Sorcery)_game.Game.CreateCard(_alice, "Empty the Warrens");
-        _game.Place(_alice, card, ZoneType.Stack);
-        var storm = card.Abilities.OfType<TriggeredAbility>().Single();
-
-        var spell = new Majik.Core.Spells.Spell(card, _alice);
-        var evt = new SpellCastEvent(spell);
-        storm.Condition.Matches(evt, storm).Should().BeTrue();
-
-        var act = () => { foreach (var e in storm.Effects) e.Execute(); };
-        act.Should().NotThrow();
-
-        // Storm itself created no tokens (the resolve effect is on the
-        // spell, not the storm trigger). Battlefield should be empty.
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().BeEmpty();
     }
 }

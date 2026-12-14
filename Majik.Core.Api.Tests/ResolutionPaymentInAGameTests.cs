@@ -352,12 +352,15 @@ public sealed class ResolutionPaymentInAGameTests
         o.T.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Grizzly Bears", "X = 1 was paid from a Wastes");
     }
 
+    /// <summary>The Shock was cast before Flusterstorm, so storm makes one copy
+    /// (CR 702.40a): Alice is asked twice and pays from two lands.</summary>
     [Fact]
     public async Task Flusterstorm_AsksTheInstantsController_AndIsPaidFromALand()
     {
-        var o = await Countered("Shock", ["Mountain", "Wastes"], "Flusterstorm", ["Island"], pay: true, spellTarget: t => t.Bob.Id);
+        var o = await Countered("Shock", ["Mountain", "Wastes", "Wastes"], "Flusterstorm", ["Island"], pay: true, spellTarget: t => t.Bob.Id);
 
-        o.YesNo.Should().NotBeEmpty().And.OnlyContain(q => q.YesNoView!.Question.StartsWith("Flusterstorm: pay {1}"));
+        o.YesNo.Should().HaveCount(2).And.OnlyContain(q => q.YesNoView!.Question.StartsWith("Flusterstorm: pay {1}"));
+        Tapped(o.T.Alice).Should().Be(3);
         o.T.Bob.LifeTotal.Should().Be(18, "Shock resolved");
     }
 

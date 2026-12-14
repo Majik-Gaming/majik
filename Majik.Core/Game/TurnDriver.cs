@@ -321,9 +321,8 @@ public sealed class TurnDriver
 
     private void OnSpellCast(Majik.Core.Domain.DomainEvents.SpellCastEvent e)
     {
-        // CR 105 — record the colours of every spell cast this turn so
-        // "opponent has cast a [colour] spell this turn" predicates (Veil
-        // of Summer) can read them at resolution.
+        // CR 601.2i — the one record of the turn's casts (TurnState.SpellsCast), in order,
+        // with what each was as it was cast.
         if (e.Spell?.Controller is { } caster && e.Spell.Card is { } card)
         {
             // CR 205.3 / 302.1 — a noncreature spell is any spell whose card is
@@ -334,7 +333,9 @@ public sealed class TurnDriver
                 Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Instant)
                 || Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Sorcery);
             TurnState.RecordSpellCast(
-                caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery);
+                caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery,
+                Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
+                (card as Majik.Core.Cards.Card)?.Ref ?? default);
         }
     }
 

@@ -90,7 +90,7 @@ public class GalvanicRelayTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.40a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     // ---------------------------------------------------------------

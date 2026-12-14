@@ -294,6 +294,20 @@ public class Stack
         _entryIds.Push(id);
     }
 
+    /// <summary>CR 603.3 — a trigger carried to a copy of the game keeps, as "that
+    /// spell", this game's object for it while it is on the stack. One that has left
+    /// is the copy made with the firing, as it last was (CR 608.2h).</summary>
+    internal void KeepCastSpellOnStack(TriggeredAbility carried)
+    {
+        if (carried.Firing.CastSpell is not { } cast) return;
+        foreach (var entry in _objects)
+        {
+            if (entry is not Spell spell || spell.Id != cast.Id) continue;
+            carried.SetTriggeringCastSpell(spell);
+            return;
+        }
+    }
+
     /// <summary>Restore inherent rules triggers to an implicit copy without announcing them again.</summary>
     internal void CarryRulesTriggersFrom(Stack live, Func<TriggeredAbility, TriggeredAbility> rebind)
     {
@@ -341,6 +355,7 @@ public class Stack
             }
             byEntry.Add(ids[i], shell);
             if (shell is not null) Install(shell, ids[i]);
+            if (shell is TriggeredAbility restoredTrigger) KeepCastSpellOnStack(restoredTrigger);
         }
 
         // A child keeps omissions that have no executable entry to enumerate.

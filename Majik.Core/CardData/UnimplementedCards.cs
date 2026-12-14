@@ -163,9 +163,6 @@ public static class UnimplementedCards
         ["Walker of Secret Ways"] = new(4858, "Whenever this creature deals combat damage to a player, look at that player's hand."),
         // #4495 — a card the player may play from an opponent's exile is never offered (ninjutsu itself runs).
         ["Fallen Shinobi"] = new(4495, "Until end of turn, you may play those cards without paying their mana costs."),
-        // #3593 — storm reads no turn state in a real game.
-        ["Brain Freeze"] = new(3593, "Storm"),
-        ["Tendrils of Agony"] = new(3593, "Storm"),
         // #4796 — pool widening: text wired only in a Create overload no game calls (class of #4729).
         ["Conversion"] = new(4796, "All Mountains are Plains."),
         ["Golgari Grave-Troll"] = new(4796, "This creature enters with a +1/+1 counter on it for each creature card in your graveyard."),

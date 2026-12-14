@@ -24,24 +24,9 @@ namespace Majik.Core.CardData.Factories;
 ///   resolve deals 1 damage through <see cref="Fx.DealDamageAny"/>, which
 ///   routes creature / player / planeswalker / battle targets correctly
 ///   (CR 115.3). Same shape as <see cref="LightningStrikeFactory"/> / <see cref="ShockFactory"/>.
-/// - <b>Storm trigger (CR 702.39)</b> — built via
-///   <see cref="StormHelper.Build"/>. Fires on this spell's
-///   <see cref="Majik.Core.Domain.DomainEvents.SpellCastEvent"/> with
-///   <c>activeZones = Stack</c> and copies the spell for each OTHER spell
-///   the controller has cast this turn. Storm count is read from
-///   <see cref="TurnState.SpellsCastByPlayer"/> at trigger-evaluation time;
-///   copies are re-executions of the original spell's effect list via
-///   <see cref="Majik.Core.Services.SpellCopier"/>. Identical storm
-///   infrastructure to <see cref="BrainFreezeFactory"/>.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Retargeting copies</b>: CR 702.39a — inherited from
-///   <see cref="Majik.Core.Services.SpellCopier"/>; all copies hit the
-///   original chosen target.
-/// - <b>Copies as distinct stack objects</b>: inherited from
-///   <see cref="Majik.Core.Services.SpellCopier"/>; copies re-execute the
-///   original effect list in place rather than pushing real
-///   <see cref="Majik.Core.Spells.ISpell"/> stack items.
+/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
+///   each other spell cast before it this turn, by any player; the copies'
+///   controller may choose new targets for them (CR 707.10c).
 /// </summary>
 [CardName("Grapeshot")]
 public static class GrapeshotFactory
@@ -51,11 +36,7 @@ public static class GrapeshotFactory
     public const int Damage = 1;
 
     /// <summary>
-    /// Construct Grapeshot as a Sorcery card with the Storm trigger
-    /// attached (shape-only — no stack / turn-state wired). Suitable for
-    /// identity / dispatcher / structural Storm shape tests. Use the
-    /// <see cref="Create(Player, TriggerManager, Majik.Core.Stack.Stack, TurnState)"/>
-    /// overload for fully-wired storm firing.
+    /// Grapeshot as a Sorcery card with its storm trigger.
     /// </summary>
     public static Sorcery Create(Player owner)
     {
@@ -65,37 +46,25 @@ public static class GrapeshotFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // Attach storm trigger structurally (no stack / turn-state wired).
-        // Trigger is inspectable via card.Abilities for shape tests.
-        var storm = StormHelper.Build(card, owner, stack: null, turnState: null);
-        card.AddAbility(storm);
+        card.AddAbility(StormHelper.Build(card, owner));
 
         return card;
     }
 
     /// <summary>
-    /// Construct Grapeshot with full storm wiring. The storm trigger is
-    /// registered with <paramref name="triggers"/>, reads spells-cast counts
-    /// from <paramref name="turnState"/> at trigger-evaluation time, and
-    /// creates copies on <paramref name="stack"/> via
-    /// <see cref="Majik.Core.Services.SpellCopier.PushCopyOfTopSpell"/>.
+    /// <see cref="Create(Player)"/> with the storm trigger registered on
+    /// <paramref name="triggers"/>.
     /// </summary>
-    public static Sorcery Create(
-        Player owner,
-        TriggerManager triggers,
-        Majik.Core.Stack.Stack stack,
-        TurnState turnState)
+    public static Sorcery Create(Player owner, TriggerManager triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(triggers);
-        ArgumentNullException.ThrowIfNull(stack);
-        ArgumentNullException.ThrowIfNull(turnState);
 
         var card = new Sorcery(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
 
-        var storm = StormHelper.Build(card, owner, stack, turnState);
+        var storm = StormHelper.Build(card, owner);
         card.AddAbility(storm);
         triggers.RegisterTriggeredAbility(storm);
 

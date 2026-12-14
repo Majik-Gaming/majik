@@ -37,14 +37,6 @@ public class FactoryLiveStackScanTests
         "VoiceOfResurgenceFactory",
     };
 
-    // Issue 3593: storm and other turn-state readers that capture a null one.
-    private static readonly string[] KnownCapturedNullTurnState =
-    {
-        "BrainFreezeFactory", "EmptyTheWarrensFactory", "FlusterstormFactory",
-        "GalvanicRelayFactory", "GrapeshotFactory", "StormscaleScionFactory",
-        "TendrilsOfAgonyFactory",
-    };
-
     // A null check on the captured `stack` variable itself (not `liveStack`,
     // not `ctx.Stack`).
     private static readonly Regex StackNullCheck = new(
@@ -70,10 +62,8 @@ public class FactoryLiveStackScanTests
     {
         var found = Scan((code) => BuiltWithNullTurnState.IsMatch(code) && !ReadsLiveTurnState.IsMatch(code));
 
-        found.Except(KnownCapturedNullTurnState).Should().BeEmpty(
+        found.Should().BeEmpty(
             "a dispatcher-built card has no turn state: read the live one off the game (ctx.Game?.TurnState)");
-        KnownCapturedNullTurnState.Except(found).Should().BeEmpty(
-            "a listed factory no longer has the shape: remove it from the list (issue 3593)");
     }
 
     // Issue 3613: a permission to play an exiled card ("until end of turn",

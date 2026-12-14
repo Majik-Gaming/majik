@@ -1,5 +1,5 @@
 card	line	proved by	text
 Flusterstorm	hash	f4d4e474ba15f77b	
-Flusterstorm	0	-	{U} Instant
-Flusterstorm	1	-	Counter target instant or sorcery spell unless its controller pays {1}.
-Flusterstorm	2	-	Storm
+Flusterstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Flusterstorm	1	StormInAGameTests.Flusterstorm_AfterTwoSpells_CountersTheBolt_ThroughItsCopies	Counter target instant or sorcery spell unless its controller pays {1}.
+Flusterstorm	2	StormInAGameTests.Flusterstorm_AfterTwoSpells_CountersTheBolt_ThroughItsCopies	Storm

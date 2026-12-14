@@ -35,7 +35,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Auto-pay path: controller has {1} → spell resolves uncountered (CR 118.4).
 ///   - Type filter: target is a creature spell (CR 608.2b) → no-op.
 ///   - Structural Storm trigger attached (CR 702.40).
-///   - Storm: cast as 3rd spell this turn → 2 copies fire.
+///   - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 [Trait("Color", "U")]
 public class FlusterstormFactoryTests
@@ -103,7 +103,7 @@ public class FlusterstormFactoryTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.40a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     // -----------------------------------------------------------------------
@@ -231,66 +231,5 @@ public class FlusterstormFactoryTests
 
         bobBear.Zone.Should().NotBe(ZoneType.Graveyard,
             because: "Flusterstorm does not counter creature spells (CR 608.2b)");
-    }
-
-    // -----------------------------------------------------------------------
-    // Storm — cast as 3rd spell this turn → copies re-execute the counter
-    // effect for each of the 2 other spells cast before it (CR 702.40a).
-    //
-    // The v1 SpellCopier re-executes the original spell's effect list in
-    // place rather than pushing distinct stack objects (see SpellCopier
-    // remarks). Each storm copy re-runs the "counter target i/s spell" effect;
-    // applied to a single chosen target each copy counters the same target,
-    // so the observable contract here is "trigger fires + effect re-executes
-    // N times without error". We verify the storm count snapshot (other-spells
-    // = total - 1) and that resolving the copy effect against an already-cast
-    // instant counters it once and does not throw on the extra re-executions.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Storm_CastAsThirdSpell_ReExecutesCounterForEachOtherSpell()
-    {
-        var ts = new Majik.Core.Game.TurnState();
-        var stack = new Majik.Core.Stack.Stack();
-
-        // Alice cast two spells before Flusterstorm this turn, then casts it.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
-        ts.SpellsCastByPlayer(_alice).Should().Be(3);
-
-        // Bob's instant on the stack is the chosen target.
-        var bobBolt = new Instant("Lightning Bolt", "{R}") { Owner = _bob, Controller = _bob };
-        var bobSpell = new Majik.Core.Spells.Spell(bobBolt, _bob);
-        stack.Push(bobSpell);
-
-        var fs = FlusterstormFactory.Create(_alice);
-        fs.SetZone(ZoneType.Stack);
-
-        // Build Flusterstorm's spell with its counter effect baked in,
-        // targeting Bob's bolt (same way SpellCastFlow would).
-        var def = FlusterstormFactory.BuildDefinition(o => o, stack);
-        var fsEffects = def.EffectFactory(new ChosenSpellParams(
-            ModeIndex: null, X: null,
-            Targets: new IReadOnlyList<object>[] { new object[] { bobSpell } },
-            Mana: PaymentPlan.Empty));
-        var fsSpell = new Majik.Core.Spells.Spell(
-            fs, _alice, targets: null, costs: null, effects: fsEffects);
-
-        var storm = StormHelper.Build(fs, _alice, stack, ts);
-        var evt = new SpellCastEvent(fsSpell);
-        storm.Condition.Matches(evt, storm).Should().BeTrue();
-
-        // Resolve the storm copies (re-execute counter effect ×2), then the
-        // original counter effect. Must not throw; Bob's bolt ends countered.
-        var act = () =>
-        {
-            foreach (var e in storm.Effects) e.Execute();
-            foreach (var e in fsSpell.Effects) e.Execute();
-        };
-        act.Should().NotThrow();
-
-        bobBolt.Zone.Should().Be(ZoneType.Graveyard,
-            because: "Flusterstorm (and its storm copies) counter Bob's instant; Bob can't pay {1}");
     }
 }

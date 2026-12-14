@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Simulation;
+using Majik.Core.ValueObjects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -90,6 +92,98 @@ public class TurnStateTests
 
         ts.WasDealtDamageBy(_game.Bob, source, combat: true).Should().BeFalse();
         ts.PlayersDealtCombatDamageThisTurn.Should().Be(0);
+    }
+
+    // -----------------------------------------------------------------------
+    // #3593 — the turn's casts, in order (CR 601.2i), which storm counts
+    // -----------------------------------------------------------------------
+
+    private static readonly HashSet<ManaColor> Red = [ManaColor.Red];
+
+    private static ObjectRef Spell() => new(Guid.NewGuid(), 1);
+
+    [Fact]
+    public void SpellsCastBefore_CountsEveryPlayersEarlierCasts()
+    {
+        var ts = new TurnState();
+        var (first, second, third) = (Spell(), Spell(), Spell());
+        ts.RecordSpellCast(_game.Bob, Red, spell: first);
+        ts.RecordSpellCast(_game.Alice, Red, spell: second);
+        ts.RecordSpellCast(_game.Bob, Red, spell: third);
+
+        ts.SpellsCastBefore(first).Should().Be(0);
+        ts.SpellsCastBefore(third).Should().Be(2);
+        ts.SpellsCastThisTurnByAnyone.Should().Be(3);
+    }
+
+    [Fact]
+    public void AReversal_ForgetsOnlyTheCastsRecordedAfterTheActionBegan()
+    {
+        var ts = new TurnState();
+        ts.RecordSpellCast(_game.Bob, Red, spell: Spell());
+
+        var reverse = ts.RememberForReversal();
+        ts.RecordSpellCast(_game.Alice, Red, isNoncreatureSpell: true, spell: Spell());
+        reverse();
+
+        ts.SpellsCast.Should().ContainSingle().Which.Caster.Should().Be(_game.Bob.Id, "CR 732.1");
+        ts.SpellsCastByPlayer(_game.Alice).Should().Be(0);
+        ts.NoncreatureSpellsCastByPlayer(_game.Alice).Should().Be(0);
+        ts.OpponentCastSpellOfColor(_game.Bob, [ManaColor.Red]).Should().BeFalse();
+        ts.SpellsCastByPlayer(_game.Bob).Should().Be(1);
+    }
+
+    [Fact]
+    public void ACopy_HasTheCasts_WithItsOwnPlayers()
+    {
+        var ts = new TurnState();
+        var spell = Spell();
+        ts.RecordSpellCast(_game.Bob, Red, spell: Spell());
+        ts.RecordSpellCast(_game.Bob, Red, spell: spell);
+
+        var copy = new TurnState();
+        copy.CopyFrom(ts, new Dictionary<Guid, ICard>(), new Dictionary<Player, Player> { [_game.Bob] = _game.Alice });
+        copy.RecordSpellCast(_game.Alice, Red, spell: Spell());
+
+        copy.SpellsCastByPlayer(_game.Alice).Should().Be(3, "Alice stands for Bob in the copy");
+        copy.SpellsCastByPlayer(_game.Bob).Should().Be(0);
+        copy.SpellsCastBefore(spell).Should().Be(1);
+        ts.SpellsCast.Should().HaveCount(2, "the original is untouched");
+    }
+
+    [Fact]
+    public void ANewTurn_ForgetsTheCasts()
+    {
+        var ts = new TurnState();
+        ts.RecordSpellCast(_game.Bob, Red, spell: Spell());
+
+        ts.Reset();
+
+        ts.SpellsCast.Should().BeEmpty();
+        ts.SpellsCastByPlayer(_game.Bob).Should().Be(0);
+    }
+
+    /// <summary>A turn of 100 casts adds little to a copy of the game: the bot
+    /// copies it for every search iteration.</summary>
+    [Fact]
+    public void AHundredCasts_AddUnderATenthToACopyOfTheGame()
+    {
+        foreach (var seat in _game.Players)
+            for (var i = 0; i < 60; i++)
+                _game.Place(seat, "Mountain", ZoneType.Library);
+        var none = new TurnState();
+        var many = new TurnState();
+        for (var i = 0; i < 100; i++) many.RecordSpellCast(_game.Bob, Red, spell: Spell());
+
+        long Allocated(TurnState turn)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var copy = 0; copy < 20; copy++) GameStateCloner.Clone(_game.Players, liveTurnState: turn);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+
+        Allocated(none); // warm up
+        Allocated(many).Should().BeLessThan((long)(Allocated(none) * 1.1));
     }
 
     // -----------------------------------------------------------------------
