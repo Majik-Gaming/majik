@@ -3,79 +3,23 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Splinter Twin (Rise of the Eldrazi).
+/// CR 303.4 and 613.1f — Splinter Twin grants the enchanted creature "{T}:
+/// Create a token that's a copy of this creature, except it has haste. Exile
+/// that token at the beginning of the next end step."
 ///
-/// Enchantment — Aura — {2}{R}{R}
-/// Oracle text:
-///   "Enchant creature
-///    Enchanted creature has '{T}: Create a token that's a copy of this
-///    creature, except it has haste. Exile the token at the beginning of
-///    the next end step.'"
-///
-/// ## Implementation
-///
-/// CR 303.4 / 613.1f — Splinter Twin grants an activated ability to the
-/// enchanted creature while attached: a layer 6 grant
-/// (<see cref="Majik.Core.Effects.AbilityEffects.AttachedHas"/>), whose ability
-/// object is on the creature's <see cref="Card.Abilities"/> while it has it.
-///
-/// The activated ability:
-///   - Cost: <see cref="AdditionalCost.Tap"/> on the bearer.
-///   - Effect: spawn a creature token under the aura controller's
-///     control. The token is a copy of the bearer (name + P/T + subtypes
-///     + keyword names snapshotted at activation time, mirroring v1
-///     <see cref="CopyEffects"/> semantics — printed P/T + keywords + a
-///     freshly-added Haste keyword). Haste is added to the keyword list
-///     even if absent on the bearer (CR 702.10 / "except it has haste").
-///   - Delayed trigger (CR 603.7): exile the spawned token at the
-///     beginning of the next end step. Registered on the supplied
-///     <see cref="TriggerManager"/> when one is wired.
-///
-/// ## Ability projection (the Splinter Twin combo)
-///
-/// CR 706.2 — when a token enters as a copy of a creature, the token
-/// copies the original's copiable values INCLUDING its current
-/// abilities (printed + granted). For Splinter Twin this is the
-/// printed combo: the bearer's granted "{T}: create token copy"
-/// ability is itself copyable, so the spawned token inherits its own
-/// "{T}: create another token copy" ability — when paired with a
-/// self-untap creature (Pestermite, Deceiver Exarch) this produces an
-/// arbitrarily-large chain of haste tokens (the famous Twin combo).
-///
-/// Implementation: the token-creation closure, after spawning the
-/// token, calls the same <see cref="BuildGrantedAbility"/> builder
-/// with the token as the new bearer and attaches the resulting
-/// <see cref="ActivatedAbility"/> directly to the token's
-/// <see cref="Card.Abilities"/> collection. The token's grant is NOT
-/// tied to the aura's lifecycle — it's a copied ability that sits on
-/// the token permanently (CR 706.2 — copiable values are fixed at the
-/// moment the copy is created); the aura LTB only revokes the
-/// bearer's grant, not the tokens'.
-///
-/// ## Deferred (v1 gaps)
-///
-/// - <b>Layer 1 copy effect</b>: the token's P/T + keywords are
-///   snapshotted at the moment the ability resolves; if the bearer's
-///   characteristics change later (counters, +1/+1 boost, lord
-///   anthems), the token does NOT track them. Aligns with the existing
-///   <see cref="CopyEffects"/> v1 lossiness; a future revision can
-///   register a live <see cref="CopyEffects"/> via the
-///   <see cref="ContinuousEffectsService"/> overload.
-/// - <b>Cast-time targeting + auto-attach</b>: covered by
-///   <see cref="AuraSpellDefinitionBuilder.ForAuraFromOracle"/> on the
-///   <see cref="BuildSpellDefinition"/> path, identical shape to
-///   Spreading Seas.
+/// <para>The grant is a layer 6 effect, so it is no copiable value (CR 707.2):
+/// the token has the creature's copiable values and haste, not the ability.
+/// The ability's source is the creature, and "you" is who activated it (CR
+/// 109.5). The exile is a delayed triggered ability that names every token the
+/// ability created (CR 603.7).</para>
 /// </summary>
 [CardName("Splinter Twin")]
 public static class SplinterTwinFactory
@@ -83,55 +27,34 @@ public static class SplinterTwinFactory
     public const string CardName = "Splinter Twin";
     public const string Cost = "{2}{R}{R}";
 
+    private const string GrantedText =
+        "{T}: Create a token that's a copy of this creature, except it has haste. " +
+        "Exile that token at the beginning of the next end step.";
+
     /// <summary>Printed oracle text. <see cref="AuraEnchantClauseParser"/>
     /// derives the cast-time target predicate from the "Enchant creature"
     /// line.</summary>
     public const string OracleText =
         "Enchant creature\n" +
-        "Enchanted creature has \"{T}: Create a token that's a copy of " +
-        "this creature, except it has haste. Exile the token at the " +
-        "beginning of the next end step.\"";
+        "Enchanted creature has \"" + GrantedText + "\"";
 
-    /// <summary>Creates a Splinter Twin with correct card identity only
-    /// (no live grant lifecycle). Suitable for factory-shape / naming
-    /// tests.</summary>
+    /// <summary>The card as a game builds it: the grant is registered while it
+    /// is on the battlefield (CR 611.3a).</summary>
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source => AbilityEffects.AttachedHas(
+            source, GrantedAbility.Activated(GrantedText, static bearer => BuildGrantedAbility(bearer))));
+        return card;
+    }
+
+    /// <summary>The printed card.</summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, eventBus: null, zoneService: null, triggers: null);
-
-    /// <summary>
-    /// Creates a fully-wired Splinter Twin. When <paramref name="effects"/>
-    /// is supplied, the grant of the activated ability to the enchanted
-    /// creature is registered with it. When
-    /// <paramref name="zoneService"/> is supplied, the spawned token
-    /// enters the battlefield via <see cref="ZoneService"/> so
-    /// <see cref="CardMovedEvent"/> publishes (ETB triggers from other
-    /// permanents — Soul Warden, etc. — fire). When
-    /// <paramref name="triggers"/> is supplied, the delayed end-step
-    /// exile is registered as a <see cref="DelayedTriggeredAbility"/>.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        IEventBus? eventBus,
-        ZoneService? zoneService,
-        TriggerManager? triggers,
-        ContinuousEffectsService? effects = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
-
-        var card = new Enchantment(
-            CardName,
-            Cost,
-            supertypes: null,
-            subtypes: new[] { CardSubtype.Aura });
-        Permanent source = card;
+        var card = new Enchantment(CardName, Cost, subtypes: [CardSubtype.Aura]);
         card.SetOwner(owner);
         card.SetController(owner);
-
-        // CR 613.1f — "Enchanted creature has "{T}: Create a token …"".
-        effects?.Register(AbilityEffects.AttachedHas(card, GrantedAbility.Activated(
-            "{T}: Create a token that's a copy of this creature, except it has haste.",
-            bearer => BuildGrantedAbility(source, bearer, owner, zoneService, triggers, eventBus))));
-
         return card;
     }
 
@@ -153,100 +76,22 @@ public static class SplinterTwinFactory
             battlefield);
     }
 
-    /// <summary>
-    /// Build the granted activated ability: <c>{T}: Create a token copy
-    /// with haste. Exile token at next end step.</c>
-    /// </summary>
-    private static ActivatedAbility BuildGrantedAbility(
-        Permanent aura,
-        Permanent bearer,
-        Player controller,
-        ZoneService? zones,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
-    {
-        // Cost: {T} on the bearer (CR 107.3 / 602.1b).
-        var costs = new ICost[]
+    private static ActivatedAbility BuildGrantedAbility(Permanent bearer) => new(
+        source: bearer,
+        controller: bearer.Controller ?? bearer.Owner!,
+        costs: [AdditionalCost.Tap(bearer)],
+        effects: [new Effect(GrantedText, static async rc =>
         {
-            AdditionalCost.Tap(bearer),
-        };
-
-        var effect = new Effect(
-            $"{CardName}: create a token copy of {bearer.Name} with haste, exile EOT",
-            async rc =>
-            {
-                var triggersInPlay = ResolvingGame.Triggers(rc, triggers);
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
-                if (bearer is not Creature original) return;
-
-                // CR 109.5 — "you" is who activated it: the enchanted
-                // creature may have changed controller (#5204).
-                var you = rc.You(bearer);
-                // CR 707.2, 707.9a — a token with every copiable value of the creature, except it has haste.
-                var token = (await TokenFactory.CreateCopiesAsync(
-                    original, you, rc, 1, ResolvingGame.Zones(rc, zones), new CopyExceptions(AddKeywords: ["Haste"])).ConfigureAwait(false)).FirstOrDefault();
-                if (token is null) return;
-
-                // Haste applies — clear summoning sickness so the bot /
-                // tests observe the token as attack-ready immediately
-                // (CR 702.10b).
-                token.HasSummoningSickness = false;
-
-                // CR 706.2 — copy fidelity for granted abilities. The
-                // token is a copy of the bearer, so it inherits the
-                // bearer's currently-granted "{T}: create token copy"
-                // ability as part of its own copiable values. Build a
-                // fresh activation bound to the token (cost taps the
-                // token, effect closes over the token as "original"
-                // for the next copy) and attach it directly — the
-                // grant on the token is divorced from the aura's
-                // lifecycle binder (a token's copied abilities persist
-                // independently per CR 706.2 / 707.2). When the token
-                // activates, the chain perpetuates: it spawns its own
-                // token, which inherits the same ability, and so on.
-                var tokenAbility = BuildGrantedAbility(
-                    aura,
-                    token,
-                    you,
-                    ResolvingGame.Zones(rc, zones),
-                    triggersInPlay,
-                    eventBusInPlay);
-                token.AddAbility(tokenAbility);
-
-                // CR 603.7 — delayed end-step trigger to exile the token.
-                // Bound at activation time so the closure captures the
-                // specific token spawned by this activation.
-                if (triggersInPlay != null && eventBusInPlay != null)
-                {
-                    var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
-                    var exileEffect = new Effect(
-                        $"{CardName}: exile token at next end step",
-                        async ctx =>
-                        {
-                            // "Exile that token", whoever controls it now.
-                            if (token.Zone != ZoneType.Battlefield) return;
-                            // The zone service's move, from the list of the player who controls it.
-                            if (ResolvingGame.Zones(ctx, zones) is { } zonesInPlay) await zonesInPlay.MoveCardToAsync(token, ZoneType.Exile, ctx).ConfigureAwait(false);
-                            else await Majik.Core.Primitives.Fx.MoveToExileAsync(token, ctx).ConfigureAwait(false);
-                        });
-
-                    var delayed = new DelayedTriggeredAbility(
-                        source: aura,
-                        controller: you, // CR 603.7d
-                        about: About.Objects(token),
-                        condition: new EventTriggerCondition<StepStartedEvent>(
-                            (e, _) => e.StepType == StepStateType.End
-                                      && e.Timestamp > resolvedAt),
-                        effects: new IEffect[] { exileEffect });
-
-                    triggersInPlay.RegisterDelayed(delayed);
-                }
-            });
-
-        return new ActivatedAbility(
-            source: bearer,
-            controller: controller,
-            costs: costs,
-            effects: new IEffect[] { effect });
-    }
+            // CR 113.7a, 608.2h — "this creature" is the one whose ability was
+            // activated, read from its last known information if it has left.
+            var creature = rc.Source!;
+            var you = rc.You(creature); // CR 109.5
+            // CR 707.2, 707.9a — a token with every copiable value of the creature, except it has haste.
+            var tokens = await TokenFactory.CreateCopiesAsync(
+                creature, you, rc, 1, ResolvingGame.Zones(rc, null),
+                new CopyExceptions(AddKeywords: ["Haste"]), sourceObject: rc.SourceObject).ConfigureAwait(false);
+            // CR 603.7, 603.7d — "that token": every one the ability created, a doubler's included.
+            if (ResolvingGame.Triggers(rc, null) is { } triggers)
+                MobilizeHelper.ExileAtNextEndStep(creature, you, tokens, triggers);
+        })]);
 }

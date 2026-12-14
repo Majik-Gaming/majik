@@ -3,17 +3,14 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
-using Majik.Core.StateMachine;
-using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Effects;
 
 /// <summary>
-/// #5204 — granted abilities a real game cannot reach yet (Splinter Twin is
-/// refused, #4790): "you" in them is the bearer's controller (CR 109.5, 113.8).
-/// The real games are <c>GrantedAbilitiesFollowControlInAGameTests</c>.
+/// #5204 — granted abilities: "you" in them is the bearer's controller (CR 109.5,
+/// 113.8). The real games are <c>GrantedAbilitiesFollowControlInAGameTests</c>.
 /// </summary>
 public sealed class GrantedAbilitiesFollowControlTests
 {
@@ -65,36 +62,5 @@ public sealed class GrantedAbilitiesFollowControlTests
 
         game.Bob.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Treasure");
         game.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c.Name == "Treasure");
-    }
-
-    /// <summary>Splinter Twin's "{T}: Create a token that's a copy of this
-    /// creature" makes the activator's token.</summary>
-    [Fact]
-    public async Task SplinterTwinsToken_IsTheActivators()
-    {
-        var game = new TestGame();
-        var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        var twin = SplinterTwinFactory.Create(game.Alice, game.Services.EventBus, game.Services.Zones, game.Services.Triggers, game.Services.Effects);
-        game.Place(game.Alice, twin);
-        twin.AttachTo(bears);
-        game.Services.Effects.SyncAbilityGrants();
-        bears.SetController(game.Bob);
-        var ability = bears.Abilities.OfType<ActivatedAbility>().Single();
-
-        // The game's logical clock, which the "next end step" is measured by.
-        using (game.Game.EnterScope())
-        foreach (var effect in ability.Effects)
-            await effect.ExecuteAsync(ResolutionContext.For(game.Bob, null, null, ability.ChosenTargets, default, source: bears));
-
-        game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken);
-        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().NotContain(p => p.IsToken);
-
-        // "Exile that token at the beginning of the next end step", whoever has it then.
-        var token = game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
-        token.SetController(game.Alice);
-        await game.BeginStepAsync(StepStateType.End);
-
-        token.Zone.Should().Be(ZoneType.Exile);
-        game.Alice.Zones.Battlefield.GetCards().Should().NotContain(token);
     }
 }

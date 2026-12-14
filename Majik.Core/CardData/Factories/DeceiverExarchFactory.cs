@@ -38,21 +38,10 @@ namespace Majik.Core.CardData.Factories;
 ///   permanent).
 ///
 /// ## Splinter Twin pairing (the famous Twin combo)
-/// When Splinter Twin's granted "{T}: create token copy" ability is
-/// activated on Deceiver Exarch, the spawned token is a copy of the
-/// Exarch per CR 706.2 — so it inherits the Exarch's printed ETB
-/// trigger AND the bearer's Twin-granted activated ability. The
-/// token's own ETB fires (CR 603.6a); under mode 2 ("untap target
-/// noncreature permanent you control") the Exarch original — wait,
-/// the original is a Creature, so mode 2 targets the Splinter Twin
-/// aura itself (a noncreature you control). The cleaner Twin loop
-/// goes through the Exarch's own tapped state via the
-/// Splinter-Twin-attached creature being tapped from the {T} cost,
-/// which Pestermite's "tap or untap target permanent" trigger
-/// untaps directly. Either way, infinite token spawn ad infinitum.
-/// See
-/// <see cref="Majik.Core.Tests.Effects.SplinterTwinTokenChainTests"/>
-/// for token-inheritance / chain assertions.
+/// Activating the ability Splinter Twin grants the Exarch makes a token copy
+/// that does not have the granted ability (CR 707.2). The combo needs the
+/// token's enters trigger to untap the original, which this factory does not
+/// implement yet (#4196).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>True modal "Choose one —" prompt</b>: v1 collapses the two

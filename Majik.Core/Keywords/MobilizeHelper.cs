@@ -79,14 +79,51 @@ public static class MobilizeHelper
 
     /// <summary>
     /// CR 603.7 — delayed one-shot: sacrifice <paramref name="tokens"/> at the
-    /// beginning of the next end step. The timestamp check keeps an end step
-    /// already under way from counting.
+    /// beginning of the next end step.
     /// </summary>
     public static void SacrificeAtNextEndStep(
         ICard source,
         Player controller,
-        IReadOnlyList<Creature> tokens,
-        TriggerManager triggers)
+        IReadOnlyList<Permanent> tokens,
+        TriggerManager triggers) =>
+        AtNextEndStep(source, controller, tokens, triggers, "sacrifice", async (created, rc) =>
+        {
+            var you = rc.YouOf(controller);
+            var leaving = new List<ICard>();
+            foreach (var token in tokens)
+            {
+                // CR 701.21a — a player sacrifices only what they control.
+                if (!created.Names(token)) continue;
+                if (token.Zone != ZoneType.Battlefield || !ReferenceEquals(token.Controller, you)) continue;
+                leaving.Add(token);
+            }
+            await Fx.SacrificeAsync(leaving, rc).ConfigureAwait(false);
+        });
+
+    /// <summary>
+    /// CR 603.7 — delayed one-shot: exile <paramref name="tokens"/> at the
+    /// beginning of the next end step, whoever controls them then.
+    /// </summary>
+    public static void ExileAtNextEndStep(
+        ICard source,
+        Player controller,
+        IReadOnlyList<Permanent> tokens,
+        TriggerManager triggers) =>
+        AtNextEndStep(source, controller, tokens, triggers, "exile", async (created, rc) =>
+        {
+            var leaving = tokens.Where(token => created.Names(token) && token.Zone == ZoneType.Battlefield)
+                .Cast<ICard>().ToList();
+            await Fx.MoveToExileAsync(leaving, rc).ConfigureAwait(false);
+        });
+
+    // The timestamp check keeps an end step already under way from counting.
+    private static void AtNextEndStep(
+        ICard source,
+        Player controller,
+        IReadOnlyList<Permanent> tokens,
+        TriggerManager triggers,
+        string verb,
+        Func<About, ResolutionContext, ValueTask> instruction)
     {
         ArgumentNullException.ThrowIfNull(triggers);
         if (tokens.Count == 0) return;
@@ -94,21 +131,9 @@ public static class MobilizeHelper
 
         // CR 603.7c / 400.7 — "those tokens" are these objects.
         var created = About.Objects(tokens);
-        var sacrifice = new Effect(
-            $"{source.Name}: sacrifice {tokens.Count} tokens at the next end step",
-            async rc =>
-            {
-                var you = rc.YouOf(controller);
-                var leaving = new List<ICard>();
-                foreach (var token in tokens)
-                {
-                    // CR 701.21a — a player sacrifices only what they control.
-                    if (!created.Names(token)) continue;
-                    if (token.Zone != ZoneType.Battlefield || !ReferenceEquals(token.Controller, you)) continue;
-                    leaving.Add(token);
-                }
-                await Fx.SacrificeAsync(leaving, rc).ConfigureAwait(false);
-            });
+        var effect = new Effect(
+            $"{source.Name}: {verb} {tokens.Count} tokens at the next end step",
+            rc => instruction(created, rc));
 
         triggers.RegisterDelayed(new DelayedTriggeredAbility(
             source: source,
@@ -116,6 +141,6 @@ public static class MobilizeHelper
             about: created,
             condition: new EventTriggerCondition<StepStartedEvent>(
                 (e, _) => e.StepType == StepStateType.End && e.Timestamp > resolvedAt),
-            effects: new IEffect[] { sacrifice }));
+            effects: new IEffect[] { effect }));
     }
 }

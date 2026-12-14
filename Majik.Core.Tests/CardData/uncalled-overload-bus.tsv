@@ -270,7 +270,6 @@ Spellseeker	IEventBus	Factory:owner/name/args	-	-
 Spirit of the Labyrinth	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spirited Companion	IEventBus	Factory:owner/name/args	-	-
 Spiteful Prankster	IEventBus	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
-Splinter Twin	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Squee, Dubious Monarch	IEventBus	Factory:owner/name/args	-	-
 Sram, Senior Edificer	IEventBus	Factory:owner/name/args	-	-
 Stasis	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

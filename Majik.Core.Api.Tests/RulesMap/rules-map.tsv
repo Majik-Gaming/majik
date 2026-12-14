@@ -1012,7 +1012,7 @@ rule	status	mechanism	owner
 512.1	not started		
 513.1	proved in a game	AtBeginningOfYourEndStepTriggerDef	
 513.1a	proved in a game	OracleTriggeredAbilityBinder	
-513.2	implemented	MonarchTriggers	
+513.2	proved in a game	MonarchTriggers	
 514.1	proved in a game	TurnDriver; DiscardCostPolicy; Fx; ...	
 514.2	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; TurnDriver; ...	
 514.3	implemented	GameStateDto; TurnDriver	
