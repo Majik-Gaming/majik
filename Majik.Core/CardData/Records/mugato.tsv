@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mugato	hash	16aed121c8ed30a4	
+Mugato	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Ape Beast 6/6
+Mugato	1	family:combat-keyword(reach;vigilance;deathtouch)	Reach, vigilance, deathtouch

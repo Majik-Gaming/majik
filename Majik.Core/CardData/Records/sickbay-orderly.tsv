@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sickbay Orderly	hash	054fed7302ecb2d7	
+Sickbay Orderly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Caitian Doctor 3/2
+Sickbay Orderly	1	family:combat-keyword(lifelink)	Lifelink

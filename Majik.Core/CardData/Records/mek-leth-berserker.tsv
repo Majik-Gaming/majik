@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mek'leth Berserker	hash	8b53e7d0245cc61f	
+Mek'leth Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Klingon Berserker 4/3
+Mek'leth Berserker	1	family:combat-keyword(menace)	Menace

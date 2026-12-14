@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alaborn Musketeer	hash	7fdb3a9756c1adaa	
+Alaborn Musketeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/1
+Alaborn Musketeer	1	family:combat-keyword(reach)	Reach

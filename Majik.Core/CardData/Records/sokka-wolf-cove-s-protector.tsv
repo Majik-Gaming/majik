@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sokka, Wolf Cove's Protector	hash	adea81f4ee3df4f6	
+Sokka, Wolf Cove's Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Warrior Ally 3/3
+Sokka, Wolf Cove's Protector	1	family:combat-keyword(vigilance)	Vigilance

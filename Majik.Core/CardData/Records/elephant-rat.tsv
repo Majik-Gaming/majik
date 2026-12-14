@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elephant-Rat	hash	cbba2034fceafa2d	
+Elephant-Rat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elephant Rat 1/3
+Elephant-Rat	1	family:combat-keyword(menace)	Menace

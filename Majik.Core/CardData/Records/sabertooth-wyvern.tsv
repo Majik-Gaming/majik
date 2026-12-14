@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sabertooth Wyvern	hash	62a6b9272bd60db7	
+Sabertooth Wyvern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Drake 3/2
+Sabertooth Wyvern	1	family:combat-keyword(flying;first strike)	Flying, first strike

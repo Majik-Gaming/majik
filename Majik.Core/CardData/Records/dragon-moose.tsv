@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon Moose	hash	26dc8005439f3570	
+Dragon Moose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dragon Elk 3/3
+Dragon Moose	1	family:combat-keyword(haste)	Haste

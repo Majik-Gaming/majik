@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tundra Wall	hash	3742a842ba1b0c8f	
+Tundra Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Wall 0/4
+Tundra Wall	1	family:combat-keyword(defender)	Defender

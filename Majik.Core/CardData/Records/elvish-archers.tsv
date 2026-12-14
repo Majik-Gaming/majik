@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Archers	hash	884740751fb081b2	
+Elvish Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Archer 2/1
+Elvish Archers	1	family:combat-keyword(first strike)	First strike
