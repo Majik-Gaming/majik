@@ -171,9 +171,10 @@ public sealed partial class ManaPaymentResolver
         (int Total, int Life, int Energy, int Spending) bestRank = default;
         var failed = new Dictionary<string, int>();
         var active = new HashSet<string>();
+        var witnessOnly = manual && required >= 0;
         // A yes/no question (an offer's affordability check) or the prompt's
         // list needs one witness, of any size or price: the first found ends it.
-        var witnessOnly = manual && required >= 0 || anyWitness;
+        var firstWitness = witnessOnly || anyWitness;
         var depthLimit = int.MaxValue;
         var ordinals = new Dictionary<object, int>();
         var restrictions = new Dictionary<SpendRestriction, int>();
@@ -263,7 +264,7 @@ public sealed partial class ManaPaymentResolver
         foreach (var steps in order)
         {
             // Outside an offer, fewest plain sources first: a later start uses at least as many.
-            if (best != null && (witnessOnly || steps.Length > best.Count)) break;
+            if (best != null && (firstWitness || steps.Length > best.Count)) break;
             if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } start) continue;
             path.Clear();
             path.AddRange(steps);
@@ -306,7 +307,7 @@ public sealed partial class ManaPaymentResolver
         // Whether a payment of at least `total` sources from here could beat the best.
         // Once a witness is found, a question that needs only one is answered.
         bool CanImprove(int total, ManaPaymentState state) =>
-            best == null || !witnessOnly && Rank(total, state).CompareTo(bestRank) < 0;
+            best == null || !firstWitness && Rank(total, state).CompareTo(bestRank) < 0;
 
         object Equivalence(ICard source)
         {
@@ -349,7 +350,7 @@ public sealed partial class ManaPaymentResolver
             var triedTaps = new HashSet<(string, ManaColor, ManaDuration, bool)>();
             foreach (var (source, ability, stillRequired, contributes) in candidates)
             {
-                if (witnessOnly && best != null) break;
+                if (firstWitness && best != null) break;
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
                 if (interchangeableTaps.TryGetValue(source, out var tap) && !triedTaps.Add(tap)) continue;
                 if (!contributes && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
