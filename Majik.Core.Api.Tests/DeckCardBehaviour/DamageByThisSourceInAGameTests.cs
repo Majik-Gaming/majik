@@ -282,6 +282,25 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
         bobTwo.Zone.Should().Be(ZoneType.Battlefield, "another creature's damage is not the Hellkite's");
     }
 
+    // CR 702.15b, 702.90b — lifelink adds life and infect deals poison counters instead
+    // of life loss, but each is still damage dealt to the player (CR 120.3).
+    [Fact]
+    public async Task LifelinkAndInfectDamage_IsRecordedAsDamageDealt()
+    {
+        var nighthawk = Put(Alice, "Vampire Nighthawk");
+        var elf = Put(Alice, "Glistener Elf");
+
+        await Attack(1, (nighthawk, Bob), (elf, Carol));
+
+        Alice.LifeTotal.Should().Be(22);
+        Carol.PoisonCounters.Should().Be(1);
+        Carol.LifeTotal.Should().Be(20);
+        var turn = _game.Services.TurnState;
+        turn.WasDealtDamageBy(Bob, nighthawk.Ref, combat: true).Should().BeTrue();
+        turn.WasDealtDamageBy(Carol, elf.Ref, combat: true).Should().BeTrue();
+        turn.PlayersDealtCombatDamageThisTurn.Should().Be(2);
+    }
+
     // CR 800.4a — a player who has left is skipped; the game goes on.
     [Fact]
     public async Task APlayerWhoLeft_IsNotSwept()
