@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lone Missionary	hash	48804b2f47f37a3b	
+Lone Missionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Monk 2/1
+Lone Missionary	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

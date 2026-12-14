@@ -1,0 +1,5 @@
+card	line	proved by	text
+Centaur Nurturer	hash	782b32ea13658433	
+Centaur Nurturer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Druid 2/4
+Centaur Nurturer	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.
+Centaur Nurturer	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

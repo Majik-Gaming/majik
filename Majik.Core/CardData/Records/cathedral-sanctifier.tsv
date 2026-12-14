@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cathedral Sanctifier	hash	0f4d50ee1d1e560e	
+Cathedral Sanctifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Cathedral Sanctifier	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

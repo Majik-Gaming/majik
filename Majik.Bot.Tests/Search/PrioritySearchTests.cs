@@ -18,6 +18,33 @@ namespace Majik.Bot.Tests.Search;
 /// </summary>
 public class PrioritySearchTests
 {
+    [Fact]
+    public async Task SearchStrategy_UsesLiveHeuristicInFirstDamagePriority()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Mountain"]), bob: new(Life: 4));
+        var ace = (Permanent)game.Place(game.Alice, "Fencing Ace");
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        game.Place(game.Alice, "Mountain");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ace, game.Bob)]));
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        var gate = new SearchGate(permits: 1, timeout: TimeSpan.FromSeconds(30));
+        var strategy = new SearchStrategy(new BotConfig("Burn", Strategy: "mcts", MaxMctsIterations: 1), gate);
+        PriorityAction? chosen = null;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, context =>
+        {
+            chosen = strategy.PickPriorityAction(context, game.Alice);
+            return chosen;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(chosen);
+        Assert.Same(bolt, cast.Card);
+        Assert.Equal(0, gate.EnterCount);
+        Assert.Equal(ZoneType.Graveyard, bolt.Zone);
+        Assert.True(game.Bob.HasLost);
+    }
+
     /// <summary>
     /// Simplest provable priority decision: bot has a land in hand on its main
     /// phase with empty board. Playing the land strictly improves mana

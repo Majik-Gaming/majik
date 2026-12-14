@@ -23,6 +23,8 @@ Solution: `Majik.sln`. Top-level projects:
 
 Extra turns (`ExtraTurnQueue`) and extra combat phases (`AdditionalCombatQueue`) are inserted by queues in `Majik.Core/Game/` (Rule 500.7–9). `TurnDriver` + `PriorityManager` (`Majik.Core/Game/`) coordinate the live flow.
 
+Combat snapshots the identities of current attackers and blockers with first strike or double strike as the first damage step begins (CR 510.4). When that set is nonempty, the usual priority loop settles state-based actions and triggers and lets players act after the first batch (CR 117.5, 603.3, 704.3). The turn driver then ends the step, empties step-duration mana (CR 106.4, 500.5), and publishes a second `StepStartedEvent` with the same `CombatDamage` label. The second assignment reads the current combat and current double strike against the saved eligibility. The last damage step has its own priority round before the single end-of-combat step (CR 510.3, 511). A bot copy resumed at blocks follows this path. A priority search decision between damage steps uses the live heuristic because a phase-only search root cannot resume there.
+
 ## Engine entry point
 
 The live engine is **`Majik.Core.Api.GameFacade`** → **`GameDriver`** → **`TurnDriver`**. `GameFacade.Create` builds the facade + driver; the desktop client calls it directly in-process, and the legacy server reaches it via `ServerGameFactory`/`GameRegistry`. Shared subsystems (`ZoneService`, `StateBasedActions`, `StackResolver`, `CombatFlow`, `ContinuousEffectsService`) are composed into this path. New gameplay surfaces are coordinated through `GameFacade`/`TurnDriver`.
