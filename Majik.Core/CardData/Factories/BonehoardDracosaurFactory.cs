@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -158,7 +159,7 @@ public static class BonehoardDracosaurFactory
                     if (top is Card concrete)
                     {
                         ExilePlayPermission.GrantUntil(
-                            concrete, controller, concrete.ManaCostValue,
+                            concrete, controller, ExileCastPrice.ItsManaCost,
                             ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
                         exiled.Add(concrete);
                     }

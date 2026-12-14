@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -182,7 +183,7 @@ internal static class DungeonCatalog
         await Fx.MoveToExileAsync(top, context).ConfigureAwait(false);
         foreach (var card in top.OfType<Card>())
             if (card.Zone == ZoneType.Exile)
-                ExilePlayPermission.Grant(card, you, card.ManaCostValue);
+                ExilePlayPermission.Grant(card, you, ExileCastPrice.ItsManaCost);
     }
 
     // CR 608.2g — the cast is made while the room ability resolves, or not at all.

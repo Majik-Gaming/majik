@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
@@ -51,7 +52,7 @@ public sealed class ExileCastReplayTests
         game.Place(game.Alice, "Forest");
         game.Place(game.Alice, "Forest");
         var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Exile);
-        ExilePlayPermission.Grant(bears, game.Alice, bears.ManaCostValue);
+        ExilePlayPermission.Grant(bears, game.Alice, ExileCastPrice.ItsManaCost);
         return bears;
     }
 

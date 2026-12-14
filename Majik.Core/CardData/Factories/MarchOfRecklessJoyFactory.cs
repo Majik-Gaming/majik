@@ -181,7 +181,7 @@ public static class MarchOfRecklessJoyFactory
                                 // beyond the cap are exiled but receive no grant.
                                 if (grantIndex < MaxPlayGrants && top is Card concrete)
                                 {
-                                    concrete.GrantRuntimeExileCast(caster, concrete.ManaCostValue);
+                                    concrete.GrantRuntimeExileCast(caster, ExileCastPrice.ItsManaCost);
                                     stamped.Add(concrete);
                                     grantIndex++;
                                 }

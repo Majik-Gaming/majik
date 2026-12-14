@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -267,7 +268,7 @@ public static class ConspiracyTheoristFactory
 
         // "If you do, you may cast it this turn." CR 118.9 runtime grant.
         if (discarded is not Card stampable) return;
-        stampable.GrantRuntimeExileCast(controller, stampable.ManaCostValue);
+        stampable.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
 
         // "This turn" — CR 514.2. Clear on the next Cleanup step.
         ScheduleEndOfTurnGrantClear(stampable, controller, eventBus);

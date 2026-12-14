@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -170,7 +171,7 @@ public static class FallenShinobiFactory
                     //  ManaCost.Zero — CR 118.9 / CR 601.3b.
                     if (top is Card stampable)
                     {
-                        stampable.GrantRuntimeExileCast(owner, ManaCost.Zero);
+                        stampable.GrantRuntimeExileCast(owner, ExileCastPrice.WithoutPayingItsManaCost);
                     }
                 }
 

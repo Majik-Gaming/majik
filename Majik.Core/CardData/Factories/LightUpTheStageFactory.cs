@@ -117,7 +117,7 @@ public static class LightUpTheStageFactory
                             // cards" with no alternate-cost rider). Stamp only
                             // (bus null) so one shared subscription expires the
                             // whole batch.
-                            ExilePlayPermission.Grant(concrete, caster, concrete.ManaCostValue);
+                            ExilePlayPermission.Grant(concrete, caster, ExileCastPrice.ItsManaCost);
                             stamped.Add(concrete);
                         }
                     }

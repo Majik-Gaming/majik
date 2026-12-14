@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -85,7 +86,7 @@ public sealed class NoManaCostUnderPermissionInAGameTests
     private static Card Impulse(TestGame game, Player caster, string name, Player? owner = null, bool anyColor = false)
     {
         var card = game.Place(owner ?? caster, name, ZoneType.Exile);
-        ExilePlayPermission.Grant(card, caster, card.ManaCostValue, anyColor);
+        ExilePlayPermission.Grant(card, caster, ExileCastPrice.ItsManaCost, anyColor);
         return card;
     }
 

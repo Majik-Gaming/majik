@@ -214,7 +214,7 @@ public static class UrzaLordHighArtificerFactory
         // "Until end of turn, you may play that card without paying its mana
         // cost." CR 118.9 / 601.3e — grant a runtime exile-cast at ZERO cost
         // (the "without paying its mana cost" rider).
-        stampable.GrantRuntimeExileCast(controller, ManaCost.Zero);
+        stampable.GrantRuntimeExileCast(controller, ExileCastPrice.WithoutPayingItsManaCost);
 
         ScheduleEndOfTurnGrantClear(stampable, controller, eventBus);
     }

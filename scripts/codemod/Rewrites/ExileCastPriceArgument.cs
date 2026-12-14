@@ -20,7 +20,8 @@ namespace Majik.Codemod.Rewrites;
 /// one.</para>
 ///
 /// <para><b>Leaves</b>, with the reason: any other price (a written cost, a
-/// variable), another card's mana value, and the madness window.</para>
+/// variable), another card's mana value, the madness window, and a call whose
+/// receiver it cannot type.</para>
 /// </summary>
 public sealed class ExileCastPriceArgument : Rewrite
 {
@@ -39,14 +40,22 @@ public sealed class ExileCastPriceArgument : Rewrite
     {
         foreach (var call in file.Root.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
-            if (GrantCalled(file.Model, call) is not { } grant) continue;
+            if (GrantCalled(file.Model, call) is not { } grant)
+            {
+                if (NamesAGrantThatDoesNotBind(file.Model, call))
+                {
+                    file.Skipped(call, "the call could not be bound here (the compilation has no implicit usings): a person checks it");
+                }
+
+                continue;
+            }
 
             var args = call.ArgumentList.Arguments;
             var onTheCard = grant == "GrantRuntimeExileCast";
             var priceIndex = onTheCard ? 1 : 2;
             var price = Roslyn.NamedArgument(call.ArgumentList, "cost")
                 ?? (args.Count > priceIndex && args[priceIndex].NameColon is null ? args[priceIndex] : null);
-            if (price is null || IsAlreadyAPrice(price.Expression)) continue;
+            if (price is null || IsAlreadyAPrice(file.Model, price.Expression)) continue;
 
             if (Roslyn.NamedArgument(call.ArgumentList, "isMadness") is not null || (onTheCard && args.Count > 3))
             {
@@ -107,9 +116,19 @@ public sealed class ExileCastPriceArgument : Rewrite
         };
     }
 
-    private static bool IsAlreadyAPrice(ExpressionSyntax expression) =>
-        expression is MemberAccessExpressionSyntax { Expression: var owner }
-        && owner.ToString().EndsWith("ExileCastPrice", StringComparison.Ordinal);
+    // By name only, where the receiver's type is unknown: never silently passed over.
+    private static bool NamesAGrantThatDoesNotBind(SemanticModel model, InvocationExpressionSyntax call)
+    {
+        var info = model.GetSymbolInfo(call);
+        return info.Symbol is null && info.CandidateSymbols.IsEmpty
+            && call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GrantRuntimeExileCast" };
+    }
+
+    // The member named, or a value of the type (a grant passing on the price it was given).
+    private static bool IsAlreadyAPrice(SemanticModel model, ExpressionSyntax expression) =>
+        (expression is MemberAccessExpressionSyntax { Expression: var owner }
+            && owner.ToString().EndsWith("ExileCastPrice", StringComparison.Ordinal))
+        || Roslyn.IsType(model.GetTypeInfo(expression).Type, Costs, "ExileCastPrice");
 
     private static bool IsZero(SemanticModel model, ExpressionSyntax expression) =>
         model.GetSymbolInfo(expression).Symbol is { Name: "Zero", IsStatic: true } zero

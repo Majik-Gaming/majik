@@ -211,7 +211,7 @@ public class HeuristicBotAgentAltCostTests
     /// an <see cref="ExileCastAlternativeCost"/> built from the stamped cost,
     /// and the heuristic bot — wired with that probe — must propose a
     /// CastSpell for the exile card at the granted cost. Fiery Temper is the
-    /// canonical case: printed {1}{R}{R}, madness {B}{R}.
+    /// canonical case: printed {1}{R}{R}, madness {R}.
     /// </summary>
     [Fact]
     public async Task ElectsExileCast_WhenMadnessGrantInExile_AndManaAvailable()
@@ -221,10 +221,10 @@ public class HeuristicBotAgentAltCostTests
         _game.Place(_alice, temper, ZoneType.Exile);
 
         // The madness replacement normally stamps this; grant directly so the
-        // probe is the only thing under test. Madness cost {B}{R}.
-        temper.GrantRuntimeExileCast(_alice, ManaCost.Parse("{B}{R}"));
+        // probe is the only thing under test. Madness cost {R}.
+        temper.GrantMadnessCast(_alice, ManaCost.Parse("{R}"));
 
-        // {R} + {B} sources so the bid is affordable.
+        // An {R} source so the bid is affordable.
         _game.Place(_alice, "Mountain");
         _game.Place(_alice, "Swamp");
 
@@ -236,7 +236,7 @@ public class HeuristicBotAgentAltCostTests
         var cast = action.Should().BeOfType<PriorityAction.CastSpell>().Subject;
         cast.Card.Should().BeSameAs(temper);
         cast.AlternativeCost.Should().BeOfType<ExileCastAlternativeCost>();
-        cast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{B}{R}"));
+        cast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
     }
 
     /// <summary>
@@ -254,11 +254,11 @@ public class HeuristicBotAgentAltCostTests
         var granted = new Instant("Fiery Temper", "1RR");
         granted.ChangeOwner(_alice);
         _game.Place(_alice, granted, ZoneType.Exile);
-        granted.GrantRuntimeExileCast(_alice, ManaCost.Parse("{B}{R}"));
+        granted.GrantMadnessCast(_alice, ManaCost.Parse("{R}"));
 
         probe.CandidatesFor(granted, _alice, ctx).Should().ContainSingle().Which
             .Should().BeOfType<ExileCastAlternativeCost>()
-            .Which.AlternativeManaCost.Should().Be(ManaCost.Parse("{B}{R}"));
+            .Which.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
 
         // No grant — nothing.
         var ungranted = new Instant("Fiery Temper", "1RR");
@@ -270,7 +270,7 @@ public class HeuristicBotAgentAltCostTests
         var grantedToBob = new Instant("Ragavan Loot", "R");
         grantedToBob.ChangeOwner(_alice);
         _game.Place(_alice, grantedToBob, ZoneType.Exile);
-        grantedToBob.GrantRuntimeExileCast(_bob, ManaCost.Parse("{R}"));
+        grantedToBob.GrantRuntimeExileCast(_bob, ExileCastPrice.ItsManaCost);
         probe.CandidatesFor(grantedToBob, _alice, ctx).Should().BeEmpty();
     }
 }

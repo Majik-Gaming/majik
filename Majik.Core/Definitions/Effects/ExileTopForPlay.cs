@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Zones;
 
@@ -23,7 +24,7 @@ public abstract partial record EffectDef
             {
                 if (card.Zone != ZoneType.Exile) continue;
                 var exiled = card.Ref;
-                var revoke = ExilePlayPermission.Grant(card, controller, card.ManaCostValue);
+                var revoke = ExilePlayPermission.Grant(card, controller, ExileCastPrice.ItsManaCost);
                 ExilePlayPermission.ScheduleRevocation(controller, ExilePlayExpiry.EndOfTurn,
                     ResolvingGame.EventBus(resolution, null), () =>
                     {

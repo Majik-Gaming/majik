@@ -12,6 +12,11 @@ namespace Majik.Core.Players
     public sealed class Player { }
 }
 
+namespace Majik.Core.Costs
+{
+    public enum ExileCastPrice { ItsManaCost, WithoutPayingItsManaCost }
+}
+
 namespace Majik.Core.Cards
 {
     public sealed class Card

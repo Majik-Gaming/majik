@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -261,7 +262,7 @@ public static class TersaLightshatterFactory
         // land-play half (CR 305.2 / 601.1); it expires at the controller's
         // next Cleanup step when a bus is supplied (else persists — test path).
         ExilePlayPermission.GrantUntil(
-            pick, controller, pick.ManaCostValue,
+            pick, controller, ExileCastPrice.ItsManaCost,
             ExilePlayExpiry.EndOfTurn, eventBus);
     }
 }

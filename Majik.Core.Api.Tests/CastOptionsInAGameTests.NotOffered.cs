@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -172,7 +173,7 @@ public partial class CastOptionsInAGameTests
     public async Task APlainCast_OfACardExiledWithPermission_IsRefused_ItsOptionIsTheWay()
     {
         var (t, card) = TableWith("Lightning Bolt", bobs: false, ZoneType.Exile);
-        ((Card)card).GrantRuntimeExileCast(t.Alice, ManaCost.Zero);
+        ((Card)card).GrantRuntimeExileCast(t.Alice, ExileCastPrice.WithoutPayingItsManaCost);
 
         var (refusal, prompt) = await SubmitOnce(t,
             () => new CastSpellCommand(card.InstanceId, Array.Empty<Guid>(), null, null));
@@ -192,7 +193,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(Array.Empty<(string, ZoneType)>(), new[] { CardSubtype.Mountain },
             new[] { ("Lightning Bolt", ZoneType.Exile) }, Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Bob, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ManaCost.Parse("R"));
+        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost);
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, bolt, "exile"));
 
@@ -213,7 +214,7 @@ public partial class CastOptionsInAGameTests
         var none = Array.Empty<(string, ZoneType)>();
         var t = Build(bobs ? none : exiled, Array.Empty<CardSubtype>(), bobs ? exiled : none, Array.Empty<CardSubtype>());
         var land = (Card)t.Find(bobs ? t.Bob : t.Alice, "Swamp");
-        ExilePlayPermission.Grant(land, t.Alice, ManaCost.Zero);
+        ExilePlayPermission.Grant(land, t.Alice, ExileCastPrice.WithoutPayingItsManaCost);
         var played = false;
 
         await Play(t, firstSlot: 0, maxTurns: 1, (p, me) =>
@@ -238,7 +239,7 @@ public partial class CastOptionsInAGameTests
             new[] { CardSubtype.Mountain }, Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var vision = (Card)t.Find(t.Alice, "Ancestral Vision");
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        foreach (var card in new[] { vision, bolt }) ExilePlayPermission.Grant(card, t.Alice, card.ManaCostValue);
+        foreach (var card in new[] { vision, bolt }) ExilePlayPermission.Grant(card, t.Alice, ExileCastPrice.ItsManaCost);
 
         PromptDto? main = null;
 

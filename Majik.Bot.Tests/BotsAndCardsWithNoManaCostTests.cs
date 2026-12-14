@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -26,7 +27,7 @@ public sealed class BotsAndCardsWithNoManaCostTests
         var bears = game.Place(alice, "Grizzly Bears", ZoneType.Exile);
         foreach (var card in new[] { vision, bears })
         {
-            ExilePlayPermission.Grant(card, alice, card.ManaCostValue);
+            ExilePlayPermission.Grant(card, alice, ExileCastPrice.ItsManaCost);
         }
 
         return (vision, bears);

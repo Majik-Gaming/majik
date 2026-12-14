@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -33,13 +34,13 @@ public class MadnessPaidResolutionFlagTests
     public void MadnessGrant_RecordsMadnessOnTheRuntimeExileCastGrant()
     {
         var card = new Creature("Grave Scrabbler", "{3}{B}", 2, 2) { Owner = _alice, Controller = _alice };
-        card.GrantRuntimeExileCast(_alice, ManaCost.Parse("{1}{B}"), spendAsAnyColor: false, isMadness: true);
+        card.GrantMadnessCast(_alice, ManaCost.Parse("{1}{B}"));
 
         card.RuntimeExileCastIsMadness.Should().BeTrue();
 
         // An impulse-style (non-madness) exile-cast grant must NOT flag madness.
         var impulse = new Creature("Ragavan Prey", "{2}{R}", 2, 2) { Owner = _bob, Controller = _bob };
-        impulse.GrantRuntimeExileCast(_bob, ManaCost.Parse("{2}{R}"));
+        impulse.GrantRuntimeExileCast(_bob, ExileCastPrice.ItsManaCost);
         impulse.RuntimeExileCastIsMadness.Should().BeFalse();
     }
 
@@ -60,7 +61,7 @@ public class MadnessPaidResolutionFlagTests
     public void ClearRuntimeExileCast_ClearsMadnessGrantFlag()
     {
         var card = new Creature("Grave Scrabbler", "{3}{B}", 2, 2) { Owner = _alice, Controller = _alice };
-        card.GrantRuntimeExileCast(_alice, ManaCost.Parse("{1}{B}"), isMadness: true);
+        card.GrantMadnessCast(_alice, ManaCost.Parse("{1}{B}"));
         card.RuntimeExileCastIsMadness.Should().BeTrue();
 
         card.ClearRuntimeExileCast();

@@ -960,7 +960,7 @@ public static class TokenFactory
                 // CR 305.1, 601.2 — "play": a land is played, any other card
                 // cast for its mana cost, until this turn's cleanup (CR 514.2).
                 Majik.Core.Keywords.ExilePlayPermission.GrantUntil(
-                    top, you, top.ManaCostValue, Majik.Core.Keywords.ExilePlayExpiry.EndOfTurn,
+                    top, you, ExileCastPrice.ItsManaCost, Majik.Core.Keywords.ExilePlayExpiry.EndOfTurn,
                     ResolvingGame.EventBus(ctx, Majik.Core.Events.EventBusRegistry.Get(you)));
                 return ValueTask.CompletedTask;
             },

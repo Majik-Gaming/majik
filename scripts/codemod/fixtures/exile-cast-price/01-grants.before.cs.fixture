@@ -17,4 +17,10 @@ public static class Effects
         ExilePlayPermission.GrantUntil(
             card, you, cost: card.ManaCostValue, expiry: 1);
     }
+
+    // A grant that passes on the price it was given is not a site.
+    public static void PassOn(Card card, Player you, Majik.Core.Costs.ExileCastPrice price)
+    {
+        ExilePlayPermission.Grant(card, you, price);
+    }
 }

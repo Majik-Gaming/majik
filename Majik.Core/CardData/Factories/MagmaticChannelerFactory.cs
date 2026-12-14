@@ -54,7 +54,7 @@ public static class MagmaticChannelerFactory
             : exiled[0];
 
         if (chosen is Card card)
-            ExilePlayPermission.GrantUntil(card, player, card.ManaCostValue, ExilePlayExpiry.EndOfTurn,
+            ExilePlayPermission.GrantUntil(card, player, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn,
                 ResolvingGame.EventBus(ctx, null));
     }
 
