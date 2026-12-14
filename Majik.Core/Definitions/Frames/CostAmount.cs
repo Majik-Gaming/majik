@@ -44,6 +44,16 @@ public abstract record CostAmount
         }
     }
 
+    /// <summary>The cards the caster has discarded this turn (CR 701.9a). Cycling discards the card
+    /// it is activated from (CR 702.29a), so "cycled or discarded" is this count and a cycled card
+    /// is counted once.</summary>
+    internal sealed record CardsDiscarded : CostAmount
+    {
+        internal override int Read(ICard spell, Player caster, IEnumerable<Player>? players) =>
+            caster.Game?.Services.TurnState.DiscardsByPlayer(caster)
+            ?? throw new InvalidOperationException($"Pricing {spell.Name} requires the turn's history.");
+    }
+
     internal sealed record BasicLandTypes : CostAmount
     {
         internal override int Read(ICard spell, Player caster, IEnumerable<Player>? players) => DomainRules.CountTypes(caster);
