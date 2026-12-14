@@ -184,7 +184,7 @@ public sealed class ReplacementOrderingTests
         "PreventAllCombatDamageToPlayersShield", "PreventAllDamageFromColoredSourcesToControlledCreaturesShield",
         "PreventAllDamageFromColoredSourcesToCreatureShield", "PreventAllDamageToCreatureShield",
         "PreventAllDamageToPlayerShield", "PreventAllDamageToYouAndYourPermanentsShield",
-        "PreventDamageToPlayerFromCardTypeShield",
+        "PreventDamageToPlayerFromCardTypeShield", "NoncombatDamagePreventionShield",
         // life, tokens, draw counts
         "CantGainLife", "LifeGainLock", "SkullcrackLifeGainBlocker", "TokenDoublerReplacement",
         "QuantumRiddlerDrawCountReplacement",

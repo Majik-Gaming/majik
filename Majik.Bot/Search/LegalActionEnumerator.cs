@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -88,6 +89,12 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
                     when !idle.WouldChangeAnythingNow(ctx):
                     continue;
+                // #3895 — nor an equip or other attach it would aim at the
+                // permanent already wearing the Equipment: nothing happens
+                // (CR 701.3b) and the cost is paid.
+                case PriorityAction.ActivateAbility { Ability: ActivatedAbility { AttachesSourceToTarget: true } attach }
+                    when AimsAtTheCurrentBearer(attach, ctx):
+                    continue;
                 // #3898 — nor a loyalty ability whose "you may ... when you do"
                 // the bot would decline: only its cost would remain.
                 case PriorityAction.ActivateLoyaltyAbility { Ability: LoyaltyAbility optional }
@@ -115,6 +122,18 @@ internal static class LegalActionEnumerator
         }
         return result;
     }
+
+    /// <summary>
+    /// #3895 — the bot's own target choice (<see cref="Heuristic.TargetPolicy"/>),
+    /// asked over the prompt the activation would raise, names the permanent the
+    /// source is already attached to. Activating stays legal (CR 602.2), so the
+    /// engine still offers it to a person.
+    /// </summary>
+    private static bool AimsAtTheCurrentBearer(ActivatedAbility attach, GameContext ctx) =>
+        attach.Source is Permanent { AttachedTo: { } bearer }
+        && ActivationTargetPreview.Single(attach, ctx, LayersOf(ctx)) is { } prompt
+        && Heuristic.TargetPolicy.Pick(ctx, ctx.Self, prompt) is [var aim, ..]
+        && ReferenceEquals(aim, bearer);
 
     /// <summary>
     /// #4318 — a cast whose effect is empty now (<see cref="EmptySpellRule"/>).

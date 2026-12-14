@@ -57,7 +57,7 @@ public sealed class FaceFrameGameTests
         using var game = new TestGame();
         var types = minimumCreatureManaValue > 0
             ? Seq.Of(CardType.Creature) : Seq.Of(CardType.Instant, CardType.Sorcery);
-        var trigger = new ControllerStepDef(StepStateType.Upkeep, new EffectDef.RevealTopIf(
+        var trigger = new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.RevealTopIf(
             types, new EffectDef.TransformSelf(), minimumCreatureManaValue));
         var definition = CardDefinition.Creature("Fixture Researcher", "{U}", 1, 1).WithAbility(trigger);
         if (twice) definition.WithAbility(trigger);

@@ -263,6 +263,24 @@ public static class Triggers
     }
 
     /// <summary>
+    /// CR 603.2 — "whenever you cast your Nth spell each turn". The count is the
+    /// player's turn history, so it includes spells cast before the source was
+    /// there, and the one that is being announced: the turn driver's typed
+    /// <see cref="SpellCastEvent"/> handler counts the spell before the trigger
+    /// manager reads the event (<see cref="EventBus"/> runs typed handlers first).
+    /// "You" is the ability's controller as the spell is cast (CR 109.5).
+    /// </summary>
+    public static ITriggerCondition OnYouCastYourNthSpellEachTurn(int n) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+            e.Spell.Controller is { } caster && ReferenceEquals(caster, ability.Controller)
+            && caster.SpellsCastThisTurn == n);
+
+    /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
+    /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>
+    public static ITriggerCondition OnAnyPlayerCastsTheirNthSpellEachTurn(int n) =>
+        new EventTriggerCondition<SpellCastEvent>((e, _) => e.Spell.Controller is { } caster && caster.SpellsCastThisTurn == n);
+
+    /// <summary>
     /// "Whenever a player casts a spell" — fires on any spell cast.
     /// </summary>
     public static ITriggerCondition OnSpellCast()

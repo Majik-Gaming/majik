@@ -219,7 +219,7 @@ public sealed class StackForkKnownGapsTests
         using var live = new TestGame();
         var source = live.Place(live.Alice, new Creature("Trigger bearer", "", 1, 2));
         var context = new FrameBuildContext(source, new CardBuildContext(live.Alice, null, live.Services), 0);
-        new MaxSpeedDef(new ControllerStepDef(StepStateType.Upkeep, new EffectDef.ModifyPt(new Affected.ThisObject(),
+        new MaxSpeedDef(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.ModifyPt(new Affected.ThisObject(),
             new QuantityDef.Fixed(2), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn))).Materialize(context);
         async Task CastShock()
         {

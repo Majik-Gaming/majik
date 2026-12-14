@@ -538,4 +538,25 @@ public class ThreeSeatEachPlayerTests
         foreach (var card in living.Values) card.Zone.Should().Be(ZoneType.Graveyard, $"{card.Owner!.Name} is a player too");
         foreach (var card in buried.Values) card.Zone.Should().Be(ZoneType.Battlefield, $"{card.Owner!.Name} is a player too");
     }
+
+    [Fact]
+    [ThreeSeatProof("Vivien's Stampede", 2, Each)]
+    public async Task ViviensStampede_DrawsForTheThirdSeatDealtCombatDamageToo()
+    {
+        GiveLibrary(Alice, 5);
+        var attackers = Enumerable.Range(0, 2).Select(_ => (Creature)_game.Place(Alice, "Grizzly Bears")).ToList();
+        attackers.ForEach(a => a.ClearSummoningSickness());
+        var stampede = _game.Place(Alice, "Vivien's Stampede", ZoneType.Hand);
+        _game.Script(Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            _game.AddMana(Alice, "4GG");
+            return new PriorityAction.CastSpell(stampede, []);
+        });
+        _game.Script(Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(attackers[0], Bob), new AttackerDeclaration(attackers[1], Carol)]));
+
+        await _game.RunTurnAsync(Alice);
+
+        Alice.Zones.Hand.GetCards().Should().HaveCount(3, "the turn's draw, and one each for Bob and Carol");
+    }
 }

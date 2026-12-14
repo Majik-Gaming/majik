@@ -12,7 +12,6 @@ Borborygmos Enraged	handler:CombatDamageDealtEvent
 Bound in Gold	handler:CardMovedEvent
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Cryptcaller Chariot	handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
 Cynical Loner	effect:DefinedEffect

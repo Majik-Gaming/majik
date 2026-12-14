@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glory to the Empire!	hash	288b1b86c933b248	
+Glory to the Empire!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Enchantment
+Glory to the Empire!	1	MeleeCardsInAGameTests.GloryToTheEmpire_CountsNoPlayerWhoHasLeft, MeleeCardsInAGameTests.GloryToTheEmpire_CreatesAKlingonWarriorForEachOpponent, MeleeCardsInAGameTests.GloryToTheEmpire_ItsTokensAttackAtOnce_AndCreaturesYouControlHaveMelee	When this enchantment enters, create a number of 2/1 red Klingon Warrior creature tokens with haste equal to the number of opponents you have.
+Glory to the Empire!	2	MeleeCardsInAGameTests.GloryToTheEmpire_ItsTokensAttackAtOnce_AndCreaturesYouControlHaveMelee, MeleeCardsInAGameTests.GloryToTheEmpire_UnderAnotherController_GivesItsCreaturesMelee	Creatures you control have melee.
