@@ -51,6 +51,12 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         Families.Select(f => f.Name).Should().BeEquivalentTo(FamilyRegistry.LineFamilies.Select(f => f.Name),
             "each whole-line family has the claims of one source, and each source reads through one family");
         Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0);
+
+        var kitProofs = FamilyRegistry.Proofs.Where(p => p.NodeType == typeof(LineReading))
+            .Select(p => p.FamilyId).ToHashSet(StringComparer.Ordinal);
+        foreach (var family in Families)
+            family.Info.Form.Should().Be(kitProofs.Contains(family.Id) ? ProofForm.Scenarios : ProofForm.PerCardGames,
+                "{0} may use the scenarios only with a whole-line proof discovered by the family audit", family.Id);
     }
 
     [Fact]

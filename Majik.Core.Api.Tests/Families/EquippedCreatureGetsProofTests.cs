@@ -1,12 +1,15 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -354,16 +357,18 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     public async Task TheHostLosesAllAbilities_TheBonusIsTheEquipmentsAndStays()
     {
         using var game = new TestGame();
-        var mastodon = Put(game, game.Alice, Mastodon);
+        var knight = Put(game, game.Alice, "White Knight");
         var splitter = Put(game, game.Alice, "Bonesplitter");
-        await Equip(game, game.Alice, splitter, mastodon);
-        game.Script(game.Bob).QueueTargets([mastodon]);
+        await Equip(game, game.Alice, splitter, knight);
+        CombatAbilities.HasFirstStrike(knight).Should().BeTrue();
+        game.Script(game.Bob).QueueTargets([knight]);
 
         await game.EnterAsync(game.Bob, "Merfolk Trickster");
         await game.ResolveAsync();
 
-        mastodon.IsTapped.Should().BeTrue("Merfolk Trickster tapped it and removed its abilities");
-        Stats(mastodon, 5, 5);
+        knight.IsTapped.Should().BeTrue();
+        CombatAbilities.HasFirstStrike(knight).Should().BeFalse("Merfolk Trickster removed its abilities");
+        Stats(knight, 4, 2);
     }
 
     [Fact]
@@ -413,7 +418,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
 
         await MakeFiveFive(game, splitter);
 
-        splitter.AttachedTo.Should().BeNull("an Equipment that is a creature cannot be attached to a creature (CR 301.5c, 704.5n)");
+        splitter.AttachedTo.Should().BeNull("an Equipment that is a creature cannot be attached to a creature (CR 301.5c, 704.5p)");
         Stats(mastodon, 3, 5);
         Stats(splitter, 5, 5);
     }
@@ -492,25 +497,52 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task TheSameSeededGame_ReplayedEquipAndReEquip_HasTheSameFingerprint()
+    public async Task AGameSavedAfterReEquipping_RestoresTheAttachmentAndBonus()
     {
-        var recorded = await Played();
-        (await Played()).Should().Be(recorded);
+        static LiveTable Position() => LiveTable.Create(
+            new Seat(Battlefield: [Bears, Mastodon, "Bonesplitter", "Mountain", "Mountain"]), new Seat());
 
-        static async Task<string> Played()
+        var table = Position();
+        using var original = table.Facade;
+        var first = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Bears);
+        var second = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Mastodon);
+        var splitter = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Bonesplitter");
+        var equip = splitter.EffectiveAbilities.OfType<EquipActivatedAbility>().Single();
+        table.TargetOrder.Enqueue(first.InstanceId);
+        table.TargetOrder.Enqueue(second.InstanceId);
+        GameSnapshot? saved = null;
+        table.Observe = prompt =>
         {
-            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(5907));
-            using var game = new TestGame(seed: 5907);
-            var first = Put(game, game.Alice, Mastodon);
-            var second = Put(game, game.Alice, Mastodon);
-            var splitter = Put(game, game.Alice, "Bonesplitter");
-            await Equip(game, game.Alice, splitter, first);
-            await Equip(game, game.Alice, splitter, second);
-            Stats(first, 3, 5);
-            Stats(second, 5, 5);
-            return StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true)
-                + $"; {second.GetEffectivePower()}/{second.GetEffectiveToughness()}";
-        }
+            if (prompt.PlayerId == table.Alice.Id && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
+                && ReferenceEquals(splitter.AttachedTo, second))
+                saved ??= original.SaveSnapshot();
+        };
+        var activations = 0;
+        await table.RunAsync(prompt =>
+        {
+            if (activations == 2 || prompt.LegalActions?.ActivatableAbilities.Any(a => a.AbilityId == equip.Id) != true)
+                return null;
+            if (activations++ == 1)
+            {
+                splitter.AttachedTo.Should().BeSameAs(first);
+                Stats(first, 4, 2);
+            }
+            return new ActivateAbilityCommand(splitter.InstanceId, equip.Id);
+        });
+
+        table.Problems.Should().BeEmpty();
+        saved.Should().NotBeNull("both equip abilities resolved before the save");
+        Stats(first, 2, 2);
+        Stats(second, 5, 5);
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        var battlefield = restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
+        var restoredFirst = battlefield.Single(c => c.Name == Bears);
+        var restoredSecond = battlefield.Single(c => c.Name == Mastodon);
+        battlefield.Single(c => c.Name == "Bonesplitter").AttachedTo.Should().BeSameAs(restoredSecond);
+        Stats(restoredFirst, 2, 2);
+        Stats(restoredSecond, 5, 5);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
