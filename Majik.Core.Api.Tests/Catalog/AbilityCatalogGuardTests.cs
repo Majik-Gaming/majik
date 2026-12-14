@@ -162,8 +162,9 @@ public sealed class AbilityCatalogGuardTests
         result.Next.Select(u => (u.Unlocks, u.Share)).Should().BeInDescendingOrder();
         result.Next.Should().OnlyContain(u => u.Unlocks <= u.Cards, "a unit unlocks only cards it touches");
         // #5889: the cards refused only for a missing definition are a unit of their own.
-        result.Next.Should().ContainSingle(u => u.Id == CatalogUnlocks.Definition)
-            .Which.Text.Should().Be(CatalogUnlocks.DefinitionText);
+        var definition = result.Next.Should().ContainSingle(u => u.Id == CatalogUnlocks.Definition).Which;
+        definition.Text.Should().Be(CatalogUnlocks.DefinitionText);
+        definition.Owner.Should().Be("#4625");
         AbilityCatalog.FormatNext(result).Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Should().OnlyContain(l => l.Split('\t').Length == AbilityCatalog.NextHeader.Split('\t').Length);
         var ids = result.Next.Select(u => u.Id).ToHashSet();
