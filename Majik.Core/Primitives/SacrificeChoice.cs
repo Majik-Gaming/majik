@@ -109,6 +109,59 @@ public static class SacrificeChoice
     }
 
     /// <summary>
+    /// "Sacrifice a [kind], a [kind] and a [kind]" (CR 701.21a): one permanent for each kind, a
+    /// different one for each, and as many as can be (CR 609.3). <paramref name="player"/> is asked
+    /// kind by kind, offered only the permanents that keep the rest of the instruction as full as it
+    /// can be. Nothing is sacrificed here: the caller sacrifices what was chosen together.
+    /// </summary>
+    internal static async ValueTask<IReadOnlyList<Permanent>> ChooseOneOfEachAsync(
+        ResolutionContext rc, Player player,
+        IReadOnlyList<(Func<Permanent, bool> Kind, string Description)> kinds)
+    {
+        var chosen = new List<Permanent>(kinds.Count);
+        for (var i = 0; i < kinds.Count && !player.HasLost; i++)
+        {
+            var open = Eligible(player, permanent => !chosen.Contains(permanent),
+                new(rc.SourceCard ?? rc.Source, IsCost: false));
+            var most = Most(kinds, i, open, without: null);
+            var legal = open
+                .Where(permanent => kinds[i].Kind(permanent) && 1 + Most(kinds, i + 1, open, permanent) == most)
+                .ToHashSet();
+            if (await ChooseAsync(rc, player, legal.Contains, kinds[i].Description).ConfigureAwait(false) is { } one)
+                chosen.Add(one);
+        }
+
+        return chosen;
+    }
+
+    // CR 609.3 — how many of the kinds from `from` on different permanents can fill: a maximum
+    // matching by augmenting paths.
+    private static int Most(
+        IReadOnlyList<(Func<Permanent, bool> Kind, string Description)> kinds, int from,
+        IReadOnlyList<Permanent> open, Permanent? without)
+    {
+        var takenBy = new Dictionary<Permanent, int>(ReferenceEqualityComparer.Instance);
+        var filled = 0;
+        for (var kind = from; kind < kinds.Count; kind++)
+            if (Fill(kind, new HashSet<Permanent>(ReferenceEqualityComparer.Instance))) filled++;
+        return filled;
+
+        bool Fill(int kind, HashSet<Permanent> tried)
+        {
+            foreach (var permanent in open)
+            {
+                if (ReferenceEquals(permanent, without) || !kinds[kind].Kind(permanent) || !tried.Add(permanent))
+                    continue;
+                if (takenBy.TryGetValue(permanent, out var other) && !Fill(other, tried)) continue;
+                takenBy[permanent] = kind;
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
     /// The question <see cref="ChooseAsync"/> asks, as a decision: which
     /// permanent of the kind <paramref name="player"/> sacrifices (CR
     /// 701.21a), candidates least valuable first. For several players who

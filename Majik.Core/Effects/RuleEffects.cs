@@ -115,6 +115,22 @@ public static class RuleEffects
         Created(ChangeFor(restriction), target, untilEndOfTurn, new RuleBinding(),
             untilEndOfTurn ? ObjectTracking.ThisObject : ObjectTracking.None);
 
+    /// <summary>"[Target] can't attack/block/be blocked until <paramref name="controller"/>'s next
+    /// turn" (CR 611.2): that object only (CR 400.7).</summary>
+    public static DefinedEffect CantUntilNextTurnOf(
+        CombatRestriction restriction, Permanent target, Player controller)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var effect = new DefinedEffect(
+            Definition(Selector.Source, ChangeFor(restriction), DurationDef.UntilYourNextTurn),
+            Layer.Rules, target)
+        {
+            Rule = new RuleBinding(),
+        };
+        effect.UntilNextTurnOf(controller);
+        return effect;
+    }
+
     /// <summary>"Creatures [that match] can't ...", re-asked at each check.</summary>
     public static DefinedEffect Cant(
         CombatRestriction restriction, Func<Permanent, bool> which, bool untilEndOfTurn = false)
