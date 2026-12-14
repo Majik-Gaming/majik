@@ -30,9 +30,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// All four riders are built on existing engine primitives:
 ///   * Protection from white (CR 702.16) — ProtectionAbility marker.
 ///   * Kicker {B}{B} (CR 702.33) — KickerAdditionalCost + probe registry.
-///   * Opponent-discard trigger (CR 603.1 / 701.16a) — CardMovedEvent
-///     (Hand → Graveyard) gated to a non-controller discarder; +1/+1 counter
-///     via CountersService.Add.
+///   * Opponent-discard trigger (CR 603.1 / 701.9a) — proved in real games
+///     (PerCardDiscardTriggersInAGameTests).
 ///   * Kicked-ETB trigger (CR 603.4 / 702.33b) — OnEnterBattlefieldSelf with
 ///     an intervening-if on Card.WasKicked; target opponent discards two at
 ///     random (CR 701.16e, seedable RNG).
@@ -101,69 +100,6 @@ public class TourachDreadCantorTests
 
         var probe = new KickerAltCostProbe();
         probe.KickerCostFor(tourach, _alice).Should().Be(ManaCost.Parse("{B}{B}"));
-    }
-
-    // -----------------------------------------------------------------------
-    // Opponent-discard trigger — "Whenever an opponent discards a card, put a
-    // +1/+1 counter on Tourach." CR 603.1 / 701.16a / 122.1.
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void DiscardTrigger_IsBattlefieldActive()
-    {
-        var tourach = Majik.Core.Tests.Helpers.PrintedKeywords.With(TourachDreadCantorFactory.Create(_alice));
-
-        var discardTrigger = tourach.Abilities
-            .OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf == null
-                && t.ActiveZones.Contains(ZoneType.Battlefield));
-
-        discardTrigger.Should().NotBeNull();
-    }
-
-    [Fact]
-    public void DiscardTrigger_Fires_WhenOpponentDiscards_PutsPlusOneCounter()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var tourach = Majik.Core.Tests.Helpers.PrintedKeywords.With(TourachDreadCantorFactory.Create(_alice, triggers));
-        tourach.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(tourach);
-
-        // Bob (an opponent) discards a card: Hand → Graveyard.
-        var bobCard = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bobCard.SetOwner(_bob);
-        bus.Publish(new CardMovedEvent(bobCard, ZoneType.Hand, ZoneType.Graveyard));
-
-        triggers.PendingCount.Should().BeGreaterThanOrEqualTo(1,
-            "an opponent discarding a card triggers Tourach");
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        tourach.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
-            "one +1/+1 counter per opponent discard (CR 122.1)");
-    }
-
-    [Fact]
-    public void DiscardTrigger_DoesNotFire_WhenControllerDiscards()
-    {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-
-        var tourach = Majik.Core.Tests.Helpers.PrintedKeywords.With(TourachDreadCantorFactory.Create(_alice, triggers));
-        tourach.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(tourach);
-
-        // Alice (Tourach's controller) discards — "an opponent" excludes you.
-        var aliceCard = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        aliceCard.SetOwner(_alice);
-        bus.Publish(new CardMovedEvent(aliceCard, ZoneType.Hand, ZoneType.Graveyard));
-
-        triggers.PendingCount.Should().Be(0,
-            "your own discard is not 'an opponent discards' (CR 102.1)");
     }
 
     // -----------------------------------------------------------------------

@@ -582,8 +582,6 @@ non-static card lambda	CardData/Factories/ConspiracyTheoristFactory.cs	4
 CardDef.Instant(string, string)	CardData/Factories/ConsultTheStarChartsFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/ConsultTheStarChartsFactory.cs	1
 non-static card lambda	CardData/Factories/ConsultTheStarChartsFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/ContainmentConstructFactory.cs	1
-non-static card lambda	CardData/Factories/ContainmentConstructFactory.cs	3
 non-static card lambda	CardData/Factories/ContainmentPriestFactory.cs	1
 CardDef.Sorcery(string, string)	CardData/Factories/ContingencyPlanFactory.cs	1
 non-static card lambda	CardData/Factories/ConversionFactory.cs	2
@@ -2016,7 +2014,7 @@ Card.HasType(CardType)	CardData/Factories/NecropedeFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/NecropedeFactory.cs	1
 class test: Creature	CardData/Factories/NecropedeFactory.cs	2
 non-static card lambda	CardData/Factories/NecropedeFactory.cs	1
-non-static card lambda	CardData/Factories/NecropotenceFactory.cs	6
+non-static card lambda	CardData/Factories/NecropotenceFactory.cs	5
 CardDef.Instant(string, string)	CardData/Factories/NeedleDropFactory.cs	1
 non-static card lambda	CardData/Factories/NeedleDropFactory.cs	2
 non-static card lambda	CardData/Factories/NeedleSpiresFactory.cs	1
@@ -3161,7 +3159,7 @@ non-static card lambda	CardData/Factories/TormodsCryptFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/TouchTheSpiritRealmFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/TouchTheSpiritRealmFactory.cs	4
 non-static card lambda	CardData/Factories/TouchTheSpiritRealmFactory.cs	4
-non-static card lambda	CardData/Factories/TourachDreadCantorFactory.cs	4
+non-static card lambda	CardData/Factories/TourachDreadCantorFactory.cs	3
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/ToxicDelugeFactory.cs	1
 non-static card lambda	CardData/Factories/ToxicDelugeFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/TragicSlipFactory.cs	1

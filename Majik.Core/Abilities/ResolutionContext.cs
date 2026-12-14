@@ -307,6 +307,12 @@ public sealed record ResolutionContext(
     public bool TriggeringCardIsStillThatCard(ICard card, ZoneType zone) =>
         IsStillThatCard(card, TriggeringObject?.Object, zone);
 
+    /// <summary>Whether "that card" is still in <paramref name="zone"/> as the very object the trigger event
+    /// named (CR 400.7), for an event that names the card after its move (a discard, CR 701.9a): a card that has
+    /// moved since is a new object, even one now in that zone.</summary>
+    public bool TriggeringCardHasStayedIn(ICard card, ZoneType zone) =>
+        card.Zone == zone && card is Card current && TriggeringObject?.Object == current.Ref;
+
     // A card changes zone with every new object, so the object named and the one
     // it became are the only two that can be meant, and the zone tells which.
     private static bool IsStillThatCard(ICard card, ObjectRef? named, ZoneType zone)
