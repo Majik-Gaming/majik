@@ -246,6 +246,72 @@ public class ProwessTests : IDisposable
         (copy.Power, copy.Toughness).Should().Be((4, 4));
     }
 
+    // CR 109.5, 603.3a, 611.2c. Only the current controller's casts trigger. A firing keeps the
+    // controller it had when it triggered and still pumps the same permanent after control moves.
+    [Fact]
+    public async Task OnlyTheCurrentControllersCastsTriggerAndAPendingFiringSurvivesAControlChange()
+    {
+        using var game = new TestGame(carol: new());
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Carol);
+        var bearer = (Creature)game.Place(alice, "Monastery Swiftspear");
+        var alicesBolt = game.Place(alice, "Lightning Bolt", ZoneType.Hand);
+        var bauble = game.Place(carol, "Mishra's Bauble", ZoneType.Hand);
+        var bobsBolt = game.Place(bob, "Lightning Bolt", ZoneType.Hand);
+        game.SetTurn(carol);
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(bearer, carol));
+        bearer.Controller.Should().BeSameAs(carol);
+        game.AddMana(alice, "R");
+        game.AddMana(bob, "R");
+
+        (await game.CastAsync(alice, alicesBolt, bob)).Should().BeTrue();
+        Queue(game, carol).Should().BeEmpty("the owner does not control it");
+        await game.ResolveAsync();
+        (bearer.Power, bearer.Toughness).Should().Be((1, 2));
+
+        (await game.CastAsync(carol, bauble)).Should().BeTrue();
+        var firing = Queue(game, carol).Should().ContainSingle().Which;
+        firing.Controller.Should().BeSameAs(carol);
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(bearer, bob));
+        bearer.Controller.Should().BeSameAs(bob);
+        firing.Controller.Should().BeSameAs(carol);
+        await game.ResolveAsync();
+        (bearer.Power, bearer.Toughness).Should().Be((2, 3));
+
+        (await game.CastAsync(bob, bobsBolt, alice)).Should().BeTrue();
+        Queue(game, carol).Should().ContainSingle().Which.Controller.Should().BeSameAs(bob);
+        await game.ResolveAsync();
+        (bearer.Power, bearer.Toughness).Should().Be((3, 4));
+    }
+
+    // CR 707.10. A copy of a spell put on the stack is not cast: only Reverberate itself triggers.
+    [Fact]
+    public async Task ACopiedSpellThatIsNotCastDoesNotTrigger()
+    {
+        var bearer = (Creature)_game.Place(_alice, "Monastery Swiftspear");
+        var bolt = _game.Place(_alice, "Lightning Bolt", ZoneType.Hand);
+        var reverberate = _game.Place(_alice, "Reverberate", ZoneType.Hand);
+        _game.SetTurn(_alice);
+        _game.AddMana(_alice, "RRR");
+
+        (await _game.CastAsync(_alice, bolt, _game.Bob)).Should().BeTrue();
+        QueueProwess().Should().Be(1);
+        var boltSpell = _game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single(s => ReferenceEquals(s.Card, bolt));
+        (await _game.CastAsync(_alice, reverberate, boltSpell)).Should().BeTrue();
+        _game.Script(_alice).QueueTargets([_game.Bob]);
+        QueueProwess().Should().Be(2);
+        await _game.ResolveAsync();
+
+        _game.Bob.LifeTotal.Should().Be(14, "the original and its copy each dealt 3");
+        (bearer.Power, bearer.Toughness).Should().Be((3, 4));
+    }
+
+    private static TriggeredAbility[] Queue(TestGame game, Player active)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Triggers.PutPendingTriggersOnStack(active);
+        return game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(t => t.KeywordName == "Prowess").ToArray();
+    }
+
     private Creature Jessica()
     {
         var row = new EmbeddedCardRepository().GetByName("Reverend Mother Jessica")!;
