@@ -125,6 +125,10 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     private static ActivatedAbility Sacrifice(Creature hope) =>
         hope.Abilities.OfType<ActivatedAbility>().Single();
 
+    // The players the one target question of the test offered Alice.
+    private IReadOnlyList<object> Offered() =>
+        _game.Script(_game.Alice).TargetRequestsSeen.Single().LegalCandidates;
+
     private bool Restricted(Player player)
     {
         using var scope = _game.Game.EnterScope();
@@ -150,8 +154,9 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     {
         var hope = Hope();
 
-        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse(
-            "no player was dealt combat damage by it (CR 601.2c)");
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
+
+        Offered().Should().BeEmpty("no player was dealt combat damage by it (CR 601.2c)");
         hope.Zone.Should().Be(ZoneType.Battlefield);
     }
 
@@ -162,8 +167,9 @@ public class HopeOfGhirapurFactoryTests : IDisposable
         var other = (Permanent)_game.Place(_game.Alice, "Memnite");
         Hit(_game.Bob, other);
 
-        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse(
-            "the printed condition is 'dealt combat damage by Hope of Ghirapur'");
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
+
+        Offered().Should().BeEmpty("the printed condition is 'dealt combat damage by Hope of Ghirapur'");
     }
 
     [Fact]
@@ -175,6 +181,8 @@ public class HopeOfGhirapurFactoryTests : IDisposable
         await _game.RunTurnAsync(_game.Bob, 2);
 
         (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
+
+        Offered().Should().BeEmpty();
     }
 
     [Fact]

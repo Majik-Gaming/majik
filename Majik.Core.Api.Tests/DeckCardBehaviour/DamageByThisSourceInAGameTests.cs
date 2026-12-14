@@ -65,8 +65,13 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
     private async Task<bool> ActivateHope(Permanent hope, Player target) =>
         await _game.ActivateAsync(Alice, Sacrifice(hope), target);
 
-    // With no legal target nothing is asked and nothing is activated (CR 601.2c).
-    private async Task<bool> OffersHope(Permanent hope) => await _game.ActivateAsync(Alice, Sacrifice(hope));
+    // CR 601.2c — the players Alice is offered. None is named, so nothing is activated.
+    private async Task<IReadOnlyList<object>> HopeTargets(Permanent hope)
+    {
+        var asked = _game.Script(Alice).TargetRequestsSeen.Count;
+        (await _game.ActivateAsync(Alice, Sacrifice(hope))).Should().BeFalse();
+        return _game.Script(Alice).TargetRequestsSeen.Skip(asked).Single().LegalCandidates;
+    }
 
     private async Task Cast(Player caster, string name, string mana, params object[] targets)
     {
@@ -185,7 +190,7 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
 
         await _game.RunTurnAsync(Bob, 2);
 
-        (await OffersHope(hope)).Should().BeFalse("no player was dealt combat damage by it this turn");
+        (await HopeTargets(hope)).Should().BeEmpty("no player was dealt combat damage by it this turn");
         await SweepFor(hellkite, 2);
         bobTwo.Zone.Should().Be(ZoneType.Battlefield);
     }
@@ -283,7 +288,7 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
         await Cast(Alice, "Chandra's Ignition", "3RR", hope);
 
         Bob.LifeTotal.Should().Be(19);
-        (await OffersHope(hope)).Should().BeFalse();
+        (await HopeTargets(hope)).Should().BeEmpty();
     }
 
     // CR 510.4 — first-strike and regular damage are each recorded under their own source.
@@ -383,7 +388,7 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
 
         await Cast(Alice, "Cloudshift", "W", hope);
 
-        (await OffersHope(hope)).Should().BeFalse();
+        (await HopeTargets(hope)).Should().BeEmpty();
         hope.Zone.Should().Be(ZoneType.Battlefield);
     }
 
@@ -400,6 +405,30 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
 
         hope.Zone.Should().Be(ZoneType.Battlefield);
         CastingRestrictionsFor(Bob).Should().BeTrue();
+    }
+
+    // CR 707.2 — a Clone of Hope asks about the damage the Clone dealt, not the original's.
+    [Fact]
+    public async Task ACloneOfHope_NamesOnlyThePlayerTheCloneHit()
+    {
+        var hope = Put(Bob, "Hope of Ghirapur");
+        var clone = (Permanent)_game.Place(Alice, "Clone", ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueFromPile(_ => hope);
+        _game.AddMana(Alice, "3U");
+        (await _game.CastAsync(Alice, clone)).Should().BeTrue();
+        await _game.ResolveAsync();
+        _game.Services.Effects.Compute(clone).Name.Should().Be("Hope of Ghirapur");
+
+        await Attack(3, (clone, Carol));
+
+        (await ActivateHope(clone, Carol)).Should().BeTrue();
+        _game.Script(Alice).TargetRequestsSeen[^1].LegalCandidates.Should().Equal(Carol);
+        clone.Zone.Should().Be(ZoneType.Graveyard);
+        hope.Zone.Should().Be(ZoneType.Battlefield, "the Clone was sacrificed, not the card it copied");
+        await _game.ResolveAsync();
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+        CastingRestrictionsFor(Bob).Should().BeFalse();
     }
 
     // CR 109.5 — "your next turn" is the ability's controller's, not the owner's.

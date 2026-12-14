@@ -41,6 +41,14 @@ public sealed class DamageHistoryInACopyInAGameTests : IDisposable
     private static ActivatedAbility Sacrifice(Permanent hope) =>
         hope.Abilities.OfType<ActivatedAbility>().Single();
 
+    // CR 601.2c — the players Alice is offered in the copy. None is named, so nothing is activated.
+    private async Task<IReadOnlyList<object>> HopeTargets(GameCopy copy, Permanent hope)
+    {
+        var asked = copy.Script(Alice).TargetRequestsSeen.Count();
+        (await copy.ActAsync(Alice, new PriorityAction.ActivateAbility(Sacrifice(copy.Of(hope)), []))).Should().BeFalse();
+        return copy.Script(Alice).TargetRequestsSeen.Skip(asked).Single().LegalCandidates;
+    }
+
     private static CombatPlan Attack(Permanent attacker, Player defender) =>
         new([new AttackerDeclaration(attacker, defender)]);
 
@@ -148,8 +156,7 @@ public sealed class DamageHistoryInACopyInAGameTests : IDisposable
 
         await copy.RunTurnAsync(Bob, turn: 2);
 
-        (await copy.ActAsync(Alice, new PriorityAction.ActivateAbility(Sacrifice(copy.Of(hope)), []))).Should().BeFalse(
-            "no player was dealt combat damage by it this turn");
+        (await HopeTargets(copy, hope)).Should().BeEmpty("no player was dealt combat damage by it this turn");
         await SweepIn(copy, Alice, hellkite, 2);
         copy.Of(bobs).Zone.Should().Be(ZoneType.Battlefield);
         copy.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(0);
@@ -193,8 +200,7 @@ public sealed class DamageHistoryInACopyInAGameTests : IDisposable
             await copy.MoveAsync(copy.Of(creature), ZoneType.Battlefield);
         }
 
-        (await copy.ActAsync(Alice, new PriorityAction.ActivateAbility(Sacrifice(copy.Of(hope)), []))).Should().BeFalse(
-            "the new Hope has dealt nobody damage");
+        (await HopeTargets(copy, hope)).Should().BeEmpty("the new Hope has dealt nobody damage");
         await SweepIn(copy, Alice, hellkite, 2);
         copy.Of(bobs).Zone.Should().Be(ZoneType.Battlefield);
         copy.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(1, "Bob was still dealt combat damage");
