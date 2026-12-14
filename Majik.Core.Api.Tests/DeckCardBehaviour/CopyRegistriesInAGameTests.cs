@@ -60,6 +60,7 @@ public sealed class CopyRegistriesInAGameTests : IDisposable
         LiveOffer(Bob).Should().Equal(live, "the game copied still has the lock");
     }
 
+    // Regression guard: passes without #5824 (the copied card's battlefield entry is step 1's).
     [Theory]
     [InlineData("Stony Silence")]
     [InlineData("Collector Ouphe")]

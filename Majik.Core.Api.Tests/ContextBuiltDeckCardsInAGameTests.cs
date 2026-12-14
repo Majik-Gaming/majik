@@ -254,7 +254,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         IsOnlyAMountain(game, pool, game.Bob);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3696")]
+    [Fact]
     public void Magus_EnteringInACopyOfTheGame_Applies()
     {
         using var game = TwoSeats();
@@ -637,7 +637,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         }
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3696")]
+    [Fact]
     public void Riddler_EnteringInACopyOfTheGame_AddsThere()
     {
         using var game = TwoSeats();
