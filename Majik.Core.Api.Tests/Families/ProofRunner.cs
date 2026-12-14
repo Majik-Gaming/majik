@@ -9,6 +9,7 @@ public abstract class ProofRunner
     public abstract Type NodeType { get; }
     public abstract IReadOnlyList<object> PoolReadings { get; }
     public abstract IReadOnlyList<object> Cases { get; }
+    public abstract IReadOnlyList<object> PrintedReadings { get; }
     public abstract string PartitionOf(object reading);
     public abstract IReadOnlyList<object> Mutations(object reading);
 
@@ -32,6 +33,7 @@ public abstract class ProofRunner
         public override Type NodeType => typeof(TNode);
         public override IReadOnlyList<object> PoolReadings => [.. proof.PoolReadings.Cast<object>()];
         public override IReadOnlyList<object> Cases => [.. proof.Cases.Cast<object>()];
+        public override IReadOnlyList<object> PrintedReadings => [.. proof.PrintedReadings.Cast<object>()];
         public override string PartitionOf(object reading) => proof.PartitionOf((TNode)reading);
         public override IReadOnlyList<object> Mutations(object reading) => [.. proof.Mutations((TNode)reading).Cast<object>()];
 

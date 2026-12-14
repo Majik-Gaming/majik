@@ -26,6 +26,11 @@ public interface INodeProof<TNode>
     /// a family that plays fewer fails <c>EveryReading_IsPlayed</c>.</summary>
     IEnumerable<TNode> Cases => PoolReadings;
 
+    /// <summary>Every reading the pool itself prints, found in the pool: <see cref="PoolReadings"/> where a proof names
+    /// them by hand. A <see cref="WholeLineProof{TFamily}"/> reads the pool, so a reading it leaves out of
+    /// <see cref="PoolReadings"/> still fails <c>EveryReading_IsPlayed</c>.</summary>
+    IEnumerable<TNode> PrintedReadings => PoolReadings;
+
     /// <summary>The partition a reading belongs to (one of <see cref="Majik.Core.CardText.FamilyInfo.PartitionsOrDefault"/>).</summary>
     string PartitionOf(TNode node) => "";
 
