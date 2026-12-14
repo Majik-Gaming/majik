@@ -32,8 +32,8 @@ namespace Majik.Core.CardData.Factories;
 /// overload, exactly as <see cref="CabalCoffersFactory"/> models
 /// "{2},{T}: Add {B} for each Swamp you control":
 /// <list type="number">
-///   <item><c>canActivateCheck</c> — land untapped AND the controller's
-///     pool can pay {2} (read-only affordability probe).</item>
+///   <item><see cref="ManaAbility"/> checks and pays the declared {2}
+///     from the controller's pool (CR 109.5, 605.3).</item>
 ///   <item><c>manaGenerator</c> — counts the controller's devotion to the
 ///     up-front-chosen color (<see cref="ComputeDevotionToColor"/>) and
 ///     returns that many pips of that color (CR 700.5).</item>
@@ -118,9 +118,7 @@ public static class NykthosShrineToNyxFactory
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => BuildColorMana(
                 chosenColor, cards.OfType<Card>().Sum(c => Game.Devotion.Symbols(c.ManaCostValue, [chosenColor])))),
-            canActivateCheck: ManaRead.Cost(() =>
-                !abilitySource.IsTapped
-                && owner.ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
         return land;

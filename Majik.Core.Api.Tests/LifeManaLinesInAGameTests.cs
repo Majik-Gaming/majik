@@ -519,7 +519,8 @@ public sealed class LifeManaLinesInAGameTests
     public Task Coffers_RefusesAShortPayment_AndItsCopyCountsItsControllersSwamps(string edge) =>
         CoffersPays(edge);
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5026")]
+    // CR 109.5, 605.3 — #5936: the new controller checks and pays with their own pool.
+    [Fact]
     public Task Coffers_AfterAControlChange_SpendsItsNewControllersMana() => CoffersPays("control");
 
     private static async Task CoffersPays(string edge)

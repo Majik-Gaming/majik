@@ -29,13 +29,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{1}, {T}: Add {B}{R}</b> — a single <see cref="ManaAbility"/>
 ///   wired via the additional-cost overload (CR 605.1 — still a mana
 ///   ability, never on the stack):
-///     - <c>canActivateCheck</c> = <c>!IsTapped &amp;&amp;
-///       ManaPool.CanPay({1})</c>. The <c>!IsTapped</c> half models the
-///       {T} cost (the engine taps in <see cref="ManaAbility.Activate"/>);
-///       the affordability half gates on the {1} extra cost so activation
-///       can't tap the signet and then no-op on an unpayable cost.
-///     - <c>additionalCostPayer</c> = <c>PayMana({1})</c> — the printed
-///       {1} extra cost, paid atomically with the {T} tap (CR 605.1).
+///     - <see cref="ManaAbility"/> checks and pays the declared {1}
+///       from the controller's pool before tapping (CR 109.5, 605.3).
 ///   Both {B} and {R} are produced together by the one activation —
 ///   unlike the talisman/painland cycles' "or" modal split, the signet
 ///   adds the colour pair as a single fixed output.
@@ -65,7 +60,6 @@ public static class RakdosSignetFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var signet = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = signet;
 
         // {1}, {T}: Add {B}{R}. CR 605.1 — mana ability, never on the
         // stack; the {1} extra cost is paid atomically with the {T} tap.
@@ -76,7 +70,7 @@ public static class RakdosSignetFactory
             source: signet,
             controller: owner,
             manaGenerated: output,
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && owner.ManaPool.CanPay(oneGeneric)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(oneGeneric)));
 
         return signet;

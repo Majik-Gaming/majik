@@ -45,13 +45,9 @@ namespace Majik.Core.CardData.Factories;
 ///   enough to enumerate exhaustively). Each uses the
 ///   (source, controller, manaGenerated, canActivateCheck, additionalCostPayer)
 ///   overload:
-///     - <c>canActivateCheck</c> = <c>!IsTapped AND Zone == Battlefield AND
-///       controller can pay {2}</c> (gates the once-only activation and the
-///       {2} affordability — mirrors <see cref="ChromaticSphereFactory"/>'s
-///       {1} gate).
-///     - <c>additionalCostPayer</c> pays {2} from the pool (CR 601.2h) and
-///       performs the sacrifice (CR 701.16) inline — battlefield → owner's
-///       graveyard. The bus-driven LTB trigger fires from
+///     - <see cref="ManaAbility"/> checks and pays {2} from the controller's pool.
+///       The callback sacrifices Terrarion to its owner's graveyard.
+///       The bus-driven LTB trigger fires from
 ///       <see cref="ZoneManager"/>'s <see cref="CardMovedEvent"/>.
 ///   CR 605.1 — these are still mana abilities (they don't use the stack);
 ///   the {2} extra cost is paid as part of activation, atomically with {T}.
@@ -162,9 +158,7 @@ public static class TerrarionFactory
                 source: card,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(combo),
-                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped
-                                        && abilitySource.Zone == ZoneType.Battlefield
-                                        && owner.ManaPool.CanPay(twoGeneric)),
+                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield),
                 additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: twoGeneric), _ => ManaAbilityCosts.SacrificeSource(abilitySource))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
         }
 

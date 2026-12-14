@@ -1,0 +1,4 @@
+card	line	proved by	text
+Checkpoint Officer	hash	e76ad0e07b4166f0	
+Checkpoint Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/2
+Checkpoint Officer	1	family:pay-and-tap-target({1}{W};tap;creature)	{1}{W}, {T}: Tap target creature.
