@@ -5,7 +5,11 @@ namespace Majik.Core.Abilities;
 /// <summary>The object a trigger event named: the card and the object of it that
 /// was meant. Moved since, it is a new object (CR 400.7), and what was meant is
 /// read from its last known information (CR 608.2h).</summary>
-public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object);
+public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
+{
+    /// <summary>Whether the card is still the named object in this zone (CR 400.7).</summary>
+    public bool HasStayedIn(Zones.ZoneType zone) => Card.Zone == zone && Card.Ref == Object;
+}
 
 /// <summary>
 /// CR 508.1b, 802.2a — the attack a trigger event named: what one creature was
@@ -47,4 +51,4 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
 /// </summary>
 internal readonly record struct TriggerFiring(
     Player? Player, TriggeringObject? Object, int? Amount, TriggeringAttack? Attack = null, Stack.IStackObject? TargetingEntry = null, int? CastX = null,
-    Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null);
+    Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null, IReadOnlyList<TriggeringObject>? Objects = null);

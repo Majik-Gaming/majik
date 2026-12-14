@@ -1,0 +1,4 @@
+card	line	proved by	text
+Springmane Cervin	hash	4751e08824562f25	
+Springmane Cervin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elk 3/2
+Springmane Cervin	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

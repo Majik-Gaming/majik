@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arashin Cleric	hash	c9f9f204242b618b	
+Arashin Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/3
+Arashin Cleric	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

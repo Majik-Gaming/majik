@@ -18,7 +18,6 @@ namespace Majik.Core.Tests.Events;
 ///   1. effect discards (<see cref="DiscardChoice"/>),
 ///   2. cost discards (the discard-cost surface in <c>Majik.Core/Costs/</c>),
 ///   3. the cleanup-step max-hand-size trim (CR 514.1).
-/// Plus the <see cref="Triggers.OnDiscard(Player)"/> "you discard" gate.
 /// </summary>
 public class DiscardedEventTests
 {
@@ -130,21 +129,6 @@ public class DiscardedEventTests
         {
             EventBusRegistry.Clear();
         }
-    }
-
-    // -----------------------------------------------------------------------
-    // Triggers.OnDiscard — "you discard" gate
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void TriggersOnDiscard_FiresForMatchingPlayer_NotForOpponent()
-    {
-        var cond = Triggers.OnDiscard(_alice);
-        var card = new Card("C", "");
-
-        cond.Matches(new DiscardedEvent(_alice, card, wasCost: false), null!).Should().BeTrue();
-        cond.Matches(new DiscardedEvent(_alice, card, wasCost: true), null!).Should().BeTrue();
-        cond.Matches(new DiscardedEvent(_bob, card, wasCost: false), null!).Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------

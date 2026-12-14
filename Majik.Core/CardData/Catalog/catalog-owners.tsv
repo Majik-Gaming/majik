@@ -1,4 +1,5 @@
 key	owner
+family:enters-gain-life	#5905
 family:equip	#5337
 starts:Equip 	#5337
 starts:Ward	#5337

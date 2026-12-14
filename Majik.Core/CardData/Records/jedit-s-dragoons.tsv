@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jedit's Dragoons	hash	d9cfa31666114a3c	
+Jedit's Dragoons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Cat Soldier 2/5
+Jedit's Dragoons	1	family:combat-keyword(vigilance)	Vigilance
+Jedit's Dragoons	2	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

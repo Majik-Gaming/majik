@@ -577,8 +577,7 @@ non-static card lambda	CardData/Factories/ConiferWurmFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/ConsiderFactory.cs	1
 non-static card lambda	CardData/Factories/ConsignToMemoryFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ConspicuousSnoopFactory.cs	2
-ICard.HasType(CardType)	CardData/Factories/ConspiracyTheoristFactory.cs	1
-non-static card lambda	CardData/Factories/ConspiracyTheoristFactory.cs	4
+non-static card lambda	CardData/Factories/ConspiracyTheoristFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/ConsultTheStarChartsFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/ConsultTheStarChartsFactory.cs	1
 non-static card lambda	CardData/Factories/ConsultTheStarChartsFactory.cs	1

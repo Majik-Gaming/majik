@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven of Enduring Hope	hash	3dda0a0fb27627d8	
+Aven of Enduring Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Cleric 3/3
+Aven of Enduring Hope	1	family:combat-keyword(flying)	Flying
+Aven of Enduring Hope	2	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

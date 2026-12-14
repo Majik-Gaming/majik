@@ -477,11 +477,11 @@ new ContinuousEffectsService	CardData/Factories/ConqueringManticoreTests.cs	2
 new EventBus	CardData/Factories/ConqueringManticoreTests.cs	1
 new Player	CardData/Factories/ConqueringManticoreTests.cs	2
 new Stack	CardData/Factories/ConqueringManticoreTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ConspiracyTheoristFactoryTests.cs	14
-new EventBus	CardData/Factories/ConspiracyTheoristFactoryTests.cs	7
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ConspiracyTheoristFactoryTests.cs	6
+new EventBus	CardData/Factories/ConspiracyTheoristFactoryTests.cs	3
 new Player	CardData/Factories/ConspiracyTheoristFactoryTests.cs	2
-new Stack	CardData/Factories/ConspiracyTheoristFactoryTests.cs	7
-new TriggerManager	CardData/Factories/ConspiracyTheoristFactoryTests.cs	7
+new Stack	CardData/Factories/ConspiracyTheoristFactoryTests.cs	3
+new TriggerManager	CardData/Factories/ConspiracyTheoristFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ConsultTheStarChartsFactoryTests.cs	2
 new Player	CardData/Factories/ConsultTheStarChartsFactoryTests.cs	1
 new Player	CardData/Factories/ContextOpponentsTests.cs	8

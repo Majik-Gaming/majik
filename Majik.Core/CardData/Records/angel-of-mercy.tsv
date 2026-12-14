@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angel of Mercy	hash	c5f9e84532029b1e	
+Angel of Mercy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/3
+Angel of Mercy	1	family:combat-keyword(flying)	Flying
+Angel of Mercy	2	family:enters-gain-life(3)	When this creature enters, you gain 3 life.
