@@ -1333,7 +1333,7 @@ rule	status	mechanism	owner
 616.1c	proved in a game	DamageDoubleReplacement; DamageHalveRoundedUpReplacement; DamageIncreaseReplacement; ...	
 616.1d	implemented	DayboundEntry; ReplacementBus; ReplacementStep	#5313; #5318
 616.1e	implemented	ReplacementBus; ReplacementStep	#5313; #5318
-616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; LibraryActionReplacement	
+616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; CopyEntryAbility; ...	
 616.1g	not started		#5313; #5318
 616.2	not started		
 700.1	cited elsewhere		
