@@ -147,6 +147,21 @@ The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 
 
 A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAction.RunAsync`. The acting player orders replacements on `LibraryActionIntent` before the engine looks at their library (CR 614.5, 616.1). A converted draw uses both draw tiers. A surviving action reports its instructed count and the cards actually seen, including a positive instruction on an empty library (CR 701.22, 701.25). Simultaneous scries collect all partitions in APNAP order before moving cards.
 
+### Once each turn
+
+What an object did this turn is kept on the object with the turn it happened in, so a new turn, whoever's it is,
+starts over without anything listening for it (CR 500.1), a new object has not done it (CR 400.7), and a copy of
+the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEachTurn` or
+`ManaAbility.OnceEachTurnLine` (CR 602.5b). "This ability triggers only once each turn" is
+`TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
+source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
+ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
+time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+`TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
+
+A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which
+(CR 601.2h).
+
 ### Equipment entry
 
 The ordinary deck binder gives printed living weapon, For Mirrodin!, and Job select

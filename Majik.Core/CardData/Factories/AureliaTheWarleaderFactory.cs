@@ -74,7 +74,8 @@ public static class AureliaTheWarleaderFactory
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        return Build(ctx.Owner, ctx.FlagForThisTurn);
+        return Build(ctx.Owner, card => ctx.FlagForThisTurn(card,
+            "Whenever Aurelia attacks for the first time each turn"));
     }
 
     /// <summary>The printed card with no game to start new turns.</summary>
