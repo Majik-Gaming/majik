@@ -8,7 +8,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Random;
+using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -65,10 +65,11 @@ namespace Majik.Core.CardData.Factories;
 ///   intervening-if on <see cref="Card.WasKicked"/> (CR 603.4 — not kicked =
 ///   the trigger never goes on the stack). One <see cref="TargetRequest"/>
 ///   ("target opponent"); on resolution the chosen opponent discards two
-///   cards at random (CR 701.16e — discarder chooses nothing; the engine
-///   picks uniformly from the per-game <see cref="GameRandom"/>, seedable /
-///   replayable per CR 100.6). Fewer than two cards in hand discards what is
-///   there (CR 701.16a).
+///   cards at random (CR 701.9b — nobody chooses; the engine picks uniformly
+///   from the per-game <see cref="Random.GameRandom"/>, seedable / replayable per CR
+///   100.6). The two leave the hand together (CR 603.2c;
+///   <see cref="Primitives.DiscardChoice"/>). Fewer than two cards in hand
+///   discards what is there (CR 609.3).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — card shape only; the
@@ -167,13 +168,13 @@ public static class TourachDreadCantorFactory
         // Fires on CardMovedEvent → Battlefield for this card; intervening-if
         // on Card.WasKicked (not kicked → never goes on the stack). One
         // "target opponent" request; the chosen opponent discards two cards
-        // at random (CR 701.16e).
+        // at random (CR 701.9b).
         // ----------------------------------------------------------------
         TriggeredAbility? etbTrigger = null;
 
         var etbEffect = new Effect(
             $"{CardName}: target opponent discards two cards at random (kicked ETB)",
-            () => ResolveKickedEtb(etbTrigger, abilitySource));
+            async rc => await ResolveKickedEtbAsync(rc, etbTrigger, abilitySource).ConfigureAwait(false));
 
         var targetRequest = TargetRequest.For(TargetSpec.Opponent());
 
@@ -205,16 +206,16 @@ public static class TourachDreadCantorFactory
         return new KickerAdditionalCost(card, ManaCost.Parse(KickerCostText));
     }
 
-    // --- Kicked-ETB resolution (CR 701.16e — discard at random) -----------
+    // --- Kicked-ETB resolution (CR 701.9b — discard at random) ------------
 
     /// <summary>
     /// Resolve the kicked-ETB trigger: the chosen target opponent discards
-    /// two cards at random. CR 701.16e — the discarder chooses nothing; the
-    /// engine picks uniformly at random from that player's current hand using
-    /// the per-game RNG (CR 100.6 — seedable / replayable). Fewer than two
-    /// cards in hand discards what is there (CR 701.16a).
+    /// two cards at random (CR 701.9b), through the per-game RNG (CR 100.6 —
+    /// seedable / replayable). Fewer than two cards in hand discards what is
+    /// there (CR 609.3).
     /// </summary>
-    private static void ResolveKickedEtb(TriggeredAbility? trigger, Permanent card)
+    private static async ValueTask ResolveKickedEtbAsync(
+        ResolutionContext rc, TriggeredAbility? trigger, Permanent card)
     {
         // CR 603.4 — defensive re-check at resolution (mirrors Scourge /
         // Goblin Bushwhacker). A trigger that lost its kicked state between
@@ -224,16 +225,8 @@ public static class TourachDreadCantorFactory
         var opponent = ResolveTargetOpponent(trigger);
         if (opponent is null) return; // no legal target chosen → no-op.
 
-        var rng = GameRandomRegistry.Get(opponent);
-        for (var i = 0; i < DiscardAtRandomCount; i++)
-        {
-            var hand = opponent.Zones.Hand.GetCards().ToList();
-            if (hand.Count == 0) break;
-            var pick = hand[rng.Next(hand.Count)];
-            opponent.Zones.Hand.RemoveCard(pick);
-            opponent.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
-        }
+        await DiscardChoice.DiscardAsync(rc, opponent, new DiscardRule(DiscardAtRandomCount) { AtRandom = true })
+            .ConfigureAwait(false);
     }
 
     private static Player? ResolveTargetOpponent(TriggeredAbility? trigger)

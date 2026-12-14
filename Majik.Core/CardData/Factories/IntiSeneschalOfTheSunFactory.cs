@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -92,11 +93,6 @@ namespace Majik.Core.CardData.Factories;
 ///   the single-card discard path (Inti's own attack trigger, Faithless
 ///   Looting one-at-a-time) is exact. Same funnel posture as Containment
 ///   Construct.
-/// - <b>Agent-driven discard pick</b>: the "you may discard a card" cost
-///   discards the FIRST card in hand when accepted (<paramref name="mayDiscard"/>
-///   only chooses whether to discard). Full agent-driven discard selection
-///   is deferred behind the same queue as Faithless Looting / Liliana of
-///   the Veil.
 /// - <b>Empty-library exile</b>: an empty library makes the exile a no-op
 ///   (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// </summary>
@@ -140,10 +136,9 @@ public static class IntiSeneschalOfTheSunFactory
     /// the target is chosen when the reflexive trigger is put on the
     /// stack.</param>
     /// <param name="mayDiscard">"You may discard a card" chooser for the
-    /// attack trigger. Returns true to discard (the first card in hand),
-    /// false to decline. May be null — the controller's agent is asked; with
-    /// no agent it discards whenever the controller has a card in hand (the
-    /// upside branch).</param>
+    /// attack trigger. Returns true to discard, false to decline; the card is
+    /// then the controller's choice (CR 701.9a). May be null — the
+    /// controller's agent is asked whether to discard.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
@@ -236,23 +231,10 @@ public static class IntiSeneschalOfTheSunFactory
         await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: mayDiscard is null,
             question: "Discard a card? When you do, put a +1/+1 counter on target attacking creature; it gains trample until end of turn (Inti, Seneschal of the Sun)",
             intent: BotIntent.Buff,
-            action: () =>
-            {
-                if (mayDiscard is not null && !mayDiscard()) return ValueTask.FromResult(false);
-
-                var toDiscard = controller.Zones.Hand.GetCards().FirstOrDefault();
-                if (toDiscard == null) return ValueTask.FromResult(false); // no card — nothing discarded.
-
-                // Real Hand → Graveyard discard. Routing it as a
-                // CardMovedEvent-free direct zone move keeps the discard
-                // observable to Inti's own discard trigger via the zone service
-                // when one is wired; here we move it directly and let the
-                // caller's CardMovedEvent funnel (if any) fire.
-                controller.Zones.Hand.RemoveCard(toDiscard);
-                controller.Zones.Graveyard.AddCard(toDiscard);
-                // Zone.AddCard sets card.Zone — no manual SetZone needed.
-                return ValueTask.FromResult(true);
-            },
+            // CR 701.9a — the player chooses the card to discard.
+            action: async () =>
+                (mayDiscard is null || mayDiscard())
+                && (await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false)).Count > 0,
             // CR 603.12 — "When you do": put a +1/+1 counter on target
             // attacking creature; it gains trample until end of turn.
             trigger: () => ReflexiveTrigger.Create(card, controller,
