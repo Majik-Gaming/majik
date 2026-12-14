@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Dungeons;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -44,6 +45,8 @@ public static class GameBuilder
         var players = seats
             .Select(seat => new Player(seat.Name, seat.Life ?? rules.StartingLife)).ToArray();
         var spectator = new Player("spectator", 0);
+        // CR 309.2 — every player has the dungeon cards outside the game.
+        foreach (var player in players) player.Venture.SetOutsideTheGame(DungeonCatalog.All);
 
         var services = ComposeServices(() => players.ToArray(), setup.Cards);
         var game = new Game(players, services, setup.Options, setup.Clock)

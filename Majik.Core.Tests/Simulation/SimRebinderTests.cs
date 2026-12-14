@@ -229,9 +229,26 @@ public sealed class SimRebinderTests
                     || f.FieldType == typeof(Majik.Core.Payments.PaymentPlan)
                     || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<int>))) continue;
             if ((t == typeof(Majik.Core.ValueObjects.ManaCost) || t == typeof(Majik.Core.ValueObjects.ManaPool)) && AllReadonly(t)) continue; // values; ManaCost also memoises its hybrid resolutions (derived, the same for every reader)
+            // CR 309.2: dungeon data. Its room effects are delegates, which hold no state in the catalog
+            // (TheDungeonCatalogsRoomsHoldNoState); the graph tests walk through it.
+            if (t == typeof(Majik.Core.Dungeons.DungeonDefinition) && AllReadonly(t)) continue;
             wrong.Add(t.FullName!);
         }
         wrong.Should().BeEmpty("a type shared by every copy as immutable must be immutable (#4148)");
+    }
+
+    // Every copy of a game shares the catalog's dungeons, so a room's effect captures nothing and its
+    // targets name no candidate.
+    [Fact]
+    public void TheDungeonCatalogsRoomsHoldNoState()
+    {
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        foreach (var room in Majik.Core.Dungeons.DungeonCatalog.All.SelectMany(dungeon => dungeon.Rooms))
+        {
+            Assert.All(room.Targets, target => Assert.Empty(target.LegalCandidates));
+            Assert.True(room.Resolve.Target?.GetType().GetFields(fields).Length is null or 0, room.Name);
+        }
     }
 
     /// <summary>Writable fields that only memoise a value derived from the readonly ones.</summary>

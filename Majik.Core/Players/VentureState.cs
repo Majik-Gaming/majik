@@ -32,7 +32,7 @@ internal sealed class VentureState
     internal void CopyFrom(VentureState source)
     {
         Current = source.Current;
-        OutsideTheGame = source.OutsideTheGame;
+        OutsideTheGame = [.. source.OutsideTheGame];
         VenturesThisTurn = source.VenturesThisTurn;
         _completed.AddRange(source._completed);
     }
