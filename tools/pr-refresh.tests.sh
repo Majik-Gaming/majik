@@ -148,6 +148,7 @@ switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
 case ${FAKE_DOTNET:-} in
     fail) echo "  Failed A.GeneratorTests.Writes [1 ms]"; echo "Failed!  - Failed:     1, Passed:     0"; exit 1 ;;
+    definitionsfail) [[ -z ${MAJIK_UPDATE_DEFINITIONS:-} ]] || { echo "  Failed A.GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass [1 ms]"; exit 1; } ;;
     nomatch) echo "No test matches the given testcase filter"; exit 0 ;;
     checkfail) [[ -n $switches ]] || { echo "  Failed A.ThreeSeatTableTests.TheUnprovedCount_OnlyFalls [1 ms]"; echo "Failed!  - Failed:     1, Passed:     3"; exit 1; } ;;
 esac
@@ -293,7 +294,7 @@ branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $
 branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
 branch pr-lists-rows 'drop $NOT_YET Bear'
 branch pr-lists-same 'sed -i "s/^Ape\t#1 why/Ape\t#7 theirs/" $NOT_YET'
-for name in drift raise worse checkfail current none opt-out; do branch "pr-$name" "echo $name >$name.txt"; done
+for name in drift raise worse checkfail current none opt-out definitions definitions-fail; do branch "pr-$name" "echo $name >$name.txt"; done
 
 record from-main
 growth a
@@ -342,7 +343,21 @@ check "the pruned listing is pushed too" test -z "$(file pr-drift $SEATS)"
 check "the commit names the files" grep -q "$ZONES" <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-drift)"
 check "every switch in the list was run" test "$(ran_switches)" == "$(listed_switches)"
 check "the banned-API baseline was lowered" test -f "$FAKE_GH/banned-calls"
+check "definitions have their own run before the records" grep -q '^MAJIK_UPDATE_DEFINITIONS test .*GeneratedDefinitionGuardTests' <<<"$(grep '^MAJIK_' "$FAKE_GH/dotnet-calls" | head -1)"
 check "the guards ran again with no switch" grep -q '^check .*LayerShadowTests' "$FAKE_GH/dotnet-calls"
+
+# The writing test runs generate-definitions --existing (#5893).
+no_drift
+DEFINITION=Majik.Core/CardData/Defined/Generated/A.cs
+drift MAJIK_UPDATE_DEFINITIONS $DEFINITION 'class A { }\n'
+run --branch pr-definitions
+check "a generated definition that drifted is rewritten" line "REGENERATED pr-definitions*"
+check "and pushed" test "$(file pr-definitions $DEFINITION)" == 'class A { }'
+
+no_drift
+FAKE_DOTNET=definitionsfail run --regenerate --branch pr-definitions-fail
+check "a failing definition generator needs an agent" line "NEEDS-AGENT pr-definitions-fail *GeneratedDefinitionGuardTests*"
+check "the branch is untouched" untouched pr-definitions-fail
 
 no_drift
 drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\nadd\tA.cs\t3\nadd\tB.cs\t1\n'
@@ -447,7 +462,7 @@ no_drift
 run --regenerate --branch pr-no-writer
 check "a wanted generator with no writing row fails even when other generators match" test "$CODE" == 1
 check "the failure names the registry, stage and missing generator" line "NEEDS-AGENT pr-no-writer *generated-tables.tsv*stage 1 (missing: records)*"
-check "no table tests ran for a stage with a missing writer" test ! -f "$FAKE_GH/dotnet-calls"
+check "no other table tests ran for a stage with a missing writer" test -z "$(grep -v MAJIK_UPDATE_DEFINITIONS "$FAKE_GH/dotnet-calls")"
 check "the branch is untouched" untouched pr-no-writer
 
 no_drift

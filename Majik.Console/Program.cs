@@ -10,6 +10,8 @@ namespace Majik.Console;
 ///   <c>Majik.Core/CardData/Embedded/modern-cards.json.gz</c> seed from a
 ///   Scryfall bulk export. Replaces the one-shot SQLite dump from
 ///   PR #511 with a repeatable workflow.</item>
+/// <item><c>generate-definitions</c> — writes and checks the generated card
+///   definitions under <c>Majik.Core/CardData/Defined/Generated</c>.</item>
 /// </list>
 /// The SQLite + EF Core backed card import / keyword-analysis commands
 /// were retired alongside the cards.db file in PR #511 — the engine now
@@ -53,16 +55,25 @@ class Program
             return await ProbeCommand.RunAsync(args);
         }
 
+        if (args.Length > 0 &&
+            args[0].Equals("generate-definitions", StringComparison.OrdinalIgnoreCase))
+        {
+            return await GenerateDefinitionsCommand.RunAsync(args[1..]);
+        }
+
         System.Console.WriteLine("Usage:");
         System.Console.WriteLine("  Majik.Console export-modern-cards <scryfall-bulk-file> [output-path] [--diff <old-seed>]");
         System.Console.WriteLine("  Majik.Console tune-bot-weights <archetype> [--games N] [--rounds R] [--strategy heuristic|mcts] [--step V] [--bad-start]");
         System.Console.WriteLine("  Majik.Console probe panel|<headName> [--n N] [--out DIR] [--concurrency C]");
+        System.Console.WriteLine("  Majik.Console generate-definitions (--card <name> | --family <id> --awaiting | --line0 --awaiting | --existing) [--check]");
         System.Console.WriteLine();
         System.Console.WriteLine(ExportModernCardsCommand.HelpText);
         System.Console.WriteLine();
         System.Console.WriteLine(Majik.Console.Commands.TuneBotWeightsCommand.HelpText);
         System.Console.WriteLine();
         System.Console.WriteLine(ProbeCommand.HelpText);
+        System.Console.WriteLine();
+        System.Console.WriteLine(GenerateDefinitionsCommand.HelpText);
         return 0;
     }
 }
