@@ -1,0 +1,179 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Simulation;
+
+/// <summary>
+/// #5774 — "dealt damage by this creature this turn" (Steel Hellkite) is read
+/// from the turn's history of damage, which a simulated copy of a game has, so
+/// it works in the bot's search as it does in the game. Three seats throughout.
+/// </summary>
+[Trait("NotAGuard", "plays its own games")]
+public sealed class DamageHistoryInACopyInAGameTests : IDisposable
+{
+    private readonly TestGame _game = new(
+        alice: new(Deck: ["Island", "Island", "Island", "Island"]),
+        bob: new(Deck: ["Island", "Island", "Island"]),
+        carol: new(Deck: ["Island", "Island", "Island"]));
+
+    private Player Alice => _game.Alice;
+    private Player Bob => _game.Bob;
+    private Player Carol => _game.Carol;
+
+    public void Dispose() => _game.Dispose();
+
+    private Permanent Put(Player player, string name) => (Permanent)_game.Place(player, name);
+
+    private static ActivatedAbility Sweep(Permanent hellkite) =>
+        hellkite.Abilities.OfType<ActivatedAbility>().Single(a => a.OnceEachTurn);
+
+    private static CombatPlan Attack(Permanent attacker, Player defender) =>
+        new([new AttackerDeclaration(attacker, defender)]);
+
+    private static async Task SweepIn(GameCopy copy, Player alice, Permanent hellkite, int x)
+    {
+        copy.Script(alice).QueueX(x);
+        (await copy.ActAsync(alice, new PriorityAction.ActivateAbility(Sweep(copy.Of(hellkite)), []))).Should().BeTrue();
+        await copy.ResolveAsync();
+    }
+
+    // CR 510.2 — the damage is dealt inside the copy, by the copy's creature.
+    [Fact]
+    public async Task HellkiteThatHitsInACopy_DestroysInTheCopyOnly()
+    {
+        var hellkite = Put(Alice, "Steel Hellkite");
+        Put(Alice, "Wastes");
+        Put(Alice, "Wastes");
+        var bobs = Put(Bob, "Grizzly Bears");
+        var carols = Put(Carol, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        using var copy = new GameCopy(_game);
+        copy.Script(Alice).QueueAttackers(Attack(copy.Of(hellkite), copy.Of(Bob)));
+
+        await copy.RunTurnAsync(Alice, turn: 1);
+        await SweepIn(copy, Alice, hellkite, 2);
+
+        copy.Of(Bob).LifeTotal.Should().Be(15);
+        copy.Of(bobs).Zone.Should().Be(ZoneType.Graveyard, "Bob was dealt combat damage by it");
+        copy.Of(carols).Zone.Should().Be(ZoneType.Battlefield);
+        bobs.Zone.Should().Be(ZoneType.Battlefield, "the game copied is untouched");
+        _game.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DamageBeforeAndAfterTheCopy_BothCountInTheCopy_OnlyTheFirstInTheGame()
+    {
+        var hellkite = Put(Alice, "Steel Hellkite");
+        Put(Alice, "Wastes");
+        Put(Alice, "Wastes");
+        var bobs = Put(Bob, "Grizzly Bears");
+        var carols = Put(Carol, "Grizzly Bears");
+        _game.Script(Alice).QueueAttackers(Attack(hellkite, Bob));
+        await _game.RunTurnAsync(Alice, turn: 1);
+        using var copy = new GameCopy(_game, step: StepStateType.PostCombatMain);
+
+        using (copy.Game.EnterScope())
+            DamageFunnel.Deal(copy.Of(Carol), 5, copy.Of(hellkite), combat: true);
+        await SweepIn(copy, Alice, hellkite, 2);
+
+        copy.Of(bobs).Zone.Should().Be(ZoneType.Graveyard);
+        copy.Of(carols).Zone.Should().Be(ZoneType.Graveyard);
+
+        _game.AddMana(Alice, "2");
+        _game.Script(Alice).QueueX(2);
+        (await _game.ActivateAsync(Alice, Sweep(hellkite))).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        bobs.Zone.Should().Be(ZoneType.Graveyard);
+        carols.Zone.Should().Be(ZoneType.Battlefield, "Carol was hit only in the copy");
+    }
+
+    // "This turn" — a turn that begins in the copy forgets the damage; the game's history stays.
+    [Fact]
+    public async Task ATurnBegunInTheCopy_ForgetsTheDamageThereOnly()
+    {
+        var hellkite = Put(Alice, "Steel Hellkite");
+        Put(Alice, "Wastes");
+        Put(Alice, "Wastes");
+        var bobs = Put(Bob, "Grizzly Bears");
+        _game.Script(Alice).QueueAttackers(Attack(hellkite, Bob));
+        await _game.RunTurnAsync(Alice, turn: 1);
+        using var copy = new GameCopy(_game, step: StepStateType.PostCombatMain);
+
+        await copy.RunTurnAsync(Bob, turn: 2);
+
+        await SweepIn(copy, Alice, hellkite, 2);
+        copy.Of(bobs).Zone.Should().Be(ZoneType.Battlefield);
+        copy.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(0);
+        _game.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(1, "the game's turn has not changed");
+    }
+
+    // Vivien's Stampede and Tymna count the players: one history, copied.
+    [Fact]
+    public async Task ACopy_CountsTheSamePlayersDealtCombatDamage()
+    {
+        var hellkite = Put(Alice, "Steel Hellkite");
+        var bears = Put(Alice, "Grizzly Bears");
+        _game.Script(Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(hellkite, Bob), new AttackerDeclaration(bears, Carol)]));
+        await _game.RunTurnAsync(Alice, turn: 1);
+        _game.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(2);
+
+        using var copy = new GameCopy(_game, step: StepStateType.PostCombatMain);
+
+        copy.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(2);
+    }
+
+    // CR 400.7 — the permanent that returns is a new object, which has dealt no damage.
+    [Fact]
+    public async Task AHellkiteThatLeavesAndReturnsInTheCopy_HasDealtNoDamageThere()
+    {
+        var hellkite = Put(Alice, "Steel Hellkite");
+        Put(Alice, "Wastes");
+        Put(Alice, "Wastes");
+        var bobs = Put(Bob, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        using var copy = new GameCopy(_game);
+        copy.Script(Alice).QueueAttackers(Attack(copy.Of(hellkite), copy.Of(Bob)));
+        await copy.RunTurnAsync(Alice, turn: 1);
+
+        await copy.MoveAsync(copy.Of(hellkite), ZoneType.Exile);
+        await copy.MoveAsync(copy.Of(hellkite), ZoneType.Battlefield);
+
+        await SweepIn(copy, Alice, hellkite, 2);
+        copy.Of(bobs).Zone.Should().Be(ZoneType.Battlefield);
+        copy.Services.TurnState.PlayersDealtCombatDamageThisTurn.Should().Be(1, "Bob was still dealt combat damage");
+    }
+
+    // Probe: the creatures are not on the battlefield when the copy is made.
+    [Fact]
+    public async Task CreaturesThatEnterInTheCopy_HaveTheirDamageCountedThere()
+    {
+        var hellkite = (Permanent)_game.Place(Alice, "Steel Hellkite", ZoneType.Hand);
+        var bears = (Permanent)_game.Place(Alice, "Grizzly Bears", ZoneType.Hand);
+        Put(Alice, "Wastes");
+        Put(Alice, "Wastes");
+        var bobs = Put(Bob, "Grizzly Bears");
+        _game.SetTurn(Alice);
+        using var copy = new GameCopy(_game);
+        await copy.MoveAsync(copy.Of(hellkite), ZoneType.Battlefield);
+        await copy.MoveAsync(copy.Of(bears), ZoneType.Battlefield);
+        copy.Script(Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(copy.Of(hellkite), copy.Of(Bob)), new AttackerDeclaration(copy.Of(bears), copy.Of(Bob))]));
+        await copy.RunTurnAsync(Alice, turn: 4);
+
+        await SweepIn(copy, Alice, hellkite, 2);
+
+        copy.Of(Bob).LifeTotal.Should().Be(13);
+        copy.Of(bobs).Zone.Should().Be(ZoneType.Graveyard);
+    }
+}

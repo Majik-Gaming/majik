@@ -586,6 +586,68 @@ public class SnapshotReplayTests
         }
     }
 
+    /// <summary>#5774 — the turn's history of damage is rebuilt by replaying the
+    /// commands: Steel Hellkite attacks Bob, and its sweep then destroys what Bob
+    /// controls, in the game and in the replay of its log.</summary>
+    [Fact]
+    public async Task FromSnapshot_RebuildsWhatSteelHellkiteDestroyedAfterItsCombatDamage()
+    {
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Steel Hellkite", "Wastes", "Wastes"]),
+            new Seat(Battlefield: ["Grizzly Bears"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var hellkite = (Permanent)original.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Steel Hellkite");
+        var bears = original.Bob.Zones.Battlefield.GetCards().Single();
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed), ct: cancel.Token);
+            var swept = false;
+            var attacked = false;
+            while (true)
+            {
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                var aliceMayAct = prompt.PlayerId == original.Alice.Id && original.LiveStack.Count == 0
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+                if (aliceMayAct && swept) break;
+
+                GameCommand command;
+                if (aliceMayAct && original.Bob.LifeTotal == 15)
+                {
+                    swept = true;
+                    command = new ActivateAbilityCommand(hellkite.InstanceId,
+                        hellkite.Abilities.OfType<ActivatedAbility>().Single(a => a.OnceEachTurn).Id);
+                }
+                else if (!attacked && prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)))
+                {
+                    attacked = true;
+                    command = new DeclareAttackersCommand([new(hellkite.InstanceId, original.Bob.Id)]);
+                }
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseXCommand)))
+                    command = new ChooseXCommand(2);
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else
+                    command = NextCommand(original, prompt);
+                await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+
+            original.Bob.Zones.Graveyard.GetCards().Should().Contain(bears, "Bob was dealt combat damage by it");
+            using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, ct: cancel.Token)
+                .WaitAsync(HangGuard.Bound);
+            Structural(replay.GetState()).Should().BeEquivalentTo(
+                Structural(original.GetState()), opts => opts.WithStrictOrdering());
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Drive the scripted game through the real SubmitAsync path.
     // -----------------------------------------------------------------------

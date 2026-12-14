@@ -270,16 +270,16 @@ public sealed record ResolutionContext(
     /// this resolution is about, that are still in exile. Not those of a later
     /// object of the same card (CR 400.7).
     /// </summary>
-    public IReadOnlyList<ICard> ExiledWith(Card source) => source.ExiledBy(source.ExilingObject(SourceObject), copyEffect: CopyEffect);
+    public IReadOnlyList<ICard> ExiledWith(Card source) => source.ExiledBy(source.ObjectMeant(SourceObject), copyEffect: CopyEffect);
 
     /// <summary>CR 607.2a — that object of <paramref name="source"/> exiled
     /// <paramref name="exiled"/>, which is in exile now.</summary>
     public void RecordExiledWith(Card source, ICard exiled, bool imprinted = false) =>
-        source.RecordExiledBy(source.ExilingObject(SourceObject), exiled, imprinted, CopyEffect);
+        source.RecordExiledBy(source.ObjectMeant(SourceObject), exiled, imprinted, CopyEffect);
 
     /// <summary><paramref name="exiled"/> is no longer on that object's list.</summary>
     internal void ForgetExiledWith(Card source, ICard exiled) =>
-        source.ForgetExiledBy(source.ExilingObject(SourceObject), exiled, CopyEffect);
+        source.ForgetExiledBy(source.ObjectMeant(SourceObject), exiled, CopyEffect);
 
     /// <summary>
     /// CR 400.7, 608.2b — "this card" / "it" as a move out of a zone that is

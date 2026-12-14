@@ -220,14 +220,14 @@ public sealed class OverlappingCopiesGuardTests
         var effects = game.Services.Effects;
         var bus = (EventBus)game.Services.EventBus;
         // Its factory subscribes twice to the bus as it builds a card.
-        var hellkite = (Permanent)game.Game.CreateCard(game.Alice, "Steel Hellkite");
+        var bowmasters = (Permanent)game.Game.CreateCard(game.Alice, "Orcish Bowmasters");
         var dragon = (Permanent)game.Game.CreateCard(game.Alice, "Shivan Dragon");
         var bears = (Permanent)game.Game.CreateCard(game.Alice, "Runeclaw Bear");
         var before = bus.TypedHandlers().Select(h => h.Handler).ToArray();
-        var token = TokenFactory.CreateCopies(hellkite, game.Alice).Single();
+        var token = TokenFactory.CreateCopies(bowmasters, game.Alice).Single();
         var subscribed = bus.TypedHandlers().Select(h => h.Handler).Except(before).ToArray();
         subscribed.Should().HaveCount(2);
-        var own = token.Abilities.OfType<ActivatedAbility>().ToArray();
+        var own = token.Abilities.ToArray();
 
         for (var i = 0; i < 2; i++)
         {
@@ -237,8 +237,8 @@ public sealed class OverlappingCopiesGuardTests
             token.GetEffectiveName().Should().Be("Runeclaw Bear");
             bus.TypedHandlers().Select(h => h.Handler).Should().BeEquivalentTo(before);
             effects.Unregister(top);
-            token.GetEffectiveName().Should().Be("Steel Hellkite");
-            token.Abilities.OfType<ActivatedAbility>().Should().Equal(own);
+            token.GetEffectiveName().Should().Be("Orcish Bowmasters");
+            token.Abilities.Should().Equal(own);
             bus.TypedHandlers().Select(h => h.Handler).Should().BeEquivalentTo(before.Concat(subscribed));
         }
         game.Services.Zones.MoveCard(token, ZoneType.Battlefield, ZoneType.Exile);

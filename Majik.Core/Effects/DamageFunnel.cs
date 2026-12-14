@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
@@ -181,6 +182,8 @@ public static class DamageFunnel
         // CR 903.10a — before the damage is announced, so whatever reads the
         // event sees the total that includes it.
         if (combat && dealt > 0 && target is Player hit) CountCommanderDamage(source, hit, dealt);
+        // #5774 — and before it, so whatever reads the event finds it in the turn's history.
+        if (dealt > 0) Record(source, target, dealt, combat);
         // CR 120.3 — one damage event per funnel call, published here, so a
         // "deals damage" / "is dealt damage" trigger does not depend on which
         // code dealt the damage.
@@ -202,6 +205,24 @@ public static class DamageFunnel
     {
         if (source is ICard card && player.Game?.Commanders is { } commanders && commanders.IsCommander(card))
             commanders.NoteCombatDamage(card, player, dealt);
+    }
+
+    /// <summary>
+    /// #5774 — the turn's history of damage, which "dealt damage by this creature this turn" and
+    /// the like read. Its source is an object (CR 400.7): the permanent or spell the source is
+    /// now, or, for a source that has moved on since the resolving ability named it or since it
+    /// left the battlefield, the object it was (CR 608.2h).
+    /// </summary>
+    private static void Record(object? source, object target, int dealt, bool combat)
+    {
+        if (source is not Card card) return;
+        var targetPlayer = target as Player;
+        var targetCard = target as Card;
+        if (targetPlayer is null && targetCard is null) return;
+        var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;
+        turn?.RecordDamage(new DamageDealt(
+            card.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)),
+            targetPlayer?.Id, targetCard?.Ref, dealt, combat));
     }
 
     /// <summary>The <see cref="DamageDealtEvent"/> for damage the funnel dealt

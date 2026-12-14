@@ -4,9 +4,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
@@ -31,10 +29,17 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "C")]
 public class SteelHellkiteFactoryTests
 {
-    private readonly TestGame _game = new();
+    private readonly TestGame _game = new(
+        alice: new(Deck: ["Island", "Island"]), bob: new(Deck: ["Island", "Island"]));
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
-    private IEventBus _bus => _game.Services.EventBus;
+
+    // Combat damage through the one place damage is dealt (CR 120), which records it.
+    private void Hit(object target, Permanent source, int amount)
+    {
+        using var scope = _game.Game.EnterScope();
+        DamageFunnel.Deal(target, amount, source, combat: true);
+    }
 
     private Creature Hellkite() => (Creature)_game.Place(_alice, "Steel Hellkite");
 
@@ -123,7 +128,7 @@ public class SteelHellkiteFactoryTests
         // Alice is not.
         var aliceBear = MakePermanent(_alice, "Friendly Bear", "{1}{G}", 2, 2);
 
-        _bus.Publish(new CombatDamageDealtEvent(hellkite, _bob, amount: 3));
+        Hit(_bob, hellkite, 3);
 
         ResolveSweep(hellkite, 2);
 
@@ -142,7 +147,7 @@ public class SteelHellkiteFactoryTests
         var bobBlocker = MakePermanent(_bob, "Memnite", "{0}", 1, 1);
         var bobOne = MakePermanent(_bob, "Birds of Paradise", "{G}", 0, 1); // mv 1.
 
-        _bus.Publish(new CombatDamageDealtEvent(hellkite, target: bobBlocker, amount: 1));
+        Hit(bobBlocker, hellkite, 1);
 
         ResolveSweep(hellkite, 1);
 
@@ -163,11 +168,11 @@ public class SteelHellkiteFactoryTests
     }
 
     [Fact]
-    public void VictimSet_IsClearedOnTurnStart()
+    public async Task VictimSet_IsClearedOnTurnStart()
     {
         var hellkite = Hellkite();
-        _bus.Publish(new CombatDamageDealtEvent(hellkite, _bob, amount: 3));
-        _bus.Publish(new TurnStartedEvent(_bob, turnNumber: 2));
+        Hit(_bob, hellkite, 3);
+        await _game.RunTurnAsync(_bob, 2);
         var bobBear = MakePermanent(_bob, "Grizzly Bears", "{1}{G}", 2, 2);
 
         ResolveSweep(hellkite, 2);
@@ -187,7 +192,7 @@ public class SteelHellkiteFactoryTests
         var bobLand = new Majik.Core.Cards.Land("Wastes");
         _game.Place(_bob, bobLand);
 
-        _bus.Publish(new CombatDamageDealtEvent(hellkite, _bob, amount: 1));
+        Hit(_bob, hellkite, 1);
 
         ResolveSweep(hellkite, 0);
 
@@ -203,7 +208,7 @@ public class SteelHellkiteFactoryTests
         var hellkite = Hellkite();
         var colossus = MakePermanent(_bob, "Colossus", "{2}", 2, 2);
         colossus.AddAbility(new KeywordAbility("Indestructible", colossus, _bob));
-        _bus.Publish(new CombatDamageDealtEvent(hellkite, _bob, amount: 5));
+        Hit(_bob, hellkite, 5);
 
         ResolveSweep(hellkite, 2);
 
@@ -216,7 +221,7 @@ public class SteelHellkiteFactoryTests
         var hellkite = Hellkite();
         var bobBear = MakePermanent(_bob, "Grizzly Bears", "{1}{G}", 2, 2);
         var otherAttacker = MakePermanent(_alice, "Random Beater", "{2}", 3, 3);
-        _bus.Publish(new CombatDamageDealtEvent(otherAttacker, _bob, amount: 3));
+        Hit(_bob, otherAttacker, 3);
 
         ResolveSweep(hellkite, 2);
 
@@ -231,6 +236,6 @@ public class SteelHellkiteFactoryTests
         // ResolutionContext, so Agatha's Soul Cauldron may re-home it to a
         // bearer via ActivatedAbility.RebindTo (CR 707.2 / 613.1f).
         Sweep(SteelHellkiteFactory.Create(_alice)).RebindSafe.Should().BeTrue(
-            "the re-sourced sweep reads ResolutionContext.Source for the 'damaged by this creature this turn' linkage.");
+            "the sweep reads its source object off the ResolutionContext, so it asks about the bearer's damage.");
     }
 }

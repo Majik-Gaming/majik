@@ -3210,13 +3210,10 @@ public class AgathasSoulCauldronTests
     // -----------------------------------------------------------------------
     // agatha-rebind-steel-hellkite-variable-x-sweep — the HARD bespoke case:
     // Steel Hellkite's "{X}: Destroy each nonland permanent with mv X whose
-    // controller was dealt combat damage by THIS CREATURE this turn." The
-    // "damaged by this creature this turn" linkage was migrated to key the
-    // combat-victim tracker BY THE DAMAGE-SOURCE permanent + read the sweep's
-    // live source off ResolutionContext.Source, so re-homing the REAL ability
-    // to a BEARER destroys permanents whose controller the BEARER damaged — not
-    // the exiled Steel Hellkite's stale linkage. The X already threads via
-    // ChosenX (GAP 2); this closes the residual combat-damage re-source.
+    // controller was dealt combat damage by THIS CREATURE this turn." The sweep
+    // asks the turn's history of damage about its own source object, so the
+    // REAL ability re-homed to a BEARER destroys permanents whose controller the
+    // BEARER damaged, not the exiled Steel Hellkite. X threads via ChosenX.
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -3224,12 +3221,10 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
-        // A REAL Steel Hellkite in the graveyard, built with the LIVE bus so its
-        // per-source combat-victim tracker sees the bearer's combat damage too.
+        // A REAL Steel Hellkite in the graveyard.
         var hellkite = (Creature)_game.Game.CreateCard(alice, "Steel Hellkite");
         _game.Place(alice, hellkite, ZoneType.Graveyard);
 
@@ -3258,8 +3253,7 @@ public class AgathasSoulCauldronTests
         var bobBear = new Creature("Grizzly Bears", "1G", 2, 2);
         _game.Place(bob, bobBear);
 
-        bus.Publish(new Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent(
-            bearer, bob, amount: 3));
+        Majik.Core.Effects.DamageFunnel.Deal(bob, 3, bearer, combat: true);
 
         // Resolve the re-homed sweep for X = 2 through the ability path so
         // ResolutionContext.Source = the bearer and the victim set is the
@@ -3286,7 +3280,6 @@ public class AgathasSoulCauldronTests
         // re-homed sweep. The bearer dealt no combat damage, so nothing dies.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3308,8 +3301,7 @@ public class AgathasSoulCauldronTests
 
         // The EXILED Steel Hellkite "deals" combat damage (stale linkage) — must
         // populate Steel Hellkite's source slot, NOT the bearer's.
-        bus.Publish(new Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent(
-            hellkite, bob, amount: 3));
+        Majik.Core.Effects.DamageFunnel.Deal(bob, 3, hellkite, combat: true);
 
         sweep = sweep.WithAnnouncedX(2);
         var game = new Majik.Core.Game.GameContext(
@@ -4959,10 +4951,9 @@ public class AgathasSoulCauldronTests
     //   * "{2}: This creature gets +1/+0 until end of turn." — reads
     //     ResolutionContext.Source for the pump subject (migrated earlier).
     //   * "{X}: Destroy each nonland permanent with mv X whose controller was
-    //     dealt combat damage by THIS CREATURE this turn." — the combat-victim
-    //     tracker is now keyed by the damage-SOURCE permanent and the sweep
-    //     reads its victim set + X off the live ResolutionContext, so re-homing
-    //     it to a BEARER uses the BEARER's combat-damage linkage.
+    //     dealt combat damage by THIS CREATURE this turn." — the sweep reads its
+    //     source object + X off the live ResolutionContext and asks the turn's
+    //     damage history, so re-homing it to a BEARER uses the BEARER's damage.
     // Agatha's group-grant re-homes BOTH real abilities onto a counter-bearing
     // bearer via ActivatedAbility.RebindTo (CR 707.2 / 613.1f).
     // -----------------------------------------------------------------------
