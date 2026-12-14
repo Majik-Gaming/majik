@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blinding Souleater	hash	6bfd027f6cbbb386	
+Blinding Souleater	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Phyrexian Cleric 1/3
+Blinding Souleater	1	family:pay-and-tap-target({W/P};tap;creature)	{W/P}, {T}: Tap target creature.

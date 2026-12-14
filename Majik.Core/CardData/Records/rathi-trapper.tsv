@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rathi Trapper	hash	9cddadf141720b99	
+Rathi Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Rebel Rogue 1/2
+Rathi Trapper	1	family:pay-and-tap-target({B};tap;creature)	{B}, {T}: Tap target creature.

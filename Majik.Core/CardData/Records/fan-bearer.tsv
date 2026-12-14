@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fan Bearer	hash	2c78cfcb0fe40d5c	
+Fan Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Zombie 1/2
+Fan Bearer	1	family:pay-and-tap-target({2};tap;creature)	{2}, {T}: Tap target creature.
