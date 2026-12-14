@@ -181,4 +181,10 @@ chooses one without targeting (Rules 301.5c and 701.3). An illegal attachment le
 former bearer in place. The trigger still creates tokens if the Equipment has left the
 battlefield. State-based actions check the tokens after resolution (Rules 113.7a and 704.4).
 
+An activated ability that attaches its source to its target sets
+`ActivatedAbility.AttachesSourceToTarget` (equip does; a hand-written attach sets it).
+Aiming it at the current bearer is legal and does nothing (Rules 602.2 and 701.3b), so
+the engine offers it to a person and the bot skips it when its own target choice, asked
+over `ActivationTargetPreview`, names that bearer (#3895).
+
 Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).

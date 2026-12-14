@@ -355,7 +355,6 @@ public class UnimplementedCardsTests
         // A mana line on the back face that no mode binds (unresolved-mana-lines.tsv).
         ["Pinnacle Monk"] = 4074,
         // UncalledOverloadLosses: built with less than their factory gives (owner decision, 2026-12-07, #4885).
-        ["Cori-Steel Cutter"] = 4786,
         ["Ocelot Pride"] = 4789,
         ["Skateboard"] = 4790,
     };

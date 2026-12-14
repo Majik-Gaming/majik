@@ -167,7 +167,6 @@ ConspiracyTheoristFactory
 ContainmentConstructFactory
 ConversionFactory
 CopperlineGorgeFactory
-CoriSteelCutterFactory
 CoruscationMageFactory
 CounterbalanceFactory
 CourserOfKruphixFactory

@@ -367,6 +367,15 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     public Func<GameContext, object, bool>? WouldChangeSourceSomething { get; init; }
 
     /// <summary>
+    /// The ability attaches its <see cref="Source"/> to its target (equip,
+    /// CR 702.6a; Cranial Plating's {B}{B}). Attaching it to the object it is
+    /// already attached to does nothing (CR 701.3b), so a player choosing
+    /// whether to activate it compares where they would aim with the current
+    /// bearer (#3895). Carried over by <see cref="RebindTo"/>.
+    /// </summary>
+    public bool AttachesSourceToTarget { get; init; }
+
+    /// <summary>
     /// #4219 - graveyard hate: the ability's only effect exiles cards from
     /// graveyards (Relic of Progenitus, Tormod's Crypt, Nihil Spellbomb). Not a
     /// rule; the bots hold such an ability until there is a graveyard threat
@@ -523,6 +532,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
             AlsoActivatedFrom = AlsoActivatedFrom,
             WouldChangeSourceSomething = WouldChangeSourceSomething,
             ExilesGraveyardCards = ExilesGraveyardCards,
+            AttachesSourceToTarget = AttachesSourceToTarget,
             RaisedLoyaltyAsCost = RaisedLoyaltyAsCost,
             Definition = Definition,
         };

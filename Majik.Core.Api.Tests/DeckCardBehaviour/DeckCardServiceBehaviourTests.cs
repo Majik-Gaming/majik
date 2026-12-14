@@ -32,7 +32,6 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
     /// <summary>Cards whose printed behaviour is missing in a real game.</summary>
     private static readonly IReadOnlyDictionary<string, string> Broken = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Cori-Steel Cutter"] = "the second spell of the turn made no Monk token (flurry)",
         ["Ocelot Pride"] = "no Cat token at the end step after gaining life (life 23)",
     };
 
