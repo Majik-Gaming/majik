@@ -13,7 +13,6 @@ delay	Majik.Server.Tests/Matches/LayerAgreementInvariantTests.cs	1
 sleep	Majik.Bot.Tests/Search/SearchBudgetTests.cs	1
 sleep	Majik.Core.Api.Tests/ActionLogTests.cs	1
 sleep	Majik.Core.Tests/CardData/Factories/BerserkFactoryTests.cs	3
-sleep	Majik.Core.Tests/CardData/Factories/EmperorOfBonesFactoryTests.cs	1
 sleep	Majik.Core.Tests/CardData/NecropotenceTests.cs	1
 sleep	Majik.Core.Tests/Effects/ContinuousEffectsServiceTests.cs	3
 sleep	Majik.Core.Tests/Effects/Layer4TypeStripTests.cs	1
