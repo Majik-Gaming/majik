@@ -33,10 +33,8 @@ public sealed class RepeatingDelayedTriggeredAbility : DelayedTriggeredAbility
         Func<bool>? interveningIf = null)
         : base(source, controller, condition, about, targets, effects, interveningIf)
     {
+        // False for one with a longer duration ("until your next turn, whenever …"): whatever creates it
+        // unregisters it when that ends (CR 603.7b, 611.2a).
+        ExpiresAtCleanup = true;
     }
-
-    /// <summary>False for one with a longer duration ("until your next turn,
-    /// whenever …"): whatever creates it unregisters it when that ends
-    /// (CR 603.7b, 611.2a).</summary>
-    public bool ExpiresAtCleanup { get; init; } = true;
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grenzo's Ruffians	hash	4dc1cc63495664a1	
+Grenzo's Ruffians	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Goblin 2/2
+Grenzo's Ruffians	1	family:melee(this)	Melee
+Grenzo's Ruffians	2	MeleeCardsInAGameTests.GrenzosRuffians_DealsThatMuchToEachOtherOpponent, MeleeCardsInAGameTests.GrenzosRuffians_GoneWithItsTriggerOnTheStack_StillDealsIt, MeleeCardsInAGameTests.GrenzosRuffians_HittingAPlaneswalker_DoesNothing	Whenever this creature deals combat damage to an opponent, it deals that much damage to each other opponent.

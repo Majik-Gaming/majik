@@ -220,9 +220,19 @@ public class CopiedDefinitionCardsGuardTests
                 case StaticKeywordGrant or GrantedCombatHit:
                     copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>().Where(effect =>
                         ReferenceEquals(effect.Anchor, copy) && effect.Layer == Layer.Abilities
-                        && effect.IsLive()).Should().ContainSingle(what);
+                        && effect.IsLive()).Should().HaveCount(frames.Count(f => f is StaticKeywordGrant or GrantedCombatHit),
+                            $"{what}: one grant of the copy's own for each such frame");
                     break;
                 case AsEntersChoiceDef:
+                    expectedReplacements++;
+                    break;
+                case TriggeredAbilityDef:
+                    copy.Abilities.OfType<TriggeredAbility>()
+                        .Count(a => a.KeywordName is null && ReferenceEquals(a.Source, copy))
+                        .Should().Be(frames.OfType<TriggeredAbilityDef>().Count(), $"{what}: the triggered abilities are the copy's own");
+                    break;
+                case StaticNoncombatDamagePreventionDef:
+                    // The shield is a prevention effect in force while the copy is on the battlefield (CR 615.1, 611.3a).
                     expectedReplacements++;
                     break;
                 case CostModifierDef modifier:

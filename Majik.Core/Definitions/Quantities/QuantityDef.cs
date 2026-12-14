@@ -21,4 +21,10 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
+
+    /// <summary>The number for <paramref name="you"/> where no instruction is resolving: a target phrase's
+    /// bound, read as the targets are chosen (CR 601.2c) and again as the ability resolves (CR 608.2b).
+    /// Only a number counted for a player has one.</summary>
+    internal virtual int For(Players.Player you) =>
+        throw new NotSupportedException($"{GetType().Name} is not a number counted for a player.");
 }
