@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightveil Predator	hash	401d4b3474ab3336	
+Nightveil Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U}{B}{B} Creature — Vampire 3/3
+Nightveil Predator	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Nightveil Predator	2	family:static-keyword(hexproof)	Hexproof

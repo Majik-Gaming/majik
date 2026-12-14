@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacred Wolf	hash	168177853536f7c4	
+Sacred Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wolf 3/1
+Sacred Wolf	1	family:static-keyword(hexproof)	Hexproof

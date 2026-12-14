@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plated Slagwurm	hash	a3bca001fcabd754	
+Plated Slagwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Wurm 8/8
+Plated Slagwurm	1	family:static-keyword(hexproof)	Hexproof

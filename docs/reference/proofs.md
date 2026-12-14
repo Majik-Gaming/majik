@@ -23,6 +23,8 @@ A whole-line family gets the six scenarios (step L16) from a `WholeLineProof<TFa
 
 `enters-gain-life` (#5905) uses this kit for fixed positive life gains when a one-face permanent enters (CR 603.6a, 109.5, 119.3). It includes the gain lands and exercises the `EntersSelf` trigger frame with `EffectDef.GainLife`. Its proof partitions are `1` and `more than 1`. A guard compares hand-written card builders for these lines with main so the set of legacy builders can only shrink.
 
+`static-keyword` (#5945) reads standalone Hexproof on a single-face permanent outside conditional sections (CR 207.2, 702.11b). It supplies a keyword marker to the existing targeting judge, which checks the current controller and abilities at choice and resolution (CR 115, 608.2b). The proof plays each claimed card by name in four scenarios and checks a change in legality with a spell pending. Qualified keywords, keyword lists and grants require readers for their full printed wording.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage.
