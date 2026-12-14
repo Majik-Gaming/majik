@@ -102,8 +102,12 @@ public sealed partial class ManaPaymentResolver
             && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability)
                 || ManaPaymentState.ReadsTheBoardFirst(ability))
             && !ManaPaymentState.HasVariableOutput(ability)
+            // Of the abilities with a read, only an opaque one that just taps
+            // (activated first); an order-free one with an opaque read could
+            // see the life it pays.
             && (ManaPaymentState.ReadsTheBoardFirst(ability)
-                || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null })
+                || !ManaPaymentState.HasOpaqueRead(ability)
+                    && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null })
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
                 unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
