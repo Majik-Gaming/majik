@@ -78,6 +78,11 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
         return true;
     }
 
+    /// <summary>CR 118.6 — a permission to cast a card from your graveyard
+    /// (CR 601.3) is not an alternative cost (CR 118.9): the spell is cast for
+    /// the card's mana cost, with whatever life or cost the permission adds.</summary>
+    public bool ChargesItsManaCost(ICard card) => true;
+
     internal bool AllowsAnnouncement(ICard card, Player caster, int x) => _gate?.CanCast(card, caster, x) != false;
 
     /// <summary>Confirm the permission is still available before payment (CR 601.2h).</summary>

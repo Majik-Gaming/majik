@@ -238,7 +238,7 @@ public static class ZonePlayPermissions
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(player);
         if (CurrentTypes.HasType(card, Cards.Types.CardType.Land)) card.GrantPlayLandFromGraveyard();
-        card.GrantRuntimeGraveyardCast(card.ManaCostValue);
+        card.GrantRuntimeGraveyardCast();
         ExilePlayPermission.ScheduleRevocation(player, ExilePlayExpiry.EndOfTurn, eventBus, () =>
         {
             card.ClearPlayLandFromGraveyard();

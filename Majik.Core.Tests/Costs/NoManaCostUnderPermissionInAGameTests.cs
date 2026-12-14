@@ -25,7 +25,7 @@ namespace Majik.Core.Tests.Costs;
 /// "without paying its mana cost" is one (CR 118.6a, 118.9) and does.
 /// </summary>
 [Trait("NotAGuard", "plays its own games")]
-public sealed class NoManaCostUnderPermissionInAGameTests
+public sealed partial class NoManaCostUnderPermissionInAGameTests
 {
     /// <summary>The ways the offer reads for <paramref name="card"/> (CR 601.3).</summary>
     private static List<PermittedCast> Permitted(TestGame game, Player player, ICard card)
@@ -86,7 +86,7 @@ public sealed class NoManaCostUnderPermissionInAGameTests
     private static Card Impulse(TestGame game, Player caster, string name, Player? owner = null, bool anyColor = false)
     {
         var card = game.Place(owner ?? caster, name, ZoneType.Exile);
-        ExilePlayPermission.Grant(card, caster, ExileCastPrice.ItsManaCost, anyColor);
+        ExilePlayPermission.Grant(card, caster, PermittedCastPrice.ItsManaCost, anyColor);
         return card;
     }
 

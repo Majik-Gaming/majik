@@ -482,11 +482,13 @@ public partial class CastOptionsInAGameTests
     {
         var t = Alone(1, ("Ancestral Vision", ZoneType.Graveyard));
         var vision = (Card)t.Find(t.Alice, "Ancestral Vision");
-        vision.GrantRuntimeGraveyardCast(vision.ManaCostValue);
+        vision.GrantRuntimeGraveyardCast();
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, (_, _) => null);
 
         OptionsFor(prompts, vision).Should().BeEmpty();
+        prompts.Where(p => p.PlayerId == t.Alice.Id).SelectMany(p => p.ExpectedKinds)
+            .Should().NotContain(nameof(CastSpellCommand), "there is nothing to cast");
     }
 
     // ── "This turn, you may play that card" ──────────────────────────────
@@ -540,7 +542,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(Nothing, new[] { CardSubtype.Island, CardSubtype.Island },
             new[] { ("Mind Stone", ZoneType.Graveyard) }, NoLands);
         var stone = (Card)t.Find(t.Bob, "Mind Stone");
-        stone.GrantRuntimeGraveyardNonOwnerCast(t.Alice, Majik.Core.ValueObjects.ManaCost.Parse("2"), anyTypeMana: true);
+        stone.GrantRuntimeGraveyardNonOwnerCast(t.Alice, anyTypeMana: true);
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, stone, "graveyard-granted"));
 

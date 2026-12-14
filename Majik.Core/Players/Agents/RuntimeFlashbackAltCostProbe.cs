@@ -51,6 +51,9 @@ public sealed class RuntimeFlashbackAltCostProbe : IAlternativeCostProbe
         // double-checks via CanCastFor before bidding).
         if (!ReferenceEquals(concrete.Owner, caster)) yield break;
 
-        yield return new FlashbackAlternativeCost(cost);
+        // CR 118.6 — the judge the cast asks: nothing to propose if it can't be paid.
+        var way = new FlashbackAlternativeCost(cost);
+        if (UnpayableCost.Applies(concrete, way)) yield break;
+        yield return way;
     }
 }

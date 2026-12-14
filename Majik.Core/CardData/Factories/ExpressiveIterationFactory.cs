@@ -172,7 +172,7 @@ public static class ExpressiveIterationFactory
         {
             // CR 118.9 — grant matches ExileCastAlternativeCost.
             // Cost = printed mana cost (no alternate-cost rider for EI).
-            concrete.GrantRuntimeExileCast(caster, ExileCastPrice.ItsManaCost);
+            concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
         }
     }
 }

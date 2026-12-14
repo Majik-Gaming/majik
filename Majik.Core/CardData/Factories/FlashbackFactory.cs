@@ -177,7 +177,7 @@ public static class FlashbackFactory
         // Stamp the runtime flashback grant. CR 702.34 — "The flashback
         // cost is equal to its mana cost" so we read ManaCostValue
         // directly off the target (matches Snapcaster Mage's wiring).
-        target.GrantRuntimeFlashback(target.ManaCostValue);
+        target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
 
         // CR 514.2 — schedule EOT cleanup. Subscribes to StepStartedEvent
         // and clears the grant on the first Cleanup step it sees.

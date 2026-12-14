@@ -119,6 +119,12 @@ public sealed class EscapeAlternativeCost : IAlternativeCost, IChooseCardsCost
         return IsLegalInContext(caster, card);
     }
 
+    /// <summary>CR 118.6 — an escape an effect gave the card (Underworld
+    /// Breach) is its mana cost plus the exile, which can't be paid for a card
+    /// with none. A printed escape names its own cost.</summary>
+    public bool ChargesItsManaCost(ICard card) =>
+        card is Card { RuntimeEscapeCost: { } given } && AlternativeManaCost.Equals(given);
+
     /// <summary>CR 601.2h — the other cards can still be exiled.</summary>
     public bool CanPayAtCast(ICard card, Player caster) => Paid || IsLegalInContext(caster, card);
 

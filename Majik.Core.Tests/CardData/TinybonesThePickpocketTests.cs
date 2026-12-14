@@ -144,7 +144,7 @@ public class TinybonesThePickpocketTests
     public void GrantedCard_IsCastable_ByNonOwner_NotByOwner()
     {
         var bobBear = PutInGraveyard(_bob, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
-        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice, Majik.Core.ValueObjects.ManaCost.Parse("{2}"), anyTypeMana: true);
+        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice, anyTypeMana: true);
 
         var altCost = new GraveyardNonOwnerCastAlternativeCost(
             "Tinybones — cast from opponent's graveyard", bobBear.RuntimeGraveyardNonOwnerCastCost!);
@@ -159,7 +159,7 @@ public class TinybonesThePickpocketTests
     public void Grant_OnlyValidWhileInGraveyard()
     {
         var bobBear = PutInGraveyard(_bob, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
-        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice, Majik.Core.ValueObjects.ManaCost.Parse("{2}"));
+        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice);
         var altCost = new GraveyardNonOwnerCastAlternativeCost("x", Majik.Core.ValueObjects.ManaCost.Parse("{2}"));
 
         altCost.CanCastFor(bobBear, _alice).Should().BeTrue();
@@ -173,7 +173,7 @@ public class TinybonesThePickpocketTests
     public void ClearedGrant_NoLongerCastable()
     {
         var bobBear = PutInGraveyard(_bob, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
-        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice, Majik.Core.ValueObjects.ManaCost.Parse("{2}"));
+        bobBear.GrantRuntimeGraveyardNonOwnerCast(_alice);
         var altCost = new GraveyardNonOwnerCastAlternativeCost("x", Majik.Core.ValueObjects.ManaCost.Parse("{2}"));
 
         altCost.CanCastFor(bobBear, _alice).Should().BeTrue();

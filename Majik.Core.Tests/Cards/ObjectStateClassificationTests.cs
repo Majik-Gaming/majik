@@ -427,8 +427,8 @@ public class ObjectStateClassificationTests
         var bear = Bear();
         bear.SetZone(ZoneType.Hand);
         bear.SetZone(ZoneType.Graveyard);
-        bear.GrantRuntimeFlashback(ManaCost.Parse("{1}"));
-        bear.GrantRuntimeEscape(ManaCost.Parse("{1}"), 3);
+        bear.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
+        bear.GrantRuntimeEscape(3);
         bear.SetWasCast(true);
 
         bear.SetZone(ZoneType.Hand);
@@ -449,7 +449,7 @@ public class ObjectStateClassificationTests
         alice.Zones.Exile.AddCard(bear);
         bear.SetZone(ZoneType.Exile);
         bear.MarkExiledFaceDown([alice]);
-        bear.GrantRuntimeExileCast(alice, ExileCastPrice.ItsManaCost);
+        bear.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost);
         var checkpoint = CastCheckpoint.Of(bear);
 
         alice.Zones.Exile.RemoveCard(bear);

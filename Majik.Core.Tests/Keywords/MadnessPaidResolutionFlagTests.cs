@@ -40,7 +40,7 @@ public class MadnessPaidResolutionFlagTests
 
         // An impulse-style (non-madness) exile-cast grant must NOT flag madness.
         var impulse = new Creature("Ragavan Prey", "{2}{R}", 2, 2) { Owner = _bob, Controller = _bob };
-        impulse.GrantRuntimeExileCast(_bob, ExileCastPrice.ItsManaCost);
+        impulse.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);
         impulse.RuntimeExileCastIsMadness.Should().BeFalse();
     }
 

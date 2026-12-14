@@ -127,7 +127,7 @@ public class HeuristicBotAgentAltCostTests
         // Snapcaster Mage's ETB normally stamps this — short-circuit the
         // trigger and grant directly so the probe is the only thing under
         // test.
-        bolt.GrantRuntimeFlashback(ManaCost.Parse("R"));
+        bolt.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
 
         // {R} source so the bid is affordable.
         _game.Place(_alice, "Mountain");
@@ -183,7 +183,7 @@ public class HeuristicBotAgentAltCostTests
         var boltInYard = new Instant("Lightning Bolt", "R");
         boltInYard.ChangeOwner(_alice);
         _game.Place(_alice, boltInYard, ZoneType.Graveyard);
-        boltInYard.GrantRuntimeFlashback(ManaCost.Parse("R"));
+        boltInYard.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
 
         var probe = new RuntimeFlashbackAltCostProbe();
         var ctx = _game.Context(_alice);
@@ -270,7 +270,7 @@ public class HeuristicBotAgentAltCostTests
         var grantedToBob = new Instant("Ragavan Loot", "R");
         grantedToBob.ChangeOwner(_alice);
         _game.Place(_alice, grantedToBob, ZoneType.Exile);
-        grantedToBob.GrantRuntimeExileCast(_bob, ExileCastPrice.ItsManaCost);
+        grantedToBob.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);
         probe.CandidatesFor(grantedToBob, _alice, ctx).Should().BeEmpty();
     }
 }

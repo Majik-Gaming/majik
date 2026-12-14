@@ -196,7 +196,7 @@ public static class IgneousInspirationFactory
         // CR 118.9 — grant matches ExileCastAlternativeCost. Cost = the
         // exiled card's printed mana cost ("you may play that card"
         // with no alt-cost rider).
-        concrete.GrantRuntimeExileCast(caster, ExileCastPrice.ItsManaCost);
+        concrete.GrantRuntimeExileCast(caster, PermittedCastPrice.ItsManaCost);
 
         // CR 514.2 — "until the end of your next turn", on the live game's
         // bus when none was captured (#3613).

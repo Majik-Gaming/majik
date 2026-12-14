@@ -171,7 +171,7 @@ public static class FallenShinobiFactory
                     //  ManaCost.Zero — CR 118.9 / CR 601.3b.
                     if (top is Card stampable)
                     {
-                        stampable.GrantRuntimeExileCast(owner, ExileCastPrice.WithoutPayingItsManaCost);
+                        stampable.GrantRuntimeExileCast(owner, PermittedCastPrice.WithoutPayingItsManaCost);
                     }
                 }
 

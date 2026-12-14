@@ -198,7 +198,7 @@ public sealed class CloneFidelityTests
 
         // Grant: bob may cast the card from exile for {R}.
         var cost = ManaCost.Parse("{R}");
-        bolt.GrantRuntimeExileCast(bob, ExileCastPrice.ItsManaCost, spendAsAnyColor: false);
+        bolt.GrantRuntimeExileCast(bob, PermittedCastPrice.ItsManaCost, spendAsAnyColor: false);
 
         // Act: clone with both players.
         var cloned = GameStateCloner.Clone(new[] { alice, bob });

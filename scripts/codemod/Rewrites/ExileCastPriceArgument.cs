@@ -14,8 +14,8 @@ namespace Majik.Codemod.Rewrites;
 /// <c>ExilePlayPermission.Grant</c> and <c>ExilePlayPermission.GrantUntil</c>.</para>
 ///
 /// <para><b>Rewrites</b> <c>card.ManaCostValue</c>, read from the card being
-/// granted, to <c>ExileCastPrice.ItsManaCost</c>, and <c>ManaCost.Zero</c> to
-/// <c>ExileCastPrice.WithoutPayingItsManaCost</c>, adding
+/// granted, to <c>PermittedCastPrice.ItsManaCost</c>, and <c>ManaCost.Zero</c> to
+/// <c>PermittedCastPrice.WithoutPayingItsManaCost</c>, adding
 /// <c>using Majik.Core.Costs;</c> where the file has other usings and not that
 /// one.</para>
 ///
@@ -30,7 +30,7 @@ public sealed class ExileCastPriceArgument : Rewrite
     public override string Name => "exile-cast-price";
 
     public override string Description =>
-        "the price of an exile permission, `card.ManaCostValue` or `ManaCost.Zero`, becomes an `ExileCastPrice` (#5835; CR 118.6)";
+        "the price of an exile permission, `card.ManaCostValue` or `ManaCost.Zero`, becomes an `PermittedCastPrice` (#5835; CR 118.6)";
 
     public override bool MayApplyTo(string text) =>
         text.Contains("GrantRuntimeExileCast(", StringComparison.Ordinal)
@@ -127,8 +127,8 @@ public sealed class ExileCastPriceArgument : Rewrite
     // The member named, or a value of the type (a grant passing on the price it was given).
     private static bool IsAlreadyAPrice(SemanticModel model, ExpressionSyntax expression) =>
         (expression is MemberAccessExpressionSyntax { Expression: var owner }
-            && owner.ToString().EndsWith("ExileCastPrice", StringComparison.Ordinal))
-        || Roslyn.IsType(model.GetTypeInfo(expression).Type, Costs, "ExileCastPrice");
+            && owner.ToString().EndsWith("PermittedCastPrice", StringComparison.Ordinal))
+        || Roslyn.IsType(model.GetTypeInfo(expression).Type, Costs, "PermittedCastPrice");
 
     private static bool IsZero(SemanticModel model, ExpressionSyntax expression) =>
         model.GetSymbolInfo(expression).Symbol is { Name: "Zero", IsStatic: true } zero
@@ -140,13 +140,13 @@ public sealed class ExileCastPriceArgument : Rewrite
         var usings = file.Root.DescendantNodes().OfType<UsingDirectiveSyntax>()
             .Where(u => u.Alias is null && u.StaticKeyword == default && u.Name is not null)
             .ToList();
-        if (usings.Any(u => u.Name!.ToString() == Costs)) return ("ExileCastPrice", null);
-        if (usings.Count == 0) return ($"{Costs}.ExileCastPrice", null);
+        if (usings.Any(u => u.Name!.ToString() == Costs)) return ("PermittedCastPrice", null);
+        if (usings.Count == 0) return ($"{Costs}.PermittedCastPrice", null);
 
         var before = usings.LastOrDefault(u => string.CompareOrdinal(u.Name!.ToString(), Costs) < 0);
         var edit = before is null
             ? new Edit(new TextSpan(usings[0].SpanStart, 0), $"using {Costs};{file.Eol}")
             : new Edit(new TextSpan(before.Span.End, 0), $"{file.Eol}using {Costs};");
-        return ("ExileCastPrice", edit);
+        return ("PermittedCastPrice", edit);
     }
 }

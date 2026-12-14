@@ -183,7 +183,7 @@ internal static class DungeonCatalog
         await Fx.MoveToExileAsync(top, context).ConfigureAwait(false);
         foreach (var card in top.OfType<Card>())
             if (card.Zone == ZoneType.Exile)
-                ExilePlayPermission.Grant(card, you, ExileCastPrice.ItsManaCost);
+                ExilePlayPermission.Grant(card, you, PermittedCastPrice.ItsManaCost);
     }
 
     // CR 608.2g — the cast is made while the room ability resolves, or not at all.

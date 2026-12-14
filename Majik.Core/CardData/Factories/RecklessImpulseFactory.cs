@@ -97,7 +97,7 @@ public static class RecklessImpulseFactory
                             // cards" with no alternate-cost rider). Stamp only
                             // (bus null) so one shared subscription expires the
                             // whole batch.
-                            ExilePlayPermission.Grant(concrete, caster, ExileCastPrice.ItsManaCost);
+                            ExilePlayPermission.Grant(concrete, caster, PermittedCastPrice.ItsManaCost);
                             stamped.Add(concrete);
                         }
                     }

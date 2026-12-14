@@ -159,7 +159,7 @@ public static class BonehoardDracosaurFactory
                     if (top is Card concrete)
                     {
                         ExilePlayPermission.GrantUntil(
-                            concrete, controller, ExileCastPrice.ItsManaCost,
+                            concrete, controller, PermittedCastPrice.ItsManaCost,
                             ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null));
                         exiled.Add(concrete);
                     }

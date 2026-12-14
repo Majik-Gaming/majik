@@ -214,6 +214,7 @@ internal sealed class SpellStamps
 internal sealed class CastPermissions
 {
     public ManaCost? RuntimeFlashbackCost;
+    public bool RuntimeFlashbackChargesItsManaCost;
     public ManaCost? RuntimeMiracleCost;
     public ManaCost? RuntimeGraveyardCastCost;
     public Player? RuntimeExileCastAllowedCaster;

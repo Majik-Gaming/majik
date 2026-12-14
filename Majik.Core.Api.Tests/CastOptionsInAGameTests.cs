@@ -356,7 +356,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(new[] { ("Lightning Bolt", ZoneType.Exile) }, new[] { CardSubtype.Mountain },
             Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost);
+        bolt.GrantRuntimeExileCast(t.Alice, PermittedCastPrice.ItsManaCost);
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, bolt, "exile"));
 
@@ -379,7 +379,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(new[] { ("Lightning Bolt", ZoneType.Exile) }, new[] { CardSubtype.Forest },
             Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost, spendAsAnyColor: true);
+        bolt.GrantRuntimeExileCast(t.Alice, PermittedCastPrice.ItsManaCost, spendAsAnyColor: true);
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, CastOnce(t, bolt, "exile"));
 
@@ -495,7 +495,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(new[] { ("Lightning Bolt", ZoneType.Exile) }, new[] { CardSubtype.Mountain },
             Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost);
+        bolt.GrantRuntimeExileCast(t.Alice, PermittedCastPrice.ItsManaCost);
         var (onPriority, onDecision, cancelled) = CastThenCancel(t, bolt, "exile");
         var offeredAfterCancel = false;
 
@@ -580,7 +580,7 @@ public partial class CastOptionsInAGameTests
         var t = Build(new[] { ("Lightning Bolt", ZoneType.Exile) }, new[] { CardSubtype.Mountain },
             Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
         var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
-        bolt.GrantRuntimeExileCast(t.Alice, ExileCastPrice.ItsManaCost);
+        bolt.GrantRuntimeExileCast(t.Alice, PermittedCastPrice.ItsManaCost);
         void Expire(Majik.Core.Events.StepStartedEvent e)
         {
             if (e.StepType == Majik.Core.StateMachine.StepStateType.Cleanup) bolt.ClearRuntimeExileCast();

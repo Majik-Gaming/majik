@@ -35,15 +35,15 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileLandPlayAllowedPlayer"] = new("Swamp", ZoneType.Exile, true,
             (card, alice) => card.GrantRuntimeExileLandPlay(alice)),
         ["RuntimeGraveyardCastCost"] = new("Mind Stone", ZoneType.Graveyard, false,
-            (card, _) => card.GrantRuntimeGraveyardCast(ManaCost.Parse("2"))),
+            (card, _) => card.GrantRuntimeGraveyardCast()),
         ["RuntimeGraveyardNonOwnerCastAllowedCaster"] = new("Mind Stone", ZoneType.Graveyard, true,
-            (card, alice) => card.GrantRuntimeGraveyardNonOwnerCast(alice, ManaCost.Parse("2"))),
+            (card, alice) => card.GrantRuntimeGraveyardNonOwnerCast(alice)),
         ["RuntimeExileCastAllowedCaster"] = new("Mind Stone", ZoneType.Exile, true,
-            (card, alice) => card.GrantRuntimeExileCast(alice, ExileCastPrice.ItsManaCost)),
+            (card, alice) => card.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost)),
         ["RuntimeFlashbackCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
-            (card, _) => card.GrantRuntimeFlashback(ManaCost.Parse("R"))),
+            (card, _) => card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost)),
         ["RuntimeEscapeCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
-            (card, _) => card.GrantRuntimeEscape(ManaCost.Parse("R"), exileCount: 1)),
+            (card, _) => card.GrantRuntimeEscape(exileCount: 1)),
     };
 
     /// <summary>Fields that are a term of one of the permissions above, and the
@@ -56,6 +56,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastIsMadness"] = "what kind of exile cast it is",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",
+        ["RuntimeFlashbackChargesItsManaCost"] = "whether that flashback cost is the card's mana cost (CR 118.6)",
         ["RuntimeEscapeExileCount"] = "the cost of RuntimeEscapeCost",
         ["RuntimeMiracleCost"] = "a cost for a card in hand, in the window as it is drawn (CR 702.94a)",
     };
@@ -201,7 +202,7 @@ public class PlayPermissionsAreOfferedTests
         game.Place(game.Alice, "Crucible of Worlds");
         var land = game.Place(game.Alice, "Bazaar of Baghdad", ZoneType.Graveyard);
         var spell = game.Place(game.Alice, "Lurrus of the Dream-Den", ZoneType.Graveyard);
-        spell.GrantRuntimeGraveyardCast(spell.ManaCostValue);
+        spell.GrantRuntimeGraveyardCast();
         CardImplementation.IsLandPlayable(land, out _).Should().BeFalse("the case needs a refused land");
         CardImplementation.IsFacePlayable(spell, backFace: false, out _).Should().BeFalse("and a refused spell");
 

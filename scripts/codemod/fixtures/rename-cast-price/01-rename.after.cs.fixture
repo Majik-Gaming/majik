@@ -1,0 +1,10 @@
+using System;
+
+/// <summary>A <see cref="Majik.Core.Costs.PermittedCastPrice"/> passed on.</summary>
+public static class Effects
+{
+    public static PermittedCastPrice Run() => PermittedCastPrice.ItsManaCost;
+
+    public static Majik.Core.Costs.PermittedCastPrice Free() =>
+        Majik.Core.Costs.PermittedCastPrice.WithoutPayingItsManaCost;
+}
