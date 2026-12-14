@@ -222,6 +222,9 @@ public sealed partial class Game
             GoadSeats[index] = seat;
             Services.AttackRestrictions.Register(seat.Attack);
             Services.AttackRestrictions.Register(seat.OtherPlayer);
+            // #5824 — they read this game; a copy of it registers its own.
+            Services.Wiring.Add(seat.Attack);
+            Services.Wiring.Add(seat.OtherPlayer);
 
             bool IsGoaded(Permanent attacker) =>
                 ((ResolvedGoadersOf(attacker) | CachedStaticGoaders(attacker)) & bit) != 0;
@@ -288,6 +291,8 @@ public sealed partial class Game
             return;
         Services.AttackRestrictions.Unregister(seat.Attack);
         Services.AttackRestrictions.Unregister(seat.OtherPlayer);
+        Services.Wiring.Remove(seat.Attack);
+        Services.Wiring.Remove(seat.OtherPlayer);
         GoadSeats![index] = null;
     }
 

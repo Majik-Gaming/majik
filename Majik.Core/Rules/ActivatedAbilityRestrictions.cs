@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
@@ -70,6 +71,19 @@ public static class ActivatedAbilityRestrictions
         // [filter] can't be activated" stops it when the planeswalker matches).
         internal readonly List<(object Token, Predicate<LoyaltyAbility> Match)> LoyaltyByPredicate = new();
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game has the same restrictions, in the
+        /// same order, over its own objects (CR 602.5).</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+            {
+                foreach (var (token, name) in ByName) copy.ByName.Add((rebinder.Bound(token), name));
+                foreach (var (token, match) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
+                foreach (var (token, match) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
+                foreach (var (token, match) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
+            }
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();

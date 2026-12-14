@@ -49,4 +49,10 @@ public sealed class AdditionalCombatQueue
     }
 
     public void Reset() => _pending.Clear();
+
+    /// <summary>#5824 — a copy of the game owes the same combat phases (CR 500.8).</summary>
+    internal void CarryInto(AdditionalCombatQueue copy)
+    {
+        foreach (var followedByMainPhase in _pending) copy._pending.Enqueue(followedByMainPhase);
+    }
 }

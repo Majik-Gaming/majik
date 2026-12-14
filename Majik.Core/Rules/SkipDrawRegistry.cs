@@ -1,5 +1,6 @@
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
@@ -35,6 +36,14 @@ public static class SkipDrawRegistry
     {
         internal readonly List<(object Token, Func<Player, bool> Predicate)> Grants = new();
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game skips the same draws (CR 504.1, 614.10).</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+                foreach (var (token, predicate) in Grants)
+                    copy.Grants.Add((rebinder.Bound(token), rebinder.Bound(predicate)));
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
