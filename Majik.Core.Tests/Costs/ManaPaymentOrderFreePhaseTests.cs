@@ -282,4 +282,56 @@ public sealed class ManaPaymentOrderFreePhaseTests(ITestOutputHelper output)
         (copied.Steps ?? []).Select(a => (((ICard)a.Source).Name, a.ManaGenerated.ToString()))
             .Should().Equal(live.Steps.Select(a => (((ICard)a.Source).Name, a.ManaGenerated.ToString())));
     }
+    // #5862 — an offer's affordability check needs yes or no: it stops at its
+    // first witness, and does not go on to look for the cheapest payment the
+    // way auto-pay does (a seeded Commander game: a painland, Barbarian Ring
+    // and two Treasures).
+    [Theory]
+    [InlineData("{4}{R}{W}", true)]
+    [InlineData("{5}{R}{W}", true)]
+    [InlineData("{6}{R}{W}", false)]
+    public void AnAffordabilityCheck_StopsAtItsFirstWitness(string cost, bool pays)
+    {
+        using var game = new TestGame();
+        Place(game, "Battlefield Forge");
+        Place(game, "Barbarian Ring");
+        Place(game, "Mountain", 2);
+        Place(game, "Plains");
+        using (game.Game.EnterScope())
+        {
+            Majik.Core.Primitives.Fx.CreateTreasure(game.Alice, game.Services.Zones);
+            Majik.Core.Primitives.Fx.CreateTreasure(game.Alice, game.Services.Zones);
+        }
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        var manaCost = ManaCost.Parse(cost);
+
+        ManaPaymentResolver.ResetSearchStates();
+        var affordable = new ManaAvailability(resolver.Context(game.Alice)).CanPayWithAnySource(manaCost, ManaSpendContext.None);
+        output.WriteLine($"{cost}: offer {affordable}, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered states");
+
+        using var scope = game.Game.EnterScope();
+        var options = game.Alice.Zones.Battlefield.CardsView.ToList()
+            .Select(card => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
+                .Where(ManaPaymentResolver.CouldActivateInSequence)
+                .SelectMany(a => ProjectedManaAbility.For(a, null, includeFeeders: true, demand: manaCost.MaximumManaPayment))
+                .ToList())
+            .Where(group => group.Count > 0).ToList();
+        (List<IManaAbility>? Found, long States) Search(bool anyWitness)
+        {
+            ManaPaymentResolver.ResetSearchStates();
+            var found = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, manaCost, null, everySource: false,
+                anyWitness: anyWitness);
+            return (found, ManaPaymentResolver.OrderedSearchStatesTotal);
+        }
+        var witness = Search(anyWitness: true);
+        var cheapest = Search(anyWitness: false);
+        output.WriteLine($"{cost}: witness {witness.Found is not null}, {witness.States} ordered states; "
+            + $"cheapest {cheapest.Found is not null}, {cheapest.States} ordered states");
+
+        affordable.Should().Be(pays);
+        (witness.Found is not null).Should().Be(pays);
+        (cheapest.Found is not null).Should().Be(pays);
+        witness.States.Should().BeLessThanOrEqualTo(cheapest.States);
+        if (pays) witness.States.Should().BeLessThan(cheapest.States, "the first witness ends a yes/no question");
+    }
 }

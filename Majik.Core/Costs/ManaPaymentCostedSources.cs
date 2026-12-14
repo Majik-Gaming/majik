@@ -14,7 +14,7 @@ public sealed partial class ManaPaymentResolver
 {
     internal static List<IManaAbility>? FindPayment(ManaPool opening, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
-        bool keepLastLife = false, int reservedLife = 0)
+        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false)
     {
         // The suffix table is the compact form of the same search when no order
         // of activation can change a verdict: one-shot sources that are free, or
@@ -28,7 +28,7 @@ public sealed partial class ManaPaymentResolver
                 return null;
         }
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
-            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
+            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
@@ -50,6 +50,7 @@ public sealed partial class ManaPaymentResolver
             var order = best is null ? -1 : (selected.Count, Price(selected)).CompareTo((best.Count, Price(best)));
             if (order < 0 || (order == 0 && cost.HasSpendColors && ChoiceCount(selected) < ChoiceCount(best!)))
                 best = selected;
+            if (anyWitness) break;
         }
         static int ChoiceCount(IEnumerable<IManaAbility> steps) =>
             steps.OfType<ProjectedManaAbility>().Sum(a => a.Bundle.Choices.Count);
@@ -77,7 +78,7 @@ public sealed partial class ManaPaymentResolver
                 return null;
         }
 
-        return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
+        return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
     }
 
     private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
@@ -150,7 +151,7 @@ public sealed partial class ManaPaymentResolver
 
     internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
-        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife)
+        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false)
     {
         LastSearchStates = 0;
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
@@ -170,7 +171,9 @@ public sealed partial class ManaPaymentResolver
         (int Total, int Life, int Energy, int Spending) bestRank = default;
         var failed = new Dictionary<string, int>();
         var active = new HashSet<string>();
-        var witnessOnly = manual && required >= 0;
+        // A yes/no question (an offer's affordability check) or the prompt's
+        // list needs one witness, of any size or price: the first found ends it.
+        var witnessOnly = manual && required >= 0 || anyWitness;
         var depthLimit = int.MaxValue;
         var ordinals = new Dictionary<object, int>();
         var restrictions = new Dictionary<SpendRestriction, int>();
@@ -301,7 +304,9 @@ public sealed partial class ManaPaymentResolver
         }
 
         // Whether a payment of at least `total` sources from here could beat the best.
-        bool CanImprove(int total, ManaPaymentState state) => best == null || Rank(total, state).CompareTo(bestRank) < 0;
+        // Once a witness is found, a question that needs only one is answered.
+        bool CanImprove(int total, ManaPaymentState state) =>
+            best == null || !witnessOnly && Rank(total, state).CompareTo(bestRank) < 0;
 
         object Equivalence(ICard source)
         {
