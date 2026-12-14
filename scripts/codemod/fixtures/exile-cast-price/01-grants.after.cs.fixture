@@ -1,0 +1,27 @@
+using System;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+
+public static class Effects
+{
+    public static void Run(Card card, Player you)
+    {
+        card.GrantRuntimeExileCast(you, ExileCastPrice.ItsManaCost);
+        card.GrantRuntimeExileCast(you, ExileCastPrice.WithoutPayingItsManaCost);
+        card.GrantRuntimeExileCast(
+            you, ExileCastPrice.ItsManaCost, spendAsAnyColor: true);
+        ExilePlayPermission.Grant(card, you, ExileCastPrice.ItsManaCost);
+        ExilePlayPermission.GrantUntil(card, you, ExileCastPrice.WithoutPayingItsManaCost, 1);
+        ExilePlayPermission.GrantUntil(
+            card, you, price: ExileCastPrice.ItsManaCost, expiry: 1);
+    }
+
+    // A grant that passes on the price it was given is not a site.
+    public static void PassOn(Card card, Player you, Majik.Core.Costs.ExileCastPrice price)
+    {
+        ExilePlayPermission.Grant(card, you, price);
+    }
+}

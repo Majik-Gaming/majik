@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -130,7 +131,7 @@ public class PriorityLoopLandDropTests
 
         // Stamp the land-play half of Harnfel's "this turn" permission.
         Majik.Core.Keywords.ExilePlayPermission.GrantUntil(
-            land, _alice, land.ManaCostValue,
+            land, _alice, ExileCastPrice.ItsManaCost,
             Majik.Core.Keywords.ExilePlayExpiry.EndOfTurn);
 
         Majik.Core.Keywords.ExilePlayPermission.PlayableLandsFromExile(_alice)

@@ -53,7 +53,11 @@ public sealed class RuntimeExileCastAltCostProbe : IAlternativeCostProbe
         // before bidding.
         if (!ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, caster)) yield break;
 
-        yield return new ExileCastAlternativeCost(
-            $"Cast {concrete.Name} from exile ({cost})", cost);
+        var way = new ExileCastAlternativeCost($"Cast {concrete.Name} from exile ({cost})", cost);
+
+        // CR 118.6 — the engine refuses it, so it is not a bid.
+        if (UnpayableCost.Applies(concrete, way)) yield break;
+
+        yield return way;
     }
 }

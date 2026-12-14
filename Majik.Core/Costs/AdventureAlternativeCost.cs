@@ -135,11 +135,7 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
         // may then cast the creature face through ExileCastAlternativeCost.
         if (card is Card concreteCard)
         {
-            // CR 715.4 — the creature is cast for its own mana cost, not the
-            // adventure's (which the card still has while it resolves).
-            ValueObjects.ManaCost printed;
-            using (concreteCard.ReadAsFace(null)) printed = concreteCard.ManaCostValue;
-            concreteCard.GrantExileCastOnceExiled(caster, printed);
+            concreteCard.GrantExileCastOnceExiled(caster);
         }
     }
 }

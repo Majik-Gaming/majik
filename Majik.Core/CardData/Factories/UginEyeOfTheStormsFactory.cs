@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -238,7 +239,7 @@ public static class UginEyeOfTheStormsFactory
                 // CR 118.9 — "you may cast those cards without paying their
                 // mana costs": grant a runtime exile-cast at a free cost.
                 // Same surface as Ragavan's "you may cast that card".
-                card.GrantRuntimeExileCast(controller, ManaCost.Zero);
+                card.GrantRuntimeExileCast(controller, ExileCastPrice.WithoutPayingItsManaCost);
             }
 
             // "then shuffle" — CR 400.7. Only when a random source is

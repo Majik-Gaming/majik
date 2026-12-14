@@ -87,10 +87,9 @@ internal sealed class ProposeTheSpell : ICastStage
             return $"Cannot cast {card.Name}: a land is played, not cast (CR 305.9).";
         }
 
-        // CR 118.6 — an object with no mana cost can't be cast for it.
-        if ((proposal.WithPriority || proposal.WhileResolving) && alternativeCost is null
-            && card is Card { ManaCost: var printedCost }
-            && string.IsNullOrWhiteSpace(printedCost))
+        // CR 118.6 — an object with no mana cost can't be cast for it, whether
+        // nothing else was chosen or a permission charges it.
+        if ((proposal.WithPriority || proposal.WhileResolving) && UnpayableCost.Applies(card, alternativeCost))
         {
             return $"Cannot cast {card.Name}: it has no mana cost (CR 118.6).";
         }

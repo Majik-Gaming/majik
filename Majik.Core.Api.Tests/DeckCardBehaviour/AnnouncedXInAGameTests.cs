@@ -423,7 +423,7 @@ public sealed class AnnouncedXInAGameTests
         var first = game.Place(game.Bob, "Hill Giant");
         var second = game.Place(game.Bob, "Hill Giant");
         var cost = ValueObjects.ManaCost.Parse("{X}{U}{U}");
-        card.GrantRuntimeExileCast(game.Alice, cost, isMadness: true);
+        card.GrantMadnessCast(game.Alice, cost);
         game.AddMana(game.Alice, "3UU");
         game.Script(game.Alice).QueueX(3);
         game.Script(game.Alice).QueueTargets([first]);

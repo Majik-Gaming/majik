@@ -1,0 +1,4 @@
+neither the card's mana value nor zero
+another object's mana value
+madness window
+neither the card's mana value nor zero

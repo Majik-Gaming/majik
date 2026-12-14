@@ -98,6 +98,40 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Costs/SurgeAlternativeCost.cs",
             "Majik.Core/Costs/SuspendAlternativeCost.cs");
 
+    private const string PricedFromTheManaValue =
+        @"\b(GrantRuntimeExileCast|GrantMadnessCast|ExilePlayPermission\.Grant(Until)?)\s*\([^;{]*\bManaCostValue\b";
+
+    /// <summary>#5835 — CR 118.6: a card with no mana cost reads as zero from
+    /// <c>ManaCostValue</c>, so a permission priced from it casts that card for
+    /// nothing. A grant says an <c>ExileCastPrice</c> instead.</summary>
+    [Fact]
+    public void NoExilePermissionIsPricedFromItsManaCostValue()
+    {
+        // Whole files, not lines: a call wraps.
+        var root = RepoRoot();
+        new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Server" }
+            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(path => Regex.IsMatch(
+                string.Join('\n', File.ReadLines(path).Where(line => !line.TrimStart().StartsWith("//"))),
+                PricedFromTheManaValue))
+            .Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("card.GrantRuntimeExileCast(you, card.ManaCostValue);")]
+    [InlineData("card.GrantMadnessCast(you, card.ManaCostValue);")]
+    [InlineData("ExilePlayPermission.Grant(card, you, card.ManaCostValue);")]
+    [InlineData("ExilePlayPermission.GrantUntil(\n    top, you, top.ManaCostValue, expiry);")]
+    public void SuchAPrice_IsWhatTheGuardFinds(string call) =>
+        Regex.IsMatch(call, PricedFromTheManaValue).Should().BeTrue();
+
+    /// <summary>CR 702.35b — the madness window names a price of its own, an
+    /// alternative cost, so only the discard that opens it does.</summary>
+    [Fact]
+    public void OnlyTheDiscardFunnel_OpensAMadnessCast() =>
+        Uses(@"\.GrantMadnessCast\(").Should().Equal("Majik.Core/Primitives/Fx.cs");
+
     private static IEnumerable<string> Uses(string pattern)
     {
         var root = RepoRoot();

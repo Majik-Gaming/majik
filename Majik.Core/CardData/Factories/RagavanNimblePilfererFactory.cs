@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -155,7 +156,7 @@ public static class RagavanNimblePilfererFactory
                 //    caster; cost is the card's printed mana cost.
                 if (top is Card stampable)
                 {
-                    stampable.GrantRuntimeExileCast(owner, stampable.ManaCostValue);
+                    stampable.GrantRuntimeExileCast(owner, ExileCastPrice.ItsManaCost);
 
                     // 4) EOT cleanup — CR 514.2: the grant ends at this
                     //    turn's cleanup, on the live game's bus when none

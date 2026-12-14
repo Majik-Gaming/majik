@@ -1,0 +1,47 @@
+namespace Majik.Core.ValueObjects
+{
+    public sealed class ManaCost
+    {
+        public static ManaCost Zero { get; } = new();
+        public static ManaCost Parse(string text) => new();
+    }
+}
+
+namespace Majik.Core.Players
+{
+    public sealed class Player { }
+}
+
+namespace Majik.Core.Costs
+{
+    public enum ExileCastPrice { ItsManaCost, WithoutPayingItsManaCost }
+}
+
+namespace Majik.Core.Cards
+{
+    public sealed class Card
+    {
+        public Majik.Core.ValueObjects.ManaCost ManaCostValue { get; } = new();
+
+        public void GrantRuntimeExileCast(
+            Majik.Core.Players.Player caster, Majik.Core.ValueObjects.ManaCost cost,
+            bool spendAsAnyColor = false, bool isMadness = false)
+        { }
+    }
+}
+
+namespace Majik.Core.Keywords
+{
+    public static class ExilePlayPermission
+    {
+        public static void Grant(
+            Majik.Core.Cards.Card card, Majik.Core.Players.Player caster, Majik.Core.ValueObjects.ManaCost cost,
+            bool spendAsAnyColor = false)
+        { }
+
+        public static void GrantUntil(
+            Majik.Core.Cards.Card card, Majik.Core.Players.Player caster, Majik.Core.ValueObjects.ManaCost cost,
+            int expiry, bool spendAsAnyColor = false)
+        { }
+    }
+}

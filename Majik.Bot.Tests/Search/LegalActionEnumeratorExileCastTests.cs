@@ -26,15 +26,14 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        // Fiery Temper discarded to madness — exiled, granted {B}{R}.
+        // Fiery Temper discarded to madness — exiled, granted {R}.
         var temper = new Instant("Fiery Temper", "1RR");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
-        temper.GrantRuntimeExileCast(s.Self, ManaCost.Parse("{B}{R}"));
+        temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
 
-        // Two lands for {B}{R} (colour-blind affordability, 2 mana).
+        // One land pays {R}.
         s.AddLandToBattlefield(s.Self, "Mountain");
-        s.AddLandToBattlefield(s.Self, "Swamp");
 
         var casts = LegalActionEnumerator.ForPriority(s.Context, s.Self)
             .OfType<PriorityAction.CastSpell>()
@@ -43,7 +42,7 @@ public class LegalActionEnumeratorExileCastTests
         var exileCast = casts.SingleOrDefault(c => ReferenceEquals(c.Card, temper));
         exileCast.Should().NotBeNull();
         exileCast!.AlternativeCost.Should().BeOfType<ExileCastAlternativeCost>();
-        exileCast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{B}{R}"));
+        exileCast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
     }
 
     [Fact]
@@ -75,7 +74,7 @@ public class LegalActionEnumeratorExileCastTests
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         // Grant is for the opponent, not self.
-        temper.GrantRuntimeExileCast(s.Opponent, ManaCost.Parse("{B}{R}"));
+        temper.GrantMadnessCast(s.Opponent, ManaCost.Parse("{R}"));
 
         s.AddLandToBattlefield(s.Self, "Mountain");
         s.AddLandToBattlefield(s.Self, "Swamp");
@@ -95,11 +94,9 @@ public class LegalActionEnumeratorExileCastTests
         var temper = new Instant("Fiery Temper", "1RR");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
-        temper.GrantRuntimeExileCast(s.Self, ManaCost.Parse("{B}{R}"));
+        temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
 
-        // Only one land — {B}{R} (2 mana) is unaffordable.
-        s.AddLandToBattlefield(s.Self, "Mountain");
-
+        // No land, so {R} cannot be paid.
         var casts = LegalActionEnumerator.ForPriority(s.Context, s.Self)
             .OfType<PriorityAction.CastSpell>()
             .ToList();

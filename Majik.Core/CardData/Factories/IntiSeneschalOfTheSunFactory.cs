@@ -3,6 +3,7 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -363,7 +364,7 @@ public static class IntiSeneschalOfTheSunFactory
         // CR 118.9 — "you may play that card": authorise casting for the
         // printed mana cost. Same impulse primitive as Emberheart / Light Up
         // the Stage.
-        stampable.GrantRuntimeExileCast(controller, stampable.ManaCostValue);
+        stampable.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
 
         // "Until your next end step" (CR 514.2). Clear on the controller's
         // NEXT End step. The discard can happen on the controller's own turn

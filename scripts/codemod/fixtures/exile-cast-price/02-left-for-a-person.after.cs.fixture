@@ -1,0 +1,21 @@
+using Majik.Core.Cards;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+
+public sealed class Other
+{
+    public void Grant(Card card, Player you, ManaCost cost) { }
+}
+
+public static class Effects
+{
+    public static void Run(Card card, Card other, Player you, ManaCost madness, Other unrelated)
+    {
+        card.GrantRuntimeExileCast(you, ManaCost.Parse("{1}{R}"));
+        ExilePlayPermission.Grant(card, you, other.ManaCostValue);
+        card.GrantRuntimeExileCast(you, madness, spendAsAnyColor: false, isMadness: true);
+        ExilePlayPermission.GrantUntil(card, you, madness, 1);
+        unrelated.Grant(card, you, card.ManaCostValue);
+    }
+}

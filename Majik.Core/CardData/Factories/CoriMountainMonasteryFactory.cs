@@ -189,7 +189,7 @@ public static class CoriMountainMonasteryFactory
         // test path clears it by hand). The grant pays the card's printed mana
         // cost ("you may play that card" with no alternate-cost rider).
         ExilePlayPermission.GrantUntil(
-            top, controller, top.ManaCostValue,
+            top, controller, ExileCastPrice.ItsManaCost,
             ExilePlayExpiry.EndOfYourNextTurn, eventBus);
     }
 

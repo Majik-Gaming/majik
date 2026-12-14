@@ -39,7 +39,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeGraveyardNonOwnerCastAllowedCaster"] = new("Mind Stone", ZoneType.Graveyard, true,
             (card, alice) => card.GrantRuntimeGraveyardNonOwnerCast(alice, ManaCost.Parse("2"))),
         ["RuntimeExileCastAllowedCaster"] = new("Mind Stone", ZoneType.Exile, true,
-            (card, alice) => card.GrantRuntimeExileCast(alice, ManaCost.Parse("2"))),
+            (card, alice) => card.GrantRuntimeExileCast(alice, ExileCastPrice.ItsManaCost)),
         ["RuntimeFlashbackCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
             (card, _) => card.GrantRuntimeFlashback(ManaCost.Parse("R"))),
         ["RuntimeEscapeCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
@@ -51,6 +51,7 @@ public class PlayPermissionsAreOfferedTests
     private static readonly Dictionary<string, string> NotAPermissionOfItsOwn = new()
     {
         ["RuntimeExileCastCost"] = "the cost of RuntimeExileCastAllowedCaster",
+        ["RuntimeExileCastChargesItsManaCost"] = "whether that cost is the card's mana cost (CR 118.6)",
         ["RuntimeExileCastSpendAsAnyColor"] = "how that cost may be paid",
         ["RuntimeExileCastIsMadness"] = "what kind of exile cast it is",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",

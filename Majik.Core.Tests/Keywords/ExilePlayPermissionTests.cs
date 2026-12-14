@@ -43,7 +43,7 @@ public class ExilePlayPermissionTests
         var card = NewExiled(_alice);
 
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfTurn);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn);
 
         card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
         card.RuntimeExileCastCost.Should().Be(card.ManaCostValue);
@@ -64,7 +64,7 @@ public class ExilePlayPermissionTests
         var card = NewExiled(_alice);
 
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfTurn, bus);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, bus);
 
         card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
@@ -80,7 +80,7 @@ public class ExilePlayPermissionTests
 
         // Alice's grant is made during Bob's turn (an instant-speed impulse).
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfTurn, bus);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, bus);
 
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _bob));
         card.RuntimeExileCastAllowedCaster.Should().BeNull(
@@ -96,7 +96,7 @@ public class ExilePlayPermissionTests
         var card = NewExiled(_alice);
 
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfYourNextTurn, bus);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, bus);
 
         // This turn's cleanup (Alice's) — grant must survive.
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
@@ -123,7 +123,7 @@ public class ExilePlayPermissionTests
 
         // Granted during Bob's turn 2 (an instant: March of Reckless Joy).
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfYourNextTurn, bus);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, bus);
 
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _bob));
         card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
@@ -143,7 +143,7 @@ public class ExilePlayPermissionTests
         var card = NewExiled(_alice);
 
         var revoke = ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfTurn, eventBus: null);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, eventBus: null);
 
         card.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice,
             "without a bus the grant lingers until the returned revoke runs");
@@ -162,8 +162,8 @@ public class ExilePlayPermissionTests
         var c1 = NewExiled(_alice, "A");
         var c2 = NewExiled(_alice, "B");
 
-        c1.GrantRuntimeExileCast(_alice, c1.ManaCostValue);
-        c2.GrantRuntimeExileCast(_alice, c2.ManaCostValue);
+        c1.GrantRuntimeExileCast(_alice, ExileCastPrice.ItsManaCost);
+        c2.GrantRuntimeExileCast(_alice, ExileCastPrice.ItsManaCost);
 
         ExilePlayPermission.ScheduleRevocation(
             _alice, ExilePlayExpiry.EndOfTurn, bus,
@@ -181,7 +181,7 @@ public class ExilePlayPermissionTests
     {
         using var scope = EventBusRegistry.PushScope(); // no game: no live bus
         var card = NewExiled(_alice);
-        card.GrantRuntimeExileCast(_alice, card.ManaCostValue);
+        card.GrantRuntimeExileCast(_alice, ExileCastPrice.ItsManaCost);
         using var faults = Majik.Core.Game.EngineDiagnostics.Collect();
 
         var act = () => ExilePlayPermission.ScheduleRevocation(
@@ -204,7 +204,7 @@ public class ExilePlayPermissionTests
         var bus = _game.Services.EventBus;
         EventBusRegistry.Set(_alice, bus);
         var card = NewExiled(_alice);
-        card.GrantRuntimeExileCast(_alice, card.ManaCostValue);
+        card.GrantRuntimeExileCast(_alice, ExileCastPrice.ItsManaCost);
 
         ExilePlayPermission.ScheduleRevocation(
             _alice, ExilePlayExpiry.EndOfTurn, eventBus: null, card.ClearRuntimeExileCast);
@@ -232,7 +232,7 @@ public class ExilePlayPermissionTests
         var land = NewExiledLand(_alice);
 
         ExilePlayPermission.GrantUntil(
-            land, _alice, land.ManaCostValue, ExilePlayExpiry.EndOfTurn);
+            land, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn);
 
         land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(_alice,
             "an exiled land receives the land-play half of the play permission");
@@ -250,7 +250,7 @@ public class ExilePlayPermissionTests
         var land = NewExiledLand(_alice);
 
         ExilePlayPermission.GrantUntil(
-            land, _alice, land.ManaCostValue, ExilePlayExpiry.EndOfTurn, bus);
+            land, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, bus);
 
         land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(_alice);
 
@@ -269,7 +269,7 @@ public class ExilePlayPermissionTests
         var card = NewExiled(_alice);
 
         ExilePlayPermission.GrantUntil(
-            card, _alice, card.ManaCostValue, ExilePlayExpiry.EndOfTurn);
+            card, _alice, ExileCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn);
 
         card.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
         ExilePlayPermission.PlayableLandsFromExile(_alice).Should().BeEmpty();

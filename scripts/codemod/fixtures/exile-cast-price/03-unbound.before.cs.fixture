@@ -1,0 +1,11 @@
+using Majik.Core.Players;
+using Majik.Core.ValueObjects;
+
+public static class Effects
+{
+    public static void Run(Player you)
+    {
+        var castable = SomethingThatDoesNotBind();
+        foreach (var spell in castable) spell.GrantRuntimeExileCast(you, ManaCost.Zero);
+    }
+}

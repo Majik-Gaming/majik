@@ -26,7 +26,7 @@ public class LandIsNotCastTests
         var game = new TestGame();
         var alice = game.Alice;
         var swamp = (Card)game.Place(alice, "Swamp", ZoneType.Exile);
-        ExilePlayPermission.Grant(swamp, alice, ManaCost.Zero);
+        ExilePlayPermission.Grant(swamp, alice, ExileCastPrice.WithoutPayingItsManaCost);
         var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
         var ctx = new GameContext(alice, game.Players, alice, 1, StepStateType.PreCombatMain, game.Services.Stack);
 

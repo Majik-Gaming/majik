@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -171,7 +172,7 @@ public static class ExpressiveIterationFactory
         {
             // CR 118.9 — grant matches ExileCastAlternativeCost.
             // Cost = printed mana cost (no alternate-cost rider for EI).
-            concrete.GrantRuntimeExileCast(caster, concrete.ManaCostValue);
+            concrete.GrantRuntimeExileCast(caster, ExileCastPrice.ItsManaCost);
         }
     }
 }

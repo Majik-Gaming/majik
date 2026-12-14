@@ -145,7 +145,7 @@ public static class ExperimentalSynthesizerFactory
                 // CR 118.9 — "you may play that card" with no alternate-cost
                 // rider: the grant authorises casting for the printed mana
                 // cost. Same impulse-draw primitive as Emberheart Challenger.
-                concrete.GrantRuntimeExileCast(controller, concrete.ManaCostValue);
+                concrete.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
 
                 // CR 514.2 — "until end of turn" is a SINGLE Cleanup: clear
                 // the grant at the next Cleanup step. (The leaves half can

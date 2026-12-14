@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -197,7 +198,7 @@ public sealed class CloneFidelityTests
 
         // Grant: bob may cast the card from exile for {R}.
         var cost = ManaCost.Parse("{R}");
-        bolt.GrantRuntimeExileCast(bob, cost, spendAsAnyColor: false);
+        bolt.GrantRuntimeExileCast(bob, ExileCastPrice.ItsManaCost, spendAsAnyColor: false);
 
         // Act: clone with both players.
         var cloned = GameStateCloner.Clone(new[] { alice, bob });
@@ -213,6 +214,7 @@ public sealed class CloneFidelityTests
         // Companion fields must be preserved.
         cBolt.RuntimeExileCastCost.Should().Be(cost);
         cBolt.RuntimeExileCastSpendAsAnyColor.Should().BeFalse();
+        cBolt.RuntimeExileCastChargesItsManaCost.Should().BeTrue();
     }
 
     [Fact]

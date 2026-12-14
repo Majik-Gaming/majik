@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -448,7 +449,7 @@ public class ObjectStateClassificationTests
         alice.Zones.Exile.AddCard(bear);
         bear.SetZone(ZoneType.Exile);
         bear.MarkExiledFaceDown([alice]);
-        bear.GrantRuntimeExileCast(alice, ManaCost.Parse("{1}"));
+        bear.GrantRuntimeExileCast(alice, ExileCastPrice.ItsManaCost);
         var checkpoint = CastCheckpoint.Of(bear);
 
         alice.Zones.Exile.RemoveCard(bear);

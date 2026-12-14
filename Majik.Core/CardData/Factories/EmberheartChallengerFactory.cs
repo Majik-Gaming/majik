@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -206,7 +207,7 @@ public static class EmberheartChallengerFactory
                 // CR 118.9 — "you may play that card" with no alternate-cost
                 // rider: the grant authorises casting for the printed mana
                 // cost. Same impulse-draw primitive as LightUpTheStage.
-                concrete.GrantRuntimeExileCast(controller, concrete.ManaCostValue);
+                concrete.GrantRuntimeExileCast(controller, ExileCastPrice.ItsManaCost);
 
                 // CR 514.2 — "until end of turn" is a SINGLE Cleanup: clear
                 // the grant at the next Cleanup belonging to any player after
