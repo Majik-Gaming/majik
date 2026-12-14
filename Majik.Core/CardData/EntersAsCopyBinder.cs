@@ -78,7 +78,7 @@ public static class EntersAsCopyBinder
             : entity.OracleText;
         if (Read(text, card.Name)?.Line is not { } line) return false;
 
-        replacements.Register(new EntersAsCopyReplacement(card, line, effects, replacements));
+        replacements.Register(new EntersAsCopyReplacement(card, line, effects, replacements, card.Name));
         if (card is Permanent permanent) permanent.ActiveEffects = effects;
         return true;
     }

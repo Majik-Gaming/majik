@@ -4,6 +4,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.LayerMatrix;
 using Majik.Core.Cards;
+using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -152,6 +153,123 @@ public sealed class EntersAsCopyInAGameTests
         asked.Should().ContainSingle();
         clone.Zone.Should().Be(ZoneType.Graveyard, "a 0/0 creature dies (CR 704.5f)");
     }
+
+    /// <summary>#5825, CR 614.5, 800.4a — three seats: the second Copy Enchantment takes
+    /// one of two printed ones and is asked once; if that one's controller concedes while
+    /// the question is open, the event is prepared again and asked once more, never a third
+    /// time.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASecondCopyEnchantmentWithThreeSeats_TakesAPrintedOne_AndReturns(bool itsOwnerConcedes)
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Copy Enchantment"], Battlefield: ["Island", "Island", "Island"]),
+            new Seat(Battlefield: ["Copy Enchantment"]),
+            new Seat(Battlefield: ["Copy Enchantment"]));
+        var held = t.In(t.Alice, ZoneType.Hand, "Copy Enchantment");
+        var bobs = t.In(t.Bob, ZoneType.Battlefield, "Copy Enchantment");
+        var carols = t.In(t.Carol, ZoneType.Battlefield, "Copy Enchantment");
+        var asked = new List<Guid[]>();
+        Task? concession = null;
+        t.CancelPrompt = p =>
+        {
+            if (!IsCopyQuestion(p)) return false;
+            // A loop is ended here: the question is left unanswered.
+            if (asked.Count > 3) return true;
+            if (!itsOwnerConcedes || concession is not null) return false;
+            asked.Add(Offered(p));
+            concession = t.Facade.ConcedeAsync(t.Carol.Id);
+            return true;
+        };
+        t.ChoiceAnswer = p =>
+        {
+            if (!IsCopyQuestion(p)) return null;
+            asked.Add(Offered(p));
+            var take = Offered(p).Contains(carols.InstanceId) ? carols : bobs;
+            return new ChoiceCommand(p.ChoiceView!.Kind, [take.InstanceId]);
+        };
+        var zone = ZoneType.Hand;
+        var copyEffects = 0;
+
+        await t.RunAsync(Look.InMain(t,
+            () => LiveTable.Cast(held),
+            () => { zone = held.Zone; copyEffects = CopyEffectsOn(t, held); return null; }));
+
+        t.Problems.Should().BeEmpty();
+        if (concession is not null) await concession.WaitAsync(HangGuard.Bound);
+        asked.Should().HaveCount(itsOwnerConcedes ? 2 : 1);
+        asked[0].Should().BeEquivalentTo([bobs.InstanceId, carols.InstanceId]);
+        if (itsOwnerConcedes) asked[1].Should().Equal(bobs.InstanceId);
+        zone.Should().Be(ZoneType.Battlefield);
+        copyEffects.Should().Be(1);
+    }
+
+    /// <summary>#5825 — the game saved after the second Copy Enchantment has entered replays
+    /// to the same state: one question, one answer in the log.</summary>
+    [Fact]
+    public async Task ASavedGameWithASecondCopyEnchantment_ReplaysToTheSameState()
+    {
+        using var original = CopyTable();
+        var prompts = System.Threading.Channels.Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await original.StartFullGameAsync(firstPlayerSlot: 0, rng: new Majik.Core.Random.GameRandom(5825))
+            .WaitAsync(HangGuard.Bound);
+        var held = original.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Copy Enchantment");
+        var printed = original.Bob.Zones.Battlefield.GetCards().Single(c => c.Name == "Copy Enchantment");
+        var asked = 0;
+        var cast = false;
+        while (true)
+        {
+            var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+            var priority = prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+            if (priority && cast && held.Zone == ZoneType.Battlefield) break;
+            GameCommand command;
+            if (prompt.ExpectedKinds.Contains(nameof(MulliganCommand))) command = new MulliganCommand(true);
+            else if (IsCopyQuestion(prompt))
+            {
+                (++asked).Should().Be(1, "it is asked once");
+                command = new ChoiceCommand(prompt.ChoiceView!.Kind, [printed.InstanceId]);
+            }
+            else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) command = new ChooseManaCommand(Array.Empty<Guid>());
+            else if (priority && !cast && prompt.PlayerId == original.Alice.Id
+                && original.CurrentPhase == Majik.Core.StateMachine.StepStateType.PreCombatMain)
+            {
+                cast = true;
+                command = LiveTable.Cast(held);
+            }
+            else command = new PassPriorityCommand();
+            await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+        }
+
+        var saved = System.Text.Json.JsonSerializer.Deserialize<GameSnapshot>(
+            System.Text.Json.JsonSerializer.Serialize(original.SaveSnapshot()))!;
+        using var replayed = await GameFacade.FromSnapshot(saved, CopyTable).WaitAsync(HangGuard.Bound);
+
+        Position(replayed).Should().Be(Position(original));
+        var again = (Permanent)replayed.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Copy Enchantment");
+        replayed.Game.Services.Effects.Compute(again).Name.Should().Be("Copy Enchantment");
+        replayed.Game.Services.Effects.RegisteredEffects
+            .Count(e => e is Majik.Core.Effects.DefinedEffect { Layer: Majik.Core.Effects.Layer.Copy } copy && ReferenceEquals(copy.Anchor, again))
+            .Should().Be(1);
+    }
+
+    private static GameFacade CopyTable() => LiveTable.Create(
+        new Seat(Hand: ["Copy Enchantment"], Battlefield: ["Island", "Island", "Island"]),
+        new Seat(Battlefield: ["Copy Enchantment"])).Facade;
+
+    private static string Position(GameFacade game) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount), "#[a-f0-9]{6}", "");
+
+    private static bool IsCopyQuestion(PromptDto p) => p.Label?.Contains("enter as a copy") == true;
+
+    private static Guid[] Offered(PromptDto p) => p.ChoiceOptions?.Select(o => o.Id).ToArray()
+        ?? p.Candidates!.Select(c => c.InstanceId).ToArray();
+
+    private static int CopyEffectsOn(LiveTable t, ICard card) => t.Facade.Game.Services.Effects.RegisteredEffects
+        .Count(e => e is Majik.Core.Effects.DefinedEffect { Layer: Majik.Core.Effects.Layer.Copy } copy
+            && ReferenceEquals(copy.Anchor, card));
 
     /// <summary>Answers each choice with <paramref name="chosen"/> (null: nothing)
     /// and records the names offered.</summary>
