@@ -282,6 +282,43 @@ public sealed class PerCardDiscardTriggersInAGameTests
         construct.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    /// <summary>A copied game holds the pending trigger's "that card" and resolves its own.</summary>
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5533")]
+    public async Task ACopiedGame_ResolvesAPendingConstructTrigger()
+    {
+        using var game = new TestGame();
+        Stock(game);
+        game.Place(game.Alice, Construct);
+        var memnite = Hand(game, game.Alice, "Memnite");
+        game.Script(game.Alice).QueueYesNo(false);
+        SandboxGame? fork = null;
+        var agents = new Dictionary<Player, ScriptedAgent>();
+        WhenOnTheStack(game, game.Alice, Construct, () =>
+        {
+            fork = SandboxGame.From(game.Players, new GameRandom(1),
+                seat => agents[seat] = new ScriptedAgent { PlainAnswers = true },
+                game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+            return PriorityAction.Pass;
+        });
+
+        await DiscardThroughFear(game, memnite);
+
+        fork.Should().NotBeNull();
+        using (fork!.Driver.Open())
+        {
+            var alice = fork.State.PlayerFor(game.Alice);
+            fork.Driver.SetPosition(alice, 1, StepStateType.PreCombatMain);
+            var copy = (Card)fork.State.CardMap[memnite.InstanceId];
+            agents[alice].QueueYesNo(true);
+
+            await fork.Driver.PriorityRoundAsync();
+
+            copy.Zone.Should().Be(ZoneType.Exile);
+        }
+
+        memnite.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     // ── Tourach, Dread Cantor ───────────────────────────────────────────
 
     [Fact]

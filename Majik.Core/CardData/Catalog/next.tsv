@@ -134,7 +134,7 @@ rank	unit	kind	completes	share	cards	lines	owner	unit text
 133	row:b43ad144ecf8	candidate row	5	28.250	56	56	unowned	Madness {M}
 134	row:9527fb2b3d5c	candidate row	5	19.500	37	37	unowned	Cascade
 135	row:539342cc0213	candidate row	5	15.250	28	28	unowned	This creature can't be blocked by creatures with power N or less.
-136	row:71902598bb36	candidate row	5	14.200	26	26	unowned	Protection from white
+136	row:71902598bb36	candidate row	5	14.367	26	26	unowned	Protection from white
 137	node:cea614e28011	candidate node	5	14.088	34	34		keyword: Exalted
 138	node:4b5de451071d	candidate node	5	14.001	32	32		keyword: Protection from red
 139	row:9240ce644a38	candidate row	5	12.833	22	22	unowned	Dash {M}
@@ -1814,7 +1814,7 @@ rank	unit	kind	completes	share	cards	lines	owner	unit text
 1813	node:30a9e721df0f	candidate node	0	89.033	627	649		effect: <F> gains <KW> <DUR>
 1814	node:f8829c32904f	candidate node	0	82.443	629	638		granted keyword: haste
 1815	node:c1b4da620996	candidate node	0	81.292	558	563		granted keyword: trample
-1816	row:5f8680502f73	candidate row	0	80.233	190	190	unowned	Kicker {M}
+1816	row:5f8680502f73	candidate row	0	80.400	190	190	unowned	Kicker {M}
 1817	node:04adffb4b2e6	candidate node	0	77.705	489	499		filter: creatures you control
 1818	node:41176da7e19b	candidate node	0	74.677	466	466		effect: Add {C}
 1819	node:c72c49f0a97b	candidate node	0	70.869	486	508		filter: each opponent
