@@ -166,9 +166,7 @@ public static class LilianasTriumphFactory
                         foreach (var (pl, discardPick) in discards)
                         {
                             if (discardPick is null || discardPick.Zone != ZoneType.Hand) continue;
-                            pl.Zones.Hand.RemoveCard(discardPick);
-                            pl.Zones.Graveyard.AddCard(discardPick);
-                            discardPick.SetZone(ZoneType.Graveyard);
+                            Fx.DiscardCard(pl, discardPick, wasCost: false);
                         }
                     }),
             });

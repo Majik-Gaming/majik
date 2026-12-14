@@ -246,9 +246,7 @@ public static class EsperCharmFactory
                         .ConfigureAwait(false)
                     : hand[0];
 
-                victim.Zones.Hand.RemoveCard(pick);
-                victim.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
+                Fx.DiscardCard(victim, pick, wasCost: false);
             }
         });
 }

@@ -201,9 +201,7 @@ public sealed class MoxDiamondEntersReplacementEffect
     /// <summary>Move the chosen land Hand → Graveyard (CR 701.16).</summary>
     private static void DiscardPick(Player chooser, ICard pick)
     {
-        chooser.Zones.Hand.RemoveCard(pick);
-        chooser.Zones.Graveyard.AddCard(pick);
-        pick.SetZone(ZoneType.Graveyard);
+        Majik.Core.Primitives.Fx.DiscardCard(chooser, pick, wasCost: false);
     }
 
     /// <summary>Async path agent resolution — the test-supplied selector wins

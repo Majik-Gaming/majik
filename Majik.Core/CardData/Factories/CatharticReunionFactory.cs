@@ -141,9 +141,7 @@ public static class CatharticReunionFactory
                             .FromHandAsync(caster, hand, BotIntent.Discard, otherwise: hand[^1])
                             .ConfigureAwait(false)
                         : hand[^1];
-                    caster.Zones.Hand.RemoveCard(pick);
-                    caster.Zones.Graveyard.AddCard(pick);
-                    pick.SetZone(ZoneType.Graveyard);
+                    Fx.DiscardCard(caster, pick, wasCost: false);
                 }
 
                 // ----------------------------------------------------------

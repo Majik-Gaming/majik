@@ -105,7 +105,7 @@ public static class ReforgeTheSoulFactory
                 // ----------------------------------------------------------
                 var cards = ApnapOrdering.PlayersThisTurn(allPlayers)
                     .SelectMany(player => player.Zones.Hand.GetCards());
-                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(cards, ZoneType.Graveyard);
+                Majik.Core.Primitives.DiscardChoice.Together(cards);
 
                 // ----------------------------------------------------------
                 // CR 121.1 — "...then draws seven cards." All discards
