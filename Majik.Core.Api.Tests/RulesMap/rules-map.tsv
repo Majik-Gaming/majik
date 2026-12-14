@@ -701,7 +701,7 @@ rule	status	mechanism	owner
 306.5d	not started		
 306.6	not started		
 306.7	proved in a game	BackFaceCharacteristics; CardDefRuntime; Fx; ...	
-306.8	implemented	Permanent	
+306.8	proved in a game	Permanent	
 306.9	not started		
 307.1	proved in a game	ActivationLegality; ProposeTheSpell; RulesEngine; ...	
 307.2	not started		
@@ -712,22 +712,22 @@ rule	status	mechanism	owner
 308.1	not started		
 308.2	implemented	OracleActivatedAbilityBinder	
 308.3	cited elsewhere		
-309.1	not started		
-309.2	not started		
-309.2a	not started		
+309.1	implemented	DungeonDefinition	
+309.2	implemented	Dungeon; Game; VentureState	
+309.2a	implemented	Dungeon	
 309.2b	not started		
 309.2c	not started		
 309.2d	not started		
-309.3	not started		
-309.4	not started		
-309.4a	not started		
+309.3	proved in a game	Dungeon; VentureState	
+309.4	implemented	DungeonDefinition	
+309.4a	implemented	Dungeon; Game	
 309.4b	not started		
-309.4c	not started		
-309.5	cited elsewhere		
-309.5a	not started		
+309.4c	proved in a game	Dungeon; DungeonRoomDefinition; GameBuilder; ...	
+309.5	proved in a game	DungeonDefinition	
+309.5a	implemented	EffectQuestions	
 309.5b	not started		
-309.6	not started		
-309.7	not started		
+309.6	tested only		
+309.7	proved in a game	DungeonCompletedEvent; Game; VentureState	
 310.1	not started		
 310.2	not started		
 310.3	not started		
@@ -1201,7 +1201,7 @@ rule	status	mechanism	owner
 610.1	not started		
 610.2	not started		
 610.3	proved in a game	CardDefRuntime; ExileUntilSourceLeaves; TriggerManager; ...	
-610.3a	not started		
+610.3a	tested only		
 610.3b	cited elsewhere		
 610.3c	proved in a game	ExileUntilSourceLeaves; CardDefRuntime; ExileUntilLeavesEffectDef; ...	
 610.3d	implemented	TriggerManager; SacrificeCostHelper	
@@ -1585,11 +1585,11 @@ rule	status	mechanism	owner
 701.47d	not started		
 701.48	not started		
 701.48a	not started		
-701.49	tested only		
-701.49a	not started		
-701.49b	tested only		
-701.49c	tested only		
-701.49d	not started		
+701.49	proved in a game	DecisionReason; Game; VentureMarkerMovedEvent; ...	
+701.49a	proved in a game	Game; EffectQuestions	
+701.49b	proved in a game	Game	
+701.49c	proved in a game	Game	
+701.49d	proved in a game	DungeonDefinition; Game; VentureQuality	
 701.50	proved in a game	CardDefRuntime; ConniveAction; ConniveFamily; ...	
 701.50a	proved in a game	ConniveAction; ConniveTargetEffectDef; CardDefRuntime	
 701.50b	proved in a game	ConniveAction	
@@ -2494,7 +2494,7 @@ rule	status	mechanism	owner
 704.5q	proved in a game	InfectDamageReplacement; ContinuousEffectsService; CounterCancellationCheck; ...	
 704.5r	proved in a game	Permanent; SagaBinder	
 704.5s	proved in a game	SagaSacrificedCheck	
-704.5t	not started		#5303; #5333
+704.5t	proved in a game	DungeonCompletedCheck; Game; TriggerManager	
 704.5u	not started		#5303; #5333
 704.5v	proved in a game	BattleDestroyedCheck; GameBuilder; TriggerManager	
 704.5w	proved in a game	BattleDestroyedCheck; CombatState	

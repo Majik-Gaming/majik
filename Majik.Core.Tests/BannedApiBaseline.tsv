@@ -109,7 +109,6 @@ new Player	CardData/ColossalSkyturtleTests.cs	2
 new Player	CardData/ConcealedCourtyardTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConduitOfRuinFactoryTests.cs	10
 new Player	CardData/ConduitOfRuinFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConjurersBaubleTests.cs	13
 new Player	CardData/ConjurersBaubleTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ConsiderTests.cs	1
 new Player	CardData/ConsiderTests.cs	1
@@ -808,8 +807,7 @@ new EventBus	CardData/Factories/DragonsClawFactoryTests.cs	4
 new Player	CardData/Factories/DragonsClawFactoryTests.cs	2
 new Stack	CardData/Factories/DragonsClawFactoryTests.cs	4
 new TriggerManager	CardData/Factories/DragonsClawFactoryTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/DrakusethMawOfFlamesFactoryTests.cs	1
-new Player	CardData/Factories/DrakusethMawOfFlamesFactoryTests.cs	4
+new Player	CardData/Factories/DrakusethMawOfFlamesFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/DrawCantripFactoriesTests.cs	1
 new Player	CardData/Factories/DrawCantripFactoriesTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/DreadStatuaryFactoryTests.cs	4
@@ -2775,11 +2773,7 @@ new Stack	CardData/Factories/PhantasmalBearFactoryTests.cs	3
 new TriggerManager	CardData/Factories/PhantasmalBearFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/PhantomWarriorFactoryTests.cs	4
 new Player	CardData/Factories/PhantomWarriorFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	5
-new EventBus	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	1
-new Player	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	2
-new Stack	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	1
-new TriggerManager	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	1
+new Player	CardData/Factories/PheliaExuberantShepherdFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/PhoenixChickFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/PhoenixChickFactoryTests.cs	1
 new EventBus	CardData/Factories/PhoenixChickFactoryTests.cs	1
@@ -3401,9 +3395,7 @@ new Player	CardData/Factories/ShatterskullSmashingCombinedNameFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShefetDunesFactoryTests.cs	5
 new ContinuousEffectsService	CardData/Factories/ShefetDunesFactoryTests.cs	3
 new Player	CardData/Factories/ShefetDunesFactoryTests.cs	2
-Card.Zone.set	CardData/Factories/ShelteredByGhostsFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShelteredByGhostsFactoryTests.cs	6
-new ContinuousEffectsService	CardData/Factories/ShelteredByGhostsFactoryTests.cs	2
 new Player	CardData/Factories/ShelteredByGhostsFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ShelteredThicketFactoryTests.cs	2
 new EventBus	CardData/Factories/ShelteredThicketFactoryTests.cs	1
@@ -3808,7 +3800,6 @@ new Stack	CardData/Factories/SteppeLynxFactoryTests.cs	1
 new TriggerManager	CardData/Factories/SteppeLynxFactoryTests.cs	1
 new ZoneService	CardData/Factories/SteppeLynxFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StickyFingersTests.cs	3
-new ContinuousEffectsService	CardData/Factories/StickyFingersTests.cs	2
 new Player	CardData/Factories/StickyFingersTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StitchersSupplierFactoryTests.cs	4
 new EventBus	CardData/Factories/StitchersSupplierFactoryTests.cs	3
@@ -5949,8 +5940,8 @@ new Stack	CardData/SlaughterPactTests.cs	5
 new TriggerManager	CardData/SlaughterPactTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SleightOfHandTests.cs	1
 new Player	CardData/SleightOfHandTests.cs	1
-Card.Zone.set	CardData/SlogurkTheOverslimeTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SlogurkTheOverslimeTests.cs	3
+Card.Zone.set	CardData/SlogurkTheOverslimeTests.cs	4
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SlogurkTheOverslimeTests.cs	2
 new EventBus	CardData/SlogurkTheOverslimeTests.cs	1
 new Player	CardData/SlogurkTheOverslimeTests.cs	2
 new Stack	CardData/SlogurkTheOverslimeTests.cs	2

@@ -776,7 +776,6 @@ ShardlessAgentFactory
 SharlayanNationOfScholarsFactory
 ShatteredSanctumFactory
 ShatterskullTheHammerPassFactory
-ShelteredByGhostsFactory
 ShelteredThicketFactory
 SheoldredWhisperingOneFactory
 ShimmerdriftValeFactory
@@ -854,7 +853,6 @@ StaticPrisonFactory
 SteamcoreScholarFactory
 SteelOverseerFactory
 SteppeLynxFactory
-StickyFingersFactory
 StirringWildwoodFactory
 StitchersSupplierFactory
 StockpilingCelebrantFactory

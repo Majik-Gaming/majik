@@ -94,6 +94,9 @@ public class EventPayloadCoverageTests
         nameof(MonarchChangedEvent),
         // CR 725. As above, for the initiative.
         nameof(InitiativeTakenEvent),
+        // CR 309, 701.49. The client has no view of dungeons yet.
+        nameof(VentureMarkerMovedEvent),
+        nameof(DungeonCompletedEvent),
         // Internal input to the trigger manager; the combat payloads carry the block relationships.
         nameof(Majik.Core.Combat.AttackerBlockedByCreature),
         // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.

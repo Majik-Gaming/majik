@@ -16,7 +16,6 @@ CaveOfTemptationFactory.cs	1	sacrifices, exiles or moves itself
 CindervinesFactory.cs	1	sacrifices, exiles or moves itself
 CoalitionRelicFactory.cs	2	removes its own charge counters for mana
 CodexShredderFactory.cs	1	sacrifices, exiles or moves itself
-ConjurersBaubleFactory.cs	1	sacrifices, exiles or moves itself
 CryptcallerChariotFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 DarksteelReactorFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 EldraziMimicFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)

@@ -1,12 +1,9 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Services;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -27,9 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// - the JSON-driven Aura identity + static
 ///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> boost/keyword-grant posture of
 ///   <see cref="RancorFactory"/> / <see cref="DaybreakCoronetFactory"/>;
-/// - the parameterised Ward {N} grant via <see cref="Majik.Core.Effects.AbilityEffects"/> grant
-///   + <see cref="KeywordAbility"/>("Ward", arg) of
-///   <see cref="LavaspurBootsFactory"/>;
+/// - the ward {N} ability grant (<see cref="Majik.Core.Effects.GrantedAbility.Ward"/>);
 /// - the same exile-until-leaves ability as Banishing Light.
 ///
 /// ## Implementation
@@ -47,28 +42,21 @@ namespace Majik.Core.CardData.Factories;
 ///   the Layer 6 Lifelink grant (CR 613). Reads
 ///   <see cref="Permanent.AttachedTo"/> dynamically and gates on the aura
 ///   being on the battlefield AND attached (its <c>IsActive</c> check).
-/// - <b>"and ward {2}"</b> (CR 702.21) — a Layer-6
-///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant projecting a parameterised
-///   <see cref="KeywordAbility"/>("Ward", arg: 2) onto the live enchanted
-///   creature, mirroring <see cref="LavaspurBootsFactory"/>. Ward is a marker
-///   keyword across the engine; the parameterised grant projects the {2}
-///   marker the spell-resolution consultation will read once that engine-wide
-///   ward wiring lands (same deferred posture as Lavaspur Boots / Kappa
-///   Cannoneer).
+/// - <b>"and ward {2}"</b> (CR 702.21a) — a Layer-6
+///   <see cref="Majik.Core.Effects.AbilityEffects"/> grant of
+///   <see cref="Majik.Core.Effects.GrantedAbility.Ward"/> to the enchanted
+///   creature: the keyword and the triggered ability it stands for, the
+///   bearer's own (CR 113.8).
 /// - <b>Enchant creature you control</b> — the cast-time predicate filters the
 ///   battlefield to creatures the aura's controller controls (CR 702.5b /
 ///   303.4c), built through the shared
 ///   <see cref="AuraSpellDefinitionBuilder"/>.
 ///
-/// ## Lifecycle
+/// ## Lifetime
 ///
-/// The overload with runtime services registers the enters ability and the static grants.
-///
-/// ## Deferred (v1 gaps)
-///
-/// - <b>Ward {2} resolution</b> — the granted Ward marker is not yet consulted
-///   by the spell-resolution path (engine-wide ward gap; tracked with the rest
-///   of the marker-keyword ward cards).
+/// The static grants are registered through the card build context while the
+/// Aura is on the battlefield (CR 611.3a, 400.7). The enters ability is on the
+/// card.
 /// </summary>
 [CardName("Sheltered by Ghosts")]
 public static class ShelteredByGhostsFactory
@@ -90,8 +78,7 @@ public static class ShelteredByGhostsFactory
         "Enchanted creature gets +1/+0 and has lifelink and ward {2}.";
 
     /// <summary>Granted keyword carried on the boost effect: Lifelink
-    /// (CR 702.15). Ward {2} is granted separately as a parameterised
-    /// KeywordAbility.</summary>
+    /// (CR 702.15). Ward {2} is granted separately, as an ability.</summary>
     public static readonly IReadOnlyList<string> GrantedKeywords =
         new[] { "Lifelink" };
 
@@ -99,57 +86,28 @@ public static class ShelteredByGhostsFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Build the Aura and its enters ability.
+    /// The card as a game builds it: "Enchanted creature gets +1/+0 and has
+    /// lifelink and ward {2}" is registered while it is on the battlefield
+    /// (CR 611.3a), for what it is attached to.
     /// </summary>
-    public static Enchantment Create(Player owner) =>
-        Create(owner, continuousEffects: null, eventBus: null, triggers: null);
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        // CR 613.4c, 613.1f — the +1/+0 pump and the lifelink grant.
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            PtEffects.AttachedBoost(source, PowerBoost, ToughnessBoost, GrantedKeywords));
+        // CR 702.21a — ward is a triggered ability the creature has.
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            AbilityEffects.AttachedHas(source, GrantedAbility.Ward(WardAmount)));
+        return card;
+    }
 
-    /// <summary>
-    /// Constructs Sheltered by Ghosts. When
-    /// <paramref name="continuousEffects"/> is supplied, the +1/+0 boost plus
-    /// the Lifelink grant (Layer 7c / 6) and the Ward {2} grant (Layer 6) are
-    /// registered against the service; each gates on the aura being on the
-    /// battlefield AND attached. When <paramref name="triggers"/> is supplied,
-    /// the enters ability is registered.
-    /// </summary>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? continuousEffects,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
+    /// <summary>The printed card with its own "enters" ability.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var card = (Enchantment)CardDefinitionFactory.Build(Definition, owner);
-
-        // ----------------------------------------------------------------
-        // Register the enters ability built from the card definition.
-        // ----------------------------------------------------------------
-        if (triggers != null)
-        {
-            foreach (var ability in card.Abilities.OfType<ITriggeredAbility>())
-            {
-                triggers.RegisterTriggeredAbility(ability);
-            }
-        }
-
-        if (continuousEffects != null)
-        {
-            // CR 613 — single AttachedBoostEffect carries the Layer 7c +1/+0
-            // pump and the Layer 6 Lifelink grant.
-            continuousEffects.Register(PtEffects.AttachedBoost(
-                source: card,
-                power: PowerBoost,
-                toughness: ToughnessBoost,
-                grantedKeywords: GrantedKeywords));
-
-            // CR 702.21 — grant Ward {2} as a parameterised marker keyword
-            // (CR 613.1f, Layer 6). Mirrors Lavaspur Boots; reads
-            // AttachedTo at sync time so re-attach transfers the grant.
-            continuousEffects.Register(AbilityEffects.AttachedHas(card, GrantedAbility.Keyword("Ward", WardAmount)));
-        }
-
-        return card;
+        return (Enchantment)CardDefinitionFactory.Build(Definition, owner);
     }
 
     /// <summary>

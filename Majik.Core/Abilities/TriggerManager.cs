@@ -39,6 +39,8 @@ public class TriggerManager
     /// guard compares counts, #3654 stage 1).</summary>
     public int RegisteredCount => _abilities.Count;
     private readonly List<ITriggeredAbility> _pending = new();
+    // Taken off _pending to be put on the stack, and not all there yet.
+    private readonly List<ITriggeredAbility> _announcing = new();
     private readonly HashSet<ICard> _boundCards = new();
 
     // Cached snapshot of _abilities for the evaluation loops. Rebuilt lazily
@@ -123,6 +125,15 @@ public class TriggerManager
         bool Matches(Majik.Core.Stack.IStackObject item) => item is TriggeredAbility
             { SourceObject: { } origin } ability && origin == source && (filter is null || filter(ability));
         return _pending.Any(Matches) || _stack.GetAll().Any(Matches);
+    }
+
+    /// <summary>CR 704.5t — whether an ability whose source is <paramref name="source"/> has
+    /// triggered and not yet left the stack: waiting, being put on the stack or on it.</summary>
+    internal bool HasUnresolvedFrom(object source)
+    {
+        bool From(ITriggeredAbility ability) => ReferenceEquals(ability.Source, source);
+        return _pending.Any(From) || _announcing.Any(From)
+            || _stack.GetAll().Any(item => item is ITriggeredAbility ability && From(ability));
     }
 
     /// <summary>The abilities that triggered since <see cref="PendingCount"/>
@@ -742,14 +753,23 @@ public class TriggerManager
     private readonly struct Announcements : IDisposable
     {
         private readonly IReadOnlyList<TriggerGroup> _groups;
+        private readonly List<ITriggeredAbility> _announcing;
+        private readonly int _mark;
 
-        public Announcements(IReadOnlyList<TriggerGroup> groups)
+        public Announcements(IReadOnlyList<TriggerGroup> groups, List<ITriggeredAbility> announcing)
         {
             _groups = groups;
+            _announcing = announcing;
+            _mark = announcing.Count;
+            foreach (var group in groups) announcing.AddRange(group.Abilities);
             Mark(true);
         }
 
-        public void Dispose() => Mark(false);
+        public void Dispose()
+        {
+            _announcing.RemoveRange(_mark, _announcing.Count - _mark);
+            Mark(false);
+        }
 
         private void Mark(bool announcing)
         {
@@ -895,7 +915,7 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
-        using var announcements = new Announcements(groups);
+        using var announcements = new Announcements(groups, _announcing);
         _pending.Clear();
         _turnUses.Clear();
 
