@@ -48,24 +48,27 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 A comment and label are added once for each head commit (a hidden marker
 `<!-- pr-shepherd:<kind>:<sha> -->` in the comment, and a state file under `$TMPDIR`).
 `pr-refresh.sh` is tried at most three times for one commit, five minutes apart.
+After a rejected push, the shepherd checks the current state in its next scheduled pass.
 Remove the label `needs-agent` when the agent has finished, not when it takes the pull
 request over: the agent is timed only while the label is on (below). A new head commit is
 judged again.
 
 **A quiet agent** (#5851). An agent can stop without a word, so every open pull request
-with the label `needs-agent` is timed, except a draft and one the merge queue can still
+with the label `needs-agent` or `hold` is timed, except a draft and one the merge queue can still
 merge. The time runs from the first pass that saw the label on the head commit, or from the
 last comment written or edited since. After 45 minutes (`--quiet-after MINUTES`) the pass
-prints `<number> NEEDS-AGENT needs-agent, no activity for <m> min` and wakes, once for each
-head commit. The label `hold` does not stop the timer. It costs no extra GitHub call. Only
+prints `<number> NEEDS-AGENT <label>, no activity for <m> min` and wakes, once for each
+head commit. It costs no extra GitHub call. Only
 commits and comments count, so an agent that is running tests looks quiet: when woken for
 this, check the agent on the pull request and replace it only if it has stopped.
 
 **Which pull requests are watched.** An open, non-draft pull request that has auto-merge
 on, is in the merge queue, or has the label `shepherd` (the way a pull request with
 auto-merge off opts in); also one the queue dropped in the last 6 hours. Pull request
-numbers on the command line limit the pass to them and watch them whatever their state.
-Every other pull request is left alone, so nobody's work in progress is labelled.
+numbers on the command line limit the pass to them. The holder handles refreshes and
+triage on a pull request labelled `hold`, even when it is named on the command line.
+The shepherd reports `HELD <number> conflicts with main; the holder refreshes` once per head
+commit and continues tracking merges or closures requested with `--wake-on-merge`.
 
 ### Starting it: the wake contract
 
@@ -79,7 +82,7 @@ tools/pr-shepherd.sh --loop          # run in the background; it ends only to wa
 - `--loop` keeps running (`--interval N`, N of 90 or more). It exits **0** with a last line
   `WAKE <numbers>` only when a pass newly added the label `needs-agent` to at least one
   pull request, or found one whose agent went quiet (that number is followed by
-  `(needs-agent, no activity for <m> min)`). Start an agent for each number in that line
+  `(<label>, no activity for <m> min)`). Start an agent for each number in that line
   (one board item per agent); for a quiet one, check the old agent has stopped first.
 - It exits **3** on an error it cannot get past (reading the pull requests fails three
   times in a row, or the rate limit does not clear) and **2** on a bad command line.
