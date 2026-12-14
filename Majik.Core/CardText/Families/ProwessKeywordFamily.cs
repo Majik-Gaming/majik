@@ -51,7 +51,7 @@ public sealed class ProwessKeywordFamily : WholeLineFamily
 
     /// <summary>One keyword for each printed instance, in printed order, named as the keyword markers name it.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Keywords(reading) is { } keywords
+        reading.Family == Name && Keywords(reading) is { } keywords
             ? new Seq<AbilityDef>(keywords.Select(k => (AbilityDef)new AbilityDef.Keyword(Capitalised(k))))
             : null;
 

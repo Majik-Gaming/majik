@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData;
 /// <c>Create(CardBuildContext)</c> is authoritative for its card: building it
 /// through the deck path (factory plus the additive binder overlay) must
 /// register exactly what the factory alone registers on every service, and
-/// must not end up with a keyword or ability twice. A binder that registers
+    /// must preserve the printed and factory keyword counts. A binder that registers
 /// a second enters-tapped replacement, trigger, continuous effect or event
 /// handler on top of the factory's own fails here.
 /// </summary>
@@ -84,10 +84,9 @@ public sealed class CardBuildContextGuardTests
             $"building {name} through the deck path must register exactly what its factory registers");
 
         // CR 702.108b — a card may print a keyword twice (Thor Odinson), and then has that many.
-        var printed = PrintedKeywordLines.Parse(entity!.OracleText).Select(k => k.Name.ToLowerInvariant()).ToList();
-        Keywords(deck).GroupBy(k => k).Where(g => g.Count() > Math.Max(1, printed.Count(p => p == g.Key))).Select(g => g.Key)
-            .Should().BeEmpty($"{name} must not get a keyword more often than it prints it");
-        Keywords(direct).Except(Keywords(deck)).Should().BeEmpty($"{name} must keep its factory's keywords");
+        var printed = PrintedKeywords(entity!);
+        WrongKeywordCounts(Keywords(deck), Keywords(direct), printed).Should().BeEmpty(
+            $"{name} must keep its factory's keywords and get no extra copies");
 
         var directMana = Abilities(direct).OfType<IManaAbility>().Count();
         var deckMana = Abilities(deck).OfType<IManaAbility>().Count();
@@ -102,6 +101,41 @@ public sealed class CardBuildContextGuardTests
         Abilities(deck).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true })
             .Should().Be(Abilities(direct).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true }) + livingWeapon,
                 $"{name} must keep its factory abilities and get its printed living weapon trigger once");
+    }
+
+    [Fact]
+    public void DeckBuild_RegistersEachOfThorOdinsonsPrintedKeywords()
+    {
+        const string name = "Thor Odinson";
+        using var game = new TestGame();
+        var card = game.Game.CreateCard(game.Alice, name);
+        var printed = PrintedKeywords(Repo.GetByName(name)!);
+        printed.Count(k => k == "prowess").Should().Be(2);
+        WrongKeywordCounts(Keywords(card), printed, printed).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void KeywordCountGuard_RejectsDroppingOrAddingOnePrintedInstance(int copies)
+    {
+        var printed = new[] { "prowess", "prowess" };
+        WrongKeywordCounts(Enumerable.Repeat("prowess", copies).ToArray(), printed, printed)
+            .Should().Equal("prowess");
+    }
+
+    private static IReadOnlyList<string> PrintedKeywords(CardEntity entity) =>
+        PrintedKeywordLines.Parse(entity.OracleText).Select(k => k.Name.ToLowerInvariant()).ToList();
+
+    private static IEnumerable<string> WrongKeywordCounts(
+        IReadOnlyList<string> built, IReadOnlyList<string> required, IReadOnlyList<string> printed)
+    {
+        foreach (var keyword in built.Union(required))
+        {
+            var copies = built.Count(k => k == keyword);
+            if (copies < required.Count(k => k == keyword) || copies > Math.Max(1, printed.Count(k => k == keyword)))
+                yield return keyword;
+        }
     }
 
     public static TheoryData<string, ZoneType> ContextNamesByDestination()

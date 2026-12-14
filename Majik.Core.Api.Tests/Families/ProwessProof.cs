@@ -42,7 +42,8 @@ public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
 
         // The mutant gets the original's combat declarations, opponents and checks.
         var expected = KeywordsOf(games.Reading);
-        var subject = new CombatSubject(HostName, Variant.Plain, expected.Contains, true, definition, games.Checks);
+        var removedFlying = expected.Contains("flying") && !KeywordsOf(node).Contains("flying");
+        var subject = new CombatSubject(HostName, Variant.Plain, expected.Contains, true, definition, games.Checks, removedFlying);
         foreach (var keyword in expected.Where(ProwessKeywordFamily.Companions.Contains)) await Plays(subject, keyword);
     }
 
@@ -91,11 +92,10 @@ public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
 
     private static int InstancesOf(LineReading node) => KeywordsOf(node).Count(k => k == "prowess");
 
-    private static CardDefinition DefinitionOf(LineReading node)
+    private CardDefinition DefinitionOf(LineReading node)
     {
         var builder = CardDefinition.Creature(HostName, "{0}", 2, 2);
-        foreach (var keyword in KeywordsOf(node))
-            builder.WithKeyword(KeywordNames.All.Single(k => k.Equals(keyword, StringComparison.OrdinalIgnoreCase)));
+        foreach (var ability in Family.Define(node)!.Value) builder.WithAbility(ability);
         return builder.Build();
     }
 
@@ -106,8 +106,7 @@ public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
         yield return node with { Parameters = node.Parameters + ";prowess" };
         for (var i = 0; i < keywords.Length; i++)
         {
-            if (keywords.Length > 1)
-                yield return node with { Parameters = string.Join(";", keywords.Where((_, j) => j != i)) };
+            yield return node with { Parameters = string.Join(";", keywords.Where((_, j) => j != i)) };
             if (keywords[i] == "prowess") continue;
             var replacement = ReplacementFor(keywords[i]);
             yield return node with { Parameters = string.Join(";", keywords.Select((k, j) => j == i ? replacement : k)) };
@@ -116,8 +115,8 @@ public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
 
     private static string ReplacementFor(string keyword) => keyword switch
     {
-        "flying" => "menace",
-        "menace" => "flying",
+        "flying" => "haste",
+        "menace" => "vigilance",
         "haste" => "vigilance",
         "vigilance" => "haste",
         _ => throw new ArgumentOutOfRangeException(nameof(keyword), keyword, "Unknown companion keyword"),

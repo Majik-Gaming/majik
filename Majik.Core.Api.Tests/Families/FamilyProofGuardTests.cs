@@ -30,14 +30,13 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     }
 
     // The node proofs refuse near misses by answering a target prompt with an object it does not allow (CR 115.1, 601.2c).
-    // A companion keyword's combat games declare attacks and blocks the rules do not allow (CR 508.1, 509.1).
     [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets), typeof(Majik.Core.Decisions.DeclareAttackers), typeof(Majik.Core.Decisions.DeclareBlockers))]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryReading_IsPlayed() =>
         (await FamilyAudit.Readings(FamilyRegistry.Audited, FamilyRegistry.Cells)).Should().BeEmpty();
 
     [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets), typeof(Majik.Core.Decisions.DeclareAttackers), typeof(Majik.Core.Decisions.DeclareBlockers))]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryProof_FailsWhenItsReadingIsMutated() =>
         (await FamilyAudit.Mutations(FamilyRegistry.Audited)).Should().BeEmpty();
 

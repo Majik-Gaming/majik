@@ -35,8 +35,6 @@ public sealed class ProwessLinesInAGameTests
 
     [Theory]
     [MemberData(nameof(Cards))]
-    // The combat games of a keyword beside prowess make declarations the rules refuse, as the combat family's theory does.
-    [ExpectsContainedFault]
     public Task EveryProwessLine_PumpsItsCreatureOnceForEachInstance(string name) => Plays(name, Variant.Plain);
 
     /// <summary>The card's game under a generated scenario: its prowess, then each keyword printed beside it.</summary>

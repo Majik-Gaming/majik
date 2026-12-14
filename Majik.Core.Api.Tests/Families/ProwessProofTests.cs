@@ -47,7 +47,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Readings))]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Single)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Multiple)]
     public Task Baseline_EveryPrintedList(string parameters) =>
@@ -82,7 +81,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     }
 
     [Fact]
-    [ExpectsContainedFault]
     public void EveryReadingAndItsMutants_AreAudited()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -104,7 +102,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Single)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Multiple)]
     public Task ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt(string partition) =>
@@ -113,7 +110,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Single)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Multiple)]
     public Task ThreeSeats_EveryCard_ForTheThirdSeat(string partition) =>
@@ -122,7 +118,6 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]
-    [ExpectsContainedFault]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Single)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Multiple)]
     public Task Copy_EveryCard_AsATokenCopy(string partition) =>

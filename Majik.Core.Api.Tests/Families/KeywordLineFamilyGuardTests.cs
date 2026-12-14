@@ -219,8 +219,22 @@ public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("", null, null)]
     [InlineData("prowess", "~", null)]
     [InlineData("prowess", null, "x")]
-    public void AProwessReadingItDoesNotCarry_PrintsNoLine(string parameters, string? self, string? rest) =>
-        FamilyRegistry.LineFamily("prowess").TryRender(new LineReading("prowess", parameters, self, rest)).Should().BeNull();
+    public void AProwessReadingItDoesNotCarry_PrintsAndDefinesNothing(string parameters, string? self, string? rest)
+    {
+        var family = FamilyRegistry.LineFamily("prowess");
+        var reading = new LineReading("prowess", parameters, self, rest);
+        family.TryRender(reading).Should().BeNull();
+        family.Define(reading).Should().BeNull();
+    }
+
+    [Fact]
+    public void AForeignReading_PrintsAndDefinesNothing()
+    {
+        var family = FamilyRegistry.LineFamily("prowess");
+        var reading = new LineReading("combat-keyword", "prowess");
+        family.TryRender(reading).Should().BeNull();
+        family.Define(reading).Should().BeNull();
+    }
 
     // One ability for each printed instance, in printed order (CR 702.108b).
     [Theory]
