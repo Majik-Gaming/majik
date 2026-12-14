@@ -1,0 +1,4 @@
+card	line	proved by	text
+Worf, Chief Tactical Officer	hash	9adba51e528e2b7f	
+Worf, Chief Tactical Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Klingon Warrior Officer 2/3
+Worf, Chief Tactical Officer	1	family:combat-keyword(vigilance)	Vigilance

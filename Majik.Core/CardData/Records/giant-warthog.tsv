@@ -1,0 +1,4 @@
+card	line	proved by	text
+Giant Warthog	hash	5195652637bbf80a	
+Giant Warthog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Boar Beast 5/5
+Giant Warthog	1	family:combat-keyword(trample)	Trample

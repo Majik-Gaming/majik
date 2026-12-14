@@ -57,8 +57,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Encampment / Springleaf Drum).
 /// - <b>"May pay" interaction for {1}</b> — the {1} is a hard additional cost
 ///   here (not an optional pay-or-sacrifice tail), so no agent yes/no prompt
-///   is involved; affordability is gated up-front by <c>canActivateCheck</c>
-///   (CR 119.4 — you can't activate an ability whose cost you can't pay).
+///   is involved. <see cref="ManaAbility"/> checks the declared price (CR 605.3).
 /// </summary>
 [CardName("Painted Bluffs")]
 public static class PaintedBluffsFactory
@@ -122,14 +121,7 @@ public sealed class PaintedBluffsManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(colorPip),
-            // CR 119.4 — only activatable when the full cost is payable:
-            // the land is untapped (can pay {T}) AND the controller can
-            // afford the {1} additional cost. The base ManaAbility already
-            // applies the summoning-sickness/tap gate before this check; the
-            // {T} mode never gates on zone either (same posture as
-            // Survivors' Encampment / Springleaf Drum).
-            canActivateCheck: ManaRead.Cost(() => !source.IsTapped
-                && controller.ManaPool.CanPay(ManaCost.Parse(AdditionalCost))),
+            canActivateCheck: null,
             // CR 602.2 — pay the {1} additional cost from the mana pool,
             // concurrently with the self-{T} (CR 605.1, no stack).
             additionalCostPayer: ManaAbilityCosts.PayMana(ManaCost.Parse(AdditionalCost)))

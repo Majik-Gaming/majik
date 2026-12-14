@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alert Shu Infantry	hash	de969676cb5783a3	
+Alert Shu Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Alert Shu Infantry	1	family:combat-keyword(vigilance)	Vigilance

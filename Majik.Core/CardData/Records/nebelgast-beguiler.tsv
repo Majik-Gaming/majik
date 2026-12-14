@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nebelgast Beguiler	hash	bf645f7cfd09e602	
+Nebelgast Beguiler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 2/5
+Nebelgast Beguiler	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

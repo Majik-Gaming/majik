@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raging Minotaur	hash	183dc386596b4017	
+Raging Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Minotaur Berserker 3/3
+Raging Minotaur	1	family:combat-keyword(haste)	Haste

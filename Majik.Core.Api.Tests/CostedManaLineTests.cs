@@ -89,20 +89,40 @@ public sealed class CostedManaLineTests
         Assert.Single(game.Alice.Zones.Hand.GetCards());
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5737")]
-    public async Task Terrarion_PaymentFollowsAControlChange()
+    [Theory]
+    [InlineData("WW")]
+    [InlineData("WU")]
+    [InlineData("WB")]
+    [InlineData("WR")]
+    [InlineData("WG")]
+    [InlineData("UU")]
+    [InlineData("UB")]
+    [InlineData("UR")]
+    [InlineData("UG")]
+    [InlineData("BB")]
+    [InlineData("BR")]
+    [InlineData("BG")]
+    [InlineData("RR")]
+    [InlineData("RG")]
+    [InlineData("GG")]
+    public async Task Terrarion_PaymentFollowsAControlChange(string colors)
     {
-        using var game = new TestGame(carol: new());
+        using var game = new TestGame(new(Deck: ["Island"]), new(Deck: ["Swamp"]), carol: new());
         var source = (Permanent)game.Place(game.Bob, "Terrarion");
         source.ChangeController(game.Alice);
         game.AddMana(game.Alice, "CC");
-        var expected = ManaCost.Parse("WU");
+        var expected = ManaCost.Parse(colors);
         var ability = Assert.Single(source.Abilities.OfType<ManaAbility>(), a => a.ManaGenerated == expected);
         Assert.True(ability.CanActivate());
         await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, ability));
         Assert.Equal(ZoneType.Graveyard, source.Zone);
         Assert.Equal(ManaCounts.Of(expected), game.Alice.ManaPool.Counts);
         Assert.True(game.Bob.ManaPool.IsEmpty);
+        Assert.True(game.Carol.ManaPool.IsEmpty);
+        Assert.Empty(game.Alice.Zones.Hand.GetCards());
+        await game.ResolveAsync();
+        Assert.Equal("Island", Assert.Single(game.Alice.Zones.Hand.GetCards()).Name);
+        Assert.Empty(game.Bob.Zones.Hand.GetCards());
     }
 
     [Theory]

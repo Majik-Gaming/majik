@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ebony Rhino	hash	d6e986b449a50ee1	
+Ebony Rhino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Rhino 4/5
+Ebony Rhino	1	family:combat-keyword(trample)	Trample

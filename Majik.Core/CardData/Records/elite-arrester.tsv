@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elite Arrester	hash	0b57c6f758989f67	
+Elite Arrester	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 0/3
+Elite Arrester	1	family:pay-and-tap-target({1}{U};tap;creature)	{1}{U}, {T}: Tap target creature.

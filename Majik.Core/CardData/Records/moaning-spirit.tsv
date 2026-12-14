@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moaning Spirit	hash	3cc8285c825d9b37	
+Moaning Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit 2/1
+Moaning Spirit	1	family:combat-keyword(flying)	Flying

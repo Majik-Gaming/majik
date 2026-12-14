@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hawkeye, Clint Barton	hash	e4f7b46181b94e69	
+Hawkeye, Clint Barton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Archer Hero 3/5
+Hawkeye, Clint Barton	1	family:combat-keyword(vigilance)	Vigilance

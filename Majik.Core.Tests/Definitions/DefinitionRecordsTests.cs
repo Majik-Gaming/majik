@@ -49,6 +49,7 @@ public class DefinitionRecordsTests
         (typeof(EffectDef.Regenerate), () => new EffectDef.Regenerate(new Affected.ThisObject())),
         (typeof(EffectDef.PutCounters), () => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1)),
         (typeof(EffectDef.AnimateSelf), () => new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample")),
+        (typeof(EffectDef.Tap), () => new EffectDef.Tap(new Affected.Target(0))),
         (typeof(EffectDef.Untap), () => new EffectDef.Untap(new Affected.Target(0))),
         (typeof(EffectDef.SkipNextUntapStep), () => new EffectDef.SkipNextUntapStep(0, Seq.Of(CardType.Creature, CardType.Land))),
         (typeof(EffectDef.Sequence), () => new EffectDef.Sequence(Seq.Of(

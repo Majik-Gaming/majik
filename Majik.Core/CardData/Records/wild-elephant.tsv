@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Elephant	hash	7ee560e2fde05149	
+Wild Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elephant 3/3
+Wild Elephant	1	family:combat-keyword(trample)	Trample

@@ -29,8 +29,6 @@ Bridgeworks Battle // Tanglespan Bridgeworks	Tanglespan Bridgeworks	3	{T}: Add {
 Brigid, Clachan's Heart // Brigid, Doun's Mind	Brigid, Doun's Mind	3	{T}: Add X {G} or X {W}, where X is the number of other creatures you control.	unverified output expression
 Brotherhood Headquarters		2	{T}: Add one mana of any color. Spend this mana only to cast an Assassin spell or a spell that has freerunning, or to activate an ability of an Assassin source.	no exact bound mode
 Buried Treasure		1	{T}, Sacrifice this artifact: Add one mana of any color.	no exact bound mode
-Cabal Coffers		1	{2}, {T}: Add {B} for each Swamp you control.	the paid activation still checks the owner's mana after a control change
-Cabal Stronghold		2	{3}, {T}: Add {B} for each basic Swamp you control.	the paid activation still checks the owner's mana after a control change
 Calciform Pools		3	{1}, Remove X storage counters from this land: Add X mana in any combination of {W} and/or {U}.	choosing how many storage counters to remove and splitting the result between white and blue
 Cargo Ship		2	{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.	no exact bound mode
 Carnelian Orb of Dragonkind		1	{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn.	unverified restriction, condition, or rider
@@ -57,7 +55,6 @@ Creeping Peeper		1	{T}: Add {U}. Spend this mana only to cast an enchantment spe
 Crossroads Candleguide		2	{2}: Add one mana of any color.	no exact bound mode
 Crossroads Village		2	{T}: Add one mana of the chosen color.	unverified output expression
 Crucible of the Spirit Dragon		3	{T}, Remove X storage counters from this land: Add X mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.	splitting mana from removed storage counters and limiting its use to Dragon spells and abilities
-Crypt of Agadeem		3	{2}, {T}: Add {B} for each black creature card in your graveyard.	the activation still checks the owner's mana and counts the owner's graveyard after a control change
 Cryptex		1	{T}, Collect evidence 3: Add one mana of any color. Put an unlock counter on this artifact.	unverified cost component
 Cryptolith Fragment // Aurora of Emrakul	Cryptolith Fragment	2	{T}: Add one mana of any color. Each player loses 1 life.	unverified restriction, condition, or rider
 Cultivator Drone		2	{T}: Add {C}. Spend this mana only to cast a colorless spell, activate an ability of a colorless permanent, or pay a cost that contains {C}.	no exact bound mode
@@ -324,7 +321,6 @@ Tarrian's Journal // The Tomb of Aclazotz	The Tomb of Aclazotz	3	{T}: Add {B}.	n
 Temple of the Dragon Queen		3	{T}: Add one mana of the chosen color.	unverified output expression
 Temur Devotee		2	{1}: Add {G}, {U}, or {R}. Activate only once each turn.	no exact bound mode
 Tendo Ice Bridge		3	{T}, Remove a charge counter from this land: Add one mana of any color.	unverified cost component
-Terrarion		2	{2}, {T}, Sacrifice this artifact: Add two mana in any combination of colors.	the paid activation still checks the owner's mana after a control change
 Thaumatic Compass // Spires of Orazca	Spires of Orazca	3	{T}: Add {C}.	no exact bound mode
 The Emperor of Palamecia // The Lord Master of Hell	The Emperor of Palamecia	1	{T}: Add {U} or {R}. Spend this mana only to cast a noncreature spell.	no exact bound mode
 The Enigma Jewel // Locus of Enlightenment	The Enigma Jewel	2	{T}: Add {C}{C}. Spend this mana only to activate abilities.	no exact bound mode

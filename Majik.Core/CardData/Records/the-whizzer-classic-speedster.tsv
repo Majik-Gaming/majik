@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Whizzer, Classic Speedster	hash	e3432d10a6777fad	
+The Whizzer, Classic Speedster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Hero 3/3
+The Whizzer, Classic Speedster	1	family:combat-keyword(first strike;haste)	First strike, haste

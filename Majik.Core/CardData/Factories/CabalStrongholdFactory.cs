@@ -39,14 +39,12 @@ namespace Majik.Core.CardData.Factories;
 /// Swamp-counting <c>Func&lt;ManaCost&gt;</c> rather than being inlined in
 /// the generator lambda):
 /// <list type="number">
-///   <item><c>canActivateCheck</c> — land untapped AND the controller's pool
-///     can pay {3} (read-only affordability probe).</item>
 ///   <item><c>manaGenerator</c> — counts the basic Swamps the controller
 ///     controls (<see cref="CountBasicSwamps"/>) and returns that many {B}
 ///     pips.</item>
 ///   <item>Taps the land (standard {T} cost).</item>
-///   <item><c>additionalCostPayer</c> — drains {3} from the pool, part of the
-///     same atomic activation cost (CR 602.2a).</item>
+///   <item><see cref="ManaAbility"/> checks and pays the declared {3}
+///     from its controller's pool (CR 109.5, 605.3).</item>
 /// </list>
 /// Activating with zero basic Swamps is legal (CR 605.1c) — it produces no
 /// mana, still pays {3} and taps the land.
@@ -101,9 +99,7 @@ public static class CabalStrongholdFactory
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => CabalCoffersFactory.BuildBlackMana(
                 CountBasicSwampsOnBattlefield(cards))),
-            canActivateCheck: ManaRead.Cost(() =>
-                !abilitySource.IsTapped
-                && owner.ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
         return land;

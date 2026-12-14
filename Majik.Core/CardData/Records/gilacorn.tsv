@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gilacorn	hash	6ad5b649ca7ec5a6	
+Gilacorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Lizard 1/1
+Gilacorn	1	family:combat-keyword(deathtouch)	Deathtouch

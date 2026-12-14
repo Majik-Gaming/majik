@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rib Cage Spider	hash	15f8bf2c20218d62	
+Rib Cage Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spider 1/4
+Rib Cage Spider	1	family:combat-keyword(reach)	Reach

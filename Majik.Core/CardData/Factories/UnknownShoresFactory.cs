@@ -40,12 +40,8 @@ namespace Majik.Core.CardData.Factories;
 ///   fixed-mana + <c>canActivateCheck</c> + <c>additionalCostPayer</c> overload
 ///   of <see cref="ManaAbility"/> — exactly the Cabal Coffers / Pentad Prism
 ///   shape (<see cref="Majik.Core.Tests.Abilities.ManaAbilityDynamicCostTests"/>):
-///     - <c>canActivateCheck</c>: land untapped AND the controller's mana pool
-///       can pay <c>{1}</c> (CR 601.2f — an unpayable cost makes activation
-///       illegal). The {1} is generic, so any one mana in the pool satisfies it.
-///     - <c>additionalCostPayer</c>: <c>controller.PayMana({1})</c> after the
-///       {T} tap pays the activation. The mana picker chooses whichever colour
-///       is needed when paying spell costs by picking the matching ability slot.
+///     - <see cref="ManaAbility"/> checks and pays {1} from the controller's pool.
+///       The mana picker chooses the ability slot for the color needed.
 ///
 /// ## Prod note — this factory is TEST-ONLY
 /// - Lands are never routed through their <c>[CardName]</c> factory in prod —
@@ -73,12 +69,9 @@ public static class UnknownShoresFactory
 
         // Land + {T}: Add {C}, materialized from JSON.
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = land;
 
         // {1}, {T}: Add one mana of any color.
         //   Five ManaAbility instances (one per WUBRG). Each carries:
-        //     - canActivateCheck: land untapped AND the {1} is affordable
-        //       (CR 601.2f — an unpayable cost makes activation illegal).
         //     - additionalCostPayer: pay {1} generic (CR 605.1 — part of the
         //       activation cost) after the {T} tap.
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
@@ -88,12 +81,7 @@ public static class UnknownShoresFactory
                 source: land,
                 controller: owner,
                 manaGenerated: mana,
-                canActivateCheck: ManaRead.Cost(() =>
-                {
-                    if (abilitySource.IsTapped) return false;
-                    var controller = abilitySource.Controller ?? owner;
-                    return controller.ManaPool.CanPay(GenericOne);
-                }),
+                canActivateCheck: null,
                 additionalCostPayer: ManaAbilityCosts.PayMana(GenericOne)));
         }
 

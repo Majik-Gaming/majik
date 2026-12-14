@@ -45,13 +45,8 @@ namespace Majik.Core.CardData.Factories;
 ///     - <c>manaGenerated</c> = <c>ManaCost.Parse(A + B)</c> — both coloured
 ///       pips emitted at once (CR 605.1 — the whole produced amount is added
 ///       in one atomic step).
-///     - <c>canActivateCheck</c> = <c>!IsTapped &amp;&amp;
-///       ManaPool.CanPay({1})</c> — the {T} half plus the {1}-affordability
-///       gate (without the latter, activation would tap and then no-op on
-///       payment).
-///     - <c>additionalCostPayer</c> = <c>controller.PayMana({1})</c> — the
-///       printed {1} extra cost, deducted from the mana pool atomically with
-///       the {T} tap, exactly the filter-land shape.
+///     - <see cref="ManaAbility"/> checks and pays the declared {1}
+///       from the controller's pool before tapping (CR 109.5, 605.3).
 ///
 /// ## Signet net mana
 /// Activating the signet costs {1} (deducted from the pool) and adds
@@ -120,7 +115,6 @@ public static class SignetCycleFactory
         }
 
         var signet = new Artifact(cardName, PrintedManaCost);
-        Permanent abilitySource = signet;
         signet.SetOwner(owner);
         signet.SetController(owner);
 
@@ -129,8 +123,6 @@ public static class SignetCycleFactory
         // extra cost is paid as part of activation, atomically with the
         // {T} tap. Both coloured pips are produced in one step. Mirrors
         // FilterLandCycleFactory.AttachFilterMode:
-        //   canActivateCheck:    !IsTapped && ManaPool.CanPay({1})
-        //   additionalCostPayer: controller.PayMana({1})
         // ----------------------------------------------------------------
         var output = ManaCost.Parse(colorA + colorB);
         var oneGeneric = ManaCost.Parse("1");
@@ -139,7 +131,7 @@ public static class SignetCycleFactory
             source: signet,
             controller: owner,
             manaGenerated: output,
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && owner.ManaPool.CanPay(oneGeneric)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(oneGeneric)));
 
         return signet;
