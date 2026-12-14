@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText;
 using Xunit;
 
@@ -18,7 +17,6 @@ public sealed class CatalogOwnerTests
         protected override string? PrintLine(LineReading reading) => null;
     }
 
-    [PlaysFamily("owner-test")]
     [CatalogOwner(typeof(OwnerTestReader))]
     private sealed class Game;
 

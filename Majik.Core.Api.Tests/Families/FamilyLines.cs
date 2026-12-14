@@ -50,7 +50,7 @@ public static class FamilyLines
         source.GetCustomAttribute<PlaysFamilyAttribute>()?.Families ?? [];
 
     internal static IReadOnlyList<Type> Sources { get; } =
-        [.. typeof(FamilyLines).Assembly.GetExportedTypes().Where(t => t.IsDefined(typeof(PlaysFamilyAttribute)))];
+        [.. typeof(FamilyLines).Assembly.GetTypes().Where(t => t.IsDefined(typeof(PlaysFamilyAttribute)))];
 
     // Reading declaration metadata is safe during a game's static initialization. Building
     // the play map reads NotYet fields and can itself initialize the game class.
