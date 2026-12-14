@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aven Envoy	hash	c7cdfac67fced978	
+Aven Envoy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Bird Soldier 0/2
+Aven Envoy	1	family:combat-keyword(flying)	Flying

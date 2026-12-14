@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argothian Swine	hash	a6345d952c48671a	
+Argothian Swine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Boar 3/3
+Argothian Swine	1	family:combat-keyword(trample)	Trample

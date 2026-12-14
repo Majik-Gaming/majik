@@ -1,0 +1,4 @@
+card	line	proved by	text
+Starlit Angel	hash	2d01d10585ae0445	
+Starlit Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Angel 3/4
+Starlit Angel	1	family:combat-keyword(flying)	Flying

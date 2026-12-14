@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	316	316	4440.031	10398	18934	#4625	needs a definition
+1	definition	definition	179	179	4303.031	10261	18791	#4625	needs a definition
 2	row:2a4e679deb90	candidate row	25	0	59.876	175	175	unowned	Equipped creature gets +N/+N.
 3	node:1a769027d925	candidate node	22	8	27.731	94	96		keyword: Prowess
 4	row:f49be9588792	candidate row	19	10	18.000	27	27	#4890	Landfall — Whenever a land you control enters, this creature gets +N/+N until end of turn.

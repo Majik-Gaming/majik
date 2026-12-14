@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Colos	hash	bd1fb4ddc339a0b5	
+Wild Colos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goat Beast 2/2
+Wild Colos	1	family:combat-keyword(haste)	Haste

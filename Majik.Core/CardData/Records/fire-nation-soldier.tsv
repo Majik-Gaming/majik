@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Nation Soldier	hash	fc99d4549f5282d6	
+Fire Nation Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 3/2
+Fire Nation Soldier	1	family:combat-keyword(haste)	Haste

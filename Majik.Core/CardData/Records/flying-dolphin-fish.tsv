@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flying Dolphin-Fish	hash	b11042f4624e830b	
+Flying Dolphin-Fish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Whale Fish 1/3
+Flying Dolphin-Fish	1	family:combat-keyword(flying)	Flying

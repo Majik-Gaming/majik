@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silver Erne	hash	07405806666571fb	
+Silver Erne	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 2/2
+Silver Erne	1	family:combat-keyword(flying;trample)	Flying, trample

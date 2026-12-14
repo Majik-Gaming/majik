@@ -1276,7 +1276,7 @@ rule	status	mechanism	owner
 613.9	not started		
 613.10	not started		
 613.11	proved in a game	ContinuousEffectsService; DefinedEffect; DefinedEffects; ...	
-614.1	proved in a game	AddCounterCost; AffectedAttachedFamily; AffectedGroupFamily; ...	
+614.1	proved in a game	CombatKeywordFamily; AddCounterCost; AffectedAttachedFamily; ...	
 614.1a	proved in a game	TokenFactory; AddCounterCost; AmassAction; ...	
 614.1b	implemented	PlayerCountersService	#5313
 614.1c	proved in a game	ZoneService; ConditionalEntersTappedReplacement; ShockLandReplacement; ...	
@@ -1318,7 +1318,7 @@ rule	status	mechanism	owner
 615.3	not started		
 615.4	not started		
 615.5	proved in a game	ProtectionDamagePrevention	
-615.6	implemented	PreventAllCombatDamageShield; PreventAllDamageToCreatureShield; PreventNextNDamageToCreatureShield	
+615.6	proved in a game	PreventAllCombatDamageShield; PreventAllDamageToCreatureShield; PreventNextNDamageToCreatureShield	
 615.7	not started		
 615.8	proved in a game	DamageFunnel	
 615.9	not started		
@@ -1691,7 +1691,7 @@ rule	status	mechanism	owner
 702.2f	not started		
 702.3	proved in a game	CardSubtype	
 702.3a	not started		
-702.3b	proved in a game	BlockLegality; CombatValidator; OpponentThreat; ...	
+702.3b	proved in a game	BlockLegality; CombatKeywordFamily; CombatValidator; ...	
 702.3c	not started		
 702.4	tested only		#5322
 702.4a	not started		#5322
@@ -1720,12 +1720,12 @@ rule	status	mechanism	owner
 702.8b	not started		
 702.9	proved in a game	DamageAndTapEachFlyerOpponentsControlEffectDef; OracleTriggeredAbilityBinder; CardDefRuntime; ...	
 702.9a	not started		
-702.9b	proved in a game	ScenarioExclusion; CombatAbilities	
+702.9b	proved in a game	ScenarioExclusion; CombatAbilities; CombatKeywordFamily	
 702.9c	not started		
 702.10	proved in a game	OracleActivatedAbilityBinder; BlitzFactory; SummoningSicknessTapGate; ...	
 702.10a	cited elsewhere		
-702.10b	proved in a game	OracleActivatedAbilityBinder; BlitzFactory	
-702.10c	tested only		
+702.10b	proved in a game	OracleActivatedAbilityBinder; BlitzFactory; CombatKeywordFamily	
+702.10c	proved in a game	CombatKeywordFamily	
 702.10d	not started		
 702.11	proved in a game	TargetCandidateService; ActionValidator; PlayerStaticAbilities; ...	
 702.11a	not started		
@@ -1774,7 +1774,7 @@ rule	status	mechanism	owner
 702.16p	not started		
 702.17	tested only		
 702.17a	not started		
-702.17b	tested only		
+702.17b	proved in a game	CombatKeywordFamily	
 702.17c	not started		
 702.18	proved in a game	PlayerStaticAbilities; TargetCandidateService; ActionValidator; ...	
 702.18a	proved in a game	Targetability; ActionValidator; Player; ...	
@@ -1789,7 +1789,7 @@ rule	status	mechanism	owner
 702.19g	not started		
 702.20	tested only		
 702.20a	not started		
-702.20b	tested only		
+702.20b	proved in a game	CombatKeywordFamily	
 702.20c	not started		
 702.21	proved in a game	WardEffect; ManlandBinder; CreatureGrantPhrase; ...	
 702.21a	proved in a game	WardTriggerWiring; TokenFactory; GrantedAbility; ...	
@@ -2136,7 +2136,7 @@ rule	status	mechanism	owner
 702.110b	cited elsewhere		
 702.111	tested only		
 702.111a	not started		
-702.111b	tested only		
+702.111b	proved in a game	CombatKeywordFamily	
 702.111c	not started		
 702.112	not started		
 702.112a	not started		

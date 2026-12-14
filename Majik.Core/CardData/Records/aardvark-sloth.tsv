@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aardvark Sloth	hash	3883fc17752630c4	
+Aardvark Sloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Sloth Beast 3/3
+Aardvark Sloth	1	family:combat-keyword(lifelink)	Lifelink

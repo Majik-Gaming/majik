@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goliath Beetle	hash	61f0614d79ae36eb	
+Goliath Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect 3/1
+Goliath Beetle	1	family:combat-keyword(trample)	Trample

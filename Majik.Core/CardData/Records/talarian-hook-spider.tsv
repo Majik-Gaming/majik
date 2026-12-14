@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talarian Hook Spider	hash	d94aa42a90c45ae1	
+Talarian Hook Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Spider 2/2
+Talarian Hook Spider	1	family:combat-keyword(reach)	Reach

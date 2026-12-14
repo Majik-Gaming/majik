@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spotted Griffin	hash	54b55cebf22c8a6f	
+Spotted Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 2/3
+Spotted Griffin	1	family:combat-keyword(flying)	Flying

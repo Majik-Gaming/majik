@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feral Shadow	hash	b1f0178c012895ee	
+Feral Shadow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Nightstalker 2/1
+Feral Shadow	1	family:combat-keyword(flying)	Flying

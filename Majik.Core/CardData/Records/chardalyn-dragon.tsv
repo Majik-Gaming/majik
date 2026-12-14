@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chardalyn Dragon	hash	9a253ec448f92e10	
+Chardalyn Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Dragon 4/4
+Chardalyn Dragon	1	family:combat-keyword(flying)	Flying

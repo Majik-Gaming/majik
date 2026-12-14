@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hippo-Cows	hash	60f7251f3db3a9c1	
+Hippo-Cows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Hippo Ox 5/4
+Hippo-Cows	1	family:combat-keyword(trample)	Trample

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exocomp	hash	a75177d8054d9d77	
+Exocomp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Construct 3/1
+Exocomp	1	family:combat-keyword(flying)	Flying

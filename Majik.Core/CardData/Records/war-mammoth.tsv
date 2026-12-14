@@ -1,0 +1,4 @@
+card	line	proved by	text
+War Mammoth	hash	0e86d13dd6c51677	
+War Mammoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Elephant 3/3
+War Mammoth	1	family:combat-keyword(trample)	Trample

@@ -13,6 +13,7 @@ using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.NodePilot;
 
@@ -618,8 +619,15 @@ public sealed partial class AbilityRun
             var spec = ((ActivatedAbility)Ability).TargetRequests.Single().Spec;
             var words = TargetWords.Read(_tree.Targets.Single().Description);
             var actual = TargetEvaluator.Candidates(spec, Game.Context(You), new TargetChooser(You, Source));
-            actual.Should().BeEquivalentTo(Universe.Where(p => words.Eval(p.Traits)).Select(p => (object)p.Object),
-                "every permanent satisfying the printed alternatives is offered, and each one-term near miss is refused");
+            // Targets name objects in this game (CR 115.1). Compare their identities without walking their game state.
+            var expected = Universe.Where(p => words.Eval(p.Traits)).Select(p => (object)p.Object)
+                .ToHashSet(ReferenceEqualityComparer.Instance);
+            if (actual.Count != expected.Count || !expected.SetEquals(actual))
+            {
+                var expectedNames = string.Join(", ", expected.Cast<Permanent>().Select(p => p.Name));
+                var actualNames = string.Join(", ", actual.Select(candidate => candidate is Permanent p ? p.Name : candidate.GetType().Name));
+                Assert.Fail($"Expected target candidates [{expectedNames}], but got [{actualNames}].");
+            }
         }
         _snapshot = Scene.Snapshot();
         await RefuseNearMisses();
