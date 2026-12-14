@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -116,20 +117,32 @@ public class CaretakersTalentFactoryTests
     }
 
     [Fact]
-    public void CaretakersTalent_LevelOne_NewTurn_ReArmsTheOncePerTurnTrigger()
+    public async Task CaretakersTalent_LevelOne_NewTurn_ReArmsTheOncePerTurnTrigger()
     {
-        var (card, _, stack, triggers) = Wire();
-        SeedLibrary(_alice, 3);
+        // A real game: the limit is counted on the Class against the game's
+        // turn number (TriggeredAbility.OnceEachTurnLine), not reset by a handler.
+        using var game = new TestGame(
+            alice: new TestSeat(Deck: Enumerable.Repeat("Wastes", 4).ToArray()), bob: new TestSeat());
+        var alice = game.Alice;
+        game.Place(alice, "Caretaker's Talent");
+        game.SetTurn(alice);
+        var before = alice.Zones.Hand.GetCards().Count();
+        async Task EnterAToken()
+        {
+            using (game.Game.EnterScope())
+                ImperiousPerfectFactory.CreateElfWarriorToken(alice, game.Services.Zones);
+            await game.ResolveAsync();
+        }
 
-        EnterToken(_alice, triggers, stack);
-        _alice.Zones.Hand.GetCards().Should().HaveCount(1);
+        await EnterAToken();
+        await EnterAToken();
+        alice.Zones.Hand.GetCards().Should().HaveCount(before + 1,
+            "the ability triggers only once each turn (CR 603.2c)");
 
-        // CR 500.1 — a new turn re-arms the once-per-turn ability.
-        _bus.Publish(new TurnStartedEvent(_alice, turnNumber: 2));
-
-        EnterToken(_alice, triggers, stack);
-        _alice.Zones.Hand.GetCards().Should().HaveCount(2,
-            "the new turn re-armed the trigger so the next token draws again");
+        game.SetTurn(game.Bob, turn: 2);
+        await EnterAToken();
+        alice.Zones.Hand.GetCards().Should().HaveCount(before + 2,
+            "the opponent's turn is a new turn (CR 500.1)");
     }
 
     [Fact]

@@ -903,7 +903,6 @@ SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
 SythisHarvestsHandFactory
-TameshiRealityArchitectFactory
 TangledIsletFactory
 TanglepoolBridgeFactory
 TarriansSoulcleaverFactory
