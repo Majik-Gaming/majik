@@ -123,6 +123,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // CR 113.7a — this identity travels with the firing even after its grant is gone.
     internal bool GrantedByConditionalSelfGrant { get; set; }
 
+    // CR 603.3. An explicit stack snapshot can restore this firing with its source and controller.
+    internal bool RebindStackEntry { get; init; }
+
+    internal bool CanRestoreStackEntry => RebindStackEntry || Condition is ICopiableRulesTrigger;
+
     public DateTime Timestamp { get; private set; }
     internal int? ReplayTriggerSlot { get; private set; }
     public object Source { get; }

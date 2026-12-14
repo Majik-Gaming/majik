@@ -40,8 +40,9 @@ namespace Majik.Core.Simulation;
 ///     <description>
 ///       Siege defeat and speed triggers keep their pending or stacked firing in the copy.
 ///       Firings from conditional self-grants also carry over while waiting for the stack.
-///       The fork omits other pending card triggers. An explicit copy with a spell
-///       shell or an omitted stack entry is available for inspection only (#5533).
+///       Explicit stack snapshots also restore stacked Prowess firings. The fork omits
+///       other pending card triggers. An explicit copy with a spell shell or an omitted
+///       stack entry is available for inspection only (#5533).
 ///     </description>
 ///   </item>
 ///   <item>

@@ -241,21 +241,9 @@ public static class KeywordRegistry
             KeywordType.Triggered,
             layer: null,
             description: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.",
-            createAbility: (source, controller) =>
-            {
-                if (BuiltCard.AsCreature(source as Cards.ICard) is not Cards.Permanent creature) return null;
-                return new Abilities.TriggeredAbility(
-                    creature, controller,
-                    Abilities.Triggers.OnNonCreatureSpellCastByController(controller),
-                    effects: new Abilities.IEffect[]
-                    {
-                        new Abilities.Effect("prowess +1/+1 EOT", () =>
-                        {
-                            creature.ActiveEffects?.Register(
-                                Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn(creature, 1, 1));
-                        }),
-                    });
-            }));
+            createAbility: (source, controller) => BuiltCard.AsCreature(source as Cards.ICard) is { } creature
+                ? Abilities.KeywordTriggers.Build(Keywords.ProwessFactory.Keyword, creature, controller)
+                : null));
 
         Register("landfall", new KeywordInfo(
             KeywordType.Triggered,

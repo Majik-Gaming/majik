@@ -186,11 +186,19 @@ public static class TokenFactory
         // CR 111.4, 702 — a keyword the token is created with is the ability it
         // stands for, not only the word. Bound after the abilities above, so a
         // copy that brought the ability does not get a second.
+        var prowessCount = 0;
         foreach (var kw in spec.Keywords ?? Array.Empty<string>())
         {
+            if (string.Equals(kw, Keywords.ProwessFactory.Keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                prowessCount++;
+                continue;
+            }
             CardData.KeywordBinder.BindKeywordTrigger(
-                token, new CardData.Parsing.PrintedKeyword(kw, null, null), controller, controller.Game?.Services.Effects);
+                token, new CardData.Parsing.PrintedKeyword(kw, null, null), controller);
         }
+        if (prowessCount > 0 && controller.Game?.Services.Effects is { } effects)
+            CardData.KeywordBinder.BindProwess(token, prowessCount, controller, effects);
         // CR 707.2 — what a copy of this token copies: the characteristics
         // the effect that created it gave it.
         token.TokenDefinition = spec;
@@ -211,12 +219,14 @@ public static class TokenFactory
         var values = copied.Values;
         var numbered = copied.KeywordValues.Distinct().ToArray();
         var makeAbilities = snapshot.CreateAbilities;
+        var seen = numbered.Select(k => k.Keyword).ToHashSet();
         return new TokenSpec(
             Name: values.Name,
             Power: values.Power ?? 0,
             Toughness: values.Toughness ?? 0,
             Subtypes: values.Subtypes.ToArray(),
-            Keywords: values.Keywords.Except(numbered.Select(k => k.Keyword)).ToArray(),
+            Keywords: values.Keywords.Where(k =>
+                string.Equals(k, Keywords.ProwessFactory.Keyword, StringComparison.OrdinalIgnoreCase) || seen.Add(k)).ToArray(),
             Colors: values.Colors.ToArray(),
             DefinedPowerToughness: copied.DefinedPowerToughness,
             OwnModifier: copied.PowerToughnessModifier,
