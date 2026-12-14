@@ -1,0 +1,4 @@
+card	line	proved by	text
+Windseeker Centaur	hash	9f2afb1478844ced	
+Windseeker Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Centaur 2/2
+Windseeker Centaur	1	family:combat-keyword(vigilance)	Vigilance

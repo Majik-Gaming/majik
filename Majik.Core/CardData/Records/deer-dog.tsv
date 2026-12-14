@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deer-Dog	hash	2155387ba2803673	
+Deer-Dog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elk Dog 1/3
+Deer-Dog	1	family:combat-keyword(first strike)	First strike

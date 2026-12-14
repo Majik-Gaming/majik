@@ -1,0 +1,5 @@
+card	line	proved by	text
+Monster Mashup	hash	9c604a8c7f6fd29c	
+Monster Mashup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Werewolf Fish Zombie Vampire 4/3
+Monster Mashup	1	family:combat-keyword(reach)	Reach
+Monster Mashup	2	family:combat-keyword(menace)	Menace

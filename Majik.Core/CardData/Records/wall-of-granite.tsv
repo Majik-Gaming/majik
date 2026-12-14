@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wall of Granite	hash	c1a1057ad7158481	
+Wall of Granite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wall 0/7
+Wall of Granite	1	family:combat-keyword(defender)	Defender

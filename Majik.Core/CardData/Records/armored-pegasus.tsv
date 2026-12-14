@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armored Pegasus	hash	c95c79239ac22adf	
+Armored Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Pegasus 1/2
+Armored Pegasus	1	family:combat-keyword(flying)	Flying

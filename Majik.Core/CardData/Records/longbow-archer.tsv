@@ -1,0 +1,5 @@
+card	line	proved by	text
+Longbow Archer	hash	48f7b9f0fdaa824b	
+Longbow Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier Archer 2/2
+Longbow Archer	1	family:combat-keyword(reach)	Reach
+Longbow Archer	2	family:combat-keyword(first strike)	First strike

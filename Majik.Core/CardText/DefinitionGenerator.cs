@@ -37,15 +37,15 @@ public static class DefinitionGenerator
 
     // The engine's top-level type names, each with the card a generated class of that name is for (null for any
     // other type). A generated class takes a name no other type has, and no name of a member of its own.
-    private static readonly Lazy<ILookup<string, string?>> Taken = new(() =>
+    private static readonly Lazy<ILookup<string, (Type? Type, string? Card)>> Taken = new(() =>
         typeof(DefinitionGenerator).Assembly.GetTypes().Where(t => !t.IsNested)
-            .Select(t => (Name: t.Name.Split('`')[0], Card: CardOfGenerated(t)))
-            .Concat([(Name: "CardName", Card: null), (Name: "Definition", Card: null)])
-            .ToLookup(t => t.Name, t => t.Card, StringComparer.OrdinalIgnoreCase));
+            .Select(t => (Name: t.Name.Split('`')[0], Type: (Type?)t, Card: CardOfGenerated(t)))
+            .Concat([(Name: "CardName", Type: null, Card: null), (Name: "Definition", Type: null, Card: null)])
+            .ToLookup(t => t.Name, t => (t.Type, t.Card), StringComparer.OrdinalIgnoreCase));
 
     // The cards that have a generated class in this build.
     private static readonly Lazy<IReadOnlySet<string>> Generated = new(() =>
-        Taken.Value.SelectMany(g => g).OfType<string>().ToHashSet(StringComparer.Ordinal));
+        Taken.Value.SelectMany(g => g).Select(entry => entry.Card).OfType<string>().ToHashSet(StringComparer.Ordinal));
 
     /// <summary>The name of the card a class of the generated namespace is for; null for any other type.</summary>
     public static string? CardOfGenerated(Type type)
@@ -79,13 +79,19 @@ public static class DefinitionGenerator
     }
 
     /// <summary>The definition of a card of the card data, or why the generator writes none.</summary>
-    public static GenerationResult Generate(CardEntity row)
+    public static GenerationResult Generate(CardEntity row) => Generate(row, replacing: null);
+
+    /// <summary>Whether generation would succeed after removing the card's hand-written registration.</summary>
+    internal static bool CanGenerateReplacing(CardEntity row, Type registration) =>
+        Generate(row, registration).Card is not null;
+
+    private static GenerationResult Generate(CardEntity row, Type? replacing)
     {
         ArgumentNullException.ThrowIfNull(row);
         if (row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal))
             return Refuse("a multi-faced row is not generated");
-        if (EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
+        if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
         var reasons = new List<string>();
@@ -94,7 +100,10 @@ public static class DefinitionGenerator
             if (Read(row, line, reasons) is { } read) lines.Add(read);
 
         var className = ClassName(row.Name);
-        if (className.Length == 0 || Taken.Value[className].Any(owner => owner != row.Name))
+        // A factory shared by several cards still needs its type after one registration is removed.
+        var removedType = replacing?.GetCustomAttributes(typeof(CardNameAttribute), false).Length == 1 ? replacing : null;
+        if (className.Length == 0 || Taken.Value[className].Any(entry =>
+                entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
             reasons.Add($"its class name '{className}' is another type's");
 
         var builder = Characteristics(row, reasons);
