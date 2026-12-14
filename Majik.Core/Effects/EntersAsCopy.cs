@@ -67,7 +67,8 @@ internal sealed record CopyEntryAbility(ICard Entrant, string Origin)
 {
     // #5825 — the one switch for the reading of CR 614.12. False: another clone's line, carried
     // to the entrant by what it copied, is offered once. True: one copy choice per entrant per
-    // event.
+    // event. Decided false (architect, 2026-12-13): CR 616.1f, and 707.9e's Altered Ego example,
+    // which applies "the replacement effect Altered Ego gains by copying Clone".
     private static readonly bool OneChoicePerEntrant = false;
 
     public string Origin { get; } = OneChoicePerEntrant ? "" : Origin;
