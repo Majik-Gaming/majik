@@ -324,6 +324,30 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         Alice.Speed.Should().Be(1);
     }
 
+    /// <summary>"Whenever you attack this turn" is a delayed triggered ability (CR 603.7a, 603.7c),
+    /// not a standing one: a copy does not keep it into a later turn. Carrying it within the turn
+    /// it was made in is #5533's.</summary>
+    [Fact]
+    public async Task Rule603_7c_AThisTurnAttackTriggerDoesNotOutliveItsTurnInTheCopy()
+    {
+        var camp = _game.Place(Alice, "Dalkovan Encampment");
+        var memnite = _game.Place(Alice, "Memnite");
+        _game.SetTurn(Alice);
+        _game.AddMana(Alice, "2W");
+        var grant = camp.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
+        (await _game.ActivateAsync(Alice, grant)).Should().BeTrue();
+        await _game.ResolveAsync();
+        using var copy = new GameCopy(_game);
+        copy.Script(Alice).QueueAttackers(_ => new CombatPlan([new((Permanent)copy.Of(memnite), copy.Of(Bob))]));
+
+        await copy.RunTurnAsync(Bob, 2);
+        await copy.RunTurnAsync(Carol, 3);
+        await copy.RunTurnAsync(Alice, 4);
+
+        copy.Of(Bob).LifeTotal.Should().Be(19, "Memnite attacks alone: the ability ended with its turn");
+        Bob.LifeTotal.Should().Be(20);
+    }
+
     [Fact]
     public async Task Rule603_2_ACopyOfACopyHasTheSameTriggers()
     {
