@@ -117,6 +117,26 @@ public sealed class ReplacementBus
     private bool ItsAbilityIsLost(object effect) =>
         _staticOf.TryGetValue(effect, out var permanent) && permanent.HasLostItsOwnAbilities;
 
+    /// <summary>#5822 — every replacement in force here is in force in
+    /// <paramref name="copy"/>, a simulated copy's bus, in the same order
+    /// (CR 614): each bound to the copy. <paramref name="wiring"/> are the
+    /// game's own rules, which the copy registers for itself.</summary>
+    internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
+    {
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            var effect = _effects[i];
+            if (wiring?.Contains(effect) == true) continue;
+            var made = rebinder.Rebind(effect)!;
+            copy._effects.Add(made);
+            if (_staticOf.TryGetValue(effect, out var permanent))
+                copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
+        }
+        foreach (var suppressor in _suppressors)
+            copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
+        if (UsedSince is { } used) copy.UsedSince = used.Select(effect => rebinder.Rebind(effect)!).ToList();
+    }
+
     /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
     internal List<object>? UsedSince { get; set; }

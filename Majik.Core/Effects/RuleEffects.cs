@@ -28,6 +28,7 @@ public static class RuleEffects
     private static readonly RuleChange CantAttack = new RuleChange.CantAttack();
     private static readonly RuleChange CantBlock = new RuleChange.CantBlock();
     private static readonly RuleChange CantBeBlocked = new RuleChange.CantBeBlocked();
+    private static readonly RuleChange CantCrew = new RuleChange.CantCrew();
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
     /// <summary>CR 701.15, 611.3a — the selected creatures are goaded by the source's controller.</summary>
@@ -137,6 +138,14 @@ public static class RuleEffects
     {
         ValidateStaticSelector(which);
         return Static(source, ChangeFor(restriction), SelectorBinding, which);
+    }
+
+    /// <summary>CR 611.3, 702.122a — "[selected permanents] can't crew Vehicles", a static ability of
+    /// <paramref name="source"/>, asked by the crew cost.</summary>
+    public static DefinedStaticEffect StaticCantCrew(Permanent source, Selector which)
+    {
+        ValidateStaticSelector(which);
+        return Static(source, CantCrew, SelectorBinding, which);
     }
 
     internal static void ValidateStaticSelector(Selector which)

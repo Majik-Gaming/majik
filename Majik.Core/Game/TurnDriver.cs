@@ -189,7 +189,7 @@ public sealed class TurnDriver
         _combatFlow.TurnEndsCombat = true;
 
         // Subscribe to zone-move and draw events to keep TurnState current.
-        _eventBus?.Subscribe<CardMovedEvent>(OnCardMoved);
+        Wire<CardMovedEvent>(OnCardMoved);
         _triggerManager.ChooseManaForSynchronousEffect = firing =>
         {
             var player = firing.Chooser;
@@ -198,14 +198,21 @@ public sealed class TurnDriver
             return WaitFor(ct => Mana.TriggeredMana.ChooseAsync(firing, view, Decisions.AgentDecisions.Of(_agents[player]), ct));
         };
 
-        _eventBus?.Subscribe<CardDrawnEvent>(OnCardDrawn);
-        _eventBus?.Subscribe<Majik.Core.Domain.DomainEvents.SpellCastEvent>(OnSpellCast);
-        _eventBus?.Subscribe<CardCycledEvent>(OnCardCycled);
+        Wire<CardDrawnEvent>(OnCardDrawn);
+        Wire<Majik.Core.Domain.DomainEvents.SpellCastEvent>(OnSpellCast);
+        Wire<CardCycledEvent>(OnCardCycled);
         // CR 701.9a — a discard is counted where it is committed, wherever the card ends up
         // (CR 614.6: a madness card goes to exile and was still discarded).
-        _eventBus?.Subscribe<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
-        _eventBus?.Subscribe<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
-        _eventBus?.Subscribe<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(OnCombatDamageDealt);
+        Wire<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
+        Wire<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
+        Wire<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(OnCombatDamageDealt);
+    }
+
+    // #5822 — the driver's handlers are the game's wiring: a copy's driver subscribes its own.
+    private void Wire<T>(Action<T> handler) where T : GameEvent
+    {
+        if (_eventBus is Majik.Core.Events.EventBus bus) bus.SubscribeWiring(handler);
+        else _eventBus?.Subscribe(handler);
     }
 
     private void OnCombatDamageDealt(Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent e)

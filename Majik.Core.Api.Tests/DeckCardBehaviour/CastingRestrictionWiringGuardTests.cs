@@ -105,8 +105,10 @@ public sealed class CastingRestrictionWiringGuardTests
         after.Should().BeGreaterThan(0, $"{name} registers its casting restriction on the build path a game uses");
         inCopy!.Value.Held.Should().Be(after!.Value, "a copy of the game holds them");
         inCopy.Value.Left.Should().Be(0, $"{name} registers with RestrictCastingWhileOnBattlefield, so a copy lifts them as it leaves");
-        // Meddling Mage chooses its name as it enters (CR 614.12) and loses it as it leaves: this bare move chooses none.
-        if (name != "Meddling Mage") inCopy.Value.Returned.Should().Be(after.Value, "and makes them as it returns");
+        // Meddling Mage and Sanctum Prelate choose as they enter (CR 614.12) and the object that
+        // returns has no choice of the old one (CR 400.7): this bare move chooses none.
+        if (name == "Sanctum Prelate") inCopy.Value.Returned.Should().Be(0, "as in the game it copies");
+        else if (name != "Meddling Mage") inCopy.Value.Returned.Should().Be(after.Value, "and makes them as it returns");
         liveAfterCopy.Should().Be(after, "the copy's moves are the copy's");
     }
 

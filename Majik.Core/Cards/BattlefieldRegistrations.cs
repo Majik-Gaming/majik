@@ -40,20 +40,6 @@ internal sealed class BattlefieldRegistrations
     /// <summary>Carry a registration as it stands. Its effect, if active, has already been restored.</summary>
     internal void Import(Entry entry) => _entries.Add(entry);
 
-    /// <summary>
-    /// #4441 — the registrations a simulated copy of the card keeps: its casting
-    /// restrictions (CR 601.3), made or not as they are on this card; null when
-    /// it has none. The caller rebinds them to the copy
-    /// (<see cref="Card.CarryCastingRestrictionsFrom"/>).
-    /// </summary>
-    internal BattlefieldRegistrations? CastingRestrictionsOnly()
-    {
-        BattlefieldRegistrations? carried = null;
-        foreach (var e in _entries)
-            if (e.RestrictsCasting) (carried ??= new BattlefieldRegistrations())._entries.Add(e);
-        return carried;
-    }
-
     internal void OnZoneChanged(ZoneType from, ZoneType to, int upFace)
     {
         if (from == to) return;
@@ -79,16 +65,11 @@ internal sealed class BattlefieldRegistrations
         }
     }
 
-    internal sealed class Entry(Func<Action> register, bool restrictsCasting, int? faceOrdinal = null)
+    internal sealed class Entry(Func<Action> register, int? faceOrdinal = null)
     {
         private Action? _undo;
 
         public Func<Action> Register { get; } = register;
-
-        public bool RestrictsCasting { get; } = restrictsCasting;
-
-        // The registration's undo must refer to the same effect the simulation cloned.
-        internal bool RebindAfterEffects { get; init; }
 
         public bool IsActive => _undo is not null;
         internal Definitions.FrameDef? PrintedFrame { get; init; }

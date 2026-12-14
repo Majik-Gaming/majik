@@ -37,14 +37,18 @@ public sealed class ClonedGame
 
     /// <summary>
     /// The copy's own <see cref="ContinuousEffectsService"/>,
-    /// containing re-registered sim-cloneable effects (e.g.
-    /// <see cref="Majik.Core.Effects.PtEffects.Lord"/>) that were active on the live battlefield.
+    /// containing the effects in force in the copied game (#5822,
+    /// <see cref="StandingRegistrations"/>).
     /// Null when no battlefield permanent had a service and the source game had no registered effects.
     /// All cloned battlefield permanents have their
     /// <see cref="Majik.Core.Cards.Permanent.ActiveEffects"/> pointed at this
     /// service so anthems / lords apply correctly in the search sandbox.
     /// </summary>
-    public ContinuousEffectsService? Effects { get; init; }
+    public ContinuousEffectsService? Effects { get; internal set; }
+
+    /// <summary>The copied cards' entries while on the battlefield, still the
+    /// live ones, for <see cref="StandingRegistrations"/> to bind.</summary>
+    internal IReadOnlyList<(Card Card, Cards.BattlefieldRegistrations.Entry Entry)> PendingRegistrations { get; init; } = [];
 
     public Player PlayerFor(Player original) => PlayerMap[original];
 

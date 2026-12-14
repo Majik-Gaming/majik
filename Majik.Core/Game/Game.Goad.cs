@@ -204,8 +204,10 @@ public sealed partial class Game
         if (GoadSeats is null)
         {
             _goadIndex = new GoadIndex(Players.Count);
-            Services.EventBus.Subscribe<CardMovedEvent>(PruneSingleGoad);
-            Services.EventBus.Subscribe<CardsMovedTogetherEvent>(PruneGoadBatch);
+            // #5822 — a copy's own seats subscribe its own.
+            var bus = (EventBus)Services.EventBus;
+            bus.SubscribeWiring<CardMovedEvent>(PruneSingleGoad);
+            bus.SubscribeWiring<CardsMovedTogetherEvent>(PruneGoadBatch);
             Services.Zones.MoveTakenBack += RestoreGoadIndex;
         }
 
