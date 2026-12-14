@@ -9,6 +9,9 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public interface IBatchedTriggerCondition : ITriggerCondition
 {
+    /// <summary>For an event of several players' actions: "one or more players ..." fires once for all of
+    /// them; "you" and "a player" (false) once for each player in it.</summary>
+    bool AcrossPlayers => false;
 }
 
 /// <summary>
@@ -25,6 +28,8 @@ public sealed class BatchedTriggerCondition : IBatchedTriggerCondition
     {
         _perObject = perObject ?? throw new ArgumentNullException(nameof(perObject));
     }
+
+    public bool AcrossPlayers { get; init; }
 
     public Type EventType => _perObject.EventType;
     ZoneTriggerTiming ITriggerCondition.ZoneTiming => _perObject.ZoneTiming;

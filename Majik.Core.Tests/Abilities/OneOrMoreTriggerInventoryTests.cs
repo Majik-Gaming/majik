@@ -30,7 +30,14 @@ public class OneOrMoreTriggerInventoryTests
         "Caretaker's Talent",          // one or more tokens you control enter
         "Tameshi, Reality Architect",  // one or more noncreature permanents are returned to hand
         "Inti, Seneschal of the Sun",  // you discard one or more cards
+        "Marauding Mako",              // you discard one or more cards
+        "Cryptcaller Chariot",         // you discard one or more cards
     ];
+
+    /// <summary>The inventory entries whose event is a discard: the batched condition is over the discard itself
+    /// (CR 701.9a), not the card's move, so it is one occurrence for the discard's event.</summary>
+    private static readonly string[] Discards =
+        ["Hostile Investigator", "Inti, Seneschal of the Sun", "Marauding Mako", "Cryptcaller Chariot"];
 
     /// <summary>Factories whose "one or more" text is not a per-object zone-change trigger, with the reason.</summary>
     private static readonly Dictionary<string, string> NotZoneBatches = new(StringComparer.Ordinal)
@@ -39,8 +46,6 @@ public class OneOrMoreTriggerInventoryTests
         ["AnimationModuleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["BaskingBroodscaleFactory"] = "counters: CounterAddedEvent is already one event per put",
         ["EmperorOfBonesFactory"] = "counters: CounterAddedEvent is already one event per put",
-        ["MaraudingMakoFactory"] = "discard: 'that many' counters, one per discarded card sums to the same total",
-        ["CryptcallerChariotFactory"] = "discard: 'that many' tokens, one per discarded card sums to the same total",
         ["ConspiracyTheoristFactory"] = "discard: picks one discarded card; the batch choice is a separate item",
         ["AnimPakalThousandthMoonFactory"] = "attack: one declare-attackers event",
         ["HiredClawFactory"] = "attack: one declare-attackers event",
@@ -65,6 +70,20 @@ public class OneOrMoreTriggerInventoryTests
     }
 
     [Fact]
+    public void EveryInventoriedDiscardTrigger_WatchesTheDiscard()
+    {
+        var player = new TestGame().Alice;
+        foreach (var name in Discards)
+        {
+            var card = NamedCardFactory.Create(name, player);
+            card.Abilities.OfType<ITriggeredAbility>()
+                .Should().Contain(a => a.Condition is IBatchedTriggerCondition
+                    && a.Condition.EventType == typeof(Majik.Core.Events.DiscardedEvent),
+                    $"{name}'s \"one or more\" discard trigger watches DiscardedEvent (CR 603.2c, 701.9a)");
+        }
+    }
+
+    [Fact]
     public void EveryFactoryPrintingWheneverOneOrMore_IsInventoriedOrExcusedWithAReason()
     {
         var factories = Path.Combine(
@@ -76,7 +95,8 @@ public class OneOrMoreTriggerInventoryTests
             if (!System.Text.RegularExpressions.Regex.IsMatch(text, @"(?i)(whenever|when) (you \w+ )?(\w+ )?one or more"))
                 continue;
             var stem = Path.GetFileNameWithoutExtension(file);
-            var batched = text.Contains("BatchedTriggerCondition");
+            var batched = text.Contains("BatchedTriggerCondition") || text.Contains("Triggers.YouDiscardOneOrMore")
+                || text.Contains("Triggers.OneOrMorePlayersDiscard");
             if (batched || NotZoneBatches.ContainsKey(stem)) continue;
             unaccounted.Add(stem);
         }

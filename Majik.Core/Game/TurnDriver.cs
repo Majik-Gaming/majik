@@ -1537,11 +1537,13 @@ public sealed class TurnDriver
             chosen = picked.Cast<ICard>().ToList();
         }
 
-        foreach (var card in chosen)
-        {
-            if (card.Zone != ZoneType.Hand) continue;
-            Majik.Core.Primitives.Fx.DiscardCard(active, card, wasCost: false, _eventBus);
-        }
+        // CR 514.1, 603.2c — the excess is discarded at once: one discard event.
+        using (Majik.Core.Services.ZoneService.SimultaneouslyIn(active))
+            foreach (var card in chosen)
+            {
+                if (card.Zone != ZoneType.Hand) continue;
+                Majik.Core.Primitives.Fx.DiscardCard(active, card, wasCost: false, _eventBus);
+            }
     }
 
     private void Cleanup(Player active)

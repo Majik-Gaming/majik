@@ -165,7 +165,6 @@ Creeping Chill	ZoneService	Factory:owner/name/args	-	-
 Crime Novelist	ReplacementBus	Factory:owner/name/args	-	-
 Crime Novelist	TriggerManager	Factory:owner/name/args	-	-
 Cruel Celebrant	TriggerManager	Factory:owner/name/args	-	-
-Cryptcaller Chariot	ZoneService	Factory:owner/name/args	-	handler:CardMovedEvent
 Cryptic Coat	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Cryptic Coat	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Cryptic Coat	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
@@ -512,7 +511,6 @@ Mana Vault	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Manabarbs	TriggerManager	Factory:owner/name/args	-	-
 Manifold Mouse	TriggerManager	Factory:owner/name/args	-	-
 Marauding Blight-Priest	TriggerManager	Factory:owner/name/args	-	-
-Marauding Mako	ReplacementBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Mardu Woe-Reaper	TriggerManager	Factory:owner/name/args	-	-
 Marketwatch Phantom	ContinuousEffectsService	Factory:owner/name/args	-	-
 Marketwatch Phantom	TriggerManager	Factory:owner/name/args	-	-

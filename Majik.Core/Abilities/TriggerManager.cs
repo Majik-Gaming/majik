@@ -761,15 +761,18 @@ public class TriggerManager
     private void PublishMatch(TriggerMatch match, bool zoneMatch = false)
     {
         var ability = match.Ability;
-        if (ability.Condition is IBatchedTriggerCondition)
+        if (ability.Condition is IBatchedTriggerCondition batched)
         {
-            var batch = match.Event switch
+            // CR 603.2c. Every event of one simultaneous action after the first is the same occurrence.
+            var repeated = match.Event switch
             {
-                CardMovedEvent move => move.Simultaneous,
-                PermanentSacrificedEvent sacrifice => sacrifice.Move?.Simultaneous,
-                _ => null,
+                CardMovedEvent move => move.Simultaneous?.FirstOccurrenceOf(ability) == false,
+                PermanentSacrificedEvent sacrifice => sacrifice.Move?.Simultaneous?.FirstOccurrenceOf(ability) == false,
+                DiscardedEvent discard => !discard.Together.FirstOccurrenceOf(
+                    ability, batched.AcrossPlayers ? null : discard.Player),
+                _ => false,
             };
-            if (batch is not null && !batch.FirstOccurrenceOf(ability)) return;
+            if (repeated) return;
         }
         // CR 603.2 — two events may both have matched before either was counted.
         if (match.TurnLedger is { } counted && UsedUp((TriggeredAbility)ability, counted)) return;

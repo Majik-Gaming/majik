@@ -88,7 +88,6 @@ Ice-Fang Coatl	battlefieldSnowSource	Legacy factory overload retained until #463
 Ignoble Hierarch	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Inferno Titan	distribute	Legacy factory overload retained until #4631.
 Inti, Seneschal of the Sun	attackTargetResolver	Legacy factory overload retained until #4631.
-Inti, Seneschal of the Sun	mayDiscard	Legacy factory overload retained until #4631.
 Isochron Scepter	spellDefinitionLookup	Legacy factory overload retained until #4631.
 Izzet Staticaster	allCreaturesResolver	Legacy factory overload retained until #4631.
 Jace, the Mind Sculptor	targetCreatureResolver	Legacy factory overload retained until #4631.
