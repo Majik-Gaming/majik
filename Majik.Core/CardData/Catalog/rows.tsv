@@ -5437,7 +5437,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 2a4b8a469d2d	When this creature dies, it deals N damage to target creature.	unique	triggered		1	1	0	0	Bogardan Firefiend	not started		
 2a4bf3f56a8e	[mode] Each player may discard their hand and draw N cards.	unique	spell		1	1	0	0	Will of the Jeskai	not started		
 2a4ced823dda	{M}, Exile this card from your graveyard: Create N N/N black Zombie creature tokens. Activate only as a sorcery.	zone-ability	activated		1	1	1	1	Suspicious Shambler	per-card games	unowned	
-2a4e679deb90	Equipped creature gets +N/+N.	candidate:2a4e679deb90	static		175	175	9	0	+2 Mace | Ace's Baseball Bat | Ancestral Blade	implemented	unowned	
+2a4e679deb90	Equipped creature gets +N/+N.	equipped-creature-gets	static		175	175	9	5	+2 Mace | Ace's Baseball Bat | Ancestral Blade	family proved	#5907	
 2a4fb7b4488c	Destroy all creatures. For each nontoken creature destroyed this way, you create a tapped Treasure token.	unique	spell		1	1	0	0	Blood Money	not started		
 2a50a89b805b	When this creature dies, if it was enchanted, create a Junk token.	unique	triggered		1	1	0	0	Gunner Conscript	not started		
 2a52ddb972c3	{M}: This creature has base power and toughness N/N until end of turn. Activate only if you control an Oko planeswalker.	unique	activated		1	1	0	0	Bramblefort Fink	not started		

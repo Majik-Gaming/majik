@@ -3,7 +3,7 @@ adapt	1	0	22	22	per-card games	unowned	activated		5/6	0	per-card games	the six s
 amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3378	184	19744	19900	-		keyword		-	-	-	
+candidate	3377	184	19569	19725	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -24,6 +24,7 @@ enters-tapped-unless-more-other-lands	1	0	15	15	per-card games	unowned	replaceme
 enters-tapped-unless-you-control	10	0	15	15	per-card games	unowned	replacement		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 equip	1	0	574	577	per-card games	#5337	keyword		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 equipment-count-blocking-grant	1	0	1	1	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
+equipped-creature-gets	1	1	175	175	family proved	unowned	static	22	5/5	1	definition-built	
 eternalize	2	0	12	12	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 exert	1	0	5	5	per-card games	unowned	static		4/5	1	per-card games	the six scenarios are not written (per-card games only, L16)
 explore	1	0	15	15	per-card games	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
