@@ -811,8 +811,6 @@ Severance Priest	ZoneService	Factory:owner/name/args	-	-
 Shaman of Spring	TriggerManager	Factory:owner/name/args	-	-
 Shaman of the Pack	TriggerManager	Factory:owner/name/args	-	-
 Shardless Agent	TriggerManager	Factory:owner/name/args	LivingEnd | Rhinos | SultaiMidrange	-
-Sheltered by Ghosts	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
-Sheltered by Ghosts	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Sheoldred, Whispering One	TriggerManager	Factory:owner/name/args	-	-
 Sheoldred, Whispering One	ZoneService	Factory:owner/name/args	-	-
 Shriekmaw	TriggerManager	Factory:owner/name/args	-	-
@@ -889,8 +887,6 @@ Static Prison	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Steamcore Scholar	TriggerManager	Factory:owner/name/args	-	-
 Steel Overseer	ReplacementBus	Factory:owner/name/args	-	-
 Steppe Lynx	TriggerManager	Factory:owner/name/args	-	-
-Sticky Fingers	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Sticky Fingers	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Stitcher's Supplier	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	ZoneService	Factory:owner/name/args	-	-
