@@ -11,7 +11,6 @@ Archon of Emeria	casting-restrictionx2 | handler:TurnStartedEvent
 Borborygmos Enraged	handler:CombatDamageDealtEvent
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Cryptcaller Chariot	handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
 Cynical Loner	effect:DefinedEffect

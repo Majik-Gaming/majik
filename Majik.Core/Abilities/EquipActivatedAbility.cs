@@ -137,6 +137,7 @@ public sealed class EquipActivatedAbility : ActivatedAbility
     {
         _equipmentSource = source;
         _onAttached = onAttached;
+        AttachesSourceToTarget = true;
         EquipCost = cost ?? throw new ArgumentNullException(nameof(cost));
         CostProvider = costProvider ?? ((_, _) => cost);
         TargetCreature = targetRequest;

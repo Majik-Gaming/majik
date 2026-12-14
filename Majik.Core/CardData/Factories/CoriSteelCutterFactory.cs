@@ -1,14 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
-using Majik.Core.Decisions;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -25,61 +21,18 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implementation
 ///
-/// - <b>Static "+1/+1 and has trample and haste"</b> — registered via
-///   <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/> at Layer 7c (P/T modification, CR 613
-///   Layer 7c) AND a parallel Layer 6 keyword-grant copy (CR 613.1c — ability
-///   addition layer) carrying the two granted keyword strings. The boost
-///   reads the source's <see cref="Permanent.AttachedTo"/> dynamically so
-///   re-equipping transfers without re-registration. Mirrors the dual-layer
-///   pattern used by <see cref="SwordOfFireAndIceFactory"/> for +2/+2 + the
-///   Colossus Hammer family for the keyword grant flavour.
-/// - <b>Flurry trigger (CR 603.1 / new keyword in Tarkir: Dragonstorm —
-///   "Whenever you cast your second spell each turn ...")</b>: a closure
-///   over a per-turn cast counter on a <see cref="SpellCastEvent"/> watcher
-///   filtered to the equipment's controller. Predicate increments the count
-///   on every controller spell and matches on the exact transition to 2,
-///   mirroring <see cref="LedgerShredderFactory"/>'s second-spell predicate.
-///   On resolution: (1) spawn a 1/1 white Monk creature token with the
-///   <c>"Prowess"</c> keyword marker via
-///   <see cref="TokenFactory.CreateOnBattlefield"/>; (2) attach Cori-Steel
-///   Cutter to it ("you may" auto-accepted at v1 — same posture as
-///   Eternal Witness / Tireless Tracker / Snapcaster Mage's may-clauses).
-///   Per-turn count reset hooks on <see cref="TurnStartedEvent"/> when an
-///   event bus is supplied (CR 500.1).
-/// - <b>Equip {1}{R}</b> — activated ability (CR 702.6). Cost is
-///   <c>{1}{R}</c>. v1 picker is deterministic: the first creature on the
-///   controller's battlefield. Same shape as
-///   <see cref="ColossusHammerFactory"/> / <see cref="SwordOfFireAndIceFactory"/>.
+/// - The static line is two effects held while the Equipment is on the
+///   battlefield: +1/+1 (CR 613.4c, layer 7c) and trample and haste (CR 613.1f,
+///   layer 6), both on whatever it is attached to.
+/// - Flurry reads the controller's turn history
+///   (<see cref="Triggers.OnYouCastYourNthSpellEachTurn"/>). The Monk's prowess
+///   is the token's keyword (CR 111.4). The attaching is the controller's choice
+///   (CR 603.5); with a doubler they also choose the Monk.
+/// - Equip {1}{R} (CR 702.6).
 ///
-/// ## Lifecycle
-///
-/// The single-arg <see cref="Create(Player)"/> overload omits all service
-/// wiring and produces the correct card shape only — suitable for factory-
-/// shape / dispatch tests. The +1/+1 boost + granted keywords are not
-/// registered against any <see cref="ContinuousEffectsService"/>; the
-/// Flurry trigger is attached for shape but never fires (no event bus →
-/// the per-turn count is never incremented and never reset). Use the
-/// (owner, continuousEffects, zoneService, eventBus, triggers) overload
-/// for fully-wired behaviour.
-///
-/// ## Deferred (v1 gaps)
-///
-/// - <b>Prowess pump on the spawned Monk token</b>: the <c>"Prowess"</c>
-///   keyword marker is attached to the Monk token so shape inspection sees
-///   the printed reminder text, but the
-///   <see cref="Majik.Core.Keywords.ProwessFactory"/> triggered-ability
-///   pump requires a live <see cref="ContinuousEffectsService"/> threaded
-///   through <see cref="TokenFactory"/>. Same v1 gap as
-///   <see cref="StormchasersTalentFactory"/>'s Mercenary tokens and
-///   <see cref="MonasteryMentorFactory"/>'s Monk tokens.
-/// - <b>"You may attach this Equipment to it" prompt</b>: v1 auto-accepts
-///   the may-clause and unconditionally attaches Cori-Steel Cutter to the
-///   spawned Monk token. A real prompt-driven flow (and the "to it"
-///   bookkeeping that pins attachment to *that specific* token rather
-///   than any creature) is deferred behind the broader agent-prompt
-///   surface — same posture as Eternal Witness / Snapcaster Mage.
-/// - <b>Attach-target prompt for Equip</b> — v1 picks the first
-///   controller-side creature deterministically.
+/// <see cref="Create(CardBuildContext)"/> is what a game builds;
+/// <see cref="Create(Player)"/> is the shape, with no game to hold the static
+/// line in.
 /// </summary>
 [CardName("Cori-Steel Cutter")]
 public static class CoriSteelCutterFactory
@@ -88,37 +41,22 @@ public static class CoriSteelCutterFactory
     public const string PrintedManaCost = "{1}{R}";
     public const string EquipCost = "{1}{R}";
 
-    /// <summary>
-    /// Constructs Cori-Steel Cutter with no live runtime wiring (the shape /
-    /// dispatcher path). The +1/+1 boost + keyword grant is NOT registered
-    /// against any service; the Flurry trigger is attached to the card for
-    /// shape but never fires (no event bus subscription to reset the per-
-    /// turn count). Equip {1}{R} is wired as a vanilla activated ability.
-    /// </summary>
-    public static Artifact Create(Player owner)
-        => Create(owner, continuousEffects: null, zoneService: null, eventBus: null, triggers: null);
+    private static readonly TokenFactory.TokenSpec Monk = new(
+        "Monk", 1, 1, Subtypes: [CardSubtype.Monk], Keywords: ["Prowess"], Colors: [ManaColor.White]);
 
-    /// <summary>
-    /// Constructs Cori-Steel Cutter with optional runtime services. When
-    /// <paramref name="continuousEffects"/> is supplied the +1/+1 boost
-    /// (Layer 7c) and the granted "trample" + "haste" keywords (Layer 6)
-    /// are registered as two parallel <see cref="Majik.Core.Effects.PtEffects.AttachedBoost"/>s;
-    /// each gates on the Equipment being on the battlefield AND attached
-    /// to a battlefield permanent. When <paramref name="eventBus"/> is
-    /// supplied a <see cref="TurnStartedEvent"/> handler resets the per-
-    /// turn cast count (CR 500.1). When <paramref name="triggers"/> is
-    /// supplied the Flurry trigger is registered for bus-driven firing.
-    /// When <paramref name="zoneService"/> is supplied the spawned Monk
-    /// token routes through <see cref="TokenFactory.CreateOnBattlefield"/>
-    /// using the service so the token publishes
-    /// <see cref="Majik.Core.Events.CardMovedEvent"/> on battlefield entry.
-    /// </summary>
-    public static Artifact Create(
-        Player owner,
-        ContinuousEffectsService? continuousEffects,
-        ZoneService? zoneService,
-        IEventBus? eventBus,
-        TriggerManager? triggers)
+    /// <summary>Cori-Steel Cutter as a game builds it.</summary>
+    public static Artifact Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static c => PtEffects.AttachedBoost(c, power: 1, toughness: 1));
+        ctx.ContinuousEffectWhileOnBattlefield(card, static c => PtEffects.AttachedBoost(
+            c, power: 0, toughness: 0, grantedKeywords: ["Trample", "Haste"], layer: Layer.Abilities));
+        return card;
+    }
+
+    /// <summary>The printed shape: the card and its abilities.</summary>
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -126,113 +64,30 @@ public static class CoriSteelCutterFactory
             name: CardName,
             manaCost: PrintedManaCost,
             subtypes: new[] { CardSubtype.Equipment });
-        Permanent abilitySource = card;
-
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // --------------------------------------------------------------
-        // Static continuous effects — "Equipped creature gets +1/+1 and
-        // has trample and haste." Two AttachedBoostEffects: one at Layer
-        // 7c carrying the +1/+1, one at Layer 6 carrying the granted
-        // keyword names ("Trample", "Haste"). Both gate on the source
-        // being on the battlefield AND attached (AttachedBoostEffect.
-        // IsActive).
-        // --------------------------------------------------------------
-        if (continuousEffects != null)
-        {
-            // CR 613 Layer 7c — P/T modification.
-            continuousEffects.Register(
-                PtEffects.AttachedBoost(card, power: 1, toughness: 1));
-
-            // CR 613.1c — Layer 6 ability addition. Granted keywords ride
-            // on a P/T-neutral effect so the layers compute reads the
-            // keyword names off the equipped creature's working set.
-            continuousEffects.Register(
-                PtEffects.AttachedBoost(
-                    card,
-                    power: 0,
-                    toughness: 0,
-                    grantedKeywords: new[] { "Trample", "Haste" },
-                    layer: Layer.Abilities));
-        }
-
-        // --------------------------------------------------------------
-        // Flurry trigger — CR 603.1 / Tarkir: Dragonstorm keyword.
-        //   "Flurry — Whenever you cast your second spell each turn,
-        //    create a 1/1 white Monk creature token with prowess. You
-        //    may attach this Equipment to it."
-        // Per-turn count closure shared between the predicate and the
-        // TurnStartedEvent reset handler (mirrors LedgerShredderFactory).
-        // --------------------------------------------------------------
-        var spellsCastThisTurn = new int[] { 0 };
-
-        var flurryCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
-        {
-            if (!ReferenceEquals(e.Spell.Controller, owner)) return false;
-            spellsCastThisTurn[0]++;
-            return spellsCastThisTurn[0] == 2;
-        });
-
-        var flurryEffect = new Effect(
-            $"{CardName}: Flurry — create a 1/1 white Monk token with prowess; you may attach this Equipment to it",
-            async rc =>
-            {
-                // 1) Create the 1/1 white Monk token (CR 105 / CR 111.4 —
-                //    white stamped via TokenSpec.Colors). Prowess pump on
-                //    the token is deferred — see class xmldoc.
-                var controller = rc.You(abilitySource);
-                var spec = new TokenFactory.TokenSpec(
-                    Name: "Monk",
-                    Power: 1,
-                    Toughness: 1,
-                    Subtypes: new[] { CardSubtype.Monk },
-                    Keywords: new[] { "Prowess" },
-                    // CR 105 / CR 111.4 — printed "1/1 white Monk creature
-                    // token with prowess".
-                    Colors: new[] { Majik.Core.ValueObjects.ManaColor.White });
-                var token = TokenFactory.CreateOnBattlefield(spec, controller, ResolvingGame.Zones(rc, zoneService));
-
-                // 2) "You may attach this Equipment to it." #4370 — the
-                //    controller chooses as the ability resolves (CR 603.5,
-                //    608.2d), through the resolving seat; no seat to ask (a
-                //    shape-only build) attaches. Only while Cori-Steel Cutter
-                //    is still on the battlefield (CR 301.5).
-                if (abilitySource.Zone == ZoneType.Battlefield
-                    && (!rc.Decisions.IsSeated(controller)
-                        || await rc.Decisions.MayAsync(controller, rc.Game, $"{CardName}: attach this Equipment to the Monk token?",
-                            BotIntent.Buff, CardName, rc.Ct).ConfigureAwait(false)))
-                {
-                    abilitySource.AttachTo(token);
-                }
-            });
-
-        var flurryTrigger = new TriggeredAbility(
+        card.AddAbility(new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: flurryCondition,
-            effects: new IEffect[] { flurryEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(flurryTrigger);
-        triggers?.RegisterTriggeredAbility(flurryTrigger);
-
-        // CR 500.1 — reset the per-turn count when a new turn starts.
-        if (eventBus != null)
-        {
-            eventBus.Subscribe<TurnStartedEvent>(_ => spellsCastThisTurn[0] = 0);
-        }
-
-        // --------------------------------------------------------------
-        // Equip {1}{R} — activated ability (CR 702.6) via the
-        // EquipActivatedAbility primitive.
-        // --------------------------------------------------------------
-        var equipAbility = new EquipActivatedAbility(
-            source: card,
-            cost: EquipCost);
-
-        card.AddAbility(equipAbility);
-
+            condition: Triggers.OnYouCastYourNthSpellEachTurn(2),
+            effects: new IEffect[]
+            {
+                new Effect(
+                    $"{CardName}: Flurry — create a 1/1 white Monk token with prowess; you may attach this Equipment to it",
+                    CreateTheMonkAsync),
+            },
+            activeZones: new[] { ZoneType.Battlefield }));
+        card.AddAbility(new EquipActivatedAbility(source: card, cost: EquipCost));
         return card;
+    }
+
+    private static async ValueTask CreateTheMonkAsync(ResolutionContext ctx)
+    {
+        if (ctx.Source is not Permanent cutter) return;
+        var you = ctx.You(cutter);
+        var monks = await TokenFactory.CreateEntrantsAsync(Monk, you, ctx).ConfigureAwait(false);
+        await EquipmentEntry.AttachToOneOfAsync(
+            ctx, cutter, monks, you, may: $"{CardName}: attach this Equipment to the Monk token?").ConfigureAwait(false);
     }
 }

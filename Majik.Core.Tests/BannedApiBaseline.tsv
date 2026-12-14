@@ -495,13 +495,8 @@ new Player	CardData/Factories/CoralMerfolkFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	3
 new Player	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	5
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriSteelCutterFactoryTests.cs	8
-new ContinuousEffectsService	CardData/Factories/CoriSteelCutterFactoryTests.cs	4
-new EventBus	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
 new Player	CardData/Factories/CoriSteelCutterFactoryTests.cs	1
-new Stack	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
-new TriggerManager	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
-new ZoneService	CardData/Factories/CoriSteelCutterFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoruscationMageFactoryTests.cs	7
 new EventBus	CardData/Factories/CoruscationMageFactoryTests.cs	7
 new Player	CardData/Factories/CoruscationMageFactoryTests.cs	2

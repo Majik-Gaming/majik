@@ -257,161 +257,161 @@ rank	unit	kind	completes	share	cards	lines	owner	unit text
 256	row:d31188aebb6f	candidate row	4	4.000	4	4	unowned	Counter target spell. Its controller mills N cards.
 257	row:ec95633cc2fa	candidate row	4	4.000	4	4	unowned	Sacrifice this creature: Destroy target enchantment.
 258	row:f5db574fe74c	candidate row	4	4.000	4	4	unowned	Target creature gets +N/+N and gains reach until end of turn.
-259	node:18e2cf45c58d	candidate node	3	28.725	104	104		keyword: Convoke
-260	row:b43ad144ecf8	candidate row	3	27.250	56	56	unowned	Madness {M}
-261	row:bb0d2be5edda	candidate row	3	26.417	57	57	unowned	Cumulative upkeep {M}
-262	node:4389b42d90fc	candidate node	3	25.758	146	147		keyword: Ward {M}
-263	node:65c78eeb4806	candidate node	3	16.589	62	62		keyword: Changeling
-264	row:f99ffd4a0790	candidate row	3	14.917	29	29	unowned	Flanking
-265	row:ea30eee74120	candidate row	3	14.083	31	31	unowned	Megamorph {M}
-266	row:35b9d615664f	candidate row	3	11.367	23	23	unowned	Modular N
-267	node:86cc79c0cec7	candidate node	3	10.130	39	39		effect: Shadow
-268	node:9d72b4caedce	candidate node	3	9.574	31	31		keyword: Megamorph {M}
-269	node:dbd0fc5ab97a	candidate node	3	9.457	26	26		keyword: Protection from white
-270	row:e9259f8945e3	candidate row	3	9.333	16	16	unowned	{M}: Return this Aura to its owner's hand.
-271	node:4bb5a2ae3e89	candidate node	3	9.227	30	30		effect: Take an extra turn after this N
-272	node:b000505df7e7	candidate node	3	9.062	29	29		keyword: Flanking
-273	row:f69ed8a99cd0	candidate row	3	8.000	14	14	unowned	Battle cry
-274	node:36fb9ca86d8c	candidate node	3	7.924	23	23		keyword: Modular N
-275	node:82e373782771	candidate node	3	7.904	22	22		keyword: Undying
-276	node:b74f3a67fff7	candidate node	3	7.856	24	24		keyword: Persist
-277	row:931c52bef293	candidate row	3	7.233	14	14	unowned	{M}: Untap this creature.
-278	row:bc5f1b830f14	candidate row	3	7.083	13	13	unowned	Enchanted creature gets +N/+N and has vigilance.
-279	row:072142e092a5	candidate row	3	7.000	12	12	unowned	{M}: Enchanted creature gets +N/+N until end of turn.
-280	row:ba7578f8bc48	candidate row	3	6.667	11	11	unowned	~ deals N damage to each creature.
-281	row:7005014a2cf2	candidate row	3	6.533	11	11	unowned	Whenever another creature you control enters, you gain N life.
-282	row:ccf907a507b6	candidate row	3	6.333	11	11	unowned	{M}: Return this creature to its owner's hand.
-283	row:1600eea83b6d	candidate row	3	6.167	10	10	unowned	~'s power and toughness are each equal to the number of lands you control.
-284	row:8e475d375824	candidate row	3	6.000	10	10	unowned	Whenever you draw your second card each turn, put a +N/+N counter on this creature.
-285	family:sacrifice-for-a-basic-land	family	3	6.000	9	9	unowned	sacrifice-for-a-basic-land
-286	row:53a358c2f334	candidate row	3	6.000	9	9	unowned	{M}, {T}: Search your library for a Mercenary permanent card with mana value N or less, put it onto the battlefield, then shuffle.
-287	row:a15c2c5f34be	candidate row	3	5.917	10	10	unowned	Whenever this creature deals damage, you gain that much life.
-288	row:8ddb195a8fd3	candidate row	3	5.833	9	9	unowned	Whenever this creature or another Ally you control enters, you may put a +N/+N counter on this creature.
-289	row:9ac8283496ec	candidate row	3	5.833	9	9	unowned	Prevent the next N damage that would be dealt to any target this turn.
-290	row:d950afb64bbd	candidate row	3	5.833	9	9	unowned	Target creature gets +N/+N and gains flying until end of turn.
-291	row:5f82a45e5048	candidate row	3	5.667	10	10	unowned	[mode] ~ deals N damage to target creature with flying.
-292	row:96b012fb74f9	candidate row	3	5.500	8	8	#4890	Landfall — Whenever a land you control enters, put a +N/+N counter on this creature.
-293	row:cb908bc5f42f	candidate row	3	5.500	8	8	unowned	Destroy target creature with power N or greater.
-294	row:fa5f46c2d111	candidate row	3	5.500	8	8	unowned	Tap up to N target creatures. Those creatures don't untap during their controller's next untap step.
-295	row:5ff07801ea18	candidate row	3	5.333	8	8	unowned	When this creature enters, target player mills N cards.
-296	row:ca7a2ddf431c	candidate row	3	5.333	8	8	unowned	Target creature gains double strike until end of turn.
-297	node:1a656096c346	candidate node	3	5.308	14	14		keyword: Battle cry
-298	row:82017f0d3e3f	candidate row	3	5.200	8	8	unowned	{M}, {T}: Target creature gets -N/-N until end of turn.
-299	row:aa6df65d7aef	candidate row	3	5.000	7	7	unowned	{M}, Sacrifice another creature: Put a +N/+N counter on this creature.
-300	row:cd2985fb209e	candidate row	3	5.000	7	7	unowned	Target player gains N life.
-301	row:ef15c135e8b1	candidate row	3	5.000	7	7	unowned	{M}, {T}: Target creature gains first strike until end of turn.
-302	row:8233463c9ebb	candidate row	3	4.833	7	7	unowned	When this creature enters, you draw a card and you lose N life.
-303	row:8ace4b8a441f	candidate row	3	4.833	7	7	unowned	At the beginning of your upkeep, this creature deals N damage to you.
-304	row:f438deb8a737	candidate row	3	4.833	7	7	unowned	Target creature can't be blocked this turn.
-305	row:feceed7909e2	candidate row	3	4.833	7	7	unowned	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
-306	row:a2744345bb0a	candidate row	3	4.583	7	8	unowned	Attacking creatures you control get +N/+N.
-307	row:c4ca7f3bafa4	candidate row	3	4.500	7	7	unowned	Creatures your opponents control get -N/-N.
-308	family:proliferate	family	3	4.500	6	6	unowned	proliferate
-309	row:178c57495204	candidate row	3	4.500	6	6	unowned	Target creature you control deals damage equal to its power to target creature an opponent controls.
-310	row:40617ff36b22	candidate row	3	4.500	6	6	unowned	Destroy target nonblack creature.
-311	row:439bb47a2aac	candidate row	3	4.500	6	6	unowned	Destroy target attacking creature.
-312	row:4af4e8196cf6	candidate row	3	4.500	6	6	unowned	When enchanted creature dies, return that card to the battlefield under your control.
-313	row:6036e27a33b7	candidate row	3	4.500	6	6	unowned	When this creature enters, target creature can't block this turn.
-314	row:8b473e0c57b8	candidate row	3	4.500	6	6	unowned	Draw X cards.
-315	row:c2b2e7d26f78	candidate row	3	4.500	6	6	unowned	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
-316	row:a5b533dff707	candidate row	3	4.333	6	6	unowned	Target creature gets +N/+N and gains haste until end of turn.
-317	row:b273f44d8f09	candidate row	3	4.333	6	6	unowned	Target creature gets +N/+N and gains indestructible until end of turn.
-318	row:b9522c1e5f22	candidate row	3	4.333	6	6	unowned	This creature can't attack alone.
-319	row:d9c0a615e0a5	candidate row	3	4.333	6	6	unowned	All creatures able to block target creature this turn do so.
-320	row:dfd182e9075c	candidate row	3	4.333	6	6	unowned	Whenever another creature you control dies, put a +N/+N counter on this creature.
-321	row:e13f267375d5	candidate row	3	4.333	6	6	unowned	Destroy target creature with power N or less.
-322	row:2b99dab912e1	candidate row	3	4.250	6	6	unowned	When this creature enters, create a N/N colorless Thopter artifact creature token with flying.
-323	family:powerstone	family	3	4.167	6	6	unowned	powerstone
-324	row:92dd35640d6f	candidate row	3	4.083	6	6	unowned	{M}: Target creature can't block this creature this turn.
-325	row:44ba420e616b	candidate row	3	4.033	6	6	unowned	{M}: This creature deals N damage to any target.
-326	row:109355fb039b	candidate row	3	4.000	5	5	unowned	During your turn, this creature gets +N/+N.
-327	row:237b9518ff26	candidate row	3	4.000	5	5	unowned	{M}, {T}: Prevent the next N damage that would be dealt to any target this turn.
-328	row:484d539daa2d	candidate row	3	4.000	5	5	unowned	Enchanted creature has "{T}: This creature deals N damage to any target."
-329	row:604ecb78d1c7	candidate row	3	4.000	5	5	unowned	Take an extra turn after this N.
-330	row:98b08a73e2b1	candidate row	3	4.000	5	5	unowned	When this creature enters, clash with an opponent. If you win, put a +N/+N counter on this creature.
-331	row:b049ce72abc7	candidate row	3	4.000	5	6	unowned	Creatures can't attack you unless their controller pays {M} for each creature they control that's attacking you.
-332	row:ddc4a40ba42d	candidate row	3	4.000	5	5	unowned	Exile the top N cards of your library. Until the end of your next turn, you may play those cards.
-333	row:fad0d02210d8	candidate row	3	4.000	5	5	unowned	~ deals N damage to target creature with flying.
-334	row:1f2ac4a71d7e	candidate row	3	3.833	5	6	unowned	Whenever this creature blocks or becomes blocked by a creature, this creature deals N damage to that creature.
-335	row:6e7e202fab7f	candidate row	3	3.833	5	5	unowned	When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
-336	row:89161f83aefa	candidate row	3	3.833	5	5	unowned	Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.
-337	row:96eedf2496ee	candidate row	3	3.833	5	5	unowned	Each player can't cast more than N spell each turn.
-338	row:9eee836361cb	candidate row	3	3.833	5	5	unowned	~ deals N damage divided as you choose among any number of targets.
-339	row:a2b4d02900d4	candidate row	3	3.833	5	5	unowned	Whenever this creature attacks, you may tap target creature.
-340	row:ad30880c2250	candidate row	3	3.833	5	5	unowned	~ deals N damage divided as you choose among N or N targets.
-341	row:c1a798ea0ca1	candidate row	3	3.833	5	5	unowned	{T}: Untap another target permanent.
-342	row:e6f33be6a9fb	candidate row	3	3.833	5	5	unowned	~ deals N damage to target creature and N damage to target player or planeswalker.
-343	row:eca4f80ea412	candidate row	3	3.833	5	5	unowned	When this creature enters, each player sacrifices a creature of their choice.
-344	row:f43700f5d0c7	candidate row	3	3.700	5	5	unowned	{M}, {T}: Target creature with power N or less can't be blocked this turn.
-345	row:564ae49bc658	candidate row	3	3.667	5	5	unowned	~ deals damage to target creature equal to the number of lands you control.
-346	row:993ce453d725	candidate row	3	3.667	5	5	unowned	Whenever this creature attacks, each opponent loses N life.
-347	row:bb6666844adf	candidate row	3	3.667	5	5	unowned	When this creature enters, destroy target land.
-348	node:caea8669d875	candidate node	3	3.533	5	5		effect: ~ deals N damage divided as you choose among N or N targets
-349	row:00a567ef84c0	candidate row	3	3.500	4	4	unowned	Target player sacrifices a creature of their choice.
-350	row:023633dbec0b	candidate row	3	3.500	4	4	unowned	~ deals N damage to each creature with flying.
-351	row:0d085fbc4382	candidate row	3	3.500	4	4	unowned	{M}: Target creature can't block this turn.
-352	row:1068dd250040	candidate row	3	3.500	4	4	unowned	Whenever a player taps a land for mana, that player adds N mana of any type that land produced.
-353	row:163dae3ff932	candidate row	3	3.500	4	4	unowned	{M}, {T}: You may tap or untap target creature.
-354	row:177bb8cc094e	candidate row	3	3.500	4	4	unowned	{M}, {T}, Sacrifice this creature: Destroy target enchantment.
-355	row:4a3efdd91ff3	candidate row	3	3.500	4	4	unowned	Return target instant or sorcery card from your graveyard to your hand.
-356	row:5410ecdb6a8c	candidate row	3	3.500	4	5	unowned	If an effect would create N or more tokens under your control, it creates twice that many of those tokens instead.
-357	row:7dab33973332	candidate row	3	3.500	4	4	unowned	Put a +N/+N counter on each creature you control.
-358	row:93d42482f042	candidate row	3	3.500	4	4	unowned	Return up to N target creatures to their owners' hands.
-359	row:aea666a91f33	candidate row	3	3.500	4	4	unowned	~ deals N damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.
-360	row:ca519fe8d84b	candidate row	3	3.500	4	4	unowned	~ deals N damage to each attacking creature.
-361	row:da0ac8cefb6b	candidate row	3	3.500	4	4	unowned	You gain N life for each creature you control.
-362	row:dbac03ce90e5	candidate row	3	3.500	4	4	unowned	Whenever this creature becomes blocked by a creature, this creature gets +N/+N until end of turn.
-363	row:e09813cffdea	candidate row	3	3.500	4	4	unowned	Target creature has base power and toughness N/N until end of turn.
-364	row:fe95349f2653	candidate row	3	3.500	4	4	unowned	When this creature enters, put a +N/+N counter on each other creature you control.
-365	row:cb3030b3f063	candidate row	3	3.333	4	4	unowned	{M}: Draw N cards.
-366	row:d24c70a23ae9	candidate row	3	3.250	4	4	unowned	Whenever this creature attacks, tap target creature defending player controls.
-367	family:controller-blocking-grant	family	3	3.000	3	3	unowned	controller-blocking-grant
-368	row:0f1e94a81745	candidate row	3	3.000	3	3	unowned	{M}: This creature gets -N/-N and gains flying until end of turn.
-369	row:25fa4ce3aad0	candidate row	3	3.000	3	3	unowned	Untap target creature. It gets +N/+N until end of turn.
-370	row:262c0963a0c6	candidate row	3	3.000	3	3	#4890	Raid — When this creature enters, if you attacked this turn, this creature deals N damage to any target.
-371	row:2749d59c990c	candidate row	3	3.000	3	3	unowned	Pay N life: This creature gets +N/+N until end of turn. Activate only once each turn.
-372	row:31bd5d5c5bb6	candidate row	3	3.000	3	3	unowned	Creatures without flying can't block this turn.
-373	row:31e26d7f3cda	candidate row	3	3.000	3	3	unowned	Exile target creature or enchantment.
-374	row:325eac33d8c4	candidate row	3	3.000	3	3	unowned	{T}: This creature deals N damage to any target. Activate only during your turn, before attackers are declared.
-375	row:35d4402c4dc6	candidate row	3	3.000	3	3	unowned	{M}, Sacrifice a creature: This enchantment deals N damage to any target.
-376	row:3cda1f26cd12	candidate row	3	3.000	3	3	unowned	~ deals damage to target creature equal to the number of Mountains you control.
-377	row:3d39098373ba	candidate row	3	3.000	3	3	unowned	Put a +N/+N counter on each of up to N target creatures.
-378	row:47d47e29dd39	candidate row	3	3.000	3	3	unowned	When this creature dies, destroy target land.
-379	row:4a48e7691e4e	candidate row	3	3.000	3	3	unowned	When this creature enters, create N N/N colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."
-380	row:4f75a36f43ad	candidate row	3	3.000	3	3	unowned	This creature can't be blocked as long as defending player controls an artifact.
-381	row:58c00516d319	candidate row	3	3.000	3	3	unowned	Whenever this creature attacks, creatures you control get +N/+N until end of turn.
-382	row:5cf7727a9a48	candidate row	3	3.000	3	3	unowned	Surveil N, then draw N cards. You lose N life.
-383	row:66d992dd5f45	candidate row	3	3.000	3	3	unowned	Activated abilities of artifacts can't be activated.
-384	row:69dd954fa05f	candidate row	3	3.000	3	3	unowned	When this creature dies, each player loses N life.
-385	row:6dbc99477a94	candidate row	3	3.000	3	3	unowned	When this creature dies, create N N/N green Insect creature tokens.
-386	row:70750702f67a	candidate row	3	3.000	3	3	unowned	Take an extra turn after this N. At the beginning of that turn's end step, you lose the game.
-387	row:72ba0eaefdde	candidate row	3	3.000	3	3	unowned	{T}, Sacrifice an artifact: This creature deals N damage to any target.
-388	row:81c706eeca14	candidate row	3	3.000	3	3	unowned	When this creature enters, sacrifice it unless you discard a card at random.
-389	row:840260553508	candidate row	3	3.000	3	3	unowned	Put target card from your graveyard on top of your library.
-390	row:87dcac5466f8	candidate row	3	3.000	3	3	unowned	{T}: Target creature gets +N/+N until end of turn. Activate only during your turn, before attackers are declared.
-391	row:8c2b6ad7fdf3	candidate row	3	3.000	3	3	unowned	Destroy all Islands.
-392	row:8d707973d1d7	candidate row	3	3.000	3	3	unowned	Untap target creature. It gets +N/+N and gains reach until end of turn.
-393	row:9443fb488420	candidate row	3	3.000	3	3	unowned	Counter target spell unless its controller pays {X}.
-394	row:98bb22f14367	candidate row	3	3.000	3	3	unowned	Target creature you control deals damage equal to its power to target creature you don't control.
-395	row:997b4b3cf0fc	candidate row	3	3.000	3	3	unowned	When this creature dies, target creature gets -N/-N until end of turn.
-396	row:9e648c4b218c	candidate row	3	3.000	3	3	unowned	Target creature you control gets +N/+N and gains hexproof until end of turn. Untap it.
-397	row:a733c808faf4	candidate row	3	3.000	3	3	unowned	All Sliver creatures have "{M}: This creature gets +N/+N until end of turn."
-398	row:a887e61e5cd8	candidate row	3	3.000	3	3	unowned	When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
-399	row:ac9dccefa71b	candidate row	3	3.000	3	3	unowned	{M}, Sacrifice a creature: Draw a card.
-400	row:b85ee57971b6	candidate row	3	3.000	3	3	unowned	Draw N cards and create N Treasure tokens.
-401	row:c54ee11e308f	candidate row	3	3.000	3	3	unowned	Blocking creatures get +N/+N until end of turn.
-402	row:cb01d40e4631	candidate row	3	3.000	3	3	unowned	{M}: This creature deals N damage to target player or planeswalker.
-403	row:cbf5551a0b30	candidate row	3	3.000	3	3	unowned	Up to N target creatures each get +N/+N until end of turn.
-404	row:ce636009ad6a	candidate row	3	3.000	3	3	unowned	Target creature gets +N/+N and gains flying until end of turn. Untap it.
-405	row:da9c2dda9fdf	candidate row	3	3.000	3	3	unowned	Target creature gains deathtouch and indestructible until end of turn.
-406	row:daea167b7de5	candidate row	3	3.000	3	3	unowned	Tap N untapped creatures you control: Tap target creature.
-407	row:db46c93b308f	candidate row	3	3.000	3	3	unowned	{M}, {T}, Sacrifice an artifact or land: Draw a card.
-408	row:e4e46425afed	candidate row	3	3.000	3	3	unowned	Artifacts, creatures, and lands your opponents control enter tapped.
-409	row:e8543649881e	candidate row	3	3.000	3	3	unowned	{T}: Tap target creature with power N or less.
-410	row:e98239b8c02b	candidate row	3	3.000	3	3	unowned	{T}: Prevent the next N damage that would be dealt to target creature this turn.
-411	row:f34d259eb27e	candidate row	3	3.000	3	3	unowned	Whenever this creature becomes tapped, you gain N life and scry N.
-412	row:f8c5d3a5e5c0	candidate row	3	3.000	3	3	unowned	{M}, {T}: Target player discards a card. Activate only during your turn.
-413	family:equip	family	2	218.826	574	577	#5337	equip
+259	family:equip	family	3	219.493	574	577	#5337	equip
+260	node:18e2cf45c58d	candidate node	3	28.725	104	104		keyword: Convoke
+261	row:b43ad144ecf8	candidate row	3	27.250	56	56	unowned	Madness {M}
+262	row:bb0d2be5edda	candidate row	3	26.417	57	57	unowned	Cumulative upkeep {M}
+263	node:4389b42d90fc	candidate node	3	25.758	146	147		keyword: Ward {M}
+264	node:65c78eeb4806	candidate node	3	16.589	62	62		keyword: Changeling
+265	row:f99ffd4a0790	candidate row	3	14.917	29	29	unowned	Flanking
+266	row:ea30eee74120	candidate row	3	14.083	31	31	unowned	Megamorph {M}
+267	row:35b9d615664f	candidate row	3	11.367	23	23	unowned	Modular N
+268	node:86cc79c0cec7	candidate node	3	10.130	39	39		effect: Shadow
+269	node:9d72b4caedce	candidate node	3	9.574	31	31		keyword: Megamorph {M}
+270	node:dbd0fc5ab97a	candidate node	3	9.457	26	26		keyword: Protection from white
+271	row:e9259f8945e3	candidate row	3	9.333	16	16	unowned	{M}: Return this Aura to its owner's hand.
+272	node:4bb5a2ae3e89	candidate node	3	9.227	30	30		effect: Take an extra turn after this N
+273	node:b000505df7e7	candidate node	3	9.062	29	29		keyword: Flanking
+274	row:f69ed8a99cd0	candidate row	3	8.000	14	14	unowned	Battle cry
+275	node:36fb9ca86d8c	candidate node	3	7.924	23	23		keyword: Modular N
+276	node:82e373782771	candidate node	3	7.904	22	22		keyword: Undying
+277	node:b74f3a67fff7	candidate node	3	7.856	24	24		keyword: Persist
+278	row:931c52bef293	candidate row	3	7.233	14	14	unowned	{M}: Untap this creature.
+279	row:bc5f1b830f14	candidate row	3	7.083	13	13	unowned	Enchanted creature gets +N/+N and has vigilance.
+280	row:072142e092a5	candidate row	3	7.000	12	12	unowned	{M}: Enchanted creature gets +N/+N until end of turn.
+281	row:ba7578f8bc48	candidate row	3	6.667	11	11	unowned	~ deals N damage to each creature.
+282	row:7005014a2cf2	candidate row	3	6.533	11	11	unowned	Whenever another creature you control enters, you gain N life.
+283	row:ccf907a507b6	candidate row	3	6.333	11	11	unowned	{M}: Return this creature to its owner's hand.
+284	row:1600eea83b6d	candidate row	3	6.167	10	10	unowned	~'s power and toughness are each equal to the number of lands you control.
+285	row:8e475d375824	candidate row	3	6.000	10	10	unowned	Whenever you draw your second card each turn, put a +N/+N counter on this creature.
+286	family:sacrifice-for-a-basic-land	family	3	6.000	9	9	unowned	sacrifice-for-a-basic-land
+287	row:53a358c2f334	candidate row	3	6.000	9	9	unowned	{M}, {T}: Search your library for a Mercenary permanent card with mana value N or less, put it onto the battlefield, then shuffle.
+288	row:a15c2c5f34be	candidate row	3	5.917	10	10	unowned	Whenever this creature deals damage, you gain that much life.
+289	row:8ddb195a8fd3	candidate row	3	5.833	9	9	unowned	Whenever this creature or another Ally you control enters, you may put a +N/+N counter on this creature.
+290	row:9ac8283496ec	candidate row	3	5.833	9	9	unowned	Prevent the next N damage that would be dealt to any target this turn.
+291	row:d950afb64bbd	candidate row	3	5.833	9	9	unowned	Target creature gets +N/+N and gains flying until end of turn.
+292	row:5f82a45e5048	candidate row	3	5.667	10	10	unowned	[mode] ~ deals N damage to target creature with flying.
+293	row:96b012fb74f9	candidate row	3	5.500	8	8	#4890	Landfall — Whenever a land you control enters, put a +N/+N counter on this creature.
+294	row:cb908bc5f42f	candidate row	3	5.500	8	8	unowned	Destroy target creature with power N or greater.
+295	row:fa5f46c2d111	candidate row	3	5.500	8	8	unowned	Tap up to N target creatures. Those creatures don't untap during their controller's next untap step.
+296	row:5ff07801ea18	candidate row	3	5.333	8	8	unowned	When this creature enters, target player mills N cards.
+297	row:ca7a2ddf431c	candidate row	3	5.333	8	8	unowned	Target creature gains double strike until end of turn.
+298	node:1a656096c346	candidate node	3	5.308	14	14		keyword: Battle cry
+299	row:82017f0d3e3f	candidate row	3	5.200	8	8	unowned	{M}, {T}: Target creature gets -N/-N until end of turn.
+300	row:aa6df65d7aef	candidate row	3	5.000	7	7	unowned	{M}, Sacrifice another creature: Put a +N/+N counter on this creature.
+301	row:cd2985fb209e	candidate row	3	5.000	7	7	unowned	Target player gains N life.
+302	row:ef15c135e8b1	candidate row	3	5.000	7	7	unowned	{M}, {T}: Target creature gains first strike until end of turn.
+303	row:8233463c9ebb	candidate row	3	4.833	7	7	unowned	When this creature enters, you draw a card and you lose N life.
+304	row:8ace4b8a441f	candidate row	3	4.833	7	7	unowned	At the beginning of your upkeep, this creature deals N damage to you.
+305	row:f438deb8a737	candidate row	3	4.833	7	7	unowned	Target creature can't be blocked this turn.
+306	row:feceed7909e2	candidate row	3	4.833	7	7	unowned	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+307	row:a2744345bb0a	candidate row	3	4.583	7	8	unowned	Attacking creatures you control get +N/+N.
+308	row:c4ca7f3bafa4	candidate row	3	4.500	7	7	unowned	Creatures your opponents control get -N/-N.
+309	family:proliferate	family	3	4.500	6	6	unowned	proliferate
+310	row:178c57495204	candidate row	3	4.500	6	6	unowned	Target creature you control deals damage equal to its power to target creature an opponent controls.
+311	row:40617ff36b22	candidate row	3	4.500	6	6	unowned	Destroy target nonblack creature.
+312	row:439bb47a2aac	candidate row	3	4.500	6	6	unowned	Destroy target attacking creature.
+313	row:4af4e8196cf6	candidate row	3	4.500	6	6	unowned	When enchanted creature dies, return that card to the battlefield under your control.
+314	row:6036e27a33b7	candidate row	3	4.500	6	6	unowned	When this creature enters, target creature can't block this turn.
+315	row:8b473e0c57b8	candidate row	3	4.500	6	6	unowned	Draw X cards.
+316	row:c2b2e7d26f78	candidate row	3	4.500	6	6	unowned	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
+317	row:a5b533dff707	candidate row	3	4.333	6	6	unowned	Target creature gets +N/+N and gains haste until end of turn.
+318	row:b273f44d8f09	candidate row	3	4.333	6	6	unowned	Target creature gets +N/+N and gains indestructible until end of turn.
+319	row:b9522c1e5f22	candidate row	3	4.333	6	6	unowned	This creature can't attack alone.
+320	row:d9c0a615e0a5	candidate row	3	4.333	6	6	unowned	All creatures able to block target creature this turn do so.
+321	row:dfd182e9075c	candidate row	3	4.333	6	6	unowned	Whenever another creature you control dies, put a +N/+N counter on this creature.
+322	row:e13f267375d5	candidate row	3	4.333	6	6	unowned	Destroy target creature with power N or less.
+323	row:2b99dab912e1	candidate row	3	4.250	6	6	unowned	When this creature enters, create a N/N colorless Thopter artifact creature token with flying.
+324	family:powerstone	family	3	4.167	6	6	unowned	powerstone
+325	row:92dd35640d6f	candidate row	3	4.083	6	6	unowned	{M}: Target creature can't block this creature this turn.
+326	row:44ba420e616b	candidate row	3	4.033	6	6	unowned	{M}: This creature deals N damage to any target.
+327	row:109355fb039b	candidate row	3	4.000	5	5	unowned	During your turn, this creature gets +N/+N.
+328	row:237b9518ff26	candidate row	3	4.000	5	5	unowned	{M}, {T}: Prevent the next N damage that would be dealt to any target this turn.
+329	row:484d539daa2d	candidate row	3	4.000	5	5	unowned	Enchanted creature has "{T}: This creature deals N damage to any target."
+330	row:604ecb78d1c7	candidate row	3	4.000	5	5	unowned	Take an extra turn after this N.
+331	row:98b08a73e2b1	candidate row	3	4.000	5	5	unowned	When this creature enters, clash with an opponent. If you win, put a +N/+N counter on this creature.
+332	row:b049ce72abc7	candidate row	3	4.000	5	6	unowned	Creatures can't attack you unless their controller pays {M} for each creature they control that's attacking you.
+333	row:ddc4a40ba42d	candidate row	3	4.000	5	5	unowned	Exile the top N cards of your library. Until the end of your next turn, you may play those cards.
+334	row:fad0d02210d8	candidate row	3	4.000	5	5	unowned	~ deals N damage to target creature with flying.
+335	row:1f2ac4a71d7e	candidate row	3	3.833	5	6	unowned	Whenever this creature blocks or becomes blocked by a creature, this creature deals N damage to that creature.
+336	row:6e7e202fab7f	candidate row	3	3.833	5	5	unowned	When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
+337	row:89161f83aefa	candidate row	3	3.833	5	5	unowned	Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.
+338	row:96eedf2496ee	candidate row	3	3.833	5	5	unowned	Each player can't cast more than N spell each turn.
+339	row:9eee836361cb	candidate row	3	3.833	5	5	unowned	~ deals N damage divided as you choose among any number of targets.
+340	row:a2b4d02900d4	candidate row	3	3.833	5	5	unowned	Whenever this creature attacks, you may tap target creature.
+341	row:ad30880c2250	candidate row	3	3.833	5	5	unowned	~ deals N damage divided as you choose among N or N targets.
+342	row:c1a798ea0ca1	candidate row	3	3.833	5	5	unowned	{T}: Untap another target permanent.
+343	row:e6f33be6a9fb	candidate row	3	3.833	5	5	unowned	~ deals N damage to target creature and N damage to target player or planeswalker.
+344	row:eca4f80ea412	candidate row	3	3.833	5	5	unowned	When this creature enters, each player sacrifices a creature of their choice.
+345	row:f43700f5d0c7	candidate row	3	3.700	5	5	unowned	{M}, {T}: Target creature with power N or less can't be blocked this turn.
+346	row:564ae49bc658	candidate row	3	3.667	5	5	unowned	~ deals damage to target creature equal to the number of lands you control.
+347	row:993ce453d725	candidate row	3	3.667	5	5	unowned	Whenever this creature attacks, each opponent loses N life.
+348	row:bb6666844adf	candidate row	3	3.667	5	5	unowned	When this creature enters, destroy target land.
+349	node:caea8669d875	candidate node	3	3.533	5	5		effect: ~ deals N damage divided as you choose among N or N targets
+350	row:00a567ef84c0	candidate row	3	3.500	4	4	unowned	Target player sacrifices a creature of their choice.
+351	row:023633dbec0b	candidate row	3	3.500	4	4	unowned	~ deals N damage to each creature with flying.
+352	row:0d085fbc4382	candidate row	3	3.500	4	4	unowned	{M}: Target creature can't block this turn.
+353	row:1068dd250040	candidate row	3	3.500	4	4	unowned	Whenever a player taps a land for mana, that player adds N mana of any type that land produced.
+354	row:163dae3ff932	candidate row	3	3.500	4	4	unowned	{M}, {T}: You may tap or untap target creature.
+355	row:177bb8cc094e	candidate row	3	3.500	4	4	unowned	{M}, {T}, Sacrifice this creature: Destroy target enchantment.
+356	row:4a3efdd91ff3	candidate row	3	3.500	4	4	unowned	Return target instant or sorcery card from your graveyard to your hand.
+357	row:5410ecdb6a8c	candidate row	3	3.500	4	5	unowned	If an effect would create N or more tokens under your control, it creates twice that many of those tokens instead.
+358	row:7dab33973332	candidate row	3	3.500	4	4	unowned	Put a +N/+N counter on each creature you control.
+359	row:93d42482f042	candidate row	3	3.500	4	4	unowned	Return up to N target creatures to their owners' hands.
+360	row:aea666a91f33	candidate row	3	3.500	4	4	unowned	~ deals N damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.
+361	row:ca519fe8d84b	candidate row	3	3.500	4	4	unowned	~ deals N damage to each attacking creature.
+362	row:da0ac8cefb6b	candidate row	3	3.500	4	4	unowned	You gain N life for each creature you control.
+363	row:dbac03ce90e5	candidate row	3	3.500	4	4	unowned	Whenever this creature becomes blocked by a creature, this creature gets +N/+N until end of turn.
+364	row:e09813cffdea	candidate row	3	3.500	4	4	unowned	Target creature has base power and toughness N/N until end of turn.
+365	row:fe95349f2653	candidate row	3	3.500	4	4	unowned	When this creature enters, put a +N/+N counter on each other creature you control.
+366	row:cb3030b3f063	candidate row	3	3.333	4	4	unowned	{M}: Draw N cards.
+367	row:d24c70a23ae9	candidate row	3	3.250	4	4	unowned	Whenever this creature attacks, tap target creature defending player controls.
+368	family:controller-blocking-grant	family	3	3.000	3	3	unowned	controller-blocking-grant
+369	row:0f1e94a81745	candidate row	3	3.000	3	3	unowned	{M}: This creature gets -N/-N and gains flying until end of turn.
+370	row:25fa4ce3aad0	candidate row	3	3.000	3	3	unowned	Untap target creature. It gets +N/+N until end of turn.
+371	row:262c0963a0c6	candidate row	3	3.000	3	3	#4890	Raid — When this creature enters, if you attacked this turn, this creature deals N damage to any target.
+372	row:2749d59c990c	candidate row	3	3.000	3	3	unowned	Pay N life: This creature gets +N/+N until end of turn. Activate only once each turn.
+373	row:31bd5d5c5bb6	candidate row	3	3.000	3	3	unowned	Creatures without flying can't block this turn.
+374	row:31e26d7f3cda	candidate row	3	3.000	3	3	unowned	Exile target creature or enchantment.
+375	row:325eac33d8c4	candidate row	3	3.000	3	3	unowned	{T}: This creature deals N damage to any target. Activate only during your turn, before attackers are declared.
+376	row:35d4402c4dc6	candidate row	3	3.000	3	3	unowned	{M}, Sacrifice a creature: This enchantment deals N damage to any target.
+377	row:3cda1f26cd12	candidate row	3	3.000	3	3	unowned	~ deals damage to target creature equal to the number of Mountains you control.
+378	row:3d39098373ba	candidate row	3	3.000	3	3	unowned	Put a +N/+N counter on each of up to N target creatures.
+379	row:47d47e29dd39	candidate row	3	3.000	3	3	unowned	When this creature dies, destroy target land.
+380	row:4a48e7691e4e	candidate row	3	3.000	3	3	unowned	When this creature enters, create N N/N colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add {C}."
+381	row:4f75a36f43ad	candidate row	3	3.000	3	3	unowned	This creature can't be blocked as long as defending player controls an artifact.
+382	row:58c00516d319	candidate row	3	3.000	3	3	unowned	Whenever this creature attacks, creatures you control get +N/+N until end of turn.
+383	row:5cf7727a9a48	candidate row	3	3.000	3	3	unowned	Surveil N, then draw N cards. You lose N life.
+384	row:66d992dd5f45	candidate row	3	3.000	3	3	unowned	Activated abilities of artifacts can't be activated.
+385	row:69dd954fa05f	candidate row	3	3.000	3	3	unowned	When this creature dies, each player loses N life.
+386	row:6dbc99477a94	candidate row	3	3.000	3	3	unowned	When this creature dies, create N N/N green Insect creature tokens.
+387	row:70750702f67a	candidate row	3	3.000	3	3	unowned	Take an extra turn after this N. At the beginning of that turn's end step, you lose the game.
+388	row:72ba0eaefdde	candidate row	3	3.000	3	3	unowned	{T}, Sacrifice an artifact: This creature deals N damage to any target.
+389	row:81c706eeca14	candidate row	3	3.000	3	3	unowned	When this creature enters, sacrifice it unless you discard a card at random.
+390	row:840260553508	candidate row	3	3.000	3	3	unowned	Put target card from your graveyard on top of your library.
+391	row:87dcac5466f8	candidate row	3	3.000	3	3	unowned	{T}: Target creature gets +N/+N until end of turn. Activate only during your turn, before attackers are declared.
+392	row:8c2b6ad7fdf3	candidate row	3	3.000	3	3	unowned	Destroy all Islands.
+393	row:8d707973d1d7	candidate row	3	3.000	3	3	unowned	Untap target creature. It gets +N/+N and gains reach until end of turn.
+394	row:9443fb488420	candidate row	3	3.000	3	3	unowned	Counter target spell unless its controller pays {X}.
+395	row:98bb22f14367	candidate row	3	3.000	3	3	unowned	Target creature you control deals damage equal to its power to target creature you don't control.
+396	row:997b4b3cf0fc	candidate row	3	3.000	3	3	unowned	When this creature dies, target creature gets -N/-N until end of turn.
+397	row:9e648c4b218c	candidate row	3	3.000	3	3	unowned	Target creature you control gets +N/+N and gains hexproof until end of turn. Untap it.
+398	row:a733c808faf4	candidate row	3	3.000	3	3	unowned	All Sliver creatures have "{M}: This creature gets +N/+N until end of turn."
+399	row:a887e61e5cd8	candidate row	3	3.000	3	3	unowned	When this creature enters, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+400	row:ac9dccefa71b	candidate row	3	3.000	3	3	unowned	{M}, Sacrifice a creature: Draw a card.
+401	row:b85ee57971b6	candidate row	3	3.000	3	3	unowned	Draw N cards and create N Treasure tokens.
+402	row:c54ee11e308f	candidate row	3	3.000	3	3	unowned	Blocking creatures get +N/+N until end of turn.
+403	row:cb01d40e4631	candidate row	3	3.000	3	3	unowned	{M}: This creature deals N damage to target player or planeswalker.
+404	row:cbf5551a0b30	candidate row	3	3.000	3	3	unowned	Up to N target creatures each get +N/+N until end of turn.
+405	row:ce636009ad6a	candidate row	3	3.000	3	3	unowned	Target creature gets +N/+N and gains flying until end of turn. Untap it.
+406	row:da9c2dda9fdf	candidate row	3	3.000	3	3	unowned	Target creature gains deathtouch and indestructible until end of turn.
+407	row:daea167b7de5	candidate row	3	3.000	3	3	unowned	Tap N untapped creatures you control: Tap target creature.
+408	row:db46c93b308f	candidate row	3	3.000	3	3	unowned	{M}, {T}, Sacrifice an artifact or land: Draw a card.
+409	row:e4e46425afed	candidate row	3	3.000	3	3	unowned	Artifacts, creatures, and lands your opponents control enter tapped.
+410	row:e8543649881e	candidate row	3	3.000	3	3	unowned	{T}: Tap target creature with power N or less.
+411	row:e98239b8c02b	candidate row	3	3.000	3	3	unowned	{T}: Prevent the next N damage that would be dealt to target creature this turn.
+412	row:f34d259eb27e	candidate row	3	3.000	3	3	unowned	Whenever this creature becomes tapped, you gain N life and scry N.
+413	row:f8c5d3a5e5c0	candidate row	3	3.000	3	3	unowned	{M}, {T}: Target player discards a card. Activate only during your turn.
 414	row:3ff3711bf67b	candidate row	2	54.900	132	132	unowned	Devoid
 415	node:81021f6ecea0	candidate node	2	43.855	221	222		effect: Surveil N
 416	family:unearth	family	2	24.867	55	55	unowned	unearth

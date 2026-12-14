@@ -144,8 +144,7 @@ Card.HasType(CardType)	CardData/Factories/ArchmagesCharmFactory.cs	1
 non-static card lambda	CardData/Factories/ArchmagesCharmFactory.cs	4
 non-static card lambda	CardData/Factories/ArchonOfCrueltyFactory.cs	3
 non-static card lambda	CardData/Factories/ArchonOfEmeriaFactory.cs	1
-ICard.HasType(CardType)	CardData/Factories/ArclightPhoenixFactory.cs	2
-non-static card lambda	CardData/Factories/ArclightPhoenixFactory.cs	5
+non-static card lambda	CardData/Factories/ArclightPhoenixFactory.cs	2
 class test: Enchantment	CardData/Factories/ArdentPleaFactory.cs	1
 non-static card lambda	CardData/Factories/ArdentPleaFactory.cs	1
 non-static card lambda	CardData/Factories/ArdentRecruitFactory.cs	1
@@ -594,7 +593,6 @@ ICard.HasType(CardType)	CardData/Factories/CopperlineGorgeFactory.cs	1
 non-static card lambda	CardData/Factories/CopperlineGorgeFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/CoriMountainMonasteryFactory.cs	2
 non-static card lambda	CardData/Factories/CoriMountainMonasteryFactory.cs	2
-non-static card lambda	CardData/Factories/CoriSteelCutterFactory.cs	3
 non-static card lambda	CardData/Factories/CorruptedConvictionFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/CoruscationMageFactory.cs	1
 non-static card lambda	CardData/Factories/CoruscationMageFactory.cs	2
@@ -1672,7 +1670,7 @@ CardDef.Sorcery(string, string)	CardData/Factories/LavaSpikeFactory.cs	1
 non-static card lambda	CardData/Factories/LavaSpikeFactory.cs	2
 non-static card lambda	CardData/Factories/LavaclawReachesFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/LeadTheStampedeFactory.cs	1
-non-static card lambda	CardData/Factories/LedgerShredderFactory.cs	2
+non-static card lambda	CardData/Factories/LedgerShredderFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/LegionLeadershipFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/LegionLeadershipFactory.cs	1
 non-static card lambda	CardData/Factories/LegionLeadershipFactory.cs	3

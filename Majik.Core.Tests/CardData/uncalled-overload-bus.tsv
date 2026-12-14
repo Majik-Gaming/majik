@@ -59,7 +59,6 @@ Conspicuous Snoop	IEventBus	Factory:effects	-	-
 Conspiracy Theorist	IEventBus	Factory:owner/name/args	-	-
 Containment Construct	IEventBus	Factory:owner/name/args	-	-
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cori-Steel Cutter	IEventBus	Factory:owner/name/args	Prowess	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
 Counterbalance	IEventBus	Factory:owner/name/args	-	-
 Courser of Kruphix	IEventBus	Factory:owner/name/args	-	-
 Cruel Celebrant	IEventBus	Factory:owner/name/args	-	-
