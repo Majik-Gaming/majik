@@ -56,9 +56,6 @@ Ball Lightning	ZoneService	Factory:effects	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
 Banishing Light	TriggerManager	Factory:owner/name/args	-	-
-Basking Broodscale	ReplacementBus	Factory:owner/name/args	-	-
-Basking Broodscale	TriggerManager	Factory:owner/name/args	-	-
-Basking Broodscale	ZoneService	Factory:owner/name/args	-	-
 Bastion of Remembrance	TriggerManager	Factory:owner/name/args	-	-
 Bastion of Remembrance	ZoneService	Factory:owner/name/args	-	-
 Beast Whisperer	TriggerManager	Factory:owner/name/args	-	-
@@ -212,8 +209,6 @@ Doomed Traveler	ZoneService	Factory:owner/name/args	-	-
 Dragon's Claw	TriggerManager	Factory:owner/name/args	-	-
 Dragonback Lancer	TriggerManager	Factory:owner/name/args	-	-
 Drakuseth, Maw of Flames	TriggerManager	Factory:owner/name/args	-	-
-Dress Down	ContinuousEffectsService	Factory:owner/name/args	-	-
-Dress Down	TriggerManager	Factory:owner/name/args	-	-
 Dryad Militant	ReplacementBus	Factory:owner/name/args	-	-
 Dryad of the Ilysian Grove	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen's Elite	TriggerManager	Factory:owner/name/args	-	-
@@ -254,7 +249,6 @@ Enduring Innocence	ZoneService	Factory:owner/name/args	-	-
 Enduring Tenacity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
-Enduring Vitality	ZoneService	Factory:effects	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esika's Chariot	TriggerManager	Factory:owner/name/args	-	-
 Esika's Chariot	ZoneService	Factory:owner/name/args	-	-
@@ -314,9 +308,6 @@ Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Frost Lynx	TriggerManager	Factory:owner/name/args	-	-
-Galvanic Relay	Stack	Factory:owner/name/args	-	-
-Galvanic Relay	TriggerManager	Factory:owner/name/args	-	-
-Galvanic Relay	TurnState	Factory:owner/name/args	-	-
 Garruk's Uprising	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Garruk's Uprising	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Geist of Saint Traft	TriggerManager	Factory:owner/name/args	-	-
@@ -344,8 +335,6 @@ Glint-Horn Buccaneer	TriggerManager	Factory:owner/name/args	-	-
 Glint-Nest Crane	TriggerManager	Factory:owner/name/args	-	-
 Glint-Sleeve Siphoner	TriggerManager	Factory:owner/name/args	-	-
 Glissa Sunslayer	TriggerManager	Factory:owner/name/args	-	-
-Goblin Engineer	TriggerManager	Factory:effects	-	-
-Goblin Engineer	ZoneService	Factory:effects	-	-
 Goblin Guide	TriggerManager	Factory:owner/name/args	Burn	-
 Goblin Guide	ZoneService	Factory:owner/name/args	Burn	-
 Goblin Instigator	TriggerManager	Factory:owner/name/args	-	-
@@ -437,8 +426,6 @@ Inti, Seneschal of the Sun	ContinuousEffectsService	Factory:owner/name/args	-	-
 Inti, Seneschal of the Sun	TriggerManager	Factory:owner/name/args	-	-
 Iridescent Vinelasher	TriggerManager	Factory:owner/name/args	-	-
 Isochron Scepter	TriggerManager	Factory:owner/name/args	AzoriusControl	-
-It That Betrays	TriggerManager	Factory:owner/name/args	-	-
-It That Betrays	ZoneService	Factory:owner/name/args	-	-
 Jadelight Ranger	TriggerManager	Factory:owner/name/args	-	-
 Journey to Nowhere	TriggerManager	Factory:owner/name/args	-	-
 Kambal, Consul of Allocation	TriggerManager	Factory:owner/name/args	-	-
@@ -479,8 +466,6 @@ Kozilek, Butcher of Truth	TriggerManager	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	Stack	Factory:owner/name/args	-	-
 Kozilek, the Great Distortion	TriggerManager	Factory:owner/name/args	-	-
 Krang, Master Mind	TriggerManager	Factory:owner/name/args	Affinity	-
-Krenko, Baron of Tin Street	TriggerManager	Factory:owner/name/args	-	-
-Krenko, Baron of Tin Street	ZoneService	Factory:owner/name/args	-	-
 Krenko, Mob Boss	ZoneService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	ContinuousEffectsService	Factory:owner/name/args	-	-
 Krenko, Tin Street Kingpin	TriggerManager	Factory:owner/name/args	-	-
@@ -688,7 +673,6 @@ Prompto Argentum	ZoneService	Factory:owner/name/args	-	-
 Psychic Frog	ContinuousEffectsService	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	ReplacementBus	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	TriggerManager	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
-Pteramander	ReplacementBus	Factory:owner/name/args	-	-
 Pugnacious Hammerskull	TriggerManager	Factory:owner/name/args	-	-
 Puresteel Paladin	TriggerManager	Factory:owner/name/args	-	-
 Pyromancer Ascension	Stack	Factory:owner/name/args	RubyStorm	-
