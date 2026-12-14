@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clockwork Drawbridge	hash	3c2d47b7850eae8c	
+Clockwork Drawbridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact Creature — Wall 0/3
+Clockwork Drawbridge	1	family:combat-keyword(defender)	Defender
+Clockwork Drawbridge	2	family:pay-and-tap-target({2}{W};tap;creature)	{2}{W}, {T}: Tap target creature.

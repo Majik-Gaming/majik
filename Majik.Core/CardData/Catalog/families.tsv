@@ -3,7 +3,7 @@ adapt	1	0	22	22	per-card games	unowned	activated		5/6	0	per-card games	the six s
 amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3381	184	19969	20127	-		keyword		-	-	-	
+candidate	3380	184	19931	20089	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	unowned	keyword		6/6	0	per-card games	proved per card: the readings and mutations are not audited yet (L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -43,6 +43,7 @@ map	1	0	4	4	per-card games	unowned	triggered		0/6	0	per-card games	not registere
 melee	1	0	13	13	per-card games	unowned	keyword		5/5	1	per-card games	proved per card: the readings and mutations are not audited yet (L16)
 mill	4	0	41	41	per-card games	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 pay-and-tap-for-mana	12	0	57	57	per-card games	unowned	mana		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
+pay-and-tap-target	1	1	38	38	family proved	#5908	activated	13	6/6	0	definition-built	
 pay-and-tap-to-surveil	1	0	17	17	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 pay-life-or-enters-tapped	1	0	30	35	per-card games	unowned	replacement		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 populate	1	0	1	1	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)

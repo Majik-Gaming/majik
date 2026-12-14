@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frostbridge Guard	hash	638d78d5a9d2df60	
+Frostbridge Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Elemental Soldier 2/2
+Frostbridge Guard	1	family:pay-and-tap-target({2}{W};tap;creature)	{2}{W}, {T}: Tap target creature.

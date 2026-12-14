@@ -1,5 +1,5 @@
 card	line	proved by	text
 Spinning Wheel	hash	0fd24215d856e517	
-Spinning Wheel	0	-	{3} Artifact
+Spinning Wheel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
 Spinning Wheel	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
-Spinning Wheel	2	-	{5}, {T}: Tap target creature.
+Spinning Wheel	2	family:pay-and-tap-target({5};tap;creature)	{5}, {T}: Tap target creature.

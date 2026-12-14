@@ -151,7 +151,7 @@ rule	status	mechanism	owner
 107.4f	proved in a game	ManaCost; ManaPaymentResolver; Payment; ...	
 107.4g	cited elsewhere		
 107.4h	proved in a game	ManaCounts; ManaCost; ManaPaymentResolver; ...	
-107.5	proved in a game	Fx; TapCostFamily	
+107.5	proved in a game	PayAndTapTargetFamily; Fx; TapCostFamily	
 107.6	not started		
 107.7	not started		
 107.8	implemented	CounterType	
@@ -303,7 +303,7 @@ rule	status	mechanism	owner
 115.1	proved in a game	TargetCandidateService; TargetRequest; TargetSpec; ...	
 115.1a	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; SearchLibraryEffectDef	
 115.1b	proved in a game	ExileUntilLeavesEffectDef; ExileWithReturnEffectDef; PromptDto; ...	
-115.1c	cited elsewhere		
+115.1c	implemented	PayAndTapTargetFamily	
 115.1d	proved in a game	TargetSpec; StateSnapshotter; TargetRefDto	
 115.1e	not started		
 115.2	implemented	TargetCandidateService	
@@ -1489,7 +1489,7 @@ rule	status	mechanism	owner
 701.25c	proved in a game	KeywordActionEvent; LibraryKeywordAction; SurveilEvent	
 701.25d	proved in a game	KeywordActionEvent; LibraryKeywordAction; SurveilEvent	
 701.26	proved in a game	Fx; UntapAllOtherCreaturesYouControlEffect	
-701.26a	proved in a game	Fx; ITapChoiceCost; PermanentTappedPayload; ...	
+701.26a	proved in a game	PayAndTapTargetFamily; EffectDef; Fx; ...	
 701.26b	proved in a game	EffectDef; Fx; Permanent; ...	
 701.27	proved in a game	EffectDef; PermanentFaceChanged; TokenFactory; ...	
 701.27a	proved in a game	OracleActivatedAbilityBinder; MdfcState; ReturnTransformed	
