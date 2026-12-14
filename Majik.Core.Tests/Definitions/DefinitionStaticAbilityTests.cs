@@ -76,6 +76,7 @@ public class DefinitionStaticAbilityTests
         var second = Bear();
         var theirs = Bear(Bob);
         var blade = OnBattlefield(Blade());
+        blade.HasEffectiveKeyword("Equip").Should().BeTrue("equip is a keyword ability (CR 702.6a)");
         Stats(first, 2, 2, "nothing is equipped yet (CR 301.5)");
 
         await Equip(blade, first);
@@ -157,6 +158,7 @@ public class DefinitionStaticAbilityTests
 
         var copy = (Permanent)TokenFactory.CreateCopies(blade, Alice, 1, _game.Services.Zones).Single();
         copy.AttachedTo.Should().BeNull("attachment is not copiable (CR 707.2)");
+        copy.HasEffectiveKeyword("Equip").Should().BeTrue();
         Stats(first, 4, 3, "the original still works alone");
         await Equip(copy, second);
         Stats(second, 4, 3, "the copy has the printed static ability (CR 707.2)");
@@ -180,6 +182,7 @@ public class DefinitionStaticAbilityTests
 
         CopyEffects.RegisterCopy(_game.Services.Effects, rock, blade);
         _game.Services.Effects.SyncAbilityGrants();
+        rock.HasEffectiveKeyword("Equip").Should().BeTrue("the keyword is copiable (CR 707.2)");
         await Equip(rock, second);
         Stats(second, 4, 3, "the copy has the static ability (CR 707.2)");
         Stats(first, 4, 3, "and the original is unchanged");
@@ -210,6 +213,21 @@ public class DefinitionStaticAbilityTests
             Stats(forkBear, 2, 2, "and it ends with the copy of the Equipment");
         }
         Stats(bear, 4, 3, "the live game keeps its own");
+    }
+
+    /// <summary>Every read of a static ability's marker asks for the permanent's copy effect. In a game with none,
+    /// that allocates nothing, so a definition's static costs what the same effect from a factory costs.</summary>
+    [Fact]
+    public void AskingForACopyEffect_AllocatesNothingInAGameWithNone()
+    {
+        var blade = OnBattlefield(Blade());
+        var effects = _game.Services.Effects;
+        CopyGifts.Latest(effects, blade).Should().BeNull();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 1000; i++) CopyGifts.Latest(effects, blade);
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
     }
 
     [Fact]
