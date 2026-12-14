@@ -139,6 +139,7 @@ public class TriggerManager
             if (at < 0) continue;
             _pending.RemoveAt(at);
             if (firings[i].Condition is IRecordsTriggerFiring record) record.Withdrawn(firings[i]);
+            GiveBackTurnUse(firings[i]);
             (firings[i] as TriggeredAbility)?.ForgetLatestFiring();
         }
     }
@@ -295,6 +296,24 @@ public class TriggerManager
         (ability as TriggeredAbility)?.NoteSourceWhenTriggered(waitsForTheStack: true, source);
         _pending.Add(ability);
         if (ability.Condition is IRecordsTriggerFiring record) record.Queued(ability);
+    }
+
+    // CR 603.2 — the waiting firings that used one of a turn's limited number,
+    // with the ledger each was counted on: an undone one gives it back (CR 732.1).
+    private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, string Key, int Turn)> _turnUses = new();
+
+    private static int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? 0;
+
+    private static bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
+        ledger.TimesUsedOnTurn(ability.TurnUseKey, TurnOf(ability)) >= ability.TimesEachTurn;
+
+    private void GiveBackTurnUse(ITriggeredAbility firing)
+    {
+        var at = _turnUses.FindLastIndex(use => ReferenceEquals(use.Firing, firing));
+        if (at < 0) return;
+        var (_, ledger, key, turn) = _turnUses[at];
+        _turnUses.RemoveAt(at);
+        ledger.ForgetUseOnTurn(key, turn);
     }
 
     /// <summary>
@@ -657,9 +676,19 @@ public class TriggerManager
                 && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
             if (!(trigger?.CanBePutOnStack(before) ?? ability.CanBePutOnStack())) return null;
+            // CR 603.2 — "triggers only once each turn", of the object that is
+            // the source now: one that looks back at its own departure is
+            // matched before the move and counted after it (CR 603.10a).
+            ObjectState? ledger = null;
+            if (trigger?.OnceEachTurnLine is not null)
+            {
+                ledger = (trigger.Source as Card ?? throw new InvalidOperationException(
+                    $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
+                if (UsedUp(trigger, ledger)) return null;
+            }
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default,
                 new TriggerSourceAtMove(trigger?.SourceObject, before?.Controller ?? trigger?.ControllerNow(),
-                    before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source)));
+                    before?.History ?? Majik.Core.Layers.DurationHistory.Of(ability.Source)), ledger);
         }
         finally
         {
@@ -681,6 +710,8 @@ public class TriggerManager
             };
             if (batch is not null && !batch.FirstOccurrenceOf(ability)) return;
         }
+        // CR 603.2 — two events may both have matched before either was counted.
+        if (match.TurnLedger is { } counted && UsedUp((TriggeredAbility)ability, counted)) return;
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
@@ -688,6 +719,12 @@ public class TriggerManager
             trigger.RestoreFiring(match.Values);
             trigger.RestoreSourceObject(match.Source.Object);
             firing = trigger;
+        }
+        if (match.TurnLedger is { } ledger)
+        {
+            var (key, turn) = (((TriggeredAbility)ability).TurnUseKey, TurnOf(ability));
+            ledger.NoteUsedOnTurn(key, turn);
+            _turnUses.Add((firing, ledger, key, turn));
         }
         Queue(firing, match.Source);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
@@ -780,6 +817,7 @@ public class TriggerManager
 
         var groups = PendingInStackOrder(activePlayer, turnOrder: null);
         _pending.Clear();
+        _turnUses.Clear();
 
         foreach (var group in groups)
         {
@@ -859,6 +897,7 @@ public class TriggerManager
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
         using var announcements = new Announcements(groups);
         _pending.Clear();
+        _turnUses.Clear();
 
         foreach (var group in groups)
         {
@@ -1034,6 +1073,7 @@ public class TriggerManager
         _onAnotherTriggering = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
+        _turnUses.Clear();
         _returns.Clear();
         _boundCards.Clear();
     }

@@ -4,7 +4,7 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/BattleCry.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/Exalted.cs	1
 non-static card lambda	CardData/AuraEnchantClauseParser.cs	6
 non-static card lambda	CardData/AuraSpellDefinitionBuilder.cs	2
-non-static card lambda	CardData/CardBuildContext.cs	6
+non-static card lambda	CardData/CardBuildContext.cs	4
 non-static card lambda	CardData/Classes/ClassLevelUp.cs	1
 non-static card lambda	CardData/ConditionalEntersTappedBinder.cs	6
 non-static card lambda	CardData/DeckCardBuilder.cs	1
@@ -461,7 +461,7 @@ ICard.HasType(CardType)	CardData/Factories/CanopyVistaFactory.cs	1
 non-static card lambda	CardData/Factories/CanopyVistaFactory.cs	2
 non-static card lambda	CardData/Factories/CantripEffectComposer.cs	1
 non-static card lambda	CardData/Factories/CaptainsCallFactory.cs	1
-non-static card lambda	CardData/Factories/CaretakersTalentFactory.cs	6
+non-static card lambda	CardData/Factories/CaretakersTalentFactory.cs	5
 non-static card lambda	CardData/Factories/CarrionFeederFactory.cs	2
 non-static card lambda	CardData/Factories/CarrotCakeFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/CartoucheOfSolidarityFactory.cs	1
@@ -852,7 +852,7 @@ AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/F
 Card.HasSubtype(CardSubtype)	CardData/Factories/ElvishWarmasterFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/ElvishWarmasterFactory.cs	1
 class test: Creature	CardData/Factories/ElvishWarmasterFactory.cs	1
-non-static card lambda	CardData/Factories/ElvishWarmasterFactory.cs	4
+non-static card lambda	CardData/Factories/ElvishWarmasterFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/EmberethShieldbreakerFactory.cs	1
 non-static card lambda	CardData/Factories/EmberethShieldbreakerFactory.cs	2
 non-static card lambda	CardData/Factories/EmberheartChallengerFactory.cs	4
@@ -887,7 +887,7 @@ non-static card lambda	CardData/Factories/EnduringCuriosityFactory.cs	3
 Creature.BasePower	CardData/Factories/EnduringInnocenceFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/EnduringInnocenceFactory.cs	1
 class test: Creature	CardData/Factories/EnduringInnocenceFactory.cs	1
-non-static card lambda	CardData/Factories/EnduringInnocenceFactory.cs	4
+non-static card lambda	CardData/Factories/EnduringInnocenceFactory.cs	3
 non-static card lambda	CardData/Factories/EnduringTenacityFactory.cs	2
 non-static card lambda	CardData/Factories/EnduringVitalityFactory.cs	3
 non-static card lambda	CardData/Factories/EnergyRefractorFactory.cs	1
@@ -2298,8 +2298,7 @@ class test: Creature	CardData/Factories/QuicksandFactory.cs	1
 non-static card lambda	CardData/Factories/QuicksandFactory.cs	1
 non-static card lambda	CardData/Factories/QuietusSpikeFactory.cs	2
 non-static card lambda	CardData/Factories/QuirionBeastcallerFactory.cs	1
-Card.HasSubtype(CardSubtype)	CardData/Factories/QuirionRangerFactory.cs	1
-Card.HasType(CardType)	CardData/Factories/QuirionRangerFactory.cs	2
+Card.HasType(CardType)	CardData/Factories/QuirionRangerFactory.cs	1
 non-static card lambda	CardData/Factories/QuirionRangerFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/RabbitResponseFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/RabbitResponseFactory.cs	1
@@ -3006,9 +3005,8 @@ CardDef.Sorcery(string, string)	CardData/Factories/TakeVengeanceFactory.cs	1
 non-static card lambda	CardData/Factories/TakeVengeanceFactory.cs	2
 non-static card lambda	CardData/Factories/TalesEndFactory.cs	2
 non-static card lambda	CardData/Factories/TalismanCycleFactory.cs	1
-Card.HasType(CardType)	CardData/Factories/TameshiRealityArchitectFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/TameshiRealityArchitectFactory.cs	4
-non-static card lambda	CardData/Factories/TameshiRealityArchitectFactory.cs	4
+non-static card lambda	CardData/Factories/TameshiRealityArchitectFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/TamiyoInquisitiveStudentFactory.cs	1
 non-static card lambda	CardData/Factories/TamiyoInquisitiveStudentFactory.cs	10
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/TamiyosSafekeepingFactory.cs	2
@@ -3453,8 +3451,7 @@ non-static card lambda	CardData/Factories/WildwoodMentorFactory.cs	3
 non-static card lambda	CardData/Factories/WindingConstrictorFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/WinterOrbFactory.cs	1
 non-static card lambda	CardData/Factories/WinterOrbFactory.cs	2
-Card.HasSubtype(CardSubtype)	CardData/Factories/WirewoodSymbioteFactory.cs	1
-Card.HasType(CardType)	CardData/Factories/WirewoodSymbioteFactory.cs	2
+Card.HasType(CardType)	CardData/Factories/WirewoodSymbioteFactory.cs	1
 non-static card lambda	CardData/Factories/WirewoodSymbioteFactory.cs	1
 non-static card lambda	CardData/Factories/WishFactory.cs	1
 non-static card lambda	CardData/Factories/WishclawTalismanFactory.cs	2

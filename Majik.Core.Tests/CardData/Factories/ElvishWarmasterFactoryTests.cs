@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -181,52 +182,27 @@ public class ElvishWarmasterFactoryTests
     // ── "Triggers only once each turn" (CR 603.2c) ──────────────────────
 
     [Fact]
-    public void TokenTrigger_OnlyOnceEachTurn()
+    public async Task TokenTrigger_OnlyOnceEachTurn_AndAgainOnTheNextTurn()
     {
-        var warmaster = ElvishWarmasterFactory.Create(_alice);
-        warmaster.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        game.Place(alice, "Elvish Warmaster");
+        game.SetTurn(alice);
+        int Tokens() => alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Elf Warrior");
+        async Task Enter(string elf)
+        {
+            await game.EnterAsync(alice, elf);
+            await game.ResolveAsync();
+        }
 
-        var trigger = TokenTrigger(warmaster);
+        await Enter("Llanowar Elves");
+        Tokens().Should().Be(1, "another Elf you control entered");
+        await Enter("Elvish Mystic");
+        Tokens().Should().Be(1, "it triggers only once each turn");
 
-        var elf1 = MakeElf(_alice, "Llanowar Elves");
-        var elf2 = MakeElf(_alice, "Elvish Mystic");
-
-        // First Elf-enter of the turn triggers.
-        trigger.Condition.Matches(
-            new CardMovedEvent(elf1, ZoneType.Stack, ZoneType.Battlefield), trigger)
-            .Should().BeTrue("first other-Elf-enter of the turn triggers.");
-
-        // Second Elf-enter the same turn does NOT — the lock is closed.
-        trigger.Condition.Matches(
-            new CardMovedEvent(elf2, ZoneType.Stack, ZoneType.Battlefield), trigger)
-            .Should().BeFalse("CR 603.2c — the ability triggers only once each turn.");
-    }
-
-    [Fact]
-    public void TokenTrigger_LockResetsOnNewTurn()
-    {
-        var bus = new EventBus();
-        var warmaster = ElvishWarmasterFactory.Create(
-            _alice, eventBus: bus, triggers: null, zoneService: null);
-        warmaster.SetZone(ZoneType.Battlefield);
-
-        var trigger = TokenTrigger(warmaster);
-        var elf1 = MakeElf(_alice, "Llanowar Elves");
-        var elf2 = MakeElf(_alice, "Elvish Mystic");
-
-        trigger.Condition.Matches(
-            new CardMovedEvent(elf1, ZoneType.Stack, ZoneType.Battlefield), trigger)
-            .Should().BeTrue();
-        trigger.Condition.Matches(
-            new CardMovedEvent(elf2, ZoneType.Stack, ZoneType.Battlefield), trigger)
-            .Should().BeFalse("lock closed for the rest of this turn.");
-
-        // CR 500.1 — start of a new turn reopens the lock.
-        bus.Publish(new TurnStartedEvent(_alice, 2));
-
-        trigger.Condition.Matches(
-            new CardMovedEvent(elf2, ZoneType.Stack, ZoneType.Battlefield), trigger)
-            .Should().BeTrue("the once-per-turn lock resets at the start of each turn.");
+        game.SetTurn(alice, turn: 2);
+        await Enter("Fyndhorn Elves");
+        Tokens().Should().Be(2, "a new turn (CR 500.1)");
     }
 
     // ── Token resolution (CR 111 / 111.4) ───────────────────────────────

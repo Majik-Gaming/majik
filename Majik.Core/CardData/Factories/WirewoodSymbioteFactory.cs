@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Structurally identical to <see cref="QuirionRangerFactory"/>; the only
 /// difference is the activation cost returns an <b>Elf you control</b> (a
-/// Creature with the Elf subtype) rather than a Forest. The base shape (name,
+/// permanent with the Elf subtype) rather than a Forest. The base shape (name,
 /// Creature, Insect subtype, {G}, 1/1) is materialised from the embedded JSON
 /// definition (<c>wirewood-symbiote.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
@@ -36,17 +36,12 @@ namespace Majik.Core.CardData.Factories;
 ///   its owner's hand"; effect = "Untap target creature". This is NOT a mana
 ///   ability (CR 605.1 — it produces no mana). Modelled as a standard
 ///   <see cref="ActivatedAbility"/> with a single
-///   <see cref="ReturnAnElfYouControlCost"/> in its <c>Costs</c> list and a
+///   <see cref="ReturnPermanentYouControlCost"/> in its <c>Costs</c> list and a
 ///   1..1 "target creature" <see cref="TargetRequest"/>.
 /// - <b>Return-an-Elf cost (CR 118)</b>: the cost is illegal unless the
-///   activating player controls at least one Elf creature on the battlefield.
-///   On payment the first eligible Elf the player controls (or
-///   <see cref="ReturnAnElfYouControlCost.ChosenElf"/> if pre-set by an agent /
-///   test) moves from the battlefield to its owner's hand (CR 701.10). Routes
-///   through the registered <see cref="ZoneService"/> when one exists so LTB /
-///   CardMovedEvent fire; falls back to raw zone manipulation otherwise.
-///   Note: Wirewood Symbiote itself is an Insect, not an Elf, so it cannot pay
-///   its own cost (matches the printed card).
+///   activating player controls an Elf, and the player chooses which one
+///   returns to its owner's hand (CR 601.2h). Wirewood Symbiote itself is an
+///   Insect, so it cannot pay its own cost.
 /// - <b>"Activate only once each turn" (CR 602.5b)</b>:
 ///   <see cref="ActivatedAbility.OnceEachTurn"/>.
 /// - <b>Untap-target-creature effect (CR 701.27)</b>: on resolution the chosen
@@ -59,9 +54,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TargetRequest.LegalCandidates"/> is left empty — the production
 ///   agent enumerates the live battlefield itself. Resolve-time recheck
 ///   enforces the creature predicate.
-/// - <b>Elf choice</b>: when more than one Elf is controlled and no explicit
-///   <see cref="ReturnAnElfYouControlCost.ChosenElf"/> is set, the cost returns
-///   the first eligible Elf deterministically.
 /// </summary>
 [CardName("Wirewood Symbiote")]
 public static class WirewoodSymbioteFactory
@@ -81,7 +73,8 @@ public static class WirewoodSymbioteFactory
 
         // CR 118 — "Return an Elf you control to its owner's hand" is the entire
         // activation cost.
-        var returnElfCost = new ReturnAnElfYouControlCost(owner);
+        var returnElfCost = new ReturnPermanentYouControlCost(
+            "an Elf", static p => CurrentTypes.HasSubtype(p, CardSubtype.Elf));
 
         // CR 701.27 — "Untap target creature." Re-validate the chosen target at
         // resolution (CR 608.2b) and untap if still a creature on the
@@ -124,86 +117,5 @@ public static class WirewoodSymbioteFactory
         card.AddAbility(untapAbility);
 
         return card;
-    }
-}
-
-/// <summary>
-/// Wirewood Symbiote's activation cost — "Return an Elf you control to its
-/// owner's hand" (CR 118).
-/// Mirrors <see cref="ReturnAForestYouControlCost"/> but selects an Elf creature
-/// (CardType.Creature + CardSubtype.Elf) rather than a Forest land.
-/// </summary>
-public sealed class ReturnAnElfYouControlCost : ICost
-{
-    private readonly Player _controller;
-
-    /// <summary>
-    /// Optional explicit Elf to return. When null, the cost returns the first
-    /// eligible Elf the controller controls (deterministic).
-    /// </summary>
-    public Permanent? ChosenElf { get; set; }
-
-    public string Description => "Return an Elf you control to its owner's hand";
-
-    internal ReturnAnElfYouControlCost(Player controller)
-    {
-        _controller = controller ?? throw new ArgumentNullException(nameof(controller));
-    }
-
-    /// <summary>
-    /// CR 118 — legal only while the player controls an eligible Elf on the
-    /// battlefield.
-    /// </summary>
-    public bool CanPay(Player player)
-    {
-        if (player == null) return false;
-        return PickElf(player) != null;
-    }
-
-    /// <summary>
-    /// CR 701.10 — move the chosen Elf from the battlefield to its owner's hand,
-    /// Routes through the registered
-    /// <see cref="ZoneService"/> when one exists so LTB / CardMovedEvent fire;
-    /// falls back to raw zone manipulation otherwise.
-    /// </summary>
-    public void Pay(Player player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        var elf = PickElf(player)
-            ?? throw new Majik.Core.Domain.Exceptions.InvalidPlayerActionException(
-                "Cannot pay cost: no Elf you control to return.");
-
-        var owner = elf.Owner ?? player;
-        var holder = elf.Controller ?? owner;
-
-        var zones = ZoneServiceRegistry.Get(holder);
-        if (zones != null)
-        {
-            zones.MoveCard(elf, ZoneType.Battlefield, ZoneType.Hand, owner);
-        }
-        else
-        {
-            Majik.Core.Primitives.Fx.BounceToHand(elf);
-        }
-    }
-
-    /// <summary>
-    /// The Elf to return: the explicit <see cref="ChosenElf"/> if it is a
-    /// currently-eligible Elf the player controls, else the first eligible Elf
-    /// on the player's battlefield.
-    /// </summary>
-    private Permanent? PickElf(Player player)
-    {
-        bool Eligible(Permanent p) =>
-            p.Zone == ZoneType.Battlefield
-            && ReferenceEquals(p.Controller ?? p.Owner, player)
-            && p.HasType(CardType.Creature)
-            && p.HasSubtype(CardSubtype.Elf);
-
-        if (ChosenElf != null && Eligible(ChosenElf)) return ChosenElf;
-
-        return player.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            .FirstOrDefault(Eligible);
     }
 }
