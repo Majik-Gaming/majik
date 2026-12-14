@@ -32,7 +32,7 @@ public sealed class EntersAsCopyPoolGuardTests
         "Vizier of Many Faces", "Wall of Stolen Identity",
     ];
 
-    private static readonly IReadOnlyDictionary<string, EntersAsCopyBinder.Reading> Pool = Read();
+    internal static readonly IReadOnlyDictionary<string, EntersAsCopyBinder.Reading> Pool = Read();
 
     private static Dictionary<string, EntersAsCopyBinder.Reading> Read()
     {

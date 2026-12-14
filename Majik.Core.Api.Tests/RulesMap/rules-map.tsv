@@ -1285,7 +1285,7 @@ rule	status	mechanism	owner
 614.2	not started		
 614.3	not started		
 614.4	not started		
-614.5	proved in a game	ReplacementBus; CommanderReturnReplacement; EntryBatch; ...	
+614.5	proved in a game	ReplacementBus; CommanderReturnReplacement; CopyEntryAbility; ...	
 614.6	proved in a game	MoxDiamondEntersReplacementEffect; ZoneService; DredgeFactory; ...	
 614.7	not started		
 614.7a	not started		
@@ -1333,7 +1333,7 @@ rule	status	mechanism	owner
 616.1c	proved in a game	DamageDoubleReplacement; DamageHalveRoundedUpReplacement; DamageIncreaseReplacement; ...	
 616.1d	implemented	DayboundEntry; ReplacementBus; ReplacementStep	#5313; #5318
 616.1e	implemented	ReplacementBus; ReplacementStep	#5313; #5318
-616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; LibraryActionReplacement	
+616.1f	proved in a game	ReplacementBus; CounterAmountReplacement; CopyEntryAbility; ...	
 616.1g	not started		#5313; #5318
 616.2	not started		
 700.1	cited elsewhere		

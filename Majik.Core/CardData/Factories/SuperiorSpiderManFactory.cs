@@ -117,7 +117,7 @@ public static class SuperiorSpiderManFactory
     /// exile-the-source rider — building those into the generalized replacement
     /// would over-fit it to this one card.
     /// </summary>
-    private sealed class MindSwapReplacement : IReplacementEffect<ZoneMoveIntent>
+    private sealed class MindSwapReplacement : ICopyEntryReplacement
     {
         public ReplacementStep Step => ReplacementStep.EnterAsCopy;
 
@@ -131,7 +131,10 @@ public static class SuperiorSpiderManFactory
         {
             _card = card ?? throw new ArgumentNullException(nameof(card));
             _effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            Ability = new(card, "Superior Spider-Man");
         }
+
+        public CopyEntryAbility Ability { get; }
 
         public ICard EntryAbilitySource => _card;
         public bool OneShot => false;

@@ -56,6 +56,31 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
     }
 }
 
+/// <summary>
+/// CR 614.5 — which "enter as a copy" ability an entry replacement is: the entrant, and the
+/// printed name of the card whose text holds the line. A clone that copied nothing has that
+/// line among its copiable values (CR 707.2), so a copy of it carries the replacement as a new
+/// object. On the same entrant and from the same text it is the same ability, and it has had
+/// its one opportunity with this event.
+/// </summary>
+internal sealed record CopyEntryAbility(ICard Entrant, string Origin)
+{
+    // #5825 — the one switch for the reading of CR 614.12. False: another clone's line, carried
+    // to the entrant by what it copied, is offered once. True: one copy choice per entrant per
+    // event. Decided false (architect, 2026-12-13): CR 616.1f, and 707.9e's Altered Ego example,
+    // which applies "the replacement effect Altered Ego gains by copying Clone".
+    private static readonly bool OneChoicePerEntrant = false;
+
+    public string Origin { get; } = OneChoicePerEntrant ? "" : Origin;
+}
+
+/// <summary>A replacement that changes what an entering permanent is a copy of.</summary>
+internal interface ICopyEntryReplacement : IReplacementEffect<ZoneMoveIntent>
+{
+    /// <summary>What "has had its opportunity" is tracked by, in place of the object's identity.</summary>
+    CopyEntryAbility Ability { get; }
+}
+
 /// <summary>"You may have [this] enter [tapped] as a copy of …, except …" as data.</summary>
 /// <param name="Sources">What may be copied.</param>
 /// <param name="Except">The exceptions that are part of the copy (CR 707.9).</param>
