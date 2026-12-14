@@ -526,7 +526,6 @@ Mage's Attendant	TriggerManager	Factory:effects	-	-
 Mage's Attendant	ZoneService	Factory:effects	-	-
 Magebane Lizard	TriggerManager	Factory:owner/name/args	-	-
 Magmatic Hellkite	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
-Magus of the Moon	ContinuousEffectsService	Factory:owner/name/args	BorosLandDestruction	effect:DefinedStaticEffect | handler:CardMovedEvent
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Maha, Its Feathers Night	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
@@ -673,8 +672,6 @@ Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
 Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
 Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
-Pinnacle Monk	ContinuousEffectsService	FrontFactory:owner/name/args	Belcher	ability:TriggeredAbility
-Pinnacle Monk	TriggerManager	FrontFactory:owner/name/args	Belcher	ability:TriggeredAbility
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
 Plated Geopede	TriggerManager	Factory:owner/name/args	-	-
 Plumecreed Escort	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -696,7 +693,6 @@ Pugnacious Hammerskull	TriggerManager	Factory:owner/name/args	-	-
 Puresteel Paladin	TriggerManager	Factory:owner/name/args	-	-
 Pyromancer Ascension	Stack	Factory:owner/name/args	RubyStorm	-
 Pyromancer Ascension	TriggerManager	Factory:owner/name/args	RubyStorm	-
-Quantum Riddler	TriggerManager	Factory:owner/name/args	DimirMidrange | EsperBlink | GoryoVengeance | Rhinos	handler:CardMovedEvent | replacement:QuantumRiddlerDrawCountReplacement
 Questing Beast	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedEffect
 Questing Beast	TriggerManager	Factory:owner/name/args	-	effect:DefinedEffect
 Quietus Spike	TriggerManager	Factory:owner/name/args	-	-

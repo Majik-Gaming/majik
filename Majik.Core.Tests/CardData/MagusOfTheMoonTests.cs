@@ -1,15 +1,11 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -17,20 +13,12 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// End-to-end test for Magus of the Moon — Creature — Human Wizard {2}{R}
 /// 2/2, "Nonbasic lands are Mountains." Same Layer 4 type-changing effect
-/// as Blood Moon (CR 305.6 / 613.1d), wired through the shared
-/// <see cref="RetypeLandsStaticEffect"/> binder.
+/// as Blood Moon (CR 305.6 / 613.1d), through the shared
+/// <see cref="LandTypeSetting"/>.
 /// </summary>
 public class MagusOfTheMoonTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly EventBus _bus = new();
-    private readonly ContinuousEffectsService _effects = new();
-    private readonly ZoneService _zones;
-
-    public MagusOfTheMoonTests()
-    {
-        _zones = new ZoneService(_bus);
-    }
 
     [Fact]
     public void MagusOfTheMoon_IsHumanWizardCreature_AtCost2R_WithPT2_2()
@@ -64,20 +52,12 @@ public class MagusOfTheMoonTests
     [Fact]
     public void NonbasicLand_UnderMagus_TapsForRed()
     {
-        var bayou = new Land(
-            "Bayou",
-            supertypes: null,
-            subtypes: new[] { CardSubtype.Forest, CardSubtype.Swamp });
-        bayou.SetOwner(_alice);
-        bayou.SetController(_alice);
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("G")));
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("B")));
-        _zones.MoveCard(bayou, ZoneType.Library, ZoneType.Battlefield, _alice);
+        using var game = new TestGame();
+        var bayou = game.Place(game.Alice, "Bayou");
 
-        var magus = MagusOfTheMoonFactory.Create(_alice, _effects, _bus);
-        _zones.MoveCard(magus, ZoneType.Library, ZoneType.Battlefield, _alice);
+        game.Enter(game.Alice, "Magus of the Moon");
 
-        var abilities = EffectiveManaAbilities.For(bayou, _effects, _alice);
+        var abilities = EffectiveManaAbilities.For((Land)bayou, game.Services.Effects, game.Alice);
 
         abilities.Should().HaveCount(1, "CR 305.6 strips printed abilities and adds {R}");
         abilities[0].ManaGenerated.Red.Should().Be(1);

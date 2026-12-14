@@ -518,7 +518,6 @@ MabelHeirToCragflameFactory
 MagebaneLizardFactory
 MagesAttendantFactory
 MagmaticHellkiteFactory
-MagusOfTheMoonFactory
 MahaItsFeathersNightFactory
 ManaCryptFactory
 ManaVaultFactory
@@ -645,7 +644,6 @@ PhyrexianArenaFactory
 PhyrexianObliteratorFactory
 PilgrimsEyeFactory
 PinnacleEmissaryFactory
-PinnacleMonkFactory
 PiranhaMarshFactory
 PlaguecrafterFactory
 PlatedGeopedeFactory
@@ -663,7 +661,6 @@ PugnaciousHammerskullFactory
 PuresteelPaladinFactory
 PyriteSpellbombFactory
 PyromancerAscensionFactory
-QuantumRiddlerFactory
 QuestingBeastFactory
 QuietusSpikeFactory
 QuirionBeastcallerFactory
