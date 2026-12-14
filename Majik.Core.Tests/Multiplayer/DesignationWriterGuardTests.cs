@@ -77,6 +77,8 @@ public sealed class DesignationWriterGuardTests
         using var table = new TestGame(carol: new(), dave: new(), erin: new());
         var game = table.Game;
         var triggers = table.Services.Triggers;
+        // With no dungeon to enter, the initiative's ventures register nothing of their own.
+        foreach (var player in table.Players) player.Venture.SetOutsideTheGame([]);
         var baseline = triggers.RegisteredCount;
         for (var transfer = 0; transfer < 1_000; transfer++)
         {
@@ -85,7 +87,8 @@ public sealed class DesignationWriterGuardTests
             Assert.False(game.BecomeMonarch(holder));
             Assert.True(game.TakeInitiative(holder));
             Assert.True(game.TakeInitiative(holder));
-            Assert.Equal(baseline + 3, triggers.RegisteredCount);
+            // The monarch's two abilities and the initiative's three (CR 724.2, 725.2).
+            Assert.Equal(baseline + 5, triggers.RegisteredCount);
         }
 
         var leaving = game.Monarch!;
@@ -97,7 +100,7 @@ public sealed class DesignationWriterGuardTests
         Assert.Null(game.Monarch);
         Assert.NotNull(game.Initiative);
         Assert.NotSame(leaving, game.Initiative);
-        Assert.Equal(baseline + 1, triggers.RegisteredCount);
+        Assert.Equal(baseline + 3, triggers.RegisteredCount);
 
         table.SetTurn(table.Players.First(player => !player.HasLost));
         await table.BeginStepAsync(StepStateType.End);

@@ -158,6 +158,8 @@ internal sealed class SimRebinder
     [
         typeof(Majik.Core.CardData.ICardRepository),
         typeof(Majik.Core.ValueObjects.ManaCost),
+        // CR 309.2 — a dungeon card as data: its room effects read only the resolution context.
+        typeof(Majik.Core.Dungeons.DungeonDefinition),
         // Only the captured program strips planner witnesses, restrictions and riders.
         // A general PaymentPlan can still hold objects from the game.
         typeof(Majik.Core.Spells.SpellProgram),
