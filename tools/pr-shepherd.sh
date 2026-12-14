@@ -112,8 +112,8 @@
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
 # The quiet timer is in the same file: needs:<pr>:<sha> is when the label was first
-# seen, cleared:<pr>:<sha> that it was seen gone, quiet:<pr>:<sha> (kept 30 days,
-# the rest 3) that the wake was given.
+# seen, cleared:<pr>:<sha> that it was seen gone, quiet:<pr>:<sha> that the wake
+# was given. These three are kept 30 days, the other lines 3.
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
 # and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
 set -uo pipefail
@@ -135,7 +135,7 @@ DROP_MAX_AGE=21600   # a drop older than this was dealt with or left alone on pu
 RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull request and commit
 MAX_TRIES=3
 KEEP_STATE=259200
-KEEP_WOKEN=2592000   # a quiet wake is remembered longer: it is once for each head commit
+KEEP_QUIET=2592000   # the quiet timer's lines are kept longer: a wake is once for each head commit
 QUIET_AFTER=45       # minutes without a commit or comment before a needs-agent pull request wakes again
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold
@@ -157,10 +157,10 @@ state_put() { [[ $DRY_RUN == 1 ]] || echo "$1 $(now)" >>"$STATE"; }
 
 state_prune() {
     [[ -f $STATE ]] || return 0
-    local cutoff woken tmp=$STATE.$$
+    local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
-    woken=$(($(now) - KEEP_WOKEN))
-    awk -v cutoff="$cutoff" -v woken="$woken" '$2 + 0 >= ($1 ~ /^quiet:/ ? woken : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    quiet=$(($(now) - KEEP_QUIET))
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$2 + 0 >= ($1 ~ /^(needs|cleared|quiet):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- the decision ---------------------------------------------------------------

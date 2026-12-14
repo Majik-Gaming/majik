@@ -619,6 +619,12 @@ done
 shep --once --quiet-after
 check "the flag wants a number of minutes" test "$CODE" == 2
 
+# Longer than the 3 days other state lines are kept: each run prunes first.
+fresh
+at 0 "$(labelled 92)" --quiet-after 5000
+at 5001 "$(labelled 92)" --quiet-after 5000
+check "--quiet-after longer than 3 days still runs out" last_is "WAKE 92 (needs-agent, no activity for 5001 min)"
+
 # Labelled by the shepherd itself: the time runs from the label, and its own comment
 # does not count against the agent.
 fresh
