@@ -206,7 +206,7 @@ public static class UnimplementedCards
         ["Yawgmoth's Bargain"] = new(4798, "Skip your draw step."),
         ["Hogaak, Arisen Necropolis"] = new(4798, "You can't spend mana to cast this spell."),
         ["Mana Crypt"] = new(4798, "deals 3 damage to you."),
-        ["Necropotence"] = new(4798, "Whenever you discard a card, exile that card from your graveyard."),
+        ["Necropotence"] = new(4798, "Put that card into your hand at the beginning of your next end step."),
         ["Sai of the Shinobi"] = new(4798, "Whenever a creature you control enters, you may attach this Equipment to it."),
         ["The One Ring"] = new(4798, "you gain protection from everything until your next turn."),
         ["Urza's Bauble"] = new(4798, "Look at a card at random in target player's hand."),

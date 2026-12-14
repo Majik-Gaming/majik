@@ -45,6 +45,34 @@ public sealed class PlainSourceManaOfferTests(ITestOutputHelper output)
         Assert.All(sources, source => Assert.True(source.IsTapped));
     }
 
+    // #5862 — the same beside painlands and Mana Confluence, which cost damage
+    // and life: they too are decided once.
+    [Fact]
+    public async Task InAGame_ASignetBesidePainlandsAndConfluences_OffersAndPaysTheSpell()
+    {
+        using var game = new TestGame();
+        var sources = new[]
+            {
+                "Dimir Signet", "Underground River", "Shivan Reef", "Adarkar Wastes", "Yavimaya Coast",
+                "Karplusan Forest", "Caves of Koilos", "Mana Confluence", "Mana Confluence", "Mana Confluence",
+            }
+            .Select(name => (Permanent)game.Place(game.Alice, name)).ToList();
+        game.SetTurn(game.Alice);
+        var tooDear = InHand(game, new Artifact("Too dear", "{9}{U}{B}"));
+        var payable = InHand(game, new Artifact("Payable", "{8}{U}{B}"));
+
+        ManaPaymentResolver.ResetSearchStates();
+        var legal = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+        var states = ManaPaymentResolver.SearchStatesTotal;
+
+        output.WriteLine($"offer: {states} states, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
+        Assert.Contains(payable.InstanceId, legal.CastableCardIds);
+        Assert.DoesNotContain(tooDear.InstanceId, legal.CastableCardIds);
+        Assert.InRange(states, 1, 10_000);
+        Assert.True(await game.CastAsync(game.Alice, payable));
+        Assert.All(sources, source => Assert.True(source.IsTapped));
+    }
+
     /// <summary>The prompt's list asks, for each source searched in order, for
     /// one payment that uses it. Any payment will do, so the plain lands are
     /// tried with the most mana first: no search through every start too small

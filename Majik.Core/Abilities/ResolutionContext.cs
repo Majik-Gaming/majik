@@ -82,6 +82,9 @@ public sealed record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringObject"/>; else null.</summary>
     public TriggeringObject? TriggeringObject { get; init; }
 
+    /// <summary>The objects named together by this firing (CR 608.2h).</summary>
+    public IReadOnlyList<TriggeringObject> TriggeringObjects { get; init; } = [];
+
     /// <summary>CR 603.3 — "that spell": the spell whose cast the resolving TRIGGERED
     /// ability fired on, when its condition kept it
     /// (<see cref="TriggeredAbility.SetTriggeringCastSpell"/>). The stack object itself,
@@ -306,6 +309,12 @@ public sealed record ResolutionContext(
     /// the trigger event named (<see cref="TriggeringObject"/>).</summary>
     public bool TriggeringCardIsStillThatCard(ICard card, ZoneType zone) =>
         IsStillThatCard(card, TriggeringObject?.Object, zone);
+
+    /// <summary>Whether "that card" is still in <paramref name="zone"/> as the very object the trigger event
+    /// named (CR 400.7), for an event that names the card after its move (a discard, CR 701.9a): a card that has
+    /// moved since is a new object, even one now in that zone.</summary>
+    public bool TriggeringCardHasStayedIn(ICard card, ZoneType zone) =>
+        TriggeringObject is { } named && ReferenceEquals(named.Card, card) && named.HasStayedIn(zone);
 
     // A card changes zone with every new object, so the object named and the one
     // it became are the only two that can be meant, and the zone tells which.
