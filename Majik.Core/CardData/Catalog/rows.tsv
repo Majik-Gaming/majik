@@ -7692,7 +7692,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3c27ce469b1f	~ deals N damage to target player or planeswalker. The damage can't be prevented. If that player or that planeswalker's controller would gain life this turn, that player gains no life instead.	unique	replacement		1	1	0	0	Flames of the Blood Hand	not started		
 3c2a168b2ce0	{M}: The next time a creature of the chosen type would deal damage to you this turn, prevent that damage.	unique	activated		1	1	0	0	Circle of Solace	not started		
 3c2a7d8e19a6	+ {M} — Until end of turn, target creature gains "Whenever this creature deals combat damage to a player, draw N cards."	unique	spell		1	1	0	0	Trash the Town	not started		
-3c2e02d892e0	Equipped creature gets +N/+N and has trample and haste.	unique	static		1	1	1	0	Cori-Steel Cutter	implemented		
+3c2e02d892e0	Equipped creature gets +N/+N and has trample and haste.	unique	static		1	1	1	1	Cori-Steel Cutter	proved (own test)		
 3c2e76f3ad99	{T}, Sacrifice a creature with defender: This creature deals N damage to any target.	unique	activated		1	1	0	0	Flamewright	not started		
 3c301a67fddd	{M}, {T}, Remove X +N/+N counters from this creature: It deals X damage to target creature.	unique	activated		1	1	0	0	Cruel Sadist	not started		
 3c30ecef4903	I — Search your library for a basic land card, reveal it, put it into your hand, then shuffle.	unique	triggered		1	1	0	0	Down in the Valley	not started		
@@ -14136,7 +14136,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 6dfe4da01510	Whenever another creature dies, put a +N/+N counter on Ob Nixilis.	unique	triggered		1	1	0	0	Ob Nixilis, Unshackled	not started		
 6dff5d213f8f	At the beginning of combat on your turn, creatures you control with flying get +N/+N and gain vigilance until end of turn.	unique	triggered		1	1	0	0	Rinoa, Angel Wing	not started		
 6e014c48f40b	Whenever you attack with N or more creatures, target player mills that many cards.	unique	triggered		1	1	0	0	Screaming Swarm	not started		
-6e050711b5ab	Flurry — Whenever you cast your second spell each turn, create a N/N white Monk creature token with prowess. You may attach this Equipment to it.	unique	triggered		1	1	1	0	Cori-Steel Cutter	implemented		
+6e050711b5ab	Flurry — Whenever you cast your second spell each turn, create a N/N white Monk creature token with prowess. You may attach this Equipment to it.	unique	triggered		1	1	1	1	Cori-Steel Cutter	proved (own test)		
 6e05ec2dc681	Tap N untapped Merfolk you control: Draw a card.	unique	activated		1	1	0	0	Kumena, Tyrant of Orazca	not started		
 6e0621a501d1	{M}: This artifact becomes a N/N white Spirit artifact creature with flying and first strike until end of turn.	unique	activated		1	1	0	0	Thunder Totem	not started		
 6e0681372fb7	{T}: Scry N.	candidate:6e0681372fb7	activated		3	3	0	0	Oggyar Battle-Seer | Princess Yue | Sigiled Starfish	not started	unowned	
@@ -31568,7 +31568,7 @@ f43c8e2c9499	Buyback—Pay N life.	unique	keyword		1	1	0	0	Slaughter	not started
 f43ca93594d8	Destroy target creature or planeswalker with mana value N or less.	candidate:f43ca93594d8	spell		2	2	0	0	Eliminate | Long Goodbye	not started	unowned	
 f43d59ddba0d	Whenever Sidar Jabari deals combat damage to a player, return target Knight creature card from your graveyard to the battlefield.	unique	triggered		1	1	0	0	Sidar Jabari of Zhalfir	not started		
 f43eec6129cf	When Runo enters, put up to N target creature card from your graveyard on top of your library.	unique	triggered		1	1	0	0	Runo Stromkirk // Krothuss, Lord of the Deep	not started		
-f43f1a61f4a2	Equip {M}	equip	keyword		574	577	53	31	+2 Mace | Accorder's Shield | Ace's Baseball Bat	per-card games	#5337	
+f43f1a61f4a2	Equip {M}	equip	keyword		574	577	53	32	+2 Mace | Accorder's Shield | Ace's Baseball Bat	per-card games	#5337	
 f44260725ac1	Enchanted creature has first strike and trample.	unique	static		1	1	0	0	Aggression	not started		
 f442f672bc1c	At the beginning of each end step, if there are N or more quest counters on this enchantment, you may put a Kraken, Leviathan, Octopus, or Serpent creature card from your hand onto the battlefield.	unique	triggered		1	1	0	0	Quest for Ula's Temple	not started		
 f44c7351dd6f	Landfall — Whenever a land you control enters, you may untap this creature.	candidate:f44c7351dd6f	triggered		2	2	0	0	Scrib Nibblers | Tideforce Elemental	not started	#4890	

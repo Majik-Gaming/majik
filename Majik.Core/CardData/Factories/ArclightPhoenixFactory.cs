@@ -1,8 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -29,16 +27,8 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 603.4): three or more instant and sorcery spells this turn, checked as
 ///   the ability would trigger and again as it resolves. It returns the Phoenix
 ///   from its owner's graveyard if it is still there.
-/// - Per-turn instant+sorcery count is held per card instance, incremented on
-///   every <see cref="SpellCastEvent"/> whose spell is controlled by the
-///   Phoenix's owner and whose card has <see cref="CardType.Instant"/> or
-///   <see cref="CardType.Sorcery"/>, and reset on each
-///   <see cref="TurnStartedEvent"/> (CR 500.1).
-///
-/// ## Entry points
-/// - <see cref="Create(CardBuildContext)"/> — what a game builds: everything.
-/// - <see cref="Create(Player)"/> — the shape; with no game nothing is counted,
-///   so the "if" is never true.
+/// - The instant and sorcery count is the owner's turn history
+///   (<see cref="Player.InstantAndSorcerySpellsCastThisTurn"/>, CR 500.1).
 /// </summary>
 [CardName("Arclight Phoenix")]
 public static class ArclightPhoenixFactory
@@ -49,27 +39,7 @@ public static class ArclightPhoenixFactory
     /// <summary>Instant and sorcery spells the "if" asks for.</summary>
     public const int SpellsRequired = 3;
 
-    /// <summary>Arclight Phoenix as a game builds it.</summary>
-    public static Creature Create(CardBuildContext ctx)
-    {
-        ArgumentNullException.ThrowIfNull(ctx);
-        var owner = ctx.Owner;
-        var casts = new int[] { 0 };
-        ctx.Services.EventBus.Subscribe<SpellCastEvent>(e =>
-        {
-            if (!ReferenceEquals(e.Spell.Controller, owner)) return;
-            var spellCard = e.Spell.Card;
-            if (spellCard.HasType(CardType.Instant) || spellCard.HasType(CardType.Sorcery)) casts[0]++;
-        });
-        // CR 500.1 — "this turn".
-        ctx.Services.EventBus.Subscribe<TurnStartedEvent>(_ => casts[0] = 0);
-        return Build(owner, () => casts[0]);
-    }
-
-    /// <summary>The printed shape, with no game to count casts in.</summary>
-    public static Creature Create(Player owner) => Build(owner, static () => 0);
-
-    private static Creature Build(Player owner, Func<int> castsThisTurn)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -96,13 +66,15 @@ public static class ArclightPhoenixFactory
         // ----------------------------------------------------------------
         var returnEffect = new Effect(
             $"{CardName}: return from graveyard to battlefield",
-            ctx =>
+            async ctx =>
             {
                 // CR 603.6d — the ability functions from the graveyard. The
                 // Phoenix may have left it since the ability triggered.
-                if (!ctx.SourceIsStillThatCard(abilitySource, ZoneType.Graveyard)) return ValueTask.CompletedTask;
-                ResolvingGame.Zones(ctx, null)?.MoveCard(abilitySource, ZoneType.Graveyard, ZoneType.Battlefield, ctx.You(abilitySource));
-                return ValueTask.CompletedTask;
+                if (!ctx.SourceIsStillThatCard(abilitySource, ZoneType.Graveyard)) return;
+                if (ResolvingGame.Zones(ctx, null) is not { } zones) return;
+                // CR 614.12 — what modifies how it enters is asked first.
+                await zones.MoveCardAsync(abilitySource, ZoneType.Graveyard, ZoneType.Battlefield, ctx, ctx.You(abilitySource))
+                    .ConfigureAwait(false);
             });
 
         card.AddAbility(new TriggeredAbility(
@@ -112,7 +84,7 @@ public static class ArclightPhoenixFactory
                 owner, Majik.Core.StateMachine.StepStateType.BeginningOfCombat),
             effects: new IEffect[] { returnEffect },
             // CR 603.4 — checked as it would trigger and again as it resolves.
-            interveningIf: () => castsThisTurn() >= SpellsRequired,
+            interveningIf: () => abilitySource.Owner!.InstantAndSorcerySpellsCastThisTurn >= SpellsRequired,
             activeZones: new[] { ZoneType.Graveyard }));
 
         return card;

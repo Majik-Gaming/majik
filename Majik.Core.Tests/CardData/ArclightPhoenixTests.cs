@@ -244,7 +244,7 @@ public class ArclightPhoenixTests
     }
 
     [Fact]
-    public void TurnBoundary_ResetsCount_NextTurnNeedsFreshThreeCasts()
+    public async Task TurnBoundary_ResetsCount_NextTurnNeedsFreshThreeCasts()
     {
         var bus = _game.Services.EventBus;
         var stack = _game.Services.Stack;
@@ -254,13 +254,15 @@ public class ArclightPhoenixTests
         MoveToGraveyard(phoenix, _alice);
 
         // Turn 1 — cast 3 instants but no begin-combat fires (we don't pump
-        // the event). The closure count is at 3 mid-turn.
+        // the event). Alice's count is at 3 mid-turn.
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "T1S1")));
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "T1S2")));
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "T1S3")));
+        _alice.InstantAndSorcerySpellsCastThisTurn.Should().Be(3);
 
-        // Turn boundary resets the closure count.
-        bus.Publish(new TurnStartedEvent(_alice, turnNumber: 2));
+        // CR 500.1 — Bob's whole turn goes by; it draws, so it has a card.
+        _game.Place(_game.Bob, _game.Game.CreateCard(_game.Bob, "Island"), ZoneType.Library);
+        await _game.RunTurnAsync(_game.Bob, turn: 2);
 
         // Turn 2 — cast only 2 instants then begin combat. Phoenix must
         // stay in the graveyard because the count was reset to 0.
