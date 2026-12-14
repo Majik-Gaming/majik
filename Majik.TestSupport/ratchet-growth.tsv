@@ -65,3 +65,5 @@ awaited-entry	296A54509E62C195AB536E4489AC34F0E53B284D4DD6997CAB885E7D7C5613BA.1
 awaited-entry	218C12228FC2D934B6E11B8F4624AD4F4256FB5C3FE1E4611BB6E8B3F86C84F1.1	0	1	#5844: not a new site; BaskingBroodscaleFactory.cs re-keyed from C687788FA5A1E1F4 when the bus overload went
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal	0	1	#5798: a per-thread counter a test resets to bound the states of one payment question, over all its searches
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal	0	1	#5798: a per-thread counter a test resets to bound the states of one payment question, over all its searches
+process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseOff	0	1	#5808: a test-only switch that flows with its own async context, so tests can compare a payment with and without the plain-source pass
+process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseStatesTotal	0	1	#5808: a per-thread counter a test resets to bound the states the plain-source pass builds
