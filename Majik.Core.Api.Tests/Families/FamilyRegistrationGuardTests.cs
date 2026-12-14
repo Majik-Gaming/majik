@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using Majik.Core.CardText;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -28,9 +30,17 @@ public sealed class FamilyRegistrationGuardTests
         var names = FamilyRegistry.LineFamilies.SelectMany(f => f.CitationNames.Append(f.Id).Append(f.Name))
             .ToHashSet(StringComparer.Ordinal);
         var types = FamilyRegistry.LineFamilies.Select(f => f.GetType().Name).ToHashSet(StringComparer.Ordinal);
+        // The engine's constants that spell a name: CyclingFamily.FamilyName, KeywordActionFamilies.Amass.
+        var constants = typeof(WholeLineFamily).Assembly.GetTypes()
+            .Where(t => t.Name.EndsWith("Family", StringComparison.Ordinal) || t.Name.EndsWith("Families", StringComparison.Ordinal))
+            .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(c => c.IsLiteral && c.GetRawConstantValue() is string value && names.Contains(value))
+                .Select(c => $"{t.Name}.{c.Name}"))
+            .ToHashSet(StringComparer.Ordinal);
+        constants.Should().Contain("KeywordActionFamilies.Amass");
 
         shared.Select(Path.GetFileName).Should().Contain(["ReaderGuardTests.cs", "FamilyRegistry.cs", "AbilityCatalog.cs"]);
-        shared.SelectMany(path => Listed(File.ReadAllText(path), names, types)
+        shared.SelectMany(path => Listed(File.ReadAllText(path), names, types, constants)
                 .Select(found => $"{Path.GetFileName(path)}({found.Line}): {found.Text}"))
             .Should().BeEmpty("a reader registers in its own file and a game class declares the families it plays");
     }
@@ -57,9 +67,10 @@ public sealed class FamilyRegistrationGuardTests
     [InlineData("""switch (family.Name) { case "sample": return; }""")]
     [InlineData("""var readers = new[] { typeof(SampleFamily) };""")]
     [InlineData("""var names = new[] { SampleFamily.FamilyName };""")]
+    [InlineData("""using F = A.SampleFamilies; class C { string[] Exempt = [F.Sample]; }""")]
     [InlineData("""readers.Select(f => f.Name).Should().NotContain(["sample"]);""")]
     public void TheSourceGuardRefusesAList(string source) =>
-        Listed(source, ["sample", "line.sample"], ["SampleFamily"]).Should().NotBeEmpty();
+        Listed(source, ["sample", "line.sample"], ["SampleFamily"], Constants).Should().NotBeEmpty();
 
     [Theory]
     [InlineData("""[PlaysFamily("sample", "line.sample")] public class MyGame;""")]
@@ -70,21 +81,28 @@ public sealed class FamilyRegistrationGuardTests
     [InlineData("""var reading = new LineReading("sample", "sample");""")]
     [InlineData("""var readers = FamilyRegistry.LineFamilies;""")]
     [InlineData("""var other = new[] { "another word" };""")]
+    [InlineData("""var other = new[] { SampleFamily.Heading };""")]
     public void TheSourceGuardLetsOneExampleBeNamed(string source) =>
-        Listed(source, ["sample", "line.sample"], ["SampleFamily"]).Should().BeEmpty();
+        Listed(source, ["sample", "line.sample"], ["SampleFamily"], Constants).Should().BeEmpty();
+
+    private static readonly string[] Constants = ["SampleFamily.FamilyName", "SampleFamilies.Sample"];
 
     /// <summary>Each place <paramref name="source"/> names a family as a member of a list or as an exemption.</summary>
     private static IEnumerable<(int Line, string Text)> Listed(
-        string source, IReadOnlyCollection<string> names, IReadOnlyCollection<string> types)
+        string source, IReadOnlyCollection<string> names, IReadOnlyCollection<string> types,
+        IReadOnlyCollection<string> constants)
     {
         var root = CSharpSyntaxTree.ParseText(source).GetRoot();
+        var aliases = root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(u => u.Alias is not null)
+            .ToDictionary(u => u.Alias!.Name.Identifier.Text, u => Last(u.NamespaceOrType), StringComparer.Ordinal);
         foreach (var node in root.DescendantNodes().OfType<ExpressionSyntax>())
         {
             var naming = node switch
             {
                 LiteralExpressionSyntax { RawKind: (int)SyntaxKind.StringLiteralExpression } l => names.Contains(l.Token.ValueText),
-                TypeOfExpressionSyntax t => types.Contains(t.Type.ToString().Split('.')[^1]),
-                MemberAccessExpressionSyntax { Name.Identifier.Text: "FamilyName" } m => types.Contains(m.Expression.ToString().Split('.')[^1]),
+                TypeOfExpressionSyntax t => types.Contains(Last(t.Type)),
+                MemberAccessExpressionSyntax m => constants.Contains(
+                    $"{aliases.GetValueOrDefault(Last(m.Expression), Last(m.Expression))}.{m.Name.Identifier.Text}"),
                 _ => false,
             };
             if (!naming || node.Ancestors().Any(a => a is AttributeSyntax) || !InAList(node, names, types)) continue;
@@ -101,7 +119,7 @@ public sealed class FamilyRegistrationGuardTests
             if (node.Parent is ParenthesizedExpressionSyntax or CastExpressionSyntax) node = node.Parent;
             else if (node.Parent is ArgumentSyntax { Parent: TupleExpressionSyntax tuple }) node = tuple;
             else if (node.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax call } }
-                     && call.Expression.ToString().Split('.')[^1] == "LineFamily") node = call;
+                     && Last(call.Expression) == "LineFamily") node = call;
             else break;
         }
         return node.Parent switch
@@ -120,6 +138,8 @@ public sealed class FamilyRegistrationGuardTests
             _ => false,
         };
     }
+
+    private static string Last(SyntaxNode name) => name.ToString().Split('.')[^1];
 
     private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 }
