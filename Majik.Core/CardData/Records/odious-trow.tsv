@@ -1,0 +1,4 @@
+card	line	proved by	text
+Odious Trow	hash	b782990ec1caf113	
+Odious Trow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/G} Creature — Troll 1/1
+Odious Trow	1	family:regenerate-self({1}{B/G})	{1}{B/G}: Regenerate this creature.

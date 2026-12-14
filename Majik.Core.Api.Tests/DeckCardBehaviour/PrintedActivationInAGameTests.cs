@@ -89,6 +89,7 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
                 .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal && p.Text.Contains(':')
                     && (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
+                        || RegenerateSelfFamily.IsLine(row, p.Text)
                         || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))))
                 .Select(p => (p.Text, Frame: Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _)))
                 .Where(p => p.Frame is not null).ToList();
