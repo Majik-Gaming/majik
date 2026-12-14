@@ -44,10 +44,12 @@ public static class Benchmark
         OnceAsync(limit, () => { work(); return Task.CompletedTask; }).GetAwaiter().GetResult();
 
     /// <summary>The asynchronous <see cref="Once"/>.</summary>
-    public static async Task OnceAsync(TimeSpan limit, Func<Task> work)
+    public static async Task OnceAsync(TimeSpan limit, Func<Task> work, Action<TimeSpan>? measured = null)
     {
         var watch = Stopwatch.StartNew();
         await work();
+        watch.Stop();
+        measured?.Invoke(watch.Elapsed);
         if (Enabled && watch.Elapsed >= limit)
         {
             throw new InvalidOperationException(

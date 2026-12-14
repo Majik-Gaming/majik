@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dazzling Ramparts	hash	fc3d44376eccc44b	
+Dazzling Ramparts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Wall 0/7
+Dazzling Ramparts	1	family:combat-keyword(defender)	Defender
+Dazzling Ramparts	2	family:pay-and-tap-target({1}{W};tap;creature)	{1}{W}, {T}: Tap target creature.

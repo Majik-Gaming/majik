@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blinding Mage	hash	35b363925d13edf7	
+Blinding Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 1/2
+Blinding Mage	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.
