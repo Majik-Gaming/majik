@@ -66,7 +66,7 @@ public sealed partial class ManaPaymentResolver
         if (best != null) return best.Exists(a => PaymentOrder(a) != 1) ? best.OrderBy(PaymentOrder).ToList() : best;
         var filters = options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
         if (!ordered && !filters) return null;
-        if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.HasVariableOutput)))
+        if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
         {
             // Ignoring activation prices and resource conflicts is an upper
             // bound. If even that cannot pay, ordering cannot help.
@@ -83,6 +83,8 @@ public sealed partial class ManaPaymentResolver
 
     private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
     {
+        // #5903 — an opaque read is activated before anything is paid.
+        null when ManaPaymentState.ReadsTheBoardFirst(ability) => -1,
         { DamageToController: > 0 } => 3,
         { Life: > 0 } => 0,
         { Energy: > 0 } => 2,
@@ -244,7 +246,8 @@ public sealed partial class ManaPaymentResolver
                 NamedTypes(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))), most, everySource,
                 usable: a => everySource && !manual || filters.Length > 0 || Needed(a),
                 idle: a => manual && !Needed(a),
-                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife).Budget);
+                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife).Budget,
+                searchPaysLife: ordered.Any(g => g.Abilities.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 })));
         }
 
         // An offer needs only one witness, of any size: try first the starts
@@ -265,7 +268,10 @@ public sealed partial class ManaPaymentResolver
         {
             // Outside an offer, fewest plain sources first: a later start uses at least as many.
             if (best != null && (firstWitness || steps.Length > best.Count)) break;
-            if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } start) continue;
+            if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } taken) continue;
+            // #5903 — the steps decided ahead may be ordered around the search's
+            // own (Ahead).
+            var start = taken.DecidedAhead(damageLast: !keepLastLife && lifeKeptBack == 0);
             path.Clear();
             path.AddRange(steps);
             failed.Clear();
@@ -281,7 +287,8 @@ public sealed partial class ManaPaymentResolver
             }
             Visit(start);
         }
-        return best;
+        // Only a plan that takes life, damage or energy depends on that order.
+        return best != null && plainGroups.Length > 0 && best.Exists(TakesResources) ? best.OrderBy(Ahead).ToList() : best;
 
         ManaCounts Count(ManaPool pool) => spend is { } context ? pool.CountsFor(context) : pool.Counts;
 
@@ -353,6 +360,7 @@ public sealed partial class ManaPaymentResolver
                 if (firstWitness && best != null) break;
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
                 if (interchangeableTaps.TryGetValue(source, out var tap) && !triedTaps.Add(tap)) continue;
+                if (!stillRequired && IsSaturated(state, ability)) continue;
                 if (!contributes && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
                     && !ProjectedManaAbility.UnitsOf(ability).Any(u => filterSpends.Any(u.CanSpendOn))
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
@@ -373,6 +381,14 @@ public sealed partial class ManaPaymentResolver
             }
             active.Remove(key);
         }
+
+        // #5903 — a repeatable life payment (Channel) whose mana the pool already
+        // holds as much of as any payment could use only loses life: without
+        // this its chain is as long as the life total.
+        bool IsSaturated(ManaPaymentState state, IManaAbility ability) =>
+            ManaPaymentState.MayRepeat(ability) && ManaPaymentState.PaysLifeAhead(ability)
+            && ProjectedManaAbility.UnitsOf(ability).All(made => state.Pool.Units.Count(held => held.Color == made.Color
+                && held.Restriction == made.Restriction && held.Snow == made.Snow) >= reserve);
 
         bool AllCanHelp()
         {

@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -100,105 +101,185 @@ public sealed class CombatKeywordLinesInAGameTests
     /// another kind stands beside them: "Flying, first strike, protection
     /// from black") plays them from its own <c>[Validates]</c> test, which is
     /// marked <c>[ExpectsContainedFault]</c> like the theory above.</summary>
-    internal static Task Plays(string name, string keyword, Variant v = Variant.Plain)
+    internal static Task Plays(string name, string keyword, Variant v = Variant.Plain) =>
+        Plays(new CombatSubject(name, v, k => Prints(name, k), CanBlock(name)), keyword);
+
+    internal static Task Plays(CombatSubject subject, string keyword) => keyword switch
     {
-        return keyword switch
+        "flying" => Flying(subject),
+        "reach" => Reach(subject),
+        "vigilance" => Vigilance(subject),
+        "haste" => Haste(subject),
+        "lifelink" => Lifelink(subject),
+        "trample" => Trample(subject),
+        "deathtouch" => Deathtouch(subject),
+        "first strike" => FirstStrike(subject),
+        "double strike" => DoubleStrike(subject),
+        "menace" => Menace(subject),
+        "defender" => Defender(subject),
+        _ => throw new InvalidOperationException(keyword),
+    };
+
+    /// <summary>The expected card's text sets the combat frame, and the definition supplies the actual permanent.
+    /// By-name games check each result immediately; the reading proof saves the same checks for its Check phase.</summary>
+    internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
+        CardDefinition? Definition = null, List<Action>? Checks = null)
+    {
+        public Permanent Put(TestGame game, bool testingDefender = false)
         {
-            "flying" => Flying(name, v),
-            "reach" => Reach(name, v),
-            "vigilance" => Vigilance(name, v),
-            "haste" => Haste(name, v),
-            "lifelink" => Lifelink(name, v),
-            "trample" => Trample(name, v),
-            "deathtouch" => Deathtouch(name, v),
-            "first strike" => FirstStrike(name, v),
-            "double strike" => DoubleStrike(name, v),
-            "menace" => Menace(name, v),
-            "defender" => Defender(name, v),
-            _ => throw new InvalidOperationException(keyword),
-        };
+            if (Definition is null) return Subject(game, Name);
+            var card = Build(game, ZoneType.Battlefield);
+            card.ClearSummoningSickness();
+            if (!testingDefender) AllowAttackWithDefender(card);
+            return card;
+        }
+
+        public Permanent Build(TestGame game, ZoneType zone) =>
+            game.Place(You(game), (Permanent)DefinitionBuild.Build(Definition!, You(game)), zone);
+
+        // CR 508.1a — allow attacks in the games of other keywords while leaving defender on the creature.
+        public void AllowAttackWithDefender(Permanent card)
+        {
+            if (Prints("defender")) card.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+        }
+
+        public void Check(TestGame game, Action check)
+        {
+            if (Checks is null)
+            {
+                check();
+                return;
+            }
+            Checks.Add(() =>
+            {
+                using var scope = game.Game.EnterScope();
+                check();
+            });
+        }
     }
 
     // ── the keywords ────────────────────────────────────────────────────
 
     /// <summary>CR 702.9b — it is blocked only by flying or reach; 702.9c — it
-    /// blocks a creature with flying. A card that also has defender never
-    /// attacks: only its block is played.</summary>
-    private static async Task Flying(string name, Variant v)
+    /// blocks a creature with flying. By-name games of a card with defender
+    /// play its block; the reading proof can give the host permission to attack.</summary>
+    private static async Task Flying(CombatSubject subject)
     {
-        if (!Prints(name, "defender"))
+        var name = subject.Name;
+        if (subject.Definition is not null || !subject.Prints("defender"))
         {
-            using (var g = NewGame(v))
+            using (var g = NewGame(subject.Variant))
             {
-                var card = Subject(g, name);
+                var card = subject.Put(g);
                 var bears = Other(g, Foe(g), "Grizzly Bears");
-                var fought = await Fight(g, You(g), [card], (bears, card));
-                fought.Attacked(card).Should().BeTrue($"{name} attacks");
-                fought.Blocks.Should().BeEmpty($"{name} has flying: Grizzly Bears, with neither flying nor reach, cannot block it (CR 702.9b)");
-                fought.Refused.Should().ContainSingle().Which.Should().Contain($"{Foe(g).Name} answered a decision").And.Contain("DeclareBlockers");
-                if (!Prints(name, "menace")) fought.Refused[0].Should().Contain($"Grizzly Bears can't block {name}").And.Contain("flying");
-                bears.Zone.Should().Be(ZoneType.Battlefield);
+                // Pair the attempted blocker with a legal one so menace cannot hide a missing flying restriction.
+                (Permanent Blocker, Permanent Attacker)[] blocks = subject.Definition is not null && subject.Prints("menace")
+                    ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
+                    : [(bears, card)];
+                var fought = await Fight(g, You(g), [card], blocks);
+                subject.Check(g, () =>
+                {
+                    fought.Attacked(card).Should().BeTrue($"{name} attacks");
+                    fought.Blocks.Should().BeEmpty($"{name} has flying: Grizzly Bears, with neither flying nor reach, cannot block it (CR 702.9b)");
+                    fought.Refused.Should().ContainSingle().Which.Should().Contain($"{Foe(g).Name} answered a decision").And.Contain("DeclareBlockers");
+                    if (!subject.Prints("menace")) fought.Refused[0].Should().Contain($"Grizzly Bears can't block {name}").And.Contain("flying");
+                    bears.Zone.Should().Be(ZoneType.Battlefield);
+                });
             }
 
-            using (var g = NewGame(v))
+            using (var g = NewGame(subject.Variant))
             {
-                var card = Subject(g, name);
+                var card = subject.Put(g);
                 var crow = Other(g, Foe(g), "Storm Crow");
                 var spider = Other(g, Foe(g), "Giant Spider");
                 var fought = await Fight(g, You(g), [card], (crow, card), (spider, card));
-                fought.Blocked(crow, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
-                fought.Blocked(spider, card).Should().BeTrue($"a creature with reach blocks {name} (CR 702.9b, 702.17b)");
-                fought.Refused.Should().BeEmpty();
+                subject.Check(g, () =>
+                {
+                    fought.Blocked(crow, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
+                    fought.Blocked(spider, card).Should().BeTrue($"a creature with reach blocks {name} (CR 702.9b, 702.17b)");
+                    fought.Refused.Should().BeEmpty();
+                });
             }
         }
 
-        if (CanBlock(name))
+        if (subject.CanBlock)
         {
-            using var g = NewGame(v);
-            var card = Subject(g, name);
+            using var g = NewGame(subject.Variant);
+            var card = subject.Put(g);
             var crow = Other(g, Foe(g), "Storm Crow");
             var fought = await Fight(g, Foe(g), [crow], (card, crow));
-            fought.Blocked(card, crow).Should().BeTrue($"{name} has flying: it blocks a creature with flying (CR 702.9b)");
-            fought.Refused.Should().BeEmpty();
+            subject.Check(g, () =>
+            {
+                fought.Blocked(card, crow).Should().BeTrue($"{name} has flying: it blocks a creature with flying (CR 702.9b)");
+                fought.Refused.Should().BeEmpty();
+            });
         }
     }
 
     /// <summary>CR 702.17b — it blocks a creature with flying.</summary>
-    private static async Task Reach(string name, Variant v)
+    private static async Task Reach(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
         var crow = Other(g, Foe(g), "Storm Crow");
         var bears = Other(g, You(g), "Grizzly Bears");
         var fought = await Fight(g, Foe(g), [crow], (card, crow), (bears, crow));
-        fought.Blocked(card, crow).Should().BeTrue($"{name} has reach: it blocks a creature with flying (CR 702.17b)");
-        fought.Blocked(bears, crow).Should().BeFalse("Grizzly Bears beside it has neither flying nor reach (CR 702.9b)");
-        fought.Refused.Should().ContainSingle().Which.Should()
-            .Contain($"{You(g).Name} answered a decision").And.Contain("DeclareBlockers").And.Contain("Grizzly Bears can't block Storm Crow");
+        subject.Check(g, () =>
+        {
+            fought.Blocked(card, crow).Should().BeTrue($"{name} has reach: it blocks a creature with flying (CR 702.17b)");
+            fought.Blocked(bears, crow).Should().BeFalse("Grizzly Bears beside it has neither flying nor reach (CR 702.9b)");
+            fought.Refused.Should().ContainSingle().Which.Should()
+                .Contain($"{You(g).Name} answered a decision").And.Contain("DeclareBlockers").And.Contain("Grizzly Bears can't block Storm Crow");
+        });
+
+        if (subject.Definition is not null && !subject.Prints("flying"))
+            await ReachCanBeBlockedFromTheGround(subject);
+    }
+
+    private static async Task ReachCanBeBlockedFromTheGround(CombatSubject subject)
+    {
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
+        var bears = Other(g, Foe(g), "Grizzly Bears");
+        (Permanent Blocker, Permanent Attacker)[] blocks = subject.Prints("menace")
+            ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
+            : [(bears, card)];
+        var fought = await Fight(g, You(g), [card], blocks);
+        subject.Check(g, () =>
+        {
+            fought.Blocked(bears, card).Should().BeTrue("reach allows blocking a flyer but does not give flying (CR 702.9b, 702.17b)");
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.20b — attacking does not tap it.</summary>
-    private static async Task Vigilance(string name, Variant v)
+    private static async Task Vigilance(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
         var bears = Other(g, You(g), "Grizzly Bears");
         var tapped = g.Record<PermanentTappedEvent>();
         var fought = await Fight(g, You(g), [card, bears]);
-        fought.Attacked(card).Should().BeTrue($"{name} attacks");
-        tapped.Should().NotContain(t => ReferenceEquals(t.Permanent, card), $"{name} has vigilance: attacking does not tap it (CR 702.20b)");
-        card.IsTapped.Should().BeFalse();
-        tapped.Should().Contain(t => ReferenceEquals(t.Permanent, bears), "Grizzly Bears attacked beside it and was tapped (CR 508.1f)");
-        fought.Refused.Should().BeEmpty();
+        subject.Check(g, () =>
+        {
+            fought.Attacked(card).Should().BeTrue($"{name} attacks");
+            tapped.Should().NotContain(t => ReferenceEquals(t.Permanent, card), $"{name} has vigilance: attacking does not tap it (CR 702.20b)");
+            card.IsTapped.Should().BeFalse();
+            tapped.Should().Contain(t => ReferenceEquals(t.Permanent, bears), "Grizzly Bears attacked beside it and was tapped (CR 508.1f)");
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.10b — it attacks the turn it came under its controller's control.</summary>
-    private static async Task Haste(string name, Variant v)
+    private static async Task Haste(CombatSubject subject)
     {
-        using var g = NewGame(v);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
         var you = You(g);
         // Taken or copied this turn, it came under your control this turn as a cast creature does (CR 302.6).
-        if (v is Variant.ControlChange or Variant.Copy)
+        if (subject.Variant is Variant.ControlChange or Variant.Copy)
         {
             var table = Table.Of(g);
             var staged = table.Stage(name);
@@ -213,21 +294,24 @@ public sealed class CombatKeywordLinesInAGameTests
                 return PriorityAction.Pass;
             });
             var combat = await Fight(g, you, []);
-            mine.Should().HaveCount(2, "both came under your control this turn");
-            combat.Attacked(mine[0]).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
-            combat.Attacked(mine[1]).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
-            combat.Refused.Should().ContainSingle().Which.Should()
-                .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
+            subject.Check(g, () =>
+            {
+                mine.Should().HaveCount(2, "both came under your control this turn");
+                combat.Attacked(mine[0]).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
+                combat.Attacked(mine[1]).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
+                combat.Refused.Should().ContainSingle().Which.Should()
+                    .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
+            });
             return;
         }
 
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var card = (Permanent)g.Place(you, name, ZoneType.Hand);
+        var row = subject.Definition is null ? EmbeddedCardRepository.Shared.GetByName(name)! : null;
+        var card = row is null ? subject.Build(g, ZoneType.Hand) : (Permanent)g.Place(you, name, ZoneType.Hand);
         // Held outside the hand until it is cast, out of the way of a subject
         // that has its controller discard as it enters.
         var bears = (Permanent)g.Place(you, "Grizzly Bears", ZoneType.Exile);
-        foreach (var land in LandsFor(row.ManaCost).Concat(["Forest", "Wastes"])) g.Place(you, land);
-        OtherLines.Answer(g, row, you, Foe(g));
+        foreach (var land in LandsFor(row?.ManaCost).Concat(["Forest", "Wastes"])) g.Place(you, land);
+        if (row is not null) OtherLines.Answer(g, row, you, Foe(g));
         var arrived = g.Record<Majik.Core.Events.CardMovedEvent>();
         g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
         // CR 307.1 — a creature is cast with the stack empty: pass until the
@@ -237,155 +321,193 @@ public sealed class CombatKeywordLinesInAGameTests
             g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, ctx =>
             {
                 if (ctx.Stack.Count > 0 || bears.Zone != ZoneType.Exile) return PriorityAction.Pass;
+                if (row is null) subject.AllowAttackWithDefender(card);
                 g.Place(you, bears, ZoneType.Hand);
                 return new PriorityAction.CastSpell(bears, []);
             });
         }
         var fought = await Fight(g, you, [card, bears]);
-        arrived.Should().Contain(m => ReferenceEquals(m.Card, card) && m.ToZone == ZoneType.Battlefield, $"{name} was cast this turn");
-        bears.Zone.Should().Be(ZoneType.Battlefield, "Grizzly Bears was cast this turn");
-        fought.Attacked(card).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
-        fought.Attacked(bears).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
-        fought.Refused.Should().ContainSingle().Which.Should()
-            .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
+        subject.Check(g, () =>
+        {
+            arrived.Should().Contain(m => ReferenceEquals(m.Card, card) && m.ToZone == ZoneType.Battlefield, $"{name} was cast this turn");
+            bears.Zone.Should().Be(ZoneType.Battlefield, "Grizzly Bears was cast this turn");
+            fought.Attacked(card).Should().BeTrue($"{name} has haste: it attacks the turn it arrived (CR 702.10b, 302.6)");
+            fought.Attacked(bears).Should().BeFalse("Grizzly Bears arrived the same turn without haste (CR 302.6)");
+            fought.Refused.Should().ContainSingle().Which.Should()
+                .Contain($"{you.Name} answered a decision").And.Contain("DeclareAttackers").And.Contain("Grizzly Bears can't attack");
+        });
     }
 
     /// <summary>CR 702.15b — its damage also has its controller gain that much life.</summary>
-    private static async Task Lifelink(string name, Variant v)
+    private static async Task Lifelink(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var gained = g.Record<Majik.Core.Events.LifeChangedEvent>();
         var fought = await Fight(g, You(g), [card]);
-        var dealt = fought.DealtBy(card, Foe(g));
-        dealt.Should().BePositive($"{name} attacks unblocked and deals combat damage");
-        You(g).LifeTotal.Should().Be(20 + dealt, $"{name} has lifelink: its controller gains as much life as it deals damage (CR 702.15b)");
-        gained.Should().NotBeEmpty();
-        fought.Refused.Should().BeEmpty();
+        subject.Check(g, () =>
+        {
+            var dealt = fought.DealtBy(card, Foe(g));
+            dealt.Should().BePositive($"{name} attacks unblocked and deals combat damage");
+            You(g).LifeTotal.Should().Be(20 + dealt, $"{name} has lifelink: its controller gains as much life as it deals damage (CR 702.15b)");
+            gained.Should().NotBeEmpty();
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.19b — damage beyond lethal to its blockers goes to the player it attacks.</summary>
-    private static async Task Trample(string name, Variant v)
+    private static async Task Trample(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
-        var blockers = Small(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
+        var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count + 1);
         var fought = await Fight(g, You(g), [card], blockers.Select(b => (b, card)).ToArray());
-        foreach (var blocker in blockers)
+        subject.Check(g, () =>
         {
-            fought.Blocked(blocker, card).Should().BeTrue($"{blocker.Name} blocks {name}");
-            fought.DealtBy(card, blocker).Should().Be(1, "lethal damage to a 1/1 that blocks it is 1 (CR 702.19b, 510.1c)");
-            blocker.Zone.Should().Be(ZoneType.Graveyard);
-        }
-        var onPlayer = fought.DealtBy(card, Foe(g));
-        onPlayer.Should().BePositive($"{name} has trample: the rest of its damage is dealt to the player it attacks (CR 702.19b)");
-        fought.Refused.Should().BeEmpty();
+            foreach (var blocker in blockers)
+            {
+                fought.Blocked(blocker, card).Should().BeTrue($"{blocker.Name} blocks {name}");
+                fought.DealtBy(card, blocker).Should().Be(1, "lethal damage to a 1/1 that blocks it is 1 (CR 702.19b, 510.1c)");
+                blocker.Zone.Should().Be(ZoneType.Graveyard);
+            }
+            var onPlayer = fought.DealtBy(card, Foe(g));
+            onPlayer.Should().BePositive($"{name} has trample: the rest of its damage is dealt to the player it attacks (CR 702.19b)");
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.2b, 704.5h — any damage it deals to a creature destroys it.</summary>
-    private static async Task Deathtouch(string name, Variant v)
+    private static async Task Deathtouch(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var power = card.GetEffectivePower() < 1 ? card.GetEffectivePower() + 3 : card.GetEffectivePower();
-        var wallName = Prints(name, "flying") ? "Hover Barrier" : "Wall of Stone";
+        var wallName = subject.Prints("flying") ? "Hover Barrier" : "Wall of Stone";
         var toughness = int.Parse(EmbeddedCardRepository.Shared.GetByName(wallName)!.Toughness!, System.Globalization.CultureInfo.InvariantCulture);
         // One Wall when its toughness is more than the damage; else two, with 1 damage for the first.
-        var walls = Enumerable.Range(0, Prints(name, "menace") || power >= toughness ? 2 : 1).Select(_ => Other(g, Foe(g), wallName)).ToList();
+        var walls = Enumerable.Range(0, subject.Prints("menace") || power >= toughness ? 2 : 1).Select(_ => Other(g, Foe(g), wallName)).ToList();
         if (walls.Count == 2 && power >= 2) g.Script(You(g)).QueueCombatDamage(1, power - 1);
         var fought = await Fight(g, You(g), [card], walls.Select(w => (w, card)).ToArray());
-        var dealt = fought.DealtBy(card, walls[0]);
-        dealt.Should().BeInRange(1, toughness - 1, $"{name} deals the 0/{toughness} {wallName} less damage than its toughness");
-        walls[0].Zone.Should().Be(ZoneType.Graveyard, $"{name} has deathtouch: a creature it dealt any damage to is destroyed (CR 702.2b, 704.5h)");
-        fought.Refused.Should().BeEmpty();
+        subject.Check(g, () =>
+        {
+            var dealt = fought.DealtBy(card, walls[0]);
+            dealt.Should().BeInRange(1, toughness - 1, $"{name} deals the 0/{toughness} {wallName} less damage than its toughness");
+            walls[0].Zone.Should().Be(ZoneType.Graveyard, $"{name} has deathtouch: a creature it dealt any damage to is destroyed (CR 702.2b, 704.5h)");
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.7b, 510.4 — it deals its combat damage before creatures without first strike.</summary>
-    private static async Task FirstStrike(string name, Variant v)
+    private static async Task FirstStrike(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
-        var blockers = Small(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
+        var blockers = Small(g, subject);
         Strengthen(g, card, atLeast: blockers.Count);
         var fought = await Fight(g, You(g), [card], blockers.Select(b => (b, card)).ToArray());
-        foreach (var blocker in blockers)
+        subject.Check(g, () =>
         {
-            fought.Blocked(blocker, card).Should().BeTrue($"{blocker.Name} blocks {name}");
-            fought.DealtBy(card, blocker).Should().BePositive();
-            blocker.Zone.Should().Be(ZoneType.Graveyard);
-            fought.Damage.Should().NotContain(d => ReferenceEquals(d.Source, blocker),
-                $"{name} has first strike: the 1/1 that blocked it died before the step in which it would have dealt its damage (CR 702.7b, 510.4)");
-        }
-        fought.Refused.Should().BeEmpty();
+            foreach (var blocker in blockers)
+            {
+                fought.Blocked(blocker, card).Should().BeTrue($"{blocker.Name} blocks {name}");
+                fought.DealtBy(card, blocker).Should().BePositive();
+                blocker.Zone.Should().Be(ZoneType.Graveyard);
+                fought.Damage.Should().NotContain(d => ReferenceEquals(d.Source, blocker),
+                    $"{name} has first strike: the 1/1 that blocked it died before the step in which it would have dealt its damage (CR 702.7b, 510.4)");
+            }
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.4b — it deals combat damage in both combat damage steps.</summary>
-    private static async Task DoubleStrike(string name, Variant v)
+    private static async Task DoubleStrike(CombatSubject subject)
     {
-        using var g = NewGame(v);
-        var card = Subject(g, name);
+        var name = subject.Name;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var fought = await Fight(g, You(g), [card]);
-        var hits = fought.Damage.Where(d => ReferenceEquals(d.Source, card) && d.TargetPlayer == Foe(g)).ToList();
-        hits.Should().HaveCount(2, $"{name} has double strike: it deals combat damage in both steps (CR 702.4b)");
-        hits[0].Amount.Should().Be(hits[1].Amount);
-        fought.Refused.Should().BeEmpty();
+        subject.Check(g, () =>
+        {
+            var hits = fought.Damage.Where(d => ReferenceEquals(d.Source, card) && d.TargetPlayer == Foe(g)).ToList();
+            hits.Should().HaveCount(2, $"{name} has double strike: it deals combat damage in both steps (CR 702.4b)");
+            hits[0].Amount.Should().Be(hits[1].Amount);
+            fought.Refused.Should().BeEmpty();
+        });
     }
 
     /// <summary>CR 702.111b — it is blocked only by two or more creatures.</summary>
-    private static async Task Menace(string name, Variant v)
+    private static async Task Menace(CombatSubject subject)
     {
-        var (first, second) = Prints(name, "flying") ? ("Storm Crow", "Giant Spider") : ("Grizzly Bears", "Hill Giant");
-        using (var g = NewGame(v))
+        var name = subject.Name;
+        var (first, second) = subject.Prints("flying") ? ("Storm Crow", "Giant Spider") : ("Grizzly Bears", "Hill Giant");
+        using (var g = NewGame(subject.Variant))
         {
-            var card = Subject(g, name);
+            var card = subject.Put(g);
             var one = Other(g, Foe(g), first);
             Other(g, Foe(g), second);
             var fought = await Fight(g, You(g), [card], (one, card));
-            fought.Attacked(card).Should().BeTrue($"{name} attacks");
-            fought.Blocks.Should().BeEmpty($"{name} has menace: one creature cannot block it (CR 702.111b)");
-            fought.Refused.Should().ContainSingle().Which.Should()
-                .Contain($"{Foe(g).Name} answered a decision").And.Contain("DeclareBlockers").And.Contain("or more creatures");
+            subject.Check(g, () =>
+            {
+                fought.Attacked(card).Should().BeTrue($"{name} attacks");
+                fought.Blocks.Should().BeEmpty($"{name} has menace: one creature cannot block it (CR 702.111b)");
+                fought.Refused.Should().ContainSingle().Which.Should()
+                    .Contain($"{Foe(g).Name} answered a decision").And.Contain("DeclareBlockers").And.Contain("or more creatures");
+            });
         }
 
-        using (var g = NewGame(v))
+        using (var g = NewGame(subject.Variant))
         {
-            var card = Subject(g, name);
+            var card = subject.Put(g);
             var one = Other(g, Foe(g), first);
             var two = Other(g, Foe(g), second);
             var fought = await Fight(g, You(g), [card], (one, card), (two, card));
-            fought.Blocked(one, card).Should().BeTrue($"two creatures block {name} (CR 702.111b)");
-            fought.Blocked(two, card).Should().BeTrue();
-            fought.Refused.Should().BeEmpty();
+            subject.Check(g, () =>
+            {
+                fought.Blocked(one, card).Should().BeTrue($"two creatures block {name} (CR 702.111b)");
+                fought.Blocked(two, card).Should().BeTrue();
+                fought.Refused.Should().BeEmpty();
+            });
         }
     }
 
     /// <summary>CR 702.3b — it cannot attack; it blocks.</summary>
-    private static async Task Defender(string name, Variant v)
+    private static async Task Defender(CombatSubject subject)
     {
-        using (var g = NewGame(v))
+        var name = subject.Name;
+        using (var g = NewGame(subject.Variant))
         {
-            var card = Subject(g, name);
+            var card = subject.Put(g, testingDefender: true);
             var bears = Other(g, You(g), "Grizzly Bears");
             var fought = await Fight(g, You(g), [card, bears]);
-            fought.Attacked(card).Should().BeFalse($"{name} has defender: it cannot attack (CR 702.3b)");
-            fought.Attacked(bears).Should().BeTrue("Grizzly Bears beside it attacks");
-            card.IsTapped.Should().BeFalse();
-            fought.Refused.Should().ContainSingle().Which.Should()
-                .Contain($"{You(g).Name} answered a decision").And.Contain("DeclareAttackers").And.Contain($"{name} can't attack");
+            subject.Check(g, () =>
+            {
+                fought.Attacked(card).Should().BeFalse($"{name} has defender: it cannot attack (CR 702.3b)");
+                fought.Attacked(bears).Should().BeTrue("Grizzly Bears beside it attacks");
+                card.IsTapped.Should().BeFalse();
+                fought.Refused.Should().ContainSingle().Which.Should()
+                    .Contain($"{You(g).Name} answered a decision").And.Contain("DeclareAttackers").And.Contain($"{name} can't attack");
+            });
         }
 
-        if (CanBlock(name))
+        if (subject.CanBlock)
         {
-            using var g = NewGame(v);
-            var card = Subject(g, name);
+            using var g = NewGame(subject.Variant);
+            var card = subject.Put(g, testingDefender: true);
             var bears = Other(g, Foe(g), "Grizzly Bears");
             var fought = await Fight(g, Foe(g), [bears], (card, bears));
-            fought.Blocked(card, bears).Should().BeTrue($"{name} has defender: it still blocks (CR 702.3b)");
-            fought.Refused.Should().BeEmpty();
+            subject.Check(g, () =>
+            {
+                fought.Blocked(card, bears).Should().BeTrue($"{name} has defender: it still blocks (CR 702.3b)");
+                fought.Refused.Should().BeEmpty();
+            });
         }
     }
 
@@ -415,13 +537,13 @@ public sealed class CombatKeywordLinesInAGameTests
 
     /// <summary>Your foe's 1/1 creatures that can block the card: with flying when
     /// it has flying, two when it has menace.</summary>
-    private static List<Permanent> Small(TestGame g, string name) =>
-        Enumerable.Range(0, Prints(name, "menace") ? 2 : 1)
-            .Select(_ => Other(g, Foe(g), Prints(name, "flying") ? "Suntail Hawk" : "Memnite")).ToList();
+    private static List<Permanent> Small(TestGame g, CombatSubject subject) =>
+        Enumerable.Range(0, subject.Prints("menace") ? 2 : 1)
+            .Select(_ => Other(g, Foe(g), subject.Prints("flying") ? "Suntail Hawk" : "Memnite")).ToList();
 
     /// <summary>A creature too weak to show the keyword is given +3/+3 by its
     /// controller's Giant Growth before combat.</summary>
-    private static void Strengthen(TestGame g, Permanent card, int atLeast)
+    internal static void Strengthen(TestGame g, Permanent card, int atLeast)
     {
         if (card.GetEffectivePower() >= atLeast) return;
         var you = You(g);

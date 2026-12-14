@@ -16,10 +16,11 @@
 #                 also end when one of these pull requests is merged or closed
 #                 (the first one ends it). May be repeated. They are watched like
 #                 positional ones, but do not limit the pass, and a queue drop, a
-#                 conflict or a flaky failure on one is refreshed as on any other.
+#                 conflict or a flaky failure on one is refreshed as on any other
+#                 unless it is held.
 #                 This is how a session waits for a merge: it writes no watcher.
 #   --quiet-after MINUTES
-#                 wake again for a "needs-agent" pull request with no new commit
+#                 wake for a "needs-agent" or "hold" pull request with no new commit
 #                 and no new comment for this long (45 is the default)
 #   --dry-run     decides and prints; writes nothing to GitHub, runs no refresh
 #   --repo        the repository read (default Majik-Gaming/majik). Refreshes
@@ -31,17 +32,18 @@
 # that has auto-merge off but should be watched), or the queue dropped it in the
 # last 6 hours (a drop clears auto-merge). The label "needs-agent" takes a pull
 # request out of the watch: an agent has it; remove the label when it is done.
+# "hold" leaves refreshes and triage to the holder, even on a named pull request.
 #
-# That agent may stop without a word (#5851), so the label is timed for every open
+# An agent may stop without a word (#5851), so either label is timed for every open
 # pull request but a draft and one the merge queue can still merge, whether or not
-# it is watched otherwise (the label "hold" does not stop the timer). The time runs
-# from the first pass that saw the label on the head commit, or from the last
+# it is watched otherwise. The time runs from the first pass that saw the label
+# on the head commit, or from the last
 # comment written or edited since. When it reaches --quiet-after the pass prints
-# "<number> NEEDS-AGENT needs-agent, no activity for <m> min" and wakes, once for
+# "<number> NEEDS-AGENT <label>, no activity for <m> min" and wakes, once for
 # each head commit. Only commits and comments count: an agent that is running tests
 # looks quiet, so the wake asks for a check, not for a replacement.
 #
-# One line per pull request on stdout: <number> <STATE> <detail>
+# Pull request lines on stdout: <number> <STATE> <detail>, except HELD below.
 #   MERGING     in the merge queue (read from the queue entry: GitHub clears the
 #               auto-merge flag when it queues a pull request)
 #   WAITING     checks running, or within the grace period of a push (90 s), or
@@ -54,6 +56,7 @@
 #               the label and ONE comment naming the failed checks, once for each
 #               head commit
 #   CONFLICT    conflicts with main, so GitHub starts no CI run: pr-refresh.sh
+#   HELD <number> conflicts with main; the holder refreshes (once per head)
 #   DROPPED     the merge queue removed it (failed, conflict, timeout): pr-refresh.sh
 #   STUCK       green with auto-merge on, no queue entry 20 minutes after the push:
 #               pr-refresh.sh (brings it up to date, sets auto-merge again); still
@@ -104,6 +107,9 @@
 # pull request is not in that answer, for all such together), never faster than
 # every 90 seconds, and on a rate limit it waits (60 seconds at least, then
 # longer) instead of retrying.
+# A rejected refresh push is rechecked on the next pass before escalation. A pull
+# request the refresh had taken out of the merge queue is labelled on that pass if
+# it conflicts, else when it is still not queued 20 minutes after the last push.
 # Labels and comments go through the REST API, one write a second at most.
 #
 # It never merges, closes, force-pushes or enqueues a pull request that had no
@@ -111,9 +117,9 @@
 # what it did in $TMPDIR/pr-shepherd-state-<repo>: a pull request is reported once
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
-# The quiet timer is in the same file: needs:<pr>:<sha> is when the label was first
-# seen, cleared:<pr>:<sha> that it was seen gone, quiet:<pr>:<sha> that the wake
-# was given. These three are kept 30 days, the other lines 3.
+# The quiet timer is in the same file: needs:<pr>:<sha> is when either agent label
+# was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
+# the wake was given. These and held conflict reports are kept 30 days.
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
 # and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
 set -uo pipefail
@@ -136,7 +142,7 @@ RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull reque
 MAX_TRIES=3
 KEEP_STATE=259200
 KEEP_QUIET=2592000   # the quiet timer's lines are kept longer: a wake is once for each head commit
-QUIET_AFTER=45       # minutes without a commit or comment before a needs-agent pull request wakes again
+QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold
 WATCH_LABEL=shepherd
@@ -160,7 +166,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$2 + 0 >= ($1 ~ /^(needs|cleared|quiet):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$2 + 0 >= ($1 ~ /^(needs|cleared|quiet|held):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- the decision ---------------------------------------------------------------
@@ -239,9 +245,11 @@ for pr in prs['nodes']:
     if explicit and num not in explicit and num not in named:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
+    held = hold_label in labels
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
     sha = pr['headRefOid']
+    conflicting = pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
     commit = pr['commits']['nodes'][0]['commit'] if pr['commits']['nodes'] else None
     comments = '\n'.join(c['body'] for c in pr['comments']['nodes'])
 
@@ -265,8 +273,10 @@ for pr in prs['nodes']:
     if handled and (auto or (queue is not None and str(queue['state']).upper() != 'UNMERGEABLE')):
         out('REC', 'back:%d:%s' % (num, sha))
     stranded = (handled and not auto and queue is None and not dropped and not pr['isDraft']
-                and bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent'
-                and hold_label not in labels)
+                and bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent')
+    # When our push was refused after the dequeue, 0 when it was not.
+    rejected_at = latest('rejected:unmergeable:%d:' % num)
+    rejected_at = rejected_at if stranded and rejected_at >= tried else 0
     watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped or stranded)
     watched_anyway = watched
     if explicit or num in named:
@@ -283,13 +293,12 @@ for pr in prs['nodes']:
     # away): a session would otherwise wait for a merge nobody asked for.
     probe_named = num in named and not watched_anyway and may_be_unqueued
 
-    # needs-agent with nothing happening: its agent may have stopped (#5851). Timed
-    # here, before the watch is asked: the label is on pull requests nothing else
-    # would look at.
+    # Time both agent labels before deciding whether to act on the pull request.
+    agent_label = needs_label if needs_label in labels else hold_label if held else None
     needs_key = 'needs:%d:%s' % (num, sha)
     since = max(state.get(needs_key, [0]))
     timing = since > max(state.get('cleared:%d:%s' % (num, sha), [0]))
-    if needs_label not in labels:
+    if agent_label is None:
         if timing:
             out('REC', 'cleared:%d:%s' % (num, sha))
     elif not pr['isDraft'] and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
@@ -298,13 +307,26 @@ for pr in prs['nodes']:
             out('REC', needs_key)
         idle = now - max([since] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         if idle >= quiet_after and 'quiet:%d:%s' % (num, sha) not in state:
-            reason = 'needs-agent, no activity for %d min' % (idle // 60)
+            reason = '%s, no activity for %d min' % (agent_label, idle // 60)
             out('PR', num, 'NEEDS-AGENT', reason + ' (no new commit or comment: check its agent, which may still be at work)',
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
+    if held:
+        key = 'held:%d:%s' % (num, sha)
+        if conflicting and key not in state:
+            out('REC', key)
+            out('PR', num, 'HELD', 'conflicts with main; the holder refreshes', 'none', sha, '', '0')
+        continue
+
     if not watched and not probe:
         continue
+
+    # When the head commit reached GitHub: the commit date, or the last update of
+    # the pull request (a push, auto-merge being switched on) if later: a commit
+    # made earlier and pushed now is not old.
+    pushed = max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) if commit else now
+    age = now - pushed
 
     def done(kind):
         return ('<!-- pr-shepherd:%s:%s -->' % (kind, sha)) in comments or ('labelled:%s:%d:%s' % (kind, num, sha)) in state
@@ -352,14 +374,14 @@ for pr in prs['nodes']:
         result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
         continue
     if stranded:
+        # The push that beat ours may have resolved the conflict (#5878). Its
+        # pusher gets as long as any unqueued pull request to queue it again; it
+        # stays tracked, since nothing else would ever look at it.
+        if rejected_at and not conflicting and now - max(rejected_at, pushed) < unqueued_after:
+            result('WAITING', '(out of the queue after a rejected refresh push: %d min to be queued again)' % (unqueued_after // 60))
+            continue
         result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
-
-    # When the head commit reached GitHub: the commit date, or the last update of
-    # the pull request (a push, auto-merge being switched on) if later: a commit
-    # made earlier and pushed now is not old.
-    pushed = max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) if commit else now
-    age = now - pushed
 
     contexts = {}
     rollup = commit['statusCheckRollup'] if commit else None
@@ -384,7 +406,6 @@ for pr in prs['nodes']:
              and required.get('build-test', ('', '', ''))[2] == 'SUCCESS'
              and required.get('dco', ('', '', ''))[2] in ('SUCCESS', 'SKIPPED', 'NEUTRAL'))
     unqueued = green and age >= unqueued_after
-    conflicting = pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
 
     if probe or (probe_named and unqueued and not conflicting):
         if unqueued:
@@ -571,6 +592,13 @@ refresh_pr() {
     detail=${detail# }
     local base="pr-refresh: ${line:-no answer (see $LOGS/refresh-$pr.log)}"
     NOTE=$base
+    # Both SKIPPED and NEEDS-AGENT can report a rejected push. The next normal
+    # poll classifies fresh state and can retry or escalate if the problem persists.
+    if [[ $detail == *"push rejected (did the branch move?)"* ]]; then
+        if [[ $key == unmergeable ]]; then state_put "rejected:$key:$pr:$sha"; fi
+        NOTE="$base; checking again on the next poll"
+        return 0
+    fi
     case $word in
         REFRESHED | REGENERATED | RERAN)
             if [[ $detail == *"re-enqueue failed"* ]]; then
@@ -725,6 +753,13 @@ pass() {
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || true ;;
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" ;;
         esac
+        if [[ $STATE_WORD == HELD ]]; then
+            # Once for each head. classify sees to that through the state file,
+            # which a dry run does not write: LAST covers a dry --loop.
+            [[ ${LAST[$number]-} == "HELD $sha" ]] || echo "HELD $number $detail"
+            LAST[$number]="HELD $sha"
+            continue
+        fi
         line="$number $STATE_WORD $detail${NOTE:+; $NOTE}"
         # A loop prints a pull request again only when its line changed.
         if [[ $MODE == once || ${LAST[$number]-} != "$line" ]]; then echo "$line"; fi
