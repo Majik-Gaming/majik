@@ -568,9 +568,7 @@ new EventBus	CardData/Factories/CryptOfAgadeemFactoryTests.cs	2
 new Player	CardData/Factories/CryptOfAgadeemFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/CryptOfAgadeemFactoryTests.cs	1
 new ZoneService	CardData/Factories/CryptOfAgadeemFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CryptcallerChariotFactoryTests.cs	3
-new EventBus	CardData/Factories/CryptcallerChariotFactoryTests.cs	4
-new Player	CardData/Factories/CryptcallerChariotFactoryTests.cs	2
+new Player	CardData/Factories/CryptcallerChariotFactoryTests.cs	1
 Card.Zone.set	CardData/Factories/CrypticCoatFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CrypticCoatFactoryTests.cs	5
 new ContinuousEffectsService	CardData/Factories/CrypticCoatFactoryTests.cs	5
@@ -1851,11 +1849,10 @@ new ReplacementBus	CardData/Factories/InspiringVantageFactoryTests.cs	6
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IntangibleVirtueFactoryTests.cs	7
 new ContinuousEffectsService	CardData/Factories/IntangibleVirtueFactoryTests.cs	5
 new Player	CardData/Factories/IntangibleVirtueFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	5
-new EventBus	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	5
-new Stack	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	5
-new TriggerManager	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	5
+new ContinuousEffectsService	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	1
+new EventBus	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	1
+new Stack	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	1
+new TriggerManager	CardData/Factories/IntiSeneschalOfTheSunFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/InventorsApprenticeFactoryTests.cs	1
 new Player	CardData/Factories/InventorsApprenticeFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/InvisibleStalkerFactoryTests.cs	4
@@ -2259,9 +2256,7 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ManaGeodeTest
 new Player	CardData/Factories/ManaGeodeTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MaraudingBlightPriestTests.cs	2
 new Player	CardData/Factories/MaraudingBlightPriestTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MaraudingMakoFactoryTests.cs	3
-new EventBus	CardData/Factories/MaraudingMakoFactoryTests.cs	4
-new Player	CardData/Factories/MaraudingMakoFactoryTests.cs	2
+new Player	CardData/Factories/MaraudingMakoFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MarchOfOtherworldlyLightFactoryTests.cs	4
 new Player	CardData/Factories/MarchOfOtherworldlyLightFactoryTests.cs	2
 new Stack	CardData/Factories/MarchOfOtherworldlyLightFactoryTests.cs	1

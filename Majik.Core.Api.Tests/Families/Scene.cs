@@ -12,6 +12,15 @@ public sealed record SeatState(int Life, IReadOnlyList<string> Hand, int Library
 public sealed record Snapshot(IReadOnlyList<SeatState> Seats)
 {
     public SeatState this[int seat] => Seats[seat];
+
+    /// <summary>What each seat of the game holds now, in turn order from the first seat.</summary>
+    public static Snapshot Of(TestGame game) => new([.. game.Players.Select(p => new SeatState(
+        p.LifeTotal,
+        [.. p.Zones.Hand.GetCards().Select(c => c.Name)],
+        p.Zones.Library.GetCards().Count(),
+        [.. p.Zones.Graveyard.GetCards().Select(c => c.Name)],
+        [.. p.Zones.Battlefield.GetCards().Select(c => c.Name)],
+        p.Zones.Exile.GetCards().Count()))]);
 }
 
 /// <summary>
@@ -37,13 +46,7 @@ public sealed class Scene : IDisposable
     /// <summary>What the arrangement made the check need (the near miss, the object chosen).</summary>
     public Dictionary<string, object?> Facts { get; } = [];
 
-    public Snapshot Snapshot() => new([.. Game.Players.Select(p => new SeatState(
-        p.LifeTotal,
-        [.. p.Zones.Hand.GetCards().Select(c => c.Name)],
-        p.Zones.Library.GetCards().Count(),
-        [.. p.Zones.Graveyard.GetCards().Select(c => c.Name)],
-        [.. p.Zones.Battlefield.GetCards().Select(c => c.Name)],
-        p.Zones.Exile.GetCards().Count()))]);
+    public Snapshot Snapshot() => Families.Snapshot.Of(Game);
 
     public void Dispose() => Game.Dispose();
 }

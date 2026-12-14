@@ -114,23 +114,6 @@ public sealed class WholeLineScenarioGames(ITestOutputHelper output)
         game.Alice.LifeTotal.Should().Be(21, "it had lifelink as it last existed on the battlefield (CR 702.15c)");
     }
 
-    private async Task Sweep(WholeLineFamily family, Variant variant, Func<string, Variant, Task> play)
-    {
-        var cards = family.PlayedCards();
-        var games = Table.CountGames();
-        var failed = new List<string>();
-        foreach (var card in cards)
-        {
-            try { await play(card, variant); }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                var message = e.Message.ReplaceLineEndings(" ");
-                failed.Add($"{card}: {(message.Length > 260 ? message[..260] : message)}");
-            }
-        }
-        output.WriteLine($"{family.Name} {variant}: {cards.Count} cards, {games.Value} games, pass={cards.Count - failed.Count}, " +
-            $"fail={failed.Count}");
-        foreach (var failure in failed) output.WriteLine(failure);
-        failed.Should().BeEmpty();
-    }
+    private Task Sweep(WholeLineFamily family, Variant variant, Func<string, Variant, Task> play) =>
+        ScenarioSweep.Run(family.Name, family.PlayedCards(), variant, play, output);
 }
