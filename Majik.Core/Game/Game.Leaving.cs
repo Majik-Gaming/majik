@@ -227,6 +227,7 @@ public sealed partial class Game
         foreach (var card in owned) Services.Triggers.UnbindCard(card);
         using (Services.Effects.ChangeTogether())
         {
+            RemoveDungeonOfLeavingPlayer(player);
             foreach (var emblem in player.RemoveEmblems())
             {
                 foreach (var ability in emblem.Abilities.OfType<ITriggeredAbility>())
