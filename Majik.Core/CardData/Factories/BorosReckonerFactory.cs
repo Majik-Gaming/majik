@@ -12,9 +12,9 @@ namespace Majik.Core.CardData.Factories;
 public static class BorosReckonerFactory
 {
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

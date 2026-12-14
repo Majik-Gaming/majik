@@ -193,23 +193,22 @@ public static class AgathasSoulCauldronFactory
     /// register against). Suitable for factory-shape / naming tests.
     /// </summary>
     public static Artifact Create(Player owner)
-        => Create(owner, effects: null, eventBus: null, allPlayersProvider: null, oracleLookup: null);
+        => Create(owner, effects: null, allPlayersProvider: null, oracleLookup: null);
 
     /// <summary>
     /// Production effects-aware overload matched by the source generator's
     /// instance-swap dispatch (the routed prod build requires this exact
     /// <c>Create(Player, ContinuousEffectsService)</c> signature). Wires the
-    /// Layer-6 ability-grant static against the live service, taking the event
-    /// bus + whole-battlefield player roster from the service so the grant
-    /// tracks creatures entering / leaving / changing control / gaining counters
-    /// (CR 611.2c). Oracle text for imprinted creatures is resolved from the
+    /// Layer-6 ability-grant static against the live service, taking the
+    /// whole-battlefield player roster from the service; the grant follows the
+    /// service's event bus, so it tracks creatures entering / leaving /
+    /// changing control / gaining counters (CR 611.2c). Oracle text for imprinted creatures is resolved from the
     /// embedded card pool.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects)
         => Create(
             owner,
             effects,
-            eventBus: effects?.EventBus,
             allPlayersProvider: effects?.PlayersProvider,
             oracleLookup: null);
 
@@ -218,9 +217,9 @@ public static class AgathasSoulCauldronFactory
     /// </summary>
     /// <param name="owner">Owner + initial controller.</param>
     /// <param name="effects">Continuous-effects service the Layer-6 group grant
-    /// registers against. Null ⇒ no live grant (card-shape only).</param>
-    /// <param name="eventBus">Bus for <see cref="CardMovedEvent"/> so the grant
-    /// tracks the Cauldron + group members entering / leaving play.</param>
+    /// registers against; its event bus (<see cref="CardMovedEvent"/>) tracks the
+    /// Cauldron + group members entering / leaving play. Null ⇒ no live grant
+    /// (card-shape only).</param>
     /// <param name="allPlayersProvider">Whole-board roster so "creatures you
     /// control" enumerates a stolen creature you control but an opponent owns
     /// (CR 110.2 / 700.6). Null ⇒ the controller's own battlefield only.</param>
@@ -231,7 +230,6 @@ public static class AgathasSoulCauldronFactory
     public static Artifact Create(
         Player owner,
         ContinuousEffectsService? effects,
-        IEventBus? eventBus,
         System.Func<System.Collections.Generic.IEnumerable<Player>?>? allPlayersProvider,
         System.Func<string, CardEntity?>? oracleLookup)
     {
@@ -277,7 +275,7 @@ public static class AgathasSoulCauldronFactory
             grantLifecycle = new GrantAbilityToGroupLifecycle(
                 cauldron,
                 effects,
-                eventBus,
+                effects.EventBus,
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl
                     & ObjectFilter.HasCounters(Majik.Core.Counters.CounterType.PlusOnePlusOne),
                 GrantedAbility.ActivatedSet(

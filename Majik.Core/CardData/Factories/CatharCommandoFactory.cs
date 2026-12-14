@@ -82,14 +82,6 @@ public static class CatharCommandoFactory
         CardDefinitionLoader.FromEmbeddedResource("cathar-commando");
 
     /// <summary>
-    /// Construct Cathar Commando owned and controlled by
-    /// <paramref name="owner"/>. Attaches the Flash keyword marker and the
-    /// single "{1}, sacrifice: destroy target artifact or enchantment"
-    /// activated ability.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -99,16 +91,12 @@ public static class CatharCommandoFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
-    /// resolve-path <c>SacrificeSelf</c> fallback so the sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
-    /// legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -134,7 +122,7 @@ public static class CatharCommandoFactory
             $"{CardName}: sacrifice self + destroy target artifact/enchantment",
             async rc =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 if (sacAbility == null
                     || sacAbility.ChosenTargets.Count == 0

@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. Both triggers are attached for
 ///   inspection; neither is registered (no live trigger manager). This is the
 ///   overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired.
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired.
 ///   Both triggers are registered with <paramref name="triggers"/> so a
 ///   matching <see cref="CardMovedEvent"/> queues the ability on the stack.
 ///
@@ -86,7 +86,7 @@ public static class TinybonesJoinsUpFactory
     /// dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Tinybones Joins Up with optional runtime services. When
@@ -96,7 +96,6 @@ public static class TinybonesJoinsUpFactory
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

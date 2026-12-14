@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   of the CONTROLLER's library is exiled and stamped with a runtime
 ///   exile-cast grant (<see cref="Card.GrantRuntimeExileCast"/>) for its
 ///   printed mana cost, allowed caster = the controller; the grant clears at
-///   end of turn (CR 514.2) when an event bus is wired. Same impulse shape as
+///   end of turn (CR 514.2) in a game. Same impulse shape as
 ///   Ragavan, but the exiled card comes from the controller's OWN library and
 ///   the grant is "this turn" (Ragavan exiles the defending player's card).
 ///
@@ -61,7 +61,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. The trigger ability is
 ///   attached (auto-registered by the engine's <see cref="TriggerManager"/> on
 ///   battlefield entry); callers may invoke the effect directly in tests.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — registers the
+/// - <see cref="Create(Player, TriggerManager?)"/> — registers the
 ///   combat-damage trigger; the end-of-turn cleanup of the exile-cast grant
 ///   rides the supplied bus's Cleanup <see cref="StepStartedEvent"/>.
 /// </summary>
@@ -79,17 +79,17 @@ public static class StromkirkOccultistFactory
     /// auto-registered on battlefield entry by the engine's TriggerManager).
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, triggers: null, eventBus: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Stromkirk Occultist. When <paramref name="triggers"/> is
     /// supplied the combat-damage trigger is registered so a
     /// <see cref="CombatDamageDealtEvent"/> from this card to a player
-    /// automatically queues the ability. When <paramref name="eventBus"/> is
-    /// supplied the exile-cast grant's end-of-turn cleanup is scheduled on the
+    /// automatically queues the ability. In a game
+    /// the exile-cast grant's end-of-turn cleanup is scheduled on the
     /// next Cleanup step (CR 514.2).
     /// </summary>
-    public static Creature Create(Player owner, TriggerManager? triggers, IEventBus? eventBus = null)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -136,7 +136,7 @@ public static class StromkirkOccultistFactory
                     // captured (#3613).
                     {
                         ExilePlayPermission.ScheduleRevocation(
-                            controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), stampable.ClearRuntimeExileCast);
+                            controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), stampable.ClearRuntimeExileCast);
                     }
                 }
             });

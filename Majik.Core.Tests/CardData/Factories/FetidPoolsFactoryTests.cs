@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.Events;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -87,10 +88,11 @@ public class FetidPoolsFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var pools = FetidPoolsFactory.Create(_alice, eventBus: bus, replacements: null);
+        var pools = FetidPoolsFactory.Create(_alice, replacements: null);
         _alice.Zones.Hand.AddCard(pools);
         pools.SetZone(ZoneType.Hand);
 
@@ -119,7 +121,7 @@ public class FetidPoolsFactoryTests
     public void FetidPools_RegistersEntersTappedReplacement_WhenBusSupplied()
     {
         var replacements = new ReplacementBus();
-        var pools = FetidPoolsFactory.Create(_alice, eventBus: null, replacements: replacements);
+        var pools = FetidPoolsFactory.Create(_alice, replacements: replacements);
 
         pools.Should().NotBeNull();
         // The replacement is registered on the supplied bus (CR 614.1c);

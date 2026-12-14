@@ -1,0 +1,35 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Discarded")]
+public static class DiscardedFactory
+{
+    public static Card Create(Player owner) => Create(owner, eventBus: null);
+
+    /// <param name="owner">The owner.</param>
+    /// <param name="eventBus">Reserved.</param>
+    public static Card Create(Player owner, IEventBus? eventBus)
+    {
+        var card = new Card();
+
+        // eventBus is reserved for parity.
+        _ = eventBus; // reserved
+
+        return card;
+    }
+}
+
+[CardName("Saga")]
+public static class SagaFactory
+{
+    public static Card Create(Player owner) => Create(owner, eventBus: null, choice: null);
+
+    public static Card Create(Player owner, IEventBus? eventBus, Func<int>? choice)
+    {
+        var card = new Card();
+        // A game's chapter abilities find its bus as they resolve.
+        SagaBinder.Bind(card, eventBus: eventBus, choice: choice);
+        return card;
+    }
+}

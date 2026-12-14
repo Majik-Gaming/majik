@@ -79,7 +79,7 @@ public class CabalTherapistFactoryTests
     {
         _name = nameSelector(_alice);
         var therapist = CabalTherapistFactory.Create(
-            _alice, eventBus: _bus, triggers: null,
+            _alice, triggers: null,
             targetResolver: chosen => chosen);
         OnBattlefield(therapist, _alice);
         return therapist.Abilities.OfType<TriggeredAbility>().Single();

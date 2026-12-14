@@ -115,7 +115,7 @@ public static class NahiriTheHarbingerFactory
     /// </summary>
     public static Planeswalker Create(Player owner) =>
         Create(owner, targetResolver: null, zoneService: null,
-               triggers: null, eventBus: null, random: null);
+               triggers: null, random: null);
 
     /// <summary>
     /// Construct Nahiri, the Harbinger.
@@ -130,9 +130,6 @@ public static class NahiriTheHarbingerFactory
     /// <param name="triggers">When supplied, the −8 registers its delayed
     /// end-step return (CR 603.7). May be null — the put-onto-battlefield
     /// still happens, but the creature/artifact is not returned.</param>
-    /// <param name="eventBus">Reserved for parity with sibling planeswalker
-    /// factories; currently unused (the delayed return is driven by the
-    /// trigger manager, not a bare bus subscription).</param>
     /// <param name="random">Shuffle source for the −8 "then shuffle"
     /// (CR 400.7). May be null — the library is left in order.</param>
     public static Planeswalker Create(
@@ -140,11 +137,9 @@ public static class NahiriTheHarbingerFactory
         Func<IReadOnlyList<Permanent>>? targetResolver,
         ZoneService? zoneService,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         GameRandom? random)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        _ = eventBus; // reserved for parity with sibling PW factories
 
         // Base shape from the embedded JSON definition (name, Legendary
         // Planeswalker — Nahiri, {2}{R}{W}, loyalty 4). The JSON carries no

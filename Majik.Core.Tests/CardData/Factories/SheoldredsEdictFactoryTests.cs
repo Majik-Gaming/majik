@@ -242,7 +242,7 @@ public class SheoldredsEdictFactoryTests
         var sacrificed = game.Record<PermanentSacrificedEvent>();
 
         var def = SheoldredsEdictFactory.BuildDefinition(
-            alice, game.Players, agent: null, eventBus: game.Services.EventBus);
+            alice, game.Players, agent: null);
 
         RunIn(game, def, SheoldredsEdictFactory.ModeNontokenCreature);
 
@@ -266,7 +266,7 @@ public class SheoldredsEdictFactoryTests
         var sacrificed = game.Record<PermanentSacrificedEvent>();
 
         var def = SheoldredsEdictFactory.BuildDefinition(
-            alice, game.Players, agent: null, eventBus: game.Services.EventBus);
+            alice, game.Players, agent: null);
 
         RunIn(game, def, SheoldredsEdictFactory.ModeCreatureToken);
 

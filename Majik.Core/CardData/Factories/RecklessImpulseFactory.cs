@@ -65,13 +65,12 @@ public static class RecklessImpulseFactory
     /// Build Reckless Impulse's resolve effect — exile top 2 cards of
     /// <paramref name="caster"/>'s library and stamp a runtime exile-cast
     /// grant on each so the caster may cast them from exile for their
-    /// printed mana cost. When <paramref name="eventBus"/> is non-null,
+    /// printed mana cost. In a game,
     /// schedule the EOT cleanup on the caster's NEXT turn's Cleanup step
     /// (CR 514.2 — second cleanup belonging to the caster after the cast).
     /// </summary>
     public static IReadOnlyList<IEffect> BuildResolveEffect(
-        Player caster,
-        IEventBus? eventBus = null)
+        Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
 
@@ -109,7 +108,7 @@ public static class RecklessImpulseFactory
                     // ExilePlayPermission scheduler: one shared revocation on
                     // the caster's SECOND Cleanup (the first is this turn's).
                     ExilePlayPermission.ScheduleRevocation(
-                        caster, ExilePlayExpiry.EndOfYourNextTurn, ResolvingGame.EventBus(rc, eventBus),
+                        caster, ExilePlayExpiry.EndOfYourNextTurn, ResolvingGame.EventBus(rc, null),
                         () => { foreach (var s in stamped) s.ClearRuntimeExileCast(); });
                 }),
         };

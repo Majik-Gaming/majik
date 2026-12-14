@@ -49,5 +49,12 @@ public sealed class CastFromExileAlternativeCost : IAlternativeCost
     public bool CanCastFor(ICard card, Player caster) =>
         card.Zone == ZoneType.Exile && ReferenceEquals(card.Owner, caster);
 
+    /// <summary>
+    /// CR 608.2g — an effect that casts a card while it resolves casts it from where it found it:
+    /// exile (cascade, CR 702.85a) or the hand it was just drawn into (Mad Wizard's Lair). Paying
+    /// nothing asks nothing else of the card.
+    /// </summary>
+    public bool ConditionsHold(ICard card, Player caster) => true;
+
     public void OnResolved(ICard card, Player caster) { /* default destination */ }
 }

@@ -135,14 +135,12 @@ public static class KappaCannoneerFactory
     /// effects service. Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, continuousEffects: null, replacements: null);
+        Create(owner, triggers: null, continuousEffects: null, replacements: null);
 
     /// <summary>
     /// Construct Kappa Cannoneer with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not consumed directly here; reserved for
-    /// future Ward-trigger wiring + LTB cleanup hooks.</param>
     /// <param name="triggers">TriggerManager for the artifact-ETB
     /// trigger. May be null — the trigger is still attached to the
     /// card shape.</param>
@@ -155,7 +153,6 @@ public static class KappaCannoneerFactory
     /// count (CR 614). May be null — the counter is placed directly.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? continuousEffects,
         ReplacementBus? replacements = null)

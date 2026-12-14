@@ -76,7 +76,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>. Tests fire the trigger by invoking
 ///   the effect directly. A 2-arg
 ///   <c>Create(owner, eventBus, triggers)</c> overload (mirroring
-///   <see cref="AetherHubFactory.Create(Player, IEventBus?, TriggerManager?)"/>)
+///   <see cref="AetherHubFactory.Create(Player, TriggerManager?)"/>)
 ///   is not shipped here because the dispatcher path is the production
 ///   single-card construction site; bus-driven firing follows the same
 ///   pattern when needed.

@@ -65,20 +65,18 @@ public static class AvatarRokuFactory
     /// <para>Wired to the owner's game when the owner is seated in one
     /// (the Saga that returns transformed builds this face by name).</para>
     public static Creature Create(Player owner)
-        => Create(owner, owner.Game?.Services.Zones, owner.Game?.Services.EventBus, owner.Game?.Services.Triggers);
+        => Create(owner, owner.Game?.Services.Zones, owner.Game?.Services.Triggers);
 
     /// <summary>Construct Avatar Roku with optional runtime services.</summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="zoneService">Optional zone service — routes the {8}
     /// Dragon-token ETB through <see cref="ZoneService"/>.</param>
-    /// <param name="eventBus">Not used; part of the factory shape.</param>
     /// <param name="triggers">Optional trigger manager — registers the
     /// firebending attack trigger (and the Dragon token's firebending
     /// trigger).</param>
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

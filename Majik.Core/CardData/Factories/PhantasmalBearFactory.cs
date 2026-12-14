@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> attaches the trigger to the card shape
 ///   without bus-driven registration. Suitable for dispatcher / shape
 ///   tests.
-/// - <see cref="Create(Player, IEventBus, TriggerManager)"/> additionally
+/// - <see cref="Create(Player, TriggerManager)"/> additionally
 ///   registers the trigger with the live <see cref="TriggerManager"/>
 ///   so a <see cref="TargetsChosenEvent"/> places it on the stack
 ///   automatically (mirrors <see cref="PhantasmalImageFactory"/>'s live
@@ -67,7 +67,7 @@ public static class PhantasmalBearFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Phantasmal Bear with optional event-bus / trigger
@@ -78,7 +78,6 @@ public static class PhantasmalBearFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -144,12 +143,6 @@ public static class PhantasmalBearFactory
         // the trigger as pending when a spell or ability targets this
         // bear.
         triggers?.RegisterTriggeredAbility(trigger);
-
-        // eventBus retained in the signature for parity with other live-
-        // wiring overloads (Bonecrusher / Phantasmal Image / Dress Down).
-        // No direct publish from this factory today — sacrifice is
-        // modelled as a raw zone move via OracleSpellBinder.
-        _ = eventBus;
 
         return card;
     }

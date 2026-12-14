@@ -92,7 +92,7 @@ public class SubterraneanSchoonerFactoryTests : IDisposable
         var crewmate = _game.Place(_alice, new Creature("Bear", "{1}{G}", 2, 2));
 
         var schooner = SubterraneanSchoonerFactory.Create(
-            _alice, eventBus: null, triggers: null, explorerPicker: _ => crewmate);
+            _alice, triggers: null, explorerPicker: _ => crewmate);
         _game.Place(_alice, schooner);
 
         ExecuteAttack(schooner);
@@ -123,7 +123,7 @@ public class SubterraneanSchoonerFactoryTests : IDisposable
         var crewmate = _game.Place(_alice, new Creature("Bear", "{1}{G}", 2, 2));
 
         var schooner = SubterraneanSchoonerFactory.Create(
-            _alice, eventBus: null, triggers: null, explorerPicker: _ => crewmate);
+            _alice, triggers: null, explorerPicker: _ => crewmate);
         _game.Place(_alice, schooner);
 
         ExecuteAttack(schooner);
@@ -149,7 +149,7 @@ public class SubterraneanSchoonerFactoryTests : IDisposable
         var crewmate = _game.Place(_alice, new Creature("Bear", "{1}{G}", 2, 2));
 
         var schooner = SubterraneanSchoonerFactory.Create(
-            _alice, eventBus: null, triggers: null, explorerPicker: _ => crewmate);
+            _alice, triggers: null, explorerPicker: _ => crewmate);
         _game.Place(_alice, schooner);
 
         ExecuteAttack(schooner);

@@ -64,7 +64,7 @@ public static class PortableHoleFactory
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Portable Hole with optional runtime services. When
@@ -73,7 +73,6 @@ public static class PortableHoleFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

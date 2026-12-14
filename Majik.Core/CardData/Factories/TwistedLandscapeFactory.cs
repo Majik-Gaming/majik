@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the printed "tapped" rider is applied after the move.
 /// - <b>Cycling {B}{R}{G}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>{B}{R}{G}</c>). When a bus is supplied the
+///   <see cref="ManaCostCost"/>(<c>{B}{R}{G}</c>). In a game the
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d).
 ///
 /// ## Deferred (matches every tutor factory)
@@ -60,19 +60,12 @@ public static class TwistedLandscapeFactory
 {
     public const string CardName = "Twisted Landscape";
 
-    /// <summary>Construct Twisted Landscape owned and controlled by
-    /// <paramref name="owner"/> with no bus wiring (cycling does not publish
-    /// <see cref="CardCycledEvent"/>).</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>
     /// Construct Twisted Landscape owned and controlled by
     /// <paramref name="owner"/>.
     /// </summary>
     /// <param name="owner">The player who owns and initially controls the land.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve publishes
-    /// <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -116,7 +109,7 @@ public static class TwistedLandscapeFactory
         // Cycling {B}{R}{G}. CR 702.32 — the primitive appends the
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the CardCycledEvent
         // publish (CR 702.32d).
-        CyclingFactory.Build(land, new ManaCostCost("BRG"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("BRG"));
 
         return land;
     }

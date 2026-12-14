@@ -38,8 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 603.4 does not apply — the oracle text has no "if" at trigger time).
 ///   On resolution:
 ///   1. Reveal the top four cards of the controller's library (CR 701.16 —
-///      a public reveal; one <see cref="CardRevealedEvent"/> per card when an
-///      event bus is supplied). Fewer than four available → reveal what's
+///      a public reveal; one <see cref="CardRevealedEvent"/> per card in a game). Fewer than four available → reveal what's
 ///      there (graceful short-circuit).
 ///   2. Every revealed card with the Goblin subtype (CR 205.3m,
 ///      <c>HasSubtype(CardSubtype.Goblin)</c>) goes Library → Hand.
@@ -56,11 +55,11 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger attached but not
 ///   registered with a <see cref="TriggerManager"/>. This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired.
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired.
 ///   ETB trigger registered with <paramref name="triggers"/> so a
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/> to the
 ///   battlefield routes it to the stack (CR 603.3); reveal publishes
-///   <see cref="CardRevealedEvent"/> when <paramref name="eventBus"/> is given.
+///   <see cref="CardRevealedEvent"/> in a game.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Bottom-ordering choice</b>: "in any order" is resolved
@@ -89,24 +88,21 @@ public static class GoblinRingleaderFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Goblin Ringleader with optional runtime services. When
     /// <paramref name="triggers"/> is supplied, the ETB trigger is registered
     /// so a <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/> to the
-    /// battlefield routes it to the stack (CR 603.3). When
-    /// <paramref name="eventBus"/> is supplied, each revealed card publishes a
+    /// battlefield routes it to the stack (CR 603.3). In a game
+    ///, each revealed card publishes a
     /// <see cref="CardRevealedEvent"/> (CR 701.16) so portal / log subscribers
     /// can flash the reveal.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus for the public reveal. May be null —
-    /// the reveal then happens silently (no event), which is acceptable for
-    /// shape / unit tests.</param>
     /// <param name="triggers">Trigger manager to register the ETB ability
     /// with. May be null for shape / unit tests.</param>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -148,9 +144,9 @@ public static class GoblinRingleaderFactory
                 using var showing = HiddenZoneReveals.Show(revealed, ZoneType.Library);
                 foreach (var seen in revealed)
                 {
-                    // CR 701.16 — public reveal. Publish when a bus is wired so
+                    // CR 701.16 — public reveal. Publish in a game so
                     // portal / log subscribers can flash each revealed card.
-                    ResolvingGame.EventBus(rc, eventBus)?.Publish(new CardRevealedEvent(
+                    ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                         seen, controller, ZoneType.Library, CardName));
                 }
 

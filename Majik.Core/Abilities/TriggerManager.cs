@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
@@ -108,14 +109,63 @@ public class TriggerManager
 
     public int PendingCount => _pending.Count;
 
+    /// <summary>The abilities registered now, in the order they are matched.</summary>
+    internal IReadOnlyCollection<ITriggeredAbility> Registered => _abilities;
+
+    /// <summary>
+    /// #5823 — the triggered abilities in force here are in force in
+    /// <paramref name="copy"/>, the manager of a simulated copy of the game
+    /// (CR 603.2, 603.6): the same registrations in the same order, each bound
+    /// to the copy, with the source suppressions and the suppression count.
+    /// Delayed abilities and what has already triggered are not carried here
+    /// (#5533), and neither is what the copy is wired with itself
+    /// (<paramref name="wiring"/>).
+    /// </summary>
+    internal void CarryInto(TriggerManager copy, SimRebinder rebinder,
+        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring)
+    {
+        copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
+        foreach (var (token, suppressed) in _sourceSuppressions)
+            copy._sourceSuppressions.Add((rebinder.Rebind(token)!,
+                (Func<ITriggeredAbility, bool>)rebinder.Rebind(suppressed)!));
+
+        if (_boundCards.Count > 0)
+        {
+            copy._boundCards.EnsureCapacity(_boundCards.Count);
+            // Not BindCard: reading a library card's abilities binds it now, and most are never
+            // needed (Card.RebindBehaviourWhenNeeded). What is registered for it is carried below.
+            foreach (var card in _boundCards)
+                if (cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
+        }
+
+        foreach (var ability in _abilities)
+        {
+            if (wiring.Contains(ability)
+                || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
+                continue;
+            copy.AddAbility((ITriggeredAbility)rebinder.Rebind(ability)!);
+        }
+
+        // CR 603.3 — a first firing is the registered object itself. One that has triggered and is
+        // not carried leaves no stamp of its source on the copy's ability for a later firing to take.
+        foreach (var waiting in _pending)
+            if (waiting is TriggeredAbility firing && !CarriedWhileWaiting(firing) && _abilities.Contains(firing))
+                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+        foreach (var waiting in _announcing)
+            if (waiting is TriggeredAbility firing && _abilities.Contains(firing))
+                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+    }
+
+    // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.
+    private static bool CarriedWhileWaiting(TriggeredAbility firing) =>
+        firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant;
+
     /// <summary>Carry supported firings in their original order, without firing again.</summary>
     internal void CarryWaitingTriggersFrom(TriggerManager source, Func<TriggeredAbility, TriggeredAbility> rebind)
     {
-        // CR 113.7a, 603.3 — a queued firing is independent of the grant that
-        // produced it. Rebind the firing itself, even if its source has lost the ability.
+        // Rebind the firing itself, even if its source has lost the ability.
         foreach (var waiting in source._pending)
-            if (waiting is TriggeredAbility firing
-                && (firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant))
+            if (waiting is TriggeredAbility firing && CarriedWhileWaiting(firing))
                 _pending.Add(rebind(firing));
     }
 

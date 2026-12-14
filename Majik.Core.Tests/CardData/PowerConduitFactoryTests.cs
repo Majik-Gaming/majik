@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 using Artifact = Majik.Core.Cards.Artifact;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -40,8 +41,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class PowerConduitFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     private static void PutOnBattlefield(Player owner, Card card)
     {
@@ -231,7 +232,7 @@ public class PowerConduitFactoryTests
     public void Activated_Resolve_RoutesPlacementThroughReplacementBus_HardenedScalesBumps()
     {
         var bus = new ReplacementBus();
-        var pc = PowerConduitFactory.Create(_alice, bus, eventBus: null);
+        var pc = PowerConduitFactory.Create(_alice, bus);
         PutOnBattlefield(_alice, pc);
 
         var scales = HardenedScalesFactory.Create(_alice, bus);
@@ -259,13 +260,15 @@ public class PowerConduitFactoryTests
     }
 
     [Fact]
-    public void Activated_Resolve_PublishesCounterAddedEvent_OnDestination()
+    public async Task Activated_Resolve_PublishesCounterAddedEvent_OnDestination()
     {
-        var bus = new EventBus();
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
         var observed = new List<CounterAddedEvent>();
         bus.Subscribe<CounterAddedEvent>(observed.Add);
 
-        var pc = PowerConduitFactory.Create(_alice, replacements: null, eventBus: bus);
+        var pc = PowerConduitFactory.Create(_alice, replacements: null);
         PutOnBattlefield(_alice, pc);
 
         var source = new Creature("Source", "{1}", 1, 1);
@@ -281,7 +284,8 @@ public class PowerConduitFactoryTests
             new object[] { source },
             new object[] { dest },
         });
-        foreach (var e in activated.Effects) e.Execute();
+        foreach (var e in activated.Effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         observed.Should().HaveCount(1,
             "single CounterAddedEvent for the destination placement");

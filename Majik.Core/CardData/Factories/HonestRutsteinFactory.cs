@@ -87,7 +87,7 @@ public static class HonestRutsteinFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Honest Rutstein with optional runtime wiring. When
@@ -100,7 +100,6 @@ public static class HonestRutsteinFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

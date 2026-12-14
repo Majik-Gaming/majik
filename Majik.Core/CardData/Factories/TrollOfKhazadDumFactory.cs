@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. Cycling ability
 ///   attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication).
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so CR 702.32d
 ///   "Whenever a player cycles" triggers fire.
 ///
@@ -64,22 +64,12 @@ public static class TrollOfKhazadDumFactory
     public const int MinBlockers = 3;
 
     /// <summary>
-    /// Construct Troll of Khazad-dûm with no event bus. The
-    /// swampcycling activated ability is attached to the card shape;
-    /// activation is gated to the controller's hand by
-    /// <see cref="DiscardSelfCost.CanPay"/>. Shape-only — no
-    /// <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Troll of Khazad-dûm. When <paramref name="eventBus"/>
-    /// is supplied the cycling resolve body publishes
+    /// Construct Troll of Khazad-dûm. In a game
+    /// the cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -123,8 +113,7 @@ public static class TrollOfKhazadDumFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Swamp),
             typedKeyword: "Swampcycling",
-            kindLabel: "Swamp card",
-            eventBus: eventBus);
+            kindLabel: "Swamp card");
 
         return card;
     }

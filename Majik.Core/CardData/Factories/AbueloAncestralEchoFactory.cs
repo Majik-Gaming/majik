@@ -78,7 +78,7 @@ namespace Majik.Core.CardData.Factories;
 ///   attached for shape inspection; with no <see cref="TriggerManager"/> the
 ///   exile still happens on resolution but no delayed return is registered.
 ///   This is the overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired;
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired;
 ///   the delayed end-step return is registered on <paramref name="triggers"/>.
 /// </summary>
 [CardName("Abuelo, Ancestral Echo")]
@@ -104,7 +104,7 @@ public static class AbueloAncestralEchoFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Abuelo with optional runtime services. When
@@ -113,15 +113,11 @@ public static class AbueloAncestralEchoFactory
     /// (CR 603.7).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus. Currently unused by Abuelo's body
-    /// (the delayed return keys off the TriggerManager); accepted for wiring
-    /// symmetry with sibling blink factories. May be null.</param>
     /// <param name="triggers">TriggerManager the delayed end-step return
     /// registers with. Without one the blink exiles but never returns. May be
     /// null.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

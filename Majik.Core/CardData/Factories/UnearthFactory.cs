@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CyclingFactory.Build"/> primitive with a {2} generic cost.
 ///   Attaches the <see cref="ActivatedAbility"/> +
 ///   <see cref="KeywordAbility"/> "Cycling" marker. Discard + draw CR 702.29a;
-///   <see cref="CardCycledEvent"/> published when an event bus is supplied
+///   <see cref="CardCycledEvent"/> published in a game
 ///   (CR 702.29d).
 ///
 /// ## MV filter (CR 202.3b)
@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape + cycling, no event bus (shape tests).
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling publishes
+/// - <see cref="Create(Player)"/> — fully wired. Cycling publishes
 ///   <see cref="CardCycledEvent"/> for CR 702.29d subscribers.
 /// </summary>
 [CardName("Unearth")]
@@ -58,20 +58,11 @@ public static class UnearthFactory
     public const int MaxManaValue = 3;
 
     /// <summary>
-    /// Construct Unearth with no event bus. Cycling activated ability is
-    /// attached; activation is gated to the controller's hand by
-    /// <see cref="DiscardSelfCost.CanPay"/>. No <see cref="CardCycledEvent"/>
-    /// publication (shape-only path).
-    /// </summary>
-    public static Sorcery Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Unearth. When <paramref name="eventBus"/> is supplied the
+    /// Construct Unearth. In a game the
     /// cycling resolve body publishes <see cref="CardCycledEvent"/> so
     /// CR 702.29d "Whenever a player cycles a card" triggers fire.
     /// </summary>
-    public static Sorcery Create(Player owner, IEventBus? eventBus)
+    public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -85,7 +76,7 @@ public static class UnearthFactory
         // DiscardSelfCost hand-zone gate (CR 702.29a) and the
         // CardCycledEvent publish (CR 702.29d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

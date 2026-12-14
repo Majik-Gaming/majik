@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — canonical / shape build. The ETB grant is
 ///   stamped on resolution but the EOT cleanup hook is inert (no bus).
-/// - <see cref="Create(Player, IEventBus?)"/> — wires the CR 514.2 end-of-turn
+/// - <see cref="Create(Player)"/> — wires the CR 514.2 end-of-turn
 ///   clear. This is the effects-aware overload the production routed build
 ///   reaches via <see cref="NamedCardFactory"/>.
 ///
@@ -68,27 +68,21 @@ public static class SlickshotLockpickerFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Canonical build (shape / dispatcher path). The ETB grant resolves but
-    /// the EOT-cleanup hook is inert without a bus.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the source generator recognises and the
     /// production <c>GameFacade</c> routed build dispatches to. The bus drives
     /// the CR 514.2 end-of-turn clear of the runtime flashback grant. Forwards
     /// the bus off <paramref name="effects"/>.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
     /// Construct Slickshot Lockpicker, attaching the Snapcaster-style ETB
-    /// flashback-grant trigger. When <paramref name="eventBus"/> is supplied the
-    /// grant is cleared on the next Cleanup step (CR 514.2); when null the grant
+    /// flashback-grant trigger. In a game the
+    /// grant is cleared on the next Cleanup step (CR 514.2); outside a game the grant
     /// persists (shape / direct-call path).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -107,7 +101,7 @@ public static class SlickshotLockpickerFactory
             $"{CardName} — target instant or sorcery in your graveyard gains flashback until end of turn (cost = its mana cost)",
             rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 if (etb == null) return;
                 var chosen = etb.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;

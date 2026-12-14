@@ -39,11 +39,10 @@ public static class StaticPrisonFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -69,7 +68,7 @@ public static class StaticPrisonFactory
                 // sacrificed; once it has left there is nothing to keep.
                 if (ctx.SourceIsStillThatPermanent(abilitySource) && !await PaysToKeep(ctx, controller).ConfigureAwait(false)
                     && ctx.SourceIsStillThatPermanent(abilitySource))
-                    await SacrificeAsync(abilitySource, controller, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                    await SacrificeAsync(abilitySource, controller, ctx).ConfigureAwait(false);
             });
 
         var keepTrigger = new TriggeredAbility(
@@ -93,7 +92,7 @@ public static class StaticPrisonFactory
 
     /// <summary>CR 701.17a — sacrificed through the resolving game's bus (the
     /// one its players are seated in), so the move is announced there.</summary>
-    private static async ValueTask SacrificeAsync(Permanent card, Player controller, IEventBus? bus, ResolutionContext rc)
+    private static async ValueTask SacrificeAsync(Permanent card, Player controller, ResolutionContext rc)
     {
         // CR 701.21a — only if the controller still controls it (#4225).
         await Fx.SacrificeIfYouControlAsync(card, controller, rc).ConfigureAwait(false);

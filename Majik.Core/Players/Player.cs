@@ -1102,8 +1102,10 @@ public class Player
         // Emblem definitions are immutable — share by reference in the new list.
         clone._emblems.AddRange(_emblems);
         clone.Venture.CopyFrom(Venture);
+        // CR 701.54 — made the copy's own in RebindBehaviour.
+        clone.Ring = Ring;
 
-        // Ring / Replacements: later task (reference-bearing)
+        // Replacements: later task (reference-bearing)
 
         return clone;
     }
@@ -1123,6 +1125,8 @@ public class Player
         for (var i = 0; i < _emblems.Count; i++)
             _emblems[i] = (Majik.Core.Cards.Emblem)rebinder.Rebind(_emblems[i])!;
         Venture.Current = (Dungeons.Dungeon?)rebinder.Rebind(Venture.Current);
+        // #5823 — the copy's Ring, the one its carried triggers read.
+        Ring = (RingState?)rebinder.Rebind(Ring);
     }
 
     /// <summary>

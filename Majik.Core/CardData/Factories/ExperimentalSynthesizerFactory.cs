@@ -79,15 +79,12 @@ public static class ExperimentalSynthesizerFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Experimental Synthesizer with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, the enters-or-leaves resolve
-    /// effect schedules its "until end of turn" exile-cast cleanup on the
-    /// next Cleanup step (CR 514.2).</param>
     /// <param name="triggers">TriggerManager the enters-or-leaves trigger is
     /// registered with so it surfaces as pending. May be null.</param>
     /// <param name="zoneService">When supplied the Samurai token's ETB
@@ -95,9 +92,8 @@ public static class ExperimentalSynthesizerFactory
     /// it enter (CR 603.6a / CR 701.20).</param>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
-        => Create(owner, eventBus, triggers, zoneService: null);
+        => Create(owner, triggers, zoneService: null);
 
     /// <summary>
     /// Construct Experimental Synthesizer with optional runtime services,
@@ -106,7 +102,6 @@ public static class ExperimentalSynthesizerFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {
@@ -161,7 +156,7 @@ public static class ExperimentalSynthesizerFactory
                 // of whose turn it is.) The bus is the live game's when none
                 // was captured (#3613).
                 ExilePlayPermission.ScheduleRevocation(
-                    controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, eventBus), concrete.ClearRuntimeExileCast);
+                    controller, ExilePlayExpiry.EndOfTurn, ResolvingGame.EventBus(rc, null), concrete.ClearRuntimeExileCast);
             });
 
         var entersOrLeavesTrigger = new TriggeredAbility(

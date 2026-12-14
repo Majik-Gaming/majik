@@ -205,7 +205,6 @@ public sealed class TurnDriver
         // (CR 614.6: a madness card goes to exile and was still discarded).
         Wire<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
         Wire<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
-        Wire<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(OnCombatDamageDealt);
     }
 
     // #5822 — the driver's handlers are the game's wiring: a copy's driver subscribes its own.
@@ -213,11 +212,6 @@ public sealed class TurnDriver
     {
         if (_eventBus is Majik.Core.Events.EventBus bus) bus.SubscribeWiring(handler);
         else _eventBus?.Subscribe(handler);
-    }
-
-    private void OnCombatDamageDealt(Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent e)
-    {
-        if (e.TargetPlayer is { } player && e.Amount > 0) TurnState.RecordCombatDamageDealtTo(player);
     }
 
     // CR 616.1 — counters are put from synchronous code (effects, costs,
@@ -1279,8 +1273,9 @@ public sealed class TurnDriver
         string? WhyNotCastWhileResolving(Player actor, ICard card, EffectCast effect, GameContext ctx)
         {
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);
-            // CR 608.2 — a card with no definition would do nothing: reported.
-            if (why is not null && _spellDefResolver != null
+            // CR 608.2 — a card with no definition would do nothing: reported. A land is
+            // refused because it is a land (CR 305.9), whatever it has.
+            if (why is not null && _spellDefResolver != null && !CurrentTypes.HasType(card, CardType.Land)
                 && Majik.Core.Game.Casting.CastDefinitions.OrPermanent(card, _spellDefResolver(card, actor, _stack)) is null)
             {
                 ReportUnsupportedSpellOnce(card);

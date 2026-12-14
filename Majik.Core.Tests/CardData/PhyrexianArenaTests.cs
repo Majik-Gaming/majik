@@ -112,7 +112,7 @@ public class PhyrexianArenaTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var arena = PhyrexianArenaFactory.Create(_alice, bus, triggers);
+        var arena = PhyrexianArenaFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(arena);
         arena.SetZone(ZoneType.Battlefield);
 

@@ -77,7 +77,7 @@ public static class ImplementOfCombustionFactory
     /// tests can observe it; for end-to-end firing pass a live
     /// <see cref="TriggerManager"/> via the overload.
     /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, triggers: null, eventBus: null);
+    public static Artifact Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -90,18 +90,15 @@ public static class ImplementOfCombustionFactory
     /// through the <see cref="TriggerManager"/> overload (separate wiring).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Implement of Combustion with optional trigger-manager wiring.
     /// When <paramref name="triggers"/> is supplied, the dies trigger is
     /// registered so the bus surfaces it automatically (mirrors Ichor
-    /// Wellspring's two-arg pattern). <paramref name="eventBus"/> (when
-    /// non-null) is threaded into the self-sacrifice <see cref="AdditionalCost"/>
-    /// so the cost-payment path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// Wellspring's two-arg pattern).
     /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggers, IEventBus? eventBus = null)
+    public static Artifact Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -132,7 +129,7 @@ public static class ImplementOfCombustionFactory
                     Fx.DealDamageAny(target, 1);
                 }
 
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
             });
 
         damageAbility = new ActivatedAbility(

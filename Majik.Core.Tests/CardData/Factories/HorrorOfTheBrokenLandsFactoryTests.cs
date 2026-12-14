@@ -163,11 +163,12 @@ public class HorrorOfTheBrokenLandsFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
         var horror = HorrorOfTheBrokenLandsFactory.Create(
-            _alice, effects: null, triggers: null, eventBus: bus);
+            _alice, effects: null, triggers: null);
         _alice.Zones.Hand.AddCard(horror);
         horror.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("B"));

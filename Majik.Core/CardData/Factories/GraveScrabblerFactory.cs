@@ -75,7 +75,7 @@ public static class GraveScrabblerFactory
     /// <summary>Construct Grave Scrabbler with its ETB trigger attached to the
     /// card shape but NOT registered with a <see cref="TriggerManager"/>.
     /// Suitable for shape / dispatcher tests.</summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the source-gen dispatches on the PRODUCTION
@@ -88,14 +88,14 @@ public static class GraveScrabblerFactory
     /// <see cref="MirariWakeFactory"/>'s ambient-registry trigger wiring.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? continuousEffects) =>
-        Create(owner, continuousEffects?.EventBus, TriggerManagerRegistry.Get());
+        Create(owner, TriggerManagerRegistry.Get());
 
     /// <summary>
     /// Construct Grave Scrabbler with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the ETB trigger is registered so
     /// the relevant ETB event places it on the stack automatically (CR 603.3).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

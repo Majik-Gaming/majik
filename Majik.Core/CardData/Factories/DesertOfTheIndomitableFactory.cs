@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   mana abilities don't use the stack).
 /// - <b>Cycling {1}{G}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>"1G"</c>). When the bus is supplied the
+///   <see cref="ManaCostCost"/>(<c>"1G"</c>). In a game the
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d)
 ///   so cycling-triggers fire.
 /// </summary>
@@ -66,17 +66,15 @@ public static class DesertOfTheIndomitableFactory
     /// Onslaught cycle's shape-only overload.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Desert of the Indomitable with full bus wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against.</param>
-    public static Land Create(Player owner, IEventBus? eventBus, ReplacementBus? replacements)
+    public static Land Create(Player owner, ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -108,7 +106,7 @@ public static class DesertOfTheIndomitableFactory
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost(CyclingCost));
 
         return land;
     }

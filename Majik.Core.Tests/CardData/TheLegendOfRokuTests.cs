@@ -81,7 +81,7 @@ public class TheLegendOfRokuTests
     [Fact]
     public void ChapterI_ExilesTopThree_AndGrantsExileCastToController()
     {
-        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, _bus, triggers: null);
+        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, triggers: null);
         _zones.MoveCard(roku, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var top = new Card[5];
@@ -111,7 +111,7 @@ public class TheLegendOfRokuTests
     [Fact]
     public void ChapterI_ExileCastGrant_ClearsAtEndOfControllersNextTurn()
     {
-        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, _bus, triggers: null);
+        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, triggers: null);
         _zones.MoveCard(roku, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         for (var i = 0; i < 3; i++)
@@ -148,7 +148,7 @@ public class TheLegendOfRokuTests
     {
         // Scripted color choice: white.
         var roku = TheLegendOfRokuFactory.Create(
-            _alice, _zones, _bus, triggers: null,
+            _alice, _zones, triggers: null,
             colorChoice: () => ManaColor.White);
         _zones.MoveCard(roku, ZoneType.Library, ZoneType.Battlefield, _alice);
 
@@ -162,7 +162,7 @@ public class TheLegendOfRokuTests
     [Fact]
     public void ChapterII_DefaultColorIsRed()
     {
-        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, _bus, triggers: null);
+        var roku = TheLegendOfRokuFactory.Create(_alice, _zones, triggers: null);
         _zones.MoveCard(roku, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         ResolveEntryChapter();
@@ -195,7 +195,7 @@ public class TheLegendOfRokuTests
     public void ChapterIII_TransformsToAvatarRoku()
     {
         using var game = new TestGame();
-        var avatar = TheLegendOfRokuFactory.Create(game.Alice, game.Services.Zones, game.Services.EventBus, triggers: null);
+        var avatar = TheLegendOfRokuFactory.Create(game.Alice, game.Services.Zones, triggers: null);
         game.Place(game.Alice, avatar);
         avatar.Counters.Add(CounterType.Lore, 2);
         avatar.SagaState!.PutLoreAndResolve();
@@ -254,7 +254,7 @@ public class TheLegendOfRokuTests
         var stack = new Majik.Core.Stack.Stack(_bus);
         var triggers = new TriggerManager(stack, _bus);
 
-        var avatar = AvatarRokuFactory.Create(_alice, _zones, _bus, triggers);
+        var avatar = AvatarRokuFactory.Create(_alice, _zones, triggers);
         _zones.MoveCard(avatar, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _alice.ManaPool.Red.Should().Be(0);
@@ -275,7 +275,7 @@ public class TheLegendOfRokuTests
         var stack = new Majik.Core.Stack.Stack(_bus);
         var triggers = new TriggerManager(stack, _bus);
 
-        var avatar = AvatarRokuFactory.Create(_alice, _zones, _bus, triggers);
+        var avatar = AvatarRokuFactory.Create(_alice, _zones, triggers);
         _zones.MoveCard(avatar, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _bus.Publish(new CreatureAttacksEvent(avatar, _alice));
@@ -301,7 +301,7 @@ public class TheLegendOfRokuTests
         var stack = new Majik.Core.Stack.Stack(_bus);
         var triggers = new TriggerManager(stack, _bus);
 
-        var avatar = AvatarRokuFactory.Create(_alice, _zones, _bus, triggers);
+        var avatar = AvatarRokuFactory.Create(_alice, _zones, triggers);
         _zones.MoveCard(avatar, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         _bus.Publish(new CreatureAttacksEvent(avatar, _alice));
@@ -345,7 +345,7 @@ public class TheLegendOfRokuTests
         var stack = _testGame.Services.Stack;
         var triggers = _testGame.Services.Triggers;
 
-        var avatar = AvatarRokuFactory.Create(_alice, _zones, _bus, triggers);
+        var avatar = AvatarRokuFactory.Create(_alice, _zones, triggers);
         _zones.MoveCard(avatar, ZoneType.Library, ZoneType.Battlefield, _alice);
 
         var ability = avatar.Abilities.OfType<ActivatedAbility>().Single();

@@ -155,7 +155,7 @@ public class PuresteelPaladinTests
     [Fact]
     public void ZeroEquipCost_Inactive_WhenControllerHasNoArtifacts()
     {
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(
@@ -169,7 +169,7 @@ public class PuresteelPaladinTests
     [Fact]
     public void ZeroEquipCost_Inactive_WithTwoArtifacts_BelowThreshold()
     {
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(
@@ -186,7 +186,7 @@ public class PuresteelPaladinTests
     [Fact]
     public void ZeroEquipCost_Active_WithThreeArtifactsOnControllerBattlefield()
     {
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(
@@ -203,7 +203,7 @@ public class PuresteelPaladinTests
     [Fact]
     public void ZeroEquipCost_DoesNotCountOpponentArtifacts()
     {
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(
@@ -223,7 +223,7 @@ public class PuresteelPaladinTests
         // Puresteel on the battlefield the threshold is met; removing one
         // artifact should drop the count to 2 (Puresteel itself does not
         // make up the difference).
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(
@@ -247,7 +247,7 @@ public class PuresteelPaladinTests
     [Fact]
     public void ZeroEquipCost_Deactivates_WhenPuresteelLeavesBattlefield()
     {
-        var paladin = PuresteelPaladinFactory.Create(_alice, eventBus: _bus, triggers: null);
+        var paladin = PuresteelPaladinFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(paladin);
         paladin.SetZone(ZoneType.Battlefield);
         _bus.Publish(new CardMovedEvent(

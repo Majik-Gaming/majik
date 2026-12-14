@@ -66,21 +66,18 @@ public static class AugurOfAutumnFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("augur-of-autumn");
 
-    /// <summary>Build Augur of Autumn.</summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>The overload the production dispatch invokes; the permissions
     /// need no service from <paramref name="continuousEffects"/>.</summary>
     public static Creature Create(Player owner, ContinuousEffectsService? continuousEffects)
-        => Create(owner, continuousEffects?.EventBus);
+        => Create(owner);
 
     /// <summary>
     /// Construct Augur of Autumn. Identity comes from the embedded JSON
     /// definition; the three oracle riders are attached as description-only
     /// <see cref="StaticAbility"/> entries (CR 604.1) and the two permissions
-    /// follow the card. <paramref name="eventBus"/> is not used.
+    /// follow the card.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

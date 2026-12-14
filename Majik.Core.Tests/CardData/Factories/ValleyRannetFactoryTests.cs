@@ -151,8 +151,9 @@ public class ValleyRannetFactoryTests
         var bus = new EventBus();
         CardCycledEvent? local = null;
         bus.Subscribe<CardCycledEvent>(e => local = e);
+        EventBusRegistry.Set(owner, bus); // as a game does: cycling finds the player's bus
 
-        var card = ValleyRannetFactory.Create(owner, bus);
+        var card = ValleyRannetFactory.Create(owner);
         owner.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         owner.AddManaToPool(ManaCost.Parse("2"));

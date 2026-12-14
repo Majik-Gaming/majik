@@ -107,7 +107,7 @@ public class GenerousStrayFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var stray = GenerousStrayFactory.Create(alice, bus, triggers);
+        var stray = GenerousStrayFactory.Create(alice, triggers);
 
         // Simulate entering the battlefield by publishing CardMovedEvent.
         stray.SetZone(ZoneType.Battlefield);

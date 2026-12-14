@@ -103,7 +103,7 @@ public class StormchaserMageTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var sm = StormchaserMageFactory.Create(_alice, effects, bus, triggers);
+        var sm = StormchaserMageFactory.Create(_alice, effects, triggers);
 
         sm.Abilities.OfType<TriggeredAbility>()
             .Should().HaveCount(1, "ProwessFactory.Build attaches exactly one trigger");
@@ -117,7 +117,7 @@ public class StormchaserMageTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var sm = StormchaserMageFactory.Create(_alice, effects, bus, triggers);
+        var sm = StormchaserMageFactory.Create(_alice, effects, triggers);
         _alice.Zones.Battlefield.AddCard(sm);
         sm.SetZone(ZoneType.Battlefield);
 
@@ -142,7 +142,7 @@ public class StormchaserMageTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var sm = StormchaserMageFactory.Create(_alice, effects, bus, triggers);
+        var sm = StormchaserMageFactory.Create(_alice, effects, triggers);
         _alice.Zones.Battlefield.AddCard(sm);
         sm.SetZone(ZoneType.Battlefield);
 
@@ -158,7 +158,7 @@ public class StormchaserMageTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var sm = StormchaserMageFactory.Create(_alice, effects, bus, triggers);
+        var sm = StormchaserMageFactory.Create(_alice, effects, triggers);
         _alice.Zones.Battlefield.AddCard(sm);
         sm.SetZone(ZoneType.Battlefield);
 

@@ -81,7 +81,7 @@ public class CacklingProwlerFactoryTests
         var turnState = new TurnState();
 
         var prowler = CacklingProwlerFactory.Create(
-            _alice, bus, triggers, replacements: null, turnStateResolver: () => turnState);
+            _alice, triggers, replacements: null, turnStateResolver: () => turnState);
         _alice.Zones.Battlefield.AddCard(prowler);
         prowler.SetZone(ZoneType.Battlefield);
 
@@ -113,7 +113,7 @@ public class CacklingProwlerFactoryTests
         var turnState = new TurnState();
 
         var prowler = CacklingProwlerFactory.Create(
-            _alice, bus, triggers, replacements: null, turnStateResolver: () => turnState);
+            _alice, triggers, replacements: null, turnStateResolver: () => turnState);
         _alice.Zones.Battlefield.AddCard(prowler);
         prowler.SetZone(ZoneType.Battlefield);
 
@@ -137,7 +137,7 @@ public class CacklingProwlerFactoryTests
         var turnState = new TurnState();
 
         var prowler = CacklingProwlerFactory.Create(
-            _alice, bus, triggers, replacements: null, turnStateResolver: () => turnState);
+            _alice, triggers, replacements: null, turnStateResolver: () => turnState);
         _alice.Zones.Battlefield.AddCard(prowler);
         prowler.SetZone(ZoneType.Battlefield);
 
@@ -161,7 +161,7 @@ public class CacklingProwlerFactoryTests
         // No turn-state resolver (shape path) → Morbid gate false even though the
         // trigger fires.
         var prowler = CacklingProwlerFactory.Create(
-            _alice, bus, triggers, replacements: null, turnStateResolver: null);
+            _alice, triggers, replacements: null, turnStateResolver: null);
         _alice.Zones.Battlefield.AddCard(prowler);
         prowler.SetZone(ZoneType.Battlefield);
 

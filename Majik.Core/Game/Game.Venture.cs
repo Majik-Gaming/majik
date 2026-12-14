@@ -25,6 +25,8 @@ public partial class Game
     {
         RequireSeated(player);
         if (player.HasLost) return;
+        // CR 101.2 — "can't" beats whatever says to venture, into Undercity too (CR 701.49d).
+        if (player.Venture.VenturesThisTurn > 0 && Services.Effects.LimitsVentures(player)) return;
         var venture = player.Venture;
         var dungeon = venture.Current;
         if (dungeon is null)

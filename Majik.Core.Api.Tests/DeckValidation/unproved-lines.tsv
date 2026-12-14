@@ -1,0 +1,6 @@
+# UnprovedLines: printed lines of the validated decks that no test proves yet, each with the OPEN issue
+# that will prove it (#4334). Shrink-only: MAJIK_UPDATE_DECK_VALIDATION=1 removes the proved ones. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# deck, card, line, issue
+EldraziTron	Urza's Mine	0	4373
+EldraziTron	Urza's Power Plant	0	4373
+EldraziTron	Urza's Tower	0	4373

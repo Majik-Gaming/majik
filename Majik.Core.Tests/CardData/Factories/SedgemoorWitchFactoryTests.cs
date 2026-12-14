@@ -145,7 +145,7 @@ public class SedgemoorWitchFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var witch = SedgemoorWitchFactory.Create(_alice, bus, triggers);
+        var witch = SedgemoorWitchFactory.Create(_alice, triggers);
         witch.SetZone(ZoneType.Battlefield);
 
         var before = _alice.Zones.Battlefield.GetCards().Count();
@@ -178,7 +178,7 @@ public class SedgemoorWitchFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var witch = SedgemoorWitchFactory.Create(_alice, bus, triggers);
+        var witch = SedgemoorWitchFactory.Create(_alice, triggers);
         witch.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewSorcerySpell(_alice, "Lava Spike")));
@@ -199,7 +199,7 @@ public class SedgemoorWitchFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var witch = SedgemoorWitchFactory.Create(_alice, bus, triggers);
+        var witch = SedgemoorWitchFactory.Create(_alice, triggers);
         witch.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -213,7 +213,7 @@ public class SedgemoorWitchFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var witch = SedgemoorWitchFactory.Create(_alice, bus, triggers);
+        var witch = SedgemoorWitchFactory.Create(_alice, triggers);
         witch.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));

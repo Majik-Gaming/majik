@@ -15,7 +15,6 @@ namespace Majik.Core.Simulation;
 /// on the service are one copied object, and a card that leaves or enters in
 /// the copy undoes or makes exactly those registrations.
 ///
-/// <para>Triggered abilities (#5823) are not carried here yet.</para>
 /// </summary>
 internal static class StandingRegistrations
 {
@@ -50,6 +49,9 @@ internal static class StandingRegistrations
 
         if (source?.EventBus is EventBus bus && copy.EventBus is EventBus copied)
             bus.CarryInto(copied, rebinder, wiring!);
+
+        // CR 603.2, 603.6 — the triggered abilities in force (#5823).
+        source?.Triggers.CarryInto(copy.Triggers, rebinder, state.CardMap, wiring!);
 
         // #5824 — the rule registries: locks, taxes, grants, permissions, skips.
         source?.Registries.CarryInto(copy.Registries, rebinder, wiring);

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (no effects service); only the Flying + Haste markers attach.
 ///   Suitable for dispatcher / structural tests. Mirrors
 ///   <see cref="SoulScarMageFactory.Create(Player)"/>'s posture.
-/// - <see cref="Create(Player, ContinuousEffectsService?, IEventBus?, TriggerManager?)"/>
+/// - <see cref="Create(Player, ContinuousEffectsService?, TriggerManager?)"/>
 ///   — fully wired. Prowess trigger is registered when
 ///   <paramref name="effects"/> is supplied; <paramref name="triggers"/>
 ///   registers the prowess trigger with the live <see cref="TriggerManager"/>
@@ -67,7 +67,7 @@ public static class StormchaserMageFactory
     /// (no effects service). Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, effects: null, eventBus: null, triggers: null);
+        Create(owner, effects: null, triggers: null);
 
     /// <summary>
     /// Construct Stormchaser Mage with optional effects / bus / trigger
@@ -80,7 +80,6 @@ public static class StormchaserMageFactory
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -112,13 +111,6 @@ public static class StormchaserMageFactory
             card.AddAbility(prowess);
             triggers?.RegisterTriggeredAbility(prowess);
         }
-
-        // eventBus is currently unused on the Stormchaser surface — the
-        // ProwessFactory subscribes via the supplied TriggerManager, which
-        // owns its own bus wiring. Kept on the signature for parity with
-        // other UR factories so future per-card bus hooks (e.g. surveil on
-        // cast) plug in without breaking call sites. _ to silence analyzer.
-        _ = eventBus;
 
         return card;
     }

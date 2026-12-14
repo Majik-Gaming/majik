@@ -104,7 +104,7 @@ public class WeeDragonautsFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = WeeDragonautsFactory.Create(_alice, bus, triggers, effects);
+        var card = WeeDragonautsFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -126,7 +126,7 @@ public class WeeDragonautsFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = WeeDragonautsFactory.Create(_alice, bus, triggers, effects);
+        var card = WeeDragonautsFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewSorcerySpell(_alice, "Divination")));
@@ -147,7 +147,7 @@ public class WeeDragonautsFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = WeeDragonautsFactory.Create(_alice, bus, triggers, effects);
+        var card = WeeDragonautsFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -165,7 +165,7 @@ public class WeeDragonautsFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = WeeDragonautsFactory.Create(_alice, bus, triggers, effects);
+        var card = WeeDragonautsFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         // First instant cast → +2/+0.

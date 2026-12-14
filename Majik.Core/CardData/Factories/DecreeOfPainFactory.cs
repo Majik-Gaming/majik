@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///   attached without an event bus (no <see cref="CardCycledEvent"/>
 ///   publication); on-cycle trigger attached structurally without
 ///   <see cref="TriggerManager"/> registration.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. Cycling resolve publishes <see cref="CardCycledEvent"/>
 ///   against the bus; on-cycle trigger is registered for bus-driven
 ///   firing. Pair with <see cref="BuildResolveEffect"/> at spell
@@ -118,20 +118,19 @@ public static class DecreeOfPainFactory
     /// on-cycle -2/-2 rider.
     /// </summary>
     public static Sorcery Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Decree of Pain. When <paramref name="triggers"/> is
     /// supplied the on-cycle trigger is registered so a self-cycle
-    /// <see cref="CardCycledEvent"/> queues the -2/-2 sweep. When
-    /// <paramref name="eventBus"/> is supplied the cycling resolve body
+    /// <see cref="CardCycledEvent"/> queues the -2/-2 sweep. In a game
+    /// the cycling resolve body
     /// publishes <see cref="CardCycledEvent"/> against the bus so the
     /// trigger fires automatically end-to-end.
     /// </summary>
     public static Sorcery Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -145,7 +144,7 @@ public static class DecreeOfPainFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         // ----------------------------------------------------------------
         // "When you cycle this card, all creatures get -2/-2 until end of

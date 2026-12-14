@@ -124,7 +124,7 @@ public class GorgonRecluseFactoryTests
     {
         var blackAttacker = CreatureOn(_bob, "Walking Corpse", "{2}{B}");
 
-        var gorgon = GorgonRecluseFactory.Create(_alice, _bus, triggers: null);
+        var gorgon = GorgonRecluseFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(gorgon);
         gorgon.SetZone(ZoneType.Battlefield);
 

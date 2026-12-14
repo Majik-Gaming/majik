@@ -73,7 +73,7 @@ public static class EternalWitnessFactory
     /// tests; the trigger is NOT registered with a <see cref="TriggerManager"/>.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Eternal Witness with optional runtime wiring. When
@@ -86,7 +86,6 @@ public static class EternalWitnessFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

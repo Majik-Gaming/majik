@@ -75,7 +75,7 @@ public static class ReckonerBankbusterFactory
     /// Suitable for dispatcher / structural tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Reckoner Bankbuster with optional runtime services. When
@@ -90,7 +90,6 @@ public static class ReckonerBankbusterFactory
     public static Artifact Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

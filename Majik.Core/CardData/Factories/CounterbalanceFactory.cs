@@ -72,7 +72,7 @@ public static class CounterbalanceFactory
     /// handle). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, stack: null, eventBus: null, triggers: null);
+        Create(owner, stack: null, triggers: null);
 
     /// <summary>
     /// Construct Counterbalance with optional runtime services. When
@@ -84,7 +84,6 @@ public static class CounterbalanceFactory
     public static Enchantment Create(
         Player owner,
         Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

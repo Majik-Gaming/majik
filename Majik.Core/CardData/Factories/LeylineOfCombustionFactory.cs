@@ -73,14 +73,14 @@ public static class LeylineOfCombustionFactory
     /// <c>LeylineOfCombustionFactoryTests.EffectsAwareDispatch_WiresAndFiresTargetedTrigger_OnProdPath</c>.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Constructs Leyline of Combustion. When <paramref name="triggers"/> is
     /// supplied the becomes-targeted trigger is registered so a matching
     /// <see cref="TargetsChosenEvent"/> surfaces it as pending.
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

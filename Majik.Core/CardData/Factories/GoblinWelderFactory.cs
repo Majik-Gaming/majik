@@ -70,7 +70,7 @@ public static class GoblinWelderFactory
     /// call <see cref="WeldResolve"/> directly.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null);
+        Create(owner, zoneService: null);
 
     /// <summary>
     /// Construct Goblin Welder with optional runtime services. When
@@ -87,8 +87,7 @@ public static class GoblinWelderFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        ZoneService? zoneService,
-        IEventBus? eventBus)
+        ZoneService? zoneService)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

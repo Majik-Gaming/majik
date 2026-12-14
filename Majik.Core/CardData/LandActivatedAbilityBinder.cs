@@ -1699,33 +1699,16 @@ public static class LandActivatedAbilityBinder
                         }
                     });
 
-                var attackTrigger = new TriggeredAbility(
+                // CR 603.7a, 603.7c — "this turn" makes it a delayed triggered ability that
+                // triggers each time until the turn ends (cleanup, CR 514.2), even if the land
+                // has left. A creature its controller controls attacks (CR 508.1f).
+                triggersInPlay.RegisterDelayed(new RepeatingDelayedTriggeredAbility(
                     source: land,
                     controller: ctrl,
                     condition: new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CreatureAttacksEvent>(
-                        (e, _) => ReferenceEquals(e.Attacker.Controller, land.Controller ?? ctrl)),
-                    effects: new IEffect[] { tokenEffect },
-                    activeZones: new[] { ZoneType.Battlefield });
-
-                triggersInPlay.RegisterTriggeredAbility(attackTrigger);
-
-                // CR 603.7 — unregister the attack trigger at the next end step,
-                // modelling the printed "this turn" duration.
-                var resolvedAt = LogicalClockScope.Current.NextTimestamp();
-                var cleanup = new DelayedTriggeredAbility(
-                    source: land,
-                    controller: ctrl,
+                        (e, _) => ReferenceEquals(e.Attacker.Controller, ctrl)),
                     about: About.NoObject,
-                    condition: new EventTriggerCondition<StepStartedEvent>(
-                        (e, _) => e.StepType == Majik.Core.StateMachine.StepStateType.End
-                                  && e.Timestamp > resolvedAt),
-                    effects: new IEffect[]
-                    {
-                        new Effect(
-                            $"{land.Name}: unregister attack-token trigger (EOT cleanup)",
-                            () => triggersInPlay.UnregisterTriggeredAbility(attackTrigger)),
-                    });
-                triggersInPlay.RegisterDelayed(cleanup);
+                    effects: new IEffect[] { tokenEffect }));
             });
 
         land.AddAbility(new ActivatedAbility(

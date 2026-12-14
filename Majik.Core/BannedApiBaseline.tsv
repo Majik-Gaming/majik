@@ -660,7 +660,7 @@ non-static card lambda	CardData/Factories/CynicalLonerFactory.cs	3
 class test: Land	CardData/Factories/DaiLiIndoctrinationFactory.cs	1
 non-static card lambda	CardData/Factories/DaiLiIndoctrinationFactory.cs	3
 ICard.HasSubtype(CardSubtype)	CardData/Factories/DalkovanEncampmentFactory.cs	1
-non-static card lambda	CardData/Factories/DalkovanEncampmentFactory.cs	6
+non-static card lambda	CardData/Factories/DalkovanEncampmentFactory.cs	4
 class test: Creature	CardData/Factories/DamnFactory.cs	1
 non-static card lambda	CardData/Factories/DamnFactory.cs	4
 non-static card lambda	CardData/Factories/DampingMatrixFactory.cs	1
@@ -1440,7 +1440,7 @@ ICard.HasType(CardType)	CardData/Factories/HonestRutsteinFactory.cs	2
 non-static card lambda	CardData/Factories/HonestRutsteinFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/HonoredCropCaptainFactory.cs	1
 non-static card lambda	CardData/Factories/HonoredCropCaptainFactory.cs	1
-non-static card lambda	CardData/Factories/HopeOfGhirapurFactory.cs	7
+non-static card lambda	CardData/Factories/HopeOfGhirapurFactory.cs	2
 non-static card lambda	CardData/Factories/HordelingOutburstFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/HorizonSpellbombFactory.cs	1
 non-static card lambda	CardData/Factories/HorizonSpellbombFactory.cs	2
@@ -2842,7 +2842,7 @@ non-static card lambda	CardData/Factories/SteamcoreScholarFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/SteelHellkiteFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SteelHellkiteFactory.cs	1
 class test: Creature	CardData/Factories/SteelHellkiteFactory.cs	1
-non-static card lambda	CardData/Factories/SteelHellkiteFactory.cs	4
+non-static card lambda	CardData/Factories/SteelHellkiteFactory.cs	2
 class test: Creature	CardData/Factories/SteelLeafChampionFactory.cs	1
 non-static card lambda	CardData/Factories/SteelLeafChampionFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/SteelOfTheGodheadFactory.cs	1
@@ -3514,7 +3514,7 @@ ConditionalWeakTable keyed by a card	CardData/GraveyardExileBinder.cs	1
 non-static card lambda	CardData/GraveyardExileBinder.cs	2
 non-static card lambda	CardData/HorizonLandBinder.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/LandActivatedAbilityBinder.cs	1
-non-static card lambda	CardData/LandActivatedAbilityBinder.cs	30
+non-static card lambda	CardData/LandActivatedAbilityBinder.cs	28
 non-static card lambda	CardData/MDFCs/MdfcState.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/ManlandBinder.cs	2
 non-static card lambda	CardData/ManlandBinder.cs	25

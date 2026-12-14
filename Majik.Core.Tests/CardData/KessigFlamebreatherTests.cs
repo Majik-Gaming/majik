@@ -112,7 +112,6 @@ public class KessigFlamebreatherTests
 
         var card = KessigFlamebreatherFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: triggers);
         card.SetZone(ZoneType.Battlefield);
 
@@ -140,7 +139,6 @@ public class KessigFlamebreatherTests
 
         var card = KessigFlamebreatherFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: triggers);
         card.SetZone(ZoneType.Battlefield);
 
@@ -166,7 +164,6 @@ public class KessigFlamebreatherTests
 
         var card = KessigFlamebreatherFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: triggers);
         card.SetZone(ZoneType.Battlefield);
 
@@ -192,7 +189,6 @@ public class KessigFlamebreatherTests
 
         var card = KessigFlamebreatherFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: triggers);
         card.SetZone(ZoneType.Battlefield);
 
@@ -215,7 +211,6 @@ public class KessigFlamebreatherTests
 
         var card = KessigFlamebreatherFactory.Create(
             _alice,
-            eventBus: bus,
             triggers: triggers);
         card.SetZone(ZoneType.Battlefield);
 

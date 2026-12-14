@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.Multiplayer;
 
@@ -21,99 +22,23 @@ namespace Majik.Core.Tests.Multiplayer;
 /// </summary>
 public static class UnprovedThreeSeatLines
 {
-    public static readonly IReadOnlyDictionary<string, int> EachOpponent = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["Ashiok, Dream Render|2"] = 4832,
-        ["Atarka's Command|1"] = 4233,
-        ["Creeping Chill|1"] = 4237,
-        ["Drannith Stinger|1"] = 5069,
-        ["Kaya's Guile|1"] = 4043,
-        ["Liliana's Triumph|1"] = 4043,
-        ["Magmakin Artillerist|1"] = 5069,
-        ["Magmakin Artillerist|3"] = 5069,
-        ["Malboro|1"] = 5069,
-        ["Molten Gatekeeper|1"] = 5069,
-        ["Narset, Parter of Veils|1"] = 4789,
-        ["Netherborn Phalanx|1"] = 5069,
-        ["Resolute Survivors|2"] = 5066,
-    };
+    /// <summary>The lists, one file for all wordings (#5828): wording, card,
+    /// line, issue.</summary>
+    public const string List = "Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv";
 
-    public static readonly IReadOnlyDictionary<string, int> TargetOpponent = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["Alms of the Vein|1"] = 4237,
-        ["Archive Trap|2"] = 4877,
-        ["Collective Brutality|2"] = 4043,
-        ["Collective Defiance|2"] = 4233,
-        ["Dai Li Indoctrination|1"] = 4043,
-        ["Emrakul, the Promised End|2"] = 4569,
-        ["Harsh Scrutiny|1"] = 4043,
-        ["Imaginary Threats|1"] = 5069,
-        ["Inferno Jet|1"] = 5069,
-        ["Intimidation Tactics|1"] = 5069,
-        ["Jeskai Charm|1"] = 4233,
-        ["Lonis, Cryptozoologist|2"] = 4958,
-        ["Memory Leak|1"] = 5069,
-        ["Pelakka Predation // Pelakka Caverns|1"] = 3641,
-        ["Risk Factor|1"] = 4859,
-    };
+    private static readonly IReadOnlyList<string[]> Rows = ExceptionList.OfLists(
+        ExceptionList.Rows(List, columns: 4, keyColumns: 3),
+        nameof(OpponentWordings.EachOpponent), nameof(OpponentWordings.TargetOpponent),
+        nameof(OpponentWordings.EachPlayer), nameof(OpponentWordings.AnOpponent));
 
-    public static readonly IReadOnlyDictionary<string, int> EachPlayer = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["Archon of Emeria|2"] = 4786,
-        ["Blasphemous Edict|2"] = 4877,
-        ["Burning Inquiry|1"] = 4931,
-        ["Exhume|1"] = 4795,
-        ["Homing Sliver|1"] = 5069,
-        ["Reforge the Soul|1"] = 4405,
-        ["Rotting Rats|1"] = 5069,
-        ["Show and Tell|1"] = 4795,
-        ["Spirit of the Labyrinth|1"] = 4790,
-        ["Wheel of Fortune|1"] = 4795,
-    };
+    public static readonly IReadOnlyDictionary<string, int> EachOpponent = Of(OpponentWordings.EachOpponent);
+    public static readonly IReadOnlyDictionary<string, int> TargetOpponent = Of(OpponentWordings.TargetOpponent);
+    public static readonly IReadOnlyDictionary<string, int> EachPlayer = Of(OpponentWordings.EachPlayer);
+    public static readonly IReadOnlyDictionary<string, int> AnOpponent = Of(OpponentWordings.AnOpponent);
 
-    public static readonly IReadOnlyDictionary<string, int> AnOpponent = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["Aboleth Spawn|3"] = 4798,
-        ["Alabaster Host Intercessor|1"] = 5069,
-        ["Angel of Sanctions|2"] = 5069,
-        ["Archfiend of Ifnir|2"] = 5069,
-        ["Archfiend of Sorrows|2"] = 5069,
-        ["Archive Trap|1"] = 4877,
-        ["Artist's Talent|5"] = 4989,
-        ["Ashiok, Dream Render|1"] = 4832,
-        ["Atarka's Command|1"] = 4233,
-        ["Aven Mindcensor|3"] = 4989,
-        ["Baleful Mastery|2"] = 4236,
-        ["Crime // Punishment|1"] = 3730,
-        ["Deceiver Exarch|2"] = 4912,
-        ["Detention Chariot|1"] = 5069,
-        ["Fact or Fiction|1"] = 4912,
-        ["Falkenrath Pit Fighter|1"] = 4989,
-        ["Fellwar Stone|1"] = 4989,
-        ["Grand Abolisher|1"] = 3828,
-        ["Hampering Snare|1"] = 5069,
-        ["Howler's Heavy|2"] = 5069,
-        ["Ice Flan|1"] = 5069,
-        ["Karn, Scion of Urza|1"] = 4687,
-        ["Kaya's Guile|1"] = 4043,
-        ["Landscaper Colos|1"] = 5069,
-        ["Maha, Its Feathers Night|3"] = 4789,
-        ["Obstinate Baloth|2"] = 4989,
-        ["Pawpatch Recruit|3"] = 4989,
-        ["Runaway Boulder|2"] = 5069,
-        ["Shadowspear|2"] = 4913,
-        ["Sigarda, Host of Herons|2"] = 4983,
-        ["Soaring Thought-Thief|3"] = 4790,
-        ["Suffocating Fumes|1"] = 5069,
-        ["Terror Ballista|2"] = 5069,
-        ["Thundering Broodwagon|2"] = 5069,
-        ["Trade the Helm|1"] = 5069,
-        ["Unsettled Mariner|2"] = 5051,
-        ["Veil of Summer|1"] = 3947,
-        ["Vizier of the True|2"] = 5066,
-        ["Wishclaw Talisman|2"] = 4412,
-        ["Zealous Persecution|1"] = 4405,
-    };
+    private static IReadOnlyDictionary<string, int> Of(OpponentWordings wording) =>
+        Rows.Where(r => r[0] == wording.ToString())
+            .ToDictionary(r => $"{r[1]}|{r[2]}", r => ExceptionList.Number(r[3]), StringComparer.Ordinal);
 
     /// <summary>The wordings that keep a list, with the list.</summary>
     public static readonly IReadOnlyDictionary<OpponentWordings, IReadOnlyDictionary<string, int>> Listed =

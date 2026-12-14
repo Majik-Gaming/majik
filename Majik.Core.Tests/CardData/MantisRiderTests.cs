@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -27,8 +28,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class MantisRiderTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     // -----------------------------------------------------------------------
     // Mantis Rider — card identity
@@ -327,13 +328,14 @@ public class MantisRiderTests
     }
 
     [Fact]
-    public void ReflectorMage_EtbEffect_NameBan_LiftsOnControllersNextTurn_WithEventBus()
+    public async Task ReflectorMage_EtbEffect_NameBan_LiftsOnControllersNextTurn_WithEventBus()
     {
         try
         {
-            var alice = new Player("Alice", 20);
-            var bob = new Player("Bob", 20);
-            var bus = new EventBus();
+            using var game = new TestGame();
+            var alice = game.Alice;
+            var bob = game.Bob;
+            var bus = game.Services.EventBus;
 
             var uniqueName = "Reflector Mage Test Bears " + Guid.NewGuid();
             var target = new Creature(uniqueName, "1G", 2, 2);
@@ -342,13 +344,14 @@ public class MantisRiderTests
             bob.Zones.Battlefield.AddCard(target);
             target.SetZone(ZoneType.Battlefield);
 
-            var mage = ReflectorMageFactory.Create(alice, zoneService: null, eventBus: bus, triggers: null);
+            var mage = ReflectorMageFactory.Create(alice, zoneService: null, triggers: null);
             var etb = mage.Abilities.OfType<TriggeredAbility>().Single();
             etb.SetChosenTargets(new IReadOnlyList<object>[]
             {
                 new object[] { target },
             });
-            foreach (var effect in etb.Effects) effect.Execute();
+            foreach (var effect in etb.Effects)
+            await effect.ExecuteAsync(ResolutionContext.For(alice, agent: null, game: null, chosenTargets: null));
 
             CastingRestrictions.IsCardNameBlockedForPlayer(bob, uniqueName).Should().BeTrue();
 

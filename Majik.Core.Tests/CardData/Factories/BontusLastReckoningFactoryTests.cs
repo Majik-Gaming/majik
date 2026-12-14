@@ -73,7 +73,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
         var aLand = NewLand(_alice);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob }, eventBus: null);
+            _alice, new[] { _alice, _bob });
         foreach (var e in effects) e.Execute();
 
         aBear.Zone.Should().Be(ZoneType.Graveyard);
@@ -95,7 +95,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
         var oppLand = NewLand(_bob);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob }, eventBus: null);
+            _alice, new[] { _alice, _bob });
         foreach (var e in effects) e.Execute();
 
         UntapStepRestrictions.ShouldSkipUntap(myLand1, _alice).Should().BeTrue(
@@ -117,7 +117,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
         _game.Place(_alice, myArtifact);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob }, eventBus: null);
+            _alice, new[] { _alice, _bob });
         foreach (var e in effects) e.Execute();
 
         UntapStepRestrictions.ShouldSkipUntap(myArtifact, _alice).Should().BeFalse(
@@ -129,13 +129,14 @@ public class BontusLastReckoningFactoryTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void BusWired_SkipLiftsAfterCastersNextUntapStep()
+    public async Task BusWired_SkipLiftsAfterCastersNextUntapStep()
     {
         var myLand = NewLand(_alice);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob }, eventBus: _bus);
-        foreach (var e in effects) e.Execute();
+            _alice, new[] { _alice, _bob });
+        foreach (var e in effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         UntapStepRestrictions.ShouldSkipUntap(myLand, _alice).Should().BeTrue();
 
@@ -152,7 +153,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
         var myLand = NewLand(_alice);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob }, eventBus: _bus);
+            _alice, new[] { _alice, _bob });
         foreach (var e in effects) e.Execute();
 
         // Bob's untap step fires — must NOT clear Alice's land restriction.

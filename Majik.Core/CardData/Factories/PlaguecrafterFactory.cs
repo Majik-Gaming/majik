@@ -73,7 +73,7 @@ public static class PlaguecrafterFactory
     /// dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, agent: null, eventBus: null);
+        Create(owner, triggers: null, agent: null);
 
     /// <summary>
     /// Construct Plaguecrafter with optional runtime services. The ETB "each
@@ -94,16 +94,10 @@ public static class PlaguecrafterFactory
     /// player's "of their choice" sacrifice / discard pick. Null reads each
     /// affected player's live agent from <see cref="AgentRegistry"/>, then
     /// falls back to a deterministic first-eligible / first-card pick.</param>
-    /// <param name="eventBus">Optional event bus. When supplied, each forced
-    /// sacrifice publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a)
-    /// so "whenever a/an [player] sacrifices …" aristocrat payoffs (Mayhem
-    /// Devil, It That Betrays) observe it; null → the legacy publish-nothing
-    /// posture.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        IPlayerAgent? agent,
-        IEventBus? eventBus = null)
+        IPlayerAgent? agent)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -123,7 +117,7 @@ public static class PlaguecrafterFactory
             $"{CardName}: each player sacrifices a creature or planeswalker of their choice; each who can't discards a card",
             async ctx =>
             {
-                await ResolveAsync(ctx, agent, ResolvingGame.EventBus(ctx, eventBus)).ConfigureAwait(false);
+                await ResolveAsync(ctx, agent).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(
@@ -146,8 +140,7 @@ public static class PlaguecrafterFactory
     // -----------------------------------------------------------------------
     private static async ValueTask ResolveAsync(
         ResolutionContext rc,
-        IPlayerAgent? agentOverride,
-        IEventBus? eventBus)
+        IPlayerAgent? agentOverride)
     {
         if (rc.Game is null) return; // shape path — no live game.
 

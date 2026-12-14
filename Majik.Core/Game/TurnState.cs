@@ -13,6 +13,7 @@ namespace Majik.Core.Game;
 /// Owned by <see cref="TurnDriver"/>; counters are incremented by subscribing
 /// to <see cref="Majik.Core.Events.CardMovedEvent"/> and
 /// <see cref="Majik.Core.Events.CardDrawnEvent"/> on the game's event bus.
+/// Damage is recorded where it is dealt (<see cref="Effects.DamageFunnel"/>).
 /// </summary>
 public sealed class TurnState
 {
@@ -49,14 +50,46 @@ public sealed class TurnState
     /// <summary>Combat phases begun this turn (CR 506.1): 1 during the first.</summary>
     public int CombatPhasesThisTurn { get; private set; }
 
-    private readonly HashSet<Guid> _playersDealtCombatDamage = new();
+    // #5774 — the turn's damage, one row for each damage event, in order (CR 120.3). The one
+    // record of it: a "dealt damage by" question is a query on these rows.
+    private readonly List<DamageDealt> _damage = new();
+
+    /// <summary>Records damage that was dealt. <see cref="Effects.DamageFunnel"/>, the one place
+    /// damage is dealt, calls this with the amount left after prevention, replacement and
+    /// redirection (CR 614, 615).</summary>
+    internal void RecordDamage(in DamageDealt damage) => _damage.Add(damage);
+
+    /// <summary>Whether <paramref name="source"/> (an object, CR 400.7) has dealt
+    /// <paramref name="player"/> damage this turn: combat damage (CR 510) or noncombat.</summary>
+    public bool WasDealtDamageBy(Player player, ObjectRef source, bool combat)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        foreach (var row in _damage)
+            if (row.Combat == combat && row.Player == player.Id && row.Source == source) return true;
+        return false;
+    }
+
+    /// <summary><see cref="WasDealtDamageBy(Player, ObjectRef, bool)"/> for a creature,
+    /// planeswalker or battle.</summary>
+    public bool WasDealtDamageBy(ObjectRef recipient, ObjectRef source, bool combat)
+    {
+        foreach (var row in _damage)
+            if (row.Combat == combat && row.Object == recipient && row.Source == source) return true;
+        return false;
+    }
 
     /// <summary>How many players have been dealt combat damage this turn (CR 510.2), a player who
     /// has since left the game included.</summary>
-    public int PlayersDealtCombatDamageThisTurn => _playersDealtCombatDamage.Count;
-
-    /// <summary>Records that <paramref name="player"/> was dealt combat damage (CR 510.2).</summary>
-    public void RecordCombatDamageDealtTo(Player player) => _playersDealtCombatDamage.Add(player.Id);
+    public int PlayersDealtCombatDamageThisTurn
+    {
+        get
+        {
+            var players = new HashSet<Guid>();
+            foreach (var row in _damage)
+                if (row.Combat && row.Player is { } player) players.Add(player);
+            return players.Count;
+        }
+    }
 
     /// <summary>Total number of permanents that left the battlefield this turn.</summary>
     public int PermanentsLeftBattlefieldThisTurn { get; private set; }
@@ -486,8 +519,11 @@ public sealed class TurnState
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
         CombatPhasesThisTurn = src.CombatPhasesThisTurn;
-        foreach (var origId in src._playersDealtCombatDamage)
-            _playersDealtCombatDamage.Add(idRemap.TryGetValue(origId, out var dealtId) ? dealtId : origId);
+        // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
+        foreach (var row in src._damage)
+            _damage.Add(row.Player is { } damaged && idRemap.TryGetValue(damaged, out var copied)
+                ? row with { Player = copied }
+                : row);
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
         // ── Guid-keyed counter dictionaries — remap keys ─────────────────────
@@ -550,6 +586,7 @@ public sealed class TurnState
     internal Action RememberForReversal()
     {
         var (died, left) = (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
+        var damages = _damage.Count;
         var restore = new List<Action>();
         Keep(_creatureExitsByController);
         Keep(_permanentsLeftByController);
@@ -562,6 +599,7 @@ public sealed class TurnState
         return () =>
         {
             (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, left);
+            if (_damage.Count > damages) _damage.RemoveRange(damages, _damage.Count - damages);
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             _permanentsEnteredThisTurn.UnionWith(entered);
@@ -592,7 +630,7 @@ public sealed class TurnState
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;
         CombatPhasesThisTurn = 0;
-        _playersDealtCombatDamage.Clear();
+        _damage.Clear();
         _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();
         _cardsDrawnByPlayer.Clear();
@@ -606,3 +644,14 @@ public sealed class TurnState
         _permanentsToGraveyardByController.Clear();
     }
 }
+
+/// <summary>
+/// One damage event of the turn (CR 120.3). Exactly one of <paramref name="Player"/> and
+/// <paramref name="Object"/> is set.
+/// </summary>
+/// <param name="Source">The source, as the object it was (CR 400.7).</param>
+/// <param name="Player">The <see cref="Players.Player.Id"/> of the player dealt the damage.</param>
+/// <param name="Object">The creature, planeswalker or battle dealt the damage.</param>
+/// <param name="Amount">The damage dealt, after prevention and replacement.</param>
+/// <param name="Combat">Whether it was combat damage (CR 510).</param>
+public readonly record struct DamageDealt(ObjectRef Source, Guid? Player, ObjectRef? Object, int Amount, bool Combat);

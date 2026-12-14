@@ -57,14 +57,6 @@ public static class ExpeditionMapFactory
     public const string PrintedManaCost = "{1}";
 
     /// <summary>
-    /// Construct Expedition Map owned and controlled by
-    /// <paramref name="owner"/>. Shape-only — no event bus, so the
-    /// self-sacrifice cost publishes nothing (legacy posture; dispatcher /
-    /// structural tests).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -74,15 +66,12 @@ public static class ExpeditionMapFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -102,7 +91,7 @@ public static class ExpeditionMapFactory
             "Expedition Map: tutor a land -> hand + sac self",
             async ctx =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
 
                 var candidates = owner.Zones.Library.GetCards()
                     .Where(c => c.HasType(CardType.Land))

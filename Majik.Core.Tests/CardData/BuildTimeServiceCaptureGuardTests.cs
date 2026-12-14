@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -52,40 +53,9 @@ public sealed class BuildTimeServiceCaptureGuardTests(ITestOutputHelper output)
     /// context. Per file: the site count and why. Shrink-only: lower or remove
     /// an entry when its file is fixed, never add one. Filed as #4165.
     /// </summary>
-    private static readonly Dictionary<string, (int Sites, string Reason)> Known = new(StringComparer.Ordinal)
-    {
-        ["ArenaOfGloryFactory.cs"] = (2, "Exert callback subscribes at build on the captured bus: no resolution context (#4165)"),
-        ["ArtistsTalentFactory.cs"] = (1, "Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)"),
-        ["BanditsTalentFactory.cs"] = (1, "Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)"),
-        ["BloodthirstyAdversaryFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["BontusLastReckoningFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["BattlefieldRegistrations.cs"] = (1, "Not an effect body: the registration behind CardBuildContext, made as the card enters the battlefield of the game it was built for (correct; #4788)"),
-        ["BlockLegality.cs"] = (1, "Combat rules, not an effect body: a LINQ predicate reading the game's layers service at declaration (correct; #4187)"),
-        ["CaretakersTalentFactory.cs"] = (3, "Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)"),
-        ["ChillingGraspFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["CombatDeclarationRules.cs"] = (2, "Combat rules, not an effect body: LINQ predicates reading the game's layers service at declaration (correct; #4187)"),
-        ["CryptcallerChariotFactory.cs"] = (1, "Event subscription made at build on the captured bus (#4165)"),
-        ["EffectDefinition.cs"] = (1, "JSON effect factory delegate has no resolution context (#4165)"),
-        ["FlashbackFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["FrostLynxFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["FrostwalkBastionFactory.cs"] = (1, "One event subscription made at build on the captured bus (#4165)"),
-        ["UntapStepRestrictions.cs"] = (1, "The tap-and-skip helper's own handler on the bus it is given (correct); moved here from FrostwalkBastionFactory.cs (#4619)"),
-        ["GoryosVengeanceFactory.cs"] = (2, "Splice delegate (controller => ..) has no resolution context (#4165)"),
-        ["KeywordBinder.cs"] = (1, "A LINQ predicate run at build in a binder given the live game's services, not an effect body (correct; #4165)"),
-        ["MaraudingMakoFactory.cs"] = (2, "Event subscription made at build on the captured bus (#4165)"),
-        ["PayUnlessCounterRider.cs"] = (1, "Passes the stack to OracleSpellBinder.LiveStack(stack, ctx, ..), which returns the resolving game's (correct; #4187)"),
-        ["Proliferate.cs"] = (2, "ProliferateEffect passes its services to Proliferate.RunAsync(ctx, ..), which reads ResolvingGame (correct; #4187)"),
-        ["ProwessFactory.cs"] = (1, "The pump registers on the layers service the trigger is bound to (BoundServices identifies a prowess trigger by it); the simulated copy is #4165 (#4187)"),
-        ["SagaBinder.cs"] = (8, "Legacy chapter bodies pass their build-time services to effect helpers (#4165, #3845)"),
-        ["SengirVampireFactory.cs"] = (2, "Event subscription made at build on the captured bus (#4165)"),
-        ["SleepFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["StormchasersTalentFactory.cs"] = (1, "Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)"),
-        ["ThroughTheBreachFactory.cs"] = (2, "Splice delegate (controller => ..) has no resolution context (#4165)"),
-        ["TidebinderMageFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["UnderworldBreachFactory.cs"] = (2, "Event subscription made at build on the captured bus (#4165)"),
-        ["VoiceOfResurgenceFactory.cs"] = (2, "Trigger condition (e, _) => .. reads the captured stack (#4165)"),
-        ["WallOfFrostFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-    };
+    private static readonly IReadOnlyDictionary<string, (int Sites, string Reason)> Known =
+        ExceptionList.Rows("Majik.Core.Tests/CardData/build-time-service-captures.tsv", columns: 3)
+            .ToDictionary(r => r[0], r => (ExceptionList.Number(r[2]), r[1]), StringComparer.Ordinal);
 
     internal sealed record Site(string File, int Line, string Service, string Call);
 

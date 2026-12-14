@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the oracle text.
 /// - <b>Cycling {3}</b> (CR 702.32) — wired through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost
-///   <see cref="ManaCostCost"/>(<c>"3"</c>). When the bus is supplied,
+///   <see cref="ManaCostCost"/>(<c>"3"</c>). In a game,
 ///   cycling resolve publishes <see cref="CardCycledEvent"/> (CR 702.32d
 ///   "Whenever a player cycles a card") so Lightning Rift / Astral Slide /
 ///   Decree of Justice triggers fire.
@@ -57,19 +57,16 @@ public static class SavaiTriomeFactory
     /// publish <see cref="CardCycledEvent"/>).
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, replacements: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Savai Triome with full bus wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus the cycling resolve
-    /// publishes <see cref="CardCycledEvent"/> against (CR 702.32d).</param>
     /// <param name="replacements">Optional replacement bus the
     /// enters-tapped restriction (CR 614.1c) is registered against.</param>
     public static Land Create(
         Player owner,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -105,7 +102,7 @@ public static class SavaiTriomeFactory
         // the DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(land, new ManaCostCost("3"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("3"));
 
         return land;
     }

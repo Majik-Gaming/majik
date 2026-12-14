@@ -118,16 +118,13 @@ public static class IntiSeneschalOfTheSunFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null,
+        Create(owner, triggers: null, effects: null,
             attackTargetResolver: null, mayDiscard: null);
 
     /// <summary>
     /// Construct Inti with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, the discard trigger's impulse
-    /// grant clears on the controller's next <see cref="StepStateType.End"/>
-    /// step (CR 514.2).</param>
     /// <param name="triggers">TriggerManager the attack + discard triggers
     /// are registered with so they surface as pending. May be null.</param>
     /// <param name="effects">ContinuousEffectsService used by the attack
@@ -148,7 +145,6 @@ public static class IntiSeneschalOfTheSunFactory
     /// upside branch).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects,
         Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver = null,
@@ -163,7 +159,7 @@ public static class IntiSeneschalOfTheSunFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
         AddAttackTrigger(card, owner, effects, attackTargetResolver, mayDiscard, triggers);
-        AddDiscardTrigger(card, owner, eventBus, triggers);
+        AddDiscardTrigger(card, owner, triggers);
 
         return card;
     }
@@ -322,7 +318,6 @@ public static class IntiSeneschalOfTheSunFactory
     private static void AddDiscardTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         var condition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
@@ -339,7 +334,7 @@ public static class IntiSeneschalOfTheSunFactory
 
         var exileEffect = Effect.WithContext(
             $"{CardName}: on discard, exile the top card of your library; you may play it until your next end step",
-            rc => ResolveDiscardTrigger(card, owner, ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveDiscardTrigger(card, owner, ResolvingGame.EventBus(rc, null)));
 
         var discardTrigger = new TriggeredAbility(
             source: card,

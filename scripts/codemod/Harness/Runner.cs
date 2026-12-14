@@ -251,6 +251,9 @@ public static class Runner
 
     private sealed record Loaded(CSharpCompilation Compilation, Dictionary<string, SyntaxTree> Trees);
 
+    /// <summary>A project's sources as one compilation, for a rewrite that decides from another project than the one it edits.</summary>
+    internal static CSharpCompilation LoadCompilation(string projectDir) => LoadProject(projectDir, []).Compilation;
+
     private static Loaded LoadProject(string projectDir, IReadOnlyList<string> references)
     {
         var options = new CSharpParseOptions(LanguageVersion.Preview);

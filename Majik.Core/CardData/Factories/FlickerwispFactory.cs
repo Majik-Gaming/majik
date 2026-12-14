@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger attached for
 ///   shape inspection; not registered with a <see cref="TriggerManager"/>.
 ///   Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired.
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired.
 ///   ETB trigger registered with <paramref name="triggers"/> so
 ///   <see cref="CardMovedEvent"/>s on the bus route it to the stack.
 /// </summary>
@@ -74,7 +74,7 @@ public static class FlickerwispFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Flickerwisp with optional runtime services. When
@@ -84,7 +84,6 @@ public static class FlickerwispFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

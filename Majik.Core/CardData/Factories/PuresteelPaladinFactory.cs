@@ -52,7 +52,7 @@ public static class PuresteelPaladinFactory
     /// ETB-draw trigger and the zero-equip static are on the card.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Puresteel Paladin with optional runtime services.
@@ -61,7 +61,6 @@ public static class PuresteelPaladinFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -246,8 +246,6 @@ public sealed class OnceEachTurnTriggersInAGameTests
     }
 
     // ── A copy of the game ──────────────────────────────────────────────
-    // A copy does not yet register the triggered abilities of the permanents
-    // it starts with (#5785), so these bind the one under test by hand.
 
     [Fact]
     public async Task ACopyOfTheGame_CarriesTheUseAndStartsOverOnItsNextTurn()
@@ -263,8 +261,6 @@ public sealed class OnceEachTurnTriggersInAGameTests
             game.Services.Stack, game.Services.TurnState, game.Services.Cards);
         var forkAlice = fork.State.PlayerFor(alice);
         var forkBaubles = baubles.Select(b => (Permanent)fork.State.CardMap[b.InstanceId]).ToList();
-        fork.Game.Services.Triggers.BindCard(
-            fork.State.CardMap[alice.Zones.Battlefield.GetCards().Single(c => c.Name == Tameshi).InstanceId]);
         using (fork.Game.EnterScope())
         {
             fork.Driver.SetPosition(forkAlice, 1, StepStateType.PreCombatMain);
@@ -298,7 +294,6 @@ public sealed class OnceEachTurnTriggersInAGameTests
         var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Services.TurnState, game.Services.Cards);
         var forkAlice = fork.State.PlayerFor(alice);
-        fork.Game.Services.Triggers.BindCard(fork.State.CardMap[investigator.InstanceId]);
         using (fork.Game.EnterScope())
         {
             fork.Driver.SetPosition(forkAlice, 1, StepStateType.PreCombatMain);

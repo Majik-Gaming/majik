@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.Events;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -114,13 +115,13 @@ public class OnslaughtCyclingLandFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
         var thicket = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Tranquil Thicket", "G", "Forest" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(thicket);
         thicket.SetZone(ZoneType.Hand);
@@ -152,13 +153,13 @@ public class OnslaughtCyclingLandFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
         var steppe = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Secluded Steppe", "W", "Plains" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(steppe);
         steppe.SetZone(ZoneType.Hand);
@@ -259,13 +260,13 @@ public class OnslaughtCyclingLandFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
         var moor = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Barren Moor", "B", "Swamp" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(moor);
         moor.SetZone(ZoneType.Hand);
@@ -297,13 +298,13 @@ public class OnslaughtCyclingLandFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
         var cave = OnslaughtCyclingLandFactory.Create(
             _alice,
             new[] { "Forgotten Cave", "R", "Mountain" },
-            eventBus: bus,
             replacements: null);
         _alice.Zones.Hand.AddCard(cave);
         cave.SetZone(ZoneType.Hand);

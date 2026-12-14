@@ -60,8 +60,7 @@ public static class TheRestorationOfEiganjoArchitectOfRestorationFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
         => TheRestorationOfEiganjoFactory.Create(
-            owner, zoneService, eventBus, triggers);
+            owner, zoneService, triggers);
 }

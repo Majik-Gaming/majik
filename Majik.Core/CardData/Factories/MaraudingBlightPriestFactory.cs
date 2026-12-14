@@ -73,7 +73,7 @@ public static class MaraudingBlightPriestFactory
     /// opponent resolver). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Marauding Blight-Priest. When <paramref name="triggers"/> is
@@ -85,7 +85,6 @@ public static class MaraudingBlightPriestFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -132,11 +131,6 @@ public static class MaraudingBlightPriestFactory
 
         card.AddAbility(lifegainTrigger);
         triggers?.RegisterTriggeredAbility(lifegainTrigger);
-
-        // The event bus drives bus-fired LifeChangedEvents into the registered
-        // TriggerManager; no Vito-style "that much" amount snapshot is needed
-        // because the drain amount is a flat 1 (CR 603.7 is moot here).
-        _ = eventBus;
 
         return card;
     }

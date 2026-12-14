@@ -99,7 +99,7 @@ public static class TheOzolithFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Artifact Create(Player owner)
-        => Create(owner, replacements: null, eventBus: null, triggers: null);
+        => Create(owner, replacements: null, triggers: null);
 
     /// <summary>
     /// Constructs The Ozolith with optional runtime services. When
@@ -108,14 +108,13 @@ public static class TheOzolithFactory
     /// <paramref name="replacements"/> is supplied the begin-of-combat move
     /// routes counter placement on the destination creature through the bus
     /// (Hardened Scales / Winding Constrictor / Doubling Season apply,
-    /// CR 614). When <paramref name="eventBus"/> is supplied the post-commit
+    /// CR 614). In a game the post-commit
     /// <see cref="CounterAddedEvent"/> is published for downstream
     /// "whenever one or more counters are put on …" triggers (CR 603.6).
     /// </summary>
     public static Artifact Create(
         Player owner,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -166,7 +165,7 @@ public static class TheOzolithFactory
                     ObjectViews.Of(left.Card, left.Object).Status.Counters,
                     to: abilitySource,
                     replacements: ResolvingGame.Replacements(rc, replacements),
-                    eventBus: ResolvingGame.EventBus(rc, eventBus));
+                    eventBus: ResolvingGame.EventBus(rc, null));
             });
 
         captureTrigger = new TriggeredAbility(
@@ -216,7 +215,7 @@ public static class TheOzolithFactory
                     from: abilitySource,
                     to: target,
                     replacements: ResolvingGame.Replacements(ctx, replacements),
-                    eventBus: ResolvingGame.EventBus(ctx, eventBus));
+                    eventBus: ResolvingGame.EventBus(ctx, null));
             });
 
         moveTrigger = new TriggeredAbility(

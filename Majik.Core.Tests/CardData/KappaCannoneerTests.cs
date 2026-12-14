@@ -230,7 +230,7 @@ public class KappaCannoneerTests
     {
         var effects = new ContinuousEffectsService();
         var kappa = KappaCannoneerFactory.Create(
-            _alice, eventBus: null, triggers: null, continuousEffects: effects);
+            _alice, triggers: null, continuousEffects: effects);
         kappa.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(kappa);
 

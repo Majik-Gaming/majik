@@ -72,10 +72,10 @@ namespace Majik.Core.CardData.Factories;
 ///   threaded (the reflexive sacrifice no-ops at resolution without an agent,
 ///   honouring the "you may" default-decline). This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?, ReplacementBus?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired. <paramref name="triggers"/> registers the ETB + attack
-///   triggers; <paramref name="eventBus"/> publishes the sacrifice /
-///   counter-added events; <paramref name="replacements"/> lets the +1/+1
+///   triggers; the game's event bus publishes the
+///   sacrifice / counter-added events; <paramref name="replacements"/> lets the +1/+1
 ///   counters be rewritten by replacement effects.
 ///
 /// ## Deferred (v1 gaps)
@@ -102,7 +102,7 @@ public static class FelotharDawnOfTheAbzanFactory
     /// agent). This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null, replacements: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Felothar, Dawn of the Abzan with optional runtime services.
@@ -111,16 +111,12 @@ public static class FelotharDawnOfTheAbzanFactory
     /// <param name="triggers">When supplied, the ETB + attack triggers are
     /// registered so the matching events queue their abilities on the stack
     /// automatically.</param>
-    /// <param name="eventBus">When supplied the sacrifice publishes the
-    /// CR 701.16 <see cref="PermanentSacrificedEvent"/> and the counter
-    /// placements publish <see cref="CounterAddedEvent"/>.</param>
     /// <param name="replacements">When supplied the +1/+1 counter placements
     /// route through <see cref="CountersService.Add"/> so Hardened Scales /
     /// Doubling Season can rewrite the count (CR 614).</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus = null,
         ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -145,14 +141,14 @@ public static class FelotharDawnOfTheAbzanFactory
         // ETB event, one on the attack event.
         // ----------------------------------------------------------------
         var etbTrigger = BuildTrigger(
-            card, owner, eventBus, replacements,
+            card, owner, replacements,
             Triggers.OnEnterBattlefieldSelf(card),
             $"{CardName}: enters — may sacrifice a nonland permanent, then +1/+1 to each creature");
         card.AddAbility(etbTrigger);
         triggers?.RegisterTriggeredAbility(etbTrigger);
 
         var attackTrigger = BuildTrigger(
-            card, owner, eventBus, replacements,
+            card, owner, replacements,
             Triggers.OnAttackSelf(card),
             $"{CardName}: attacks — may sacrifice a nonland permanent, then +1/+1 to each creature");
         card.AddAbility(attackTrigger);
@@ -173,14 +169,13 @@ public static class FelotharDawnOfTheAbzanFactory
     private static TriggeredAbility BuildTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         ReplacementBus? replacements,
         ITriggerCondition condition,
         string label)
     {
         var effect = new Effect(label, async ctx =>
         {
-            var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+            var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
             // CR 603.6a, 113.7a — the ability resolves even if this permanent has left (#3998).
             var controller = ctx.You(card);
 

@@ -69,7 +69,7 @@ public sealed class StandingRegistrationsInACopyInAGameTests
         Is(bobs, CardSubtype.Mountain).Should().BeFalse();
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5773")]
+    [Fact]
     public async Task Rule611_3a_MagusOfTheMoonEnteringInTheCopyMakesMountainsThereOnly()
     {
         var magus = _game.Place(Alice, "Magus of the Moon", ZoneType.Hand);
@@ -138,7 +138,7 @@ public sealed class StandingRegistrationsInACopyInAGameTests
         Bob.Zones.Library.GetCards().Should().HaveCount(2, "the game copied drew nothing");
     }
 
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5773")]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Rule614_QuantumRiddlerAddsACardToTheCopysDraw(bool entersInTheCopy)

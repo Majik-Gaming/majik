@@ -11,6 +11,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
@@ -29,11 +30,10 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "Guard")]
 public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
 {
-    /// <summary>Cards whose printed behaviour is missing in a real game.</summary>
-    private static readonly IReadOnlyDictionary<string, string> Broken = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Ocelot Pride"] = "no Cat token at the end step after gaining life (life 23)",
-    };
+    /// <summary>Cards whose printed behaviour is missing in a real game.
+    /// The list is <c>broken-behaviour.tsv</c> (#5828).</summary>
+    private static readonly IReadOnlyDictionary<string, string> Broken =
+        ExceptionList.Texts("Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv");
 
     [Fact]
     public void BrokenList_NamesOnlyCheckedCards() =>

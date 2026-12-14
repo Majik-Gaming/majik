@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape + Flying + ETB trigger attached
 ///   for shape inspection; no ZoneService wiring (raw zone-move fallback).
 ///   Suitable for shape tests and the <see cref="NamedCardFactory"/> dispatcher.
-/// - <see cref="Create(Player, ZoneService, IEventBus, TriggerManager)"/>
+/// - <see cref="Create(Player, ZoneService, TriggerManager)"/>
 ///   — full wiring: ZoneService routes the bounce (CR 700.4 / 614 replacement
 ///   bus fires), eventBus receives CardMovedEvent for downstream triggers, and
 ///   TriggerManager evaluates the ETB trigger so it fires automatically when the
@@ -77,7 +77,7 @@ public static class KorSkyfisherFactory
     /// Suitable for shape tests and the <see cref="NamedCardFactory"/> dispatcher.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Kor Skyfisher.
@@ -92,15 +92,12 @@ public static class KorSkyfisherFactory
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="zoneService">Zone service for replacement-bus-aware moves.
     /// May be null — raw zone move is used as fallback.</param>
-    /// <param name="eventBus">Event bus to publish <see cref="CardMovedEvent"/>
-    /// on bounce. May be null.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
     /// against. May be null — trigger is attached to the card shape only
     /// (not subscribed for automatic firing).</param>
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

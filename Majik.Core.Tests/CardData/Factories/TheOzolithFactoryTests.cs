@@ -90,7 +90,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);
@@ -120,7 +120,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);
@@ -142,7 +142,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);
@@ -185,7 +185,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);
@@ -204,7 +204,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);
@@ -224,7 +224,7 @@ public class TheOzolithFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, eventBus: bus, triggers: triggers);
+        var ozolith = TheOzolithFactory.Create(_alice, replacements: null, triggers: triggers);
         ozolith.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(ozolith);
         triggers.BindCard(ozolith);

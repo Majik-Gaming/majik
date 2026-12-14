@@ -57,15 +57,15 @@ public static class PhyrexianArenaFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Phyrexian Arena with optional event bus + trigger manager.
+    /// Construct Phyrexian Arena with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the upkeep trigger is
     /// registered so an Upkeep <see cref="StepStartedEvent"/> for the
     /// controller automatically places it on the stack.
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

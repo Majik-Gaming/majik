@@ -76,7 +76,7 @@ public static class VexingBaubleFactory
     /// dispatcher / structural tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, stack: null, eventBus: null);
+        Create(owner, triggers: null, stack: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -89,7 +89,7 @@ public static class VexingBaubleFactory
     /// still wire through the three-arg overload (separate wiring).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, stack: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, stack: null);
 
     /// <summary>
     /// Construct Vexing Bauble with optional runtime services.
@@ -100,14 +100,10 @@ public static class VexingBaubleFactory
     /// <param name="stack">The live stack — required for the counter effect
     /// to remove the free spell (CR 701.5). Without it the counter trigger
     /// fires but no-ops.</param>
-    /// <param name="eventBus">When non-null, threaded into the self-sacrifice
-    /// <see cref="AdditionalCost"/> on the draw ability so the cost-payment path
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a).</param>
     public static Artifact Create(
         Player owner,
         TriggerManager? triggers,
-        Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus = null)
+        Majik.Core.Stack.Stack? stack)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

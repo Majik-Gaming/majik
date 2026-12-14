@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ability attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). Suitable for
 ///   dispatcher / shape / cost-stack tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> so the
 ///   "Whenever a player cycles" subscribers fire.
 ///
@@ -51,21 +51,12 @@ public static class DesertCerodonFactory
     public const string CyclingCost = "{R}";
 
     /// <summary>
-    /// Construct Desert Cerodon with no event bus. The cycling activated
-    /// ability is attached to the card shape; activation is gated to the
-    /// controller's hand by <see cref="DiscardSelfCost.CanPay"/>.
-    /// Shape-only — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Desert Cerodon. When <paramref name="eventBus"/> is
-    /// supplied the cycling resolve body publishes
+    /// Construct Desert Cerodon. In a game
+    /// the cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -85,7 +76,7 @@ public static class DesertCerodonFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

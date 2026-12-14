@@ -107,32 +107,11 @@ public static class MagesAttendantFactory
     /// Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, zones: null, triggers: null, stack: null, eventBus: effects?.EventBus);
-
-    /// <summary>
-    /// Construct Mage's Attendant with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="zones">When supplied, the Wizard token's ETB routes
-    /// through <see cref="ZoneService.MoveCardTo"/> so
-    /// <see cref="CardMovedEvent"/> publishes for any zone-change
-    /// subscribers.</param>
-    /// <param name="triggers">When supplied, the ETB trigger registers with
-    /// the bus so the corresponding <see cref="CardMovedEvent"/> lands the
-    /// ability on the stack automatically (CR 603.2).</param>
-    /// <param name="stack">Active stack — threaded into the token's
-    /// sac/counter ability so it removes the targeted spell on resolution.
-    /// May be null for shape tests (the counter half no-ops).</param>
-    public static Creature Create(
-        Player owner,
-        ZoneService? zones,
-        TriggerManager? triggers,
-        Majik.Core.Stack.Stack? stack) =>
-        Create(owner, zones, triggers, stack, eventBus: null);
+        Create(owner, zones: null, triggers: null, stack: null);
 
     /// <summary>
     /// Construct Mage's Attendant with optional runtime services + an event bus.
-    /// When <paramref name="eventBus"/> is supplied it is threaded into the
+    /// In a game it is threaded into the
     /// minted Wizard token's "Sacrifice this token:" activation cost so paying
     /// that cost publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
@@ -140,8 +119,7 @@ public static class MagesAttendantFactory
         Player owner,
         ZoneService? zones,
         TriggerManager? triggers,
-        Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus)
+        Majik.Core.Stack.Stack? stack)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -167,7 +145,7 @@ public static class MagesAttendantFactory
             rc =>
             {
                 var controller = rc.You(abilitySource);
-                CreateWizardToken(controller, ResolvingGame.Zones(rc, zones), ResolvingGame.Stack(rc, stack), ResolvingGame.EventBus(rc, eventBus));
+                CreateWizardToken(controller, ResolvingGame.Zones(rc, zones), ResolvingGame.Stack(rc, stack));
             });
 
         var etb = new TriggeredAbility(
@@ -191,8 +169,7 @@ public static class MagesAttendantFactory
     public static Creature CreateWizardToken(
         Player controller,
         ZoneService? zones = null,
-        Majik.Core.Stack.Stack? stack = null,
-        IEventBus? eventBus = null)
+        Majik.Core.Stack.Stack? stack = null)
     {
         ArgumentNullException.ThrowIfNull(controller);
 
@@ -206,7 +183,7 @@ public static class MagesAttendantFactory
 
         var token = TokenFactory.CreateOnBattlefield(spec, controller, zones);
 
-        AttachCounterAbility(token, controller, stack, eventBus);
+        AttachCounterAbility(token, controller, stack);
 
         return token;
     }
@@ -220,8 +197,7 @@ public static class MagesAttendantFactory
     private static void AttachCounterAbility(
         Creature token,
         Player controller,
-        Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus = null)
+        Majik.Core.Stack.Stack? stack)
     {
         ActivatedAbility? ability = null;
 

@@ -181,24 +181,6 @@ internal sealed class AbilityGrant
     private bool _refresh;
     internal void RequestRefresh() => _refresh = true;
 
-    /// <summary>
-    /// #5822 — this grant was carried into a copy of the game with its bearers,
-    /// so the triggered abilities it gave are in force there too (CR 603.2,
-    /// 611.3a). The copy's trigger manager starts with none of the game's
-    /// registrations (#5823), so each is registered on it again: the same
-    /// ability objects, bound to the copy. Registering is idempotent.
-    /// </summary>
-    internal void RegisterTriggersInACopy()
-    {
-        foreach (var (bearer, held) in _bearers)
-        {
-            if (held.RegisteredWith is not { } triggers) continue;
-            foreach (var ability in held.Abilities)
-                if (ability is ITriggeredAbility triggered && triggered.ActiveZones.Contains(bearer.Zone))
-                    triggers.RegisterTriggeredAbility(triggered);
-        }
-    }
-
     public void RevokeAll()
     {
         if (_bearers.Count == 0) return;

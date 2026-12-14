@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///   attached to the card for shape observability; no
 ///   <see cref="ContinuousEffectsService"/> means the pump no-ops on
 ///   resolve. Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. The trigger registers with <paramref name="triggers"/>
 ///   when supplied so a qualifying <see cref="CardMovedEvent"/> automatic-
 ///   ally queues it on the stack (CR 603.2); the pump registers on
@@ -117,14 +117,12 @@ public static class FoundryStreetDenizenFactory
     /// structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Foundry Street Denizen with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not consumed directly here; reserved for
-    /// future lifecycle subscribers (LTB cleanup, etc.).</param>
     /// <param name="triggers">TriggerManager for the ETB trigger. May be
     /// null — the trigger is still attached to the card shape.</param>
     /// <param name="effects">ContinuousEffectsService for the +1/+0
@@ -133,7 +131,6 @@ public static class FoundryStreetDenizenFactory
     /// May be null — the pump is silently skipped on the shape-only path.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects)
     {

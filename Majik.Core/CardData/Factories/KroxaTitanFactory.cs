@@ -122,7 +122,7 @@ public static class KroxaTitanFactory
     /// publishes nothing (the class-(b) sac-bus pay-down).
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, opponentAgent: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, opponentAgent: null);
 
     /// <summary>
     /// Construct Kroxa with optional runtime services. "Each opponent" is read
@@ -137,15 +137,10 @@ public static class KroxaTitanFactory
     /// <param name="opponentAgent">Optional agent for each opponent's
     /// discard pick (CR 701.8 — the discarding player chooses). Null falls
     /// back to a deterministic first-card pick.</param>
-    /// <param name="eventBus">Bus the self-sacrifice publishes
-    /// <see cref="PermanentSacrificedEvent"/> on (CR 701.16a). When supplied the
-    /// sac routes through <see cref="Fx.Sacrifice(ICard)"/>;
-    /// null falls back to the publish-nothing path.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        IPlayerAgent? opponentAgent,
-        IEventBus? eventBus = null)
+        IPlayerAgent? opponentAgent)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -166,12 +161,12 @@ public static class KroxaTitanFactory
             $"{CardName}: sacrifice unless escaped",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // CR 400.7 — "sacrifice it": not a Kroxa that came back.
                 if (abilitySource.Zone != ZoneType.Battlefield || rc.SourceHasLeft(abilitySource)) return;
                 if (rc.SourceView(abilitySource).Cast.WasCastForEscape) return; // CR 702.138b — escaped gate.
                 // CR 701.16 — sacrifice bypasses Indestructible / regeneration.
-                // When a bus is supplied (the prod effects-aware build) route
+                // In a game (the prod effects-aware build) route
                 // through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player.

@@ -88,18 +88,6 @@ public static class BlastZoneFactory
 {
     public const string CardName = "Blast Zone";
 
-    /// <summary>
-    /// Construct Blast Zone with no live runtime wiring. The ETB charge-
-    /// counter trigger is attached for shape observability; the
-    /// charge-counter activation resolves with the activation-time X read off
-    /// the resolution context (<c>ctx.ChosenX</c>, 0 when none); the sweep
-    /// scans every player's battlefield read off <c>ctx.Game.AllPlayers</c>
-    /// (controller-only when no live game is wired). Suitable for shape /
-    /// dispatcher tests.
-    /// </summary>
-    public static Land Create(Player owner) =>
-        Create(owner, eventBus: null);
-
     /// <summary>#3981 — the build a real game uses (<see cref="CardBuildContext"/>):
     /// the self-sacrifice and the sweep publish on the game's event bus, and
     /// "This land enters with a charge counter on it" is registered on the
@@ -107,7 +95,7 @@ public static class BlastZoneFactory
     public static Land Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        var land = Create(ctx.Owner, eventBus: ctx.Services.EventBus);
+        var land = Create(ctx.Owner);
         if (ctx.Entity != null) EntersWithCountersBinder.Bind(land, ctx.Entity, ctx.Services.Replacements);
         return land;
     }
@@ -122,14 +110,10 @@ public static class BlastZoneFactory
     /// cost-payer — the seam aristocrat payoffs read.
     /// </summary>
     internal static Land Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, eventBus: effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> + the
-    /// resolve-path sweep closure so the sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null preserves the
-    /// legacy publish-nothing posture.
+    /// Canonical builder.
     ///
     /// <para>
     /// The {X}{X}, {T} charge-counter activation reads its X off the live
@@ -141,9 +125,8 @@ public static class BlastZoneFactory
     /// previously left both captured Funcs null and the effect bodies inert).
     /// </para>
     /// </summary>
-    internal static Land Create(
-        Player owner,
-        IEventBus? eventBus)
+    public static Land Create(
+        Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -211,7 +194,7 @@ public static class BlastZoneFactory
             $"{CardName}: destroy each nonland permanent with mv = charge counters",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 // Snapshot the charge count BEFORE the sacrifice — once
                 // Blast Zone is in the graveyard its Counters bag is
                 // gone-on-paper (counters cease to exist on zone change,
@@ -222,7 +205,7 @@ public static class BlastZoneFactory
 
                 // Sacrifice payment is a no-op stub at the engine level —
                 // move Blast Zone to its owner's graveyard here so SBAs +
-                // visible state line up with CR 701.16. When a bus is wired
+                // visible state line up with CR 701.16. In a game
                 // (prod effects-aware build) route through Fx.Sacrifice so the
                 // resolve-only dispatcher/test path publishes
                 // PermanentSacrificedEvent (CR 701.16a); the live activation

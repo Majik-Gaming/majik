@@ -1,0 +1,33 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Used")]
+public static class UsedFactory
+{
+    public static Card Subscribes(Player owner, IEventBus? eventBus)
+    {
+        eventBus?.Subscribe<int>(_ => { });
+        return new Card();
+    }
+
+    public static Card Constructs(Player owner, IEventBus? eventBus)
+    {
+        _ = new Elsewhere(eventBus);
+        return new Card();
+    }
+
+    public static Card AnotherType(Player owner, IEventBus? eventBus)
+    {
+        Elsewhere.Take(eventBus);
+        return new Card();
+    }
+
+    public static Card ThroughAHelper(Player owner, IEventBus? eventBus) => Constructs(owner, eventBus);
+
+    public static Card Compares(Player owner, IEventBus? eventBus) => eventBus is null ? new Card() : new Card();
+
+    public static Card Delegated(Player owner, IEventBus? eventBus) => new Card();
+
+    public static Func<Player, IEventBus?, Card> Handle() => Delegated;
+}

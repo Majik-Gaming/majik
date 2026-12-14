@@ -111,15 +111,12 @@ public static class ConspiracyTheoristFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, payAndDiscard: null);
+        Create(owner, triggers: null, payAndDiscard: null);
 
     /// <summary>
     /// Construct Conspiracy Theorist with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, the discard-payoff trigger's
-    /// impulse grant clears on the first <see cref="StepStateType.Cleanup"/>
-    /// step seen after the discard (CR 514.2 — "this turn").</param>
     /// <param name="triggers">TriggerManager the attack + discard triggers are
     /// registered with so they surface as pending. May be null.</param>
     /// <param name="payAndDiscard">"You may pay {1} and discard a card"
@@ -129,7 +126,6 @@ public static class ConspiracyTheoristFactory
     /// upside branch).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<bool>? payAndDiscard = null)
     {
@@ -138,8 +134,8 @@ public static class ConspiracyTheoristFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        AddAttackLootTrigger(card, owner, eventBus, payAndDiscard, triggers);
-        AddDiscardPayoffTrigger(card, owner, eventBus, triggers);
+        AddAttackLootTrigger(card, owner, payAndDiscard, triggers);
+        AddDiscardPayoffTrigger(card, owner, triggers);
 
         return card;
     }
@@ -151,13 +147,12 @@ public static class ConspiracyTheoristFactory
     private static void AddAttackLootTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         Func<bool>? payAndDiscard,
         TriggerManager? triggers)
     {
         var lootEffect = new Effect(
             $"{CardName}: on attack, you may pay {{1}} and discard a card; if you do, draw a card",
-            rc => ResolveAttackLoot(rc, card, owner, ResolvingGame.EventBus(rc, eventBus), payAndDiscard));
+            rc => ResolveAttackLoot(rc, card, owner, ResolvingGame.EventBus(rc, null), payAndDiscard));
 
         var attackTrigger = new TriggeredAbility(
             source: card,
@@ -210,7 +205,6 @@ public static class ConspiracyTheoristFactory
     private static void AddDiscardPayoffTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ICard? capturedDiscard = null;
@@ -242,7 +236,7 @@ public static class ConspiracyTheoristFactory
                     ? ctx.TriggeringCardIsStillThatCard(named, ZoneType.Graveyard) ? named : null
                     : capturedDiscard;
                 capturedDiscard = null;
-                await ResolveDiscardPayoffAsync(discarded, card, owner, ResolvingGame.EventBus(ctx, eventBus), ctx)
+                await ResolveDiscardPayoffAsync(discarded, card, owner, ResolvingGame.EventBus(ctx, null), ctx)
                     .ConfigureAwait(false);
             });
 

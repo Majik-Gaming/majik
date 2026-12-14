@@ -110,13 +110,10 @@ public static class CollectiveBrutalityFactory
     /// <param name="agent">Optional player-agent for the mode-0 hand pick.
     /// When null the pick falls back to the first instant/sorcery card
     /// (parity with <see cref="ThoughtseizeFactory"/>).</param>
-    /// <param name="eventBus">Optional event bus for the mode-0 reveal
-    /// (one <c>CardRevealedEvent</c> per card). No-op when null.</param>
     public static SpellDefinition BuildDefinition(
         Player caster,
         Func<object, object> targetResolver,
-        IPlayerAgent? agent = null,
-        IEventBus? eventBus = null)
+        IPlayerAgent? agent = null)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(targetResolver);
@@ -195,7 +192,7 @@ public static class CollectiveBrutalityFactory
                     switch (raw)
                     {
                         case ModeDiscard:
-                            effects.Add(BuildDiscardEffect(caster, p, targetResolver, agent, eventBus));
+                            effects.Add(BuildDiscardEffect(caster, p, targetResolver, agent));
                             break;
                         case ModeMinusTwoMinusTwo:
                             effects.Add(BuildMinusEffect(p, targetResolver));
@@ -217,8 +214,7 @@ public static class CollectiveBrutalityFactory
         Player caster,
         ChosenSpellParams p,
         Func<object, object> resolver,
-        IPlayerAgent? agent,
-        IEventBus? eventBus) =>
+        IPlayerAgent? agent) =>
         new Effect("Collective Brutality — opponent reveals hand; discard an instant/sorcery", async rc =>
         {
             if (p.Targets.Count <= ModeDiscard) return;
@@ -227,7 +223,7 @@ public static class CollectiveBrutalityFactory
             if (resolver(slot[0]) is not Player victim) return;
 
             // CR 701.16 — reveal the target opponent's hand.
-            using var revealedHand = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, eventBus), victim, CardName);
+            using var revealedHand = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, null), victim, CardName);
 
             // CR 700.2 — "You choose an instant or sorcery card from it."
             var eligible = victim.Zones.Hand.GetCards()

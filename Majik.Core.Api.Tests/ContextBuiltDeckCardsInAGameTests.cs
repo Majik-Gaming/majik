@@ -437,7 +437,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         opt.Zone.Should().Be(ZoneType.Graveyard, "the live game is untouched");
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5785")]
+    [Fact] // CR 702.108a: the copy has the triggered abilities in force (#5823).
     public async Task Monk_OnTheBattlefieldWhenTheGameIsCopied_HasProwessThere()
     {
         using var game = TwoSeats();
@@ -622,7 +622,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(3, "one card in hand, and it has its ability again");
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4029")]
+    [Fact]
     public void Riddler_OnTheBattlefieldWhenTheGameIsCopied_AddsThere()
     {
         using var game = TwoSeats();

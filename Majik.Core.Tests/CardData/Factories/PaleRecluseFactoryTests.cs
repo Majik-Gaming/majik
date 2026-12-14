@@ -111,10 +111,11 @@ public class PaleRecluseFactoryTests
         plains.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = PaleRecluseFactory.Create(_alice, eventBus: bus);
+        var card = PaleRecluseFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));
@@ -169,10 +170,11 @@ public class PaleRecluseFactoryTests
         plains.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = PaleRecluseFactory.Create(_alice, eventBus: bus);
+        var card = PaleRecluseFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));

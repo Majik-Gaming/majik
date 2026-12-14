@@ -91,7 +91,7 @@ namespace Majik.Core.CardData.Factories;
 ///   placement does not go through a <see cref="ReplacementBus"/> or
 ///   publish a <see cref="CounterAddedEvent"/>. Suitable for shape /
 ///   <see cref="NamedCardFactory"/> dispatch tests.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, ZoneService?)"/>
 ///   — fully wired. The triggered ability is registered for bus-driven
 ///   firing; the activated ability routes counter placement through the
 ///   replacement bus + event bus; the Servo token is ETB'd through the
@@ -143,15 +143,15 @@ public static class AnimationModuleFactory
     /// tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null, zones: null);
+        Create(owner, triggers: null, replacements: null, zones: null);
 
     /// <summary>
     /// Construct Animation Module. When <paramref name="triggers"/> is
     /// supplied the "counters → may pay {1} → Servo" trigger is
     /// registered for bus-driven firing. When <paramref name="replacements"/>
     /// is supplied the activated ability routes counter placement
-    /// through the replacement bus. When <paramref name="eventBus"/> is
-    /// supplied the activated ability publishes
+    /// through the replacement bus. In a game
+    /// the activated ability publishes
     /// <see cref="CounterAddedEvent"/> after a non-zero placement, so
     /// self-targeting chains (Module's {1},{T} → +1/+1 counter on a
     /// creature you control → CounterAddedEvent → trigger asks to pay
@@ -163,7 +163,6 @@ public static class AnimationModuleFactory
         Player owner,
         TriggerManager? triggers,
         ReplacementBus? replacements,
-        IEventBus? eventBus,
         ZoneService? zones)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -268,7 +267,7 @@ public static class AnimationModuleFactory
                     CounterType.PlusOnePlusOne,
                     1,
                     ResolvingGame.Replacements(rc, replacements),
-                    ResolvingGame.EventBus(rc, eventBus));
+                    ResolvingGame.EventBus(rc, null));
             });
 
         activated = new ActivatedAbility(

@@ -14,6 +14,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -44,8 +45,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "M")]
 public class FallenShinobiFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     // -----------------------------------------------------------------------
     // Identity + dispatch
@@ -117,7 +118,7 @@ public class FallenShinobiFactoryTests
         var deep = new Creature("Memnite", "0", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(deep); deep.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -144,7 +145,7 @@ public class FallenShinobiFactoryTests
         _bob.Zones.Library.AddCard(top1); top1.SetZone(ZoneType.Library);
         _bob.Zones.Library.AddCard(top2); top2.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -184,7 +185,7 @@ public class FallenShinobiFactoryTests
         var topCard = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(topCard); topCard.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -209,7 +210,7 @@ public class FallenShinobiFactoryTests
         var only = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         _bob.Zones.Library.AddCard(only); only.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -228,17 +229,19 @@ public class FallenShinobiFactoryTests
     [Fact]
     public void FallenShinobi_EOTCleanup_ClearsBothGrants()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var stack = game.Services.Stack;
+        var triggers = game.Services.Triggers;
+        var zones = game.Services.Zones;
 
         var top1 = new Creature("Llanowar Elves", "G", 1, 1) { Owner = _bob };
         var top2 = new Creature("Grizzly Bears", "1G", 2, 2) { Owner = _bob };
         _bob.Zones.Library.AddCard(top1); top1.SetZone(ZoneType.Library);
         _bob.Zones.Library.AddCard(top2); top2.SetZone(ZoneType.Library);
 
-        var shinobi = FallenShinobiFactory.Create(_alice, zones, bus, triggers);
+        var shinobi = FallenShinobiFactory.Create(_alice, zones, triggers);
         _alice.Zones.Battlefield.AddCard(shinobi);
         shinobi.SetZone(ZoneType.Battlefield);
 
@@ -249,7 +252,7 @@ public class FallenShinobiFactoryTests
         top1.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
         top2.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
 
-        // Cleanup step fires — CR 514.2 / 514.3.
+        // Cleanup step fires — CR 514.2.
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
 
         top1.RuntimeExileCastAllowedCaster.Should().BeNull("EOT cleanup clears the grant");

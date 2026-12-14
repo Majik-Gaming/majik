@@ -173,10 +173,11 @@ public class CuratorOfMysteriesFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var curator = CuratorOfMysteriesFactory.Create(_alice, triggers: null, eventBus: bus);
+        var curator = CuratorOfMysteriesFactory.Create(_alice, triggers: null);
         _alice.Zones.Hand.AddCard(curator);
         curator.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));

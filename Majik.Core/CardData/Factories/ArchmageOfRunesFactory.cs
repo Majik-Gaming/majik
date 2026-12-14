@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///   live services needed) is always attached; the cast-draw trigger is
 ///   attached for inspection but not registered (no trigger manager). This is
 ///   the overload <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired;
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired;
 ///   the cast-draw trigger is registered when <paramref name="triggers"/> is
 ///   supplied so <see cref="SpellCastEvent"/>s on the bus route through it.
 /// </summary>
@@ -78,7 +78,7 @@ public static class ArchmageOfRunesFactory
     /// dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Archmage of Runes with optional runtime services. When
@@ -88,7 +88,6 @@ public static class ArchmageOfRunesFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

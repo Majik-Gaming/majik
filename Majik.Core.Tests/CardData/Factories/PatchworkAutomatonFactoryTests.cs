@@ -95,7 +95,7 @@ public class PatchworkAutomatonFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var auto = PatchworkAutomatonFactory.Create(_alice, bus, triggers, replacements: null);
+        var auto = PatchworkAutomatonFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(auto);
         auto.SetZone(ZoneType.Battlefield);
 
@@ -117,7 +117,7 @@ public class PatchworkAutomatonFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var auto = PatchworkAutomatonFactory.Create(_alice, bus, triggers, replacements: null);
+        var auto = PatchworkAutomatonFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(auto);
         auto.SetZone(ZoneType.Battlefield);
 
@@ -135,7 +135,7 @@ public class PatchworkAutomatonFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var auto = PatchworkAutomatonFactory.Create(_alice, bus, triggers, replacements: null);
+        var auto = PatchworkAutomatonFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(auto);
         auto.SetZone(ZoneType.Battlefield);
 
@@ -153,7 +153,7 @@ public class PatchworkAutomatonFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var auto = PatchworkAutomatonFactory.Create(_alice, bus, triggers, replacements: null);
+        var auto = PatchworkAutomatonFactory.Create(_alice, triggers, replacements: null);
         _alice.Zones.Battlefield.AddCard(auto);
         auto.SetZone(ZoneType.Battlefield);
 

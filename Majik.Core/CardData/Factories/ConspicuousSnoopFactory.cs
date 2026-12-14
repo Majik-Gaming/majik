@@ -61,22 +61,18 @@ public static class ConspicuousSnoopFactory
     public const string CopyActivatedAbilitiesDescription =
         "As long as the top card of your library is a Goblin card, this creature has all activated abilities of that card.";
 
-    /// <summary>Build Conspicuous Snoop.</summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
     /// <summary>The overload the production dispatch invokes; the permission
     /// needs no service from <paramref name="continuousEffects"/>.</summary>
     public static Creature Create(Player owner, ContinuousEffectsService? continuousEffects)
-        => Create(owner, continuousEffects?.EventBus);
+        => Create(owner);
 
     /// <summary>
     /// Construct Conspicuous Snoop. The three oracle riders are attached as
     /// description-only <see cref="StaticAbility"/> entries (active on the
-    /// battlefield only per CR 604.1) and the permission follows the card.
-    /// <paramref name="eventBus"/> is not used. See class doc for the deferred
+    /// battlefield only per CR 604.1) and the permission follows the card. See class doc for the deferred
     /// copy-abilities clause.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

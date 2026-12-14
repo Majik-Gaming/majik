@@ -83,7 +83,7 @@ public static class BloodArtistFactory
     /// still fires). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, targetResolver: null, eventBus: null, triggers: null);
+        Create(owner, targetResolver: null, triggers: null);
 
     /// <summary>
     /// Construct Blood Artist with optional runtime services.
@@ -95,7 +95,6 @@ public static class BloodArtistFactory
     public static Creature Create(
         Player owner,
         Func<Player?>? targetResolver,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -72,13 +72,6 @@ public static class NecrogenSpellbombFactory
         CardDefinitionLoader.FromEmbeddedResource("necrogen-spellbomb");
 
     /// <summary>
-    /// Construct Necrogen Spellbomb owned and controlled by
-    /// <paramref name="owner"/>. Shape-only — no event bus, so the
-    /// self-sacrifice cost publishes nothing (legacy posture).
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -88,15 +81,12 @@ public static class NecrogenSpellbombFactory
     /// crediting the cost-payer.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// cost-payment path publishes a <see cref="PermanentSacrificedEvent"/>
-    /// (CR 701.16a). Null preserves the legacy publish-nothing posture.
+    /// Canonical builder.
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

@@ -171,10 +171,11 @@ public class CensorFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var censor = CensorFactory.Create(_alice, eventBus: bus);
+        var censor = CensorFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(censor);
         censor.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));

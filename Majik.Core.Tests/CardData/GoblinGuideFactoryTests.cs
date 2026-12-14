@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
@@ -36,8 +37,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class GoblinGuideFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     // -----------------------------------------------------------------------
     // Identity
@@ -118,9 +119,11 @@ public class GoblinGuideFactoryTests
     [Fact]
     public void GoblinGuide_AttackTriggerEffect_LandOnTop_MovesLandToHand_AndPublishesReveal()
     {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var zones = game.Services.Zones;
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         // Bob's library: land on top, plus a follower below.
         var land = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain });
@@ -188,9 +191,11 @@ public class GoblinGuideFactoryTests
     [Fact]
     public void GoblinGuide_AttackTriggerEffect_NonLandOnTop_StaysInLibrary()
     {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var zones = game.Services.Zones;
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         bears.SetOwner(_bob);
@@ -225,7 +230,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         var revealed = new List<CardRevealedEvent>();
         bus.Subscribe<CardRevealedEvent>(revealed.Add);
@@ -246,7 +251,7 @@ public class GoblinGuideFactoryTests
     {
         var bus = new EventBus();
         var zones = new ZoneService(bus);
-        var guide = GoblinGuideFactory.Create(_alice, zones, bus, triggers: null);
+        var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         // Bob has a Planeswalker. Build it as a Planeswalker permanent.
         var pw = new Planeswalker("Liliana of the Veil", "{1}{B}{B}", 3);

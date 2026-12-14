@@ -67,7 +67,7 @@ public static class MindslaverFactory
     /// control primitive runs.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, mindControlSink: null, eventBus: null);
+        Create(owner, mindControlSink: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -79,21 +79,20 @@ public static class MindslaverFactory
     /// (CR 701.16a).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, mindControlSink: null, eventBus: effects?.EventBus);
+        Create(owner, mindControlSink: null);
 
     /// <summary>
     /// Construct Mindslaver. When <paramref name="mindControlSink"/> is
     /// supplied, the activated ability's resolution closure invokes it
     /// with the chosen target player (after Mindslaver has been
     /// sacrificed). The sink is typically a test hook or a future
-    /// ControlPlayer service shim — see the class xmldoc gap note. When
-    /// <paramref name="eventBus"/> is supplied the self-sacrifice activation
+    /// ControlPlayer service shim — see the class xmldoc gap note. In a game
+    /// the self-sacrifice activation
     /// cost publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
     public static Artifact Create(
         Player owner,
-        Action<Player>? mindControlSink,
-        IEventBus? eventBus = null)
+        Action<Player>? mindControlSink)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -114,11 +113,11 @@ public static class MindslaverFactory
             $"{CardName}: control target player next turn + sac self",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 // Self-sac stub — perform the zone move so visible state
                 // matches CR 701.16. Done first so the target-player
                 // record is independent of Mindslaver's zone. CR 701.16a —
-                // when a bus is supplied (prod effects-aware build) route
+                // in a game (prod effects-aware build) route
                 // through Fx.Sacrifice so a PermanentSacrificedEvent is
                 // published; in the live activation path the cost already
                 // moved the slaver, so this no-ops (single publish either way).

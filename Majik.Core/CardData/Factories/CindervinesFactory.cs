@@ -107,18 +107,18 @@ public static class CindervinesFactory
     /// null here (unchanged from the prior single-arg prod posture).
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Cindervines with optional <see cref="TriggerManager"/>
     /// wiring. When <paramref name="triggers"/> is supplied, the
     /// opponent-noncreature-cast trigger is registered so any qualifying
     /// <see cref="SpellCastEvent"/> automatically queues the 1-damage
-    /// effect. When <paramref name="eventBus"/> is supplied the self-sacrifice
+    /// effect. In a game the self-sacrifice
     /// activation cost publishes a <see cref="PermanentSacrificedEvent"/>
     /// (CR 701.16a).
     /// </summary>
-    public static Enchantment Create(Player owner, TriggerManager? triggers, IEventBus? eventBus = null)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -181,7 +181,7 @@ public static class CindervinesFactory
             $"{CardName}: sacrifice self + destroy target artifact/enchantment + 2 to its controller",
             async rc =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 if (sacAbility == null
                     || sacAbility.ChosenTargets.Count == 0

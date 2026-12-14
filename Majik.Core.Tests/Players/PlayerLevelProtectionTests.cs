@@ -195,8 +195,7 @@ public class PlayerLevelProtectionTests : IDisposable
         var sc = SolitaryConfinementFactory.Create(_alice, bus, replacements: null, triggers: null);
         PlaceOnBattlefield(_alice, sc, zones);
         // No cards in hand → can't discard → sacrifice.
-        await SolitaryConfinementFactory.ResolveUpkeepAsync(sc, bus,
-            new Majik.Core.Abilities.ResolutionContext(Controller: _alice, Agent: null, Game: null,
+        await SolitaryConfinementFactory.ResolveUpkeepAsync(sc, new Majik.Core.Abilities.ResolutionContext(Controller: _alice, Agent: null, Game: null,
                 ChosenTargets: System.Array.Empty<IReadOnlyList<object>>()));
         sc.Zone.Should().Be(ZoneType.Graveyard);
     }
@@ -213,8 +212,7 @@ public class PlayerLevelProtectionTests : IDisposable
         var card = new Instant("Opt", "{U}") { Owner = _alice };
         _game.Place(_alice, card, ZoneType.Hand);
 
-        await SolitaryConfinementFactory.ResolveUpkeepAsync(sc, bus,
-            new Majik.Core.Abilities.ResolutionContext(Controller: _alice, Agent: null, Game: null,
+        await SolitaryConfinementFactory.ResolveUpkeepAsync(sc, new Majik.Core.Abilities.ResolutionContext(Controller: _alice, Agent: null, Game: null,
                 ChosenTargets: System.Array.Empty<IReadOnlyList<object>>()));
 
         sc.Zone.Should().Be(ZoneType.Battlefield, "the default (no agent) discards to keep it");

@@ -101,7 +101,7 @@ public class SimulacrumSynthesizerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var synth = SimulacrumSynthesizerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(synth, _alice);
 
         // A mana-value-3 artifact enters under Alice's control.
@@ -129,7 +129,7 @@ public class SimulacrumSynthesizerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var synth = SimulacrumSynthesizerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(synth, _alice);
 
         var rock = new Artifact("Worn Powerstone", "3") { Owner = _alice, Controller = _alice };
@@ -151,7 +151,7 @@ public class SimulacrumSynthesizerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var synth = SimulacrumSynthesizerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(synth, _alice);
 
         // Mana value 2 — below the "3 or greater" gate.
@@ -169,7 +169,7 @@ public class SimulacrumSynthesizerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var synth = SimulacrumSynthesizerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(synth, _alice);
 
         // MV-3 artifact, but Bob controls it — "another artifact YOU control".
@@ -187,7 +187,7 @@ public class SimulacrumSynthesizerFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var synth = SimulacrumSynthesizerFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, effects: effects);
+            _alice, triggers: null, zoneService: null, effects: effects);
         PutOntoBattlefield(synth, _alice);
 
         // MV-3 nonartifact creature.

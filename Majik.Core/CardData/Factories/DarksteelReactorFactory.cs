@@ -112,7 +112,7 @@ public static class DarksteelReactorFactory
     /// Suitable for dispatcher / shape tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, opponents: null);
+        Create(owner, triggers: null, opponents: null);
 
     /// <summary>
     /// Construct Darksteel Reactor with optional runtime services. When
@@ -125,7 +125,6 @@ public static class DarksteelReactorFactory
     /// </summary>
     public static Artifact Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         IReadOnlyList<Player>? opponents)
     {

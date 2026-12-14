@@ -100,7 +100,7 @@ public class SwordOfFeastAndFamineTests
             ActiveEffects = svc,
         };
         var sword = SwordOfFeastAndFamineFactory.Create(
-            _alice, svc, eventBus: null, triggers: null);
+            _alice, svc, triggers: null);
         sword.Zone = ZoneType.Battlefield;
 
         sword.AttachTo(bear);
@@ -121,7 +121,7 @@ public class SwordOfFeastAndFamineTests
             ActiveEffects = svc,
         };
         var sword = SwordOfFeastAndFamineFactory.Create(
-            _alice, svc, eventBus: null, triggers: null);
+            _alice, svc, triggers: null);
         sword.Zone = ZoneType.Battlefield;
         sword.AttachTo(bear);
 
@@ -149,7 +149,7 @@ public class SwordOfFeastAndFamineTests
             ActiveEffects = svc,
         };
         var sword = SwordOfFeastAndFamineFactory.Create(
-            _alice, svc, eventBus: null, triggers: null);
+            _alice, svc, triggers: null);
         sword.Zone = ZoneType.Battlefield;
         sword.AttachTo(bear);
 
@@ -184,7 +184,7 @@ public class SwordOfFeastAndFamineTests
             ActiveEffects = svc,
         };
         var sword = SwordOfFeastAndFamineFactory.Create(
-            _alice, svc, eventBus: null, triggers: null);
+            _alice, svc, triggers: null);
         sword.Zone = ZoneType.Battlefield;
         sword.AttachTo(bear);
         svc.SyncAbilityGrants();

@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   body has no event bus and so doesn't publish
 ///   <see cref="CardCycledEvent"/>. Suitable for dispatcher / shape /
 ///   isolated cost-shape tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Cycling
+/// - <see cref="Create(Player)"/> — fully wired. Cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> against the supplied
 ///   bus so Lightning Rift / Astral Slide / Decree of Justice triggers
 ///   (CR 702.32d) fire automatically.
@@ -63,21 +63,12 @@ public static class StreetWraithFactory
     public const int CyclingLifeCost = 2;
 
     /// <summary>
-    /// Construct Street Wraith with no event bus. The cycling activated
-    /// ability is attached to the card shape; activation is gated to
-    /// the controller's hand by <see cref="DiscardSelfCost.CanPay"/>
-    /// and to <c>LifeTotal &gt;= 2</c> by <see cref="PayLifeCost.CanPay"/>.
-    /// Shape-only path — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Street Wraith. When <paramref name="eventBus"/> is
-    /// supplied the cycling resolve body publishes
+    /// Construct Street Wraith. In a game
+    /// the cycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers (Lightning Rift, Astral Slide) fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -110,7 +101,7 @@ public static class StreetWraithFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new PayLifeCost(CyclingLifeCost), eventBus);
+        CyclingFactory.Build(card, new PayLifeCost(CyclingLifeCost));
 
         return card;
     }

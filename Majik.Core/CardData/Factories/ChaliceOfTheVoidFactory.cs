@@ -58,7 +58,7 @@ public static class ChaliceOfTheVoidFactory
     /// one real games use.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, stack: null, eventBus: null, triggers: null);
+        Create(owner, stack: null, triggers: null);
 
     /// <summary>
     /// Construct Chalice of the Void with optional runtime services.
@@ -72,7 +72,6 @@ public static class ChaliceOfTheVoidFactory
     public static Artifact Create(
         Player owner,
         Majik.Core.Stack.Stack? stack,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

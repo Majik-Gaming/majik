@@ -90,7 +90,7 @@ public class ConspiracyTheoristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ct = ConspiracyTheoristFactory.Create(_alice, bus, triggers);
+        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -118,7 +118,7 @@ public class ConspiracyTheoristFactoryTests
         hand.SetZone(ZoneType.Hand);
 
         var ct = ConspiracyTheoristFactory.Create(
-            _alice, bus, triggers, payAndDiscard: () => true);
+            _alice, triggers, payAndDiscard: () => true);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -148,7 +148,7 @@ public class ConspiracyTheoristFactoryTests
         hand.SetZone(ZoneType.Hand);
 
         var ct = ConspiracyTheoristFactory.Create(
-            _alice, bus, triggers, payAndDiscard: () => false);
+            _alice, triggers, payAndDiscard: () => false);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -173,7 +173,7 @@ public class ConspiracyTheoristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ct = ConspiracyTheoristFactory.Create(_alice, bus, triggers);
+        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -204,7 +204,7 @@ public class ConspiracyTheoristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ct = ConspiracyTheoristFactory.Create(_alice, bus, triggers);
+        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -227,7 +227,7 @@ public class ConspiracyTheoristFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var ct = ConspiracyTheoristFactory.Create(_alice, bus, triggers);
+        var ct = ConspiracyTheoristFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(ct);
         ct.SetZone(ZoneType.Battlefield);
 
@@ -264,7 +264,7 @@ public class ConspiracyTheoristFactoryTests
             hand.SetZone(ZoneType.Hand);
 
             var ct = ConspiracyTheoristFactory.Create(
-                _alice, bus, triggers, payAndDiscard: () => true);
+                _alice, triggers, payAndDiscard: () => true);
             _alice.Zones.Battlefield.AddCard(ct);
             ct.SetZone(ZoneType.Battlefield);
 

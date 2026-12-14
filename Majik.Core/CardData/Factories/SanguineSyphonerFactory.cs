@@ -65,7 +65,7 @@ public static class SanguineSyphonerFactory
     /// <see cref="TriggerManager"/>). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Sanguine Syphoner. When <paramref name="triggers"/> is supplied,
@@ -77,7 +77,6 @@ public static class SanguineSyphonerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -121,8 +120,6 @@ public static class SanguineSyphonerFactory
 
         card.AddAbility(attackTrigger);
         triggers?.RegisterTriggeredAbility(attackTrigger);
-
-        _ = eventBus;
 
         return card;
     }

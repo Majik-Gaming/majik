@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -17,7 +18,17 @@ namespace Majik.TestSupport;
 public static class RegistrationInventory
 {
     public static IReadOnlyList<string> Of(GameServices services) =>
-        [.. Effects(services), .. Replacements(services), .. Handlers(services), .. Registries(services)];
+        [.. Effects(services), .. Replacements(services), .. Handlers(services), .. Triggers(services), .. Registries(services)];
+
+    /// <summary>The triggered abilities in force, one line each, and what suppresses them
+    /// (CR 603.2). Delayed abilities are not standing registrations (#5533).</summary>
+    public static IEnumerable<string> Triggers(GameServices services) =>
+        services.Triggers.Registered
+            .Where(a => a is not (DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true }))
+            .Select(a => $"trigger {a.GetType().Name} {a.Condition.GetType().Name} {Bound(a)}")
+            .Append($"trigger suppressions {services.Triggers.SourceSuppressionCount} "
+                + $"{services.Triggers.CreatureEtbTriggerSuppressionCount}")
+            .Order(StringComparer.Ordinal);
 
     /// <summary>The per-game rule registries (#5824): one line per entry, named
     /// by its store and list.</summary>

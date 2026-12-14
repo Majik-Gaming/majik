@@ -100,7 +100,7 @@ public class FestivalOfEmbersFactoryTests
     public void Replacement_RewritesControllersGraveyardMove_ToExile()
     {
         var bus = new ReplacementBus();
-        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus, eventBus: null);
+        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus);
         PlaceOnBattlefield(c, _alice);
 
         // "a card or token … from anywhere" — covers any source zone.
@@ -118,7 +118,7 @@ public class FestivalOfEmbersFactoryTests
     public void Replacement_DoesNotRewrite_OpponentsGraveyardMove()
     {
         var bus = new ReplacementBus();
-        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus, eventBus: null);
+        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus);
         PlaceOnBattlefield(c, _alice);
 
         var bobsCard = new Instant("Bob's Bolt", "{R}") { Owner = _bob };
@@ -131,7 +131,7 @@ public class FestivalOfEmbersFactoryTests
     public void Replacement_IsInert_WhileNotOnBattlefield()
     {
         var bus = new ReplacementBus();
-        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus, eventBus: null);
+        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus);
         // Not placed on the battlefield.
 
         var spell = new Instant("Bolt", "{R}") { Owner = _alice };
@@ -144,7 +144,7 @@ public class FestivalOfEmbersFactoryTests
     public void Replacement_IsNotEndOfTurnExpirable()
     {
         var bus = new ReplacementBus();
-        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus, eventBus: null);
+        var c = FestivalOfEmbersFactory.Create(_alice, replacements: bus);
         PlaceOnBattlefield(c, _alice);
 
         bus.ExpireEndOfTurn();

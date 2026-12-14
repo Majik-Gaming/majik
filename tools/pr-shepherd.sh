@@ -55,7 +55,14 @@
 #               after the push (#173): label and one comment. It never sets
 #               auto-merge itself. The label "hold" opts a pull request out.
 #   UNMERGEABLE a merge queue entry in state UNMERGEABLE, seen for 3 minutes:
-#               label and one comment
+#               pr-refresh.sh (#5831), which trial-merges main: conflicts in
+#               generated tables only are rebuilt (dequeued, pushed, auto-merge
+#               set again); any other conflict gets the label, naming the files;
+#               so does an entry that merges cleanly with main. While entries are
+#               ahead of it and it does not conflict with main, it waits for them
+#               (an hour at most). One that left the queue during that refresh and
+#               was not queued again (the refresh was stopped half way) gets the
+#               label
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier)
 #   GONE        a PR named on the command line that is not open; with
@@ -84,7 +91,7 @@
 # Labels and comments go through the REST API, one write a second at most.
 #
 # It never merges, closes, force-pushes or enqueues a pull request that had no
-# auto-merge; only pr-refresh.sh pushes or enqueues, by its own rules. It records
+# auto-merge; only pr-refresh.sh pushes, enqueues or dequeues, by its own rules. It records
 # what it did in $TMPDIR/pr-shepherd-state-<repo>: a pull request is reported once
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
@@ -102,7 +109,8 @@ BT_AFTER=300         # CI jobs done and build-test absent this long: it never st
 STUCK_AFTER=1200     # green with auto-merge on, and still no queue entry this long after the push
 IDLE_AFTER=1800      # green, labelled "shepherd", auto-merge off this long after the push
 UNQUEUED_AFTER=1200  # green, auto-merge off, no label, not queued this long after the push: reported
-UNMERGEABLE_AFTER=180  # a queue entry in state UNMERGEABLE this long (seen on two passes): reported
+UNMERGEABLE_AFTER=180  # a queue entry in state UNMERGEABLE this long (seen on two passes): acted on
+AHEAD_MAX=3600         # how long an UNMERGEABLE entry that conflicts only with entries ahead waits for them
 DROP_GRACE=60        # the queue entry clears a little before the state flips to MERGED
 DROP_MAX_AGE=21600   # a drop older than this was dealt with or left alone on purpose
 RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull request and commit
@@ -144,7 +152,7 @@ state_prune() {
 classify() {
     local json=$1
     shift
-    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL" "$@" <<'PY'
+    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX" "$@" <<'PY'
 import json, os, re, sys
 from datetime import datetime, timezone
 
@@ -153,8 +161,8 @@ explicit = {int(a.lstrip('#')) for a in sys.argv[6:]}
 named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
- needs_label, watch_label, unqueued_after, unmergeable_after, hold_label) = knobs.split('|')
-unqueued_after, unmergeable_after = int(unqueued_after), int(unmergeable_after)
+ needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max) = knobs.split('|')
+unqueued_after, unmergeable_after, ahead_max = int(unqueued_after), int(unmergeable_after), int(ahead_max)
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
 US = '\x1f'
@@ -223,7 +231,20 @@ for pr in prs['nodes']:
             drop_at = epoch(events[0]['createdAt'])
     dropped = drop_at is not None and now - drop_at <= drop_max
 
-    watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped)
+    # An UNMERGEABLE entry handed to pr-refresh.sh takes it out of the queue to
+    # push (#5831). Until it is seen queued or with auto-merge again, or label_pr
+    # has handed it to an agent, its removal is not a person's: a refresh stopped
+    # half way must not go unnoticed.
+    def latest(prefix):
+        return max((max(v) for k, v in state.items() if k.startswith(prefix)), default=0)
+    tried = latest('try:unmergeable:%d:' % num)
+    handled = tried > latest('back:%d:' % num) and now - tried <= drop_max
+    if handled and (auto or (queue is not None and str(queue['state']).upper() != 'UNMERGEABLE')):
+        out('REC', 'back:%d:%s' % (num, sha))
+    stranded = (handled and not auto and queue is None and not dropped and not pr['isDraft']
+                and bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent'
+                and hold_label not in labels)
+    watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped or stranded)
     watched_anyway = watched
     if explicit or num in named:
         watched = True
@@ -256,24 +277,38 @@ for pr in prs['nodes']:
         continue
     if queue is not None:
         if str(queue['state']).upper() == 'UNMERGEABLE':
-            # The queue cannot build it (a conflict with the entries ahead of it, or
-            # a failed merge). It may clear on its own: report it when seen on two
-            # passes at least UNMERGEABLE_AFTER seconds apart.
+            # The queue cannot build it (a conflict with main or with the entries
+            # ahead of it, or a failed merge). It may clear on its own: act when seen
+            # on two passes at least UNMERGEABLE_AFTER seconds apart.
             key = 'unmergeable:%d:%s' % (num, sha)
             first = min(state.get(key, [now]))
             if key not in state:
                 out('REC', key)
-            if done('unmergeable'):
+            waited = now - first
+            n, last = tries('unmergeable')
+            ahead = (queue.get('position') or 1) > 1 and pr['mergeable'] != 'CONFLICTING'
+            if needs_label in labels:
+                result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
+            elif done('unmergeable'):
                 result('UNMERGEABLE', '(reported for %s)' % short(sha))
-            elif now - first >= unmergeable_after:
-                result('UNMERGEABLE', 'queue entry UNMERGEABLE for %d s' % (now - first), 'label:unmergeable', 'its merge queue entry is UNMERGEABLE (%d s): the queue cannot build it with the entries ahead of it' % (now - first))
+            elif waited < unmergeable_after:
+                result('UNMERGEABLE', '(queue entry UNMERGEABLE, first seen %d s ago)' % waited)
+            elif ahead and waited < ahead_max:
+                result('UNMERGEABLE', '(no conflict with main: waiting for the entries ahead of it)')
+            elif n >= max_tries:
+                result('UNMERGEABLE', 'refreshed %d times without effect' % n, 'label:unmergeable', 'its merge queue entry is UNMERGEABLE and pr-refresh.sh did not clear it')
+            elif n and now - last < retry_after:
+                result('UNMERGEABLE', '(pr-refresh ran %d s ago)' % (now - last))
             else:
-                result('UNMERGEABLE', '(queue entry UNMERGEABLE, first seen %d s ago)' % (now - first))
+                result('UNMERGEABLE', 'queue entry UNMERGEABLE for %d s' % waited, 'refresh:unmergeable', 'its merge queue entry is UNMERGEABLE (%d s)' % waited)
             continue
         result('MERGING', '(queue %s, position %s)' % (str(queue['state']).lower(), queue.get('position')))
         continue
     if needs_label in labels:
         result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
+        continue
+    if stranded:
+        result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
 
     # When the head commit reached GitHub: the commit date, or the last update of
@@ -451,6 +486,8 @@ label_pr() {
     fi
     WOKEN+=("$pr")
     state_put "labelled:${kind%%:*}:$pr:$sha"
+    # An agent has it now: what happens to it next is no refresh stopped half way.
+    state_put "back:$pr:$sha"
     body="<!-- pr-shepherd:${kind%%:*}:$sha -->
 **needs-agent**: $why (head commit \`${sha:0:7}\`)."
     if [[ $auto == 1 ]]; then
@@ -467,11 +504,14 @@ label_pr() {
 }
 
 # refresh_pr <PR> <kind> <head sha> <why> <auto> — pr-refresh.sh decides: a push,
-# a re-run or a re-enqueue is a REFRESHED; anything it cannot fix is labelled.
+# a re-run or a re-enqueue is a REFRESHED; anything it cannot fix is labelled,
+# as is an UNMERGEABLE queue entry it finds no conflict with main for.
 # Sets STATE_WORD and NOTE.
 refresh_pr() {
-    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key
+    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key mark=refresh
     key=${kind%%:*}
+    # A queue entry's label has its own kind: another one must not hide it.
+    [[ $key != unmergeable ]] || mark=unmergeable
     if [[ $DRY_RUN == 1 ]]; then
         NOTE="would run pr-refresh.sh --rerun-flaky $pr"
         return 0
@@ -490,7 +530,7 @@ refresh_pr() {
         REFRESHED | REGENERATED | RERAN)
             if [[ $detail == *"re-enqueue failed"* ]]; then
                 STATE_WORD=NEEDS-AGENT
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh ran but could not enqueue it: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh ran but could not enqueue it: $detail" "$auto"
                 NOTE="$base; $NOTE"
             else
                 STATE_WORD=REFRESHED
@@ -499,11 +539,20 @@ refresh_pr() {
         SKIPPED)
             if [[ $detail == *"re-enqueued"* ]]; then
                 STATE_WORD=REFRESHED
+            elif [[ $detail == "(in the merge queue)" || $detail == "(merged)" || $detail == "(closed)" ]]; then
+                :  # it moved on after the query of this pass: nothing for an agent
             elif [[ $detail == *"could not"* ]]; then
                 :  # tried again after a while, a few times
             else
                 STATE_WORD=NEEDS-AGENT
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh skipped it: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh skipped it: $detail" "$auto"
+                NOTE="$base; $NOTE"
+            fi
+            ;;
+        QUEUED)
+            if [[ $key == unmergeable && $detail == *"no conflict with main"* ]]; then
+                STATE_WORD=NEEDS-AGENT
+                label_pr "$pr" unmergeable "$sha" "$why and it merges cleanly with main: the queue cannot build it with the entries ahead of it" "$auto"
                 NOTE="$base; $NOTE"
             fi
             ;;
@@ -512,7 +561,7 @@ refresh_pr() {
             if [[ $key == red ]]; then
                 label_pr "$pr" red "$sha" "a required check failed: $why; pr-refresh.sh: $detail" "$auto"
             else
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh could not bring it up to date: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh could not bring it up to date: $detail" "$auto"
             fi
             NOTE="$base; $NOTE"
             ;;

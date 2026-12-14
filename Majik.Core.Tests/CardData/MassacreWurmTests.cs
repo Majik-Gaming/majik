@@ -102,7 +102,7 @@ public class MassacreWurmTests
         _bob.Zones.Battlefield.AddCard(bobGiant);
         bobGiant.SetZone(ZoneType.Battlefield);
 
-        var wurm = MassacreWurmFactory.Create(_alice, eventBus: null, triggers: null);
+        var wurm = MassacreWurmFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(wurm);
         wurm.SetZone(ZoneType.Battlefield);
 
@@ -132,7 +132,7 @@ public class MassacreWurmTests
     [Fact]
     public void MassacreWurm_OpponentCreatureDies_ThatPlayerLosesTwoLife()
     {
-        var wurm = MassacreWurmFactory.Create(_alice, eventBus: null, triggers: null);
+        var wurm = MassacreWurmFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(wurm);
         wurm.SetZone(ZoneType.Battlefield);
 
@@ -160,7 +160,7 @@ public class MassacreWurmTests
     {
         // "a creature an opponent controls dies" — the controller's OWN
         // creature dying must NOT satisfy the dies predicate (CR 102.1).
-        var wurm = MassacreWurmFactory.Create(_alice, eventBus: null, triggers: null);
+        var wurm = MassacreWurmFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(wurm);
         wurm.SetZone(ZoneType.Battlefield);
 
@@ -181,7 +181,7 @@ public class MassacreWurmTests
     {
         // CR 700.4 — "dies" applies only to creatures. An opponent's artifact
         // moving Battlefield → Graveyard must not satisfy the dies predicate.
-        var wurm = MassacreWurmFactory.Create(_alice, eventBus: null, triggers: null);
+        var wurm = MassacreWurmFactory.Create(_alice, triggers: null);
         _alice.Zones.Battlefield.AddCard(wurm);
         wurm.SetZone(ZoneType.Battlefield);
 

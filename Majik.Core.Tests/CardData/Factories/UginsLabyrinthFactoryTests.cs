@@ -129,7 +129,7 @@ public class UginsLabyrinthFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = UginsLabyrinthFactory.Create(_alice, bus, triggers);
+        var land = UginsLabyrinthFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
         bus.Publish(new CardMovedEvent(land, ZoneType.Stack, ZoneType.Battlefield));
@@ -154,7 +154,7 @@ public class UginsLabyrinthFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var land = UginsLabyrinthFactory.Create(_alice, bus, triggers);
+            var land = UginsLabyrinthFactory.Create(_alice, triggers);
             var ulamog = ColorlessCard(_alice, "10", "Ulamog");
             _alice.Zones.Battlefield.AddCard(land);
             land.SetZone(ZoneType.Battlefield);
@@ -194,7 +194,7 @@ public class UginsLabyrinthFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var land = UginsLabyrinthFactory.Create(_alice, bus, triggers);
+            var land = UginsLabyrinthFactory.Create(_alice, triggers);
             var ulamog = ColorlessCard(_alice, "10", "Ulamog");
             _alice.Zones.Battlefield.AddCard(land);
             land.SetZone(ZoneType.Battlefield);
@@ -225,7 +225,7 @@ public class UginsLabyrinthFactoryTests
         AgentRegistry.Set(_alice, agent);
         try
         {
-            var land = UginsLabyrinthFactory.Create(_alice, bus, triggers);
+            var land = UginsLabyrinthFactory.Create(_alice, triggers);
             // Colored MV>=7 (white) and colorless MV 3 — both ineligible.
             var colored = new Creature("Akroma", "5WW", 6, 6) { Owner = _alice };
             _alice.Zones.Hand.AddCard(colored);

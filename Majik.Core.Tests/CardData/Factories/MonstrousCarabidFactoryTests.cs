@@ -79,10 +79,11 @@ public class MonstrousCarabidFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var carabid = MonstrousCarabidFactory.Create(_alice, eventBus: bus);
+        var carabid = MonstrousCarabidFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(carabid);
         carabid.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));
