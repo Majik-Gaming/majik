@@ -14,7 +14,20 @@ public sealed class CombatKeywordFamily : WholeLineFamily
 {
     public CombatKeywordFamily() : base("combat-keyword", "CR 702", "CR 207.2")
     {
-        Info = Info with { Item = "Majik-Gaming/majik#5882", Partitions = Keywords };
+        Info = Info with
+        {
+            Item = "Majik-Gaming/majik#5882",
+            Partitions = Keywords,
+            Exclusions =
+            [
+                new(Scenario.Replacement, "CR 702.9b, 509.1b, 614.1: flying changes which blocks are legal and produces no event", "flying"),
+                new(Scenario.Replacement, "CR 702.17b, 509.1b, 614.1: reach permits a block and produces no event", "reach"),
+                new(Scenario.Replacement, "CR 702.111b, 509.1b, 614.1: menace restricts which blocks are legal and produces no event", "menace"),
+                new(Scenario.Replacement, "CR 702.3b, 508.1a, 614.1: defender restricts which attacks are legal and produces no event", "defender"),
+                new(Scenario.Replacement, "CR 702.20b, 508.1f, 614.1: there is no tap event from attacking with vigilance", "vigilance"),
+                new(Scenario.Replacement, "CR 702.10b–c, 508.1a, 614.1: haste permits declarations and activations and produces no event", "haste"),
+            ],
+        };
     }
 
     /// <summary>The keywords the family reads, as a citation names them.</summary>
