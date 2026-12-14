@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skeletal Wurm	hash	019dfa1b720bedd2	
+Skeletal Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{B} Creature — Skeleton Wurm 7/6
+Skeletal Wurm	1	family:regenerate-self({B})	{B}: Regenerate this creature.

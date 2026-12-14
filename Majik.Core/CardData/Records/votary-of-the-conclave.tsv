@@ -1,0 +1,4 @@
+card	line	proved by	text
+Votary of the Conclave	hash	fce78478c5f19ddf	
+Votary of the Conclave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Votary of the Conclave	1	family:regenerate-self({2}{G})	{2}{G}: Regenerate this creature.
