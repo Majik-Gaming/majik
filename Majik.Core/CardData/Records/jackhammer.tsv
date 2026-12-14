@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jackhammer	hash	32ec10e643a78aa0	
+Jackhammer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Equipment
+Jackhammer	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Jackhammer	2	family:equip({2})	Equip {2}

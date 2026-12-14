@@ -1,0 +1,5 @@
+card	line	proved by	text
++2 Mace	hash	f050e8b9ee2056ff	
++2 Mace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact — Equipment
++2 Mace	1	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
++2 Mace	2	family:equip({3})	Equip {3}
