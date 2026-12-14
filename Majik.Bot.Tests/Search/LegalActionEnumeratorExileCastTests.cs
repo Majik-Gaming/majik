@@ -32,9 +32,8 @@ public class LegalActionEnumeratorExileCastTests
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
 
-        // Two lands for {R} (colour-blind affordability).
+        // One land pays {R}.
         s.AddLandToBattlefield(s.Self, "Mountain");
-        s.AddLandToBattlefield(s.Self, "Swamp");
 
         var casts = LegalActionEnumerator.ForPriority(s.Context, s.Self)
             .OfType<PriorityAction.CastSpell>()
@@ -43,7 +42,7 @@ public class LegalActionEnumeratorExileCastTests
         var exileCast = casts.SingleOrDefault(c => ReferenceEquals(c.Card, temper));
         exileCast.Should().NotBeNull();
         exileCast!.AlternativeCost.Should().BeOfType<ExileCastAlternativeCost>();
-        exileCast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{B}{R}"));
+        exileCast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
     }
 
     [Fact]
@@ -97,9 +96,7 @@ public class LegalActionEnumeratorExileCastTests
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         temper.GrantMadnessCast(s.Self, ManaCost.Parse("{R}"));
 
-        // Only one land — {B}{R} (2 mana) is unaffordable.
-        s.AddLandToBattlefield(s.Self, "Mountain");
-
+        // No land, so {R} cannot be paid.
         var casts = LegalActionEnumerator.ForPriority(s.Context, s.Self)
             .OfType<PriorityAction.CastSpell>()
             .ToList();

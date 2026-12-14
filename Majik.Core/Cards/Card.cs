@@ -478,23 +478,19 @@ public partial class Card : ICard
         if (src.ChoicesMade?.Player is { } chosen && players.TryGetValue(chosen, out var cloned))
             ChoicesToWrite.Player = cloned;
 
-        // Relink exile-cast grant: the copy-ctor copies the whole grant, naming the
-        // original player; only the player is remapped, so ReferenceEquals checks
-        // in ExileCastAlternativeCost succeed against the cloned caster and the
-        // rest of the grant (price, any colour, madness) is as it was.
+        // Relink the exile-cast, land-play and non-owner graveyard-cast grants:
+        // the copy-ctor copies each whole grant, naming the original player, so
+        // only the player is remapped (ReferenceEquals checks then succeed
+        // against the cloned player). Calling a Grant method again would reset
+        // any member that method does not take (#4666).
         if (src.RuntimeExileCastAllowedCaster is { } exA && players.TryGetValue(exA, out var cExA))
             RuntimeExileCastAllowedCaster = cExA;
 
-        // Relink exile land-play grant (CR 305.2 — the land-play half): remap the
-        // granted player to the cloned player so ReferenceEquals checks against
-        // the cloned player succeed. Mirrors the exile-cast relink above.
         if (src.RuntimeExileLandPlayAllowedPlayer is { } lpA && players.TryGetValue(lpA, out var cLpA))
-            GrantRuntimeExileLandPlay(cLpA);
+            RuntimeExileLandPlayAllowedPlayer = cLpA;
 
-        // Relink graveyard-non-owner-cast grant: same pattern as above.
-        // Preserves companion fields (cost, anyTypeMana).
         if (src.RuntimeGraveyardNonOwnerCastAllowedCaster is { } gyA && players.TryGetValue(gyA, out var cGyA))
-            GrantRuntimeGraveyardNonOwnerCast(cGyA, src.RuntimeGraveyardNonOwnerCastCost!, src.RuntimeGraveyardNonOwnerCastAnyTypeMana);
+            RuntimeGraveyardNonOwnerCastAllowedCaster = cGyA;
     }
 
     /// <summary>
