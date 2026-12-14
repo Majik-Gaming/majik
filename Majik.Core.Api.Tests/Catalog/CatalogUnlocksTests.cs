@@ -97,6 +97,25 @@ public sealed class CatalogUnlocksTests
         card.Held.Should().BeTrue();
     }
 
+    [Theory]
+    // The dropped texts write the card's own name as "~" (#5889).
+    [InlineData("Zap", "bound by a template that drops it", "~ deals 2 damage to you.", "Zap deals 3 damage. Zap deals 2 damage to you.")]
+    // Words left out of a dropped text.
+    [InlineData("Zap", "", "colorless \u2026 Then \u2026 in any order.",
+        "Reveal a colorless card. Then put the rest on the bottom in any order.")]
+    [InlineData("Zap", "Zap is not implemented in full: \"Draw a card. (Activate only as an instant.)\" is not run.", "",
+        "{T}: Draw a card.")]
+    [InlineData("Zap's Bolt", "Zap's Bolt is not implemented in full: \"Zap's Bolt can't be countered.\" is not run.", "",
+        "Zap's Bolt can't be countered.")]
+    public void ALineTheRefusalNames_IsFound(string name, string reason, string dropped, string line) =>
+        CatalogUnlocks.RefusalNames(name, reason, dropped, line).Should().BeTrue();
+
+    [Theory]
+    [InlineData("Zap", "Zap is not proved in a game yet: it has no record of proofs.", "", "Flying")]
+    [InlineData("Zap", "", "colorless \u2026 in any order.", "Draw a card. Then put it back in any order.")]
+    public void ALineTheRefusalDoesNotName_IsNot(string name, string reason, string dropped, string line) =>
+        CatalogUnlocks.RefusalNames(name, reason, dropped, line).Should().BeFalse();
+
     [Fact]
     public void ARowOfNoUnit_BlocksTheUnitBesideIt()
     {

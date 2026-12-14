@@ -400,11 +400,12 @@ public static class AbilityCatalog
         {
             var definition = NewCards.AwaitsDefinition(card.Name);
             var reason = gate[card.Name];
+            var dropped = DroppedText(card.Name);
             var held = false;
             var lines = new List<CatalogUnlocks.Line>(printedLines.Count);
             foreach (var (printed, proved, lineRows) in printedLines)
             {
-                var claims = proved || RefusedText(card.Name, reason, printed.Text) ? []
+                var claims = proved || CatalogUnlocks.RefusalNames(card.Name, reason, dropped, printed.Text) ? []
                     : FamilyRegistry.LineFamilies.Where(f => f.WouldClaim(card, printed)).ToList();
                 // A card a family's proof leaves out is held by that entry's item, not by the family.
                 held |= claims.Any(f => f.NotYet().ContainsKey(card.Name));
@@ -427,24 +428,10 @@ public static class AbilityCatalog
         return needs;
     }
 
-    private static readonly Regex Quoted = new("\"([^\"]{4,})\"|'([^']{4,})'", RegexOptions.Compiled);
-
-    /// <summary>
-    /// Whether the refusal of the card names this line as text the engine does not run (a partial template bind's dropped
-    /// text, or text quoted in the reason), so that a family reading the line is not enough. Any other refusal of an
-    /// unproved card is about text on its open lines, which the units of those lines build.
-    /// </summary>
-    private static bool RefusedText(string name, string reason, string line)
-    {
-        var dropped = PartialTemplateBinds.ImplementedCards.TryGetValue(name, out var bind)
-            || PartialTemplateBinds.BuiltInDeckCards.TryGetValue(name, out bind) ? bind.DroppedText : "";
-        // The card's own name goes first: its apostrophe is no quote.
-        return Quoted.Matches(reason.Replace(name, "~", StringComparison.Ordinal))
-            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
-            .Append(dropped)
-            .SelectMany(t => t.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Any(t => line.Contains(t, StringComparison.OrdinalIgnoreCase));
-    }
+    /// <summary>The text a partial template bind of the card drops; empty when the card has none listed.</summary>
+    private static string DroppedText(string name) =>
+        PartialTemplateBinds.ImplementedCards.TryGetValue(name, out var bind)
+        || PartialTemplateBinds.BuiltInDeckCards.TryGetValue(name, out bind) ? bind.DroppedText : "";
 
     /// <summary>#5889: fills <see cref="Unit.Unlocks"/>, adds the definition unit, and orders the list by the cards each unit
     /// unlocks, then by the current share.</summary>

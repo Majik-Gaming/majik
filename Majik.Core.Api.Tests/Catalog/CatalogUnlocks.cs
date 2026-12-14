@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Majik.Core.Api.Tests.Catalog;
 
 /// <summary>
@@ -35,6 +37,29 @@ internal static class CatalogUnlocks
     internal sealed record Tally(IReadOnlyDictionary<string, int> Unlocks, IReadOnlyList<(string First, string Second, int Cards)> Pairs)
     {
         public int Of(string unit) => Unlocks.GetValueOrDefault(unit);
+    }
+
+    private static readonly Regex Quoted = new("\"([^\"]{4,})\"|'([^']{4,})'", RegexOptions.Compiled);
+
+    private static readonly Regex Reminder = new(@"\s*\([^)]*\)", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Whether the refusal of a card names this printed line as text the engine does not run (a partial template bind's
+    /// dropped text, or text quoted in the reason), so that a family reading the line is not enough. Any other refusal of an
+    /// unproved card is taken as the work of the units of its open lines.
+    /// </summary>
+    internal static bool RefusalNames(string name, string reason, string dropped, string line)
+    {
+        // The card's own name is "~" on both sides, as the dropped texts write it; its apostrophe is no quote.
+        string Own(string text) => text.Replace(name, "~", StringComparison.Ordinal);
+        var printed = Own(line);
+        return Quoted.Matches(Own(reason))
+            .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)
+            .Append(dropped)
+            .SelectMany(t => t.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            // A dropped text can leave words out ("\u2026"): every part it keeps is on the line. Reminder text is on no line.
+            .Select(t => Reminder.Replace(t, "").Split('\u2026', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Any(parts => parts.Length > 0 && parts.All(p => printed.Contains(p, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>
