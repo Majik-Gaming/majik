@@ -622,7 +622,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(3, "one card in hand, and it has its ability again");
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4029")]
+    [Fact]
     public void Riddler_OnTheBattlefieldWhenTheGameIsCopied_AddsThere()
     {
         using var game = TwoSeats();
