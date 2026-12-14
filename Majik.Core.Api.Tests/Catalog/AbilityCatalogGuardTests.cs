@@ -24,6 +24,7 @@ public sealed class AbilityCatalogGuardTests
             ("families.tsv", AbilityCatalog.FormatFamilies(result)),
             ("nodes.tsv", AbilityCatalog.FormatNodes(result)),
             ("next.tsv", AbilityCatalog.FormatNext(result)),
+            ("pairs.tsv", AbilityCatalog.FormatPairs(result)),
             ("summary.tsv", AbilityCatalog.FormatSummary(result)),
         };
         var folder = AbilityCatalog.Folder();
@@ -150,7 +151,7 @@ public sealed class AbilityCatalogGuardTests
     }
 
     [Fact]
-    public void TheFamiliesFile_HasTheNewColumns_AndTheNextFileIsOrderedByCardsCompleted()
+    public void TheFamiliesFile_HasTheNewColumns_AndTheNextFileIsOrderedByCardsUnlocked()
     {
         var result = AbilityCatalog.Build();
         AbilityCatalog.FamiliesHeader.Split('\t').Should().EndWith(["kind", "readings", "cells", "exclusions", "per-card form", "blocks"]);
@@ -158,7 +159,17 @@ public sealed class AbilityCatalogGuardTests
 
         result.Next.Should().NotBeEmpty();
         result.Next.Select(u => u.Id).Should().OnlyHaveUniqueItems();
-        result.Next.Select(u => u.Completes).Should().BeInDescendingOrder();
+        result.Next.Select(u => (u.Unlocks, u.Share)).Should().BeInDescendingOrder();
+        result.Next.Should().OnlyContain(u => u.Unlocks <= u.Cards, "a unit unlocks only cards it touches");
+        // #5889: the cards refused only for a missing definition are a unit of their own.
+        result.Next.Should().ContainSingle(u => u.Id == CatalogUnlocks.Definition)
+            .Which.Text.Should().Be(CatalogUnlocks.DefinitionText);
+        AbilityCatalog.FormatNext(result).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Should().OnlyContain(l => l.Split('\t').Length == AbilityCatalog.NextHeader.Split('\t').Length);
+        var ids = result.Next.Select(u => u.Id).ToHashSet();
+        result.Pairs.Should().OnlyContain(p => ids.Contains(p.First) && ids.Contains(p.Second) && p.First != p.Second
+            && p.Unlocks >= AbilityCatalog.PairsFrom);
+        result.Pairs.Select(p => p.Unlocks).Should().BeInDescendingOrder();
         result.Next.Should().OnlyContain(u => u.Cards >= 1);
         // A unit that is not done, never a done row: no unit is a row that is done.
         var done = result.Rows.Where(r => r.Done).Select(r => "row:" + r.Id).ToHashSet();
