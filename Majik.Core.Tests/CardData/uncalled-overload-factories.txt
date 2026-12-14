@@ -399,7 +399,6 @@ HissingQuagmireFactory
 HiveOfTheEyeTyrantFactory
 HivespineWolverineFactory
 HollowMarauderFactory
-HollowOneFactory
 HonestRutsteinFactory
 HonoredCropCaptainFactory
 HorizonSpellbombFactory
@@ -843,7 +842,6 @@ SpiritOfTheLabyrinthFactory
 SpiritedCompanionFactory
 SpitefulPranksterFactory
 SplashLasherFactory
-SplinterTwinFactory
 SplitskinDollFactory
 SpringbloomDruidFactory
 SpriteDragonFactory

@@ -76,15 +76,12 @@ namespace Majik.Core.CardData.Factories;
 ///   for shape inspection. Prowess trigger is NOT wired (no continuous-
 ///   effects service). The ETB trigger has no <see cref="TriggerManager"/>
 ///   registration. Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?, ZoneService?)"/>
+/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. The ETB trigger is registered when
 ///   <paramref name="triggers"/> is supplied; the Prowess trigger is
-///   wired when <paramref name="effects"/> is supplied. Discard +
-///   draw zone moves route through <paramref name="zones"/> when
-///   supplied so <see cref="CardMovedEvent"/> publishes for any
-///   zone-change subscribers (Bridge from Below's Zombie trigger,
-///   Containment Priest, Tormod's Crypt, …). Raw zone manipulation
-///   otherwise — same two-mode posture as <see cref="DemilichFactory"/>.
+///   wired when <paramref name="effects"/> is supplied. The ETB discards
+///   the hand through the discard funnel
+///   (<see cref="Majik.Core.Primitives.DiscardChoice.Together"/>).
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -118,12 +115,11 @@ public static class BedlamRevelerFactory
     /// keyword markers, cost-reduction ability, and the ETB trigger are
     /// attached for shape observability. Prowess trigger is NOT wired
     /// (no <see cref="ContinuousEffectsService"/>); ETB trigger is NOT
-    /// registered with a <see cref="TriggerManager"/>; discard + draw
-    /// moves use raw zone manipulation. Suitable for dispatcher /
-    /// structural tests.
+    /// registered with a <see cref="TriggerManager"/>. Suitable for
+    /// dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, effects: null, zones: null);
+        Create(owner, eventBus: null, triggers: null, effects: null);
 
     /// <summary>
     /// Construct Bedlam Reveler with optional runtime services.
@@ -140,17 +136,11 @@ public static class BedlamRevelerFactory
     /// and registered with <paramref name="triggers"/> when both are
     /// supplied. Null leaves the Prowess trigger unwired (the keyword
     /// marker still attaches).</param>
-    /// <param name="zones">When supplied, the discard + draw zone moves
-    /// route through <see cref="ZoneService.MoveCard"/> so
-    /// <see cref="CardMovedEvent"/> publishes for zone-change
-    /// subscribers (Bridge from Below, Containment Priest, Tormod's
-    /// Crypt, …). Raw zone manipulation otherwise.</param>
     public static Creature Create(
         Player owner,
         IEventBus? eventBus,
         TriggerManager? triggers,
-        ContinuousEffectsService? effects,
-        ZoneService? zones)
+        ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -213,7 +203,6 @@ public static class BedlamRevelerFactory
             $"{CardName}: discard your hand, then draw {DrawCount} cards (if cast from hand)",
             rc =>
             {
-                var zonesInPlay = ResolvingGame.Zones(rc, zones);
                 var controller = rc.You(abilitySource);
 
                 // CR 603.6e — re-check the intervening-if at resolve
@@ -224,25 +213,8 @@ public static class BedlamRevelerFactory
                 // race) should short-circuit cleanly here too.
                 if (!rc.SourceView(abilitySource).Cast.WasCastFromHand) return;
 
-                // CR 701.16 — "discard your hand". Snapshot the hand list
-                // before mutation to avoid the collection-modified-during-
-                // enumeration trap. Each card moves Hand → Graveyard via
-                // ZoneService when supplied (so CardMovedEvent publishes
-                // for Bridge from Below / Containment Priest / Tormod's
-                // Crypt subscribers), raw zone manipulation otherwise.
-                var hand = controller.Zones.Hand.GetCards().ToList();
-                foreach (var c in hand)
-                {
-                    if (zonesInPlay != null)
-                    {
-                        zonesInPlay.MoveCard(c, ZoneType.Hand, ZoneType.Graveyard);
-                    }
-                    else
-                    {
-                        controller.Zones.Hand.RemoveCard(c);
-                        controller.Zones.Graveyard.AddCard(c);
-                    }
-                }
+                // CR 701.9 — "discard your hand": nothing to choose.
+                Majik.Core.Primitives.DiscardChoice.Together(controller.Zones.Hand.GetCards().ToList());
 
                 // CR 121.1 — "then draw three cards". Three top-of-library
                 // draws. Empty library mid-draw flags the SBA loss flag

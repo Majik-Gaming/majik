@@ -253,8 +253,6 @@ public static class ArchonOfCrueltyFactory
                 .ConfigureAwait(false)
             : hand[0];
 
-        opponent.Zones.Hand.RemoveCard(discardPick);
-        opponent.Zones.Graveyard.AddCard(discardPick);
-        discardPick.SetZone(ZoneType.Graveyard);
+        Fx.DiscardCard(opponent, discardPick, wasCost: false);
     }
 }

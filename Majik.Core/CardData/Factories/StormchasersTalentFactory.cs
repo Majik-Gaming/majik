@@ -253,9 +253,7 @@ public static class StormchasersTalentFactory
                 // hand (matches Faithless Looting's policy).
                 var pick = controller.Zones.Hand.GetCards().LastOrDefault();
                 if (pick == null) return;
-                controller.Zones.Hand.RemoveCard(pick);
-                controller.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
+                Fx.DiscardCard(controller, pick, wasCost: false);
             });
 
         var level3Trigger = new TriggeredAbility(

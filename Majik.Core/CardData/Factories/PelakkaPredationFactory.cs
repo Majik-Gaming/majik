@@ -167,9 +167,7 @@ public static class PelakkaPredationFactory
                         // when the hand has no mana-value-≥-3 card.
                         if (pick != null)
                         {
-                            victim.Zones.Hand.RemoveCard(pick);
-                            victim.Zones.Graveyard.AddCard(pick);
-                            pick.SetZone(ZoneType.Graveyard);
+                            Majik.Core.Primitives.Fx.DiscardCard(victim, pick, wasCost: false);
                         }
                     }),
                 };

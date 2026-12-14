@@ -1442,7 +1442,6 @@ non-static card lambda	CardData/Factories/HivespineWolverineFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/HogaakFactory.cs	1
 non-static card lambda	CardData/Factories/HoldoutSettlementFactory.cs	1
 non-static card lambda	CardData/Factories/HollowMarauderFactory.cs	1
-non-static card lambda	CardData/Factories/HollowOneFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/HonestRutsteinFactory.cs	2
 non-static card lambda	CardData/Factories/HonestRutsteinFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/HonoredCropCaptainFactory.cs	1
@@ -2815,8 +2814,6 @@ Card.HasType(CardType)	CardData/Factories/SplashLasherFactory.cs	1
 non-static card lambda	CardData/Factories/SplashLasherFactory.cs	1
 Card.HasSubtype(CardSubtype)	CardData/Factories/SplashPortalFactory.cs	1
 non-static card lambda	CardData/Factories/SplashPortalFactory.cs	2
-class test: Creature	CardData/Factories/SplinterTwinFactory.cs	1
-non-static card lambda	CardData/Factories/SplinterTwinFactory.cs	4
 class test: Creature	CardData/Factories/SplitUpFactory.cs	1
 non-static card lambda	CardData/Factories/SplitUpFactory.cs	2
 class test: Creature	CardData/Factories/SplitskinDollFactory.cs	2

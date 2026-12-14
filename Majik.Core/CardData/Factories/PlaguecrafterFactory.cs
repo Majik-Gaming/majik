@@ -172,9 +172,7 @@ public static class PlaguecrafterFactory
         foreach (var (player, pick) in chosen)
         {
             if (pick is not { Zone: ZoneType.Hand }) continue;
-            player.Zones.Hand.RemoveCard(pick);
-            player.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(player, pick, wasCost: false);
         }
         await Fx.MoveToGraveyardAsync(
             chosen.Select(c => c.Answer).OfType<Permanent>().ToList(), ZoneMoveReason.Sacrifice, rc).ConfigureAwait(false);
