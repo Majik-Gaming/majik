@@ -54,14 +54,22 @@ public static class DamageFunnel
     {
         public static readonly IDisposable Nested = new NestedScope();
         private readonly List<(Player Controller, object Source, int Amount)> _gains = new();
-        private readonly HashSet<(IEventBus Bus, Player Controller, Player Damaged)> _combatHits = [];
+        private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures)> _combatHits = [];
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
 
         public void Include(object target) => _change ??= Primitives.Fx.ChangeTogether(target);
 
-        public void RecordHit(IEventBus bus, Player controller, Player damaged) =>
-            _combatHits.Add((bus, controller, damaged));
+        public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature)
+        {
+            foreach (var (b, c, d, creatures) in _combatHits)
+                if (ReferenceEquals(b, bus) && ReferenceEquals(c, controller) && ReferenceEquals(d, damaged))
+                {
+                    if (!creatures.Contains(creature)) creatures.Add(creature);
+                    return;
+                }
+            _combatHits.Add((bus, controller, damaged, [creature]));
+        }
 
         public void Add(Player controller, object source, int amount)
         {
@@ -84,7 +92,7 @@ public static class DamageFunnel
             Open.Value = null;
             using var change = _change;
             foreach (var hit in _combatHits)
-                hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged));
+                hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures));
             foreach (var (controller, _, amount) in _gains)
                 controller.AnnounceLifeChange(controller.ApplyLifeGain(amount));
         }
@@ -220,8 +228,8 @@ public static class DamageFunnel
                 : new CombatDamageDealtEvent(attacker, targetCard, dealt, firstStrike));
             if (targetPlayer is not null && attacker.IsEffectivelyCreature() && attacker.Controller is { } controller)
             {
-                if (Open.Value is { } group) group.RecordHit(events, controller, targetPlayer);
-                else events.Publish(new CreaturesHitPlayer(controller, targetPlayer));
+                if (Open.Value is { } group) group.RecordHit(events, controller, targetPlayer, attacker);
+                else events.Publish(new CreaturesHitPlayer(controller, targetPlayer, [attacker]));
             }
         }
         else

@@ -1,0 +1,47 @@
+using Majik.Core.Abilities;
+using Majik.Core.Events;
+using Majik.Core.Primitives;
+using Majik.Core.Services;
+using Majik.Core.StateMachine;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>"At the beginning of the next main phase this turn, [effect]": a delayed triggered ability
+    /// (CR 603.7a) that is gone at cleanup if no main phase followed (CR 505.1, 514.2).</summary>
+    public sealed record AtNextMainPhase(EffectDef Effect) : EffectDef
+    {
+        internal override IEnumerable<LinkDef> Links => Effect.Links;
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var you = context.Controller;
+            if ((ResolvingGame.Services(context.Resolution) ?? you.Game?.Services) is not { } services
+                || context.Resolution.SourceCard is not { } card)
+                return ValueTask.CompletedTask;
+            var effect = Effect;
+            var now = Game.LogicalClockScope.Current.NextTimestamp();
+            services.Triggers.RegisterDelayed(new DelayedTriggeredAbility(card, you,
+                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType.IsMain() && e.Timestamp > now),
+                About.NoObject,
+                effects: [new Effect("at the beginning of the next main phase",
+                    resolution => effect.Resolve(new EffectContext(resolution, card)))])
+            {
+                ExpiresAtCleanup = true,
+            });
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>"Draw a card for each ..." (CR 121.2): the number is counted as the instruction resolves
+    /// (CR 608.2h).</summary>
+    public sealed record Draw(QuantityDef Count) : EffectDef
+    {
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            var count = Count.Evaluate(context);
+            if (count > 0) await Fx.DrawCardsAsync(context.Controller, count, context.Resolution).ConfigureAwait(false);
+        }
+    }
+}

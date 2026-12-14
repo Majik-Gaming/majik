@@ -46,6 +46,18 @@ public sealed class TurnState
     /// </summary>
     public int AttackersDeclaredThisCombat { get; private set; }
 
+    /// <summary>Combat phases begun this turn (CR 506.1): 1 during the first.</summary>
+    public int CombatPhasesThisTurn { get; private set; }
+
+    private readonly HashSet<Guid> _playersDealtCombatDamage = new();
+
+    /// <summary>How many players have been dealt combat damage this turn (CR 510.2), a player who
+    /// has since left the game included.</summary>
+    public int PlayersDealtCombatDamageThisTurn => _playersDealtCombatDamage.Count;
+
+    /// <summary>Records that <paramref name="player"/> was dealt combat damage (CR 510.2).</summary>
+    public void RecordCombatDamageDealtTo(Player player) => _playersDealtCombatDamage.Add(player.Id);
+
     /// <summary>Total number of permanents that left the battlefield this turn.</summary>
     public int PermanentsLeftBattlefieldThisTurn { get; private set; }
 
@@ -170,6 +182,7 @@ public sealed class TurnState
     /// </summary>
     public void BeginCombat()
     {
+        CombatPhasesThisTurn++;
         AttackersDeclaredThisCombat = 0;
     }
 
@@ -472,6 +485,9 @@ public sealed class TurnState
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;
         AttackersDeclaredThisCombat = src.AttackersDeclaredThisCombat;
+        CombatPhasesThisTurn = src.CombatPhasesThisTurn;
+        foreach (var origId in src._playersDealtCombatDamage)
+            _playersDealtCombatDamage.Add(idRemap.TryGetValue(origId, out var dealtId) ? dealtId : origId);
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
 
         // ── Guid-keyed counter dictionaries — remap keys ─────────────────────
@@ -575,6 +591,8 @@ public sealed class TurnState
         AttackersDeclaredThisTurn = 0;
         AttackersDeclaredThisCombat = 0;
         PermanentsLeftBattlefieldThisTurn = 0;
+        CombatPhasesThisTurn = 0;
+        _playersDealtCombatDamage.Clear();
         _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();
         _cardsDrawnByPlayer.Clear();

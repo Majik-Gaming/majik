@@ -341,7 +341,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
-                || (unpreventable && effect is IDamagePrevention) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
+                || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
             if (entering is not null && ReferenceEquals(effect.EntryAbilitySource, entering))
