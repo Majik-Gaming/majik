@@ -20,4 +20,15 @@ public sealed class NoChangeAllowListShapeTests
             .Where(e => e.Value.Category != NoChangeCategory.LegitimateNoOp && e.Value.Issue is null)
             .Select(e => e.Key).Should().BeEmpty("each entry names its issue");
     }
+
+    /// <summary>The writer of a regeneration and the reader agree: rewriting
+    /// the list for the signatures it holds gives back the file.</summary>
+    [Fact]
+    public void RewritingTheList_ForItsOwnSignatures_ChangesNothing()
+    {
+        var current = File.ReadAllText(NoChangeAllowListFile.PathOnDisk).ReplaceLineEndings("\n");
+
+        NoChangeAllowListFile.Render(current, NoChangeAllowList.Entries.Keys, NoChangeAllowList.Entries)
+            .Should().Be(current);
+    }
 }

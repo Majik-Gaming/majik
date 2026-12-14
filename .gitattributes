@@ -51,3 +51,16 @@ Majik.Core.Tests/CardData/factory-value-inputs.tsv            merge=majik-rows
 Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv merge=majik-rows
 Majik.Core.Analyzers/awaited-entry-sites.tsv                 merge=majik-rows
 Majik.Core/CardData/unresolved-mana-lines.tsv               merge=majik-rows
+# #5828 — exception lists kept as data files.
+Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv merge=majik-rows
+Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv merge=majik-rows
+Majik.Core.Api.Tests/deck-cards-not-implemented.tsv merge=majik-rows
+Majik.Core.Api.Tests/DeckValidation/unproved-lines.tsv merge=majik-rows
+Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv merge=majik-rows
+Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv merge=majik-rows
+Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv merge=majik-rows
+Majik.Core.Tests/CardData/build-time-service-captures.tsv merge=majik-rows
+Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv merge=majik-rows
+Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv merge=majik-rows
+Majik.Bot.Tests/Invariants/invariant-allow-list.tsv merge=majik-rows
+Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv merge=majik-rows

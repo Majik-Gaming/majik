@@ -45,7 +45,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `banned` | `scripts/banned-api-baseline.py` | (the check tests of its generator) | 8, 10,470 | yes | `undecided` | Mixed, so no one item. The `non-static card lambda` rows end with #4631 (its acceptance deletes the capturing-lambda baseline); `IPlayerAgent` rows with #4615 (step 8.6); the test projects' `SetZone`, `new Player` and `new EventBus` rows with the factory-test migrations (#4517, #4518) and #4669; the printed-read rows (`HasType`, class tests) stop at the "classified floor" of structural step 5, which is not zero. |
 | `records` | `MAJIK_UPDATE_CARD_RECORDS` | CardRecordGuardTests | 3148, 15,491 | yes | `permanent` | The proof ledger: one file for each card, whose claims never go away. |
 | `overloads` | `MAJIK_UPDATE_UNCALLED_OVERLOADS` | UncalledOverloadGuardTests | 2, 1,234 | yes | `deleted with #4631` | #4631's acceptance: the legacy-overload baselines are empty and deleted; the factories they list go with it. |
-| `seats` | `MAJIK_UPDATE_THREE_SEAT_TABLE` | ThreeSeatTableTests | 1, 339 | yes | `permanent` | The proof ledger of every printed line that names opponents (line-shape design 7.2). Its unproved rows only fall (`UnprovedThreeSeatLines.cs`). |
+| `seats` | `MAJIK_UPDATE_THREE_SEAT_TABLE` | ThreeSeatTableTests | 1, 339 | yes | `permanent` | The proof ledger of every printed line that names opponents (line-shape design 7.2). Its unproved rows only fall (`unproved-three-seat-lines.tsv`). |
 | `zones` | `MAJIK_UPDATE_ZONE_FUNNEL_SITES` | ZoneFunnelScanTests | 1, 534 | yes | `undecided` | 497 of 534 rows are in factories, binders or spell templates (they go with #4631); 37 are engine code (costs, keywords, `Fx.cs`, `CardDefRuntime`) that no item owns. |
 | `damage` | `MAJIK_UPDATE_DAMAGE_FUNNEL_SITES` | DamageFunnelScanTests | 1, 5 | yes | `deleted with #4631` | All 5 rows are in factories or a spell template: they go with #4631. |
 | `targets` | `MAJIK_UPDATE_TARGET_POOL_SITES` | TargetSpecInFactoriesGuardTests | 1, 328 | yes | `undecided` | 320 of 328 rows are in factories, binders or spell templates (#4631); 8 are `CardDefRuntime`, `TargetFilters`, `EffectDefinition` and a few engine classes, which it does not delete. |
@@ -68,11 +68,50 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `notcastable` | `kept by hand` | PartialTemplateBindsTests | 1, 1,317 | yes | `undecided` | 1,317 spells with no spell definition; they leave as node slices prove them (#5384, #5383), but nothing says every one does. |
 | `growth` | `kept by hand` | (the check tests of its generator) | 1, 30 | yes | `permanent` | Empty whenever no ratchet has an intended rise; it exists as long as the ratchets do. |
 | `layershadow` | `kept by hand` | LayerShadowTests | 1, 3 | yes | `zero by #4479,#5019` | Its 3 rows cite #4479 and #5019; the table is empty when both are fixed. |
-| `nochange` | `MAJIK_UPDATE_NOCHANGE_ALLOWLIST` | (the check tests of its generator) | 1, 51 | yes | `undecided` | Each entry carries its own defect item, or the rolling #3661 when undiagnosed; no list-level item. |
 | `catalog` | `MAJIK_UPDATE_CATALOG` | AbilityCatalogGuardTests | 4, 59,423 | yes | `permanent` | The generated view of the whole pool's abilities and their status. |
 | `catalog-owners` | `kept by hand` | AbilityCatalogGuardTests | 1, 16 | yes | `permanent` | The hand-kept map from catalog rows to board items. |
 | `rulesmap` | `MAJIK_UPDATE_RULES_MAP` | RulesMapGuardTests | 1, 3,184 | yes | `permanent` | The generated map from each Comprehensive Rules number to the engine types and tests that cite it (#5370). |
 | `rulesmap-owners` | `kept by hand` | RulesMapGuardTests | 1, 102 | yes | `permanent` | The hand-kept map from rules to the board item that owns the gap. |
+| `exceptions` | `kept by hand` (`nochange-allow-list.tsv`: `MAJIK_UPDATE_NOCHANGE_ALLOWLIST`) | ExceptionListTests and each list's own class | 12, 355 | yes | `permanent` | Exception lists kept as data files (#5828, below). The files stay while their guards do; the entries only fall. |
+
+### Exception lists as data files (#5828)
+
+A list of exceptions that card pull requests edit is a data file, not a C# dictionary: one entry per line,
+tab separated, sorted ordinally by its key columns, `#` comments at the top only. `Majik.TestSupport/ExceptionList.cs`
+reads it and refuses an unsorted file or a key listed twice, `ExceptionListTests` checks every registered one, and
+`scripts/merge-rows.py` merges it by row, so `tools/pr-refresh.sh` (and `merge-rows.yml` after each push to `main`)
+resolves two branches that edit different entries with no agent. A new one is a registry row named `exceptions`
+(switch `-`, key columns, judge `count` when its last column is a count that only falls, the guard class that reads
+it) and a `.gitattributes` line.
+
+The merge is three-way, not a union of the two files: an entry one side removed stays removed, so a fixed card
+does not come back. The same entry changed on both sides (or removed on one and changed on the other) is left to an
+agent; in a `count` list the lower count wins. A list is still exact where its guard is: a stale entry fails it.
+
+| List (was) | Guard |
+| --- | --- |
+| `DeckCardBehaviour/broken-behaviour.tsv` (`DeckCardServiceBehaviourTests.Broken`) | a listed card that works fails |
+| `DeckValidation/characteristics-not-yet.tsv` (`CharacteristicsInAGameTests.NotYet`) | `EveryNotYetCard_StillFails`, which replaces the skipped test each entry had |
+| `deck-cards-not-implemented.tsv` (`UnimplementedCardsTests`) | a listed card that is playable fails |
+| `DeckValidation/unproved-lines.tsv` (`UnprovedLines.cs`) | a listed line that is proved fails |
+| `DeckCardBehaviour/up-to-targets-gaps.tsv` (`UpToTargetsGuardTests.KnownGaps`) | `UpToTargetsGuardTests` |
+| `Multiplayer/unproved-three-seat-lines.tsv` (`UnprovedThreeSeatLines.cs`) | a listed line that is proved fails |
+| `Effects/effects-on-animated-creatures.tsv`, `Targeting/animated-permanent-targeting.tsv`, `CardData/build-time-service-captures.tsv` | the site counts are exact |
+| `CardData/SpellTemplates/one-player-walks.tsv` (`SweepSelectorGuardTests.Allowed`) | a walk that is gone fails |
+| `Majik.Bot.Tests` `invariant-allow-list.tsv`, `nochange-allow-list.tsv` | the full-game gate names or fails stale entries |
+
+**Survey (2026-12-14).** Hand-edited lists in the test projects that more than one card pull request a week edits and
+that stay in C#, with the reason:
+
+| List | Why it stays |
+| --- | --- |
+| `MutableFieldTripwireTests.Known` | Classifies engine fields by type: engine pull requests that add state edit it, and each entry is a design note reviewed with the field. |
+| `BannedApiBaselineTests` | No list of its own: the counts are in the generated, row-merged `BannedApiBaseline.tsv`; its rows are test data. |
+| `CharacteristicsInAGameTests.CoverageCannotSeeTheEffect` | No entry has left it since 2026-12-01, so it is under the threshold; it moves to a data file if that changes. |
+| The `NotYet` dictionaries of the line families (`Families/`) | One small dictionary for each family, each with fewer than two removals in the surveyed week, so two pull requests rarely meet in one. |
+| `DeckCardServiceBehaviourTests.Checks`, `UpToTargetsGuardTests.AtLeastOne` | Test code and a rule citation, not exceptions. |
+| `UnimplementedCardsTests.Refused` / `PlainWords` | One sample card for each source of refusal, with expected text built from engine lists; a swap chooses a new sample, which a merge cannot. |
+| `SideTablesFollowTheCopyTests`, `ResolutionPaymentReachGuardTests`, `TargetSpecGuardTests`, `SacrificeChoiceEffectGuardTests`, `EntersWithCountersGuardTests`, `LifePaymentGateGuardTests`, `DiscardChoiceGuardTests`, `ReplacementRegistrationInventoryTests`, `PrintedCostsGuardTests`, `AuraEnchantGuardTests`, `ProcessWideStateInventoryTests` | Two to four removals each in the week measured, from lists keyed by engine type or mechanism where two open pull requests rarely drop neighbouring lines. Move one here when it collides. |
 
 ### Not in the registry
 

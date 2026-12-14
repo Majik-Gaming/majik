@@ -42,12 +42,16 @@ def list_rows():
                 if line.strip() and not line.startswith("#")]
 
 
-# The judges of what is no row table: never run, a folder of one file per record, a file gone.
-NOT_ROWS = ("manual", "files", "old")
+# The judges of what is no row table: a folder of one file per record, a file gone. ("manual" is
+# never run by pr-refresh, but its rows merge like any other.)
+NOT_ROWS = ("files", "old")
 
 # (path pattern, key columns, True when the last column is a count that only falls).
 # Key columns 0: the whole line is the key (a list of names).
-TABLES = [(row[1], int(row[2]), row[3] in ("count", "total")) for row in list_rows() if row[3] not in NOT_ROWS]
+TABLES = [(row[1], int(row[2]), row[3] in ("count", "total")) for row in list_rows()
+          if row[3] not in NOT_ROWS and row[2] != "-"]
+# The exception lists (#5828): sorted by their key, so a merge sorts them again.
+SORTED = [row[1] for row in list_rows() if row[0] == "exceptions"]
 
 
 class Conflict(Exception):
@@ -103,8 +107,9 @@ def order_of(lines):
     return None
 
 
-def merge(base, ours, theirs, columns, counted):
-    """The merged lines, or Conflict."""
+def merge(base, ours, theirs, columns, counted, in_order=False):
+    """The merged lines, or Conflict. in_order: the entries are sorted
+    ordinally below the comment lines, however few either side has."""
     b, o, t = keyed(base, columns), keyed(ours, columns), keyed(theirs, columns)
 
     def count(line):
@@ -140,6 +145,9 @@ def merge(base, ours, theirs, columns, counted):
         before = next((k for k in reversed(their_keys[:i]) if k in taken and k in result), None)
         result.insert(result.index(before) + 1 if before else 0, key)
     lines = [taken[k] for k in result]
+
+    if in_order:
+        return [l for l in lines if l.startswith("#")] + sorted(l for l in lines if l and not l.startswith("#"))
 
     # Sorted tables stay sorted, whatever both sides put in the same place.
     ours_order, theirs_order = order_of(ours), order_of(theirs)
@@ -231,7 +239,8 @@ def split(text):
 def merged_text(base, ours, theirs, path):
     columns, counted = table_of(path)
     newline = "\r\n" if "\r\n" in ours else "\n"
-    lines = merge(split(base), split(ours), split(theirs), columns, counted)
+    in_order = any(fnmatch.fnmatchcase(path.replace("\\", "/"), pattern) for pattern in SORTED)
+    lines = merge(split(base), split(ours), split(theirs), columns, counted, in_order)
     return newline.join(lines) + (newline if lines else "")
 
 
@@ -294,9 +303,9 @@ def install():
 
 
 def self_test():
-    def check(base, ours, theirs, expected, columns=2, counted=True):
+    def check(base, ours, theirs, expected, columns=2, counted=True, in_order=False):
         try:
-            got = merge(base, ours, theirs, columns, counted)
+            got = merge(base, ours, theirs, columns, counted, in_order)
         except Conflict:
             got = "conflict"
         assert got == expected, f"\n base   {base}\n ours   {ours}\n theirs {theirs}\n got    {got}\n wanted {expected}"
@@ -329,6 +338,23 @@ def self_test():
     # Numbered lines sort as numbers.
     check(["c\tl", "X\t2", "X\t10"], ["c\tl", "X\t2", "X\t3", "X\t10"], ["c\tl", "X\t2", "X\t10", "X\t11"],
           ["c\tl", "X\t2", "X\t3", "X\t10", "X\t11"], columns=2, counted=False)
+    # #5828 — an exception list. Each side removes its own entry, neighbours
+    # included: both stay removed, none comes back (the merge is three-way).
+    listed = ["# why", "Ape\t1", "Bear\t2", "Cat\t3", "Dog\t4"]
+    check(listed, ["# why", "Bear\t2", "Cat\t3", "Dog\t4"], ["# why", "Ape\t1", "Cat\t3", "Dog\t4"],
+          ["# why", "Cat\t3", "Dog\t4"], columns=1, counted=False, in_order=True)
+    # Each side adds to a list too short to show its order: still sorted.
+    check(["# why"], ["# why", "Bear\t2"], ["# why", "Ape\t1"], ["# why", "Ape\t1", "Bear\t2"],
+          columns=1, counted=False, in_order=True)
+    check(["# why", "Cat\t3"], ["# why", "Cat\t3", "Dog\t4"], ["# why", "Ape\t1"], ["# why", "Ape\t1", "Dog\t4"],
+          columns=1, counted=False, in_order=True)
+    # The same entry changed by both, or removed by one and changed by the other, is not guessed.
+    check(listed, ["# why", "Ape\t5"] + listed[2:], ["# why", "Ape\t6"] + listed[2:], "conflict",
+          columns=1, counted=False, in_order=True)
+    check(listed, ["# why"] + listed[2:], ["# why", "Ape\t6"] + listed[2:], "conflict",
+          columns=1, counted=False, in_order=True)
+    # A list of three columns keyed by all but the last.
+    check(["A\tx\t1\t9", "B\tx\t1\t9"], ["B\tx\t1\t9"], ["A\tx\t1\t9"], [], columns=3, counted=False, in_order=True)
     assert table_of("Majik.Core/BannedApiBaseline.tsv") == (2, True)
     assert table_of("Majik.Core.Api.Tests\\DeckValidation\\yawg-validation.tsv") == (2, False)
     assert table_of("README.md") is None

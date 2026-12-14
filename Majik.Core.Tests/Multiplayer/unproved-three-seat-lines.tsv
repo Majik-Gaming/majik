@@ -1,0 +1,81 @@
+# UnprovedThreeSeatLines: lines that name opponents with no three-seat proof, each with the open issue that says why.
+# Shrink-only: MAJIK_UPDATE_THREE_SEAT_TABLE=1 removes the proved ones. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# wording, card, line, issue
+AnOpponent	Aboleth Spawn	3	4798
+AnOpponent	Alabaster Host Intercessor	1	5069
+AnOpponent	Angel of Sanctions	2	5069
+AnOpponent	Archfiend of Ifnir	2	5069
+AnOpponent	Archfiend of Sorrows	2	5069
+AnOpponent	Archive Trap	1	4877
+AnOpponent	Artist's Talent	5	4989
+AnOpponent	Ashiok, Dream Render	1	4832
+AnOpponent	Atarka's Command	1	4233
+AnOpponent	Aven Mindcensor	3	4989
+AnOpponent	Baleful Mastery	2	4236
+AnOpponent	Crime // Punishment	1	3730
+AnOpponent	Deceiver Exarch	2	4912
+AnOpponent	Detention Chariot	1	5069
+AnOpponent	Fact or Fiction	1	4912
+AnOpponent	Falkenrath Pit Fighter	1	4989
+AnOpponent	Fellwar Stone	1	4989
+AnOpponent	Grand Abolisher	1	3828
+AnOpponent	Hampering Snare	1	5069
+AnOpponent	Howler's Heavy	2	5069
+AnOpponent	Ice Flan	1	5069
+AnOpponent	Karn, Scion of Urza	1	4687
+AnOpponent	Kaya's Guile	1	4043
+AnOpponent	Landscaper Colos	1	5069
+AnOpponent	Maha, Its Feathers Night	3	4789
+AnOpponent	Obstinate Baloth	2	4989
+AnOpponent	Pawpatch Recruit	3	4989
+AnOpponent	Runaway Boulder	2	5069
+AnOpponent	Shadowspear	2	4913
+AnOpponent	Sigarda, Host of Herons	2	4983
+AnOpponent	Soaring Thought-Thief	3	4790
+AnOpponent	Suffocating Fumes	1	5069
+AnOpponent	Terror Ballista	2	5069
+AnOpponent	Thundering Broodwagon	2	5069
+AnOpponent	Trade the Helm	1	5069
+AnOpponent	Unsettled Mariner	2	5051
+AnOpponent	Veil of Summer	1	3947
+AnOpponent	Vizier of the True	2	5066
+AnOpponent	Wishclaw Talisman	2	4412
+AnOpponent	Zealous Persecution	1	4405
+EachOpponent	Ashiok, Dream Render	2	4832
+EachOpponent	Atarka's Command	1	4233
+EachOpponent	Creeping Chill	1	4237
+EachOpponent	Drannith Stinger	1	5069
+EachOpponent	Kaya's Guile	1	4043
+EachOpponent	Liliana's Triumph	1	4043
+EachOpponent	Magmakin Artillerist	1	5069
+EachOpponent	Magmakin Artillerist	3	5069
+EachOpponent	Malboro	1	5069
+EachOpponent	Molten Gatekeeper	1	5069
+EachOpponent	Narset, Parter of Veils	1	4789
+EachOpponent	Netherborn Phalanx	1	5069
+EachOpponent	Resolute Survivors	2	5066
+EachPlayer	Archon of Emeria	2	4786
+EachPlayer	Blasphemous Edict	2	4877
+EachPlayer	Burning Inquiry	1	4931
+EachPlayer	Exhume	1	4795
+EachPlayer	Homing Sliver	1	5069
+EachPlayer	Reforge the Soul	1	4405
+EachPlayer	Rotting Rats	1	5069
+EachPlayer	Show and Tell	1	4795
+EachPlayer	Spirit of the Labyrinth	1	4790
+EachPlayer	Wheel of Fortune	1	4795
+TargetOpponent	Alms of the Vein	1	4237
+TargetOpponent	Archive Trap	2	4877
+TargetOpponent	Collective Brutality	2	4043
+TargetOpponent	Collective Defiance	2	4233
+TargetOpponent	Dai Li Indoctrination	1	4043
+TargetOpponent	Emrakul, the Promised End	2	4569
+TargetOpponent	Harsh Scrutiny	1	4043
+TargetOpponent	Imaginary Threats	1	5069
+TargetOpponent	Inferno Jet	1	5069
+TargetOpponent	Intimidation Tactics	1	5069
+TargetOpponent	Jeskai Charm	1	4233
+TargetOpponent	Lonis, Cryptozoologist	2	4958
+TargetOpponent	Memory Leak	1	5069
+TargetOpponent	Pelakka Predation // Pelakka Caverns	1	3641
+TargetOpponent	Risk Factor	1	4859

@@ -11,6 +11,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
@@ -55,21 +56,9 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
 
     /// <summary>Cards that print "up to N target" but are known not to carry an
     /// optional requirement yet, each with its open issue. Shrink-only.</summary>
-    private static readonly Dictionary<string, string> KnownGaps = new(StringComparer.Ordinal)
-    {
-        // Requirement built with a minimum of 1 (or below the printed maximum).
-        ["Brago, King Eternal"] = "Majik-Gaming-LLC/majik#4797",
-        ["Pyrokinesis"] = "Majik-Gaming-LLC/majik#4797",
-        ["Subtlety"] = "Majik-Gaming-LLC/majik#4353",
-        ["Sword of Hearth and Home"] = "Majik-Gaming-LLC/majik#4353",
-        ["Thraben Charm"] = "Majik-Gaming-LLC/majik#4353",
-        // Not chosen through a target requirement on the built card.
-        ["Kraul Harpooner"] = "Majik-Gaming-LLC/majik#4353",
-        ["The Huntsman's Redemption"] = "Majik-Gaming-LLC/majik#4353",
-        ["Ugin, Eye of the Storms"] = "Majik-Gaming-LLC/majik#4353",
-        ["Wicked Wolf"] = "Majik-Gaming-LLC/majik#4353",
-        ["Wrenn and Realmbreaker"] = "Majik-Gaming-LLC/majik#4353",
-    };
+    private static readonly IReadOnlyDictionary<string, string> KnownGaps =
+        ExceptionList.Rows("Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv", columns: 3)
+            .ToDictionary(r => r[0], r => r[1], StringComparer.Ordinal);
 
     /// <summary>"Any number of targets" that must still be at least one, with
     /// the rule. Not gaps.</summary>

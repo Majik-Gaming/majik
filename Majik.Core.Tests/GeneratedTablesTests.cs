@@ -5,7 +5,7 @@ using Xunit;
 namespace Majik.Core.Tests;
 
 /// <summary>#5085 — what a guard of a generated table tells its reader, and the
-/// stale entries a regeneration takes out of a hand-kept listing.</summary>
+/// end state each table names.</summary>
 [Trait("Category", "Guard")]
 public class GeneratedTablesTests
 {
@@ -58,27 +58,5 @@ public class GeneratedTablesTests
         string[] old = ["t", "a/b.tsv", "1", "-", "-", "-", "-", "-", "-", "2"];
         GeneratedTables.EndStateProblems([old]).Should().ContainSingle().Which.Should().Contain("no end state");
         GeneratedTables.UndecidedByName([old, old]).Should().Equal(new Dictionary<string, int> { ["t"] = 2 });
-    }
-
-    [Fact]
-    public void AStaleEntry_LeavesTheNamedDictionaryOnly()
-    {
-        const string source =
-            "    public static readonly IReadOnlyDictionary<string, int> EachOpponent = new Dictionary<string, int>\r\n" +
-            "    {\r\n" +
-            "        [\"A|1\"] = 4,\r\n" +
-            "        [\"A|10\"] = 4,\r\n" +
-            "        [\"Say \\\"No\\\"|1\"] = 4,\r\n" +
-            "    };\r\n" +
-            "    public static readonly IReadOnlyDictionary<string, int> AnOpponent = new Dictionary<string, int>\r\n" +
-            "    {\r\n" +
-            "        [\"A|1\"] = 4,\r\n" +
-            "    };\r\n";
-
-        var left = GeneratedTables.WithoutEntries(source, "EachOpponent", ["A|1", "Say \"No\"|1"]);
-
-        left.Should().Be(source
-            .Replace("    {\r\n        [\"A|1\"] = 4,\r\n        [\"A|10\"]", "    {\r\n        [\"A|10\"]")
-            .Replace("        [\"Say \\\"No\\\"|1\"] = 4,\r\n", ""));
     }
 }

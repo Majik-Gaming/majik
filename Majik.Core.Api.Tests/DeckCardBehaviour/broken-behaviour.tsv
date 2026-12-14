@@ -1,0 +1,4 @@
+# DeckCardServiceBehaviourTests: cards whose printed behaviour is missing in a real game.
+# Exact and shrink-only: a fix removes its line, a new failure fails the test. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
+# card, what is wrong
+Ocelot Pride	no Cat token at the end step after gaining life (life 23)

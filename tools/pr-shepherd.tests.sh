@@ -539,6 +539,15 @@ check "nothing is run or written" test ! -s "$FAKE_GH/calls"
 
 # ---- CONFLICT and DROPPED --------------------------------------------------------------
 
+# A conflict in an exception list (#5828) is pr-refresh.sh's: no label.
+fresh
+echo "REGENERATED 70 (re-enqueued)(rewrote Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv)" >"$FAKE_GH/refresh-70"
+world '[{"n":70,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":900,"updated":900,"contexts":[]}]'
+shep --once
+check "a conflict pr-refresh merged by row is REFRESHED" has "70 REFRESHED"
+check "and nothing is labelled" uncalled "labels"
+check "and QUIET" test "${OUT##*$'\n'}" == QUIET
+
 fresh
 world '[{"n":14,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":900,"updated":900,"contexts":[]}]'
 echo "REFRESHED 14" >"$FAKE_GH/refresh-14"

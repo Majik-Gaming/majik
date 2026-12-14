@@ -1,33 +1,29 @@
+using Majik.TestSupport;
+
 namespace Majik.Bot.Tests.Invariants;
 
 /// <summary>
 /// The invariant violations known today, each with the item that tracks it
-/// (#4465). Shrink-only: a fix removes its entries; a violation not listed here
+/// (#4465), kept in <c>invariant-allow-list.tsv</c> (#5828). Shrink-only: a fix removes its entries; a violation not listed here
 /// is new, and is fixed or filed, not added. Report-only for now, so neither a
 /// new key nor a vanished one fails a run.
 /// </summary>
 public static class InvariantAllowList
 {
+    private static readonly IReadOnlyList<string[]> Rows =
+        ExceptionList.Rows("Majik.Bot.Tests/Invariants/invariant-allow-list.tsv", columns: 3, keyColumns: 2);
+
     /// <summary>Keys the full-game gate's games produce; the gate names one that
     /// no longer occurs.</summary>
-    public static readonly IReadOnlyDictionary<string, int> Gate = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        ["400.1|in-two-zones|Legion Leadership"] = 4154,
-        ["400.1|in-two-zones|Suppression Ray"] = 4154,
-        ["601.2|activate|Dryad Arbor"] = 4503,
-        ["601.2|activate|Tameshi, Reality Architect"] = 4503,
-    };
+    public static readonly IReadOnlyDictionary<string, int> Gate = Of("Gate");
 
     /// <summary>Keys only the longer chaos soak reaches. The gate does not
     /// expect them.</summary>
-    public static readonly IReadOnlyDictionary<string, int> SoakOnly = new Dictionary<string, int>(StringComparer.Ordinal)
-    {
-        // A creature that turns into a planeswalker in place stays in combat.
-        ["506.4|not-a-creature"] = 4489,
-        ["601.2|cast|Kozilek's Command"] = 4502,
-        ["601.2|cast|Prismatic Ending"] = 4501,
-        ["601.2|cast|Thoughtseize"] = 4501,
-    };
+    public static readonly IReadOnlyDictionary<string, int> SoakOnly = Of("SoakOnly");
+
+    private static IReadOnlyDictionary<string, int> Of(string list) =>
+        Rows.Where(r => r[0] == list)
+            .ToDictionary(r => r[1], r => ExceptionList.Number(r[2]), StringComparer.Ordinal);
 
     public static bool TryGetIssue(string key, out int issue) =>
         Gate.TryGetValue(key, out issue) || SoakOnly.TryGetValue(key, out issue);

@@ -236,7 +236,7 @@ mkdir -p Majik.Core && : >Majik.Core/BannedApiFunnels.tsv
 mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Tests/DeckCoverage
 printf '# kind\tfile\tcount\nadd\tA.cs\t2\nadd\tB.cs\t1\n' >Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 printf 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\n' >Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
-echo '["Card|1"] = 1,' >Majik.Core.Tests/Multiplayer/UnprovedThreeSeatLines.cs
+printf 'Wording\tCard\t1\t5\n' >Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
 printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >tools/test-slot.sh
 chmod +x tools/*.sh
 printf 'line\t1\tbase\n' >Majik.Core/CardData/Records/a-card.tsv
@@ -251,6 +251,16 @@ S	c.cs	3
 printf '*/BannedApiBaseline.tsv merge=majik-rows
 Majik.TestSupport/ratchet-growth.tsv merge=majik-rows
 ' >.gitattributes
+# #5828 — exception lists: names, one file with counts, and the list whose
+# switch is "manual" (never run here, merged by row like the others).
+NOT_YET=Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv
+SITES=Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv
+NOCHANGE=Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv
+mkdir -p Majik.Core.Api.Tests/DeckValidation Majik.Core.Tests/Effects Majik.Bot.Tests/FullGameGate
+printf '# card, why\nApe\t#1 why\nBear\t#2 why\nCat\t#3 why\nDog\t#4 why\n' >$NOT_YET
+printf '# file, sites\nA.cs\t3\nB.cs\t1\n' >$SITES
+printf '# signature, category, issue, reason\nAlpha\tDefect\t1\tx\nBravo\tDefect\t2\tx\n' >$NOCHANGE
+printf '%s merge=majik-rows\n' $NOT_YET $SITES $NOCHANGE >>.gitattributes
 git add -A
 git update-index --chmod=+x tools/test-slot.sh tools/pr-refresh.sh
 git commit -qm base
@@ -260,6 +270,7 @@ branch() { # branch <name> <command>: a pull request branch off the base
     git switch -q -c "$1" main && eval "$2" && git add -A && git commit -qm "$1" && git push -q origin "$1"
     git switch -q main
 }
+drop() { sed -i "/^$2\t/d" "$1"; } # drop <list> <key>
 record() { printf 'line\t1\t%s\n' "$1" >Majik.Core/CardData/Records/a-card.tsv; }
 growth() { printf 'r\t%s\t0\t1\twhy\n' "$1" >>Majik.TestSupport/ratchet-growth.tsv; }
 branch pr-clean 'echo x >clean.txt'
@@ -277,10 +288,19 @@ branch pr-dry 'record theirs-pr'
 branch pr-auto 'echo y >auto.txt'
 branch pr-broken 'echo z >broken.txt'
 branch pr-docs 'mkdir docs && echo notes >docs/notes.md'
+# Each branch drops (or lowers) its own entry; main drops the neighbours below.
+branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $NOCHANGE Bravo'
+branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
+branch pr-lists-rows 'drop $NOT_YET Bear'
+branch pr-lists-same 'sed -i "s/^Ape\t#1 why/Ape\t#7 theirs/" $NOT_YET'
 for name in drift raise worse checkfail current none opt-out; do branch "pr-$name" "echo $name >$name.txt"; done
 
 record from-main
 growth a
+drop $NOT_YET Cat
+sed -i "s/^Ape\t#1 why/Ape\t#8 ours/" $NOT_YET
+sed -i "s/^A.cs\t3/A.cs\t2/" $SITES
+drop $NOCHANGE Alpha
 echo 'class Source { int a = 3; }' >Majik.Core/Source.cs
 git rm -q Majik.Server.Tests/Snapshots/openapi.v1.json
 mkdir -p Majik.Server.Tests/Snapshots/openapi && echo main >Majik.Server.Tests/Snapshots/openapi/document.json
@@ -307,7 +327,7 @@ drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/d
 no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
-SEATS=Majik.Core.Tests/Multiplayer/UnprovedThreeSeatLines.cs
+SEATS=Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
 listed_switches() { awk -F'\t' '!/^#/ && $4 != "manual" && $5 ~ /^MAJIK_/ {print $5}' scripts/generated-tables.tsv | sort -u; }
 ran_switches() { grep -ohE 'MAJIK_(UPDATE|REGEN)_[A-Z_]+' "$FAKE_GH/dotnet-calls" | sort -u; }
 
@@ -381,6 +401,33 @@ no_drift
 run --branch pr-rows
 check "rows of a hand-kept table are merged by row" line "REGENERATED pr-rows*"
 check "both rows are there" test "$(file pr-rows Majik.TestSupport/ratchet-growth.tsv | grep -c '^r')" == 2
+
+# ---- exception lists (#5828) ----------------------------------------------------
+
+entries() { file "$1" "$2" | grep -v '^#' | cut -f1,2 | tr '\t\n' '= ' ; }
+
+no_drift
+run --branch pr-lists
+check "branches that drop different entries of a list merge without an agent" line "REGENERATED pr-lists"
+check "both entries stay removed, the neighbours too" test "$(entries pr-lists $NOT_YET)" == "Ape=#8 ours Dog=#4 why "
+check "a count both sides lowered alike keeps it" test "$(entries pr-lists $SITES)" == "A.cs=2 B.cs=1 "
+check "a list with a manual switch merges by row too" test -z "$(entries pr-lists $NOCHANGE)"
+check "it holds main" merged pr-lists
+check "the lists' guard classes ran" grep -q '^check .*EffectsOnAnimatedCreaturesGuardTests' "$FAKE_GH/dotnet-calls"
+check "and no allow-list was rewritten" test -z "$(grep NOCHANGE "$FAKE_GH/dotnet-calls")"
+
+no_drift
+run --branch pr-lists-add
+check "an entry added between two others, one of which main changed or removed, merges too" line "REGENERATED pr-lists-add*"
+check "and the list stays sorted" test "$(entries pr-lists-add $NOT_YET)" == "Ape=#8 ours Bear=#2 why Bee=#9 new Dog=#4 why "
+
+run --rows-only pr-lists-rows
+check "the merge CI does after a push to main takes the lists too" line "REFRESHED pr-lists-rows (rows merged: $NOT_YET)*"
+check "with the removal kept" test "$(entries pr-lists-rows $NOT_YET)" == "Ape=#8 ours Dog=#4 why "
+
+run --branch pr-lists-same
+check "the same entry changed on both sides still needs an agent" line "NEEDS-AGENT pr-lists-same *$NOT_YET*"
+check "the branch is untouched" untouched pr-lists-same
 
 run --branch pr-source
 check "a source conflict needs an agent" line "NEEDS-AGENT pr-source *Majik.Core/Source.cs*"

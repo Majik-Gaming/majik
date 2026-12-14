@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DeckValidation;
 
@@ -51,18 +52,10 @@ public sealed class CharacteristicsInAGameTests
 
     /// <summary>Cards whose line 0 does not hold yet, one entry per card, sorted
     /// by name, each value starting with its open item (<c>"#1234 reason"</c>).
-    /// They are not claimed (#4334).</summary>
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Hagra Mauling // Hagra Broodpit"] = "#5744 Blocked by Majik-Gaming/majik#5744",
-        ["Ironfist Crusher"] = "#4859 Blocked by Majik-Gaming/majik#4859",
-        ["Lotus Bloom"] = "#5740 Blocked by Majik-Gaming/majik#5740",
-        ["Quantum Riddler"] = "#4162 Warp is never offered, so the card is refused and cannot be cast",
-        ["Sticky Fingers"] = "#4034 its granted trigger is not proved, so the card is refused and cannot be cast",
-        ["Urza's Mine"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
-        ["Urza's Power Plant"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
-        ["Urza's Tower"] = "#4373 the snapshot shows the subtype \"Urzas\", not \"Urza's\"",
-    };
+    /// They are not claimed (#4334). The list is <c>characteristics-not-yet.tsv</c>
+    /// (#5828); <see cref="EveryNotYetCard_StillFails"/> takes out what works.</summary>
+    public static readonly IReadOnlyDictionary<string, string> NotYet =
+        ExceptionList.Texts("Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv");
 
     private static readonly EmbeddedCardRepository Repo = new();
 
@@ -155,21 +148,24 @@ public sealed class CharacteristicsInAGameTests
             await LegendRuleLeavesOne(printed);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5744")]
-    public async Task HagraMauling_HasItsPrintedCharacteristicsAndCost() =>
-        await EveryCard_HasItsPrintedCharacteristics_AndCost("Hagra Mauling // Hagra Broodpit");
+    /// <summary>A card listed in <see cref="NotYet"/> whose line 0 holds now is
+    /// claimed by nobody until its entry is gone: the list is exact.</summary>
+    [Fact]
+    public async Task EveryNotYetCard_StillFails()
+    {
+        var works = new List<string>();
+        foreach (var name in NotYet.Keys)
+        {
+            try
+            {
+                await EveryCard_HasItsPrintedCharacteristics_AndCost(name);
+                works.Add(name);
+            }
+            catch (Exception) { /* as listed */ }
+        }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4859")]
-    public async Task IronfistCrusherCanBeCastForItsPrintedCost() =>
-        await EveryCard_HasItsPrintedCharacteristics_AndCost("Ironfist Crusher");
-
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5740")]
-    public Task LotusBloomHasNoPayablePrintedManaCost() =>
-        EveryCard_HasItsPrintedCharacteristics_AndCost("Lotus Bloom");
-
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4162")]
-    public Task QuantumRiddler_HasItsPrintedCharacteristicsAndCost() =>
-        EveryCard_HasItsPrintedCharacteristics_AndCost("Quantum Riddler");
+        works.Should().BeEmpty("a card whose line 0 holds leaves characteristics-not-yet.tsv");
+    }
 
     // ── spells and nonland permanents ───────────────────────────────────
 
