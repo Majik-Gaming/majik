@@ -321,7 +321,6 @@ public sealed class CommanderDeckCardsInAGameTests
             bob.QueueAttackers(new CombatPlan([new AttackerDeclaration(drakuseth, game.Alice)]));
             bob.QueueTargets([bears]);
             bob.QueueTargets([]); // "up to two other targets": none
-            bob.QueueTargets([]);
             await game.RunTurnAsync(game.Bob);
             var offered = bob.TargetRequestsSeen.SelectMany(r => r.LegalCandidates).ToList();
             offered.Should().Contain(bears, "Drakuseth's attack trigger deals 4 damage to any target");

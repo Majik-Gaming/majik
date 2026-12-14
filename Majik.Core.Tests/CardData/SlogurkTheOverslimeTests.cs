@@ -28,8 +28,8 @@ namespace Majik.Core.Tests.CardData;
 ///   trigger Slogurk.
 /// - Activated ability: with ≥3 counters, remove three, bounce to hand;
 ///   with &lt;3 counters, no-op.
-/// - LTB trigger: when Slogurk leaves the battlefield, returns up to
-///   three lands from controller's graveyard to hand.
+/// - LTB trigger: its condition. What it does is proved in real games
+///   (SlogurkInAGameTests).
 /// </summary>
 public class SlogurkTheOverslimeTests
 {
@@ -170,50 +170,6 @@ public class SlogurkTheOverslimeTests
         card.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2,
             "insufficient counters → cost cannot be paid → activation no-ops");
         card.Zone.Should().Be(ZoneType.Battlefield);
-    }
-
-    /// <summary>
-    /// LTB resolution behavior — invokes the LTB trigger's effect
-    /// directly (mirrors <c>ThoughtKnotSeerFactoryTests.ThoughtKnotSeer_
-    /// LtbEffect_TargetOpponentDrawsACard</c>'s pattern). End-to-end
-    /// bus wiring of LTB triggers depends on TriggerManager observing
-    /// the source's last-known battlefield zone before
-    /// SyncCardRegistration deregisters it; that pipeline gap is
-    /// shared by every battlefield-LTB factory in the repo today and
-    /// is captured in CR 603.6d / 603.10c follow-up work.
-    /// </summary>
-    [Fact]
-    public void LtbEffect_ReturnsUpToThreeLandsFromGraveyardToHand()
-    {
-        var card = SlogurkTheOverslimeFactory.Create(_alice, _zones, triggers: null);
-        card.Zone = ZoneType.Battlefield;
-        _alice.Zones.Battlefield.AddCard(card);
-
-        // Four lands in Alice's graveyard — LTB returns at most three.
-        var lands = new[]
-        {
-            NamedCardFactory.Create("Forest", _alice),
-            NamedCardFactory.Create("Mountain", _alice),
-            NamedCardFactory.Create("Island", _alice),
-            NamedCardFactory.Create("Plains", _alice),
-        };
-        foreach (var land in lands)
-        {
-            _alice.Zones.Graveyard.AddCard(land);
-            land.SetZone(ZoneType.Graveyard);
-        }
-
-        var ltb = GetLtbTrigger(card);
-        foreach (var effect in ltb.Effects) effect.Execute();
-
-        var landsInHand = _alice.Zones.Hand.GetCards()
-            .Where(c => c.HasType(CardType.Land))
-            .ToList();
-        landsInHand.Should().HaveCount(3,
-            "LTB returns up to three target land cards from graveyard to hand");
-        _alice.Zones.Graveyard.GetCards()
-            .Count(c => c.HasType(CardType.Land))
-            .Should().Be(1, "the fourth land stays in the graveyard");
     }
 
     [Fact]
