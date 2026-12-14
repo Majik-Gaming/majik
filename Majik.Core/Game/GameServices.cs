@@ -61,20 +61,21 @@ public sealed class GameServices
         Decisions = new DecisionChannel(Registries.Agents, controlPlayers);
     }
 
-    /// <summary>#5822 — what this game is wired with: the handlers and rules
-    /// registrations a simulated copy of it makes for itself, and so does not
-    /// carry over.</summary>
+    /// <summary>#5822 — what this game is wired with: the handlers, rules
+    /// registrations and rules triggers a simulated copy of it makes for
+    /// itself, and so does not carry over.</summary>
     internal HashSet<object> Wiring =>
         (EventBus as EventBus)?.Wiring ?? throw new InvalidOperationException("The game has no event bus of its own.");
 
-    /// <summary>Everything registered on the bus and the replacement bus so far
-    /// is wiring (<see cref="Wiring"/>): called while no card exists yet.</summary>
+    /// <summary>Everything registered on the bus, the replacement bus and the
+    /// trigger manager so far is wiring (<see cref="Wiring"/>): called while no card exists yet.</summary>
     internal void MarkWiring()
     {
         var wiring = Wiring;
         if (EventBus is EventBus bus)
             foreach (var (_, handler) in bus.TypedHandlers()) wiring.Add(handler);
         foreach (var replacement in Replacements.All) wiring.Add(replacement);
+        foreach (var ability in Triggers.Registered) wiring.Add(ability);
     }
 
     public ContinuousEffectsService Effects { get; }

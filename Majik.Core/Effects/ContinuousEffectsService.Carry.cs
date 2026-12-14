@@ -35,9 +35,6 @@ public sealed partial class ContinuousEffectsService
             if (effect is DefinedEffect { Copy: { } gifts } && made is DefinedEffect copied)
                 (copiesToBind ??= []).Add((copied, gifts));
             copy.Add(made);
-            // A grant carried with its bearers keeps the triggered abilities it gave
-            // in force; one made anew (CloneForSim) grants them as the copy syncs.
-            DefinedEffects.GrantOf(made)?.RegisterTriggersInACopy();
         }
 
         // A battlefield registration can hold the undo for one of the effects just made.

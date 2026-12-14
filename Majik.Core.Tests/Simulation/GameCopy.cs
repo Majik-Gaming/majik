@@ -21,17 +21,20 @@ internal sealed class GameCopy : IDisposable
     private readonly Dictionary<Player, ScriptedAgent> _scripts = new();
     private readonly IDisposable _scope;
 
-    public GameCopy(TestGame live, Player? active = null, StepStateType step = StepStateType.PreCombatMain)
-        : this(live.Players, live.Services, live.Context().TurnState, active ?? live.Alice, step)
+    /// <param name="withStack">False copies no stack, so a game with an ability on it can be
+    /// copied and played (#5533).</param>
+    public GameCopy(TestGame live, Player? active = null, StepStateType step = StepStateType.PreCombatMain,
+        bool withStack = true)
+        : this(live.Players, live.Services, live.Context().TurnState, active ?? live.Alice, step, withStack)
     {
     }
 
     private GameCopy(IReadOnlyList<Player> players, GameServices services, TurnState? turnState,
-        Player active, StepStateType step)
+        Player active, StepStateType step, bool withStack = true)
     {
         Sandbox = SandboxGame.From(players, new GameRandom(7),
             p => _scripts[p] = new ScriptedAgent { PlainAnswers = true },
-            services.Stack, turnState, services.Cards);
+            withStack ? services.Stack : null, turnState, services.Cards);
         _scope = Sandbox.Driver.Open();
         Sandbox.Driver.SetPosition(Of(active), 1, step);
     }
@@ -75,6 +78,21 @@ internal sealed class GameCopy : IDisposable
     {
         using var scope = Game.EnterScope();
         await Sandbox.Driver.PriorityRoundAsync();
+    }
+
+    /// <summary>The step in progress ends and <paramref name="step"/> is played, as
+    /// <see cref="TestGame.BeginStepAsync"/>.</summary>
+    public async Task BeginStepAsync(StepStateType step)
+    {
+        using var scope = Game.EnterScope();
+        Sandbox.Driver.BeginStep(step);
+        await Sandbox.Driver.PriorityRoundAsync();
+    }
+
+    public async Task RunTurnAsync(Player live, int turn)
+    {
+        using var scope = Game.EnterScope();
+        await Sandbox.Driver.RunTurnAsync(Of(live), turn);
     }
 
     public async Task<bool> ActAsync(Player live, PriorityAction action)

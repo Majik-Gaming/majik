@@ -203,7 +203,7 @@ public sealed class MutableFieldTripwireTests
             "CardsDrawnThisTurn",       // COPIED
             "_spellCostReductions",     // COPIED (AddRange of immutable ability refs)
             "Replacements",             // SET BY THE SANDBOX: SandboxGame attaches its own bus to each cloned player
-            "Ring",                     // SKIPPED-DEFER: RingState ref-bearing — deferred per CloneEmpty comment
+            "Ring",                     // COPIED: the copy's own RingState, rebound in RebindBehaviour (#5823; CR 701.54)
             "TriedToDrawFromEmptyLibrary", // COPIED (clone.TriedToDrawFromEmptyLibrary = TriedToDrawFromEmptyLibrary)
             "_damageIncidentsThisTurn", // COPIED (preserves the damage tally for reversal)
             "Zones",                    // COPIED (empty ZoneManager created by ctor; zone cards added in later passes)

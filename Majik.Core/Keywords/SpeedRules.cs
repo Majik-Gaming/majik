@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 
 namespace Majik.Core.Keywords;
@@ -71,10 +72,10 @@ public static class SpeedRules
         if (player.Game is not { } game) return;
         game.Services.Effects.BumpGeneration();
         if (before == 4 || speed == 4) game.Services.Effects.SyncAbilityGrants();
-        if (before == 0) RegisterTrigger(player, game.Services.Triggers);
+        if (before == 0) RegisterTrigger(player, game.Services);
     }
 
-    internal static void RegisterTrigger(Player player, TriggerManager triggers)
+    internal static void RegisterTrigger(Player player, GameServices services)
     {
         // A rules source represents this source-less trigger. No card can lose it.
         var trigger = new TriggeredAbility(
@@ -82,7 +83,9 @@ public static class SpeedRules
             condition: new OpponentLosesLife(),
             effects: [new IncreaseSpeed()],
             interveningIfFor: ability => ability.Controller.Speed is > 0 and < 4);
-        triggers.RegisterTriggeredAbility(trigger);
+        // #5823 — a copy of the game makes its own, so this one is not carried into it.
+        services.Wiring.Add(trigger);
+        services.Triggers.RegisterTriggeredAbility(trigger);
     }
 
     private sealed class IncreaseSpeed : IEffect

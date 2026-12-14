@@ -502,7 +502,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
 
     // ── Arclight Phoenix ────────────────────────────────────────────────
 
-    [Fact] // CR 500.1: a fork counts its own turns. Read on the copied ability: #5785 keeps it from triggering.
+    [Fact] // CR 500.1: a fork counts its own turns.
     public async Task ArclightPhoenix_InAForksNextTurn_HasCountedNothing()
     {
         using var game = Table();
@@ -522,7 +522,7 @@ public sealed class NthSpellAndTokenKeywordsInAGameTests
             .BeTrue("the live game's turn has not");
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5785")]
+    [Fact] // CR 603.2: the copied ability triggers in the copy.
     public async Task ArclightPhoenix_InAForkOfTheSameTurn_Returns()
     {
         using var game = Table();
