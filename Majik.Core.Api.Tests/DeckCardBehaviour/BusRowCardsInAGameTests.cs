@@ -322,6 +322,49 @@ public sealed class BusRowCardsInAGameTests
         ((Creature)table.In(later)).Abilities.Should().NotBeEmpty();
     }
 
+    // ================================================================ Another controller, three seats (CR 109.5)
+
+    private static TestGame ThreeSeats() =>
+        new(alice: new(Deck: Library), bob: new(Deck: Library), carol: new(Deck: Library));
+
+    private static void GiveControl(TestGame game, Permanent permanent, Player to)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Effects.Register(ControlEffects.Gain(permanent, to));
+    }
+
+    [Fact]
+    public async Task DressDown_UnderAnotherController_StripsEveryPlayersCreatures_AndTheySacrificeIt()
+    {
+        using var game = ThreeSeats();
+        var angels = game.Players.Select(p => (Creature)game.Place(p, "Serra Angel")).ToList();
+        var dressDown = (Permanent)game.Enter(game.Alice, "Dress Down");
+        await game.ResolveAsync();
+
+        GiveControl(game, dressDown, game.Bob);
+
+        angels.Should().OnlyContain(angel => !angel.Abilities.Any());
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        game.Alice.Zones.Graveyard.GetCards().Should().Contain(dressDown, "it goes to its owner's graveyard (CR 400.3)");
+        angels.Should().OnlyContain(angel => angel.Abilities.Any());
+    }
+
+    [Fact]
+    public void ChromaticLantern_UnderAnotherController_GrantsToTheirLandsOnly()
+    {
+        using var game = ThreeSeats();
+        var lands = game.Players.Select(p => (Permanent)game.Place(p, "Wastes")).ToList();
+        var lantern = (Permanent)game.Place(game.Alice, "Chromatic Lantern");
+
+        GiveControl(game, lantern, game.Bob);
+
+        lands.Where(land => EffectiveManaAbilities.For(land, game.Services.Effects, land.Controller!)
+                .Any(a => a.ManaGenerated.Blue == 1))
+            .Should().ContainSingle().Which.Controller.Should().BeSameAs(game.Bob);
+    }
+
     // ================================================================ The table
 
     /// <summary>
