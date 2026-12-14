@@ -16,6 +16,8 @@ A reduction that reads its source's state stays a `CostModifierDef`. "Spells you
 
 A price that reads the turn so far is the same `CostModifierDef` with a `CostAmount.SpellsCast`: how many spells of one kind the caster has cast this turn, counted or tested against a minimum ("if you've cast") or an exact count ("the first … each turn"). A spell is counted once it is cast, so never for itself, whether or not it is countered; a copy that was never cast is not counted (CR 601.2i, 707.10). A spell's own reduction can take coloured symbols too (`CostPips`); what the cost does not hold comes off generic mana (CR 118.7). A copy of a game starts from the running game's tally, so a bot's fork quotes as the live game does.
 
+"Each card you've cycled or discarded this turn" is `CostAmount.CardsDiscarded` (Hollow One). A discard is made only by `Fx.DiscardCard` (`DiscardChoice` asks which card; `DiscardChoice.Together` takes cards there is no choice about), and the turn counts its `DiscardedEvent`, wherever the card went (CR 701.9a, 702.29a, 702.35a). Code that moves a hand card to a graveyard itself is not counted; `DiscardChoiceGuardTests` keeps such sites from rising.
+
 Filtered discard and sacrifice use the same selection in activation, additional casting, ward, and payments during resolution. An object filter sees the payer and the source, with the card's own characteristics in hand and its effective characteristics on the battlefield (CR 118.3, 701.9, 701.21). A selection may have a count, distinct slots with separate filters, and requirements on the group's names or total power. The planner reserves distinct objects across parts of the total, including mana abilities that fund it. A sequential prompt offers only objects that leave a legal way to finish the payment. The payer alone sees the hand choices. Payment rechecks the chosen object references and moves the group together. Sacrifice eligibility goes through `SacrificeChoice.CanSacrifice`.
 
 Each occurrence in the locked total has its own nomination, even when two occurrences share a cost definition. Mana abilities use their own objects at CR 601.2g. The payer chooses the remaining objects at CR 601.2h. After each mana ability resolves, the remaining mana sources must still be the same objects (CR 400.7, 605.3a). A tapped mana source can still be sacrificed, and cannot pay a second tap. The return-a-permanent and discard-X costs use the same reservations. An announced X fixes the discard count. When the choice of cards defines X, the caster may choose any subset left after the required payments.
@@ -146,6 +148,21 @@ After collecting a trigger's targets, the drain processes pending concessions be
 The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 707.2). Its child can trigger while present. An already-fired child resolves independently of the grant (CR 113.7a). A simulation fork preserves the pending firing with its source and controller. Reconstruction of card abilities already on the stack is tracked in #5533.
 
 A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAction.RunAsync`. The acting player orders replacements on `LibraryActionIntent` before the engine looks at their library (CR 614.5, 616.1). A converted draw uses both draw tiers. A surviving action reports its instructed count and the cards actually seen, including a positive instruction on an empty library (CR 701.22, 701.25). Simultaneous scries collect all partitions in APNAP order before moving cards.
+
+### Once each turn
+
+What an object did this turn is kept on the object with the turn it happened in, so a new turn, whoever's it is,
+starts over without anything listening for it (CR 500.1), a new object has not done it (CR 400.7), and a copy of
+the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEachTurn` or
+`ManaAbility.OnceEachTurnLine` (CR 602.5b). "This ability triggers only once each turn" is
+`TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
+source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
+ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
+time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+`TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
+
+A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which
+(CR 601.2h).
 
 ### Equipment entry
 

@@ -884,9 +884,8 @@ new EventBus	CardData/Factories/ElvishVisionaryFactoryTests.cs	1
 new Player	CardData/Factories/ElvishVisionaryFactoryTests.cs	1
 new Stack	CardData/Factories/ElvishVisionaryFactoryTests.cs	1
 new TriggerManager	CardData/Factories/ElvishVisionaryFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ElvishWarmasterFactoryTests.cs	11
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ElvishWarmasterFactoryTests.cs	9
 new ContinuousEffectsService	CardData/Factories/ElvishWarmasterFactoryTests.cs	1
-new EventBus	CardData/Factories/ElvishWarmasterFactoryTests.cs	1
 new Player	CardData/Factories/ElvishWarmasterFactoryTests.cs	2
 new Player	CardData/Factories/ElvishWarriorFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EmberheartChallengerFactoryTests.cs	7
@@ -935,7 +934,7 @@ new EventBus	CardData/Factories/EnduringCuriosityFactoryTests.cs	3
 new Player	CardData/Factories/EnduringCuriosityFactoryTests.cs	5
 new Stack	CardData/Factories/EnduringCuriosityFactoryTests.cs	3
 new TriggerManager	CardData/Factories/EnduringCuriosityFactoryTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EnduringInnocenceFactoryTests.cs	7
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EnduringInnocenceFactoryTests.cs	6
 new ContinuousEffectsService	CardData/Factories/EnduringInnocenceFactoryTests.cs	2
 new EventBus	CardData/Factories/EnduringInnocenceFactoryTests.cs	1
 new Player	CardData/Factories/EnduringInnocenceFactoryTests.cs	3
@@ -4014,12 +4013,10 @@ new Player	CardData/Factories/TakeVengeanceFactoryTests.cs	2
 new Stack	CardData/Factories/TakeVengeanceFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TalismanCycleFactoryTests.cs	5
 new Player	CardData/Factories/TalismanCycleFactoryTests.cs	12
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TameshiRealityArchitectTests.cs	10
-new EventBus	CardData/Factories/TameshiRealityArchitectTests.cs	6
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TameshiRealityArchitectTests.cs	7
+new EventBus	CardData/Factories/TameshiRealityArchitectTests.cs	3
 new Player	CardData/Factories/TameshiRealityArchitectTests.cs	2
-new Stack	CardData/Factories/TameshiRealityArchitectTests.cs	2
-new TriggerManager	CardData/Factories/TameshiRealityArchitectTests.cs	2
-new ZoneService	CardData/Factories/TameshiRealityArchitectTests.cs	5
+new ZoneService	CardData/Factories/TameshiRealityArchitectTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TamiyosSafekeepingFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/TamiyosSafekeepingFactoryTests.cs	2
 new EventBus	CardData/Factories/TamiyosSafekeepingFactoryTests.cs	1
@@ -4957,7 +4954,7 @@ new Player	CardData/HiveOfTheEyeTyrantTests.cs	1
 new ReplacementBus	CardData/HiveOfTheEyeTyrantTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/HogaakFactoryTests.cs	4
 new Player	CardData/HogaakFactoryTests.cs	1
-new Player	CardData/HollowOneTests.cs	2
+new Player	CardData/HollowOneTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/HopeOfGhirapurFactoryTests.cs	5
 new EventBus	CardData/HopeOfGhirapurFactoryTests.cs	5
 new Player	CardData/HopeOfGhirapurFactoryTests.cs	2

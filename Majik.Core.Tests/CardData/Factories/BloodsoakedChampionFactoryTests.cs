@@ -181,6 +181,7 @@ public class BloodsoakedChampionFactoryTests
     public void BloodsoakedChampion_RaidGate_ResetsOnOwnerTurnStart()
     {
         var bus = _game.Services.EventBus;
+        _game.SetTurn(_alice, turn: 2);
         var c = (Creature)_game.Game.CreateCard(_alice, "Bloodsoaked Champion");
 
         var attacker = new Creature("Some Attacker", "{1}", 2, 2);
@@ -191,8 +192,8 @@ public class BloodsoakedChampionFactoryTests
         var ability = c.Abilities.OfType<ActivatedAbility>().Single();
         ability.CanActivateNow().Should().BeTrue();
 
-        // New turn for the owner — "this turn" resets.
-        bus.Publish(new TurnStartedEvent(_alice, turnNumber: 3));
+        // A later turn: "this turn" is read against the game's turn number.
+        _game.SetTurn(_alice, turn: 3);
 
         ability.CanActivateNow().Should().BeFalse(
             "Raid — the attacked-this-turn fact resets at the start of each turn");

@@ -41,7 +41,7 @@ public class FactoryLiveStackScanTests
     private static readonly string[] KnownCapturedNullTurnState =
     {
         "BrainFreezeFactory", "EmptyTheWarrensFactory", "FlusterstormFactory",
-        "GalvanicRelayFactory", "GrapeshotFactory", "HollowOneFactory", "StormscaleScionFactory",
+        "GalvanicRelayFactory", "GrapeshotFactory", "StormscaleScionFactory",
         "TendrilsOfAgonyFactory",
     };
 

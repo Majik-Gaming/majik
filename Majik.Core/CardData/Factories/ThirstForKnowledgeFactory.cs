@@ -167,9 +167,7 @@ public static class ThirstForKnowledgeFactory
 
     private static void Discard(Player caster, ICard card)
     {
-        caster.Zones.Hand.RemoveCard(card);
-        caster.Zones.Graveyard.AddCard(card);
-        card.SetZone(ZoneType.Graveyard);
+        Fx.DiscardCard(caster, card, wasCost: false);
     }
 
     /// <summary>A card is an artifact card iff it has the Artifact card type

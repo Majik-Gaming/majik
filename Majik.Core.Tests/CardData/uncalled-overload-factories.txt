@@ -398,7 +398,6 @@ HissingQuagmireFactory
 HiveOfTheEyeTyrantFactory
 HivespineWolverineFactory
 HollowMarauderFactory
-HollowOneFactory
 HonestRutsteinFactory
 HonoredCropCaptainFactory
 HorizonSpellbombFactory
@@ -903,7 +902,6 @@ SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
 SythisHarvestsHandFactory
-TameshiRealityArchitectFactory
 TangledIsletFactory
 TanglepoolBridgeFactory
 TarriansSoulcleaverFactory

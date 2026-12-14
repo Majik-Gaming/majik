@@ -108,7 +108,7 @@ AzoriusLotusBelcher	main	Sea Gate Restoration	4	cannot tell	line 1 (no oracle te
 AzoriusLotusBelcher	main	Sink into Stupor	4	cannot tell	line 1 (no oracle text in the card data)
 AzoriusLotusBelcher	main	Stern Scolding	3	works	
 AzoriusLotusBelcher	main	Suppression Ray	4	cannot tell	line 1 (no oracle text in the card data)
-AzoriusLotusBelcher	main	Tameshi, Reality Architect	4	cannot be cast	not playable: Tameshi, Reality Architect is not implemented in full: a game builds it without part of what its factory gives, text that counts or resets each turn does not work (#4791).
+AzoriusLotusBelcher	main	Tameshi, Reality Architect	4	works	
 AzoriusLotusBelcher	main	Tamiyo, Inquisitive Student	1	cannot tell	line 1 (no oracle text in the card data)
 AzoriusLotusBelcher	main	Thundertrap Trainer	3	cannot be cast	not playable: Thundertrap Trainer is not implemented in full: a way to cast it is never offered (Offspring, #4164).
 AzoriusLotusBelcher	main	Waterlogged Teachings	2	cannot tell	line 1 (no oracle text in the card data)

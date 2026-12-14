@@ -355,7 +355,6 @@ public class UnimplementedCardsTests
         // UncalledOverloadLosses: built with less than their factory gives (owner decision, 2026-12-07, #4885).
         ["Magus of the Moon"] = 4789, ["Ocelot Pride"] = 4789, ["Pinnacle Monk"] = 4789,
         ["Skateboard"] = 4790,
-        ["Tameshi, Reality Architect"] = 4791,
     };
 
     [Fact]
