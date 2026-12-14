@@ -188,7 +188,7 @@ public sealed class PrintedBlockingCapacityInAGameTests
     public async Task LosingPrintedAbilitiesKeepsTheResolvedSpellsPermission() =>
         await BlockAfterAbilityLoss("Merfolk Trickster");
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3773")]
+    [Fact]
     public async Task DressDownRemovesOnlyThePrintedPermission() =>
         await BlockAfterAbilityLoss("Dress Down");
 

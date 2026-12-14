@@ -70,19 +70,6 @@ namespace Majik.Core.CardData.Factories;
 ///   functionally equivalent to the EOT grant; see Goblin Rabblemaster's
 ///   hasty-token posture).
 ///
-/// ## Wiring overloads
-/// - <see cref="Create(Player)"/> — single-arg dispatcher path. Both
-///   abilities are attached for shape observability; the trigger is not
-///   registered with any <see cref="TriggerManager"/> and tokens land via
-///   raw zone moves (no <see cref="ZoneService"/>). Suitable for shape /
-///   dispatch tests.
-/// - <see cref="Create(Player, TriggerManager?, ZoneService?, IEventBus?)"/>
-///   — fully-wired overload. The artifact-death trigger registers with the
-///   <see cref="TriggerManager"/>; the <see cref="ZoneService"/> funnels the
-///   spawned Goblin token through <see cref="ZoneService.MoveCard"/> so
-///   <see cref="Events.CardMovedEvent"/> fires on ETB; the
-///   <see cref="IEventBus"/> lets the sacrifice cost publish a
-///   <see cref="PermanentSacrificedEvent"/>.
 /// </summary>
 [CardName("Krenko, Baron of Tin Street")]
 public static class KrenkoBaronOfTinStreetFactory
@@ -92,35 +79,17 @@ public static class KrenkoBaronOfTinStreetFactory
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
-    /// <summary>
-    /// Construct Krenko, Baron of Tin Street with no live wiring. Both
-    /// abilities are attached for shape observability; the trigger is not
-    /// registered with any <see cref="TriggerManager"/> and tokens land via
-    /// raw zone moves. This is the overload <see cref="NamedCardFactory"/>
-    /// dispatches to.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, zoneService: null, eventBus: null);
+    /// <summary>Krenko as a game builds it. It registers nothing: the card's zone
+    /// binds the artifact trigger (CR 603.6), and both effects read the game they
+    /// resolve in.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Construct Krenko, Baron of Tin Street with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">When supplied, the artifact-death trigger is
-    /// registered so a matching <see cref="CardMovedEvent"/> (artifact →
-    /// graveyard from the battlefield) automatically queues the
-    /// may-pay-{R}-then-create-token effect.</param>
-    /// <param name="zoneService">Optional zone service so the spawned Goblin
-    /// token publishes <see cref="Events.CardMovedEvent"/> on ETB. When null,
-    /// the token is placed on the battlefield via raw zone moves.</param>
-    /// <param name="eventBus">Optional event bus so the
-    /// <see cref="SacrificeFilteredCost"/> publishes a
-    /// <see cref="PermanentSacrificedEvent"/> when paid.</param>
-    public static Creature Create(
-        Player owner,
-        TriggerManager? triggers,
-        ZoneService? zoneService,
-        IEventBus? eventBus)
+    /// <summary>The printed card and its abilities, with no game.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -167,7 +136,7 @@ public static class KrenkoBaronOfTinStreetFactory
             costs: new ICost[]
             {
                 AdditionalCost.Tap(card),
-                SacrificeFilteredCost.Artifact(eventBus: eventBus),
+                SacrificeFilteredCost.Artifact(),
             },
             effects: new IEffect[] { counterEffect });
 
@@ -208,7 +177,7 @@ public static class KrenkoBaronOfTinStreetFactory
                         PaymentOffer.MayPay(controller, redCost, abilitySource, "create a 1/1 red Goblin token with haste", BotIntent.Token), ctx)
                     .ConfigureAwait(false)) return;
 
-                CreateHastyGoblinToken(controller, ResolvingGame.Zones(ctx, zoneService));
+                CreateHastyGoblinToken(controller, ResolvingGame.Zones(ctx, null));
             });
 
         var artifactDiesTrigger = new TriggeredAbility(
@@ -219,7 +188,6 @@ public static class KrenkoBaronOfTinStreetFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(artifactDiesTrigger);
-        triggers?.RegisterTriggeredAbility(artifactDiesTrigger);
 
         return card;
     }

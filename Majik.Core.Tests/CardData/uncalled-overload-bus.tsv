@@ -1,25 +1,17 @@
 # Selected key	Unavailable service	Deck route	Built-in decks	Measured deficits
 Artist's Talent	IEventBus	Factory:owner/name/args	RubyStorm	-
 Bandit's Talent	IEventBus	Factory:owner/name/args	-	-
-Basking Broodscale	IEventBus	Factory:owner/name/args	-	-
 Borborygmos Enraged	IEventBus	Factory:owner/name/args	-	handler:CombatDamageDealtEvent
 Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Choke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Chromatic Lantern	IEventBus	Factory:effects	-	-
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptcaller Chariot	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Darksteel Forge	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Dress Down	IEventBus	Factory:owner/name/args	-	-
 Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Enduring Vitality	IEventBus	Factory:effects	-	-
 Esper Sentinel	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of Missing Out	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
-Galvanic Relay	IEventBus	Factory:owner/name/args	-	-
-Goblin Engineer	IEventBus	Factory:effects	-	-
-It That Betrays	IEventBus	Factory:owner/name/args	-	-
-Krenko, Baron of Tin Street	IEventBus	Factory:owner/name/args	-	-
 Leonin Arbiter	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Vault	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Marauding Mako	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -29,7 +21,6 @@ Nettle Sentinel	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Null Rod	IEventBus	Factory:owner/name/args	-	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	IEventBus	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
-Pteramander	IEventBus	Factory:owner/name/args	-	-
 Rattlechains	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Razzle-Dazzler	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Resplendent Angel	IEventBus	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
@@ -45,7 +36,6 @@ Svyelun of Sea and Sky	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticE
 Torpor Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Underworld Breach	IEventBus	Factory:owner/name/args	-	handler:CardMovedEventx2
 Valley Floodcaller	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Vampiric Rites	IEventBus	Factory:effects	-	-
 Vengevine	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Wedding Announcement // Wedding Festivity	IEventBus	Factory:effects	-	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Winter Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

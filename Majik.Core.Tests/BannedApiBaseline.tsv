@@ -906,7 +906,7 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EmeriasCallFa
 new ContinuousEffectsService	CardData/Factories/EmeriasCallFactoryTests.cs	2
 new Player	CardData/Factories/EmeriasCallFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/EmeriasCallFactoryTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EmperorOfBonesFactoryTests.cs	7
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EmperorOfBonesFactoryTests.cs	5
 new EventBus	CardData/Factories/EmperorOfBonesFactoryTests.cs	1
 new Player	CardData/Factories/EmperorOfBonesFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/EmperorOfBonesFactoryTests.cs	1
@@ -943,11 +943,6 @@ new ContinuousEffectsService	CardData/Factories/EnduringTenacityFactoryTests.cs	
 new EventBus	CardData/Factories/EnduringTenacityFactoryTests.cs	1
 new Player	CardData/Factories/EnduringTenacityFactoryTests.cs	2
 new Stack	CardData/Factories/EnduringTenacityFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EnduringVitalityFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/EnduringVitalityFactoryTests.cs	1
-new EventBus	CardData/Factories/EnduringVitalityFactoryTests.cs	1
-new Player	CardData/Factories/EnduringVitalityFactoryTests.cs	2
-new ZoneService	CardData/Factories/EnduringVitalityFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EnergyRefractorFactoryTests.cs	5
 new Player	CardData/Factories/EnergyRefractorFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/EnigmaDrakeFactoryTests.cs	4
@@ -2038,12 +2033,8 @@ new TriggerManager	CardData/Factories/KozileksPredatorFactoryTests.cs	1
 new ZoneService	CardData/Factories/KozileksPredatorFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KozileksReturnFactoryTests.cs	2
 new Player	CardData/Factories/KozileksReturnFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	9
-new EventBus	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	3
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	3
 new Player	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	1
-new Stack	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	3
-new TriggerManager	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	3
-new ZoneService	CardData/Factories/KrenkoBaronOfTinStreetFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/KrenkoTinStreetKingpinFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/KrenkoTinStreetKingpinFactoryTests.cs	2
 new EventBus	CardData/Factories/KrenkoTinStreetKingpinFactoryTests.cs	2
@@ -4668,8 +4659,7 @@ new Stack	CardData/GalvanicIterationTests.cs	4
 new StackResolver	CardData/GalvanicIterationTests.cs	2
 new TriggerManager	CardData/GalvanicIterationTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GalvanicRelayTests.cs	1
-new EventBus	CardData/GalvanicRelayTests.cs	2
-new Player	CardData/GalvanicRelayTests.cs	2
+new Player	CardData/GalvanicRelayTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/GavonyTownshipTests.cs	1
 new Player	CardData/GavonyTownshipTests.cs	2
 new ReplacementBus	CardData/GavonyTownshipTests.cs	1

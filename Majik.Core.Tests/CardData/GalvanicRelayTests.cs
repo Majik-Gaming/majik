@@ -24,9 +24,9 @@ namespace Majik.Core.Tests.CardData;
 /// of your next turn, you may play those cards. Storm (When you cast this
 /// spell, copy it for each spell cast before it this turn.)"
 ///
-/// v1 implements Storm + exile-top-X (X = name-keyed cast count by
-/// controller this turn, from any zone). The may-play-from-exile rider is
-/// deferred (see factory xmldoc).
+/// That is not the printed text ("Exile the top card of your library. During
+/// your next turn, you may play that card. Storm") and the card is refused
+/// (#4408). Storm in a game is proved in <c>BusRowCardsInAGameTests</c>.
 /// </summary>
 public class GalvanicRelayTests
 {
@@ -135,7 +135,7 @@ public class GalvanicRelayTests
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Exile.GetCards().Should().BeEmpty(
-            "first cast of Galvanic Relay with no prior casts → X = 0 (or one, see name tally tests)");
+            "X = 0");
         _alice.Zones.Library.GetCards().Should().HaveCount(5);
     }
 
@@ -155,48 +155,5 @@ public class GalvanicRelayTests
         _alice.Zones.Exile.GetCards().Should().HaveCount(2,
             "library only has 2 cards — exile stops short silently per CR 117.x");
         _alice.Zones.Library.GetCards().Should().BeEmpty();
-    }
-
-    // ---------------------------------------------------------------
-    // Name-cast tally — increments on Galvanic Relay casts by controller
-    // ---------------------------------------------------------------
-
-    [Fact]
-    public void NameCastTally_IncrementsOnEachControllerRelayCast()
-    {
-        var bus = new EventBus();
-        var counter = GalvanicRelayFactory.BuildNameCastTally(_alice, bus);
-
-        counter().Should().Be(0, "no Galvanic Relay casts yet this turn");
-
-        // Cast Galvanic Relay once.
-        var relay1 = GalvanicRelayFactory.Create(_alice);
-        bus.Publish(new SpellCastEvent(new Majik.Core.Spells.Spell(relay1, _alice)));
-        counter().Should().Be(1);
-
-        // Cast a different spell — must not increment.
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        bolt.SetController(_alice);
-        bus.Publish(new SpellCastEvent(new Majik.Core.Spells.Spell(bolt, _alice)));
-        counter().Should().Be(1);
-
-        // Cast Galvanic Relay again.
-        var relay2 = GalvanicRelayFactory.Create(_alice);
-        bus.Publish(new SpellCastEvent(new Majik.Core.Spells.Spell(relay2, _alice)));
-        counter().Should().Be(2);
-    }
-
-    [Fact]
-    public void NameCastTally_DoesNotCountOpponentRelayCasts()
-    {
-        var bob = new Player("Bob", 20);
-        var bus = new EventBus();
-        var counter = GalvanicRelayFactory.BuildNameCastTally(_alice, bus);
-
-        var bobRelay = GalvanicRelayFactory.Create(bob);
-        bus.Publish(new SpellCastEvent(new Majik.Core.Spells.Spell(bobRelay, bob)));
-
-        counter().Should().Be(0, "the tally is scoped to Alice's casts only");
     }
 }

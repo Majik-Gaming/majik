@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -31,12 +32,10 @@ namespace Majik.Core.Tests.CardData;
 /// battlefield zone collection, CR 110.2 / 700.6).</para>
 ///
 /// <para>The fix: the live game graph wires
-/// <see cref="ContinuousEffectsService.PlayersProvider"/> (GameFacade / Game),
-/// and the factories' effects-aware overload derives the whole-battlefield
-/// gatherer from it. These tests drive exactly that production entry point —
-/// <c>NamedCardFactory.Create(name, owner, effects)</c> with the roster wired on
-/// the service, NO explicit per-factory players provider — and assert the
-/// stolen permanent is enumerated.</para>
+/// <see cref="ContinuousEffectsService.PlayersProvider"/> (GameFacade / Game).
+/// Chromatic Lantern is built by a game through the card build context (#5844);
+/// Kataki's tests drive <c>NamedCardFactory.Create(name, owner, effects)</c> with
+/// the roster wired on the service.</para>
 /// </summary>
 public class GroupGrantControlledNotOwnedProdWiringTests
 {
@@ -96,60 +95,45 @@ public class GroupGrantControlledNotOwnedProdWiringTests
 
     // -----------------------------------------------------------------------
     // Chromatic Lantern — "Lands you control have '{T}: Add any color.'"
+    // A game builds it through the card build context.
     // -----------------------------------------------------------------------
 
-    /// <summary>
-    /// RED before the fix: built through the PRODUCTION effects-aware dispatch
-    /// (<c>NamedCardFactory.Create(name, owner, effects)</c>) with the roster on
-    /// the service but NO explicit players provider, a Bob-owned Forest that
-    /// Alice controls must still be granted the any-colour ability — it is one
-    /// of Alice's "lands you control" (CR 110.2 / 700.6 / 611.2c).
-    /// </summary>
-    [Fact]
-    public void ChromaticLantern_ProdDispatch_GrantsToStolenLand_AliceControlsBobOwns()
+    private static Land GameForest(TestGame game, Player owner, Player controller)
     {
-        var stolen = BobForestAliceControls();
+        var forest = (Land)game.Place(owner, "Forest");
+        using var scope = game.Game.EnterScope();
+        if (!ReferenceEquals(owner, controller))
+            game.Services.Effects.Register(ControlEffects.Gain(forest, controller));
+        return forest;
+    }
 
-        // Production seam: the routed instance-swap build calls this exact
-        // overload. No per-factory players provider is passed.
-        var lantern = NamedCardFactory.Create("Chromatic Lantern", _alice, _effects);
-        PutOnBattlefield(lantern, _alice);
+    /// <summary>A Bob-owned Forest that Alice controls is one of Alice's "lands you
+    /// control" (CR 110.2, 109.5), though it sits in Bob's battlefield zone.</summary>
+    [Fact]
+    public void ChromaticLantern_GrantsToStolenLand_AliceControlsBobOwns()
+    {
+        using var game = new TestGame();
+        var stolen = GameForest(game, game.Bob, game.Alice);
 
-        var abilities = EffectiveManaAbilities.For(stolen, _effects, _alice);
-        abilities.Should().Contain(a => ProducesColor(a, 'U'),
-            "the stolen land Alice controls is one of 'lands you control' and gains any-colour " +
-            "mana even via the production dispatch, though it lives in Bob's battlefield zone");
+        game.Place(game.Alice, "Chromatic Lantern");
+
+        var abilities = EffectiveManaAbilities.For(stolen, game.Services.Effects, game.Alice);
         foreach (var c in "WUBRG")
             abilities.Should().Contain(a => ProducesColor(a, c));
     }
 
-    /// <summary>
-    /// Flip side via the production dispatch: a land Alice OWNS but Bob now
-    /// CONTROLS (it still sits in Alice's battlefield zone) must NOT be granted
-    /// by Alice's lantern — the effective-controller scope excludes it.
-    /// </summary>
+    /// <summary>A land Alice owns but Bob controls is not granted by Alice's Lantern.</summary>
     [Fact]
-    public void ChromaticLantern_ProdDispatch_DoesNotGrantToLandAliceOwnsButBobControls()
+    public void ChromaticLantern_DoesNotGrantToLandAliceOwnsButBobControls()
     {
-        var forest = new Land(
-            "Forest",
-            supertypes: new[] { CardSupertype.Basic },
-            subtypes: new[] { CardSubtype.Forest });
-        forest.ChangeOwner(_alice);
-        forest.ChangeController(_alice);
-        forest.ActiveEffects = _effects;
-        OracleManaBinder.BindBasicLandMana(forest, _alice);
-        PutOnBattlefield(forest, _alice);
-        forest.ChangeController(_bob); // Bob steals it; stays in Alice's zone.
+        using var game = new TestGame();
+        var forest = GameForest(game, game.Alice, game.Bob);
 
-        var lantern = NamedCardFactory.Create("Chromatic Lantern", _alice, _effects);
-        PutOnBattlefield(lantern, _alice);
+        game.Place(game.Alice, "Chromatic Lantern");
 
-        var abilities = EffectiveManaAbilities.For(forest, _effects, _bob);
-        abilities.Should().NotContain(a => ProducesColor(a, 'U'),
-            "Bob controls the land, so it is not one of Alice's 'lands you control'");
-        abilities.Should().OnlyContain(a => ProducesColor(a, 'G'),
-            "only the printed Forest {G} remains for the land Alice owns but does not control");
+        var abilities = EffectiveManaAbilities.For(forest, game.Services.Effects, game.Bob);
+        abilities.Should().NotBeEmpty().And.OnlyContain(a => ProducesColor(a, 'G'),
+            "only the printed Forest {G} remains");
     }
 
     // -----------------------------------------------------------------------

@@ -6,11 +6,10 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -129,118 +128,73 @@ public class KrenkoBaronOfTinStreetFactoryTests
     // Artifact-into-graveyard trigger: may pay {R} → 1/1 red Goblin w/ haste.
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void ArtifactDies_PayingRed_CreatesHastyGoblinToken()
+    /// <summary>Krenko as a deck builds it, and an artifact, on the battlefield.</summary>
+    private static (TestGame Game, Card Krenko) GameWithKrenko()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        var game = new TestGame();
+        var krenko = game.Place(game.Alice, KrenkoBaronOfTinStreetFactory.CardName);
+        return (game, krenko);
+    }
 
-        var krenko = KrenkoBaronOfTinStreetFactory.Create(
-            _alice, triggers: triggers, zoneService: zones, eventBus: bus);
-        _alice.Zones.Battlefield.AddCard(krenko);
-        krenko.SetZone(ZoneType.Battlefield);
+    private static async Task Die<T>(TestGame game, T permanent) where T : Permanent
+    {
+        permanent.SetOwner(game.Alice);
+        permanent.SetController(game.Alice);
+        game.Place(game.Alice, permanent);
+        game.Leave(permanent, ZoneType.Graveyard);
+        await game.ResolveAsync();
+    }
 
-        // Give Alice {R} so the optional may-pay succeeds (agent-less => auto-pay).
-        _alice.AddManaToPool(ManaCost.Parse("{R}"));
-
-        // An artifact moves from the battlefield to the graveyard.
-        var artifact = new Artifact("Trinket", "{1}");
-        artifact.SetOwner(_alice);
-        artifact.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(artifact);
-        artifact.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new CardMovedEvent(artifact, ZoneType.Battlefield, ZoneType.Graveyard, _alice));
-
-        ResolveTriggers(triggers, stack);
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
+    private static List<Creature> GoblinTokens(TestGame game) =>
+        game.Alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
             .Where(c => c.IsToken && c.HasSubtype(CardSubtype.Goblin))
             .ToList();
 
+    [Fact]
+    public async Task ArtifactDies_PayingRed_CreatesHastyGoblinToken()
+    {
+        var (game, _) = GameWithKrenko();
+        using var scope = game;
+        // {R} in the pool, and yes to "you may pay".
+        game.AddMana(game.Alice, "R");
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await Die(game, new Artifact("Trinket", "{1}"));
+
+        var tokens = GoblinTokens(game);
         tokens.Should().HaveCount(1, "paying {R} creates one 1/1 red Goblin token");
         var token = tokens.Single();
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasEffectiveKeyword("Haste").Should().BeTrue("the token gains haste until end of turn");
         CardColors.GetColors(token).Should().Contain(ManaColor.Red, "1/1 red Goblin token");
+        game.Alice.ManaPool.Total.Should().Be(0, "{R} was paid");
     }
 
     [Fact]
-    public void ArtifactDies_WithoutManaToPay_NoTokenCreated()
+    public async Task ArtifactDies_WithoutManaToPay_NoTokenCreated()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        var (game, _) = GameWithKrenko();
+        using var scope = game;
+        game.Script(game.Alice).QueueYesNo(true);
 
-        var krenko = KrenkoBaronOfTinStreetFactory.Create(
-            _alice, triggers: triggers, zoneService: zones, eventBus: bus);
-        _alice.Zones.Battlefield.AddCard(krenko);
-        krenko.SetZone(ZoneType.Battlefield);
+        await Die(game, new Artifact("Trinket", "{1}"));
 
-        // No mana in pool — the agent-less auto-pay attempt fails the {R}
-        // PayMana, so the optional trigger fizzles (CR 117.5).
-        var artifact = new Artifact("Trinket", "{1}");
-        artifact.SetOwner(_alice);
-        artifact.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(artifact);
-        artifact.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new CardMovedEvent(artifact, ZoneType.Battlefield, ZoneType.Graveyard, _alice));
-
-        ResolveTriggers(triggers, stack);
-
-        _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.IsToken && c.HasSubtype(CardSubtype.Goblin))
-            .Should().Be(0, "no {R} available => no token");
+        GoblinTokens(game).Should().BeEmpty("no {R} available => no token");
     }
 
     [Fact]
-    public void NonArtifactDies_DoesNotTrigger()
+    public async Task NonArtifactDies_DoesNotTrigger()
     {
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        var zones = new ZoneService(bus);
+        var (game, _) = GameWithKrenko();
+        using var scope = game;
+        game.AddMana(game.Alice, "R");
+        game.Script(game.Alice).QueueYesNo(true);
 
-        var krenko = KrenkoBaronOfTinStreetFactory.Create(
-            _alice, triggers: triggers, zoneService: zones, eventBus: bus);
-        _alice.Zones.Battlefield.AddCard(krenko);
-        krenko.SetZone(ZoneType.Battlefield);
-        _alice.AddManaToPool(ManaCost.Parse("{R}"));
+        await Die(game, new Creature("Bear", "{1}{G}", 2, 2));
 
-        // A creature (non-artifact) dies — should NOT trigger.
-        var bear = new Creature("Bear", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.SetZone(ZoneType.Battlefield);
-
-        bus.Publish(new CardMovedEvent(bear, ZoneType.Battlefield, ZoneType.Graveyard, _alice));
-
-        ResolveTriggers(triggers, stack);
-
-        _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Count(c => c.IsToken && c.HasSubtype(CardSubtype.Goblin))
-            .Should().Be(0, "a non-artifact death does not trigger the token maker");
-    }
-
-    private void ResolveTriggers(TriggerManager triggers, Majik.Core.Stack.Stack stack)
-    {
-        triggers.PutPendingTriggersOnStack(_alice);
-        while (stack.Count > 0)
-        {
-            var item = stack.Pop();
-            if (item is TriggeredAbility ta)
-            {
-                foreach (var eff in ta.Effects) eff.Execute();
-            }
-        }
+        GoblinTokens(game).Should().BeEmpty("a non-artifact death does not trigger the token maker");
+        game.Alice.ManaPool.Total.Should().Be(1, "nothing asked for {R}");
     }
 }

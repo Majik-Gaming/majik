@@ -66,8 +66,7 @@ public static class AnnihilatorFactory
     public static TriggeredAbility Build(
         Creature source,
         int n,
-        Func<Player, IPlayerAgent?>? agentSelector = null,
-        Majik.Core.Events.IEventBus? eventBus = null)
+        Func<Player, IPlayerAgent?>? agentSelector = null)
     {
         if (source == null) throw new ArgumentNullException(nameof(source));
         if (source.Controller == null)

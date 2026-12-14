@@ -522,7 +522,7 @@ ICard.HasSubtype(CardSubtype)	CardData/Factories/ChokedEstuaryFactory.cs	2
 non-static card lambda	CardData/Factories/ChokedEstuaryFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ChordOfCallingFactory.cs	1
 non-static card lambda	CardData/Factories/ChordOfCallingFactory.cs	2
-non-static card lambda	CardData/Factories/ChromaticLanternFactory.cs	2
+non-static card lambda	CardData/Factories/ChromaticLanternFactory.cs	1
 non-static card lambda	CardData/Factories/ChromaticSphereFactory.cs	2
 non-static card lambda	CardData/Factories/ChromaticStarFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/CinderGladeFactory.cs	1
@@ -885,7 +885,7 @@ ICard.HasType(CardType)	CardData/Factories/EnduringInnocenceFactory.cs	1
 class test: Creature	CardData/Factories/EnduringInnocenceFactory.cs	1
 non-static card lambda	CardData/Factories/EnduringInnocenceFactory.cs	3
 non-static card lambda	CardData/Factories/EnduringTenacityFactory.cs	2
-non-static card lambda	CardData/Factories/EnduringVitalityFactory.cs	3
+non-static card lambda	CardData/Factories/EnduringVitalityFactory.cs	2
 non-static card lambda	CardData/Factories/EnergyRefractorFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/EngineeredExplosivesFactory.cs	1
 non-static card lambda	CardData/Factories/EngineeredExplosivesFactory.cs	1
@@ -1157,7 +1157,7 @@ non-static card lambda	CardData/Factories/GalvanicDischargeFactory.cs	4
 CardDef.Instant(string, string)	CardData/Factories/GalvanicIterationFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/GalvanicIterationFactory.cs	2
 non-static card lambda	CardData/Factories/GalvanicIterationFactory.cs	3
-non-static card lambda	CardData/Factories/GalvanicRelayFactory.cs	4
+non-static card lambda	CardData/Factories/GalvanicRelayFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/GalvanizeFactory.cs	1
 non-static card lambda	CardData/Factories/GalvanizeFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/GameTrailFactory.cs	2
