@@ -36,14 +36,14 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #4863: six spells whose other text is a hand keyword are bound fully (-6).
     // L5 (#4623): Buccaneer's Bravado is a definition now, bound by its own SpellDef, not by a template (-1).
     // #5650: the cost clause and the existing wipe template together bind two spells (-2).
-    private const int UnimplementedCount = 2324;
+    private const int UnimplementedCount = 2323;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
     // #4195: Browbeat and Risk Factor move to their adapted builders, which
     // ask the "may" the template dropped (-2).
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
-    private const int ImplementedCount = 69;
+    private const int ImplementedCount = 68;
     private const int BuiltInDeckCount = 16;
     private const int KeptForTheBusCount = 39;
 

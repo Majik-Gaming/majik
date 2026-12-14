@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -85,6 +86,48 @@ public sealed class NextUntapStepStoreTests : IDisposable
         _game.Leave(bears, Majik.Core.Zones.ZoneType.Hand);
 
         UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Rule611_2c_APlayersRestrictionCoversWhatTheyControlOfItsTypesWhenAsked()
+    {
+        UntapStepRestrictions.SkipNextUntapStepOf(Alice, CardType.Creature);
+        var bears = Creature(Alice);
+        var bobs = Creature(Bob);
+        var island = (Permanent)_game.Place(Alice, "Island");
+
+        UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeTrue("it arrived afterwards");
+        UntapStepRestrictions.ShouldSkipUntap(bears, Bob).Should().BeFalse("it names Alice's step");
+        UntapStepRestrictions.ShouldSkipUntap(bobs, Bob).Should().BeFalse("Alice doesn't control it");
+        UntapStepRestrictions.ShouldSkipUntap(island, Alice).Should().BeFalse("not a creature");
+    }
+
+    [Fact]
+    public void Rule502_4_APlayersRestrictionEndsOnlyWithTheirStepBegunAfterIt()
+    {
+        var bears = Creature(Alice);
+        var mark = UntapStepRestrictions.NextUntapMark;
+        UntapStepRestrictions.SkipNextUntapStepOf(Alice, CardType.Creature, CardType.Land);
+
+        UntapStepRestrictions.UntapStepHappened(Alice, mark);
+        UntapStepRestrictions.UntapStepHappened(Bob, UntapStepRestrictions.NextUntapMark);
+
+        UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeTrue();
+
+        UntapStepRestrictions.UntapStepHappened(Alice, UntapStepRestrictions.NextUntapMark);
+
+        UntapStepRestrictions.ShouldSkipUntap(bears, Alice).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Rule800_4a_APlayersRestrictionIsDroppedWhenTheyLeave()
+    {
+        var bears = Creature(Carol);
+        UntapStepRestrictions.SkipNextUntapStepOf(Carol, CardType.Creature);
+
+        UntapStepRestrictions.PlayerLeft(Carol);
+
+        UntapStepRestrictions.ShouldSkipUntap(bears, Carol).Should().BeFalse();
     }
 
     /// <summary>The untap step's own work with 200 restrictions on 200 tapped

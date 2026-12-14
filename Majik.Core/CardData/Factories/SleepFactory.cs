@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///     2. Tap them together (CR 701.21a).
 ///     3. Those creatures don't untap during the target player's next untap
 ///        step
-///        (<see cref="UntapStepRestrictions.SkipNextUntapStepOf"/>, CR 502.3,
+///        (<see cref="UntapStepRestrictions.SkipNextUntapStepOf(Permanent, Player)"/>, CR 502.3,
 ///        611.2b): that player's step only, and the untap step ends it.
 ///
 /// ## Deferred (v1 gaps)

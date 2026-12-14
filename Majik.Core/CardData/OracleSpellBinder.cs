@@ -116,6 +116,7 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Control.MultiBounceTargetTemplate(),
             new SpellTemplates.Templates.Control.ExileTargetTemplate(),
             new SpellTemplates.Templates.Control.GainControlTemplate(),
+            new SpellTemplates.Templates.Control.SkipNextUntapStepTemplate(),
             new SpellTemplates.Templates.Search.SearchLandToBattlefieldTappedTemplate(),
             new SpellTemplates.Templates.Search.SearchLandToBattlefieldTemplate(),
             new SpellTemplates.Templates.Search.GreenSunsZenithPatternTemplate(),

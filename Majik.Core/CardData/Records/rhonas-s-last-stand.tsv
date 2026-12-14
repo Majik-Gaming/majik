@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rhonas's Last Stand	hash	6fa862e98b717441	
+Rhonas's Last Stand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Sorcery
+Rhonas's Last Stand	1	NextUntapStepOfAPlayerInAGameTests.Rule611_2c_RhonassMakesItsSnakeAndHoldsItsCastersLands	Create a 5/4 green Snake creature token. Lands you control don't untap during your next untap step.

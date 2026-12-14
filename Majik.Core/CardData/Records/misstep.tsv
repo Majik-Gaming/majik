@@ -1,0 +1,4 @@
+card	line	proved by	text
+Misstep	hash	aac5bc9535f6e0d7	
+Misstep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Misstep	1	NextUntapStepOfAPlayerInAGameTests.Rule611_2c_MisstepHoldsTheCreaturesThatPlayerControlsAtThatStep	Creatures target player controls don't untap during that player's next untap step.

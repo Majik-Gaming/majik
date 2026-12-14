@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mana Vapors	hash	6f9a56d35fb0295e	
+Mana Vapors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Mana Vapors	1	NextUntapStepOfAPlayerInAGameTests.Rule611_2c_ManaVaporsHoldsTheLandsThatPlayerControlsAtThatStep	Lands target player controls don't untap during their next untap step.

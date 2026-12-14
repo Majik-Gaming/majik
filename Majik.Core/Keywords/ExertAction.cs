@@ -15,7 +15,7 @@ namespace Majik.Core.Keywords;
 /// <list type="bullet">
 /// <item>"Your" is the player who exerts it: the permanent stays tapped
 /// through that player's next untap step and no other player's
-/// (<see cref="UntapStepRestrictions.SkipNextUntapStepOf"/>). The untap step
+/// (<see cref="UntapStepRestrictions.SkipNextUntapStepOf(Permanent, Player)"/>). The untap step
 /// ends the effect after its untap (CR 611.2b).</item>
 /// <item>CR 701.43b — a permanent can be exerted untapped, and more than
 /// once: each exertion ends in the same untap step.</item>
