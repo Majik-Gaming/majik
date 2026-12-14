@@ -232,8 +232,9 @@ for pr in prs['nodes']:
     dropped = drop_at is not None and now - drop_at <= drop_max
 
     # An UNMERGEABLE entry handed to pr-refresh.sh takes it out of the queue to
-    # push (#5831). Until it is seen queued or with auto-merge again, its removal
-    # is not a person's: a refresh stopped half way must not go unnoticed.
+    # push (#5831). Until it is seen queued or with auto-merge again, or label_pr
+    # has handed it to an agent, its removal is not a person's: a refresh stopped
+    # half way must not go unnoticed.
     def latest(prefix):
         return max((max(v) for k, v in state.items() if k.startswith(prefix)), default=0)
     tried = latest('try:unmergeable:%d:' % num)
@@ -288,7 +289,7 @@ for pr in prs['nodes']:
             ahead = (queue.get('position') or 1) > 1 and pr['mergeable'] != 'CONFLICTING'
             if needs_label in labels:
                 result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
-            elif done('unmergeable') or done('refresh'):
+            elif done('unmergeable'):
                 result('UNMERGEABLE', '(reported for %s)' % short(sha))
             elif waited < unmergeable_after:
                 result('UNMERGEABLE', '(queue entry UNMERGEABLE, first seen %d s ago)' % waited)
@@ -307,10 +308,7 @@ for pr in prs['nodes']:
         result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
         continue
     if stranded:
-        if done('refresh'):
-            result('DROPPED', '(reported for %s)' % short(sha))
-        else:
-            result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
+        result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
 
     # When the head commit reached GitHub: the commit date, or the last update of
@@ -488,6 +486,8 @@ label_pr() {
     fi
     WOKEN+=("$pr")
     state_put "labelled:${kind%%:*}:$pr:$sha"
+    # An agent has it now: what happens to it next is no refresh stopped half way.
+    state_put "back:$pr:$sha"
     body="<!-- pr-shepherd:${kind%%:*}:$sha -->
 **needs-agent**: $why (head commit \`${sha:0:7}\`)."
     if [[ $auto == 1 ]]; then
@@ -508,8 +508,10 @@ label_pr() {
 # as is an UNMERGEABLE queue entry it finds no conflict with main for.
 # Sets STATE_WORD and NOTE.
 refresh_pr() {
-    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key
+    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key mark=refresh
     key=${kind%%:*}
+    # A queue entry's label has its own kind: another one must not hide it.
+    [[ $key != unmergeable ]] || mark=unmergeable
     if [[ $DRY_RUN == 1 ]]; then
         NOTE="would run pr-refresh.sh --rerun-flaky $pr"
         return 0
@@ -528,7 +530,7 @@ refresh_pr() {
         REFRESHED | REGENERATED | RERAN)
             if [[ $detail == *"re-enqueue failed"* ]]; then
                 STATE_WORD=NEEDS-AGENT
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh ran but could not enqueue it: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh ran but could not enqueue it: $detail" "$auto"
                 NOTE="$base; $NOTE"
             else
                 STATE_WORD=REFRESHED
@@ -537,11 +539,13 @@ refresh_pr() {
         SKIPPED)
             if [[ $detail == *"re-enqueued"* ]]; then
                 STATE_WORD=REFRESHED
+            elif [[ $detail == "(in the merge queue)" || $detail == "(merged)" || $detail == "(closed)" ]]; then
+                :  # it moved on after the query of this pass: nothing for an agent
             elif [[ $detail == *"could not"* ]]; then
                 :  # tried again after a while, a few times
             else
                 STATE_WORD=NEEDS-AGENT
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh skipped it: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh skipped it: $detail" "$auto"
                 NOTE="$base; $NOTE"
             fi
             ;;
@@ -557,7 +561,7 @@ refresh_pr() {
             if [[ $key == red ]]; then
                 label_pr "$pr" red "$sha" "a required check failed: $why; pr-refresh.sh: $detail" "$auto"
             else
-                label_pr "$pr" refresh "$sha" "pr-refresh.sh could not bring it up to date: $detail" "$auto"
+                label_pr "$pr" "$mark" "$sha" "pr-refresh.sh could not bring it up to date: $detail" "$auto"
             fi
             NOTE="$base; $NOTE"
             ;;

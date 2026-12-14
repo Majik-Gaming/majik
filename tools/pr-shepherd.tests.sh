@@ -426,6 +426,37 @@ shep --once
 check "a removal by hand with no refresh before it: left alone" test "$OUT" == QUIET
 NOW=1800000000
 
+# Handed to an agent with the entry still queued: what the agent then does (a push,
+# which takes it out of the queue) is not the refresh stopping half way.
+fresh
+echo "NEEDS-AGENT 66 conflicts with main outside the generated tables: Majik.Core/Game.cs" >"$FAKE_GH/refresh-66"
+unmergeable '[{"n":66,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+now_is $((NOW + 100))
+world '[{"n":66,"sha":"beef","event":["REMOVED","MANUAL",60],"contexts":'"$CI_RUNNING"'}]'
+shep --once
+check "labelled once, its agent's push gets no second label" test "$(count_calls issues/66/comments)" == 1
+check "and QUIET" test "$OUT" == QUIET
+now_is 1800000000
+
+# The pass can run long (a refresh before this one): the entry may have recovered
+# or merged by the time pr-refresh reads it. That is not for an agent.
+for moved in "in the merge queue" merged closed; do
+    fresh
+    echo "SKIPPED 67 ($moved)" >"$FAKE_GH/refresh-67"
+    unmergeable '[{"n":67,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+    check "moved on before pr-refresh read it ($moved): pr-refresh was asked" called "refresh --rerun-flaky 67"
+    check "and no label ($moved)" uncalled "labels"
+    now_is 1800000000
+done
+
+# A label of another kind for the same commit (a queue drop an agent sorted out and
+# queued again) does not hide an entry that is UNMERGEABLE now.
+fresh
+echo "REGENERATED 68 (re-enqueued)" >"$FAKE_GH/refresh-68"
+unmergeable '[{"n":68,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","comments":["<!-- pr-shepherd:refresh:0000000000000000000000000000000000000068 -->"],"contexts":'"$CI_GREEN"'}]'
+check "labelled for a drop earlier: an UNMERGEABLE entry is still refreshed" has "68 REFRESHED"
+now_is 1800000000
+
 # A dry run runs nothing.
 fresh
 world "$UNMERGEABLE"

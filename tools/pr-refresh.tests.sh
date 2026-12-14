@@ -812,7 +812,7 @@ git pull -q --ff-only origin main
 branch q-tables 'record theirs-q'
 branch q-source 'record theirs-q; echo "class Source { int a = 7; }" >Majik.Core/Source.cs'
 branch q-clean 'echo q >q-clean.txt'
-for name in fail stuck moved gone refused; do branch "q-$name" 'record theirs-q'; done
+for name in fail stuck moved gone hand refused; do branch "q-$name" 'record theirs-q'; done
 record from-main-q
 echo 'class Source { int a = 8; }' >Majik.Core/Source.cs
 git commit -qam 'main moves under the queue' && git push -q origin main
@@ -821,9 +821,10 @@ main_before=$(git rev-parse main)
 printf '#!/bin/sh\n[ "$1" != refs/heads/q-refused ]\n' >"$T/origin.git/hooks/update"
 RECORD=Majik.Core/CardData/Records/a-card.tsv
 queued() { pr OPEN "$1" CONFLICTING "${2:-UNMERGEABLE}" false -; }
-# after <branch> <queue entry or ->: what the second read of the pull request says
+# after <branch> <queue entry or -> [last removal reason]: what the second read of
+# the pull request says
 after() {
-    printf 'OPEN\tfalse\tmain\t%s\t%s\tCONFLICTING\t%s\tfalse\t-\tPR_node\n' "$1" "$(tip "$1")" "$2" >"$FAKE_GH/pr-after"
+    printf 'OPEN\tfalse\tmain\t%s\t%s\tCONFLICTING\t%s\tfalse\t%s\tPR_node\n' "$1" "$(tip "$1")" "$2" "${3:--}" >"$FAKE_GH/pr-after"
 }
 not_dequeued() { ! grep -q '^dequeue ' "$FAKE_GH/calls" 2>/dev/null; }
 no_drift
@@ -881,10 +882,17 @@ check "not dequeued" not_called
 check "and the branch is untouched" untouched q-moved
 
 queued q-gone
-after q-gone -
+after q-gone - MERGE_CONFLICT
 run 7
 check "one the queue removed meanwhile is refreshed and queued again" line "REGENERATED 7 (re-enqueued)*"
 check "without a dequeue" not_dequeued
+
+queued q-hand
+after q-hand - MANUAL
+run 7
+check "one a person took out meanwhile is left out" line "SKIPPED 7 (could not refresh: it was taken out of the merge queue by hand)"
+check "nothing is enqueued" not_called
+check "and the branch is untouched" untouched q-hand
 
 queued q-refused
 run 7

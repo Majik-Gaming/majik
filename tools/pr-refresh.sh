@@ -50,7 +50,8 @@
 #   no conflict          QUEUED: it conflicts with the entries ahead of it
 #   anything but tables  NEEDS-AGENT naming the files, still queued
 #   tables only          refreshed as above; taken out of the queue just before
-#                        the push, and auto-merge is set again after it
+#                        the push, and auto-merge is set again after it. One a
+#                        person took out meanwhile is left as it is
 # It never pushes to main, never force-pushes and never merges around the queue.
 # Tests: tools/pr-refresh.tests.sh
 set -uo pipefail
@@ -866,14 +867,20 @@ check_pr() {
 
 # Takes QUEUE_PR out of the merge queue just before the push that refreshes it:
 # a merge or a regeneration that fails leaves it where it was. Sets DEQUEUED when
-# it did; non-zero with MERGE_WHAT when the push must not happen.
+# it did; non-zero with MERGE_WHAT when the push must not happen, as when a person
+# took it out while its tables were rebuilt.
 leave_queue() {
     [[ $DRY_RUN == 0 ]] || { say "dry run: not taken out of the merge queue"; return 0; }
     local state fork base branch oid mergeable queue auto last id
     read_pr "$QUEUE_PR" || { MERGE_WHAT="could not read the pull request, see $LOG"; return 1; }
     [[ $state == OPEN && $oid == "$QUEUE_OID" ]] ||
         { MERGE_WHAT="could not refresh: the pull request changed while its tables were rebuilt"; return 1; }
-    [[ $queue != - ]] || return 0  # the queue removed it meanwhile
+    if [[ $queue == - ]]; then
+        # Removed meanwhile. By the queue: still wanted there. By hand: not undone.
+        queue_dropped "$last" && return 0
+        MERGE_WHAT="could not refresh: it was taken out of the merge queue by hand"
+        return 1
+    fi
     [[ $queue == UNMERGEABLE ]] || { MERGE_WHAT="could not refresh: the queue entry is ${queue,,} now"; return 1; }
     # shellcheck disable=SC2016  # $id is a GraphQL variable, not a shell one
     gh api graphql -f id="$id" -f query='
