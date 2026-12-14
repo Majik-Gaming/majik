@@ -42,9 +42,8 @@ namespace Majik.Core.CardData.Factories;
 /// - Filter mode modelled as THREE separate <see cref="ManaAbility"/>
 ///   slots — <c>{A}{A}</c>, <c>{A}{B}</c>, <c>{B}{B}</c> — each wired via
 ///   the additional-cost overload of <see cref="ManaAbility"/>:
-///   <c>canActivateCheck = !land.IsTapped &amp;&amp;
-///   controller.ManaPool.CanPay({1})</c>,
-///   <c>additionalCostPayer = controller.PayMana({1})</c>. This mirrors
+///   <see cref="ManaAbility"/> checks and pays the declared mana from the
+///   controller's pool. This mirrors
 ///   the per-colour fan-out shape Aether Hub / Cavern of Souls /
 ///   Springleaf Drum use for "Add one mana of any colour" abilities — the
 ///   bot's source-picker iterates abilities by produced colour combo and
@@ -146,10 +145,8 @@ public static class FilterLandCycleFactory
     /// Built via the additional-cost overload of <see cref="ManaAbility"/>:
     /// the {T} tap is paid by the default tap-as-cost path; the
     /// <paramref name="pips"/> output is the produced mana; the
-    /// <c>additionalCostPayer</c> deducts {1} from the controller's mana
-    /// pool. The <c>canActivateCheck</c> gates the activation on both the
-    /// untap state and the {1}-affordability check — without the latter,
-    /// activation would tap the land and then no-op on the payment.
+    /// <see cref="ManaAbility"/> checks and pays the declared mana from the
+    /// controller's pool.
     /// </summary>
     private static void AttachFilterMode(Permanent land, Player controller, string pips)
     {
@@ -160,7 +157,7 @@ public static class FilterLandCycleFactory
             source: land,
             controller: controller,
             manaGenerated: output,
-            canActivateCheck: ManaRead.Cost(() => !land.IsTapped && controller.ManaPool.CanPay(oneGeneric)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(oneGeneric)));
     }
 }

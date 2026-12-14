@@ -2806,7 +2806,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 157806e7677a	Planeswalkers you control have "[−N]: Put a +N/+N counter on target creature for each land you control."	unique	static		1	1	0	0	Avatar of Burgeoning Echoes	not started		
 15790bce9aef	~'s power and toughness are each equal to the number of Elves you control.	unique	static		1	1	0	0	Jagged-Scar Archers	not started		
 157ddb75c895	When this creature enters, attach all Equipment on the battlefield to it.	unique	triggered		1	1	0	0	Vulshok Battlemaster	not started		
-157ddc59b5e4	Defender	combat-keyword	keyword		310	310	51	47	Academy Wall | Aether Membrane | Aetherflame Wall	per-card games	#5882	
+157ddc59b5e4	Defender	combat-keyword	keyword		310	310	53	49	Academy Wall | Aether Membrane | Aetherflame Wall	per-card games	#5882	
 157e2433acb7	This creature gets +N/+N for each Officer token you control.	unique	static		1	1	0	0	Academy Instructor	not started		
 157ecb918991	Whenever N or more creatures you control with +N/+N counters on them deal combat damage to a player, draw a card.	unique	triggered		1	1	0	0	Haliya, Ascendant Cadet	not started		
 1580d5d247e9	Whenever N or more cards are put into your graveyard from your library, each opponent loses N life for each card type among those cards.	unique	triggered		1	1	0	0	Polluted Cistern // Dim Oubliette	not started		
@@ -9507,7 +9507,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 49ff1302714d	This land enters tapped unless you control a Plains.	candidate:49ff1302714d	replacement		2	2	2	0	Castle Ardenvale | Monumental Henge	implemented	unowned	
 4a00206a5d16	Whenever N or more permanent cards are put into your graveyard from anywhere while this creature has a -N/-N counter on it, remove a -N/-N counter from this creature.	unique	triggered		1	1	0	0	Moonshadow	not started		
 4a00914a9968	{M}, {T}, Sacrifice this land and a creature you control: Create a N/N white Angel Warrior creature token with flying and vigilance. Activate only as a sorcery.	unique	activated		1	1	0	0	Great Hall of Starnheim	not started		
-4a014063ab17	{M}, {T}: Tap target creature.	candidate:4a014063ab17	activated		38	38	3	0	Akroan Jailer | Akroan Mastiff | Arashin Sunshield	implemented	unowned	
+4a014063ab17	{M}, {T}: Tap target creature.	pay-and-tap-target	activated		38	38	24	24	Akroan Jailer | Akroan Mastiff | Arashin Sunshield	family proved	#5908	
 4a03a851d810	When this Equipment enters, create a Junk token.	unique	triggered		1	1	0	0	Junk Jet	not started		
 4a0a0648fb9f	When this creature enters, if an opponent lost life this turn, put a +N/+N counter on each other Vampire you control.	unique	triggered		1	1	0	0	Vampire Socialite	not started		
 4a0d9cc80634	When this creature enters, return up to N target non-Spirit creature to its owner's hand.	unique	triggered		1	1	0	0	Roaming Ghostlight	not started		
@@ -15103,7 +15103,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7597e67466e6	Escape—{M}, Exile a land you control, Exile N other cards from your graveyard.	unique	static		1	1	0	0	Lunar Hatchling	not started		
 759b7ea9bb86	Destroy all nonartifact permanents.	unique	spell		1	1	0	0	Soulscour	not started		
 75a14a75f1a7	At the beginning of each end step, if an opponent lost N or more life this turn, you may put a quest counter on this enchantment.	unique	triggered		1	1	1	0	Bloodchief Ascension	implemented		
-75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	405	337	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	#5882	
+75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	407	339	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	#5882	
 75a5932955dd	I — Gain control of target creature for as long as this Saga remains on the battlefield.	unique	triggered		1	1	0	0	The Akroan War	not started		
 75a95ea48920	Affinity for planeswalkers	unique	keyword		1	1	0	0	Tomik, Wielder of Law	not started		
 75aab1bd2ae9	Whenever an opponent attacks N or more planeswalkers you control, put a loyalty counter on each planeswalker you control.	unique	triggered		1	1	0	0	Mila, Crafty Companion // Lukka, Wayward Bonder	not started		

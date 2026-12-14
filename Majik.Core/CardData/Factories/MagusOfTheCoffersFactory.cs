@@ -29,17 +29,12 @@ namespace Majik.Core.CardData.Factories;
 /// <c>Func&lt;ManaCost&gt;</c> generator overload + the
 /// <c>additionalCostPayer</c> ctor, identical to
 /// <see cref="CabalCoffersFactory"/>:
-///   * <b>canActivateCheck</b> — gates on the source being untapped (standard
-///     {T} cost) AND the controller's pool being able to pay {2}
-///     (read-only <c>ManaPool.CanPay</c>; CR 119.4 — can't pay a cost you
-///     can't afford).
 ///   * <b>manaGenerator</b> — counts the Swamps the controller controls
 ///     (<see cref="DefileFactory.CountSwamps"/>, CR 305.6) and returns that
 ///     many black pips ({B}×N), or <see cref="ManaCost.Zero"/> when N == 0
 ///     (CR 605.1c — activating a mana ability that yields no mana is legal).
-///   * <b>additionalCostPayer</b> — drains {2} from the controller's pool as
-///     part of the same atomic activation cost (CR 602.2a). The
-///     canActivateCheck already verified affordability.
+///   * <see cref="ManaAbility"/> checks and pays {2} from the controller's pool
+///     as part of activation (CR 109.5, 602.2, 605.3).
 ///
 /// Magus of the Coffers is NOT a Swamp itself (no land type / Swamp subtype —
 /// it's a creature), so it never counts toward its own ability (CR 305.6).
@@ -57,9 +52,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Coffers factory notes).
 /// - <b>Summoning sickness</b>: a {T} ability on a creature is gated by the
 ///   summoning-sickness check upstream at activation validation
-///   (CR 302.6); the <c>canActivateCheck</c> here covers only the
-///   untapped + {2}-affordable predicate (same posture as
-///   <see cref="MarwynTheNurturerFactory"/>).
+///   (CR 302.6).
 /// </summary>
 [CardName("Magus of the Coffers")]
 public static class MagusOfTheCoffersFactory
@@ -97,9 +90,7 @@ public static class MagusOfTheCoffersFactory
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => CabalCoffersFactory.BuildBlackMana(
                 DefileFactory.CountSwampsOnBattlefield(cards))),
-            canActivateCheck: ManaRead.Cost(() =>
-                !abilitySource.IsTapped
-                && (abilitySource.Controller ?? owner).ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
         return card;

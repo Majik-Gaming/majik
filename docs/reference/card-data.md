@@ -35,6 +35,8 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 - **Named factory:** create a class under `Majik.Core/CardData/Factories/` with `[CardName("Card Name")]`. `Majik.Core.SourceGen.NamedCardFactoryGenerator` wires it into the dispatch table at build time — no manual registration.
 - **Spell template:** for plain-vanilla spells the binders under `Majik.Core/CardData/SpellTemplates/` may already cover the oracle text via regex; check there first before writing a named factory.
 
+The `pay-and-tap-target` family generates the whole line `{M}, {T}: Tap target creature.` The activation chooses one creature before paying mana and tapping the source (CR 601.2c–i, 602.2b). The effect taps the same object if it is still a legal target and attributes the tap to the activation's controller (CR 113.8, 608.2b, 701.26a).
+
 Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. Sprawl also binds its as-enters color choice to the game's replacement bus (CR 614.12).
 
 A draw-count trigger reads the drawing player's turn history as it checks

@@ -36,10 +36,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaAbility"/> producing {R}{R} (CR 605.1a — adding mana
 ///   doesn't use the stack) with the cost-plus-payer overload:
 ///   <list type="bullet">
-///     <item><c>canActivateCheck</c>: the land is untapped AND the
-///       controller's pool already holds at least one {R} for the printed
-///       {R} portion of the cost (CR 602.5 / CR 119.4 — can't pay a cost
-///       you can't afford).</item>
+///     <item><see cref="ManaAbility"/> checks the {T} and the declared {R}
+///       against its current controller's pool (CR 109.5, 602.2, 605.3).</item>
 ///     <item><c>additionalCostPayer</c> (runs after the {T} tap): pays the
 ///       {R} from the pool, exerts the land through
 ///       <see cref="Majik.Core.Keywords.ExertAction.Exert"/> (CR 701.43a: it
@@ -143,8 +141,8 @@ public static class ArenaOfGloryFactory
 
         // ----------------------------------------------------------------
         // {R}, {T}, Exert this land: Add {R}{R}.
-        //   - canActivateCheck: untapped land AND ≥1 {R} in the pool for the
-        //     printed {R} portion of the cost.
+        //   - ManaAbility checks the {T} and the declared {R} against the
+        //     current controller's pool (CR 109.5, 605.3).
         //   - additionalCostPayer (after the {T} tap; the ability has paid
         //     the declared {R}): mark the
         //     land "doesn't untap during your next untap step" (Exert, CR
@@ -160,12 +158,7 @@ public static class ArenaOfGloryFactory
             source: land,
             controller: owner,
             manaGenerated: ManaCost.Parse("RR"),
-            canActivateCheck: ManaRead.Cost(() =>
-            {
-                if (abilitySource.IsTapped) return false;
-                var controller = abilitySource.Controller ?? owner;
-                return controller.ManaPool.Red >= 1;
-            }),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: ManaCost.Parse("R"), Other: "Costs {R} from your mana pool; exerts it"), controller =>
             {
                 // The printed {R} is the declared mana, paid by the ability.

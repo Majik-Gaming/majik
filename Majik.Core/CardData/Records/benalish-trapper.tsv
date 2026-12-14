@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Trapper	hash	2eead1e3958c05c7	
+Benalish Trapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/2
+Benalish Trapper	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

@@ -168,13 +168,13 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
     public Task AStolenMagus_ReadsAndChargesTheNewController() =>
         CheckStolenCountedSource("Magus of the Coffers", "CC");
 
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5737")]
+    [Theory]
     [InlineData("Cabal Coffers", "CC")]
     [InlineData("Cabal Stronghold", "CCC")]
     public Task CoffersOrStronghold_PaymentFollowsAControlChange(string name, string payment) =>
         CheckStolenCountedSource(name, payment);
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5737")]
+    [Fact]
     public Task Crypt_PaymentAndGraveyardFollowAControlChange() =>
         CheckStolenCountedSource("Crypt of Agadeem", "CC");
 
@@ -188,6 +188,7 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(game.Alice, "Doomed Traveler", ZoneType.Graveyard);
         game.Place(game.Alice, "Viscera Seer", ZoneType.Graveyard);
+        game.Place(game.Alice, "Dark Ritual", ZoneType.Graveyard);
         game.Place(game.Bob, "Dark Ritual", ZoneType.Graveyard);
         game.Place(game.Bob, "Doomed Dissenter", ZoneType.Graveyard);
         game.Place(game.Bob, "Serrated Scorpion", ZoneType.Graveyard);
@@ -199,6 +200,7 @@ public sealed class DynamicManaPreviewClassTests(ITestOutputHelper output)
         await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, ability));
         Assert.Equal(ManaCounts.Of(ManaCost.Parse("B")), game.Alice.ManaPool.Counts);
         Assert.True(game.Bob.ManaPool.IsEmpty);
+        Assert.True(game.Carol.ManaPool.IsEmpty);
         Assert.True(source.IsTapped);
     }
 

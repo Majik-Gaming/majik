@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tyrant's Machine	hash	a8632d8eef84f467	
+Tyrant's Machine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Tyrant's Machine	1	family:pay-and-tap-target({4};tap;creature)	{4}, {T}: Tap target creature.

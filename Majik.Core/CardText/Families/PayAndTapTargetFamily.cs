@@ -1,0 +1,82 @@
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>A mana payment and a tap of the bearer to tap one creature (CR 107.5, 602.2, 701.26a).</summary>
+public sealed class PayAndTapTargetFamily : WholeLineFamily
+{
+    private const string Wording = ", {T}: Tap target creature.";
+    private const string Parameters = ";tap;creature";
+
+    public PayAndTapTargetFamily()
+        : base("pay-and-tap-target", "CR 107.4", "CR 107.5", "CR 115.1c", "CR 602.2", "CR 608.2b", "CR 701.26a")
+    {
+        Info = Info with { Item = "Majik-Gaming/majik#5908", Form = ProofForm.Scenarios };
+    }
+
+    protected override LineReading? ReadLine(string text, CardEntity? card)
+    {
+        if (!text.EndsWith(Wording, StringComparison.Ordinal)) return null;
+        string? face = null;
+        if (!text.StartsWith('{'))
+        {
+            if (card is null || card.Faces.Count == 0) return null;
+            var printed = PrintedLines.Of(card).FirstOrDefault(line => line.Face is not null &&
+                line.Section.Kind == SectionKind.None && !line.IsModal && line.RecordText == text);
+            if (printed is null) return null;
+            face = printed.Face;
+            text = printed.Text;
+        }
+        var mana = text[..^Wording.Length];
+        return IsManaCost(mana) ? new LineReading(Name, mana + Parameters, Rest: face) : null;
+    }
+
+    protected override string? PrintLine(LineReading reading)
+    {
+        if (ManaOf(reading) is not { } mana) return null;
+        var line = mana + Wording;
+        return reading.Rest is { } face ? $"{face}: {line}" : line;
+    }
+
+    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    {
+        var reading = base.Uncite(citation, card);
+        if (reading is null || card is null || card.Faces.Count == 0) return reading;
+        var matches = PrintedLines.Of(card).Select(line => ReadLine(line.RecordText, card))
+            .Where(line => line?.Parameters == reading.Parameters).Distinct().ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        ManaOf(reading) is { } mana ? new Seq<AbilityDef>([Frame(mana)]) : null;
+
+    private string? ManaOf(LineReading reading)
+    {
+        if (reading.Family != Name || reading.Self is not null || !reading.Parameters.EndsWith(Parameters, StringComparison.Ordinal))
+            return null;
+        var mana = reading.Parameters[..^Parameters.Length];
+        return IsManaCost(mana) ? mana : null;
+    }
+
+    internal static ActivatedAbilityDef Frame(string mana) => new(
+        new Seq<CostDef>([new CostDef.Mana(mana), new CostDef.TapSelf()]),
+        new Seq<TargetSpec>([TargetSpec.Creature()]), new EffectDef.Tap(new Affected.Target(0)), TimingDef.AnyTime);
+
+    internal static bool IsManaCost(string text)
+    {
+        if (text.Contains('\n') || Grammar.Engine.Start().Read<CostDef.Mana>(NodeKind.Cost, new Phrase(text)) is null)
+            return false;
+        try
+        {
+            return !ManaCost.Parse(text).HasX;
+        }
+        catch (Exception ex) when (ex is OverflowException or FormatException)
+        {
+            return false;
+        }
+    }
+}

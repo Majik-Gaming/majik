@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squall Drifter	hash	44977c0565be4040	
+Squall Drifter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Snow Creature — Elemental 1/1
+Squall Drifter	1	family:combat-keyword(flying)	Flying
+Squall Drifter	2	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

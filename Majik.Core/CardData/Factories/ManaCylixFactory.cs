@@ -21,8 +21,8 @@ namespace Majik.Core.CardData.Factories;
 /// abilities (one per WUBRG), each with <c>cost: "1"</c>. The JSON mana
 /// encoding routes a <c>cost</c>-bearing entry through the additional-cost
 /// <see cref="Majik.Core.Abilities.ManaAbility"/> constructor:
-/// <c>canActivateCheck</c> = <c>!IsTapped &amp;&amp; ManaPool.CanPay({1})</c>
-/// (the {T} untap half plus the {1} affordability gate) and
+/// the ability checks the {T} and the declared {1} against its current
+/// controller's pool (CR 109.5, 602.2, 605.3), and
 /// <c>additionalCostPayer</c> = <c>PayMana({1})</c>, with {T} applied as a cost
 /// on activation. CR 605.1 — the produced coloured mana ability never uses the
 /// stack. Modeling "add one mana of any color" as five distinct single-colour
