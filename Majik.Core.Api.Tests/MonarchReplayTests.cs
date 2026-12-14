@@ -27,6 +27,82 @@ public sealed class MonarchReplayTests
     private const string CardTrigger = "The observer saw the hit";
 
     [Fact]
+    public async Task SplitDamageReplaysFromTheTriggerAndFromAfterTheResponse()
+    {
+        using var original = SplitTable();
+        using var play = new TablePlay(original);
+        var hits = new List<int>();
+        original.EventBus.Subscribe<CombatDamageDealtEvent>(hit => hits.Add(hit.Amount));
+        await play.Start();
+        var first = await play.Until(p => AtDamagePriority(original, p));
+        Assert.Equal([1], hits);
+        Assert.Equal(2, original.GetState().Stack.Count);
+        AssertMonarchForEveryViewer(original, original.Bob.Id);
+
+        var stacked = Save(original);
+        using var fromStack = await GameFacade.FromSnapshot(stacked, SplitTable).WaitAsync(HangGuard.Bound);
+        AssertSameWindow(original, first, fromStack);
+        using var stackPlay = new TablePlay(fromStack);
+        await Respond(play, original);
+        await Respond(stackPlay, fromStack);
+
+        var after = await play.Until(p => AtDamagePriority(original, p) && original.LiveStack.Count == 0);
+        await stackPlay.Until(p => AtDamagePriority(fromStack, p) && fromStack.LiveStack.Count == 0);
+        Assert.Equal([1], hits);
+        AssertMonarchForEveryViewer(original, original.Alice.Id);
+        Assert.Equal(Position(original), Position(fromStack));
+
+        using var fromResponse = await GameFacade.FromSnapshot(Save(original), SplitTable).WaitAsync(HangGuard.Bound);
+        AssertSameWindow(original, after, fromResponse);
+        using var responsePlay = new TablePlay(fromResponse);
+        var remaining = new List<int>();
+        fromResponse.EventBus.Subscribe<CombatDamageDealtEvent>(hit => remaining.Add(hit.Amount));
+
+        await play.Answer(after, new PassPriorityCommand());
+        await stackPlay.Answer(fromStack.Alice.Id, new PassPriorityCommand());
+        await responsePlay.Answer(fromResponse.Alice.Id, new PassPriorityCommand());
+        await play.Until(_ => original.CurrentPhase == StepStateType.PostCombatMain);
+        await stackPlay.Until(_ => fromStack.CurrentPhase == StepStateType.PostCombatMain);
+        await responsePlay.Until(_ => fromResponse.CurrentPhase == StepStateType.PostCombatMain);
+
+        Assert.Equal([1, 5], hits);
+        Assert.Equal([5], remaining);
+        Assert.Equal(Position(original), Position(fromStack));
+        Assert.Equal(Position(original), Position(fromResponse));
+        AssertMonarchForEveryViewer(fromResponse, fromResponse.Alice.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            GameFacade.FromSnapshot(stacked with { EngineBuildId = "different-build" }, SplitTable));
+
+        static bool AtDamagePriority(GameFacade game, PromptDto prompt) =>
+            game.CurrentPhase == StepStateType.CombatDamage && prompt.LegalActions is not null;
+
+        static void AssertSameWindow(GameFacade live, PromptDto prompt, GameFacade restored)
+        {
+            Assert.Equal(live.CurrentPhase, restored.CurrentPhase);
+            var restoredPrompt = restored.AliceAgent().PendingPayload!;
+            Assert.Equal(prompt.ExpectedKinds, restored.AliceAgent().ExpectedCommandKinds!.Select(kind => kind.Name));
+            Assert.Equal(prompt.LegalActions!.CastableCardIds.Count, restoredPrompt.LegalActions!.CastableCardIds.Count);
+            Assert.Equal(live.Seats.Select(s => s.ManaPool.Total), restored.Seats.Select(s => s.ManaPool.Total));
+            Assert.Equal(live.GetState().Stack.Select(o => o.Description), restored.GetState().Stack.Select(o => o.Description));
+            AssertMonarchForEveryViewer(restored, live.Game.Monarch == live.Alice ? restored.Alice.Id : restored.Bob.Id);
+            Assert.Equal(Position(live), Position(restored));
+        }
+
+        static Task Respond(TablePlay table, GameFacade game) =>
+            table.Answer(game.Alice.Id, LiveTable.Cast(game.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Giant Growth")));
+    }
+
+    private static GameFacade SplitTable()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Giant Growth"], Battlefield: ["Fencing Ace", "Forest"]),
+            new Seat(), new Seat());
+        var ace = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Fencing Ace");
+        CombatDamagePriorityInAGameTests.RegisterHitTrigger(table.Facade, ace);
+        table.Facade.Game.BecomeMonarch(table.Bob);
+        return table.Facade;
+    }
+
+    [Fact]
     public async Task CombatOrderReplaysBothHitsAndACardTriggerWithFreshIds()
     {
         using var original = CombatTable();
@@ -262,7 +338,10 @@ public sealed class MonarchReplayTests
         internal Task<PromptDto> Next() => _prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
         internal Task Answer(PromptDto prompt, GameCommand command) =>
-            _game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            Answer(prompt.PlayerId, command);
+
+        internal Task Answer(Guid playerId, GameCommand command) =>
+            _game.SubmitAsync(command with { PlayerId = playerId }).WaitAsync(HangGuard.Bound);
 
         internal async Task<PromptDto> Until(Func<PromptDto, bool> stop)
         {
@@ -274,9 +353,11 @@ public sealed class MonarchReplayTests
                 {
                     nameof(MulliganCommand) => new MulliganCommand(true),
                     nameof(DeclareAttackersCommand) => new DeclareAttackersCommand(
-                        _game.Alice.Zones.Battlefield.GetCards().Where(c => c.Name is "Grizzly Bears" or "Hill Giant")
+                        _game.Alice.Zones.Battlefield.GetCards().Where(c => c.Name is "Grizzly Bears" or "Hill Giant" or "Fencing Ace")
                             .Select(c => new AttackerDeclarationDto(c.InstanceId, _game.Bob.Id)).ToArray()),
                     nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
+                    nameof(ChooseTargetsCommand) => new ChooseTargetsCommand([prompt.Candidates!.Single().InstanceId]),
+                    nameof(ChooseManaCommand) => new ChooseManaCommand([]),
                     _ when prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) => new PassPriorityCommand(),
                     _ => throw new InvalidOperationException(string.Join(", ", prompt.ExpectedKinds)),
                 };

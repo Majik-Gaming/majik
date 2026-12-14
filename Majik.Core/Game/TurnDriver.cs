@@ -693,7 +693,7 @@ public sealed class TurnDriver
 
         await _combatFlow.RunCombatFromBlocksAsync(
             activePlayer, _agents, ctx, ct,
-            // CR 509.4 — same in-step priority machinery RunCombat supplies.
+            // CR 509.4, 510.3–4 — same in-step priority machinery RunCombat supplies.
             grantStepPriority: (_, roundCt) => PriorityRound(activePlayer, roundCt),
             enterStep: EnterStep);
 
@@ -784,7 +784,7 @@ public sealed class TurnDriver
     }
 
     /// <summary>
-    /// CR 500.4, 106.4 — the step or phase in progress ends: unused mana empties
+    /// CR 500.5, 106.4 — the step or phase in progress ends: unused mana empties
     /// from every pool, except mana that lasts longer
     /// (<see cref="Majik.Core.Mana.ManaDuration"/>). The one place the turn
     /// structure empties pools: every step and every main phase is entered
@@ -809,11 +809,11 @@ public sealed class TurnDriver
         }
     }
 
-    /// <summary>Enter a step combat reaches, unless already in it (SetPhase
-    /// re-emits StepStartedEvent).</summary>
+    /// <summary>CR 510.4 — each combat damage step begins anew. A resumed
+    /// declare-blockers step was already entered before the copy.</summary>
     private void EnterStep(StepStateType step)
     {
-        if (_currentPhase != step)
+        if (_currentPhase != step || step == StepStateType.CombatDamage)
         {
             SetPhase(step);
         }
@@ -1455,22 +1455,15 @@ public sealed class TurnDriver
         await _combatFlow.RunCombatAsync(
             attacker, _agents,
             eligibleAttackers, ctx, ct,
-            // CR 508.4 / 509.4 — grant priority WITHIN the declare-attackers and
-            // declare-blockers steps. CombatFlow invokes this after attackers
-            // (then blockers) are declared and their "attacks"/"blocks" triggers
-            // have fired, so the SAME priority-round machinery used everywhere
-            // else (PriorityLoop with the agent-aware trigger drain + SBA check)
-            // drains those pending triggers onto the stack, resolves them, and
-            // lets both players respond — BEFORE combat moves on. Without this,
-            // attack/block triggers (Goblin Guide and every "whenever ~ attacks/
-            // blocks/becomes blocked" ability) only resolved after combat damage.
+            // CR 508.4, 509.4, 510.3–4 — settle triggers and grant priority
+            // after declarations and between the two damage steps.
             grantStepPriority: (_, roundCt) => PriorityRound(attacker, roundCt),
             // CR 509.1 / 510.1 — the declare-blockers and combat damage steps
             // begin before their turn-based actions.
             enterStep: EnterStep);
 
-        // Priority round after combat damage (CR 510.4 — players get priority).
-        await PriorityRound(attacker, ct);
+        // CR 510.3 — priority after the last combat damage step.
+        if (!GameIsOver()) await PriorityRound(attacker, ct);
     }
 
     /// <summary>

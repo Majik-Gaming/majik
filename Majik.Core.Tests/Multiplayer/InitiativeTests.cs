@@ -55,7 +55,7 @@ public sealed class InitiativeTests
         Assert.Same(table.Alice, take.Taker);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4535")]
+    [Fact]
     public async Task FirstStrikeTakesTheInitiativeBeforeOrdinaryDamage()
     {
         using var table = Table();
