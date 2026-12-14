@@ -1,0 +1,5 @@
+card	line	proved by	text
+Depthshaker Titan	hash	82e10ae2a6c86469	
+Depthshaker Titan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Artifact Creature — Robot 5/5
+Depthshaker Titan	1	MeleeCardsInAGameTests.DepthshakerTitan_ATokenCopyAnimatesToo, MeleeCardsInAGameTests.DepthshakerTitan_AnimatesTheArtifactsItTargets_AndSacrificesThemAtTheNextEndStep, MeleeCardsInAGameTests.DepthshakerTitan_DoesNotSacrificeAnArtifactAnotherPlayerNowControls, MeleeCardsInAGameTests.DepthshakerTitan_DoesNotSacrificeAnArtifactThatLeftAndReturned, MeleeCardsInAGameTests.DepthshakerTitan_MayTargetNothing	When this creature enters, any number of target noncreature artifacts you control become 3/3 artifact creatures. Sacrifice them at the beginning of the next end step.
+Depthshaker Titan	2	MeleeCardsInAGameTests.DepthshakerTitan_ItsArtifactCreaturesHaveMeleeTrampleAndHaste	Each artifact creature you control has melee, trample, and haste.

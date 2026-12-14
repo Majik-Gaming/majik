@@ -1,0 +1,6 @@
+card	line	proved by	text
+Titania, Proud Pummeler	hash	c336c75ecdffed0b	
+Titania, Proud Pummeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Human Villain 3/3
+Titania, Proud Pummeler	1	family:combat-keyword(first strike)	First strike
+Titania, Proud Pummeler	2	family:melee(this)	Melee
+Titania, Proud Pummeler	3	MeleeCardsInAGameTests.OtherCreaturesYouControlHaveMelee, MeleeCardsInAGameTests.TitaniaAndAdriana_GiveEachOtherASecondMelee	Other creatures you control have melee.
