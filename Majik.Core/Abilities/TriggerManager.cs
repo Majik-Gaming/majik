@@ -251,7 +251,7 @@ public class TriggerManager
     /// </summary>
     public void ExpireTurnScopedDelayedTriggers()
     {
-        foreach (var ability in _abilities.OfType<RepeatingDelayedTriggeredAbility>()
+        foreach (var ability in _abilities.OfType<DelayedTriggeredAbility>()
             .Where(a => a.ExpiresAtCleanup).ToList())
         {
             RemoveAbility(ability);

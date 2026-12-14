@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fang of the Pack	hash	9623bfffb4bdfbff	
+Fang of the Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Wolf 5/3
+Fang of the Pack	1	family:melee(this)	Melee
+Fang of the Pack	2	MeleeCardsInAGameTests.FangOfThePack_AtYourCombat_AnotherCreatureOfYoursGainsMelee, MeleeCardsInAGameTests.FangOfThePack_DoesNothingAtAnOpponentsCombat	At the beginning of combat on your turn, another target creature you control gains melee until end of turn.

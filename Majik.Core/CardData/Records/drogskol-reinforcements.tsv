@@ -1,0 +1,6 @@
+card	line	proved by	text
+Drogskol Reinforcements	hash	fe9b3182f59912d1	
+Drogskol Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit Soldier 2/2
+Drogskol Reinforcements	1	family:melee(this)	Melee
+Drogskol Reinforcements	2	MeleeCardsInAGameTests.DrogskolReinforcements_OtherSpiritsYouControlHaveMelee	Other Spirits you control have melee.
+Drogskol Reinforcements	3	MeleeCardsInAGameTests.DrogskolReinforcements_DoesNotPreventCombatDamage, MeleeCardsInAGameTests.DrogskolReinforcements_DoesNotPreventDamageThatCantBePrevented, MeleeCardsInAGameTests.DrogskolReinforcements_PreventsNoncombatDamageToYourSpirits, MeleeCardsInAGameTests.DrogskolReinforcements_WithNoAbilities_PreventsNothing	Prevent all noncombat damage that would be dealt to Spirits you control.

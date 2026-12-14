@@ -205,6 +205,12 @@ public sealed class TurnDriver
         // (CR 614.6: a madness card goes to exile and was still discarded).
         _eventBus?.Subscribe<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
         _eventBus?.Subscribe<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
+        _eventBus?.Subscribe<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(OnCombatDamageDealt);
+    }
+
+    private void OnCombatDamageDealt(Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent e)
+    {
+        if (e.TargetPlayer is { } player && e.Amount > 0) TurnState.RecordCombatDamageDealtTo(player);
     }
 
     // CR 616.1 — counters are put from synchronous code (effects, costs,

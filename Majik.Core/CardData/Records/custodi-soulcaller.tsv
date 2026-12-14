@@ -1,0 +1,5 @@
+card	line	proved by	text
+Custodi Soulcaller	hash	9f3438206daedc05	
+Custodi Soulcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Cleric 1/2
+Custodi Soulcaller	1	family:melee(this)	Melee
+Custodi Soulcaller	2	MeleeCardsInAGameTests.CustodiSoulcaller_AttackingOnePlayer_ReturnsAOneDrop, MeleeCardsInAGameTests.CustodiSoulcaller_AttackingOnlyAPlaneswalker_ReturnsOnlyManaValueZero, MeleeCardsInAGameTests.CustodiSoulcaller_AttackingTwoPlayers_ReturnsATwoDrop_EvenIfItDiesFirst	Whenever this creature attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the number of players you attacked this combat.
