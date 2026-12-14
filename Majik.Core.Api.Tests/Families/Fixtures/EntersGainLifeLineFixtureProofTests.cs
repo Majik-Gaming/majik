@@ -41,6 +41,7 @@ public sealed class EntersGainLifeLineFixtureProofTests(ITestOutputHelper output
         var amount = EntersGainLifeFixtureProof.Amount(line.Reading);
         var (you, foe) = (table.You, table.Foe);
         var (mine, theirs) = (you.LifeTotal, foe.LifeTotal);
+        var before = Snapshot.Of(game);
 
         switch (variant)
         {
@@ -59,6 +60,9 @@ public sealed class EntersGainLifeLineFixtureProofTests(ITestOutputHelper output
 
         you.LifeTotal.Should().Be(mine + amount, $"{name} has its controller gain {amount}, not its owner (CR 109.5, 603.3a)");
         foe.LifeTotal.Should().Be(theirs);
+        // Design 4.6, CR 102.3 — at three seats you sit third, and neither other seat's life, hand, library, graveyard or
+        // permanents change.
+        if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
     }
 
     public static TheoryData<string> Readings()
