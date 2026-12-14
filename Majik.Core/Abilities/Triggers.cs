@@ -484,6 +484,31 @@ public static class Triggers
     }
 
     /// <summary>
+    /// "Whenever you discard a card, …" (CR 701.9a): once for each card, a discard exiled by madness or a
+    /// replacement included, that card the firing's <see cref="TriggeredAbility.TriggeringObject"/>. "You" is the
+    /// ability's controller as the card is discarded (CR 109.5).
+    /// </summary>
+    public static ITriggerCondition YouDiscard() =>
+        DiscardOf((e, ability) => ReferenceEquals(e.Player, You(ability, ability.Controller!)));
+
+    /// <summary>"Whenever an opponent discards a card, …": <see cref="YouDiscard"/> for every player but the
+    /// ability's controller (CR 102.2).</summary>
+    public static ITriggerCondition AnOpponentDiscards() =>
+        DiscardOf((e, ability) => !ReferenceEquals(e.Player, You(ability, ability.Controller!)));
+
+    private static ITriggerCondition DiscardOf(Func<DiscardedEvent, ITriggeredAbility, bool> who) =>
+        new EventTriggerCondition<DiscardedEvent>((e, ability) =>
+        {
+            if (!who(e, ability)) return false;
+            if (ability is TriggeredAbility fired)
+            {
+                fired.SetTriggeringPlayer(e.Player);
+                if (e.Card is Card card) fired.SetTriggeringObject(card);
+            }
+            return true;
+        });
+
+    /// <summary>
     /// "Whenever you discard one or more [cards], …" (CR 603.2c): once for the cards one event discards,
     /// however many, their number the firing's <see cref="TriggeredAbility.TriggeringAmount"/> ("that
     /// many"). "You" is the ability's controller as they are discarded (CR 109.5).
