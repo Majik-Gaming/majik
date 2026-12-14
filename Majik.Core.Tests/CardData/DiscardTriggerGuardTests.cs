@@ -26,12 +26,6 @@ public sealed class DiscardTriggerGuardTests(ITestOutputHelper output)
         ["MadnessReplacement.cs"] = "CR 702.35a: madness replaces the discard itself",
     };
 
-    /// <summary>Implemented cards whose discard trigger is not yet right, with the item. Shrink-only.</summary>
-    private static readonly Dictionary<string, string> Known = new(StringComparer.Ordinal)
-    {
-        ["Conspiracy Theorist"] = "#4314: \"one or more\" still triggers once for each card",
-    };
-
     // A predicate on a move read from outside (an event or an intent): both ends named, in either order.
     private const string From = @"(?:\w\.FromZone\s*(?:==|!=|is(?:\s+not)?)|\bFromZone\s*:)\s*ZoneType\.Hand\b";
     private const string To = @"(?:\w\.ToZone\s*(?:==|!=|is(?:\s+not)?)|\bToZone\s*:)\s*ZoneType\.Graveyard\b";
@@ -89,9 +83,8 @@ public sealed class DiscardTriggerGuardTests(ITestOutputHelper output)
                 wrong.Add(name);
         }
 
-        wrong.Except(Known.Keys).Should().BeEmpty(
+        wrong.Should().BeEmpty(
             "a printed \"discards\" trigger is built on DiscardedEvent, a \"one or more\" one batched (CR 603.2c, 701.9a)");
-        Known.Keys.Except(wrong).Should().BeEmpty("a Known card that is now right leaves the list (shrink-only)");
     }
 
     /// <summary>The source without its comment lines.</summary>

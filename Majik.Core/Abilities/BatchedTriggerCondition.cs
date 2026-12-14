@@ -31,6 +31,9 @@ public sealed class BatchedTriggerCondition : IBatchedTriggerCondition
 
     public bool AcrossPlayers { get; init; }
 
+    // Read the whole event once, after PublishMatch has deduplicated the matching occurrences.
+    internal Action<GameEvent, TriggeredAbility>? CaptureFiring { get; private init; }
+
     public Type EventType => _perObject.EventType;
     ZoneTriggerTiming ITriggerCondition.ZoneTiming => _perObject.ZoneTiming;
     ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent e) => _perObject.TimingFor(e);
@@ -41,4 +44,12 @@ public sealed class BatchedTriggerCondition : IBatchedTriggerCondition
     public static BatchedTriggerCondition On<TEvent>(Func<TEvent, ITriggeredAbility, bool> predicate)
         where TEvent : GameEvent =>
         new(new EventTriggerCondition<TEvent>(predicate));
+
+    internal static BatchedTriggerCondition On<TEvent>(
+        Func<TEvent, ITriggeredAbility, bool> predicate,
+        Action<TEvent, TriggeredAbility> captureFiring) where TEvent : GameEvent =>
+        new(new EventTriggerCondition<TEvent>(predicate))
+        {
+            CaptureFiring = (e, firing) => captureFiring((TEvent)e, firing),
+        };
 }

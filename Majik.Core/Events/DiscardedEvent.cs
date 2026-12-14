@@ -5,7 +5,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Events;
 
 /// <summary>
-/// CR 603.2c, 603.10a — the cards discarded at the same time (one instruction, one cleanup trim): one event of
+/// CR 603.2c, 603.10 — the cards discarded at the same time (one instruction, one cleanup trim): one event of
 /// the rules, announced as one <see cref="DiscardedEvent"/> per card, each carrying this object. A lone
 /// discard is a batch of one. All of it is known before the first of them is published.
 /// </summary>
@@ -69,7 +69,7 @@ internal sealed class DiscardBatchBuilder
 /// CR 701.9a — event fired the moment a player <b>discards</b> a card (the
 /// card moves from that player's hand to their graveyard as a discard, or to
 /// exile when a replacement or madness sends it there, CR 614.1a, 702.35a).
-/// Published AFTER every move of the same discard event completes (CR 603.10a), mirroring the
+/// Published AFTER every move of the same discard event completes (CR 603.10), mirroring the
 /// <see cref="PermanentSacrificedEvent"/> / <see cref="SurveilEvent"/>
 /// post-resolve posture.
 ///
@@ -128,10 +128,11 @@ public class DiscardedEvent : GameEvent
     /// (CR 109.5).</summary>
     public Player Player { get; }
 
-    /// <summary>The card that was discarded. By the time the event is
-    /// published it is already in its owner's graveyard; inspect
-    /// <see cref="ICard.Zone"/> for its current zone.</summary>
+    /// <summary>The card that was discarded, whose move has already been processed (CR 701.9a).</summary>
     public ICard Card { get; }
+
+    /// <summary>The object the discard made, even if a later event moves the card again (CR 400.7).</summary>
+    internal ObjectRef? DiscardedObject { get; }
 
     /// <summary>Whether the discard was paid as a cost (discard cost,
     /// additional cost, or "discard this card" activation) rather than
@@ -154,6 +155,7 @@ public class DiscardedEvent : GameEvent
     {
         Player = player ?? throw new ArgumentNullException(nameof(player));
         Card = card ?? throw new ArgumentNullException(nameof(card));
+        DiscardedObject = (card as Card)?.Ref;
         WasCost = wasCost;
     }
 }
