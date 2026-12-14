@@ -60,6 +60,33 @@ public class ThreeSeatTargetOpponentTests
         await _game.ResolveAsync();
     }
 
+    // ── That player's next untap step (CR 502.3, 611.2c) ────────────────
+
+    [Fact]
+    [ThreeSeatProof("Exhaustion", 1, Target)]
+    public async Task Exhaustion_HoldsOnlyTheChosenOpponent()
+    {
+        var bobs = (Permanent)_game.Place(Bob, "Grizzly Bears");
+        var carols = (Permanent)_game.Place(Carol, "Grizzly Bears");
+        GiveLibrary(Bob, 1);
+        GiveLibrary(Carol, 1);
+        _game.SetTurn(Alice);
+
+        await CastAsync("Exhaustion", "2U", Carol);
+
+        BothOpponentsWereOffered();
+        using (_game.Game.EnterScope())
+        {
+            Fx.Tap(bobs, Bob);
+            Fx.Tap(carols, Carol);
+        }
+
+        await _game.RunTurnAsync(Bob, 2);
+        await _game.RunTurnAsync(Carol, 3);
+        bobs.IsTapped.Should().BeFalse("the chosen opponent is Carol");
+        carols.IsTapped.Should().BeTrue("Carol's next untap step");
+    }
+
     // ── When this enters: the target's hand ─────────────────────────────
 
     [Theory]

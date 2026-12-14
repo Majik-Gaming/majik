@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -466,23 +465,27 @@ public sealed class NextUntapStepInAGameTests : IDisposable
         giant.IsTapped.Should().BeFalse();
     }
 
-    // ---- Bontu's Last Reckoning (lands that join later are #5863) ----
-
     [Fact]
-    public async Task Rule502_3_BontusLandsStayTappedThroughItsCastersNextUntapStepOnly()
+    public async Task Rule502_3_ASleepingCreatureStolenBeforeThatStepUntapsInItsNewControllers()
     {
-        var land = (Permanent)_game.Place(Alice, "Swamp");
-        var reckoning = _game.Game.CreateCard(Alice, "Bontu's Last Reckoning");
+        var bears = Creature(Bob);
+        var giant = (Permanent)_game.Place(Bob, "Hill Giant");
+        var sleep = _game.Place(Alice, "Sleep", ZoneType.Hand);
         _game.SetTurn(Alice);
-        _game.PushSpell(Alice, reckoning, [.. BontusLastReckoningFactory.BuildResolveEffect(Alice, _game.Players)]);
-        using (_game.Game.EnterScope()) Fx.Tap(land, Alice);
+        _game.AddMana(Alice, "2UU");
+        (await _game.CastAsync(Alice, sleep, Bob)).Should().BeTrue();
         await _game.ResolveAsync();
+        GiveControl(bears, Carol);
 
         await TurnAsync(Bob, 2);
-        await TurnAsync(Alice, 4);
-        land.IsTapped.Should().BeTrue("Alice's next untap step");
-        await TurnAsync(Alice, 7);
-        land.IsTapped.Should().BeFalse();
+
+        giant.IsTapped.Should().BeTrue("Bob's next untap step");
+        bears.IsTapped.Should().BeTrue("Carol has had no untap step");
+        await TurnAsync(Carol, 3);
+        bears.IsTapped.Should().BeFalse("\"that player's next untap step\" is Bob's, not Carol's");
+        giant.IsTapped.Should().BeTrue();
+        await TurnAsync(Bob, 5);
+        giant.IsTapped.Should().BeFalse();
     }
 
     // ---- helpers ----

@@ -81,9 +81,11 @@ CR 611.2b durations bind the source or affected object as it exists at resolutio
 
 It is data in `UntapStepRestrictions`, not a card's event handler: the untap step asks the store, performs its
 untap action and only then retires what that step used (CR 502.3, 611.2b), so an effect made during that step or
-after it waits for the next one. Two shapes: "its controller's next untap step" follows the permanent to a new
+after it waits for the next one. Three shapes: "its controller's next untap step" follows the permanent to a new
 controller (`SkipItsControllersNextUntapStep`, `TapAndSkipNextUntapStep`); a named player's next untap step stays
-with that player (`SkipNextUntapStepOf`, also exert, CR 701.43a). Either ends if the permanent leaves the
-battlefield (CR 400.7) or the player leaves the game. A guard (`NextUntapRestrictionGuardTests`) fails a card
-that watches the step itself. "For as long as" locks are `Majik-Gaming/majik#5865`; "whatever that player
-controls at their next untap step" is `Majik-Gaming/majik#5863`.
+with that player (`SkipNextUntapStepOf(permanent, player)`, also exert, CR 701.43a). Either ends if the permanent
+leaves the battlefield (CR 400.7). "[Types] that player controls" (`SkipNextUntapStepOf(player, types)`) names no
+object: it covers what they control of those types in that step, including what arrived or gained the type later
+(CR 611.2c). One node, `EffectDef.SkipNextUntapStep`, says it, for definitions and for the spell template. A
+restriction that names a player ends if they leave the game. A guard (`NextUntapRestrictionGuardTests`) fails a
+card that watches the step itself. "For as long as" locks are `Majik-Gaming/majik#5865`.

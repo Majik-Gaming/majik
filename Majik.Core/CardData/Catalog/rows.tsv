@@ -5406,7 +5406,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 2a047dfa3a79	−N: Reveal the top N cards of your library. An opponent separates those cards into N piles. Put N pile into your hand and the other on the bottom of your library in any order.	unique	activated		1	1	0	0	Jace, Architect of Thought	not started		
 2a04ccade676	[mode] Choose target player. They may discard up to X cards. Then they draw a card for each card discarded this way.	unique	spell		1	1	0	0	Mishra's Command	not started		
 2a06622051a9	When Torsten dies, create N N/N white Soldier creature tokens.	unique	triggered		1	1	0	0	Torsten, Founder of Benalia	not started		
-2a0865ac8f73	Lands target player controls don't untap during their next untap step.	unique	spell		1	1	0	0	Mana Vapors	not started		
+2a0865ac8f73	Lands target player controls don't untap during their next untap step.	unique	spell		1	1	1	1	Mana Vapors	proved (own test)		
 2a0cd6be2ed6	Whenever you cast an Aura spell that targets a modified permanent you control, draw a card.	unique	triggered		1	1	0	0	Pearl-Ear, Imperial Advisor	not started		
 2a11c08e744f	Whenever this creature attacks or blocks, if you control another non-Human creature, this creature gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Wildwood Tracker	not started		
 2a1c3157412f	II — Return target sorcery card from your graveyard to your hand.	unique	triggered		1	1	0	0	The Mirari Conjecture	not started		
@@ -13153,7 +13153,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 661c0833736c	When Tishana enters, draw a card for each creature you control.	unique	triggered		1	1	0	0	Tishana, Voice of Thunder	not started		
 661c8ef69f28	Visit — Choose target creature that hasn't been phased out with this Attraction. That creature phases out until you roll a N or less while rolling to visit your Attractions.	unique	static		1	1	0	0	Ferris Wheel	not started		
 66210e4cdef8	At the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle.	unique	triggered		1	1	0	0	Curse of Misfortunes	not started		
-6624b9149509	Creatures target player controls don't untap during that player's next untap step.	unique	spell		1	1	0	0	Misstep	not started		
+6624b9149509	Creatures target player controls don't untap during that player's next untap step.	unique	spell		1	1	1	1	Misstep	proved (own test)		
 6626701f565b	{M}, {T}, Discard a card: The next time a source of your choice would deal damage to target creature this turn, prevent that damage.	unique	activated		1	1	0	0	Charm Peddler	not started		
 662f18da0d66	Whenever this Vehicle attacks, untap another target artifact or creature you control.	unique	triggered		1	1	0	0	Mobile Garrison	not started		
 662f95403701	Whenever N or more creatures block, flip a coin. If you win the flip, each blocking creature is sacrificed by its controller. If you lose the flip, each blocked creature is sacrificed by its controller.	unique	triggered		1	1	0	0	Tide of War	not started		
@@ -16782,7 +16782,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 82a9510a3dcb	{M}, Sacrifice a land: You gain N life.	candidate:82a9510a3dcb	activated		2	2	0	0	Baloth Prime | Uurg, Spawn of Turg	not started	unowned	
 82adee6753ee	N—N | Choose any number of creatures. They block this turn if able.	unique	spell		1	1	0	0	Berserker's Frenzy	not started		
 82ae3415a18f	Whenever Dwynen attacks, you gain N life for each attacking Elf you control.	unique	triggered		1	1	1	0	Dwynen, Gilt-Leaf Daen	implemented		
-82b15ed25d11	Destroy all creatures. Lands you control don't untap during your next untap step.	unique	spell		1	1	1	0	Bontu's Last Reckoning	implemented		
+82b15ed25d11	Destroy all creatures. Lands you control don't untap during your next untap step.	unique	spell		1	1	1	1	Bontu's Last Reckoning	proved (own test)		
 82b4d05ba8e0	Whenever you get N or more {E} during your turn, creatures you control get +N/+N until end of turn.	unique	triggered		1	1	0	0	Brotherhood Scribe	not started		
 82b9bbef05dc	Create X Map tokens, where X is N plus the number of opponents who control an artifact.	unique	static		1	1	0	0	Kellan, Daring Traveler // Journey On	not started		
 82bce3d72253	{M}: Put target card from a graveyard on the bottom of its owner's library. Activate only as a sorcery.	unique	activated		1	1	0	0	Malevolent Chandelier	not started		
@@ -20082,7 +20082,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 9c31a09ff37f	+N: Create a N/N red Monk creature token with prowess.	unique	activated		1	1	0	0	Jaya, Fiery Negotiator	not started		
 9c31e93c1b5e	This creature gets +N/+N as long as you control an enchantment.	unique	static		1	1	0	0	Shinechaser	not started		
 9c323844664a	Destroy all nonland permanents with mana value N or less.	unique	spell		1	1	1	0	Pest Control	implemented		
-9c34e2141f81	Creatures and lands target opponent controls don't untap during their next untap step.	unique	spell		1	1	0	0	Exhaustion	not started		
+9c34e2141f81	Creatures and lands target opponent controls don't untap during their next untap step.	unique	spell		1	1	1	1	Exhaustion	proved (own test)		
 9c356e465210	Whenever a player casts a noncreature spell, put a +N/+N counter on Medusa.	unique	triggered		1	1	0	0	Medusa, Inhuman Queen	not started		
 9c3862a5bfb5	As an additional cost to cast this spell, tap an untapped Vampire you control.	unique	static		1	1	0	0	New Blood	not started		
 9c39aae84ad5	Other Faeries you control have shroud.	unique	static		1	1	1	0	Scion of Oona	implemented		
@@ -23274,7 +23274,7 @@ b48ffc662c4d	Whenever you attack, recruit.	unique	triggered		1	1	0	0	Great Gilde
 b492d997bb21	[mode] Proliferate.	candidate:b492d997bb21	static		9	9	0	0	Adaptive Sporesinger | Brokers Confluence | Cankerbloom	not started	unowned	
 b4930509de29	As long as there are N or more instant and/or sorcery cards in your graveyard, this creature gets +N/+N and has haste.	unique	static		1	1	1	1	Ghitu Lavarunner	proved (own test)		
 b495d59d8a1e	You choose which creatures block this combat and how those creatures block.	unique	spell		1	1	0	0	Melee	not started		
-b4966fc47d13	Create a N/N green Snake creature token. Lands you control don't untap during your next untap step.	unique	spell		1	1	0	0	Rhonas's Last Stand	not started		
+b4966fc47d13	Create a N/N green Snake creature token. Lands you control don't untap during your next untap step.	unique	spell		1	1	1	1	Rhonas's Last Stand	proved (own test)		
 b496a494fc28	Creatures you control get +N/+N as long as you control no nonartifact, nonwhite creatures.	unique	static		1	1	0	0	Angelic Voices	not started		
 b49e66d53ddb	When Teyo enters, target permanent you control gains deathtouch until end of turn. Put a +N/+N counter on it if it's a creature. Put a loyalty counter on it if it's a planeswalker.	unique	triggered		1	1	0	0	Teyo, Diamondblade Mage	not started		
 b4a0f31a71a9	Whenever equipped creature becomes untapped, remove a bait counter from this Equipment. If you do, create a N/N blue Fish creature token.	unique	triggered		1	1	0	0	Fishing Pole	not started		

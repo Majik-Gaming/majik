@@ -361,6 +361,47 @@ public sealed class CopyRegistriesInAGameTests : IDisposable
     }
 
     [Fact]
+    public async Task Rule611_2c_APlayersNextUntapStepRestrictionHoldsAndEndsInTheCopy()
+    {
+        var island = (Permanent)_game.Place(Bob, "Island");
+        var vapors = _game.Place(Alice, "Mana Vapors", ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.AddMana(Alice, "1U");
+        (await _game.CastAsync(Alice, vapors, Bob)).Should().BeTrue();
+        await _game.ResolveAsync();
+        using (_game.Game.EnterScope()) island.Tap();
+        using (var copy = Copy.Unopened(_game))
+        {
+            using var nested = copy.UnopenedFork();
+            foreach (var node in new[] { nested, copy })
+            {
+                // A land Bob gets in the copy only, after the spell resolved there and here.
+                Permanent late;
+                using (node.Sandbox.Game.EnterScope())
+                {
+                    late = (Permanent)node.Sandbox.Game.CreateCard(node.For(Bob), "Forest");
+                    node.Sandbox.Game.Place(node.For(Bob), late, ZoneType.Battlefield);
+                    late.Tap();
+                }
+
+                await node.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, node.For(Alice), turnNumber: 1, maxTurns: 2);
+                node.Of(island).IsTapped.Should().BeTrue("it doesn't untap during Bob's next untap step");
+                late.IsTapped.Should().BeTrue("nor does a land he got afterwards");
+
+                await node.Sandbox.ResumeAsync(PhaseStateType.PostCombatMain, node.For(Bob), turnNumber: 2, maxTurns: 5);
+                node.Of(island).IsTapped.Should().BeFalse();
+                late.IsTapped.Should().BeFalse();
+            }
+        }
+
+        island.IsTapped.Should().BeTrue("the game copied has not moved");
+        await _game.RunTurnAsync(Bob, 2);
+        island.IsTapped.Should().BeTrue("and still has its restriction");
+        await _game.RunTurnAsync(Bob, 3);
+        island.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Rule502_3_BendersWaterskinUntapsInTheCopyDuringAnotherPlayersUntapStep()
     {
         var waterskin = (Permanent)_game.Place(Alice, "Bender's Waterskin");

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Exhaustion	hash	27e33be8ea748754	
+Exhaustion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Exhaustion	1	NextUntapStepOfAPlayerInAGameTests.Rule102_2_ExhaustionHoldsTheChosenOpponentsCreaturesAndLands	Creatures and lands target opponent controls don't untap during their next untap step.

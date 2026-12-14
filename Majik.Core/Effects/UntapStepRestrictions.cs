@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
@@ -15,11 +16,14 @@ namespace Majik.Core.Effects;
 /// <para>
 /// <b>"… next untap step"</b> (CR 611.2b) is an entry of its own, ended by the
 /// untap step itself right after its untap (<see cref="UntapStepHappened"/>),
-/// never by an event. Two shapes: <see cref="SkipItsControllersNextUntapStep"/>
+/// never by an event. Three shapes: <see cref="SkipItsControllersNextUntapStep"/>
 /// follows the permanent, so after a change of control it holds in the new
 /// controller's next untap step (the Frost Breath ruling);
-/// <see cref="SkipNextUntapStepOf"/> names one player's next untap step. Both
-/// are for one object (CR 400.7).
+/// <see cref="SkipNextUntapStepOf(Permanent, Player)"/> names one player's next
+/// untap step. Both are for one object (CR 400.7).
+/// <see cref="SkipNextUntapStepOf(Player, CardType[])"/> names no object: it
+/// changes the rules, so it covers whatever that player controls of those types
+/// at that step (CR 611.2c).
 /// </para>
 ///
 /// The other predicate flavours are:
@@ -113,7 +117,7 @@ public static class UntapStepRestrictions
                 foreach (var skip in NextUntapSkips)
                     copy.NextUntapSkips.Add(skip with
                     {
-                        Target = rebinder.Bound(skip.Target),
+                        Target = skip.Target is null ? null : rebinder.Bound(skip.Target),
                         Of = skip.Of is null ? null : rebinder.Bound(skip.Of),
                     });
                 copy.NextUntapSeq = NextUntapSeq;
@@ -125,20 +129,43 @@ public static class UntapStepRestrictions
     }
 
     /// <summary>
-    /// One "doesn't untap during … next untap step". <paramref name="Of"/>
-    /// null is "its controller's": it holds in the untap step of whoever
-    /// controls <paramref name="Target"/> then, and ends with that step.
-    /// Otherwise it holds in <paramref name="Of"/>'s untap step only and ends
-    /// with it. <paramref name="Object"/> is the object it was made for
-    /// (CR 400.7: not the card's next one). <paramref name="Seq"/> orders the
-    /// entries, so a step ends only what was made before it began.
+    /// One "doesn't untap during … next untap step". With a
+    /// <paramref name="Target"/>: <paramref name="Of"/> null is "its
+    /// controller's", which holds in the untap step of whoever controls the
+    /// target then and ends with that step; otherwise it holds in
+    /// <paramref name="Of"/>'s untap step only and ends with it.
+    /// <paramref name="Object"/> is the object it was made for (CR 400.7: not
+    /// the card's next one). Without a target it holds, in <paramref name="Of"/>'s
+    /// untap step, for every permanent <paramref name="Of"/> controls then with
+    /// one of <paramref name="Types"/> (CR 611.2c). <paramref name="Seq"/> orders
+    /// the entries, so a step ends only what was made before it began.
     /// </summary>
-    internal readonly record struct NextUntapSkip(long Seq, Permanent Target, ObjectRef Object, Player? Of)
+    internal readonly record struct NextUntapSkip(
+        long Seq, Permanent? Target, ObjectRef Object, Player? Of, ImmutableArray<CardType> Types)
     {
-        internal bool Holds(Permanent permanent, Player untappingPlayer) =>
-            ReferenceEquals(Target, permanent)
-            && Object == permanent.Ref
-            && ReferenceEquals(Of ?? permanent.Controller, untappingPlayer);
+        internal bool Holds(Permanent permanent, Player untappingPlayer)
+        {
+            if (Target is not null)
+            {
+                return ReferenceEquals(Target, permanent)
+                    && Object == permanent.Ref
+                    && ReferenceEquals(Of ?? permanent.Controller, untappingPlayer);
+            }
+            if (!ReferenceEquals(Of, untappingPlayer) || !ReferenceEquals(permanent.Controller, untappingPlayer))
+                return false;
+            // The types it has now, in this step (CR 613.1d).
+            foreach (var type in Types)
+            {
+                if (CurrentTypes.HasType(permanent, type)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether <paramref name="active"/>'s untap step ends it: the
+        /// step it names, or its object being gone (CR 400.7).</summary>
+        internal bool EndsWith(Player active) =>
+            (Target is not null && Object != Target.Ref)
+            || ReferenceEquals(Of ?? Target!.Controller, active);
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
@@ -499,11 +526,30 @@ public static class UntapStepRestrictions
         Add(permanent, player);
     }
 
+    /// <summary>
+    /// "[Types] <paramref name="player"/> controls don't untap during their next
+    /// untap step" ("lands you control … your next untap step", "creatures
+    /// target player controls … that player's next untap step"; CR 502.3). It
+    /// modifies the rules rather than any object, so the permanents it covers are
+    /// the ones <paramref name="player"/> controls with one of
+    /// <paramref name="types"/> in that step, including ones that arrive or gain
+    /// the type after it began (CR 611.2c).
+    /// </summary>
+    public static void SkipNextUntapStepOf(Player player, params CardType[] types)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(types);
+        if (types.Length == 0) throw new ArgumentException("Name the types it covers.", nameof(types));
+        var store = Current;
+        lock (store.Gate)
+            store.NextUntapSkips.Add(new NextUntapSkip(store.NextUntapSeq++, null, default, player, [.. types]));
+    }
+
     private static void Add(Permanent permanent, Player? of)
     {
         var store = Current;
         lock (store.Gate)
-            store.NextUntapSkips.Add(new NextUntapSkip(store.NextUntapSeq++, permanent, permanent.Ref, of));
+            store.NextUntapSkips.Add(new NextUntapSkip(store.NextUntapSeq++, permanent, permanent.Ref, of, []));
     }
 
     /// <summary>What <see cref="UntapStepHappened"/> may end: taken as the
@@ -532,10 +578,7 @@ public static class UntapStepRestrictions
             for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
             {
                 var skip = store.NextUntapSkips[i];
-                if (skip.Seq < mark
-                    && (skip.Object != skip.Target.Ref
-                        || ReferenceEquals(skip.Of ?? skip.Target.Controller, active)))
-                    store.NextUntapSkips.RemoveAt(i);
+                if (skip.Seq < mark && skip.EndsWith(active)) store.NextUntapSkips.RemoveAt(i);
             }
         }
     }

@@ -336,8 +336,6 @@ class test: Planeswalker	CardData/Factories/BonfireOfTheDamnedFactory.cs	1
 non-static card lambda	CardData/Factories/BonfireOfTheDamnedFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/BonnyPallClearcutterFactory.cs	3
 non-static card lambda	CardData/Factories/BonnyPallClearcutterFactory.cs	4
-Card.HasType(CardType)	CardData/Factories/BontusLastReckoningFactory.cs	1
-non-static card lambda	CardData/Factories/BontusLastReckoningFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/BoomBustFactory.cs	3
 non-static card lambda	CardData/Factories/BoomBustFactory.cs	3
 non-static card lambda	CardData/Factories/BoonReflectionFactory.cs	4

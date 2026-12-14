@@ -371,7 +371,6 @@ Evacuation
 Even the Score
 Excommunicate
 Executioner's Swing
-Exhaustion
 Exhume
 Expand the Sphere
 Expansion // Explosion
