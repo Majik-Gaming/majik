@@ -4,9 +4,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -28,10 +26,9 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   player's battlefield, routed to owners' graveyards (CR 701.7), non-
 ///   creatures left alone.
 /// - Clause 2: lands the caster controls are marked to skip the caster's next
-///   untap step (CR 502.1 via UntapStepRestrictions); opponent lands and the
+///   untap step (CR 502.3 via UntapStepRestrictions); opponent lands and the
 ///   caster's non-lands are not marked.
-/// - One-shot cleanup (bus-wired): the caster's next Untap step lifts the
-///   skip; an opponent's Untap step does not.
+/// - How long they are held is proved in games (NextUntapStepInAGameTests).
 /// Plus a single identity assert ({1}{B}{B}, black, Sorcery).
 /// </summary>
 [Trait("Color", "B")]
@@ -40,7 +37,6 @@ public class BontusLastReckoningFactoryTests : IDisposable
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
     private Player _bob => _game.Bob;
-    private IEventBus _bus => _game.Services.EventBus;
 
     public void Dispose() => UntapStepRestrictions.Clear();
 
@@ -84,7 +80,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Clause 2 — Lands you control skip your next untap step (CR 502.1)
+    // Clause 2 — Lands you control skip your next untap step (CR 502.3)
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -99,7 +95,7 @@ public class BontusLastReckoningFactoryTests : IDisposable
         foreach (var e in effects) e.Execute();
 
         UntapStepRestrictions.ShouldSkipUntap(myLand1, _alice).Should().BeTrue(
-            "lands you control skip your next untap step (CR 502.1)");
+            "lands you control skip your next untap step (CR 502.3)");
         UntapStepRestrictions.ShouldSkipUntap(myLand2, _alice).Should().BeTrue();
         UntapStepRestrictions.ShouldSkipUntap(oppLand, _bob).Should().BeFalse(
             "only LANDS YOU CONTROL are affected, not the opponent's lands");
@@ -122,45 +118,6 @@ public class BontusLastReckoningFactoryTests : IDisposable
 
         UntapStepRestrictions.ShouldSkipUntap(myArtifact, _alice).Should().BeFalse(
             "the skip is restricted to lands you control, not other permanents");
-    }
-
-    // -----------------------------------------------------------------------
-    // One-shot cleanup via bus (CR 502.1 / "your next untap step")
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public async Task BusWired_SkipLiftsAfterCastersNextUntapStep()
-    {
-        var myLand = NewLand(_alice);
-
-        var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob });
-        foreach (var e in effects)
-            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
-
-        UntapStepRestrictions.ShouldSkipUntap(myLand, _alice).Should().BeTrue();
-
-        // Caster's next Untap step fires — skip is lifted.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _alice));
-
-        UntapStepRestrictions.ShouldSkipUntap(myLand, _alice).Should().BeFalse(
-            "the skip lifts after the caster's next untap step (CR 502.1)");
-    }
-
-    [Fact]
-    public void BusWired_OpponentUntapStep_SkipPersists()
-    {
-        var myLand = NewLand(_alice);
-
-        var effects = BontusLastReckoningFactory.BuildResolveEffect(
-            _alice, new[] { _alice, _bob });
-        foreach (var e in effects) e.Execute();
-
-        // Bob's untap step fires — must NOT clear Alice's land restriction.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _bob));
-
-        UntapStepRestrictions.ShouldSkipUntap(myLand, _alice).Should().BeTrue(
-            "only YOUR next untap step lifts the skip, not an opponent's");
     }
 
     // -----------------------------------------------------------------------

@@ -6,7 +6,6 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -34,29 +33,20 @@ namespace Majik.Core.CardData.Factories;
 ///   trigger condition filters to "this card is listed as a blocker".
 ///   This is the same binding pattern used by
 ///   <see cref="SmugglersCopterFactory"/>'s "attacks or blocks" trigger.
-///   For each attacker that Wall of Frost is blocking, the effect
-///   registers that attacker with
-///   <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/> so
-///   it skips its controller's next untap step (CR 502.1).
-///   - <b>"Next untap step" one-shot cleanup (CR 611.2b)</b>: when an
-///     <see cref="IEventBus"/> is supplied, a one-shot
-///     <see cref="StepStartedEvent"/> handler removes each skip after the
-///     first <see cref="StepStateType.Untap"/> step belonging to the
-///     blocked creature's controller.
+///   For each attacker that Wall of Frost is blocking, that creature
+///   doesn't untap during its controller's next untap step
+///   (<see cref="UntapStepRestrictions.SkipItsControllersNextUntapStep"/>,
+///   CR 502.3, 611.2b), which the untap step itself ends.
 ///   - Wall of Frost does <b>not</b> tap the blocked creature (distinct
 ///     from Frost Lynx's ETB). CR 509.1 — the skip-untap is the sole
 ///     effect of this trigger.
 ///
 /// ## Overloads
-/// - <see cref="Create(Player)"/> — shape-only (no bus/trigger wiring).
+/// - <see cref="Create(Player)"/> — shape-only (no trigger wiring).
 ///   Suitable for identity tests and the <see cref="NamedCardFactory"/>
 ///   dispatcher.
 /// - <see cref="Create(Player, TriggerManager?)"/> — attaches the trigger
-///   to a <see cref="TriggerManager"/>; skip-untap registrations persist
-///   until <see cref="UntapStepRestrictions.Clear"/> (tests Dispose).
-/// - <see cref="Create(Player, TriggerManager?)"/> — full
-///   wiring: trigger registration + one-shot cleanup subscriptions for
-///   "next untap step" behaviour.
+///   to a <see cref="TriggerManager"/>.
 /// </summary>
 [CardName("Wall of Frost")]
 public static class WallOfFrostFactory
@@ -77,9 +67,7 @@ public static class WallOfFrostFactory
     /// Construct a fully-wired Wall of Frost.
     ///
     /// When <paramref name="triggers"/> is supplied, the blocks trigger
-    /// is registered for bus-driven firing. In a game,
-    /// each skip-untap registration receives a one-shot
-    /// <see cref="StepStartedEvent"/> cleanup handler (CR 611.2b).
+    /// is registered for bus-driven firing.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">TriggerManager to register the blocks trigger
@@ -124,10 +112,10 @@ public static class WallOfFrostFactory
         // instance, so concurrent cards each get their own independent
         // capture.
         // --------------------------------------------------------------------
-        // The creatures it blocked, as declared: "that creature" is fixed
-        // when the ability triggers (CR 603.10a is not needed; the Wall may be
-        // gone when it resolves).
-        var blocked = new IReadOnlyList<Permanent>?[] { null };
+        // The creatures it blocked, each as the object it was then: "that
+        // creature" is fixed when the ability triggers (CR 603.3, 400.7), and
+        // the Wall may be gone when it resolves.
+        var blocked = new (Permanent Attacker, ObjectRef Object)[]?[] { null };
 
         var blocksTrigger = new TriggeredAbility(
             source: card,
@@ -136,7 +124,7 @@ public static class WallOfFrostFactory
             {
                 // CR 509.1g — fires when Wall of Frost is a declared blocker.
                 var isBlocker = e.Combat.IsBlocking(abilitySource);
-                if (isBlocker) blocked[0] = e.Combat.AttackersBlockedBy(abilitySource);
+                if (isBlocker) blocked[0] = [.. e.Combat.AttackersBlockedBy(abilitySource).Select(a => (a, a.Ref))];
                 return isBlocker;
             }),
             effects: new IEffect[]
@@ -147,7 +135,7 @@ public static class WallOfFrostFactory
                     {
                         var attackers = blocked[0];
                         blocked[0] = null; // consume
-                        ResolveBlocksTrigger(attackers, ResolvingGame.EventBus(rc, null));
+                        ResolveBlocksTrigger(attackers);
                     }),
             },
             activeZones: new[] { ZoneType.Battlefield });
@@ -158,47 +146,17 @@ public static class WallOfFrostFactory
         return card;
     }
 
-    // --- Block-trigger body (CR 502.1 / 611.2b) ----------------------------
+    // --- Block-trigger body (CR 502.3 / 611.2b) ----------------------------
 
-    private static void ResolveBlocksTrigger(
-        IReadOnlyList<Permanent>? attackers,
-        IEventBus? eventBus)
+    private static void ResolveBlocksTrigger(IReadOnlyList<(Permanent Attacker, ObjectRef Object)>? attackers)
     {
         if (attackers == null) return;
 
-        // For each attacker that Wall of Frost was blocking, register a
-        // skip-untap restriction (CR 502.1).
-        foreach (var attacked in attackers)
+        // "That creature doesn't untap during its controller's next untap step."
+        foreach (var (attacked, named) in attackers)
         {
-            if (attacked.Zone != ZoneType.Battlefield) continue;
-
-            var skipToken = new object();
-            UntapStepRestrictions.MarkPermanentDoesNotUntap(skipToken, attacked);
-            ScheduleSkipUntapCleanup(attacked, skipToken, eventBus);
+            if (attacked.Zone != ZoneType.Battlefield || attacked.Ref != named) continue;
+            UntapStepRestrictions.SkipItsControllersNextUntapStep(attacked);
         }
-    }
-
-    private static void ScheduleSkipUntapCleanup(
-        Permanent attacked,
-        object skipToken,
-        IEventBus? eventBus)
-    {
-        if (eventBus == null) return;
-
-        // CR 611.2b — one-shot: remove the skip on the first Untap step
-        // that belongs to the attacked creature's current controller.
-        var targetController = attacked.Controller;
-        Action<StepStartedEvent>? cleanupHandler = null;
-        cleanupHandler = ev =>
-        {
-            var sse = ev;
-            if (sse.StepType != StepStateType.Untap) return;
-            if (!ReferenceEquals(sse.Player, targetController)) return;
-
-            UntapStepRestrictions.RemoveAll(skipToken);
-            if (cleanupHandler != null)
-                eventBus.Unsubscribe(cleanupHandler);
-        };
-        eventBus.Subscribe(cleanupHandler);
     }
 }

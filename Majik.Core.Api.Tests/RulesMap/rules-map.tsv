@@ -883,11 +883,11 @@ rule	status	mechanism	owner
 500.11	not started		#5324
 500.12	not started		
 501.1	not started		
-502.1	proved in a game	UntapStepRestrictions; ContinuousEffectsService; TurnDriver; ...	
+502.1	proved in a game	ContinuousEffectsService; TurnDriver; UntapStepRestrictions; ...	
 502.2	proved in a game	TurnDriver; DayNightState; DayNightChangedEvent	
 502.2a	not started		
-502.3	proved in a game	UntapStepRestrictions; Fx; MayRemainTappedAbility; ...	
-502.4	not started		
+502.3	proved in a game	UntapStepRestrictions; TurnDriver; Fx; ...	
+502.4	proved in a game	UntapStepRestrictions	
 503.1	cited elsewhere		
 503.1a	proved in a game	TriggerDef	
 503.2	not started		

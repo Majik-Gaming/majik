@@ -28,7 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - ETB target request: 1..1 "target creature an opponent controls".
 /// - ETB effect taps the chosen target (CR 701.20).
 /// - ETB effect marks the target to skip its controller's next untap step
-///   (CR 502.1 via UntapStepRestrictions.MarkPermanentDoesNotUntap).
+///   (CR 502.3 via UntapStepRestrictions).
 /// - CR 608.2b: target off battlefield at resolution → clean no-op.
 /// </summary>
 [Trait("Color", "U")]
@@ -149,7 +149,7 @@ public class FrostLynxFactoryTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // ETB triggered ability — skip-untap effect (CR 502.1)
+    // ETB triggered ability — skip-untap effect (CR 502.3)
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -172,7 +172,7 @@ public class FrostLynxFactoryTests : IDisposable
         foreach (var e in etb.Effects) e.Execute();
 
         UntapStepRestrictions.ShouldSkipUntap(target, _bob).Should().BeTrue(
-            "Frost Lynx marks the target to skip its controller's next untap step (CR 502.1)");
+            "Frost Lynx marks the target to skip its controller's next untap step (CR 502.3)");
     }
 
     // -----------------------------------------------------------------------

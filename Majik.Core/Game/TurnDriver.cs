@@ -500,6 +500,8 @@ public sealed class TurnDriver
         _continuousEffects?.ExpireAtControllersNextUntap(player, turnNumber);
         // CR 720.1 — nor is that turn controlled by anyone.
         _controlRegistry?.PlayerLeft(player);
+        // CR 800.4a — and that player's next untap step never comes.
+        Majik.Core.Effects.UntapStepRestrictions.PlayerLeft(player);
     }
 
     // -----------------------------------------------------------------
@@ -838,6 +840,9 @@ public sealed class TurnDriver
     private async Task UntapStep(Player active, CancellationToken ct)
     {
         var permanents = active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
+        // "… next untap step" restrictions that exist as the step begins end
+        // with it, after its untap (CR 502.3, 611.2b).
+        var nextUntap = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
 
         // CR 502.1 — first pass: collect tapped permanents not already
         // gated by ShouldSkipUntap (Mana Vault self-skip, Choke symmetric
@@ -869,6 +874,7 @@ public sealed class TurnDriver
         // CR 502.3: include the permanents with an extra untap in this same action.
         candidates.AddRange(Majik.Core.Effects.UntapStepRestrictions.ExtraUntapsDuring(active));
         Majik.Core.Primitives.Fx.UntapTogether(candidates, _continuousEffects);
+        Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(active, nextUntap);
 
         foreach (var card in permanents)
         {

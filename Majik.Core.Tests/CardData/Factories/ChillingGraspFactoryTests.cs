@@ -3,11 +3,9 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -31,19 +29,17 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - SpellDefinition declares one 0..2 "target creature" request (CR 601.2c).
 /// - Resolve taps up to two target creatures (CR 701.20).
 /// - Resolve marks each tapped creature to skip its controller's next untap
-///   step (CR 502.1 via UntapStepRestrictions.MarkPermanentDoesNotUntap).
+///   step (CR 502.3 via UntapStepRestrictions).
 /// - Already-tapped target still gets the skip-untap marker.
 /// - Non-creature / off-battlefield targets are clean no-ops (CR 608.2b).
 /// - Zero targets ("up to two") resolves as a clean no-op.
-/// - One-shot cleanup: each target's skip lifts on ITS controller's next
-///   untap step, even when the two targets have different controllers.
+/// - How long each is held is proved in games (NextUntapStepInAGameTests).
 /// </summary>
 [Trait("Color", "U")]
 public class ChillingGraspFactoryTests : IDisposable
 {
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
 
     public void Dispose() => UntapStepRestrictions.Clear();
 
@@ -77,7 +73,7 @@ public class ChillingGraspFactoryTests : IDisposable
     [Fact]
     public void ChillingGrasp_SpellDefinition_DeclaresUpToTwoTargetCreatures()
     {
-        var def = ChillingGraspFactory.BuildDefinition(o => o, eventBus: null);
+        var def = ChillingGraspFactory.BuildDefinition(o => o);
 
         def.TargetRequests.Should().HaveCount(1);
         var req = def.TargetRequests[0];
@@ -94,7 +90,7 @@ public class ChillingGraspFactoryTests : IDisposable
         var bear1 = PutCreature(_bob, "Bear 1");
         var bear2 = PutCreature(_bob, "Bear 2");
 
-        Execute(ChillingGraspFactory.BuildDefinition(o => o, eventBus: null), bear1, bear2);
+        Execute(ChillingGraspFactory.BuildDefinition(o => o), bear1, bear2);
 
         bear1.IsTapped.Should().BeTrue("Chilling Grasp taps each target creature (CR 701.20)");
         bear2.IsTapped.Should().BeTrue("Chilling Grasp taps each target creature (CR 701.20)");
@@ -106,12 +102,12 @@ public class ChillingGraspFactoryTests : IDisposable
         var bear1 = PutCreature(_bob, "Bear 1");
         var bear2 = PutCreature(_bob, "Bear 2");
 
-        Execute(ChillingGraspFactory.BuildDefinition(o => o, eventBus: null), bear1, bear2);
+        Execute(ChillingGraspFactory.BuildDefinition(o => o), bear1, bear2);
 
         UntapStepRestrictions.ShouldSkipUntap(bear1, _bob).Should().BeTrue(
-            "each tapped creature skips its controller's next untap step (CR 502.1)");
+            "each tapped creature skips its controller's next untap step (CR 502.3)");
         UntapStepRestrictions.ShouldSkipUntap(bear2, _bob).Should().BeTrue(
-            "each tapped creature skips its controller's next untap step (CR 502.1)");
+            "each tapped creature skips its controller's next untap step (CR 502.3)");
     }
 
     [Fact]
@@ -120,7 +116,7 @@ public class ChillingGraspFactoryTests : IDisposable
         var bear = PutCreature(_bob, "Bear");
         bear.Tap(); // already tapped before the spell resolves
 
-        Execute(ChillingGraspFactory.BuildDefinition(o => o, eventBus: null), bear);
+        Execute(ChillingGraspFactory.BuildDefinition(o => o), bear);
 
         UntapStepRestrictions.ShouldSkipUntap(bear, _bob).Should().BeTrue(
             "skip-untap applies even to creatures already tapped before resolution");
@@ -132,7 +128,7 @@ public class ChillingGraspFactoryTests : IDisposable
         // "up to two" — casting it on a single creature is legal.
         var bear = PutCreature(_bob, "Bear");
 
-        Execute(ChillingGraspFactory.BuildDefinition(o => o, eventBus: null), bear);
+        Execute(ChillingGraspFactory.BuildDefinition(o => o), bear);
 
         bear.IsTapped.Should().BeTrue();
         UntapStepRestrictions.ShouldSkipUntap(bear, _bob).Should().BeTrue();
@@ -141,7 +137,7 @@ public class ChillingGraspFactoryTests : IDisposable
     [Fact]
     public void ChillingGrasp_Resolve_ZeroTargets_NoOp()
     {
-        var def = ChillingGraspFactory.BuildDefinition(o => o, eventBus: null);
+        var def = ChillingGraspFactory.BuildDefinition(o => o);
         var act = () => Execute(def /* no targets */);
         act.Should().NotThrow("'up to two' permits zero targets — a clean no-op");
     }
@@ -150,37 +146,9 @@ public class ChillingGraspFactoryTests : IDisposable
     public void ChillingGrasp_Resolve_NonCreatureTarget_CleanNoOp()
     {
         // CR 608.2b — a non-creature resolved token is ignored.
-        var def = ChillingGraspFactory.BuildDefinition(o => o, eventBus: null);
+        var def = ChillingGraspFactory.BuildDefinition(o => o);
         var act = () => Execute(def, "not-a-creature");
         act.Should().NotThrow("CR 608.2b illegal target is a clean no-op");
-    }
-
-    // ----------------------------------------------------------- One-shot cleanup
-
-    [Fact]
-    public void ChillingGrasp_BusWired_SkipLiftsOnEachControllersNextUntapStep()
-    {
-        // Two targets with DIFFERENT controllers — each skip must lift only on
-        // its own controller's untap step (CR 502.1 "their controller's").
-        var aliceBear = PutCreature(_alice, "Alice Bear");
-        var bobBear = PutCreature(_bob, "Bob Bear");
-
-        Execute(ChillingGraspFactory.BuildDefinition(o => o, eventBus: _bus), aliceBear, bobBear);
-
-        UntapStepRestrictions.ShouldSkipUntap(aliceBear, _alice).Should().BeTrue();
-        UntapStepRestrictions.ShouldSkipUntap(bobBear, _bob).Should().BeTrue();
-
-        // Alice's untap step lifts only her creature's skip.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _alice));
-        UntapStepRestrictions.ShouldSkipUntap(aliceBear, _alice).Should().BeFalse(
-            "Alice's creature skips ONLY Alice's next untap step");
-        UntapStepRestrictions.ShouldSkipUntap(bobBear, _bob).Should().BeTrue(
-            "Bob's creature is untouched by Alice's untap step");
-
-        // Bob's untap step lifts his creature's skip.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _bob));
-        UntapStepRestrictions.ShouldSkipUntap(bobBear, _bob).Should().BeFalse(
-            "Bob's creature skips ONLY Bob's next untap step");
     }
 
     // ------------------------------------------------------------------- Helpers

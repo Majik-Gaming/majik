@@ -15,9 +15,8 @@ namespace Majik.Core.Keywords;
 /// <list type="bullet">
 /// <item>"Your" is the player who exerts it: the permanent stays tapped
 /// through that player's next untap step and no other player's
-/// (<see cref="UntapStepRestrictions.SkipNextUntapStepOf"/>). The effect
-/// lasts through that step (CR 611.2b), so it has applied by the time it
-/// ends.</item>
+/// (<see cref="UntapStepRestrictions.SkipNextUntapStepOf"/>). The untap step
+/// ends the effect after its untap (CR 611.2b).</item>
 /// <item>CR 701.43b — a permanent can be exerted untapped, and more than
 /// once: each exertion ends in the same untap step.</item>
 /// <item>CR 701.43c — an object that is not on the battlefield can't be
@@ -42,7 +41,7 @@ public static class ExertAction
         if (permanent.Zone != ZoneType.Battlefield) return false;
 
         var bus = eventBus ?? player.Bus;
-        UntapStepRestrictions.SkipNextUntapStepOf(permanent, player, bus);
+        UntapStepRestrictions.SkipNextUntapStepOf(permanent, player);
         permanent.ExertedThisTurn = true;
         bus?.Publish(new KeywordActionEvent(KeywordActionFamilies.Exert, player, 1, [permanent]));
         return true;

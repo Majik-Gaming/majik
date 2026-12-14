@@ -263,29 +263,6 @@ public class ArenaOfGloryFactoryTests : IDisposable
             "an exerted permanent won't untap during its controller's next untap step (CR 701.43a)");
     }
 
-    [Fact]
-    public void ArenaOfGlory_ExertCleanup_RemovesSkipAfterNextUntapStep()
-    {
-        var bus = _game.Services.EventBus;
-        var alice = _game.Alice;
-        alice.AddManaToPool(ManaCost.Parse("R"));
-        var land = (Land)_game.Place(alice, "Arena of Glory");
-
-        ExertDoubleRed(land).Activate();
-        UntapStepRestrictions.ShouldSkipUntap(land, alice).Should().BeTrue();
-
-        // The untap step's event comes before its untap (TurnDriver), so the
-        // restriction still holds as that step begins...
-        bus.Publish(new StepStartedEvent(StepStateType.Untap, alice));
-        UntapStepRestrictions.ShouldSkipUntap(land, alice).Should().BeTrue(
-            "it holds through her next untap step");
-
-        // ...and ends as the step after it begins.
-        bus.Publish(new StepStartedEvent(StepStateType.Upkeep, alice));
-        UntapStepRestrictions.ShouldSkipUntap(land, alice).Should().BeFalse(
-            "only her next untap step (CR 701.43a)");
-    }
-
     // -----------------------------------------------------------------------
     // Mana provenance — "if that mana is spent on a creature spell, it gains
     // haste until end of turn" (CR 702.10)
