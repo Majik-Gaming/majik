@@ -148,13 +148,12 @@ public sealed class Cr613TypeLayerInAGameTests
     /// implemented pair for "an ability removed in layer 6 has already applied in
     /// layer 4" is Magus of the Moon + Dress Down. Magus ruling: "If Magus of the
     /// Moon loses its abilities, it continues to turn nonbasic lands into Mountains"
-    /// (CR 613.6), whichever arrived first.</summary>
-    // Refused while a game builds Magus of the Moon with less than its factory gives (#4789, #4887); runs as written once it is built in full.
+    /// (CR 613.6), whichever arrived first.
+    /// Dress Down removes nothing in a real game yet (#3773), so these two pin only the Magus part;
+    /// <c>ContextBuiltDeckCardsInAGameTests.Magus_ThatHasLostItsAbilities_StillMakesMountains</c> removes
+    /// its ability with Merfolk Trickster.</summary>
     [Fact]
-    public Task Rule613_6_DressDownAfterMagusOfTheMoon_NonbasicLandsAreStillMountains() =>
-        Majik.TestSupport.RefusedCard.WhileRefusedAsync("Magus of the Moon", Rule613_6_DressDownAfterMagusOfTheMoon_NonbasicLandsAreStillMountains_WhenCast);
-
-    private async Task Rule613_6_DressDownAfterMagusOfTheMoon_NonbasicLandsAreStillMountains_WhenCast()
+    public async Task Rule613_6_DressDownAfterMagusOfTheMoon_NonbasicLandsAreStillMountains()
     {
         var t = LiveTable.Create(
             new Seat(Hand: ["Magus of the Moon", "Dress Down"],
@@ -172,20 +171,12 @@ public sealed class Cr613TypeLayerInAGameTests
 
         t.Problems.Should().BeEmpty();
         dressZone.Should().Be(ZoneType.Battlefield, "read before Dress Down's end-step sacrifice");
-        // Today the deck-built Magus wires no effect at all (#3654), so neither read is a Mountain.
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-        {
-            underMagus!.Subtypes.Should().BeEquivalentTo(["Mountain"]);
-            underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "layer 4 applied before layer 6 removed Magus's ability (CR 613.6)");
-        });
+        underMagus!.Subtypes.Should().BeEquivalentTo(["Mountain"]);
+        underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "layer 4 applied before layer 6 removed Magus's ability (CR 613.6)");
     }
 
-    // Refused while a game builds Magus of the Moon with less than its factory gives (#4789, #4887); runs as written once it is built in full.
     [Fact]
-    public Task Rule613_6_MagusOfTheMoonAfterDressDown_NonbasicLandsAreStillMountains() =>
-        Majik.TestSupport.RefusedCard.WhileRefusedAsync("Magus of the Moon", Rule613_6_MagusOfTheMoonAfterDressDown_NonbasicLandsAreStillMountains_WhenCast);
-
-    private async Task Rule613_6_MagusOfTheMoonAfterDressDown_NonbasicLandsAreStillMountains_WhenCast()
+    public async Task Rule613_6_MagusOfTheMoonAfterDressDown_NonbasicLandsAreStillMountains()
     {
         var t = LiveTable.Create(
             new Seat(Hand: ["Magus of the Moon", "Dress Down"],
@@ -203,8 +194,7 @@ public sealed class Cr613TypeLayerInAGameTests
         t.Problems.Should().BeEmpty();
         magus.Zone.Should().Be(ZoneType.Battlefield);
         underBoth.Should().NotBeNull("the read step ran");
-        ExpectedFailure.Because(LayerIssues.LongerOverloadNotDispatched, () =>
-            underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "CR 613.6: subtype effects apply before ability removal, in either order"));
+        underBoth!.Subtypes.Should().BeEquivalentTo(["Mountain"], "CR 613.6: subtype effects apply before ability removal, in either order");
     }
 
     // ---- Row 17 (nearest equivalent): two layer 4 effects in timestamp order (CR 613.7) ----

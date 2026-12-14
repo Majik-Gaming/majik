@@ -57,7 +57,7 @@ public class BotDeckValidatorTests
         await sut.RunOnce(CancellationToken.None);
 
         logger.Entries.Should().Contain(e => e.Level == LogLevel.Warning
-            && e.Message.Contains("Pinnacle Monk (Pinnacle Monk is not implemented in full", StringComparison.Ordinal));
+            && e.Message.Contains("Pinnacle Monk (Pinnacle Monk // Mystic Peak is not implemented in full", StringComparison.Ordinal));
     }
 
     [Fact]

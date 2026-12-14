@@ -32,10 +32,7 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
     /// <summary>Cards whose printed behaviour is missing in a real game.</summary>
     private static readonly IReadOnlyDictionary<string, string> Broken = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Magus of the Moon"] = "not migrated to the build context, so the deck-built card wires no effect: Steam Vents keeps Island, taps for {U} and Mutavault keeps its ability (CR 305.7; the shared LandTypeSetting applies once migrated, #3654)",
         ["Ocelot Pride"] = "no Cat token at the end step after gaining life (life 23)",
-        ["Pinnacle Monk"] = "after a noncreature spell it is 2/2, should be 3/3 (printed 2/2, prowess, CR 702.108)",
-        ["Quantum Riddler"] = "its enters-draw with an empty hand left 1 cards in hand, should be 2 (one card, plus one more)",
     };
 
     [Fact]
@@ -129,7 +126,8 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
 
         // ---- triggered abilities (CR 603) ----
         ["Monastery Swiftspear"] = () => Prowess("Monastery Swiftspear", 2, 3),
-        ["Pinnacle Monk"] = () => Prowess("Pinnacle Monk", 3, 3, graveyard: new[] { "Opt" }),
+        // {3}{R}{R} and Lightning Bolt are three red.
+        ["Pinnacle Monk"] = () => Prowess("Pinnacle Monk", 3, 3, graveyard: new[] { "Opt" }, lands: new[] { "Mountain" }),
         ["Orcish Bowmasters"] = () => Both(OrcishBowmasters(), BowmastersOpponentDraws()),
         ["Ocelot Pride"] = OcelotPride,
         ["Ranger-Captain of Eos"] = RangerCaptain,
@@ -546,9 +544,11 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
     // triggered abilities
     // =====================================================================
 
-    private static async Task<string?> Prowess(string subject, int power, int toughness, string[]? graveyard = null)
+    private static async Task<string?> Prowess(string subject, int power, int toughness, string[]? graveyard = null,
+        string[]? lands = null)
     {
-        var t = LiveTable.Create(new Seat(Hand: new[] { subject, "Lightning Bolt" }, Battlefield: Basics2, Graveyard: graveyard), new Seat());
+        var t = LiveTable.Create(new Seat(Hand: new[] { subject, "Lightning Bolt" },
+            Battlefield: Basics2.Concat(lands ?? []).ToArray(), Graveyard: graveyard), new Seat());
         var card = t.In(t.Alice, ZoneType.Hand, subject);
         string? seen = null;
         await t.RunAsync(t.InMain(() => LiveTable.Cast(card), CastNamed(t, "Lightning Bolt", t.Bob.Id), Look(() =>
