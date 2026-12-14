@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Bone	hash	43dab31aab1066c5	
+Wall of Bone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Skeleton Wall 1/4
+Wall of Bone	1	family:combat-keyword(defender)	Defender
+Wall of Bone	2	family:regenerate-self({B})	{B}: Regenerate this creature.

@@ -3,7 +3,7 @@ adapt	1	0	22	22	per-card games	unowned	activated		5/6	0	per-card games	the six s
 amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3380	183	19875	20031	-		keyword		-	-	-	
+candidate	3379	183	19766	19921	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	#5882	keyword	103	11/66	0	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -50,6 +50,7 @@ powerstone	2	0	6	6	per-card games	unowned	triggered		0/6	0	per-card games	not re
 printed-self-blocking	3	0	19	20	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 proliferate	2	0	6	6	reader exists	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 prowess	1	1	94	96	family proved	#5924	keyword	7	12/12	0	definition-built	
+regenerate-self	3	2	111	112	reader exists	unowned	activated	30	12/12	0	definition-built	
 reinforce	2	0	11	11	per-card games	unowned	static		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 royal-role	1	0	2	2	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 sacrifice-for-a-basic-land	2	0	9	9	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -63,6 +64,6 @@ transmute	1	0	14	14	per-card games	unowned	keyword		0/6	0	per-card games	not reg
 treasure	7	0	38	38	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 typecycling	9	0	104	104	per-card games	#5337	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 unearth	1	0	55	55	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-unique	29395	316	29395	29415	-		triggered		-	-	-	
+unique	29393	316	29393	29413	-		triggered		-	-	-	
 young-hero-role	1	0	1	1	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 zone-ability	52	0	93	93	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)

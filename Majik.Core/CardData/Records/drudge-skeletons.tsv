@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drudge Skeletons	hash	4e1b342a829f1d8c	
+Drudge Skeletons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Skeleton 1/1
+Drudge Skeletons	1	family:regenerate-self({B})	{B}: Regenerate this creature.

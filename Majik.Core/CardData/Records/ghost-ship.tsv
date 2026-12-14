@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghost Ship	hash	ca766454d8090153	
+Ghost Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Spirit 2/4
+Ghost Ship	1	family:combat-keyword(flying)	Flying
+Ghost Ship	2	family:regenerate-self({U}{U}{U})	{U}{U}{U}: Regenerate this creature.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trestle Troll	hash	d84e1db751cedbb6	
+Trestle Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Troll 1/4
+Trestle Troll	1	family:combat-keyword(defender)	Defender
+Trestle Troll	2	family:combat-keyword(reach)	Reach
+Trestle Troll	3	family:regenerate-self({1}{B}{G})	{1}{B}{G}: Regenerate this creature.

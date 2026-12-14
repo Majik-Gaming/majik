@@ -1,65 +1,65 @@
 rank	first	second	unlocks	first text	second text
-1	definition	row:101348383e7b	23	needs a definition	{M}: Regenerate this creature.
-2	definition	row:b8eea8c0f813	14	needs a definition	Swampwalk
+1	definition	row:b8eea8c0f813	14	needs a definition	Swampwalk
+2	definition	row:0d5e1b0e1fc1	13	needs a definition	Echo {M}
 3	definition	row:84cf00eb74d4	13	needs a definition	Morph {M}
 4	family:combat-keyword	row:695f105ca0e9	13	combat-keyword	Crew N
-5	definition	row:0d5e1b0e1fc1	12	needs a definition	Echo {M}
+5	definition	row:b66cc167486e	11	needs a definition	At the beginning of your upkeep, sacrifice this creature unless you pay {M}.
 6	definition	row:1d6f4bb9181c	10	needs a definition	Horsemanship
 7	definition	row:2f2536e6dbf2	10	needs a definition	This land enters tapped unless you have N or more opponents.
 8	definition	row:b48bb91d6a48	10	needs a definition	{M}, {T}: Investigate.
-9	definition	row:b66cc167486e	10	needs a definition	At the beginning of your upkeep, sacrifice this creature unless you pay {M}.
-10	definition	row:cf9db91c1158	10	needs a definition	This land enters tapped unless you control a planeswalker.
-11	definition	row:f1f0ae94c4c9	10	needs a definition	Forestwalk
-12	definition	row:fd626f8ed492	9	needs a definition	{M}: This creature gets +N/-N until end of turn.
-13	definition	row:2b1fded3cfff	8	needs a definition	Myriad
-14	definition	row:6789c3591d52	8	needs a definition	This creature can't block.
-15	definition	row:68e25d762215	8	needs a definition	This land enters tapped unless your opponents control N or more lands.
-16	definition	row:b1723b14f3a0	8	needs a definition	Banding
-17	definition	row:bb9b0a5bfd11	8	needs a definition	Creatures you control get +N/+N until end of turn.
-18	definition	row:18e5a5c7cd54	7	needs a definition	This creature can block only creatures with flying.
-19	definition	row:2c0de3b4b7c7	7	needs a definition	Whenever this creature attacks, it gets +N/+N until end of turn.
-20	definition	row:361aaa4b573e	7	needs a definition	{T}: Prevent the next N damage that would be dealt to any target this turn.
-21	definition	row:4fe118d9ae8b	7	needs a definition	Protection from black
-22	definition	row:9f2b02c16c9d	7	needs a definition	Rampage N
-23	definition	row:f5da8fc9aa0c	7	needs a definition	This creature can't attack unless defending player controls an Island.
-24	row:2a4e679deb90	row:4960c16bb2b2	7	Equipped creature gets +N/+N.	When this Equipment enters, attach it to target creature you control.
-25	definition	row:4d1894df7cfc	6	needs a definition	{M}: This creature gets +N/+N until end of turn. Activate only once each turn.
-26	definition	row:4f71d51f6fb6	6	needs a definition	{T}, Sacrifice this land: Add N mana of any color.
-27	definition	row:6a0695ec412d	6	needs a definition	{M}, {T}: Search your library for a Rebel permanent card with mana value N or less, put it onto the battlefield, then shuffle.
-28	definition	row:74b1955db700	6	needs a definition	Threshold — This creature gets +N/+N as long as there are N or more cards in your graveyard.
-29	definition	row:b3f226ab382c	6	needs a definition	Islandwalk
-30	definition	row:bb0d2be5edda	6	needs a definition	Cumulative upkeep {M}
-31	definition	row:d45bd08ad973	6	needs a definition	~ deals N damage to target creature.
-32	definition	row:ebde1903653d	6	needs a definition	Whenever this creature becomes blocked, it gets +N/+N until end of turn.
-33	row:5f8680502f73	row:d832d29eeda7	6	Kicker {M}	If this creature was kicked, it enters with N +N/+N counters on it.
-34	row:647d3e82e50b	row:a4b197f94772	6	Enchanted creature gets +N/+N.	Bestow {M}
-35	definition	row:1c874bf602b6	5	needs a definition	When this creature enters, open an Attraction.
-36	definition	row:3b848ddedb5b	5	needs a definition	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
-37	definition	row:95a8e8723d3f	5	needs a definition	When this creature enters, draw a card, then discard a card.
-38	definition	row:a06460ccd4a2	5	needs a definition	~ deals N damage to each creature and each player.
-39	definition	row:ab534868368e	5	needs a definition	Whenever this creature blocks, it gets +N/+N until end of turn.
-40	definition	row:fbe727300351	5	needs a definition	{T}: This creature deals N damage to any target.
-41	family:draw-cards	row:5c8e93a848fd	5	draw-cards	You gain N life.
-42	family:draw-cards	row:fdc668708fa9	5	draw-cards	As an additional cost to cast this spell, sacrifice a creature.
-43	row:2b74d0350dce	row:c25e9af267db	5	{M}, Remove X storage counters from this land: Add X mana in any combination of {M} and/or {M}.	{M}, {T}: Put a storage counter on this land.
-44	row:4a45866e388a	row:5605bf694eff	5	{M}, {T}, Sacrifice this land: Create a N/N colorless Pilot creature token with "This token saddles Mounts and crews Vehicles as though its power were N greater." Activate only as a sorcery.	This land enters tapped unless you control a Mount or Vehicle.
-45	row:9b258d0f9da7	row:f481b6c861b3	5	{T}, Remove a charge counter from this land: Add N mana of any color.	This land enters tapped with N charge counters on it.
-46	definition	family:destroy-target	4	needs a definition	destroy-target
-47	definition	row:180a404e731b	4	needs a definition	Protection from blue
-48	definition	row:18fb85681442	4	needs a definition	Whenever this creature becomes blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.
-49	definition	row:1edbdf1b4ab3	4	needs a definition	When this creature enters, each opponent discards a card.
-50	definition	row:20654629e2c2	4	needs a definition	{M}: The next N damage that would be dealt to this creature this turn is dealt to target creature you control instead.
-51	definition	row:34613e7bdf43	4	needs a definition	{M}: Creatures you control get +N/+N until end of turn.
-52	definition	row:493c6b44c0b3	4	needs a definition	Provoke
-53	definition	row:65e84ceff849	4	needs a definition	When ~ enters, you get {TK}, then you may put a sticker on a nonland permanent you own.
-54	definition	row:71902598bb36	4	needs a definition	Protection from white
-55	definition	row:8ace4b8a441f	4	needs a definition	At the beginning of your upkeep, this creature deals N damage to you.
-56	definition	row:8deaf1487916	4	needs a definition	Shroud
-57	definition	row:9527fb2b3d5c	4	needs a definition	Cascade
-58	definition	row:a15c2c5f34be	4	needs a definition	Whenever this creature deals damage, you gain that much life.
-59	definition	row:a89e4cb1d4ee	4	needs a definition	Whenever this creature becomes blocked, you may untap it and remove it from combat.
-60	definition	row:c984ab301594	4	needs a definition	When this creature enters, you become the monarch.
-61	definition	row:cb6cc594a6ad	4	needs a definition	Phasing
+9	definition	row:cf9db91c1158	10	needs a definition	This land enters tapped unless you control a planeswalker.
+10	definition	row:f1f0ae94c4c9	10	needs a definition	Forestwalk
+11	definition	row:fd626f8ed492	9	needs a definition	{M}: This creature gets +N/-N until end of turn.
+12	definition	row:2b1fded3cfff	8	needs a definition	Myriad
+13	definition	row:6789c3591d52	8	needs a definition	This creature can't block.
+14	definition	row:68e25d762215	8	needs a definition	This land enters tapped unless your opponents control N or more lands.
+15	definition	row:b1723b14f3a0	8	needs a definition	Banding
+16	definition	row:bb9b0a5bfd11	8	needs a definition	Creatures you control get +N/+N until end of turn.
+17	definition	row:18e5a5c7cd54	7	needs a definition	This creature can block only creatures with flying.
+18	definition	row:2c0de3b4b7c7	7	needs a definition	Whenever this creature attacks, it gets +N/+N until end of turn.
+19	definition	row:361aaa4b573e	7	needs a definition	{T}: Prevent the next N damage that would be dealt to any target this turn.
+20	definition	row:4fe118d9ae8b	7	needs a definition	Protection from black
+21	definition	row:9f2b02c16c9d	7	needs a definition	Rampage N
+22	definition	row:f5da8fc9aa0c	7	needs a definition	This creature can't attack unless defending player controls an Island.
+23	row:2a4e679deb90	row:4960c16bb2b2	7	Equipped creature gets +N/+N.	When this Equipment enters, attach it to target creature you control.
+24	definition	row:4d1894df7cfc	6	needs a definition	{M}: This creature gets +N/+N until end of turn. Activate only once each turn.
+25	definition	row:4f71d51f6fb6	6	needs a definition	{T}, Sacrifice this land: Add N mana of any color.
+26	definition	row:6a0695ec412d	6	needs a definition	{M}, {T}: Search your library for a Rebel permanent card with mana value N or less, put it onto the battlefield, then shuffle.
+27	definition	row:74b1955db700	6	needs a definition	Threshold — This creature gets +N/+N as long as there are N or more cards in your graveyard.
+28	definition	row:b3f226ab382c	6	needs a definition	Islandwalk
+29	definition	row:bb0d2be5edda	6	needs a definition	Cumulative upkeep {M}
+30	definition	row:d45bd08ad973	6	needs a definition	~ deals N damage to target creature.
+31	definition	row:ebde1903653d	6	needs a definition	Whenever this creature becomes blocked, it gets +N/+N until end of turn.
+32	row:5f8680502f73	row:d832d29eeda7	6	Kicker {M}	If this creature was kicked, it enters with N +N/+N counters on it.
+33	row:647d3e82e50b	row:a4b197f94772	6	Enchanted creature gets +N/+N.	Bestow {M}
+34	definition	row:1c874bf602b6	5	needs a definition	When this creature enters, open an Attraction.
+35	definition	row:3b848ddedb5b	5	needs a definition	When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.
+36	definition	row:95a8e8723d3f	5	needs a definition	When this creature enters, draw a card, then discard a card.
+37	definition	row:a06460ccd4a2	5	needs a definition	~ deals N damage to each creature and each player.
+38	definition	row:ab534868368e	5	needs a definition	Whenever this creature blocks, it gets +N/+N until end of turn.
+39	definition	row:fbe727300351	5	needs a definition	{T}: This creature deals N damage to any target.
+40	family:draw-cards	row:5c8e93a848fd	5	draw-cards	You gain N life.
+41	family:draw-cards	row:fdc668708fa9	5	draw-cards	As an additional cost to cast this spell, sacrifice a creature.
+42	row:2b74d0350dce	row:c25e9af267db	5	{M}, Remove X storage counters from this land: Add X mana in any combination of {M} and/or {M}.	{M}, {T}: Put a storage counter on this land.
+43	row:4a45866e388a	row:5605bf694eff	5	{M}, {T}, Sacrifice this land: Create a N/N colorless Pilot creature token with "This token saddles Mounts and crews Vehicles as though its power were N greater." Activate only as a sorcery.	This land enters tapped unless you control a Mount or Vehicle.
+44	row:9b258d0f9da7	row:f481b6c861b3	5	{T}, Remove a charge counter from this land: Add N mana of any color.	This land enters tapped with N charge counters on it.
+45	definition	family:destroy-target	4	needs a definition	destroy-target
+46	definition	row:180a404e731b	4	needs a definition	Protection from blue
+47	definition	row:18fb85681442	4	needs a definition	Whenever this creature becomes blocked, you may have it deal damage equal to its power to target creature. If you do, this creature assigns no combat damage this turn.
+48	definition	row:1edbdf1b4ab3	4	needs a definition	When this creature enters, each opponent discards a card.
+49	definition	row:20654629e2c2	4	needs a definition	{M}: The next N damage that would be dealt to this creature this turn is dealt to target creature you control instead.
+50	definition	row:34613e7bdf43	4	needs a definition	{M}: Creatures you control get +N/+N until end of turn.
+51	definition	row:493c6b44c0b3	4	needs a definition	Provoke
+52	definition	row:65e84ceff849	4	needs a definition	When ~ enters, you get {TK}, then you may put a sticker on a nonland permanent you own.
+53	definition	row:71902598bb36	4	needs a definition	Protection from white
+54	definition	row:8ace4b8a441f	4	needs a definition	At the beginning of your upkeep, this creature deals N damage to you.
+55	definition	row:8deaf1487916	4	needs a definition	Shroud
+56	definition	row:9527fb2b3d5c	4	needs a definition	Cascade
+57	definition	row:a15c2c5f34be	4	needs a definition	Whenever this creature deals damage, you gain that much life.
+58	definition	row:a89e4cb1d4ee	4	needs a definition	Whenever this creature becomes blocked, you may untap it and remove it from combat.
+59	definition	row:c984ab301594	4	needs a definition	When this creature enters, you become the monarch.
+60	definition	row:cb6cc594a6ad	4	needs a definition	Phasing
+61	definition	row:dbac03ce90e5	4	needs a definition	Whenever this creature becomes blocked by a creature, this creature gets +N/+N until end of turn.
 62	definition	row:e1992ef366e4	4	needs a definition	When this creature enters, it deals N damage to target creature.
 63	definition	row:ebc70f7f019e	4	needs a definition	When this creature enters, you take the initiative.
 64	definition	row:fa0dfd9b7edf	4	needs a definition	Mountainwalk
@@ -74,49 +74,51 @@ rank	first	second	unlocks	first text	second text
 73	definition	row:0f1e94a81745	3	needs a definition	{M}: This creature gets -N/-N and gains flying until end of turn.
 74	definition	row:15221252f6f7	3	needs a definition	When this creature dies, each opponent discards a card.
 75	definition	row:172fad120346	3	needs a definition	{M}, {T}: Target creature gets +N/+N until end of turn.
-76	definition	row:2576b46f59a6	3	needs a definition	When this creature enters, empower Jace N.
-77	definition	row:2e4198a50492	3	needs a definition	{M}: This creature gains flying until end of turn.
-78	definition	row:325eac33d8c4	3	needs a definition	{T}: This creature deals N damage to any target. Activate only during your turn, before attackers are declared.
-79	definition	row:4293c02e126b	3	needs a definition	Draw a card at the beginning of the next turn's upkeep.
-80	definition	row:4c1fdd299716	3	needs a definition	When this creature enters, untap up to N lands.
-81	definition	row:4e0a507b6c13	3	needs a definition	Your maximum hand size is reduced by N.
-82	definition	row:4f9704fe31e8	3	needs a definition	When this creature becomes the target of a spell or ability, sacrifice it.
-83	definition	row:53a358c2f334	3	needs a definition	{M}, {T}: Search your library for a Mercenary permanent card with mana value N or less, put it onto the battlefield, then shuffle.
-84	definition	row:604ecb78d1c7	3	needs a definition	Take an extra turn after this N.
-85	definition	row:6dbc99477a94	3	needs a definition	When this creature dies, create N N/N green Insect creature tokens.
-86	definition	row:6f36a79118ec	3	needs a definition	{M}, {T}: Target player discards a card. Activate only as a sorcery.
-87	definition	row:70750702f67a	3	needs a definition	Take an extra turn after this N. At the beginning of that turn's end step, you lose the game.
-88	definition	row:7540809bd773	3	needs a definition	This creature can't be blocked.
-89	definition	row:81c706eeca14	3	needs a definition	When this creature enters, sacrifice it unless you discard a card at random.
-90	definition	row:87dcac5466f8	3	needs a definition	{T}: Target creature gets +N/+N until end of turn. Activate only during your turn, before attackers are declared.
-91	definition	row:87fc0cdc47a1	3	needs a definition	When this creature dies, return it to its owner's hand.
-92	definition	row:8e257d8e3668	3	needs a definition	When this creature enters, you may search your library for up to N cards named ~, reveal them, put them into your hand, then shuffle.
-93	definition	row:954240764f22	3	needs a definition	{T}: Target land becomes the basic land type of your choice until end of turn.
-94	definition	row:9a72bfb959c6	3	needs a definition	{M}: This creature gains trample until end of turn.
-95	definition	row:9ecc63259be1	3	needs a definition	Fading N
-96	definition	row:a1cf9d15d571	3	needs a definition	All Sliver creatures get +N/+N.
-97	definition	row:a733c808faf4	3	needs a definition	All Sliver creatures have "{M}: This creature gets +N/+N until end of turn."
-98	definition	row:a76a5a0b0b0e	3	needs a definition	Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it.
-99	definition	row:a8b85d1eabd9	3	needs a definition	You may have this creature assign its combat damage as though it weren't blocked.
-100	definition	row:bb6666844adf	3	needs a definition	When this creature enters, destroy target land.
-101	definition	row:c2b2e7d26f78	3	needs a definition	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
-102	definition	row:c849dbcab1de	3	needs a definition	{M}: This creature gains first strike until end of turn.
-103	definition	row:c8ab27c99bd0	3	needs a definition	{M}: This creature gets +N/+N until end of turn. Activate no more than twice each turn.
-104	definition	row:d0d10788e651	3	needs a definition	{M}, Discard a card at random: This creature gets +N/+N until end of turn.
-105	definition	row:d5717efc04a3	3	needs a definition	When this creature dies, draw a card.
-106	definition	row:dbac03ce90e5	3	needs a definition	Whenever this creature becomes blocked by a creature, this creature gets +N/+N until end of turn.
+76	definition	row:1fbcffa3c95e	3	needs a definition	When this creature enters, sacrifice a creature.
+77	definition	row:2576b46f59a6	3	needs a definition	When this creature enters, empower Jace N.
+78	definition	row:2e4198a50492	3	needs a definition	{M}: This creature gains flying until end of turn.
+79	definition	row:325eac33d8c4	3	needs a definition	{T}: This creature deals N damage to any target. Activate only during your turn, before attackers are declared.
+80	definition	row:4293c02e126b	3	needs a definition	Draw a card at the beginning of the next turn's upkeep.
+81	definition	row:4c1fdd299716	3	needs a definition	When this creature enters, untap up to N lands.
+82	definition	row:4e0a507b6c13	3	needs a definition	Your maximum hand size is reduced by N.
+83	definition	row:4f9704fe31e8	3	needs a definition	When this creature becomes the target of a spell or ability, sacrifice it.
+84	definition	row:53a358c2f334	3	needs a definition	{M}, {T}: Search your library for a Mercenary permanent card with mana value N or less, put it onto the battlefield, then shuffle.
+85	definition	row:604ecb78d1c7	3	needs a definition	Take an extra turn after this N.
+86	definition	row:6dbc99477a94	3	needs a definition	When this creature dies, create N N/N green Insect creature tokens.
+87	definition	row:6f36a79118ec	3	needs a definition	{M}, {T}: Target player discards a card. Activate only as a sorcery.
+88	definition	row:70750702f67a	3	needs a definition	Take an extra turn after this N. At the beginning of that turn's end step, you lose the game.
+89	definition	row:7540809bd773	3	needs a definition	This creature can't be blocked.
+90	definition	row:81c706eeca14	3	needs a definition	When this creature enters, sacrifice it unless you discard a card at random.
+91	definition	row:87dcac5466f8	3	needs a definition	{T}: Target creature gets +N/+N until end of turn. Activate only during your turn, before attackers are declared.
+92	definition	row:87fc0cdc47a1	3	needs a definition	When this creature dies, return it to its owner's hand.
+93	definition	row:8e257d8e3668	3	needs a definition	When this creature enters, you may search your library for up to N cards named ~, reveal them, put them into your hand, then shuffle.
+94	definition	row:954240764f22	3	needs a definition	{T}: Target land becomes the basic land type of your choice until end of turn.
+95	definition	row:9a72bfb959c6	3	needs a definition	{M}: This creature gains trample until end of turn.
+96	definition	row:9ecc63259be1	3	needs a definition	Fading N
+97	definition	row:a1cf9d15d571	3	needs a definition	All Sliver creatures get +N/+N.
+98	definition	row:a733c808faf4	3	needs a definition	All Sliver creatures have "{M}: This creature gets +N/+N until end of turn."
+99	definition	row:a76a5a0b0b0e	3	needs a definition	Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it.
+100	definition	row:a8b85d1eabd9	3	needs a definition	You may have this creature assign its combat damage as though it weren't blocked.
+101	definition	row:bb6666844adf	3	needs a definition	When this creature enters, destroy target land.
+102	definition	row:c2b2e7d26f78	3	needs a definition	When this creature enters, exile the top card of your library. Until the end of your next turn, you may play that card.
+103	definition	row:c849dbcab1de	3	needs a definition	{M}: This creature gains first strike until end of turn.
+104	definition	row:c8ab27c99bd0	3	needs a definition	{M}: This creature gets +N/+N until end of turn. Activate no more than twice each turn.
+105	definition	row:d0d10788e651	3	needs a definition	{M}, Discard a card at random: This creature gets +N/+N until end of turn.
+106	definition	row:d5717efc04a3	3	needs a definition	When this creature dies, draw a card.
 107	definition	row:e98239b8c02b	3	needs a definition	{T}: Prevent the next N damage that would be dealt to target creature this turn.
 108	definition	row:ef15c135e8b1	3	needs a definition	{M}, {T}: Target creature gains first strike until end of turn.
 109	definition	row:f160186c09a3	3	needs a definition	{T}, Sacrifice this creature: Target creature gets -N/-N until end of turn.
 110	definition	row:f36586260559	3	needs a definition	Amplify N
-111	family:draw-cards	row:fab8ae636909	3	draw-cards	Put any number of target creature cards from your graveyard on top of your library.
-112	row:0a33641a9ce9	row:2aefede348a5	3	As long as this creature is paired with another creature, each of those creatures gets +N/+N.	Soulbond
-113	row:2a4e679deb90	row:e2deccaa3fdc	3	Equipped creature gets +N/+N.	When this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.
-114	row:2f5d5a8e1bd0	row:6793f74550cd	3	Start your engines!	Max speed — {M}, Exile this card from your graveyard: Draw a card.
-115	row:34458572e117	row:870c340b8389	3	Kicker—Sacrifice an artifact or creature.	Target creature gets -N/-N until end of turn. If this spell was kicked, that creature gets -N/-N until end of turn instead.
-116	row:3ff3711bf67b	row:80b4ae04f68a	3	Devoid	When this creature enters, create a N/N colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
-117	row:4387c8228c26	row:6a19d16c5d8b	3	This creature gets +N/+N as long as you have the city's blessing.	Ascend
-118	row:5f8680502f73	row:8b2317d08bf6	3	Kicker {M}	Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.
-119	row:62920d6c0370	row:648759b67986	3	This creature enters with a +N/+N counter on it for each time it was kicked.	Multikicker {M}
-120	row:7994b0f4f2e2	row:b27c131dd047	3	Champion a creature	Changeling
-121	row:94afde5d79a8	row:b7abbe6ebad0	3	At the beginning of your upkeep, you may pay {M}. If you do, untap this creature.	This creature doesn't untap during your untap step.
+111	definition	row:f99ffd4a0790	3	needs a definition	Flanking
+112	family:draw-cards	row:fab8ae636909	3	draw-cards	Put any number of target creature cards from your graveyard on top of your library.
+113	row:0a33641a9ce9	row:2aefede348a5	3	As long as this creature is paired with another creature, each of those creatures gets +N/+N.	Soulbond
+114	row:15ff3cdaa2ba	row:3ff3711bf67b	3	When this creature enters, create N N/N colorless Eldrazi Scion creature tokens. They have "Sacrifice this token: Add {C}."	Devoid
+115	row:2a4e679deb90	row:e2deccaa3fdc	3	Equipped creature gets +N/+N.	When this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.
+116	row:2f5d5a8e1bd0	row:6793f74550cd	3	Start your engines!	Max speed — {M}, Exile this card from your graveyard: Draw a card.
+117	row:34458572e117	row:870c340b8389	3	Kicker—Sacrifice an artifact or creature.	Target creature gets -N/-N until end of turn. If this spell was kicked, that creature gets -N/-N until end of turn instead.
+118	row:3ff3711bf67b	row:80b4ae04f68a	3	Devoid	When this creature enters, create a N/N colorless Eldrazi Scion creature token. It has "Sacrifice this token: Add {C}."
+119	row:4387c8228c26	row:6a19d16c5d8b	3	This creature gets +N/+N as long as you have the city's blessing.	Ascend
+120	row:5f8680502f73	row:8b2317d08bf6	3	Kicker {M}	Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.
+121	row:62920d6c0370	row:648759b67986	3	This creature enters with a +N/+N counter on it for each time it was kicked.	Multikicker {M}
+122	row:7994b0f4f2e2	row:b27c131dd047	3	Champion a creature	Changeling
+123	row:94afde5d79a8	row:b7abbe6ebad0	3	At the beginning of your upkeep, you may pay {M}. If you do, untap this creature.	This creature doesn't untap during your untap step.
