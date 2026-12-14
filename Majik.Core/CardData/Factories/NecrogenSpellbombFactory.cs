@@ -34,13 +34,9 @@ namespace Majik.Core.CardData.Factories;
 ///   plus <see cref="AdditionalCost"/>.Sacrifice on the spellbomb itself.
 ///   A single 1..1 "target player" <see cref="TargetRequest"/> is declared so
 ///   the activating player's agent picks a player target at activation
-///   (CR 602.2b). On resolution the chosen player discards one card. The
-///   <i>discarding player chooses</i> which card (CR 701.7a) — modelled with
-///   the deterministic first-card pick used by Mind Rot's no-agent fallback,
-///   matching the analogue's agent-free resolution posture. CR 701.7c — a
-///   player with an empty hand discards nothing (no crash).
-///   This mirrors <see cref="AetherSpellbombFactory"/>; only the colored mode
-///   differs (targeted discard vs. creature bounce).
+///   (CR 602.2b). On resolution the target player chooses and discards one
+///   card (CR 701.9a, <see cref="DiscardChoice"/>); an empty hand discards
+///   nothing.
 /// - <b>{1}, Sacrifice: Draw a card</b> — second
 ///   <see cref="ActivatedAbility"/> on the same card. <see cref="ManaCostCost"/>("{1}")
 ///   plus self-sacrifice; resolution moves the spellbomb to its owner's
@@ -57,11 +53,6 @@ namespace Majik.Core.CardData.Factories;
 ///   same posture as <see cref="AetherSpellbombFactory"/>. Remove the explicit
 ///   move-to-graveyard once <see cref="AdditionalCost.Pay"/> performs the
 ///   sacrifice itself.
-/// - <b>Agent-driven discard pick</b>: the discarding player's choice falls
-///   back to the deterministic first card (CR 701.7a leaves the choice to that
-///   player). Upgrade to <see cref="IPlayerAgent.ChooseFromHandAsync"/>
-///   (<see cref="BotIntent.Discard"/>) when the activated-ability path threads
-///   the target player's agent, mirroring <see cref="MindRotFactory"/>.
 /// </summary>
 [CardName("Necrogen Spellbomb")]
 public static class NecrogenSpellbombFactory
@@ -98,27 +89,24 @@ public static class NecrogenSpellbombFactory
         // ----------------------------------------------------------------
         // {B}, Sacrifice this artifact: Target player discards a card.
         // CR 602 — activated ability with a single 1..1 "target player"
-        // request. The resolution effect reads ChosenTargets and gates on
+        // request. The resolution effect reads its chosen targets and gates on
         // the Player type at resolution (CR 608.2b — illegal target →
         // effect does nothing).
         // ----------------------------------------------------------------
-        ActivatedAbility? discardAbility = null;
         var discardEffect = new Effect(
             "Necrogen Spellbomb: target player discards a card + sac self",
             async rc =>
             {
-                if (discardAbility != null
-                    && discardAbility.ChosenTargets.Count > 0
-                    && discardAbility.ChosenTargets[0].Count > 0
-                    && discardAbility.ChosenTargets[0][0] is Player victim)
+                if (rc.ChosenTargets is [[Player victim, ..], ..])
                 {
-                    DiscardOneCard(victim);
+                    // CR 701.9a — the discarding player chooses; an empty hand discards nothing.
+                    await DiscardChoice.DiscardAsync(rc, victim, 1).ConfigureAwait(false);
                 }
 
                 await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
             });
 
-        discardAbility = new ActivatedAbility(
+        var discardAbility = new ActivatedAbility(
             source: spellbomb,
             controller: owner,
             costs: new ICost[]
@@ -159,22 +147,6 @@ public static class NecrogenSpellbombFactory
         spellbomb.AddAbility(drawAbility);
 
         return spellbomb;
-    }
-
-    /// <summary>
-    /// The target player discards one card of their own choice
-    /// (CR 701.7a). Deterministic first-card pick in the absence of a wired
-    /// agent — mirrors <see cref="MindRotFactory"/>'s no-agent fallback.
-    /// CR 701.7c — an empty hand discards nothing.
-    /// </summary>
-    private static void DiscardOneCard(Player victim)
-    {
-        var pick = victim.Zones.Hand.GetCards().FirstOrDefault();
-        if (pick == null) return; // CR 701.7c — nothing to discard.
-
-        victim.Zones.Hand.RemoveCard(pick);
-        victim.Zones.Graveyard.AddCard(pick);
-        pick.SetZone(ZoneType.Graveyard);
     }
 
     /// <summary>

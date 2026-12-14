@@ -187,7 +187,6 @@ public static class UnimplementedCards
         ["Goblin Lackey"] = new(4797, "you may put a Goblin permanent card from your hand onto the battlefield."),
         ["Goblin Recruiter"] = new(4797, "search your library for any number of Goblin cards"),
         ["Goblin Welder"] = new(4797, "Choose target artifact a player controls and target artifact card in that player's graveyard."),
-        ["Grief"] = new(4797, "You choose a nonland card from it."),
         ["Misdirection"] = new(4797, "Change the target of target spell with a single target."),
         ["Mother of Runes"] = new(4797, "gains protection from the color of your choice"),
         ["Mizzix's Mastery"] = new(4797, "For each card exiled this way, copy it, and you may cast the copy without paying its mana cost."),

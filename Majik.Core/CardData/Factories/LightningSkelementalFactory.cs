@@ -54,12 +54,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggeredAbility"/> over <see cref="CombatDamageDealtEvent"/>
 ///   matching when the damage <see cref="CombatDamageDealtEvent.Source"/> is
 ///   this creature AND the <see cref="DamageDealtEvent.TargetPlayer"/> is
-///   non-null. On resolution the damaged player discards two cards. v1 uses a
-///   deterministic first-two-cards-in-hand pick (same v1 discard policy as
-///   <see cref="SwordOfFeastAndFamineFactory"/>'s discard half — agent-driven
-///   "the damaged player chooses" per CR 701.16a is deferred behind the shared
-///   discard-prompt queue). Source + non-null-TargetPlayer predicate mirrors
-///   <see cref="GrimFlayerFactory"/>'s self-sourced combat-damage trigger.
+///   non-null. On resolution the damaged player chooses and discards two
+///   cards (CR 701.9a, <see cref="DiscardChoice"/>).
 /// - <b>End-step self-sacrifice (CR 603 + CR 701.16)</b>: a
 ///   <see cref="TriggeredAbility"/> over <see cref="StepStartedEvent"/> firing
 ///   on <see cref="Majik.Core.StateMachine.StepStateType.End"/>. The printed
@@ -156,44 +152,27 @@ public static class LightningSkelementalFactory
         // "Whenever this creature deals combat damage to a player, that
         // player discards two cards." CR 510 + CR 603.1.
         //
-        // The predicate captures the damaged player off the event so the
-        // resolved effect targets the correct hand at fire time. CR 603.3
-        // evaluates the trigger condition before the ability hits the stack,
-        // so the captured player is fresh by the time the effect resolves
-        // (same capture pattern as SwordOfFeastAndFamineFactory). Self-sourced
+        // The condition stamps the damaged player as this firing's "that
+        // player" (CR 603.3), read at resolution off the context. Self-sourced
         // (Source == this creature), matching GrimFlayerFactory's predicate.
         // ----------------------------------------------------------------
-        Player? capturedDamaged = null;
-
         var discardEffect = new Effect(
             $"{CardName}: damaged player discards {DiscardCount} cards",
-            () =>
+            async rc =>
             {
-                // CR 701.16a — the damaged player discards. v1 deterministic
-                // first-cards-in-hand pick (agent "you choose which cards you
-                // discard" deferred behind the shared discard-prompt queue,
-                // same v1 policy as Sword of Feast and Famine).
-                var victim = capturedDamaged;
-                if (victim == null) return;
-
-                for (var i = 0; i < DiscardCount; i++)
-                {
-                    var pick = victim.Zones.Hand.GetCards().FirstOrDefault();
-                    if (pick == null) break; // fewer than two cards in hand
-                    victim.Zones.Hand.RemoveCard(pick);
-                    victim.Zones.Graveyard.AddCard(pick);
-                    pick.SetZone(ZoneType.Graveyard);
-                }
+                // CR 701.9a — the damaged player chooses both cards, then discards them.
+                if (rc.TriggeringPlayer is { } victim)
+                    await DiscardChoice.DiscardAsync(rc, victim, DiscardCount).ConfigureAwait(false);
             });
 
         var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
+            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, ability) =>
             {
                 if (!ReferenceEquals(e.Source, abilitySource)) return false;
                 if (e.TargetPlayer == null) return false; // damage to a player only
-                capturedDamaged = e.TargetPlayer;
+                (ability as TriggeredAbility)?.SetTriggeringPlayer(e.TargetPlayer);
                 return true;
             }),
             effects: new IEffect[] { discardEffect },

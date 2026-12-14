@@ -29,7 +29,6 @@ loop	CardData/Factories/JaceTheMindSculptorFactory.cs	1
 loop	CardData/Factories/KnightErrantOfEosFactory.cs	1
 loop	CardData/Factories/LeadTheStampedeFactory.cs	1
 loop	CardData/Factories/LightUpTheStageFactory.cs	1
-loop	CardData/Factories/LightningSkelementalFactory.cs	1
 loop	CardData/Factories/LupinflowerVillageFactory.cs	1
 loop	CardData/Factories/MarchOfRecklessJoyFactory.cs	1
 loop	CardData/Factories/MishrasResearchDeskFactory.cs	1
@@ -67,7 +66,6 @@ loop	CardData/SpellTemplates/Templates/Bespoke/BrainstormTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealNPutAnyNumberOntoBattlefieldTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilArtifactToBattlefieldTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilLandToBattlefieldTemplate.cs	1
-loop	CardData/SpellTemplates/Templates/Bespoke/SacrificeCostTemplates.cs	1
 loop	CardData/SpellTemplates/Templates/Library/LibrarySpellFactory.cs	2
 loop	Costs/PrintedAlternativeCost.cs	1
 loop	Game/Game.Leaving.cs	2

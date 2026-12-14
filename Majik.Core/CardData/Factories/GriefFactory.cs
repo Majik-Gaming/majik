@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -6,6 +7,7 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -27,23 +29,15 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 702.74 + CR 117.11).
 /// - Evoke sacrifice trigger (<see cref="EvokeFactory"/>): "When this creature
 ///   enters, if its evoke cost was paid, sacrifice it" (CR 702.74b).
-/// - ETB triggered ability: target opponent reveals their hand; controller
-///   deterministically picks the first nonland card; that player discards
-///   it (goes to graveyard). Mirrors the Thoughtseize-style helper.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Opponent pitch-back</b>: the printed text on the actual card has a
-///   nested "that player may exile a non-Elemental, non-Incarnation black
-///   card from their hand to counter this triggered ability" clause. That
-///   requires a synchronous opponent-prompt during another player's spell
-///   resolution. Deferred — v1 always resolves the discard fully.
-/// - <b>Caster's choice</b>: v1 picks the first nonland card deterministically
-///   (mirrors <see cref="ThoughtseizePatternTemplate"/>). Real Grief lets the
-///   caster choose any nonland card from the revealed hand.
+/// - ETB triggered ability: target opponent reveals their hand; the
+///   controller chooses a nonland card from it and that player discards it
+///   (CR 701.20a, 701.9a).
 /// </summary>
 [CardName("Grief")]
 public static class GriefFactory
 {
+    private const string CardName = "Grief";
+
     /// <summary>Construct Grief owned and controlled by <paramref name="owner"/>.</summary>
     public static Creature Create(Player owner)
     {
@@ -79,46 +73,26 @@ public static class GriefFactory
         card.AddAbility(EvokeFactory.Build(card));
 
         // ----------------------------------------------------------------
-        // ETB reveal-and-discard trigger (CR 603.6a / CR 701.16).
-        // Declares a "target opponent" TargetRequest. The effect reveals
-        // the target's hand, picks the first nonland card deterministically,
-        // and moves it to the target's graveyard (discard, CR 701.8).
+        // ETB reveal-and-discard trigger (CR 603.6a).
+        // Declares a "target opponent" TargetRequest. While the hand is
+        // revealed (CR 701.20a) the controller chooses a nonland card, and
+        // its owner discards it (CR 701.9a).
         // ----------------------------------------------------------------
-        TriggeredAbility? discardTrigger = null;
         var discardCondition = Triggers.AfterZoneChange(
             (e, _) => ReferenceEquals(e.Card, abilitySource) && e.ToZone == ZoneType.Battlefield);
 
         var discardEffect = new Effect(
             "Grief — target opponent reveals their hand; you choose a nonland card; that player discards it",
-            () =>
+            async rc =>
             {
-                if (discardTrigger == null) return;
-                var chosen = discardTrigger.ChosenTargets;
-                if (chosen.Count == 0 || chosen[0].Count == 0) return;
+                if (rc.ChosenTargets is not [[Player target, ..], ..]) return;
 
-                if (chosen[0][0] is not Player targetPlayer) return;
-
-                // CR 701.16 — "Target opponent reveals their hand" is a public
-                // state transition; the engine's hand state is already
-                // observable to all agents via the trigger's resolution. UI
-                // wire-up (CardRevealedEvent fan-out) is handled by the
-                // outer SpellCastFlow / TriggerManager bus path when a live
-                // EventBus is attached at the game level. The factory shell
-                // path here does not synthesise a separate reveal event.
-
-                // v1: deterministic pick — first non-land card in target's hand.
-                var pick = targetPlayer.Zones.Hand.GetCards()
-                    .FirstOrDefault(c => !c.HasType(CardType.Land));
-
-                if (pick == null) return; // hand is empty or contains only lands → no discard
-
-                // CR 701.8 — discard: move from hand to owner's graveyard.
-                targetPlayer.Zones.Hand.RemoveCard(pick);
-                targetPlayer.Zones.Graveyard.AddCard(pick);
-                pick.SetZone(ZoneType.Graveyard);
+                using var revealed = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, null), target, CardName);
+                var pick = await HandChoice.ChooseAsync(rc, target, c => !c.HasType(CardType.Land)).ConfigureAwait(false);
+                if (pick is not null) DiscardChoice.Together([pick], eventBus: ResolvingGame.EventBus(rc, null));
             });
 
-        discardTrigger = new TriggeredAbility(
+        var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
             condition: discardCondition,

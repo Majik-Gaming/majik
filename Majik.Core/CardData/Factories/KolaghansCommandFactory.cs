@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -214,7 +215,7 @@ public static class KolaghansCommandFactory
     private static IEffect BuildDiscardEffect(
         ChosenSpellParams p,
         Func<object, object> resolver) =>
-        new Effect("Kolaghan's Command — target player discards a card", () =>
+        new Effect("Kolaghan's Command — target player discards a card", async rc =>
         {
             Player? target = null;
 
@@ -231,12 +232,8 @@ public static class KolaghansCommandFactory
             // one the mode does nothing.
             if (target == null) return;
 
-            // v1 deterministic first-card-in-hand pick (matches Liliana of the Veil).
-            var pick = target.Zones.Hand.GetCards().FirstOrDefault();
-            if (pick == null) return;
-            target.Zones.Hand.RemoveCard(pick);
-            target.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            // CR 701.9a — the discarding player chooses.
+            await DiscardChoice.DiscardAsync(rc, target, 1).ConfigureAwait(false);
         });
 
     private static IEffect BuildDestroyArtifactEffect(
