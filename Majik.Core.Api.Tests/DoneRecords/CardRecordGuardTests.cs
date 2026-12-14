@@ -1,4 +1,5 @@
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.DeckValidation;
 using FluentAssertions;
 using Majik.Bot.Decks;
 using Majik.Core.CardData;
@@ -116,7 +117,7 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
         }
         notReal.Should().BeEmpty("a line is proved by a test of this assembly that plays a real game");
 
-        DoneRecords.IsARealGameTest("DeckValidationTableTests.TheUnprovedLineList_IsSorted_WellFormed_AndEachEntryNamesAnIssue", out var guard).Should().BeFalse(
+        DoneRecords.IsARealGameTest($"{nameof(DeckValidationTableTests)}.{nameof(DeckValidationTableTests.TheUnprovedLineList_IsWellFormed_AndEachEntryNamesAnIssue)}", out var guard).Should().BeFalse(
             "a test that plays no game proves no line");
         guard.Should().Contain("never builds a game");
         DoneRecords.IsARealGameTest("DeckValidationTableTests.NoSuchTest", out var missing).Should().BeFalse();
