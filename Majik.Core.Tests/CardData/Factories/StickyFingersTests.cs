@@ -5,7 +5,6 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -23,12 +22,13 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// Covers:
 ///   - Identity / dispatch (Enchantment — Aura, {R}).
-///   - Granted Menace keyword (CR 702.111) via an AttachedBoostEffect.
 ///   - Granted combat-damage→Treasure trigger (CR 510 / 603.1) on the
 ///     enchanted creature.
 ///   - The aura's own "enchanted creature dies → draw a card" trigger
 ///     (CR 603.6e — leaves-the-battlefield ability, looks back in time).
 ///   - "Enchant creature" cast-time target predicate filters non-creatures.
+/// The menace grant (CR 702.111) is proved in real games (#5762,
+/// BuildContextWardAndMenaceAurasInAGameTests).
 /// </summary>
 public class StickyFingersTests
 {
@@ -61,45 +61,13 @@ public class StickyFingersTests
     }
 
     // -----------------------------------------------------------------------
-    // Granted Menace keyword
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Static_GrantsMenace_WhileAttached()
-    {
-        var effects = new ContinuousEffectsService();
-        var aura = StickyFingersFactory.Create(_alice, effects, triggers: null);
-        PlaceOnBattlefield(aura, _alice);
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        aura.AttachTo(bear);
-
-        var chars = effects.Compute(bear);
-        chars.Keywords.Should().Contain("Menace");
-    }
-
-    [Fact]
-    public void Static_Menace_Inert_WhileUnattached()
-    {
-        var effects = new ContinuousEffectsService();
-        var aura = StickyFingersFactory.Create(_alice, effects, triggers: null);
-        PlaceOnBattlefield(aura, _alice);
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        // Don't attach.
-
-        var chars = effects.Compute(bear);
-        chars.Keywords.Should().NotContain("Menace");
-    }
-
-    // -----------------------------------------------------------------------
     // Granted combat-damage → Treasure trigger
     // -----------------------------------------------------------------------
 
     [Fact]
     public void CombatTrigger_CreatesTreasure_WhenEnchantedCreatureHitsPlayer()
     {
-        var aura = StickyFingersFactory.Create(_alice, continuousEffects: null, triggers: null);
+        var aura = StickyFingersFactory.Create(_alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -125,7 +93,7 @@ public class StickyFingersTests
     [Fact]
     public void CombatTrigger_DoesNotFire_ForCreatureCombatDamage()
     {
-        var aura = StickyFingersFactory.Create(_alice, continuousEffects: null, triggers: null);
+        var aura = StickyFingersFactory.Create(_alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -145,7 +113,7 @@ public class StickyFingersTests
     [Fact]
     public void CombatTrigger_DoesNotFire_WhenSourceIsNotEnchantedCreature()
     {
-        var aura = StickyFingersFactory.Create(_alice, continuousEffects: null, triggers: null);
+        var aura = StickyFingersFactory.Create(_alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -168,7 +136,7 @@ public class StickyFingersTests
     [Fact]
     public void DiesTrigger_DrawsACard_WhenEnchantedCreatureDies()
     {
-        var aura = StickyFingersFactory.Create(_alice, continuousEffects: null, triggers: null);
+        var aura = StickyFingersFactory.Create(_alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
@@ -199,7 +167,7 @@ public class StickyFingersTests
     [Fact]
     public void DiesTrigger_DoesNotFire_ForUnrelatedCreatureDeath()
     {
-        var aura = StickyFingersFactory.Create(_alice, continuousEffects: null, triggers: null);
+        var aura = StickyFingersFactory.Create(_alice);
         PlaceOnBattlefield(aura, _alice);
 
         var bear = NewCreatureOnBattlefield("Bear");
