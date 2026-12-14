@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.Costs;
 [Trait("Category", "Guard")]
 public sealed class OrderedSearchReasonInventoryTests
 {
-    private const string Open = "Majik-Gaming/majik#5808";
+    private const string Open = "Majik-Gaming/majik#5862";
 
     private sealed record Row(string? BoundedBy = null, string? Item = null, string? SlowBoard = null);
 
@@ -24,11 +24,9 @@ public sealed class OrderedSearchReasonInventoryTests
 
     private static Row Slow(string board) => new(Item: Open, SlowBoard: board);
 
-    // Each slow board is the named sources with 8 Taiga, and the states the
-    // ordered search visits for one question (measured for #5798).
-    private const string FilterBoard = "Dimir Signet, {8}{U}{B}, unpayable: 2,304 states";
-
-    /// <summary>Why an ability is tracked (<see cref="ManaPaymentState.ReasonFor"/>).</summary>
+    /// <summary>Why an ability is tracked (<see cref="ManaPaymentState.ReasonFor"/>).
+    /// Each bounding test of #5808 puts the reason's source beside twelve plain
+    /// lands, which the search decides once (CR 601.2g).</summary>
     private static readonly IReadOnlyDictionary<OrderedReason, Row> Abilities = new Dictionary<OrderedReason, Row>
     {
         [OrderedReason.PaidLife] = Bounded(nameof(ManaPaymentResourceSearchTests.TwoLifeSourcesAmongTwelveLands_WithOneLife_AreRefusedWithinTheBound)),
@@ -36,26 +34,30 @@ public sealed class OrderedSearchReasonInventoryTests
         [OrderedReason.PaidEnergy] = Bounded(nameof(ManaPaymentResourceSearchTests.TwoEnergySources_WithOneEnergy_AreRefusedWithinTheBound)),
         // A mana price with life, energy or a counter beside it: no card
         // measured builds one. It is paid like a filter's mana price.
-        [OrderedReason.ManaPrice] = Slow(FilterBoard),
-        [OrderedReason.CostComponent] = Slow("2 Springleaf Drum + 1 creature, {8}{U}{U}, unpayable: 11,976 states"),
-        [OrderedReason.Counter] = Slow("2 Gemstone Mine, {8}{U}{U}, payable: 25,264 states"),
-        [OrderedReason.SacrificeOrDiscard] = Slow("2 Phyrexian Tower + 1 creature, named, {8}{B}{B}{B}{B}, unpayable: 8,960 states"),
-        [OrderedReason.Opaque] = Slow("2 Arena of Glory, {10}{R}, unpayable: 18,176 states"),
-        [OrderedReason.Repeatable] = Slow("Heritage Druid + 2 Elvish Mystic, {8}{U}{U}, unpayable: 6,300 states"),
-        [OrderedReason.ReadsPaymentState] = Slow("Reflecting Pool + Mana Confluence, {8}{U}{U}, payable: 25,328 states"),
+        [OrderedReason.ManaPrice] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASignetAndTwelveLands_AreAnsweredWithinTheBound)),
+        [OrderedReason.CostComponent] = Bounded(nameof(ManaPaymentPlainPhaseTests.ADrumCostsACreature_BesideTwelveLands)),
+        [OrderedReason.Counter] = Bounded(nameof(ManaPaymentPlainPhaseTests.GemstoneMinesCounters_BesideTwelveLands)),
+        [OrderedReason.SacrificeOrDiscard] = Bounded(nameof(ManaPaymentPlainPhaseTests.PhyrexianTowersSacrifice_BesideTwelveLands)),
+        [OrderedReason.Opaque] = Bounded(nameof(ManaPaymentPlainPhaseTests.ArenaOfGloryExerts_BesideTwelveLands)),
+        [OrderedReason.Repeatable] = Bounded(nameof(ManaPaymentPlainPhaseTests.HeritageDruidAndElves_BesideTwelveLands)),
+        [OrderedReason.ReadsPaymentState] = Bounded(nameof(ManaPaymentPlainPhaseTests.ReflectingPool_BesideAConfluenceAndTwelveLands)),
     };
 
     /// <summary>The reasons that are about the board or the payment, not one
     /// ability: a filter's mana price (not tracked, but the ordered search
     /// pays it), a source used twice, a tap choice or an object cost of the
-    /// spell, and variable output, which also skips the quick upper bound.</summary>
+    /// spell, and variable output, which also skips the quick upper bound. Order-free sources
+    /// (life, damage or energy only) are still decided as every order of them
+    /// (#5862).</summary>
     private static readonly IReadOnlyDictionary<string, Row> Board = new Dictionary<string, Row>(StringComparer.Ordinal)
     {
-        ["filter"] = Slow(FilterBoard),
-        ["repeated source"] = Slow("Phyrexian Altar named twice + 2 creatures, {8}{U}{U}, payable: 25,583 states"),
-        ["tap choices of the spell"] = Slow("2 Mana Confluence + 1 creature, 1 life, a spell that taps a creature, {8}{U}{U}: 19,884 states"),
-        ["object costs of the spell"] = Slow("2 Mana Confluence + Lotus Petal + 1 creature, named, a spell that sacrifices a creature, {9}{U}{U}: 87,519 states"),
-        ["variable output"] = Slow("Cabal Coffers + Swamp + Mana Confluence, {8}{U}{U}, unpayable: 30,986 states"),
+        ["filter"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASignetAndTwelveLands_AreAnsweredWithinTheBound)),
+        ["repeated source"] = Bounded(nameof(ManaPaymentPlainPhaseTests.PhyrexianAltarNamedTwice_BesideTwelveLands)),
+        ["tap choices of the spell"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASpellsTapChoice_BesideTwelveLands)),
+        ["object costs of the spell"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASpellsSacrifice_BesideTwelveLands)),
+        ["variable output"] = Bounded(nameof(ManaPaymentPlainPhaseTests.CabalCoffers_BesideAConfluenceAndTwelveLands)),
+        ["order-free sources beside an ordered source"] =
+            Slow("Dimir Signet + 6 painlands + 3 Mana Confluence, no plain land, {9}{U}{B}: did not finish in 10 minutes"),
     };
 
     [Fact]

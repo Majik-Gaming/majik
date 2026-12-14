@@ -507,10 +507,16 @@ public sealed partial class ManaPaymentResolver
     [ThreadStatic]
     internal static long OrderedSearchStatesTotal;
 
+    /// <summary>The part of <see cref="SearchStatesTotal"/> spent deciding the
+    /// plain sources before the ordered search (#5808, for tests).</summary>
+    [ThreadStatic]
+    internal static long PlainPhaseStatesTotal;
+
     internal static void ResetSearchStates()
     {
         SearchStatesTotal = 0;
         OrderedSearchStatesTotal = 0;
+        PlainPhaseStatesTotal = 0;
     }
 
     private static ManaCounts[][] Outputs(IReadOnlyList<IReadOnlyList<IManaAbility>> options) =>
