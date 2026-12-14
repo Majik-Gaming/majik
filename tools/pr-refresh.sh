@@ -199,7 +199,7 @@ only_drift() {
         found=0
         for row in "${ROWS[@]}"; do
             IFS='|' read -r _ _ _ judge switch _ _ check _ <<<"$row"
-            [[ $judge != manual && $switch == MAJIK_* && ",$check," == *",$class,"* ]] || continue
+            [[ $judge != manual && $switch != - && ",$check," == *",$class,"* ]] || continue
             found=1
         done
         [[ $found == 1 ]] || return 1
@@ -232,10 +232,22 @@ writers_at() {
     local stage=$1 wanted=$2 row name judge switch at
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ _ _ at _ <<<"$row"
-        if [[ $at == "$stage" && $judge != manual && $switch != - && $name != banned && $wanted == *" $name "* ]]; then
+        # banned and definitions are written by a script and a command, not by a test.
+        if [[ $at == "$stage" && $judge != manual && $switch != - && $name != banned && $name != definitions &&
+            $wanted == *" $name "* ]]; then
             printf '%s\n' "$name"
         fi
     done | sort -u | paste -sd' ' -
+}
+
+# write_definitions <worktree> — the generated card definitions, written by the
+# console command for the cards that have one (#5893).
+write_definitions() {
+    say "regenerating definitions"
+    (cd "$1" &&
+        dotnet build Majik.Console -m:1 -nodeReuse:false &&
+        dotnet run --project Majik.Console --no-build -- generate-definitions --existing) </dev/null >>"$LOG" 2>&1 ||
+        { REGEN_PROBLEM="regeneration failed: generate-definitions"; return 1; }
 }
 
 # write_tables <worktree> <ratchet base> <stage> <names> — runs the writing tests
@@ -351,6 +363,10 @@ regenerate() {
     fi
     if [[ $current == 0 ]]; then
         local stage names
+        # First: Majik.Core compiles them and the records are read from them.
+        if [[ $status == 0 && $wanted == *" definitions "* ]]; then
+            write_definitions "$wt" || status=1
+        fi
         for stage in 1 2; do
             [[ $status == 0 ]] || break
             names=$(writers_at "$stage" "$wanted")

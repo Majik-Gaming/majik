@@ -143,6 +143,12 @@ cat >"$T/bin/dotnet" <<'EOF'
 # FAKE_DOTNET: fail | nomatch | checkfail (the run with no switch fails) | (a
 # generator writes what $FAKE_GH/drift/<switch>/ holds, as the real test would,
 # and a run with no switch fails until the tree holds it, as the guard would)
+if [[ $1 == run && " $* " == *" generate-definitions "* ]]; then
+    echo "$*" >>"$FAKE_GH/definitions-calls"
+    [[ ${FAKE_DOTNET:-} != definitionsfail ]] || exit 1
+    [[ ! -d $FAKE_GH/drift/generate-definitions ]] || cp -r "$FAKE_GH/drift/generate-definitions/." .
+    exit 0
+fi
 [[ $1 == test ]] || exit 0
 switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
@@ -293,7 +299,7 @@ branch pr-lists 'drop $NOT_YET Bear; sed -i "s/^A.cs\t3/A.cs\t2/" $SITES; drop $
 branch pr-lists-add 'sed -i "s/^Bear\t#2 why$/Bear\t#2 why\nBee\t#9 new/" $NOT_YET'
 branch pr-lists-rows 'drop $NOT_YET Bear'
 branch pr-lists-same 'sed -i "s/^Ape\t#1 why/Ape\t#7 theirs/" $NOT_YET'
-for name in drift raise worse checkfail current none opt-out; do branch "pr-$name" "echo $name >$name.txt"; done
+for name in drift raise worse checkfail current none opt-out definitions definitions-fail; do branch "pr-$name" "echo $name >$name.txt"; done
 
 record from-main
 growth a
@@ -324,7 +330,7 @@ check "it holds main" merged pr-clean
 
 # drift <switch> <path> <printf text>: what that generator writes from now on
 drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/drift/$1/$2"; }
-no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
+no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls" "$FAKE_GH/definitions-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
 SEATS=Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
@@ -342,7 +348,21 @@ check "the pruned listing is pushed too" test -z "$(file pr-drift $SEATS)"
 check "the commit names the files" grep -q "$ZONES" <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-drift)"
 check "every switch in the list was run" test "$(ran_switches)" == "$(listed_switches)"
 check "the banned-API baseline was lowered" test -f "$FAKE_GH/banned-calls"
+check "the generated definitions were regenerated" grep -q 'generate-definitions --existing' "$FAKE_GH/definitions-calls"
 check "the guards ran again with no switch" grep -q '^check .*LayerShadowTests' "$FAKE_GH/dotnet-calls"
+
+# The definitions are written by the console command, not by a test (#5893).
+no_drift
+DEFINITION=Majik.Core/CardData/Defined/Generated/A.cs
+drift generate-definitions $DEFINITION 'class A { }\n'
+run --branch pr-definitions
+check "a generated definition that drifted is rewritten" line "REGENERATED pr-definitions*"
+check "and pushed" test "$(file pr-definitions $DEFINITION)" == 'class A { }'
+
+no_drift
+FAKE_DOTNET=definitionsfail run --regenerate --branch pr-definitions-fail
+check "a failing definition generator needs an agent" line "NEEDS-AGENT pr-definitions-fail *generate-definitions*"
+check "the branch is untouched" untouched pr-definitions-fail
 
 no_drift
 drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\nadd\tA.cs\t3\nadd\tB.cs\t1\n'

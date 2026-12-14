@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -159,5 +160,11 @@ public static class DefinitionBuild
                     throw new NotSupportedException($"{definition.Name}: {ability.GetType().Name} has no frame.");
             }
         }
+
+        // CR 305.6 — a land has the intrinsic mana ability of each basic land type it prints. A copy of the card
+        // gets them too, as it gets every printed line (CR 707.2).
+        if (face.Printed.Types.Contains(CardType.Land) && card is Permanent land)
+            foreach (var landType in face.Printed.Subtypes.Where(BasicLandManaColors.IsBasicLandSubtype))
+                frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
     }
 }

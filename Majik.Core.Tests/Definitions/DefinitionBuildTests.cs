@@ -240,8 +240,13 @@ public class DefinitionBuildTests
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
                 .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
                     or StaticKeywordGrant or GrantedCombatHit or StaticNoncombatDamagePreventionDef), name);
+            // CR 305.6: a land also has the mana ability of each basic land type it prints.
+            var intrinsic = definition.Faces[0].Printed.Types.Contains(CardType.Land)
+                ? definition.Faces[0].Printed.Subtypes.Where(BasicLandManaColors.IsBasicLandSubtype)
+                    .Select(t => $"{{{BasicLandManaColors.Map[t]}}}")
+                : [];
             built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
-                .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs), name);
+                .Should().Equal(frames.OfType<PrintedTransformCreatureFaces.TapMana>().SelectMany(f => f.Outputs).Concat(intrinsic), name);
             // CR 601.2f: each printed cost modifier is one ability carrying its own definition.
             built.Abilities.OfType<Majik.Core.Costs.CostModifierAbility>().Select(a => a.Definition)
                 .Should().Equal(frames.OfType<CostModifierDef>(), name);

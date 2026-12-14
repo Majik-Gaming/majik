@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -28,7 +30,7 @@ public sealed class CombatKeywordFamily() : WholeLineFamily("combat-keyword", "C
         var parts = bare.Split(", ");
         var read = parts.Select((p, i) => Keywords.FirstOrDefault(k =>
             // A printed list capitalises its first keyword only (CR 702 templating).
-            p == (i == 0 ? char.ToUpperInvariant(k[0]) + k[1..] : k))).ToList();
+            p == (i == 0 ? Capitalised(k) : k))).ToList();
         if (read.Any(k => k is null) || read.Distinct().Count() != read.Count) return null;
         return new LineReading(Name, string.Join(";", read));
     }
@@ -37,6 +39,13 @@ public sealed class CombatKeywordFamily() : WholeLineFamily("combat-keyword", "C
     {
         var keywords = reading.Parameters.Split(';');
         if (keywords.Any(k => !Keywords.Contains(k)) || keywords.Distinct().Count() != keywords.Length) return null;
-        return string.Join(", ", keywords.Select((k, i) => i == 0 ? char.ToUpperInvariant(k[0]) + k[1..] : k));
+        return string.Join(", ", keywords.Select((k, i) => i == 0 ? Capitalised(k) : k));
     }
+
+    /// <summary>One keyword for each, named as the keyword markers name it ("First strike").</summary>
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        PrintLine(reading) is null ? null : new Seq<AbilityDef>(
+            reading.Parameters.Split(';').Select(k => (AbilityDef)new AbilityDef.Keyword(Capitalised(k))));
+
+    private static string Capitalised(string keyword) => char.ToUpperInvariant(keyword[0]) + keyword[1..];
 }
