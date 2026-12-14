@@ -597,6 +597,12 @@ public sealed class CharacteristicsInAGameTests
             snap.Power.Should().Be(off.Power, because);
             snap.Toughness.Should().Be(off.Toughness, because);
         }
+        else if (where.StartsWith("on the battlefield", StringComparison.Ordinal) && !printed.Types.Contains("Creature"))
+        {
+            // CR 208.3, 301.7 — a noncreature permanent has no power or toughness, whatever it prints (a Vehicle).
+            snap.Power.Should().BeNull(because);
+            snap.Toughness.Should().BeNull(because);
+        }
         else if (where != "on the stack" || !printed.Types.Contains("Creature"))
         {
             // CR 208.2a — a printed "*" is set by the card's own ability, which is a

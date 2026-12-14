@@ -117,11 +117,13 @@ public static class TokenFactory
         CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { });
 
     /// <summary>"Create N [tokens]": they enter at one time (CR 701.7a).</summary>
-    internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, int count, ResolutionContext ctx) =>
-        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { }, count);
+    internal static ValueTask CreateOnBattlefieldAsync(
+        TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false) =>
+        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { }, count, entersTapped);
 
     private static async ValueTask CreateOnBattlefieldAsync(
-        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered, int count = 1)
+        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered, int count = 1,
+        bool entersTapped = false)
     {
         var intent = new TokenCreationIntent(controller, spec, count);
         if (controller.Replacements is { } replacements)
@@ -135,7 +137,7 @@ public static class TokenFactory
         var entries = new ZoneService.NewEntry[intent.Count];
         for (var i = 0; i < entries.Length; i++)
             entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, false, null, onEntered).ConfigureAwait(false);
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, null, onEntered).ConfigureAwait(false);
     }
 
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.

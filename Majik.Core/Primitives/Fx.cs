@@ -424,7 +424,7 @@ public static class Fx
     }
 
     /// <summary>
-    /// CR 701.8 — central discard chokepoint. Moves <paramref name="card"/>
+    /// CR 701.9a — central discard chokepoint. Moves <paramref name="card"/>
     /// from <paramref name="player"/>'s hand to their graveyard as a discard,
     /// then publishes a <see cref="DiscardedEvent"/> on the player's
     /// registered bus (looked up via <see cref="EventBusRegistry.Get(Player?)"/>,
@@ -438,7 +438,7 @@ public static class Fx
     /// <c>Majik.Core/Costs/</c>, and the cleanup-step max-hand-size trim
     /// (<c>TurnDriver.DiscardToMaximumHandSizeAsync</c>, CR 514.1).</para>
     /// </summary>
-    /// <param name="player">The discarding player (CR 701.8a).</param>
+    /// <param name="player">The discarding player (CR 701.9a).</param>
     /// <param name="card">The card to discard. Must currently be in
     /// <paramref name="player"/>'s hand.</param>
     /// <param name="wasCost"><see langword="true"/> when the discard is paid
@@ -508,15 +508,21 @@ public static class Fx
             card.SetZone(ZoneType.Graveyard);
         }
 
-        if (zones is null) FinishDiscard(player, card, wasCost, bus, forCycling, source);
-        else zones.AfterTheseMoves(() => FinishDiscard(player, card, wasCost, bus, forCycling, source));
+        var discard = new PendingDiscard(player, card, wasCost, bus, forCycling, source);
+        // CR 603.2c — a discard made with others is announced with them.
+        if (zones?.JoinDiscards() is { } together) together.Add(discard);
+        else if (Settle(discard) is { } discarded) bus?.Publish(discarded);
     }
 
-    private static void FinishDiscard(Player player, ICard card, bool wasCost, IEventBus? bus, bool forCycling, ICard? source)
+    /// <summary>What a discard does once the card has moved, short of announcing it: the event to publish,
+    /// or null when nothing was discarded.</summary>
+    internal static DiscardedEvent? Settle(PendingDiscard discard)
     {
+        var (player, card, wasCost, bus, forCycling, source) = discard;
+
         // CR 614.6 — a discard that was replaced by nothing never happened: the card is
         // still in the hand, so nothing was discarded.
-        if (card.Zone == ZoneType.Hand) return;
+        if (card.Zone == ZoneType.Hand) return null;
 
         // CR 702.35c — once a Madness card sits in exile, open the
         // cast-for-madness-cost window by granting the controller a temporary
@@ -556,7 +562,7 @@ public static class Fx
             }
         }
 
-        bus?.Publish(new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source });
+        return new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
     }
 
     /// <summary>

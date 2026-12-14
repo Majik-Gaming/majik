@@ -43,11 +43,10 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>Attack trigger (CR 508.1 / 603.1)</b> — fires on
 ///   <see cref="AttackersDeclaredEvent"/> when Inti's controller is the
-///   attacking player ("Whenever you attack"). On resolve the controller
-///   may discard a card (a supplied <paramref name="mayDiscard"/> chooser
-///   decides; otherwise the controller's agent is asked; with neither, it
-///   discards when it has a card). When the controller discards (CR 701.9a —
-///   a card moves Hand → Graveyard), "When you do" is a separate reflexive
+///   attacking player ("Whenever you attack"). The controller is asked once,
+///   as it resolves, whether to discard a card (CR 603.5; the trigger's
+///   optional prompt). When they discard (CR 701.9a), "When you do" is a
+///   separate reflexive
 ///   trigger (CR 603.12, <see cref="ReflexiveTrigger"/>) with Inti as its
 ///   source: it goes on the stack the next time a player would receive
 ///   priority, with its "target attacking creature" chosen then (removed
@@ -60,19 +59,16 @@ namespace Majik.Core.CardData.Factories;
 ///   and the Trample grant is a <see cref="AbilityEffects.GrantUntilEndOfTurn"/>
 ///   on the target's <see cref="Creature.ActiveEffects"/>.
 ///
-///   The discard itself is a real Hand → Graveyard move, so it ALSO fires
-///   Inti's own second ability (the discard trigger below) — exactly as in
-///   real MTG, where discarding to Inti's attack trigger feeds the
-///   impulse-draw.
+///   The discard is a real discard, so it ALSO fires Inti's own second
+///   ability (the discard trigger below) — discarding to Inti's attack trigger
+///   feeds the impulse-draw.
 ///
-/// - <b>Discard trigger (CR 603.1)</b> — "Whenever you discard one or more
-///   cards, exile the top card of your library. You may play that card until
-///   your next end step." The engine has no dedicated discard event (see
-///   <see cref="ContainmentConstructFactory"/> / <see cref="NecropotenceFactory"/>);
-///   discards funnel through <see cref="CardMovedEvent"/> with
-///   <c>FromZone == Hand &amp;&amp; ToZone == Graveyard</c>. The trigger
-///   gates to cards owned by Inti's controller ("you discard"). On resolve
-///   it exiles the top card of the controller's library (CR 701.20) and
+/// - <b>Discard trigger (CR 603.2c, 701.9a)</b> — "Whenever you discard one or
+///   more cards, exile the top card of your library. You may play that card
+///   until your next end step." It watches the discard itself
+///   (<see cref="Triggers.YouDiscardOneOrMore"/>): once for the cards
+///   discarded together, wherever a replacement or madness sends them. On
+///   resolve it exiles the top card of the controller's library (CR 701.20) and
 ///   stamps a runtime exile-cast grant (<see cref="Card.GrantRuntimeExileCast"/>)
 ///   so the controller may play it (CR 118.9) — the same impulse-draw
 ///   primitive as <see cref="EmberheartChallengerFactory"/> / Light Up the
@@ -85,11 +81,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 ///
-/// - <b>"One or more cards" batching</b>: the trigger is batched over the
-///   move, so the cards one instruction discards together
-///   (<see cref="DiscardChoice"/>) trigger it once (CR 603.2c). A loop that
-///   discards one card at a time (#5869) still triggers it once per card, and a
-///   discard that goes to exile (madness, a replacement) is missed (#5868).
+/// - <b>"One or more cards"</b>: a loop that discards one card at a time
+///   (#5869) still triggers it once per card.
 /// - <b>Empty-library exile</b>: an empty library makes the exile a no-op
 ///   (CR 701.20 imposes no SBA flag for an exile that finds nothing).
 /// </summary>
@@ -100,6 +93,9 @@ public static class IntiSeneschalOfTheSunFactory
     public const string Slug = "inti-seneschal-of-the-sun";
     public const int Power = 2;
     public const int Toughness = 2;
+
+    private const string DiscardQuestion =
+        "Discard a card? When you do, put a +1/+1 counter on target attacking creature; it gains trample until end of turn (Inti, Seneschal of the Sun)";
 
     /// <summary>Granted keyword — CR 702.19 Trample.</summary>
     public const string GrantedTrample = "Trample";
@@ -112,8 +108,7 @@ public static class IntiSeneschalOfTheSunFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, effects: null,
-            attackTargetResolver: null, mayDiscard: null);
+        Create(owner, triggers: null, effects: null, attackTargetResolver: null);
 
     /// <summary>
     /// Construct Inti with optional runtime services.
@@ -132,16 +127,11 @@ public static class IntiSeneschalOfTheSunFactory
     /// defaults to the first attacker the controller controls. In a live game
     /// the target is chosen when the reflexive trigger is put on the
     /// stack.</param>
-    /// <param name="mayDiscard">"You may discard a card" chooser for the
-    /// attack trigger. Returns true to discard, false to decline; the card is
-    /// then the controller's choice (CR 701.9a). May be null — the
-    /// controller's agent is asked whether to discard.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
         ContinuousEffectsService? effects,
-        Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver = null,
-        Func<bool>? mayDiscard = null)
+        Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -151,7 +141,7 @@ public static class IntiSeneschalOfTheSunFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        AddAttackTrigger(card, owner, effects, attackTargetResolver, mayDiscard, triggers);
+        AddAttackTrigger(card, owner, effects, attackTargetResolver, triggers);
         AddDiscardTrigger(card, owner, triggers);
 
         return card;
@@ -167,7 +157,6 @@ public static class IntiSeneschalOfTheSunFactory
         Player owner,
         ContinuousEffectsService? effects,
         Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver,
-        Func<bool>? mayDiscard,
         TriggerManager? triggers)
     {
         // Capture the combat from the triggering event so the resolve body
@@ -191,7 +180,7 @@ public static class IntiSeneschalOfTheSunFactory
             {
                 var combat = capturedCombat;
                 capturedCombat = null;
-                await ResolveAttackTriggerAsync(rc, combat, card, owner, ResolvingGame.Effects(rc, effects), attackTargetResolver, mayDiscard)
+                await ResolveAttackTriggerAsync(rc, combat, card, owner, ResolvingGame.Effects(rc, effects), attackTargetResolver)
                     .ConfigureAwait(false);
             });
 
@@ -203,7 +192,8 @@ public static class IntiSeneschalOfTheSunFactory
             // CR 113.6 — Inti's attack trigger functions only from the
             // battlefield.
             activeZones: new[] { ZoneType.Battlefield },
-            optionalPrompt: new OptionalTriggerPrompt("Inti, Seneschal of the Sun: discard a card?", BotIntent.None));
+            // CR 603.5 — the one "you may": asked here, not again as the card is discarded.
+            optionalPrompt: new OptionalTriggerPrompt(DiscardQuestion, BotIntent.Buff));
 
         card.AddAbility(attackTrigger);
         triggers?.RegisterTriggeredAbility(attackTrigger);
@@ -215,23 +205,18 @@ public static class IntiSeneschalOfTheSunFactory
         Permanent card,
         Player owner,
         ContinuousEffectsService? effects,
-        Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver,
-        Func<bool>? mayDiscard)
+        Func<Majik.Core.Combat.CombatState, Creature?>? attackTargetResolver)
     {
         if (combat == null) return;
         var controller = rc.You(card);
         if (!controller.Zones.Hand.GetCards().Any()) return; // nothing to discard.
 
-        // "You may discard a card." CR 701.9a. A supplied chooser is the
-        // decision; otherwise the agent is asked; with no agent, discard (the
-        // upside branch).
-        await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: mayDiscard is null,
-            question: "Discard a card? When you do, put a +1/+1 counter on target attacking creature; it gains trample until end of turn (Inti, Seneschal of the Sun)",
+        // "You may discard a card." was asked as the trigger resolved (CR 603.5).
+        await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: false,
+            question: DiscardQuestion,
             intent: BotIntent.Buff,
             // CR 701.9a — the player chooses the card to discard.
-            action: async () =>
-                (mayDiscard is null || mayDiscard())
-                && (await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false)).Count > 0,
+            action: async () => (await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false)).Count > 0,
             // CR 603.12 — "When you do": put a +1/+1 counter on target
             // attacking creature; it gains trample until end of turn.
             trigger: () => ReflexiveTrigger.Create(card, controller,
@@ -293,25 +278,13 @@ public static class IntiSeneschalOfTheSunFactory
     // -----------------------------------------------------------------------
     // Discard trigger — "Whenever you discard one or more cards, exile the top
     // card of your library. You may play that card until your next end step."
-    // (CR 603.1; no dedicated discard event — funnels through CardMovedEvent.)
+    // (CR 603.2c, 701.9a.)
     // -----------------------------------------------------------------------
     private static void AddDiscardTrigger(
         Permanent card,
         Player owner,
         TriggerManager? triggers)
     {
-        var condition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
-        {
-            // Discards funnel through Hand → Graveyard CardMovedEvents (see
-            // Containment Construct / Necropotence). "You discard" — gate to
-            // the controller's own cards (CR 109.5); the moved card's owner
-            // is the discarder.
-            if (e.FromZone != ZoneType.Hand) return false;
-            if (e.ToZone != ZoneType.Graveyard) return false;
-            if (!ReferenceEquals(e.ArrivedCard.Owner, card.Controller ?? owner)) return false;
-            return true;
-        }));
-
         var exileEffect = Effect.WithContext(
             $"{CardName}: on discard, exile the top card of your library; you may play it until your next end step",
             rc => ResolveDiscardTrigger(card, owner, ResolvingGame.EventBus(rc, null)));
@@ -319,7 +292,7 @@ public static class IntiSeneschalOfTheSunFactory
         var discardTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: condition,
+            condition: Triggers.YouDiscardOneOrMore(),
             effects: new IEffect[] { exileEffect },
             activeZones: new[] { ZoneType.Battlefield });
 

@@ -8455,7 +8455,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 41d92c9caef7	Destroy all creatures. Then create a N/N red and white Spirit creature token for each nontoken creature you controlled that was destroyed this way.	unique	spell		1	1	0	0	Ceaseless Conflict	not started		
 41d9e46a80a2	When enchanted creature dies, look at the top X cards of your library, where X is its power. Put N of those cards into your hand and the rest on the bottom of your library in a random order.	unique	triggered		1	1	0	0	Necrosynthesis	not started		
 41ddedd45815	During your turn, as long as Kaito has N or more loyalty counters on him, he's a N/N Ninja creature and has hexproof.	unique	static		1	1	1	0	Kaito, Bane of Nightmares	implemented		
-41e04dfabfbd	Whenever you discard N or more cards, put that many +N/+N counters on this creature.	candidate:41e04dfabfbd	triggered		2	2	2	0	Marauding Mako | Scrounging Skyray	implemented	unowned	
+41e04dfabfbd	Whenever you discard N or more cards, put that many +N/+N counters on this creature.	candidate:41e04dfabfbd	triggered		2	2	2	1	Marauding Mako | Scrounging Skyray	proved (own test)	unowned	
 41e0da0095e7	At the beginning of combat on your turn, if you both own and control this creature and a creature named Midnight Scavengers, exile them, then meld them into Chittering Host.	unique	triggered		1	1	0	0	Graf Rats	not started		
 41e1035d1fdc	Equipped creature has ward {M}, is an Assassin in addition to its other types, and can't be blocked.	unique	static		1	1	0	0	Brotherhood Regalia	not started		
 41e1500e9826	{M}, {T}: Put a hatchling counter on this artifact.	unique	activated		1	1	0	0	Triassic Egg	not started		
@@ -19166,7 +19166,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 95194515363d	Each creature with a gold counter on it is a Wall in addition to its other creature types and has defender.	unique	static		1	1	0	0	Aurification	not started		
 951d7eb36080	Target opponent loses N life and puts a card from their hand on top of their library.	unique	spell		1	1	0	0	Prying Questions	not started		
 9525f8ca75b8	Discard a land card: ~ deals N damage to any target.	unique	activated		1	1	1	0	Borborygmos Enraged	implemented		
-95269f2dacc7	Whenever you attack, you may discard a card. When you do, put a +N/+N counter on target attacking creature. It gains trample until end of turn.	unique	triggered		1	1	1	0	Inti, Seneschal of the Sun	implemented		
+95269f2dacc7	Whenever you attack, you may discard a card. When you do, put a +N/+N counter on target attacking creature. It gains trample until end of turn.	unique	triggered		1	1	1	1	Inti, Seneschal of the Sun	proved (own test)		
 9527fb2b3d5c	Cascade	candidate:9527fb2b3d5c	keyword		37	37	6	0	Annoyed Altisaur | Apex Devastator | Ardent Plea	implemented	unowned	
 9528612aee58	Constellation — Whenever this creature or another enchantment you control enters, prevent all damage that would be dealt to target creature this turn.	unique	triggered		1	1	0	0	Harvestguard Alseids	not started		
 952971b477fc	−N: For each opponent, return up to N target artifact or creature that player controls to its owner's hand.	unique	activated		1	1	0	0	The Theorist, Jace Beleren	not started		
@@ -22065,7 +22065,7 @@ abbf3d98944d	Genomic Enhancement — {T}: Add N mana of any color. If this mana 
 abbf68213e27	At the beginning of each player's upkeep, that player sacrifices a nonbasic land of their choice.	unique	triggered		1	1	0	0	Destructive Flow	not started		
 abc0b0146ffd	Create a N/N blue and black Horror creature token with flying.	unique	spell		1	1	0	0	Call of the Nightwing	not started		
 abc37f49f587	At the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, ~ deals N damage to each opponent.	unique	triggered		1	1	0	0	Oath of Chandra	not started		
-abc7182f0d61	Cycling {M}	cycling	keyword		293	293	177	175	Agonasaur Rex | Airship Crash | Akroma's Blessing	per-card games	#5337	
+abc7182f0d61	Cycling {M}	cycling	keyword		293	293	177	176	Agonasaur Rex | Airship Crash | Akroma's Blessing	per-card games	#5337	
 abca11b85d39	At the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the life lost this way.	unique	triggered		1	1	0	0	Gul Dukat, Colonial Prefect	not started		
 abca1376619f	Whenever this creature becomes tapped, it deals N damage to any target.	unique	triggered		1	1	0	0	Goblin Medics	not started		
 abca40235b41	{M}: This creature gets +N/-N until end of turn and can attack this turn as though it didn't have defender. Activate only once each turn.	candidate:abca40235b41	activated		2	2	0	0	Mobile Fort | Walking Wall	not started	unowned	
@@ -23815,7 +23815,7 @@ b8cf56edb503	[class level N] Whenever you gain life for the first time each turn
 b8d081cd0409	Destroy target creature. If a creature card is put into a graveyard this way, return it to the battlefield under your control. Sacrifice it at the beginning of your next end step.	unique	spell		1	1	0	0	Come Back Wrong	not started		
 b8d0c4e35996	{M}, Return N Islands you control to their owner's hand: Return target creature to its owner's hand.	unique	activated		1	1	0	0	Flooded Shoreline	not started		
 b8d17542f552	At the beginning of your upkeep, you may pay N life. If you do, draw a card and put a +N/+N counter on ~.	unique	triggered		1	1	0	0	Seymour Flux	not started		
-b8d1a98fa9bc	Whenever you discard N or more cards, create that many tapped N/N black Zombie creature tokens.	unique	triggered		1	1	1	0	Cryptcaller Chariot	implemented		
+b8d1a98fa9bc	Whenever you discard N or more cards, create that many tapped N/N black Zombie creature tokens.	unique	triggered		1	1	1	1	Cryptcaller Chariot	proved (own test)		
 b8d24e9983a5	Put target creature on top of its owner's library. If that creature is red, you may put it on the bottom of its owner's library instead.	unique	replacement		1	1	0	0	Ether Well	not started		
 b8d32999bb5f	When this creature enters, each opponent discards a card. For each opponent who can't, put N +N/+N counters on this creature.	unique	triggered		1	1	0	0	Skullslither Worm	not started		
 b8d5f5286bb2	When this Siege enters, target creature an opponent controls gets -N/-N until end of turn.	unique	triggered		1	1	0	0	Invasion of Innistrad // Deluge of the Dead	not started		

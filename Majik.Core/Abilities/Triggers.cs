@@ -484,6 +484,34 @@ public static class Triggers
     }
 
     /// <summary>
+    /// "Whenever you discard one or more [cards], …" (CR 603.2c): once for the cards one event discards,
+    /// however many, their number the firing's <see cref="TriggeredAbility.TriggeringAmount"/> ("that
+    /// many"). "You" is the ability's controller as they are discarded (CR 109.5).
+    /// </summary>
+    /// <param name="cards">Which cards count; every card when null.</param>
+    public static BatchedTriggerCondition YouDiscardOneOrMore(Func<ICard, bool>? cards = null) =>
+        BatchedTriggerCondition.On<DiscardedEvent>((e, ability) =>
+        {
+            if (!ReferenceEquals(e.Player, You(ability, ability.Controller!)) || cards?.Invoke(e.Card) == false) return false;
+            (ability as TriggeredAbility)?.SetTriggeringPlayer(e.Player);
+            (ability as TriggeredAbility)?.SetTriggeringAmount(
+                e.Together.Of(e.Player).Count(d => cards?.Invoke(d.Card) != false));
+            return true;
+        });
+
+    /// <summary>"Whenever one or more players discard one or more cards, …" (CR 603.2c): once for the whole
+    /// event, the number of cards discarded in it the firing's amount.</summary>
+    public static BatchedTriggerCondition OneOrMorePlayersDiscard() =>
+        new(new EventTriggerCondition<DiscardedEvent>((e, ability) =>
+        {
+            (ability as TriggeredAbility)?.SetTriggeringAmount(e.Together.Discards.Count);
+            return true;
+        }))
+        {
+            AcrossPlayers = true,
+        };
+
+    /// <summary>
     /// CR 118.8 / CR 119.4 — "Whenever you pay life, …" trigger. Fires on
     /// <see cref="LifePaidEvent"/> where <paramref name="player"/> matches the
     /// paying player (CR 109.5 — "you"). Distinct from a "whenever you lose

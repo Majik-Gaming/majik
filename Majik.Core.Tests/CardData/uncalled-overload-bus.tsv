@@ -5,7 +5,6 @@ Borborygmos Enraged	IEventBus	Factory:owner/name/args	-	handler:CombatDamageDeal
 Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Choke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Conversion	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEvent
-Cryptcaller Chariot	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Darksteel Forge	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
@@ -14,7 +13,6 @@ Esper Sentinel	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Fear of Missing Out	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Leonin Arbiter	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Vault	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Marauding Mako	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Nadu, Winged Wisdom	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Narset, Parter of Veils	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:NarsetDrawRestrictionReplacementx2
 Nettle Sentinel	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

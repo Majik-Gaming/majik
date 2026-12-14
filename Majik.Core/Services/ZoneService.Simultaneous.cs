@@ -326,6 +326,17 @@ public partial class ZoneService
         else after();
     }
 
+    /// <summary>CR 603.2c — the discards of the open simultaneous move, announced together after its moves
+    /// (<see cref="AfterTheseMoves"/>). Null when none is open: a discard alone is its own event.</summary>
+    internal DiscardBatchBuilder? JoinDiscards()
+    {
+        if (_simultaneous is not { } open) return null;
+        if (open.Discards is not null) return open.Discards;
+        var discards = open.Discards = new DiscardBatchBuilder();
+        open.After(discards.Publish);
+        return discards;
+    }
+
     /// <summary>
     /// CR 400.7, 704.3 — <paramref name="card"/> is already moving in the open
     /// simultaneous move: a second move of it (a creature that is both a
@@ -473,6 +484,7 @@ public partial class ZoneService
         public int InstructionIndex { get; set; }
 
         public EntryBatch? Batch => batch;
+        public DiscardBatchBuilder? Discards { get; set; }
         public ResolutionContext? Context => ctx;
         private sealed record Contribution(IReadOnlyList<PlannedMove> Moves, ObjectRef?[] Stamps,
             ResolutionContext Context, int Index)
