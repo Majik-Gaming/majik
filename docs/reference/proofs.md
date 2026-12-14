@@ -23,6 +23,8 @@ A whole-line family gets the six scenarios (step L16) from a `WholeLineProof<TFa
 
 `enters-gain-life` (#5905) uses this kit for fixed positive life gains when a one-face permanent enters (CR 603.6a, 109.5, 119.3). It includes the gain lands and exercises the `EntersSelf` trigger frame with `EffectDef.GainLife`. Its proof partitions are `1` and `more than 1`. A guard compares hand-written card builders for these lines with main so the set of legacy builders can only shrink.
 
+`prowess` (#5924) reads a whole list of keywords with at least one prowess on a one-face creature (CR 702.108), beside flying, haste, menace or vigilance, and keeps every printed instance, since each triggers separately (CR 702.108b). Its partitions are `single` and `multiple`. Its reading games cast a noncreature spell with a definition-built creature on the battlefield and play the combat games of the other keywords; its per-card games run a whole turn, to cleanup.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage.

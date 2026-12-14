@@ -1,5 +1,6 @@
 key	owner
 family:enters-gain-life	#5905
+family:prowess	#5924
 unit:definition	#4625
 family:equip	#5337
 starts:Equip 	#5337
