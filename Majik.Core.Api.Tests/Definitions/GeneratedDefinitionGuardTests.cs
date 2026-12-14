@@ -63,8 +63,9 @@ public sealed class GeneratedDefinitionGuardTests
         var abilities = committed.Faces.SelectMany(f => f.Abilities).ToList();
         foreach (var ability in abilities.Distinct())
         {
-            var lines = card.Lines.Count(l => l.Abilities.Contains(ability));
-            if (lines != abilities.Count(a => a == ability))
+            // CR 702.108b — one line may print a keyword twice, so instances are counted, not lines.
+            var printed = card.Lines.Sum(l => l.Abilities.Count(a => a == ability));
+            if (printed != abilities.Count(a => a == ability))
                 yield return $"check 5: {row.Name}: {Name(ability)} is not the ability of exactly one printed line";
         }
         foreach (var line in card.Lines.Where(l => l.Abilities.Any(a => !abilities.Contains(a))))
@@ -174,6 +175,30 @@ public sealed class GeneratedDefinitionGuardTests
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain("its definition");
         problems[1].Should().StartWith("check 5").And.Contain("line 1 is missing");
+    }
+
+    // CR 702.108b — a card may print one keyword twice (Thor Odinson), and has both instances.
+    [Fact]
+    public void ARepeatedKeyword_AsGenerated_HasNoProblem()
+    {
+        var card = Generated("Prowess, prowess");
+
+        Check("Prowess, prowess", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void AWrongNumberOfARepeatedKeyword_FailsCheck2AndCheck5(int instances)
+    {
+        var card = Generated("Prowess, prowess");
+
+        var problems = Check("Prowess, prowess", Definition([.. Enumerable.Repeat("Prowess", instances)]),
+            DefinitionSource.Write(card), 1);
+
+        problems.Should().HaveCount(2);
+        problems[0].Should().StartWith("check 2").And.Contain("its definition");
+        problems[1].Should().StartWith("check 5").And.Contain("Prowess").And.Contain("exactly one printed line");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
@@ -82,7 +83,10 @@ public sealed class CardBuildContextGuardTests
         Counts(deckServices).Should().BeEquivalentTo(Counts(directServices),
             $"building {name} through the deck path must register exactly what its factory registers");
 
-        Keywords(deck).Should().OnlyHaveUniqueItems($"{name} must not get a keyword twice");
+        // CR 702.108b — a card may print a keyword twice (Thor Odinson), and then has that many.
+        var printed = PrintedKeywordLines.Parse(entity!.OracleText).Select(k => k.Name.ToLowerInvariant()).ToList();
+        Keywords(deck).GroupBy(k => k).Where(g => g.Count() > Math.Max(1, printed.Count(p => p == g.Key))).Select(g => g.Key)
+            .Should().BeEmpty($"{name} must not get a keyword more often than it prints it");
         Keywords(direct).Except(Keywords(deck)).Should().BeEmpty($"{name} must keep its factory's keywords");
 
         var directMana = Abilities(direct).OfType<IManaAbility>().Count();
