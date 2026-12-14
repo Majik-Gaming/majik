@@ -31,8 +31,8 @@ namespace Majik.Core.CardData.Factories;
 /// Modelled as five <see cref="ManaAbility"/> instances (one per WUBRG) —
 /// the same any-colour pattern as <see cref="GlimmervoidFactory"/> /
 /// Mox Opal / City of Brass. Each uses the additional-cost overload of
-/// <see cref="ManaAbility"/> (the Horizon-land "{T}, Pay 1 life" shape —
-/// see <see cref="HorizonLandBinder.AttachPayLifeMana"/>):
+/// <see cref="ManaAbility"/>. The printed condition keeps the line out of
+/// <see cref="CostedManaLine"/>:
 ///   - <c>additionalCostPayer</c> = <c>p =&gt; p.LoseLife(1)</c> — the
 ///     printed "Pay 1 life" cost.
 ///   - <c>canActivateCheck</c> gates legality on three conditions:

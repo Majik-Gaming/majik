@@ -118,19 +118,9 @@ public static class ShefetDunesFactory
         var land = (Land)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = land;
 
-        // ----------------------------------------------------------------
-        // {T}, Pay 1 life: Add {W}.  (CR 605.1 — mana ability, no stack.)
-        // Painland / Horizon-Canopy shape: canActivateCheck gates on
-        // !IsTapped AND a life floor (CR 119.4 — can't pay a life cost you
-        // can't afford; LifeTotal must exceed 1). additionalCostPayer pays
-        // 1 life (CR 118.4) after the {T} tap.
-        // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(
-            source: land,
-            controller: owner,
-            manaGenerated: ManaCost.Parse("W"),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && Majik.Core.Rules.LifePayment.CanPay(abilitySource.Controller ?? owner, 1)),
-            additionalCostPayer: ManaAbilityCosts.PayLife(1)));
+        // {T}, Pay 1 life: Add {W}. — the same lowering the text of a
+        // deck-built card gets (CostedManaLine).
+        CostedManaLine.Read("{T}, Pay 1 life: Add {W}.")!.Bind(land, owner);
 
         // ----------------------------------------------------------------
         // {2}{W}{W}, {T}, Sacrifice a Desert:

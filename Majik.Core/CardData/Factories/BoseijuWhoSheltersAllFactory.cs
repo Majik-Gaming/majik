@@ -17,9 +17,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Same legendary-land family as Boseiju, Who Endures
 /// (<see cref="BoseijuFactory"/>); this factory reuses the JSON-identity +
-/// in-code mana-ability scaffolding pattern, with the pay-life mana shape
-/// borrowed from the Horizon Canopy painless-dual cycle
-/// (<see cref="Majik.Core.CardData.HorizonLandBinder.AttachPayLifeMana"/>).
+/// in-code mana-ability scaffolding pattern. Its rider keeps the line out of
+/// <see cref="Majik.Core.CardData.CostedManaLine"/>.
 ///
 /// ## Implemented (v1)
 /// - <b>Identity</b> — Legendary Land, loaded from
