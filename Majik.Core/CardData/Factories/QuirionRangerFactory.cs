@@ -35,19 +35,13 @@ namespace Majik.Core.CardData.Factories;
 ///   to its owner's hand"; effect = "Untap target creature". This is NOT a
 ///   mana ability (CR 605.1 — it produces no mana). Modelled as a standard
 ///   <see cref="ActivatedAbility"/> with a single
-///   <see cref="ReturnAForestYouControlCost"/> in its <c>Costs</c> list and a
+///   <see cref="ReturnPermanentYouControlCost"/> in its <c>Costs</c> list and a
 ///   1..1 "target creature" <see cref="TargetRequest"/>. The engine pays the
 ///   cost through <see cref="CostPayment.PayCosts"/> during
 ///   <see cref="Majik.Core.Game.Activating.ActivationPipeline"/>.
 /// - <b>Return-a-Forest cost (CR 118)</b>: the cost is illegal unless the
-///   activating player controls at least one Forest on the battlefield. On
-///   payment the first eligible Forest the player controls (or
-///   <see cref="ReturnAForestYouControlCost.ChosenForest"/> if pre-set by an
-///   agent / test) moves from the battlefield to its owner's hand
-///   (CR 701.10). Routes through the registered
-///   <see cref="ZoneService"/> when one exists so LTB / CardMovedEvent fire;
-///   falls back to raw zone manipulation otherwise (mirrors
-///   <see cref="AdditionalCost"/>'s Sacrifice payment).
+///   activating player controls a Forest, and the player chooses which one
+///   returns to its owner's hand (CR 601.2h).
 /// - <b>"Activate only once each turn" (CR 602.5b)</b>:
 ///   <see cref="ActivatedAbility.OnceEachTurn"/>.
 /// - <b>Untap-target-creature effect (CR 701.27)</b>: on resolution the
@@ -72,9 +66,6 @@ namespace Majik.Core.CardData.Factories;
 ///   production agent enumerates the live battlefield itself (same posture as
 ///   <see cref="ArborElfFactory"/> / Solitude). Resolve-time recheck enforces
 ///   the creature predicate.
-/// - <b>Forest choice</b>: when more than one Forest is controlled and no
-///   explicit <see cref="ReturnAForestYouControlCost.ChosenForest"/> is set,
-///   the cost returns the first eligible Forest deterministically.
 /// </summary>
 [CardName("Quirion Ranger")]
 public static class QuirionRangerFactory
@@ -94,7 +85,8 @@ public static class QuirionRangerFactory
 
         // CR 118 — "Return a Forest you control to its owner's hand" is the entire
         // activation cost.
-        var returnForestCost = new ReturnAForestYouControlCost(owner);
+        var returnForestCost = new ReturnPermanentYouControlCost(
+            "a Forest", static p => CurrentTypes.HasSubtype(p, CardSubtype.Forest));
 
         // CR 701.27 — "Untap target creature." Re-validate the chosen target
         // at resolution (CR 608.2b) and untap if still a creature on the
@@ -137,85 +129,5 @@ public static class QuirionRangerFactory
         card.AddAbility(untapAbility);
 
         return card;
-    }
-}
-
-/// <summary>
-/// Quirion Ranger's activation cost — "Return a Forest you control to its
-/// owner's hand" (CR 118).
-/// </summary>
-public sealed class ReturnAForestYouControlCost : ICost
-{
-    private readonly Player _controller;
-
-    /// <summary>
-    /// Optional explicit Forest to return. When null, the cost returns the
-    /// first eligible Forest the controller controls (deterministic).
-    /// </summary>
-    public Permanent? ChosenForest { get; set; }
-
-    public string Description => "Return a Forest you control to its owner's hand";
-
-    internal ReturnAForestYouControlCost(Player controller)
-    {
-        _controller = controller ?? throw new ArgumentNullException(nameof(controller));
-    }
-
-    /// <summary>
-    /// CR 118 — legal only while the player controls an eligible Forest on the
-    /// battlefield.
-    /// </summary>
-    public bool CanPay(Player player)
-    {
-        if (player == null) return false;
-        return PickForest(player) != null;
-    }
-
-    /// <summary>
-    /// CR 701.10 — move the chosen Forest from the battlefield to its owner's
-    /// hand. Routes through the
-    /// registered <see cref="ZoneService"/> when one exists so LTB /
-    /// CardMovedEvent fire; falls back to raw zone manipulation otherwise
-    /// (mirrors <see cref="AdditionalCost"/>'s Sacrifice payment).
-    /// </summary>
-    public void Pay(Player player)
-    {
-        ArgumentNullException.ThrowIfNull(player);
-        var forest = PickForest(player)
-            ?? throw new Majik.Core.Domain.Exceptions.InvalidPlayerActionException(
-                "Cannot pay cost: no Forest you control to return.");
-
-        var owner = forest.Owner ?? player;
-        var holder = forest.Controller ?? owner;
-
-        var zones = ZoneServiceRegistry.Get(holder);
-        if (zones != null)
-        {
-            zones.MoveCard(forest, ZoneType.Battlefield, ZoneType.Hand, owner);
-        }
-        else
-        {
-            Majik.Core.Primitives.Fx.BounceToHand(forest);
-        }
-    }
-
-    /// <summary>
-    /// The Forest to return: the explicit <see cref="ChosenForest"/> if it is
-    /// a currently-eligible Forest the player controls, else the first
-    /// eligible Forest on the player's battlefield.
-    /// </summary>
-    private Permanent? PickForest(Player player)
-    {
-        bool Eligible(Permanent p) =>
-            p.Zone == ZoneType.Battlefield
-            && ReferenceEquals(p.Controller ?? p.Owner, player)
-            && p.HasType(CardType.Land)
-            && p.HasSubtype(CardSubtype.Forest);
-
-        if (ChosenForest != null && Eligible(ChosenForest)) return ChosenForest;
-
-        return player.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            .FirstOrDefault(Eligible);
     }
 }

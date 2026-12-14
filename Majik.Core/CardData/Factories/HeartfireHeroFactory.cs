@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///    opponent."
 ///
 /// "The first time each turn" is of this object (CR 400.7):
-/// <see cref="CardBuildContext.FlagForThisTurn(ICard)"/>. "Its power" is last
+/// <see cref="CardBuildContext.FlagForThisTurn(ICard, string)"/>. "Its power" is last
 /// known information (CR 603.10a), and the Hero deals the damage.
 /// </summary>
 [CardName("Heartfire Hero")]
@@ -34,7 +34,8 @@ public static class HeartfireHeroFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var card = Shape(ctx.Owner);
-        Wire(card, ctx.Owner, ctx.FlagForThisTurn(card));
+        Wire(card, ctx.Owner, ctx.FlagForThisTurn(card,
+            "Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn"));
         return card;
     }
 

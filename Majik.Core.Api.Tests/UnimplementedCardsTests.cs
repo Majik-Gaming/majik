@@ -358,7 +358,6 @@ public class UnimplementedCardsTests
         ["Cori-Steel Cutter"] = 4786,
         ["Ocelot Pride"] = 4789,
         ["Skateboard"] = 4790,
-        ["Tameshi, Reality Architect"] = 4791,
     };
 
     [Fact]

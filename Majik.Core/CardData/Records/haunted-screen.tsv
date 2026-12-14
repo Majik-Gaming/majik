@@ -1,0 +1,6 @@
+card	line	proved by	text
+Haunted Screen	hash	fc10b0c9457d5064	
+Haunted Screen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Haunted Screen	1	-	{T}: Add {W} or {B}.
+Haunted Screen	2	LifeManaLinesInAGameTests.ACopyThatEnters_PaysItsControllersLife, LifeManaLinesInAGameTests.APermanent_PaysItsPrintedLifeForOneMana_AsAPayment_NotDamage, LifeManaLinesInAGameTests.AfterAControlChange_AtFourSeats_TheNewControllerPays	{T}, Pay 1 life: Add {G}, {U}, or {R}.
+Haunted Screen	3	-	{7}: Put seven +1/+1 counters on this artifact. It becomes a 0/0 Spirit creature in addition to its other types. Activate only once.

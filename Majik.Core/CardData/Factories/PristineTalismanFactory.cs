@@ -22,10 +22,8 @@ namespace Majik.Core.CardData.Factories;
 ///   don't use the stack; {C} folds into the generic bucket via
 ///   <see cref="ManaCost.Parse"/> per CR 107.4c) carrying the
 ///   "you gain 1 life" rider through the additional-effect overload of
-///   <see cref="ManaAbility"/> (the same seam the Horizon Canopy "Pay 1
-///   life" painless-dual cycle uses for its life side-effect, see
-///   <see cref="Majik.Core.CardData.HorizonLandBinder.AttachPayLifeMana"/>,
-///   and the Ice Age painlands' damage rider — only the sign of the life
+///   <see cref="ManaAbility"/> (the same seam as the Ice Age painlands' damage
+///   rider — only the sign of the life
 ///   change differs).
 ///
 /// <para>

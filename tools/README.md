@@ -8,6 +8,20 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
 | `pr-shepherd.sh` | Watches the open pull requests and wakes a session only when one needs an agent. | `pr-shepherd.tests.sh` |
 | `catalog.sh` | Regenerates the ability catalog. | (guard test) |
+| `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
+
+## The ability status page
+
+<https://majik-gaming.github.io/majik/> shows the figures of `Majik.Core/CardData/Catalog` (#5812).
+`.github/workflows/status-page.yml` rebuilds and deploys it on every push to `main`; it is not a required check.
+
+```bash
+node tools/status-page/build-status.mjs _site/index.html   # build it locally, then open the file
+node --test tools/status-page/build-status.test.mjs        # its tests
+```
+
+The generator stops, naming the file, when a column it reads is missing or a row has a status it does not know. A new
+status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) is added to its `stages` map.
 
 ## pr-shepherd.sh
 

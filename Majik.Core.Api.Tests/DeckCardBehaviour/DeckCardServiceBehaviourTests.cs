@@ -34,7 +34,6 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
     {
         ["Cori-Steel Cutter"] = "the second spell of the turn made no Monk token (flurry)",
         ["Ocelot Pride"] = "no Cat token at the end step after gaining life (life 23)",
-        ["Tameshi, Reality Architect"] = "its ability did not return Mishra's Bauble to the battlefield (Graveyard); Alice has 0 cards in hand after returning a land, should be 2 (the land and a draw); the activation is offered but does nothing",
     };
 
     [Fact]
@@ -663,8 +662,11 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Memnite").InstanceId);
         });
 
+    // Casting Tameshi can spend both of Basics2's Plains; the third leaves the
+    // {W} the activation needs.
     private static Task<string?> Tameshi() => CastThen(
-        new Seat(Hand: new[] { "Tameshi, Reality Architect" }, Battlefield: Basics2, Graveyard: new[] { "Mishra's Bauble" }), new Seat(),
+        new Seat(Hand: new[] { "Tameshi, Reality Architect" }, Battlefield: Basics2.Append("Plains").ToArray(),
+            Graveyard: new[] { "Mishra's Bauble" }), new Seat(),
         "Tameshi, Reality Architect", (t, c) => new[] { Activate(t, c) },
         (t, _) =>
         {

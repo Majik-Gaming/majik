@@ -21,6 +21,8 @@ The Magic: The Gathering Comprehensive Rules (**2025-11-14**) are canonical for 
 
 Status and task lists live on the project board, not in this repository: <https://github.com/users/bg9m9r/projects/4>.
 
+How much of the card pool works, ability by ability, is on the [ability status page](https://majik-gaming.github.io/majik/), rebuilt from the card catalog on every push to `main` ([how](./tools/README.md#the-ability-status-page)).
+
 ## Projects
 
 Solution: `Majik.sln`.

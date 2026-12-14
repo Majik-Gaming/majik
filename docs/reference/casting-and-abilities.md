@@ -73,7 +73,7 @@ object announces only objects that became targets of it.
 
 `Majik.Core/Game/Activating/ActivationPipeline.cs` is the one way an activated or loyalty ability is activated: stage 602.2a, then 601.2b to 601.2i (CR 602.2b), on the same pipeline, journal and payment stages as casting (`Majik.Core/Game/Proposals/`). `ActivationTotal` is the one pricing of an activation (#5148): a mana cost that depends on the target (`ManaCostCost.ReadsTargets`, an equip cost) is given the targets and never reads the ones an ability object holds; the offer asks whether some legal target makes it payable, and the target prompt lists those targets. The total is locked in at 601.2f, the cost choices and the payment are asked in 601.2g, and costs are paid only in 601.2h; a loyalty cost is one of them. A refusal reverses the journal and publishes `ActivationReversedEvent`, and `PriorityLoop` treats it as it treats a refused cast. An accepted action is dispatched in one place, `PriorityLoop` with the dispatchers `TurnDriver` gives it; the facade has none of its own. A mana ability is not proposed and does not use the stack (CR 605.3). `ActivationPipelineGuardTests` fails on a second path, and the build fails on a `Stack.Push` outside `OntoTheStack.Put`, which the two commit stages, the trigger drain and `SpellCopier` call (#4608, #5300).
 
-A text-built mana ability whose line has a cost beyond mana and {T} is read whole by `CostedManaLine` (`Majik.Core/CardData/`) and lowered to ordinary `ManaAbility` objects, one per choice; `OracleManaBinder` removes the line before its other patterns run. It reads "{T}, Pay {E}…: Add …" with a plain list of outputs (CR 107.14). Any other wording stays unbound and in the mana inventory (`Majik.Core/CardData/unresolved-mana-lines.tsv`), never bound in part. The ability pays the energy itself (`ManaAbilityCosts.PayEnergy`) and captures nothing about its source, so a copy re-homes it (CR 707.2). A factory that owns such a line lowers it the same way (#4074).
+A text-built mana ability whose line has a cost beyond mana and {T} is read whole by `CostedManaLine` (`Majik.Core/CardData/`) and lowered to ordinary `ManaAbility` objects, one per choice; `OracleManaBinder` removes the line before its other patterns run. It reads "{T}, Pay {E}…: Add …" (CR 107.14) and "{T}, Pay N life: Add …" (CR 119.4, 119.8) with a plain list of outputs; a "Spend this mana only …" sentence is taken off first and restricts the mana (CR 106.6). Any other wording stays unbound and in the mana inventory (`Majik.Core/CardData/unresolved-mana-lines.tsv`), never bound in part (a printed condition or rider keeps its own binding, as Spire of Industry's and Boseiju's do). The ability pays the energy itself (`ManaAbilityCosts.PayEnergy`), life is paid by the one payment rule (`ManaAbilityCosts.PayLife`, `LifePayment.CanPay`), and nothing captures the source or a player, so a control change or a copy pays from its own controller (CR 602.2b, 707.2). A factory that owns such a line lowers it the same way (#4074).
 
 CR 106.12 and 605.1b distinguish a permanent tapped for mana using its own tap symbol from mana entering a pool. The trigger manager snapshots the triggered mana abilities that match the event. The mana engine resolves their choices and effects during the activation or deposit (CR 605.4a). A tap trigger reads the originating ability's production after replacements. Each added unit retains the trigger's source, duration and spending restriction. The payment search projects the same alternatives and validates the units it spends. A reversed activation takes back its bonus units, reversible damage and pending triggers together (CR 732.1).
 
@@ -146,6 +146,21 @@ After collecting a trigger's targets, the drain processes pending concessions be
 The printed Max speed paragraph is a single copiable static grant (CR 702.178a, 707.2). Its child can trigger while present. An already-fired child resolves independently of the grant (CR 113.7a). A simulation fork preserves the pending firing with its source and controller. Reconstruction of card abilities already on the stack is tracked in #5533.
 
 A scry or surveil instruction enters through `ScryAction.RunAsync` or `SurveilAction.RunAsync`. The acting player orders replacements on `LibraryActionIntent` before the engine looks at their library (CR 614.5, 616.1). A converted draw uses both draw tiers. A surviving action reports its instructed count and the cards actually seen, including a positive instruction on an empty library (CR 701.22, 701.25). Simultaneous scries collect all partitions in APNAP order before moving cards.
+
+### Once each turn
+
+What an object did this turn is kept on the object with the turn it happened in, so a new turn, whoever's it is,
+starts over without anything listening for it (CR 500.1), a new object has not done it (CR 400.7), and a copy of
+the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEachTurn` or
+`ManaAbility.OnceEachTurnLine` (CR 602.5b). "This ability triggers only once each turn" is
+`TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
+source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
+ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
+time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+`TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
+
+A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which
+(CR 601.2h).
 
 ### Equipment entry
 

@@ -19,8 +19,7 @@ namespace Majik.Core.Tests.CardData;
 ///    control an artifact."
 ///
 /// Same shape as <see cref="GlimmervoidFactory"/> (any-colour land with an
-/// artifact-presence gate) plus the Horizon-land "{T}, Pay 1 life" mana
-/// cost (see <see cref="HorizonLandBinder.AttachPayLifeMana"/>).
+/// artifact-presence gate) plus a "{T}, Pay 1 life" mana cost.
 ///
 /// Covers:
 ///   - Card identity (Land, non-basic, no subtypes, no supertypes).

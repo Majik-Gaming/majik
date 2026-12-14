@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blightsoil Druid	hash	fa53e0ddd0264d34	
+Blightsoil Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Druid 1/2
+Blightsoil Druid	1	LifeManaLinesInAGameTests.ACopyThatEnters_PaysItsControllersLife, LifeManaLinesInAGameTests.ACreature_CannotPayUntilItCanTap, LifeManaLinesInAGameTests.APermanent_PaysItsPrintedLifeForOneMana_AsAPayment_NotDamage, LifeManaLinesInAGameTests.APlayerWhoCantLoseLife_CantPayIt, LifeManaLinesInAGameTests.AfterAControlChange_AtFourSeats_TheNewControllerPays, LifeManaLinesInAGameTests.WithTooLittleLife_TheActivationIsRefused_AndNothingIsCharged	{T}, Pay 1 life: Add {G}.

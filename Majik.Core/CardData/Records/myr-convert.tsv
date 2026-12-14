@@ -1,0 +1,5 @@
+card	line	proved by	text
+Myr Convert	hash	5ed7601d633562e1	
+Myr Convert	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Phyrexian Myr 2/1
+Myr Convert	1	-	Toxic 1
+Myr Convert	2	LifeManaLinesInAGameTests.ACopyThatEnters_PaysItsControllersLife, LifeManaLinesInAGameTests.ACreature_CannotPayUntilItCanTap, LifeManaLinesInAGameTests.APermanent_PaysItsPrintedLifeForOneMana_AsAPayment_NotDamage, LifeManaLinesInAGameTests.AfterAControlChange_AtFourSeats_TheNewControllerPays, LifeManaLinesInAGameTests.LifeIsPaidDownToZero_ThenThePlayerLoses, LifeManaLinesInAGameTests.WithTooLittleLife_TheActivationIsRefused_AndNothingIsCharged	{T}, Pay 2 life: Add one mana of any color.
