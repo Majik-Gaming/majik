@@ -33,6 +33,10 @@ public static class FamilyCards
     /// that have a line no family reads and no test claims: what is left to do.</summary>
     public static IReadOnlyList<CardEntity> PartlyRead() => Split.Value.Partly;
 
+    /// <summary>Every card of the pool a player's game refuses at two seats (<c>CardPlayability</c>), with the reason: the
+    /// pass <see cref="Rows"/> is divided by, kept for the catalog (#5889).</summary>
+    public static IReadOnlyDictionary<string, string> Gate() => Split.Value.Gate;
+
     /// <summary>The cards of <see cref="Rows"/> with no rules text: line 0 is all there is to prove.</summary>
     public static IEnumerable<CardEntity> WithoutRulesText() => Rows().Where(r => Records.Lines(r).All(l => l.Line == 0));
 
@@ -55,7 +59,8 @@ public static class FamilyCards
         return read;
     }
 
-    private sealed record Pool(IReadOnlyList<CardEntity> Read, IReadOnlyDictionary<string, string> Refused, IReadOnlyList<CardEntity> Partly);
+    private sealed record Pool(IReadOnlyList<CardEntity> Read, IReadOnlyDictionary<string, string> Refused, IReadOnlyList<CardEntity> Partly,
+        IReadOnlyDictionary<string, string> Gate);
 
     private static Pool Divide()
     {
@@ -69,10 +74,12 @@ public static class FamilyCards
             var read = new List<CardEntity>();
             var partly = new List<CardEntity>();
             var refused = new Dictionary<string, string>(StringComparer.Ordinal);
+            var gate = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
             {
                 var why = Majik.Core.Api.CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo)
                     .ToDictionary(r => r.Name, r => r.Reason, StringComparer.Ordinal);
+                foreach (var (name, reason) in why) gate[name] = reason;
                 foreach (var row in chunk)
                 {
                     // A reversible printing is built as the card it prints twice and judged by that card's record.
@@ -91,7 +98,7 @@ public static class FamilyCards
                     }
                 }
             }
-            return new Pool(read, refused, partly);
+            return new Pool(read, refused, partly, gate);
         }).GetAwaiter().GetResult();
     }
 }
