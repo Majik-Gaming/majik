@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiritual Guardian	hash	39a3a152f2dbeb39	
+Spiritual Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Spirit 3/4
+Spiritual Guardian	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

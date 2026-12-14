@@ -36,6 +36,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     private const string One = "1";
     private const string More = "more than 1";
     private const string Cleric = "Lone Missionary";
+    private const string GeneratedCreature = "Amateur Hero";
     private const string Land = "Radiant Fountain";
     private static EntersGainLifeProof Proof() => new();
 
@@ -205,14 +206,16 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Concession_OnlyRemovesTheTriggerIfItsControllerLeaves(bool controllerLeaves)
+    [InlineData(Cleric, 4, true)]
+    [InlineData(Cleric, 4, false)]
+    [InlineData(GeneratedCreature, 2, true)]
+    [InlineData(GeneratedCreature, 2, false)]
+    public async Task Concession_OnlyRemovesTheTriggerIfItsControllerLeaves(string name, int amount, bool controllerLeaves)
     {
         using var scene = new Scene(seats: 3);
         var game = scene.Game;
-        var card = controllerLeaves ? await game.EnterAsync(game.Alice, Cleric)
-            : ControlledNotOwned.Put(game, game.Bob, game.Carol!, Cleric);
+        var card = controllerLeaves ? await game.EnterAsync(game.Alice, name)
+            : ControlledNotOwned.Put(game, game.Bob, game.Carol!, name);
         var leaving = controllerLeaves ? game.Alice : game.Bob;
         Task? concession = null;
         var life = game.Record<LifeChangedEvent>();
@@ -223,35 +226,39 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         game.Game.Departures.Should().ContainSingle().Which.Player.Should().BeSameAs(leaving);
         game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).Should().NotContain(card, "its owner left (CR 800.4a)");
         game.Services.Stack.GetAll().Should().BeEmpty();
-        game.Players.Select(p => p.LifeTotal).Should().Equal(20, 20, controllerLeaves ? 20 : 24);
+        game.Players.Select(p => p.LifeTotal).Should().Equal(20, 20, controllerLeaves ? 20 : 20 + amount);
         if (controllerLeaves) life.Should().BeEmpty();
         else life.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Carol);
         game.Game.Standing.Winner.Should().BeNull("two seats are still playing");
     }
 
-    [Fact]
-    public async Task CloneEntersWithTheCopiedTrigger_AndTheOriginalDoesNotTriggerAgain()
+    [Theory]
+    [InlineData(Cleric, 4)]
+    [InlineData(GeneratedCreature, 2)]
+    public async Task CloneEntersWithTheCopiedTrigger_AndTheOriginalDoesNotTriggerAgain(string name, int amount)
     {
         using var game = Table.New();
-        var original = game.Place(game.Bob, Cleric);
+        var original = game.Place(game.Bob, name);
         game.Script(game.Alice).QueueFromPile(original);
         var clone = (Permanent)await ScenarioKit.Cast(game, game.Alice, "Clone", "3U");
         var life = game.Record<LifeChangedEvent>();
         await game.ResolveAsync();
 
         clone.Zone.Should().Be(ZoneType.Battlefield);
-        clone.GetEffectiveName().Should().Be(Cleric, "CR 707.2 copies printed characteristics");
-        game.Alice.LifeTotal.Should().Be(24);
+        clone.GetEffectiveName().Should().Be(name, "CR 707.2 copies printed characteristics");
+        game.Alice.LifeTotal.Should().Be(20 + amount);
         game.Bob.LifeTotal.Should().Be(20);
         life.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
     }
 
-    [Fact]
-    public async Task LeavingAndReturning_TriggersForEachObject()
+    [Theory]
+    [InlineData(Cleric, 4)]
+    [InlineData(GeneratedCreature, 2)]
+    public async Task LeavingAndReturning_TriggersForEachObject(string name, int amount)
     {
         using var game = Table.New();
         var life = game.Record<LifeChangedEvent>();
-        var card = await game.EnterAsync(game.Alice, Cleric);
+        var card = await game.EnterAsync(game.Alice, name);
         var first = card.Ref;
         AtPriority(game, card, () =>
         {
@@ -261,8 +268,8 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         await game.ResolveAsync();
 
         card.Ref.Should().NotBe(first, "it reentered as a new object (CR 400.7)");
-        life.Select(e => e.NewLife).Should().Equal(24, 28);
-        game.Alice.LifeTotal.Should().Be(28);
+        life.Select(e => e.NewLife).Should().Equal(20 + amount, 20 + 2 * amount);
+        game.Alice.LifeTotal.Should().Be(20 + 2 * amount);
     }
 
     [Fact]
@@ -333,19 +340,25 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         game.Players.Select(p => p.LifeTotal).Should().Equal([23, 20, 20], "CR 303.4 and 109.5 use the Aura's controller");
     }
 
-    [Fact]
-    public Task AStackedGain_SurvivesSaveAndReplay() => CheckStackedGain(compareBot: false);
+    [Theory]
+    [InlineData(Land)]
+    [InlineData(GeneratedCreature)]
+    public Task AStackedGain_SurvivesSaveAndReplay(string name) => CheckStackedGain(name, compareBot: false);
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5533")]
-    public Task AStackedGain_ResolvesInTheBotsCopy() => CheckStackedGain(compareBot: true);
+    [Theory(Skip = "Blocked by Majik-Gaming/majik#5533")]
+    [InlineData(Land)]
+    [InlineData(GeneratedCreature)]
+    public Task AStackedGain_ResolvesInTheBotsCopy(string name) => CheckStackedGain(name, compareBot: true);
 
-    private static async Task CheckStackedGain(bool compareBot)
+    private static async Task CheckStackedGain(string name, bool compareBot)
     {
         const int seed = 591;
-        static GameFacade Position() => LiveTable.Create(new Seat(Hand: [Land]), new Seat(), new Seat()).Facade;
+        GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: [name], Battlefield: name == Land ? null : ["Plains", "Plains", "Plains"]),
+            new Seat(), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
-        var land = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == Land);
+        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == name);
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
@@ -355,12 +368,9 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
             var prompt = await Read(prompts.Reader);
             while (live.LiveStack.Top is not ITriggeredAbility)
             {
-                GameCommand command = prompt.PlayerId == live.Alice.Id
-                    && prompt.LegalActions?.PlayableLandIds.Contains(land.InstanceId) == true
-                    ? new PlayLandCommand(land.InstanceId)
-                    : SnapshotReplayTests.NextCommand(live, prompt);
-                prompt = await Answer(live, prompts.Reader, prompt, command);
+                prompt = await Answer(live, prompts.Reader, prompt, SetupCommand(prompt));
             }
+            ((ITriggeredAbility)live.LiveStack.Top!).Source.Should().BeSameAs(card);
             live.Alice.LifeTotal.Should().Be(20);
 
             string? forkState = null;
@@ -391,6 +401,17 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         finally
         {
             await stop.CancelAsync();
+        }
+
+        GameCommand SetupCommand(PromptDto prompt)
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
+            if (prompt.PlayerId == live.Alice.Id && prompt.LegalActions is { } legal)
+            {
+                if (legal.PlayableLandIds.Contains(card.InstanceId)) return new PlayLandCommand(card.InstanceId);
+                if (legal.CastableCardIds.Contains(card.InstanceId)) return LiveTable.Cast(card);
+            }
+            return SnapshotReplayTests.NextCommand(live, prompt);
         }
 
         static Task<PromptDto> Read(ChannelReader<PromptDto> reader) =>

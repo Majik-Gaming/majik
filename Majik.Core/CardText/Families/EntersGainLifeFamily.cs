@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -30,6 +31,9 @@ public sealed class EntersGainLifeFamily : WholeLineFamily
             : null;
 
     protected override string? SelfOf(CardEntity? card) => card is null ? null : OwnName;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
 
     /// <summary>The existing enters frame with the life-gain instruction.</summary>
     public static TriggeredAbilityDef Ability(LineReading reading) => new(new TriggerDef.EntersSelf(),
