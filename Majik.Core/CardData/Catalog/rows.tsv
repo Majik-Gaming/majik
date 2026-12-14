@@ -29649,7 +29649,7 @@ e5a849af0e55	Whenever you cast an artifact, instant, or sorcery spell, copy that
 e5ab02523aa3	+N: Look at the top N cards of your library. Put N of them into your hand and the other into your graveyard.	unique	activated		1	1	0	0	Ral, Izzet Viceroy	not started		
 e5afa6efa5e6	During your turn, Sun-Spider has flying.	unique	static		1	1	0	0	Sun-Spider, Nimble Webber	not started		
 e5b067020f72	Abilities your opponents activate that target a Merfolk you control cost {M} more to activate.	unique	static		1	1	0	0	Kopala, Warden of Waves	not started		
-e5b0a9777191	Sacrifice ~: Until your next turn, target player who was dealt combat damage by ~ this turn can't cast noncreature spells.	unique	activated		1	1	1	0	Hope of Ghirapur	implemented		
+e5b0a9777191	Sacrifice ~: Until your next turn, target player who was dealt combat damage by ~ this turn can't cast noncreature spells.	unique	activated		1	1	1	1	Hope of Ghirapur	proved (own test)		
 e5b0d84db599	II — Draw a card for each creature you control but don't own.	unique	triggered		1	1	0	0	The Horus Heresy	not started		
 e5b26ba9d176	{M}, {T}, Sacrifice this artifact: Create N N/N red Warrior creature tokens. They gain menace and haste until end of turn. Activate only as a sorcery.	unique	activated		1	1	0	0	Mardu Monument	not started		
 e5b4911d2288	Other artifact creatures you control have flying.	unique	static		1	1	0	0	Cyberdrive Awakener	not started		

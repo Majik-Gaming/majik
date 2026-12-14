@@ -4937,8 +4937,6 @@ new ReplacementBus	CardData/HiveOfTheEyeTyrantTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/HogaakFactoryTests.cs	4
 new Player	CardData/HogaakFactoryTests.cs	1
 new Player	CardData/HollowOneTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/HopeOfGhirapurFactoryTests.cs	5
-new EventBus	CardData/HopeOfGhirapurFactoryTests.cs	5
 new Player	CardData/HopeOfGhirapurFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/HorizonCanopyTests.cs	1
 new Player	CardData/HorizonCanopyTests.cs	4

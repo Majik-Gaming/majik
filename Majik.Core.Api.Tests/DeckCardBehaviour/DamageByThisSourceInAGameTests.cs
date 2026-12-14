@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -15,8 +16,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #5774 — Steel Hellkite's "a player dealt combat damage by this creature this
-/// turn", read from the turn's history of damage: the
+/// #5774 — Steel Hellkite's and Hope of Ghirapur's "a player dealt combat damage
+/// by this creature this turn", read from the turn's history of damage: the
 /// source is an object (CR 400.7), the recipient whoever was actually dealt the
 /// damage (CR 120.3, 615). Three seats throughout.
 /// </summary>
@@ -38,6 +39,9 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
     private static ActivatedAbility Sweep(Permanent hellkite) =>
         hellkite.Abilities.OfType<ActivatedAbility>().Single(a => a.OnceEachTurn);
 
+    private static ActivatedAbility Sacrifice(Permanent hope) =>
+        hope.Abilities.OfType<ActivatedAbility>().Single();
+
     private async Task Attack(int turn, params (Permanent Attacker, object Defender)[] attacks)
     {
         _game.Script(Alice).QueueAttackers(new CombatPlan(
@@ -56,6 +60,17 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
     {
         await ActivateSweep(hellkite, x);
         await _game.ResolveAsync();
+    }
+
+    private async Task<bool> ActivateHope(Permanent hope, Player target) =>
+        await _game.ActivateAsync(Alice, Sacrifice(hope), target);
+
+    // CR 601.2c — the players Alice is offered. None is named, so nothing is activated.
+    private async Task<IReadOnlyList<object>> HopeTargets(Permanent hope)
+    {
+        var asked = _game.Script(Alice).TargetRequestsSeen.Count;
+        (await _game.ActivateAsync(Alice, Sacrifice(hope))).Should().BeFalse();
+        return _game.Script(Alice).TargetRequestsSeen.Skip(asked).Single().LegalCandidates;
     }
 
     private async Task Cast(Player caster, string name, string mana, params object[] targets)
@@ -169,11 +184,13 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
     public async Task ADamagedPlayer_IsForgottenWhenTheNextTurnBegins()
     {
         var hellkite = Put(Alice, "Steel Hellkite");
+        var hope = Put(Alice, "Hope of Ghirapur");
         var bobTwo = Put(Bob, "Grizzly Bears");
-        await Attack(1, (hellkite, Bob));
+        await Attack(1, (hellkite, Bob), (hope, Bob));
 
         await _game.RunTurnAsync(Bob, 2);
 
+        (await HopeTargets(hope)).Should().BeEmpty("no player was dealt combat damage by it this turn");
         await SweepFor(hellkite, 2);
         bobTwo.Zone.Should().Be(ZoneType.Battlefield);
     }
@@ -246,9 +263,9 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
         bobTwo.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    // "Combat damage": damage it deals outside combat counts does not count.
+    // "Combat damage": damage it deals outside combat counts for neither card.
     [Fact]
-    public async Task NoncombatDamage_DoesNotCount_ThoughTheHistoryHasIt()
+    public async Task NoncombatDamage_CountsForNeitherCard_ThoughTheHistoryHasIt()
     {
         var hellkite = Put(Alice, "Steel Hellkite");
         var bobTwo = Put(Bob, "Mind Stone");
@@ -261,6 +278,17 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
         turn.WasDealtDamageBy(Bob, hellkite.Ref, combat: true).Should().BeFalse();
         await SweepFor(hellkite, 2);
         bobTwo.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task NoncombatDamage_LeavesHopeWithNoTarget()
+    {
+        var hope = Put(Alice, "Hope of Ghirapur");
+        _game.SetTurn(Alice);
+        await Cast(Alice, "Chandra's Ignition", "3RR", hope);
+
+        Bob.LifeTotal.Should().Be(19);
+        (await HopeTargets(hope)).Should().BeEmpty();
     }
 
     // CR 510.4 — first-strike and regular damage are each recorded under their own source.
@@ -303,16 +331,127 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
 
     // CR 800.4a — a player who has left is skipped; the game goes on.
     [Fact]
-    public async Task APlayerWhoLeft_IsNotSwept()
+    public async Task APlayerWhoLeft_IsNeitherSweptNorTargeted()
     {
         var hellkite = Put(Alice, "Steel Hellkite");
-        var bears = Put(Alice, "Grizzly Bears");
+        var hope = Put(Alice, "Hope of Ghirapur");
         var carolTwo = Put(Carol, "Grizzly Bears");
-        await Attack(1, (hellkite, Bob), (bears, Carol));
+        await Attack(1, (hellkite, Bob), (hope, Carol));
         using (_game.Game.EnterScope()) _game.Game.Leave(Bob, LeaveReason.Conceded);
 
         await SweepFor(hellkite, 2);
         carolTwo.Zone.Should().Be(ZoneType.Battlefield);
+        (await ActivateHope(hope, Carol)).Should().BeTrue();
+        _game.Script(Alice).TargetRequestsSeen[^1].LegalCandidates.Should().Equal(Carol);
+        await _game.ResolveAsync();
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+    }
+
+    // ── Hope of Ghirapur ────────────────────────────────────────────────
+
+    // CR 601.2c, 602.2b, 611.2b — sacrificed as the cost, it still names the player it hit.
+    [Fact]
+    [Validates("Hope of Ghirapur", 2)]
+    public async Task Hope_StopsThePlayerItHit_FromCastingNoncreatureSpells_UntilItsControllersNextTurn()
+    {
+        var hope = Put(Alice, "Hope of Ghirapur");
+        var bolt = _game.Place(Carol, "Lightning Bolt", ZoneType.Hand);
+        var bears = _game.Place(Carol, "Grizzly Bears", ZoneType.Hand);
+        foreach (var land in new[] { "Mountain", "Forest", "Forest" }) Put(Carol, land);
+        await Attack(1, (hope, Carol));
+
+        (await ActivateHope(hope, Carol)).Should().BeTrue();
+        _game.Script(Alice).TargetRequestsSeen[^1].LegalCandidates.Should().Equal([Carol], "only Carol was dealt combat damage by it");
+        hope.Zone.Should().Be(ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+        CastingRestrictionsFor(Bob).Should().BeFalse();
+        await _game.RunTurnAsync(Bob, 2);
+        _game.SetTurn(Carol, turn: 3);
+        _game.AddMana(Carol, "R");
+        (await _game.CastAsync(Carol, bolt, Alice)).Should().BeFalse("a noncreature spell");
+        _game.AddMana(Carol, "1G");
+        (await _game.CastAsync(Carol, bears)).Should().BeTrue("a creature spell");
+        await _game.ResolveAsync();
+
+        await _game.RunTurnAsync(Alice, 4);
+        CastingRestrictionsFor(Carol).Should().BeFalse("Alice's next turn has begun");
+    }
+
+    // CR 400.7, 601.2c — flickered after it hit, the new Hope has dealt no damage.
+    [Fact]
+    public async Task Hope_BackFromExile_HasNoPlayerToTarget()
+    {
+        var hope = Put(Alice, "Hope of Ghirapur");
+        await Attack(1, (hope, Bob));
+
+        await Cast(Alice, "Cloudshift", "W", hope);
+
+        (await HopeTargets(hope)).Should().BeEmpty();
+        hope.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 400.7 — returned in response, the card is a new object and is not sacrificed again.
+    [Fact]
+    public async Task Hope_ReturnedBeforeItsAbilityResolves_StaysOnTheBattlefield()
+    {
+        var hope = Put(Alice, "Hope of Ghirapur");
+        await Attack(1, (hope, Bob));
+        (await ActivateHope(hope, Bob)).Should().BeTrue();
+
+        using (_game.Game.EnterScope()) _game.Services.Zones.MoveCard(hope, ZoneType.Graveyard, ZoneType.Battlefield);
+        await _game.ResolveAsync();
+
+        hope.Zone.Should().Be(ZoneType.Battlefield);
+        CastingRestrictionsFor(Bob).Should().BeTrue();
+    }
+
+    // CR 707.2 — a Clone of Hope asks about the damage the Clone dealt, not the original's.
+    [Fact]
+    public async Task ACloneOfHope_NamesOnlyThePlayerTheCloneHit()
+    {
+        var hope = Put(Bob, "Hope of Ghirapur");
+        var clone = (Permanent)_game.Place(Alice, "Clone", ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueFromPile(_ => hope);
+        _game.AddMana(Alice, "3U");
+        (await _game.CastAsync(Alice, clone)).Should().BeTrue();
+        await _game.ResolveAsync();
+        _game.Services.Effects.Compute(clone).Name.Should().Be("Hope of Ghirapur");
+
+        await Attack(3, (clone, Carol));
+
+        (await ActivateHope(clone, Carol)).Should().BeTrue();
+        _game.Script(Alice).TargetRequestsSeen[^1].LegalCandidates.Should().Equal(Carol);
+        clone.Zone.Should().Be(ZoneType.Graveyard);
+        hope.Zone.Should().Be(ZoneType.Battlefield, "the Clone was sacrificed, not the card it copied");
+        await _game.ResolveAsync();
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+        CastingRestrictionsFor(Bob).Should().BeFalse();
+    }
+
+    // CR 109.5 — "your next turn" is the ability's controller's, not the owner's.
+    [Fact]
+    public async Task StolenHope_RestrictsUntilTheThiefsNextTurn()
+    {
+        var hope = Put(Bob, "Hope of Ghirapur");
+        _game.SetTurn(Alice);
+        await Cast(Alice, "Zealous Conscripts", "4R", hope);
+        _game.Script(Alice).QueueTargets([Carol]);
+        _game.Script(Alice).QueuePriorityAt(StepStateType.PostCombatMain,
+            _ => new PriorityAction.ActivateAbility(Sacrifice(hope), []));
+
+        await Attack(1, (hope, Carol));
+
+        hope.Zone.Should().Be(ZoneType.Graveyard);
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+        await _game.RunTurnAsync(Bob, 2);
+        CastingRestrictionsFor(Carol).Should().BeTrue("Bob owns Hope, but Alice activated it");
+        await _game.RunTurnAsync(Carol, 3);
+        CastingRestrictionsFor(Carol).Should().BeTrue();
+        await _game.RunTurnAsync(Alice, 4);
+        CastingRestrictionsFor(Carol).Should().BeFalse();
     }
 
     // CR 608.2h, 113.7a — damage from an ability whose source has since become a
@@ -332,5 +471,11 @@ public sealed class DamageByThisSourceInAGameTests : IDisposable
         Bob.LifeTotal.Should().Be(19);
         _game.Services.TurnState.WasDealtDamageBy(Bob, before, combat: false).Should().BeTrue();
         _game.Services.TurnState.WasDealtDamageBy(Bob, goblin.Ref, combat: false).Should().BeFalse();
+    }
+
+    private bool CastingRestrictionsFor(Player player)
+    {
+        using var scope = _game.Game.EnterScope();
+        return CastingRestrictions.CannotCastNoncreatureSpell(player);
     }
 }

@@ -6,11 +6,11 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -48,6 +48,7 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     public void Dispose()
     {
         CastingRestrictions.Clear();
+        _game.Dispose();
     }
 
     // -----------------------------------------------------------------------
@@ -107,118 +108,95 @@ public class HopeOfGhirapurFactoryTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Damage tracking + sacrifice resolution
+    // Damage history + sacrifice resolution (#5774)
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void SacAbility_OnResolve_AfterCombatDamageToPlayer_RegistersNoncreatureRestriction()
+    private readonly TestGame _game = new(
+        alice: new(Deck: ["Island", "Island"]), bob: new(Deck: ["Island", "Island"]));
+
+    private Creature Hope() => (Creature)_game.Place(_game.Alice, "Hope of Ghirapur");
+
+    private void Hit(Player player, Permanent source)
     {
-        var bus = new EventBus();
-        var h = HopeOfGhirapurFactory.Create(_alice, bus);
-        _alice.Zones.Battlefield.AddCard(h);
-        h.SetZone(ZoneType.Battlefield);
+        using var scope = _game.Game.EnterScope();
+        DamageFunnel.Deal(player, 1, source, combat: true);
+    }
 
-        // Hope deals combat damage to Bob (the canonical "dealt combat
-        // damage by Hope" event).
-        bus.Publish(new CombatDamageDealtEvent(h, _bob, 1));
+    private static ActivatedAbility Sacrifice(Creature hope) =>
+        hope.Abilities.OfType<ActivatedAbility>().Single();
 
-        var ability = h.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new[] { new object[] { _bob } });
-        foreach (var effect in ability.Effects) effect.Execute();
+    // The players the one target question of the test offered Alice.
+    private IReadOnlyList<object> Offered() =>
+        _game.Script(_game.Alice).TargetRequestsSeen.Single().LegalCandidates;
 
-        // Hope sacrificed.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(h);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(h);
-
-        // Bob can't cast noncreature spells.
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeTrue();
-        CastingRestrictions.CannotCastNoncreatureSpell(_alice).Should().BeFalse();
+    private bool Restricted(Player player)
+    {
+        using var scope = _game.Game.EnterScope();
+        return CastingRestrictions.CannotCastNoncreatureSpell(player);
     }
 
     [Fact]
-    public void SacAbility_OnResolve_TargetNotDamagedByHope_NoOpsTheRestrictionHalf()
+    public async Task SacAbility_OnResolve_AfterCombatDamageToPlayer_RegistersNoncreatureRestriction()
     {
-        var bus = new EventBus();
-        var h = HopeOfGhirapurFactory.Create(_alice, bus);
-        _alice.Zones.Battlefield.AddCard(h);
-        h.SetZone(ZoneType.Battlefield);
+        var hope = Hope();
+        Hit(_game.Bob, hope);
 
-        // No damage event — set is empty.
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope), _game.Bob)).Should().BeTrue();
+        await _game.ResolveAsync();
 
-        var ability = h.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new[] { new object[] { _bob } });
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        // Sac still resolved, but restriction NOT registered.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(h);
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeFalse(
-            "Bob was not dealt combat damage by Hope of Ghirapur this turn");
+        hope.Zone.Should().Be(ZoneType.Graveyard);
+        Restricted(_game.Bob).Should().BeTrue();
+        Restricted(_game.Alice).Should().BeFalse();
     }
 
     [Fact]
-    public void DamageDealtBy_AnotherSource_DoesNotPopulateHopesSet()
+    public async Task SacAbility_WithNoPlayerDamagedByHope_HasNoTargetAndIsNotActivated()
     {
-        var bus = new EventBus();
-        var h = HopeOfGhirapurFactory.Create(_alice, bus);
-        _alice.Zones.Battlefield.AddCard(h);
-        h.SetZone(ZoneType.Battlefield);
+        var hope = Hope();
 
-        // A different creature deals combat damage to Bob.
-        var other = new Creature("Memnite", "{0}", 1, 1) { Owner = _alice, Controller = _alice };
-        bus.Publish(new CombatDamageDealtEvent(other, _bob, 1));
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
 
-        var ability = h.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new[] { new object[] { _bob } });
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeFalse(
-            "the printed condition is 'dealt combat damage by Hope of Ghirapur'");
+        Offered().Should().BeEmpty("no player was dealt combat damage by it (CR 601.2c)");
+        hope.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Fact]
-    public void TurnStarted_ClearsPerTurnDamageSet()
+    public async Task DamageDealtBy_AnotherSource_DoesNotCountForHope()
     {
-        var bus = new EventBus();
-        var h = HopeOfGhirapurFactory.Create(_alice, bus);
-        _alice.Zones.Battlefield.AddCard(h);
-        h.SetZone(ZoneType.Battlefield);
+        var hope = Hope();
+        var other = (Permanent)_game.Place(_game.Alice, "Memnite");
+        Hit(_game.Bob, other);
 
-        bus.Publish(new CombatDamageDealtEvent(h, _bob, 1));
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
 
-        // Start of a new turn — per-turn set clears.
-        bus.Publish(new TurnStartedEvent(_bob, 2));
-
-        var ability = h.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new[] { new object[] { _bob } });
-        foreach (var effect in ability.Effects) effect.Execute();
-
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeFalse(
-            "per-turn damage tracker cleared at TurnStartedEvent");
+        Offered().Should().BeEmpty("the printed condition is 'dealt combat damage by Hope of Ghirapur'");
     }
 
     [Fact]
-    public void ControllersNextTurnStart_ClearsNoncreatureRestriction()
+    public async Task ANewTurn_ForgetsTheDamage()
     {
-        var bus = new EventBus();
-        var h = HopeOfGhirapurFactory.Create(_alice, bus);
-        _alice.Zones.Battlefield.AddCard(h);
-        h.SetZone(ZoneType.Battlefield);
+        var hope = Hope();
+        Hit(_game.Bob, hope);
 
-        bus.Publish(new CombatDamageDealtEvent(h, _bob, 1));
+        await _game.RunTurnAsync(_game.Bob, 2);
 
-        var ability = h.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SetChosenTargets(new[] { new object[] { _bob } });
-        foreach (var effect in ability.Effects) effect.Execute();
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeTrue();
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope))).Should().BeFalse();
 
-        // Opponent's turn does NOT clear (CR 514.2 — "until your next turn").
-        bus.Publish(new TurnStartedEvent(_bob, 2));
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeTrue(
-            "opponent's turn must not clear the restriction");
+        Offered().Should().BeEmpty();
+    }
 
-        // Controller's next turn clears it.
-        bus.Publish(new TurnStartedEvent(_alice, 3));
-        CastingRestrictions.CannotCastNoncreatureSpell(_bob).Should().BeFalse(
-            "controller's next turn clears the noncreature restriction");
+    [Fact]
+    public async Task ControllersNextTurnStart_ClearsNoncreatureRestriction()
+    {
+        var hope = Hope();
+        Hit(_game.Bob, hope);
+        (await _game.ActivateAsync(_game.Alice, Sacrifice(hope), _game.Bob)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        await _game.RunTurnAsync(_game.Bob, 2);
+        Restricted(_game.Bob).Should().BeTrue("the opponent's turn must not clear the restriction (CR 611.2b)");
+
+        await _game.RunTurnAsync(_game.Alice, 3);
+        Restricted(_game.Bob).Should().BeFalse("the controller's next turn clears it");
     }
 }

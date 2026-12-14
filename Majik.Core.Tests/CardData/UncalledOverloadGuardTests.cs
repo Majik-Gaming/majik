@@ -65,7 +65,6 @@ public sealed class UncalledOverloadGuardTests
         ["Drannith Magistrate"] = Restriction,
         ["Eidolon of Rhetoric"] = Restriction,
         ["Ethersworn Canonist"] = Restriction,
-        ["Hope of Ghirapur"] = Restriction,
         ["Meddling Mage"] = Restriction,
         ["Sanctum Prelate"] = Restriction,
         ["Teferi, Time Raveler"] = Restriction,
