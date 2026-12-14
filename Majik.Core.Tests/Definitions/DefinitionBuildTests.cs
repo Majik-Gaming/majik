@@ -225,10 +225,19 @@ public class DefinitionBuildTests
             var frames = definition.Faces[0].Abilities.OfType<FrameDef>().ToList();
             var activations = frames.Select(frame => frame is PrintedTransformCreatureFaces.PrintedActivation printed
                 ? printed.Ability : frame).OfType<ActivatedAbilityDef>();
-            built.Abilities.OfType<ActivatedAbility>().Select(a => (AbilityDef?)a.Definition)
-                .Should().Equal(activations.Cast<AbilityDef?>(), name);
+            // CR 702.6a: an equip line is its own ability type, which carries no definition of the ability, and the
+            // "Equip" keyword beside it.
+            var equips = frames.OfType<EquipDef>().Count();
+            built.Abilities.OfType<EquipActivatedAbility>().Should().HaveCount(equips, name);
+            built.Abilities.OfType<ActivatedAbility>().Where(a => a is not EquipActivatedAbility)
+                .Select(a => (AbilityDef?)a.Definition).Should().Equal(activations.Cast<AbilityDef?>(), name);
             built.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
-                .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name), name);
+                .Should().Equal(definition.Faces[0].Abilities.Select(a => a switch
+                {
+                    AbilityDef.Keyword keyword => keyword.Name,
+                    EquipDef => "Equip",
+                    _ => null,
+                }).OfType<string>(), name);
             // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
             built.Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName).OfType<string>()
                 .Should().Equal(definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>()
@@ -239,7 +248,8 @@ public class DefinitionBuildTests
             // CR 611.3a: each of these permissions or grants has its own removable static ability.
             built.Abilities.OfType<FrameBuildContext.StaticAbility>().Should()
                 .HaveCount(frames.Count(frame => frame is RuleEffects.BlockPermission
-                    or StaticKeywordGrant or GrantedCombatHit or StaticNoncombatDamagePreventionDef), name);
+                    or StaticKeywordGrant or GrantedCombatHit or StaticNoncombatDamagePreventionDef)
+                    + definition.Faces[0].Abilities.OfType<AbilityDef.Static>().Count(), name);
             // CR 305.6: a land also has the mana ability of each basic land type it prints.
             var intrinsic = definition.Faces[0].Printed.Types.Contains(CardType.Land)
                 ? definition.Faces[0].Printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct()
