@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hill Giant Herdgorger	hash	655e8609b2e56e99	
+Hill Giant Herdgorger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Giant 7/6
+Hill Giant Herdgorger	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

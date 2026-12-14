@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur Healer	hash	df14c2b6c17c1942	
+Centaur Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Centaur Cleric 3/3
+Centaur Healer	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

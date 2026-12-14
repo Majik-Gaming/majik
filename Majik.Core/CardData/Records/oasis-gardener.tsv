@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oasis Gardener	hash	a9735a20c1302a29	
+Oasis Gardener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 2/2
+Oasis Gardener	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.
+Oasis Gardener	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

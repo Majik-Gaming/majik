@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawning Angel	hash	5def4d1198ed7900	
+Dawning Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/2
+Dawning Angel	1	family:combat-keyword(flying)	Flying
+Dawning Angel	2	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

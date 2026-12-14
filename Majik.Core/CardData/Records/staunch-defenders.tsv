@@ -1,0 +1,4 @@
+card	line	proved by	text
+Staunch Defenders	hash	b54a3afdaf10ac81	
+Staunch Defenders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Soldier 3/4
+Staunch Defenders	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

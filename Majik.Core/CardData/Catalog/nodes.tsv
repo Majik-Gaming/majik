@@ -2806,7 +2806,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 1a1ab4330310	effect	Goad up to N target <F> and put a +N/+N counter on this <F>	unique	crude split	1	0	0	Renegade Silent	not started
 1a201b0788f3	cost	Remove N +N/+N counters from Karlov	unique	crude split	1	0	0	Karlov of the Ghost Council	not started
 1a246e698e34	condition	an <F>	candidate:1a246e698e34	crude split	2	0	0	Bride's Gown | Groom's Finery	not started
-1a259ae9408e	keyword	Trample	candidate:1a259ae9408e	crude split	1004	124	495	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	implemented
+1a259ae9408e	keyword	Trample	candidate:1a259ae9408e	crude split	1004	127	495	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	implemented
 1a270c86456d	effect	If <COND>, sacrifice that <F> at the beginning of the next end step	candidate:1a270c86456d	crude split	2	0	0	In Thrall to the Pit | Junkyo Bell	not started
 1a29d2c104ff	effect	Counter up to N target activated or triggered ability	unique	crude split	1	1	0	Tishana's Tidebinder	implemented
 1a2bf633d63f	effect	If <COND>, put a +N/+N counter on each <F>	candidate:1a2bf633d63f	crude split	4	0	2	Belladonna Took | Guiding Hydra | Sentry Bot	not started
@@ -3625,7 +3625,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 219455fa4e72	filter	non-assassin creature	unique	crude split	1	0	0	All-Fates Stalker	not started
 2196f65a5144	filter	green treefolk shaman creature token	unique	crude split	1	0	0	Reach of Branches	not started
 2199380c3120	effect	For each <F> who doesn't, that <F> loses N life and you draw a <F>	unique	crude split	1	0	0	Braids, Arisen Nightmare	not started
-219af1b7186e	keyword	Flying	candidate:219af1b7186e	crude split	3188	384	1862	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	implemented
+219af1b7186e	keyword	Flying	candidate:219af1b7186e	crude split	3188	391	1862	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	implemented
 219befe241fc	trigger	Whenever this <F> or another Rogue you control enters	unique	crude split	1	1	0	Thieves' Guild Enforcer	implemented
 219c6038e674	effect	Return up to N <F> from your graveyard to your hand	candidate:219c6038e674	crude split	4	0	1	Bond of Insight | Gix's Command | Kairi, the Swirling Sky	not started
 219e79452bce	effect	When that <F> dies <DUR>, return a <F> from its owner's graveyard to the battlefield under the control of that <F>'s owner	unique	crude split	1	0	0	Reincarnation	not started
@@ -3872,7 +3872,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 23e206d7bf7e	filter	griffin creature	unique	crude split	1	0	0	Griffin Rider	not started
 23e6312036e3	effect	Nicol Bolas has all loyalty abilities of all <F> on the battlefield	unique	crude split	1	0	0	Nicol Bolas, Dragon-God	not started
 23e70ed50e4c	effect	If <COND>, return those <F> to the battlefield under their owner's control	unique	crude split	1	0	0	Colfenor's Urn	not started
-23e7a6bb6292	trigger	When this <F> enters	candidate:23e7a6bb6292	crude split	3683	489	2300	A Killer Among Us | A.I.M. Labs | A.I.M. Scientists	implemented
+23e7a6bb6292	trigger	When this <F> enters	candidate:23e7a6bb6292	crude split	3683	520	2300	A Killer Among Us | A.I.M. Labs | A.I.M. Scientists	implemented
 23ea304098b4	effect	During your turn, prevent all damage that would be dealt to this <F>	unique	crude split	1	0	0	Guardian Naga // Banishing Coils	not started
 23eac6600a81	effect	<F> enters with your choice of a reach counter or a vigilance counter on it	unique	crude split	1	0	0	Flycatcher Giraffid	not started
 23efa2fc3e62	effect	As long as <COND>, Pharika isn't a <F>	unique	crude split	1	0	0	Pharika, God of Affliction	not started
@@ -12541,7 +12541,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 77b762b2a7a5	effect	Enchanted Mountain is a N/N <F>	unique	crude split	1	0	0	Awaken the Ancient	not started
 77bb4a2e1ff8	trigger	When Homura dies	unique	crude split	1	0	0	Homura, Human Ascendant // Homura's Essence	not started
 77bb8b6a5663	effect	Until end of turn, you may cast that <F> and you may spend mana as though it were mana of any color to cast that <F>	candidate:77bb8b6a5663	crude split	2	0	0	Daxos of Meletis | Grenzo, Havoc Raiser	not started
-77bc9c43987d	keyword	Reach	candidate:77bc9c43987d	crude split	426	81	264	Aang, Swift Savior // Aang and La, Ocean's Fury | Acid Web Spider | Aerie Bowmasters	implemented
+77bc9c43987d	keyword	Reach	candidate:77bc9c43987d	crude split	426	82	264	Aang, Swift Savior // Aang and La, Ocean's Fury | Acid Web Spider | Aerie Bowmasters	implemented
 77bd25609188	effect	<F> can't cast <F> with the same mana value as that <F> <DUR>	unique	crude split	1	0	0	Inventive Iteration // Living Breakthrough	not started
 77bd2ef9324d	effect	Exile the top <F> of your library	candidate:77bd2ef9324d	crude split	119	10	46	Abbot of Keral Keep | Aerial Caravan | Alania's Pathmaker	implemented
 77c357bd1105	effect	For each <F> destroyed this way, ~ deals N damage to that <F>'s controller unless <COND>	unique	crude split	1	0	0	Stench of Evil	not started
@@ -15987,7 +15987,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 99ae59a5085e	effect	N+ | Whenever you attack, Dawnsire deals N damage to up to N target <F>	unique	crude split	1	0	0	Dawnsire, Sunstar Dreadnought	not started
 99b3dbea4a8c	effect	Return another target <F> with lesser mana value from your graveyard to the battlefield	unique	crude split	1	0	0	Jackdaw Savior	not started
 99b8b9a69241	filter	other faerie creatures you control	candidate:99b8b9a69241	crude split	2	1	0	Faerie Noble | Scion of Oona	implemented
-99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	956	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
+99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	987	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
 99b944c75acc	filter	white beast creature token	unique	crude split	1	0	0	Toby, Beastie Befriender	not started
 99bb3addb0d4	effect	<F> deals N damage to the <F> it's attacking	unique	crude split	1	1	0	Hellrider	implemented
 99beab1b9d05	effect	You get {E}{E}{E}	candidate:99beab1b9d05	crude split	3	2	2	Galvanic Discharge | Harnessed Lightning | Wheel of Potential	implemented
@@ -16971,7 +16971,7 @@ a30b0e7b6f34	effect	Until end of turn, target <F> has base power and toughness N
 a30ddb99b2ad	effect	You may sacrifice a <F> or Lander	unique	crude split	1	0	0	Larval Scoutlander	not started
 a30df4747c5a	effect	You gain X life	candidate:a30df4747c5a	crude split	13	1	6	Atalya, Samite Master | Battle at the Bridge | Bronzebeak Foragers	implemented
 a30f5deb123b	filter	red dragon creature	unique	crude split	1	0	0	Sarkhan the Masterless	not started
-a314673ee8d3	effect	Add N mana of any color	candidate:a314673ee8d3	crude split	329	94	202	Abandoned Outpost | Abstergo Entertainment | Abundant Countryside	implemented
+a314673ee8d3	effect	Add N mana of any color	candidate:a314673ee8d3	crude split	329	97	202	Abandoned Outpost | Abstergo Entertainment | Abundant Countryside	implemented
 a315e47abe9c	trigger	Whenever you create N or more <F>	unique	crude split	1	0	0	Staff of the Storyteller	not started
 a31cd8726082	quantity	equal to the number of Soldiers on the battlefield	unique	crude split	1	0	0	Unified Strike	not started
 a32264e78f17	effect	<F> fights up to N target <F>	candidate:a32264e78f17	crude split	10	0	6	Amok Time | Arni Slays the Troll | Gimli's Reckless Might	not started
@@ -19047,7 +19047,7 @@ b740ddddfdd2	filter	black and green pest creature tokens	candidate:b740ddddfdd2	
 b742c3f7fbb9	trigger	Whenever Ultron attacks	unique	crude split	1	0	0	Ultron, Unlimited	not started
 b74b5882d72c	filter	instant or sorcery spell with mana value n	unique	crude split	1	0	0	Founding the Third Path	not started
 b74b66241c61	effect	Then sacrifice it	candidate:b74b66241c61	crude split	2	0	0	Callous Sell-Sword // Burn Together | Special Move	not started
-b74c6404bd87	keyword	Vigilance	candidate:b74c6404bd87	crude split	740	110	370	Aang, Air Nomad | Abbey Griffin | Abomination of Llanowar	implemented
+b74c6404bd87	keyword	Vigilance	candidate:b74c6404bd87	crude split	740	111	370	Aang, Air Nomad | Abbey Griffin | Abomination of Llanowar	implemented
 b74d5cebd823	effect	Put a +N/+N counter on Nicanzil	unique	crude split	1	0	0	Nicanzil, Current Conductor	not started
 b74e20bf8c70	effect	Until the end of your next turn, you may play it	unique	crude split	1	0	0	Riku of Many Paths	not started
 b74f3a67fff7	keyword	Persist	candidate:b74f3a67fff7	crude split	24	6	18	Aerie Ouphes | Furystoke Giant | Glen Elendra Archmage	implemented
@@ -20675,7 +20675,7 @@ c7372bb5d0b2	condition	it's a Zombie	unique	crude split	1	0	0	Clutch of Undeath	
 c737e8a4cba5	condition	those <F> have total power N or greater	unique	crude split	1	0	0	Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier	not started
 c7397df9a756	effect	Partner with Merry, Warden of Isengard	unique	crude split	1	0	0	Pippin, Warden of Isengard	not started
 c739d1c66c8f	effect	Then if you control N or more <F> get +N/+N <DUR>	unique	crude split	1	0	0	Shuri, the Black Panther	not started
-c73bb98385b7	cost	{T}	candidate:c73bb98385b7	crude split	4100	771	2303	A.I.M. Labs | Abandoned Air Temple | Abandoned Campground	implemented
+c73bb98385b7	cost	{T}	candidate:c73bb98385b7	crude split	4100	774	2303	A.I.M. Labs | Abandoned Air Temple | Abandoned Campground	implemented
 c7401e10fab0	keyword	{M}, <F> this <F>: It deals N damage to any target.	unique	crude split	1	0	0	Twinshot Sniper	not started
 c74363750eb8	filter	green splinter creature token	unique	crude split	1	0	0	Splintering Wind	not started
 c7441f295793	condition	a <F> was exiled this way	candidate:c7441f295793	crude split	5	1	1	Deathbonnet Sprout // Deathbonnet Hulk | Diregraf Scavenger | Graveyard Trespasser // Graveyard Glutton	implemented
@@ -24125,7 +24125,7 @@ e7168dbcc8b3	effect	Add <QTY> mana in any combination of {M} and/or {M}	unique	c
 e7191413a766	quantity	equal to the number of <F>led that were destroyed this way	unique	crude split	1	0	0	Kaya's Wrath	not started
 e71ac3de8be2	effect	If <COND>, it becomes an <F>	unique	crude split	1	0	0	Tune Up	not started
 e71afc746b13	keyword	Splice onto <F> {M}	candidate:e71afc746b13	crude split	3	0	2	Everdream | Fell Beast's Shriek | Splicer's Skill	not started
-e71cd572a097	effect	You gain N life	candidate:e71cd572a097	crude split	629	78	464	A.I.M. Labs | Aang's Journey | Abiding Grace	implemented
+e71cd572a097	effect	You gain N life	candidate:e71cd572a097	crude split	629	109	464	A.I.M. Labs | Aang's Journey | Abiding Grace	implemented
 e71f17390499	effect	Sacrifices a <F> of their choice <QTY>	unique	crude split	1	0	0	Din of the Fireherd	not started
 e7238805c2c9	effect	If <COND>, search the graveyard, hand, and library of that <F>'s controller for any number of <F> with the same name as that <F>, exile those <F>	unique	crude split	1	0	0	Invasive Surgery	not started
 e724f04bf5f7	filter	untap enchanted creature	candidate:e724f04bf5f7	crude split	10	0	7	Abduction | Airtight Alibi | Aura of Dominion	not started

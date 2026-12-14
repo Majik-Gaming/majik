@@ -50,7 +50,8 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         Families.Select(f => f.Id).Should().OnlyHaveUniqueItems();
         Families.Select(f => f.Name).Should().BeEquivalentTo(FamilyRegistry.LineFamilies.Select(f => f.Name),
             "each whole-line family has the claims of one source, and each source reads through one family");
-        Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Form == ProofForm.PerCardGames && f.Info.Rules.Count > 0);
+        Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0
+            && (f.Info.Form == ProofForm.PerCardGames || f.Info.Form == ProofForm.Scenarios));
     }
 
     [Fact]

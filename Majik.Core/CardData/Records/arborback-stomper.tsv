@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arborback Stomper	hash	357e65f5d38d0505	
+Arborback Stomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 5/4
+Arborback Stomper	1	family:combat-keyword(trample)	Trample
+Arborback Stomper	2	family:enters-gain-life(5)	When this creature enters, you gain 5 life.

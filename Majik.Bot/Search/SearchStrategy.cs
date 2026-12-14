@@ -702,6 +702,11 @@ internal sealed class SearchStrategy : IBotStrategy
         if (self.HasLost)
             return PriorityAction.Pass;
 
+        // CR 510.4 — a phase-only search root cannot resume between damage
+        // steps. Use the live position for this pick.
+        if (ctx.CurrentPhase == StepStateType.CombatDamage && ctx.Combat?.CombatDamageDealt == false)
+            return _heuristic.PickPriorityAction(ctx, self);
+
         // Step 1 — enumerate legal actions.
         var legal = LegalActionEnumerator.ForPriority(ctx, self);
 

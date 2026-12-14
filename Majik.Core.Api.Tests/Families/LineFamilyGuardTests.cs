@@ -136,7 +136,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("When this land enters, you gain 1 life.", "1")]
     [InlineData("When this land enters, you gain 2 life.", "2")]
     public void TheLifeGainLandReader_TakesAWholeLine(string line, string parameters) =>
-        LandEntersGainLifeLinesInAGameTests.Family.ParametersOf(null, line).Should().Be(parameters);
+        new EntersGainLifeFamily().ParametersOf(new() { Name = "Radiant Fountain", TypeLine = "Land" }, line)
+            .Should().Be(parameters);
 
     [Theory]
     [InlineData("When this land enters, you gain X life.")]
@@ -150,7 +151,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Whenever a land you control enters, you gain 1 life.")]
     [InlineData("You gain 1 life.")]
     public void TheLifeGainLandReader_LeavesAnythingElse(string line) =>
-        LandEntersGainLifeLinesInAGameTests.Family.ParametersOf(null, line).Should().BeNull();
+        new EntersGainLifeFamily().ParametersOf(new() { Name = "Radiant Fountain", TypeLine = "Land" }, line)
+            .Should().BeNull();
 
     [Fact]
     public void TheBounceLandReader_TakesItsOneLine()

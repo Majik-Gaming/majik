@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kemba's Skyguard	hash	8a8682e2e64f1764	
+Kemba's Skyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Cat Knight 2/2
+Kemba's Skyguard	1	family:combat-keyword(flying)	Flying
+Kemba's Skyguard	2	family:enters-gain-life(2)	When this creature enters, you gain 2 life.
