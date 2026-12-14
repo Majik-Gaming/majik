@@ -7,12 +7,9 @@
 # Every card here is refused until it is built in full (owner decision, 2026-12-07,
 # #4885, #4887): Majik.Core embeds this file (UncalledOverloadLosses), and the
 # guard in Majik.Core.Tests checks and regenerates it.
-Animate Dead	effect:DefinedStaticEffect
 Archon of Emeria	casting-restrictionx2 | handler:TurnStartedEvent
 Borborygmos Enraged	handler:CombatDamageDealtEvent
 Bound in Gold	handler:CardMovedEvent
-Caretaker's Talent	handler:TurnStartedEvent
-Cartouche of Solidarity	effect:DefinedStaticEffect
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cori-Steel Cutter	effect:DefinedStaticEffectx2 | handler:TurnStartedEvent
@@ -23,10 +20,8 @@ Darksteel Forge	handler:CardMovedEvent
 Diamond Pick-Axe	effect:DefinedStaticEffect
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
-Elvish Warmaster	handler:TurnStartedEvent
 Emberheart Challenger	handler:TurnStartedEvent
 Endbringer	handler:CardMovedEvent
-Enduring Innocence	handler:TurnStartedEvent
 Esper Sentinel	handler:TurnStartedEvent
 Fear of Missing Out	handler:TurnStartedEvent
 Festival of Embers	replacement:FestivalOfEmbersGraveToExileReplacement
@@ -68,7 +63,6 @@ Skullclamp	effect:DefinedStaticEffect
 Sliver Legion	effect:SliverLegionAnthemEffect
 Smoke	handler:CardMovedEvent
 Soaring Thought-Thief	effect:DefinedStaticEffect
-Spirit Mantle	ability:ProtectionAbility
 Spirit of the Labyrinth	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spiteful Prankster	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splinter Twin	effect:DefinedStaticEffect
@@ -88,9 +82,7 @@ Sword of Sinew and Steel	effect:DefinedStaticEffectx3
 Sword of Truth and Justice	effect:DefinedStaticEffectx3
 Sword of War and Peace	effect:DefinedStaticEffectx3
 Sword of the Meek	effect:DefinedStaticEffect
-Tameshi, Reality Architect	handler:TurnStartedEvent
 Tarrian's Soulcleaver	effect:DefinedStaticEffect
-Tezzeret's Touch	effect:AuraAnimateArtifactEffect | effect:DefinedStaticEffect
 Topiary Stomper	effect:DefinedStaticEffectx2
 Torpor Orb	handler:CardMovedEvent
 Underworld Breach	handler:CardMovedEventx2

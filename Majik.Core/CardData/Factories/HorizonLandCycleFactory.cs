@@ -21,8 +21,8 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Land identity.
 /// - Two <c>{T}, Pay 1 life: Add {C}</c> mana abilities — one per colour.
-///   See <see cref="HorizonLandBinder.AttachPayLifeMana"/>; activation gate
-///   enforces CR 119.4 (life total &gt; 1).
+///   Lowered by <see cref="CostedManaLine"/>, as a deck-built land's text is
+///   (CR 119.4).
 /// - <c>{1}, {T}, Sacrifice this land: Draw a card.</c> via
 ///   <see cref="HorizonLandBinder.AttachSacDraw"/>.
 ///
@@ -79,8 +79,7 @@ public static class HorizonLandCycleFactory
         land.SetOwner(owner);
         land.SetController(owner);
 
-        HorizonLandBinder.AttachPayLifeMana(land, owner, colorA);
-        HorizonLandBinder.AttachPayLifeMana(land, owner, colorB);
+        CostedManaLine.Read($"{{T}}, Pay 1 life: Add {{{colorA}}} or {{{colorB}}}.")!.Bind(land, owner);
         HorizonLandBinder.AttachSacDraw(land, owner);
 
         return land;

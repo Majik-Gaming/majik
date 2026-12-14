@@ -39,18 +39,10 @@ namespace Majik.Core.CardData.Factories;
 ///   a <see cref="TriggeredAbility"/> over <see cref="CardMovedEvent"/> that
 ///   fires when a token (<see cref="Permanent.IsToken"/> — the same probe
 ///   <see cref="AnointerPriestFactory"/> uses) the controller controls enters
-///   the battlefield. "This ability triggers only once each turn" is a
-///   captured <c>firedThisTurn</c> flag set in-resolution and reset on every
-///   <see cref="TurnStartedEvent"/> (CR 500.1) — identical machinery to
-///   <see cref="EnduringInnocenceFactory"/>'s once-per-turn ETB draw. Level-1
+///   the battlefield. "This ability triggers only once each turn" is
+///   <see cref="TriggeredAbility.OnceEachTurnLine"/>. Level-1
 ///   abilities are unconditional (a Class enters at level 1 with its level-1
 ///   ability active, CR 716.2).
-///
-///   The "one or more tokens … enter" batch wording (CR 603.3b — a single
-///   ability triggers once for a batch of simultaneous enters) is approximated
-///   by the once-per-turn flag: the first token's enter draws, and any further
-///   token-enters that turn (batched or sequential) are suppressed. This
-///   matches the printed once-each-turn outcome; see the deferred note.
 ///
 /// - <b>Level 2 — "becomes level 2" copy-token trigger</b> (CR 716.2d /
 ///   CR 706): a <see cref="TriggeredAbility"/> over <see cref="ClassLevelUpEvent"/>
@@ -105,9 +97,7 @@ public static class CaretakersTalentFactory
     /// trigger + the Level-2 becomes-level-2 copy trigger are registered so
     /// the bus surfaces them as pending on matching events.</param>
     /// <param name="eventBus">When supplied, level-up resolutions publish
-    /// <see cref="ClassLevelUpEvent"/> (which the copy trigger listens for),
-    /// and a <see cref="TurnStartedEvent"/> handler resets the once-per-turn
-    /// flag (CR 500.1).</param>
+    /// <see cref="ClassLevelUpEvent"/> (which the copy trigger listens for).</param>
     /// <param name="continuousEffects">When supplied, the Level-3 +2/+2
     /// creature-token anthem is registered against the layers service the
     /// moment the Class reaches level 3.</param>
@@ -166,11 +156,8 @@ public static class CaretakersTalentFactory
         // card. This ability triggers only once each turn." (CR 603.1 /
         // 603.2c — active from level 1, no level gate.)
         // ----------------------------------------------------------------
-        var firedThisTurn = false;
-
         var drawCondition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
         {
-            if (firedThisTurn) return false;                         // CR 603.2c — once each turn
             if (e.ToZone != ZoneType.Battlefield) return false;     // entering the battlefield
             if (e.Card is not Permanent perm || !perm.IsToken) return false; // CR 111 — a token
             // CR 603.1 "you control" — the post-ETB controller is the correct read.
@@ -184,22 +171,16 @@ public static class CaretakersTalentFactory
             effects: new IEffect[]
             {
                 Fx.Inline(
-                    $"{CardName}: a token you control entered — draw a card (once each turn)",
-                    () =>
-                    {
-                        // CR 603.2c — mark fired BEFORE drawing so a same-turn
-                        // re-entry can't re-arm it; reset on TurnStartedEvent.
-                        firedThisTurn = true;
-                        Fx.DrawCards(abilitySource.Controller ?? owner, 1);
-                    }),
+                    $"{CardName}: a token you control entered — draw a card",
+                    () => Fx.DrawCards(abilitySource.Controller ?? owner, 1)),
             },
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "Whenever one or more tokens you control enter, draw a card.",
+        };
 
         card.AddAbility(drawTrigger);
         triggers?.RegisterTriggeredAbility(drawTrigger);
-
-        // CR 500.1 — a new turn re-arms the once-per-turn ability.
-        eventBus?.Subscribe<TurnStartedEvent>(_ => firedThisTurn = false);
 
         // ----------------------------------------------------------------
         // Level-up activated abilities — CR 716.4 (sequential), sorcery speed

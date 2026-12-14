@@ -1,5 +1,5 @@
 card	line	proved by	text
 Spirit Mantle	hash	d5317dbec1768d11	
-Spirit Mantle	0	-	{1}{W} Enchantment — Aura
-Spirit Mantle	1	-	Enchant creature
-Spirit Mantle	2	-	Enchanted creature gets +1/+1 and has protection from creatures.
+Spirit Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Spirit Mantle	1	BuildContextCreatureAurasInAGameTests.SpiritMantle_CastOnAnOpponentsCreature_BoostsItAndCreaturesCannotTargetIt	Enchant creature
+Spirit Mantle	2	BuildContextCreatureAurasInAGameTests.SpiritMantle_CastOnAnOpponentsCreature_BoostsItAndCreaturesCannotTargetIt	Enchanted creature gets +1/+1 and has protection from creatures.

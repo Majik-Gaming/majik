@@ -44,33 +44,25 @@ public class TameshiRealityArchitectTests
         }
     }
 
-    private TameshiState Build()
+    private const int LibrarySize = 5;
+
+    private static TestSeat Seat() => new(Deck: Enumerable.Repeat("Wastes", LibrarySize).ToArray());
+
+    private static int Drawn(Player player) => LibrarySize - player.Zones.Library.GetCards().Count();
+
+    /// <summary>A game on Alice's turn with Tameshi on her battlefield.</summary>
+    private static (TestGame Game, Creature Tameshi) Table()
     {
-        Seed(_alice, 5);
-        var bus = new EventBus();
-        var triggers = new TriggerManager(new Majik.Core.Stack.Stack(bus), bus);
-        var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers);
-        _alice.Zones.Battlefield.AddCard(tameshi);
-        tameshi.SetZone(ZoneType.Battlefield);
-        return new TameshiState(tameshi, bus, triggers);
+        var game = new TestGame(alice: Seat(), bob: Seat());
+        var tameshi = (Creature)game.Place(game.Alice, "Tameshi, Reality Architect");
+        game.SetTurn(game.Alice);
+        return (game, tameshi);
     }
 
-    private sealed record TameshiState(Creature Card, EventBus Bus, TriggerManager Triggers);
-
-    private static Artifact MakeArtifact(Player owner)
+    private static async Task Move(TestGame game, ICard card, ZoneType to)
     {
-        var a = new Artifact("Trinket", "{0}");
-        a.SetOwner(owner);
-        a.SetController(owner);
-        return a;
-    }
-
-    private static Creature MakeBear(Player owner)
-    {
-        var c = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        c.SetOwner(owner);
-        c.SetController(owner);
-        return c;
+        game.Leave((Permanent)card, to);
+        await game.ResolveAsync();
     }
 
     [Fact]
@@ -102,112 +94,71 @@ public class TameshiRealityArchitectTests
     }
 
     [Fact]
-    public void Tameshi_NoncreatureReturnedToHand_DrawsOne()
+    public async Task Tameshi_NoncreatureReturnedToHand_DrawsOne()
     {
-        var s = Build();
-        var startHand = _alice.Zones.Hand.GetCards().Count();
+        var (game, _) = Table();
+        using var _game = game;
+        var artifact = game.Place(game.Alice, "Mishra's Bauble");
 
-        var artifact = MakeArtifact(_alice);
-        var ev = new CardMovedEvent(artifact, ZoneType.Battlefield, ZoneType.Hand);
+        await Move(game, artifact, ZoneType.Hand);
 
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(ev));
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().HaveCount(startHand + 1,
-            "a noncreature permanent returned to hand draws a card");
+        Drawn(game.Alice).Should().Be(1, "a noncreature permanent returned to hand draws a card");
     }
 
     [Fact]
-    public void Tameshi_TwoNoncreaturesSameEvent_StillDrawsOnlyOnce()
+    public async Task Tameshi_TwoNoncreaturesSameTurn_DrawsOnlyOnce()
     {
-        var s = Build();
-        var startHand = _alice.Zones.Hand.GetCards().Count();
+        var (game, _) = Table();
+        using var _game = game;
+        var first = game.Place(game.Alice, "Mishra's Bauble");
+        var second = game.Place(game.Alice, "Mishra's Bauble");
 
-        // Two separate CardMovedEvents in the SAME turn ("one or more ...
-        // returned to hand" + "triggers only once each turn").
-        var a1 = MakeArtifact(_alice);
-        var a2 = MakeArtifact(_alice);
-        var ev1 = new CardMovedEvent(a1, ZoneType.Battlefield, ZoneType.Hand);
-        var ev2 = new CardMovedEvent(a2, ZoneType.Battlefield, ZoneType.Hand);
+        await Move(game, first, ZoneType.Hand);
+        game.Leave((Permanent)second, ZoneType.Hand);
+        using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
 
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>().Single();
-
-        trigger.IsTriggered(ev1).Should().BeTrue("first noncreature bounce arms the trigger");
-        foreach (var e in trigger.Effects) e.Execute();
-
-        trigger.IsTriggered(ev2).Should().BeFalse(
-            "the ability triggers only once each turn — the second bounce does not");
-
-        _alice.Zones.Hand.GetCards().Should().HaveCount(startHand + 1,
-            "only one draw across two noncreature bounces in the same turn");
+        game.Services.Stack.GetAll().Should().BeEmpty("the ability triggers only once each turn");
+        await game.ResolveAsync();
+        Drawn(game.Alice).Should().Be(1);
     }
 
     [Fact]
-    public void Tameshi_SecondBounceSameTurn_DoesNotFire()
+    public async Task Tameshi_CreatureReturnedToHand_DoesNotFire()
     {
-        var s = Build();
+        var (game, _) = Table();
+        using var _game = game;
+        var bear = game.Place(game.Alice, "Grizzly Bears");
 
-        var a1 = MakeArtifact(_alice);
-        var ev1 = new CardMovedEvent(a1, ZoneType.Battlefield, ZoneType.Hand);
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>().Single();
+        await Move(game, bear, ZoneType.Hand);
 
-        trigger.IsTriggered(ev1).Should().BeTrue();
-
-        var a2 = MakeArtifact(_alice);
-        var ev2 = new CardMovedEvent(a2, ZoneType.Battlefield, ZoneType.Hand);
-        trigger.IsTriggered(ev2).Should().BeFalse(
-            "once-per-turn gate: a second bounce in the same turn does not trigger");
+        Drawn(game.Alice).Should().Be(0, "a creature is not a noncreature permanent");
     }
 
     [Fact]
-    public void Tameshi_CreatureReturnedToHand_DoesNotFire()
+    public async Task Tameshi_NonHandDestination_DoesNotFire()
     {
-        var s = Build();
+        var (game, _) = Table();
+        using var _game = game;
+        var artifact = game.Place(game.Alice, "Mishra's Bauble");
 
-        var bear = MakeBear(_alice);
-        var ev = new CardMovedEvent(bear, ZoneType.Battlefield, ZoneType.Hand);
+        await Move(game, artifact, ZoneType.Graveyard);
 
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.IsTriggered(ev).Should().BeFalse(
-            "a CREATURE returned to hand does not satisfy 'noncreature permanents'");
+        Drawn(game.Alice).Should().Be(0, "put into a graveyard is not \"returned to hand\"");
     }
 
     [Fact]
-    public void Tameshi_NonHandDestination_DoesNotFire()
+    public async Task Tameshi_TriggerReArmsNextTurn()
     {
-        var s = Build();
+        var (game, _) = Table();
+        using var _game = game;
+        var first = game.Place(game.Alice, "Mishra's Bauble");
+        var second = game.Place(game.Alice, "Mishra's Bauble");
 
-        var artifact = MakeArtifact(_alice);
-        var ev = new CardMovedEvent(artifact, ZoneType.Battlefield, ZoneType.Graveyard);
+        await Move(game, first, ZoneType.Hand);
+        game.SetTurn(game.Alice, turn: 2);
+        await Move(game, second, ZoneType.Hand);
 
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.IsTriggered(ev).Should().BeFalse(
-            "destroyed (→ graveyard) is not 'returned to hand'");
-    }
-
-    [Fact]
-    public void Tameshi_TriggerReArmsNextTurn()
-    {
-        var s = Build();
-        var startHand = _alice.Zones.Hand.GetCards().Count();
-
-        var a1 = MakeArtifact(_alice);
-        var trigger = s.Card.Abilities.OfType<TriggeredAbility>().Single();
-        trigger.IsTriggered(new CardMovedEvent(a1, ZoneType.Battlefield, ZoneType.Hand))
-            .Should().BeTrue();
-        foreach (var e in trigger.Effects) e.Execute();
-
-        // New turn — the once-per-turn gate resets on TurnStartedEvent.
-        s.Bus.Publish(new TurnStartedEvent(_alice, turnNumber: 2));
-
-        var a2 = MakeArtifact(_alice);
-        trigger.IsTriggered(new CardMovedEvent(a2, ZoneType.Battlefield, ZoneType.Hand))
-            .Should().BeTrue("the once-per-turn gate re-arms at the start of the next turn");
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().HaveCount(startHand + 2,
-            "one draw per turn across two turns");
+        Drawn(game.Alice).Should().Be(2, "one draw in each of two turns");
     }
 
     // -----------------------------------------------------------------------
@@ -249,53 +200,30 @@ public class TameshiRealityArchitectTests
             "the cost is {X}{W} — variable X");
         reanimate.Costs.OfType<ManaCostCost>().Single().Cost.White.Should().Be(1,
             "the cost has a {W} pip");
-        reanimate.Costs.OfType<ReturnALandCost>().Should().ContainSingle(
+        reanimate.Costs.OfType<ReturnPermanentYouControlCost>().Should().ContainSingle(
             "the additional cost returns a land you control to hand");
         reanimate.TargetRequests.Should().HaveCount(1,
             "the ability targets one artifact/enchantment card in the graveyard");
     }
 
     [Fact]
-    public void Tameshi_Reanimate_X3_ReturnsMv3Artifact_AndBounceTriggerFires()
+    public async Task Tameshi_Reanimate_X3_ReturnsMv3Artifact_AndBounceTriggerFires()
     {
-        ZoneServiceRegistry.Clear();
-        try
-        {
-            Seed(_alice, 5);
-            var bus = new EventBus();
-            var zones = new ZoneService(bus);
-            ZoneServiceRegistry.Set(_alice, zones);
-            var triggers = new TriggerManager(new Majik.Core.Stack.Stack(bus), bus);
+        var (game, tameshi) = Table();
+        using var _game = game;
+        var alice = game.Alice;
+        var land = game.Place(alice, "Plains");
+        var relic = game.Place(alice, "Chromatic Lantern", ZoneType.Graveyard); // mana value 3
+        game.AddMana(alice, "3W");
+        game.Script(alice).QueueX(3);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers);
-            _alice.Zones.Battlefield.AddCard(tameshi);
-            tameshi.SetZone(ZoneType.Battlefield);
+        (await game.ActivateAsync(alice, ReanimateAbility(tameshi), relic)).Should().BeTrue();
+        await game.ResolveAsync();
 
-            var land = MakeLand(_alice);
-            var relic = MakeGyArtifact(_alice, "{3}"); // mv 3 — legal at X=3.
-
-            var reanimate = ReanimateAbility(tameshi);
-
-            // Pay the "Return a land you control to hand" additional cost. Routed
-            // through ZoneService → CardMovedEvent fires the bounce-draw trigger.
-            var landCost = reanimate.Costs.OfType<ReturnALandCost>().Single();
-            landCost.Pay(_alice);
-
-            land.Zone.Should().Be(ZoneType.Hand, "the land was returned to hand by the cost");
-
-            // GAP 2 — chosen X + target threaded through resolution.
-            reanimate = reanimate.WithAnnouncedX(3);
-            reanimate.SetChosenTargets(new[] { new object[] { relic } });
-            ContextResolve.Resolve(reanimate, _alice);
-
-            relic.Zone.Should().Be(ZoneType.Battlefield,
-                "X=3 ≥ the mv-3 artifact's cost → reanimated to the battlefield");
-            _alice.Zones.Battlefield.GetCards().Should().Contain(relic);
-        }
-        finally
-        {
-            ZoneServiceRegistry.Clear();
-        }
+        land.Zone.Should().Be(ZoneType.Hand, "the land was returned to hand by the cost");
+        relic.Zone.Should().Be(ZoneType.Battlefield, "X = 3 reaches mana value 3");
+        alice.Zones.Battlefield.GetCards().Should().Contain(relic);
+        Drawn(alice).Should().Be(1, "a land is a noncreature permanent returned to hand");
     }
 
     [Fact]
@@ -308,7 +236,7 @@ public class TameshiRealityArchitectTests
             var zones = new ZoneService(bus);
             ZoneServiceRegistry.Set(_alice, zones);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers: null);
+            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
             _alice.Zones.Battlefield.AddCard(tameshi);
             tameshi.SetZone(ZoneType.Battlefield);
 
@@ -322,45 +250,6 @@ public class TameshiRealityArchitectTests
             bigRelic.Zone.Should().Be(ZoneType.Graveyard,
                 "X=3 < the mv-4 artifact's cost → the reanimation fizzles (mv ≤ X gate)");
             _alice.Zones.Battlefield.GetCards().Should().NotContain(bigRelic);
-        }
-        finally
-        {
-            ZoneServiceRegistry.Clear();
-        }
-    }
-
-    [Fact]
-    public void Tameshi_Reanimate_BounceLandCost_FiresOncePerTurnDrawTrigger()
-    {
-        ZoneServiceRegistry.Clear();
-        try
-        {
-            var bus = new EventBus();
-            var zones = new ZoneService(bus);
-            ZoneServiceRegistry.Set(_alice, zones);
-
-            // No TriggerManager registration here so the once-per-turn gate is not
-            // pre-consumed; we assert the trigger CONDITION against the bounce
-            // event the cost publishes.
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers: null);
-            _alice.Zones.Battlefield.AddCard(tameshi);
-            tameshi.SetZone(ZoneType.Battlefield);
-            var land = MakeLand(_alice);
-
-            var reanimate = ReanimateAbility(tameshi);
-            var landCost = reanimate.Costs.OfType<ReturnALandCost>().Single();
-
-            // The bounce publishes CardMovedEvent(land, Battlefield → Hand). The
-            // once-per-turn bounce-draw trigger condition matches a noncreature
-            // permanent returned to hand.
-            CardMovedEvent? observed = null;
-            bus.Subscribe<CardMovedEvent>(e => observed = e);
-            landCost.Pay(_alice);
-
-            observed.Should().NotBeNull("the land bounce publishes a CardMovedEvent");
-            var trigger = tameshi.Abilities.OfType<TriggeredAbility>().Single();
-            trigger.IsTriggered(observed!).Should().BeTrue(
-                "returning a land (a noncreature permanent) to hand fires Tameshi's draw trigger");
         }
         finally
         {
@@ -404,7 +293,7 @@ public class TameshiRealityArchitectTests
             var bobZones = new ZoneService(bus);
             ZoneServiceRegistry.Set(_bob, bobZones);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers: null);
+            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
 
             var bearer = new Creature("Counter Bear", "{1}{G}", 2, 2);
             bearer.SetOwner(_bob);
@@ -476,7 +365,7 @@ public class TameshiRealityArchitectTests
             var zones = new ZoneService(bus);
             ZoneServiceRegistry.Set(_alice, zones);
 
-            var tameshi = TameshiRealityArchitectFactory.Create(_alice, bus, triggers: null);
+            var tameshi = TameshiRealityArchitectFactory.Create(_alice);
             _alice.Zones.Battlefield.AddCard(tameshi);
             tameshi.SetZone(ZoneType.Battlefield);
 

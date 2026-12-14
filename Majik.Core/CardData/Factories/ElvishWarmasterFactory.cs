@@ -45,18 +45,10 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ImperiousPerfectFactory.CreateElfWarriorToken"/> minter, routed
 /// through the supplied <see cref="ZoneService"/> so token-ETB triggers chain
 /// (CR 603.3). The minted Elf Warrior is itself an Elf, so it would re-trigger —
-/// but the once-each-turn lock (below) prevents an infinite token cascade.
+/// but it triggers only once each turn.
 ///
-/// <b>"This ability triggers only once each turn." (CR 603.2c)</b> — a per-turn
-/// <c>int[1]{0}</c> lock, shared between the trigger condition and a
-/// <see cref="TurnStartedEvent"/> reset handler. The lock is read AND set inside
-/// the condition predicate: the FIRST matching Elf-enter this turn flips the
-/// lock and the ability triggers; every later Elf-enter the same turn sees the
-/// lock closed and does NOT trigger (the restriction is on triggering, CR 603.2c,
-/// not on resolution — so the body never enqueues a second time). The lock is
-/// reset to 0 at the start of each turn (CR 500.1). Without an event bus the
-/// lock stays closed after the first trigger (acceptable for single-turn /
-/// shape tests) — mirrors <see cref="HiredClawFactory"/>'s once-per-turn lock.
+/// <b>"This ability triggers only once each turn."</b> is
+/// <see cref="TriggeredAbility.OnceEachTurnLine"/>.
 ///
 /// ### "{5}{G}{G}: Elves you control get +2/+2 and gain deathtouch until end of turn." (CR 602 / 613)
 /// An <see cref="ActivatedAbility"/> costing {5}{G}{G}. On resolution it
@@ -70,22 +62,13 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — single-arg dispatcher path
-///   (<see cref="NamedCardFactory"/>). Both abilities are attached for shape
-///   observability; the token trigger is NOT registered with any
-///   <see cref="TriggerManager"/> and tokens land via raw zone moves (no
-///   <see cref="ZoneService"/>); the once-per-turn lock is never reset (no event
-///   bus).
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/> —
-///   fully-wired overload registering the token trigger, funnelling token
-///   creation through the zone service, and resetting the once-per-turn lock on
-///   <see cref="TurnStartedEvent"/>.
+///   (<see cref="NamedCardFactory"/>). Both abilities are attached; the token
+///   trigger is not registered with any <see cref="TriggerManager"/> here and
+///   tokens land via raw zone moves (no <see cref="ZoneService"/>).
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?)"/> — registers the
+///   token trigger and funnels token creation through the zone service.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"one or more" batching</b>: CR 603.2c treats a batch of Elves entering
-///   simultaneously as a single trigger event. The engine publishes one
-///   <see cref="CardMovedEvent"/> per card, so the once-each-turn lock — which
-///   closes on the first Elf-enter of the turn — already collapses a same-turn
-///   batch to a single token, matching the printed once-per-turn outcome.
 /// - <b>LTB unregister</b>: the registered until-end-of-turn effects are
 ///   self-expiring (CR 514.2); the token trigger's <c>activeZones</c> gates it to
 ///   the battlefield so it no-ops once the Warmaster leaves play.
@@ -105,20 +88,16 @@ public static class ElvishWarmasterFactory
     /// <summary>
     /// Single-arg dispatcher path. Both abilities are attached structurally so
     /// the card shape is correct; the token trigger is not registered with any
-    /// <see cref="TriggerManager"/>, tokens land via raw zone moves, and the
-    /// once-per-turn lock is never reset (no event bus). This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
+    /// <see cref="TriggerManager"/> and tokens land via raw zone moves. This is
+    /// the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null, zoneService: null);
+        => Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct a fully-wired Elvish Warmaster.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, a <see cref="TurnStartedEvent"/>
-    /// handler resets the once-per-turn token-trigger lock (CR 500.1 / 603.2c).
-    /// When null the lock stays closed after the first trigger of the turn.</param>
     /// <param name="triggers">TriggerManager the token trigger registers with so
     /// an Elf-enter <see cref="CardMovedEvent"/> fires it automatically. May be
     /// null — the trigger is still attached to the card shape.</param>
@@ -127,7 +106,6 @@ public static class ElvishWarmasterFactory
     /// placed via raw zone moves.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {
@@ -138,7 +116,7 @@ public static class ElvishWarmasterFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        BuildTokenTrigger(card, owner, eventBus, triggers, zoneService);
+        BuildTokenTrigger(card, owner, triggers, zoneService);
         BuildOverrunAbility(card, owner);
 
         return card;
@@ -149,24 +127,15 @@ public static class ElvishWarmasterFactory
     private static void BuildTokenTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {
-        // CR 603.2c — "This ability triggers only once each turn." Per-turn
-        // lock shared between the trigger condition (read + set) and the
-        // TurnStartedEvent reset handler. 0 = open (may trigger), 1 = closed.
-        var firedThisTurn = new int[] { 0 };
-
         // CR 603.1 / 603.2c — "Whenever one or more OTHER Elves YOU control
-        // enter ... This ability triggers only once each turn."
+        // enter ..."
         //   * ToZone == Battlefield (something entered the battlefield),
         //   * the entering card is an Elf creature,
         //   * its controller is this card's controller ("you control"),
-        //   * it is NOT the Warmaster itself ("other"),
-        //   * AND the once-per-turn lock is still open.
-        // The predicate flips the lock on the first match of the turn, so a
-        // same-turn batch of Elves collapses to a single trigger (CR 603.2c).
+        //   * it is NOT the Warmaster itself ("other").
         var condition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
@@ -175,15 +144,11 @@ public static class ElvishWarmasterFactory
             if (!entered.HasSubtype(CardSubtype.Elf)) return false;
 
             var controller = card.Controller ?? owner;
-            if (!ReferenceEquals(entered.Controller, controller)) return false;
-
-            if (firedThisTurn[0] != 0) return false; // once-per-turn lock closed.
-            firedThisTurn[0] = 1;                     // CR 603.2c — close it.
-            return true;
+            return ReferenceEquals(entered.Controller, controller);
         }));
 
         var tokenEffect = Effect.WithContext(
-            $"{CardName}: create a 1/1 green Elf Warrior creature token (once each turn)",
+            $"{CardName}: create a 1/1 green Elf Warrior creature token",
             rc => ImperiousPerfectFactory.CreateElfWarriorToken(
                 rc.You(card), ResolvingGame.Zones(rc, zoneService)));
 
@@ -192,13 +157,13 @@ public static class ElvishWarmasterFactory
             controller: owner,
             condition: condition,
             effects: new IEffect[] { tokenEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            OnceEachTurnLine = "Whenever one or more other Elves you control enter, create a 1/1 green Elf Warrior creature token.",
+        };
 
         card.AddAbility(tokenTrigger);
         triggers?.RegisterTriggeredAbility(tokenTrigger);
-
-        // CR 500.1 — reset the once-per-turn lock at the start of each turn.
-        eventBus?.Subscribe<TurnStartedEvent>(_ => firedThisTurn[0] = 0);
     }
 
     // --- {5}{G}{G} tribal overrun (CR 602 / 613) ---------------------------
