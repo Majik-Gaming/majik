@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -21,6 +23,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(PayAndTapTargetFamily), "family:pay-and-tap-target", "row:4a014063ab17")]
 [PlaysFamily(FamilyName)]
 public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 {

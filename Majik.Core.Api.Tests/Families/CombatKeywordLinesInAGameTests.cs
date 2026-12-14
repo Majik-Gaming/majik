@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Catalog;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
@@ -35,6 +36,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(CombatKeywordFamily))]
 [PlaysFamily("combat-keyword")]
 public sealed class CombatKeywordLinesInAGameTests
 {

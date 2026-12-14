@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </list>
 /// The claims are found by <see cref="FamilyLines"/> from the readers; no class lists a card or a line.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class PlaysFamilyAttribute(params string[] families) : Attribute
 {
     public IReadOnlyList<string> Families { get; } = families;
@@ -46,12 +46,35 @@ public static class FamilyLines
     private sealed record Play(
         IReadOnlyDictionary<string, string> NotYet, Func<CardEntity, PrintedLine, bool>? Line, Func<CardEntity, bool>? Card);
 
-    private static readonly Lazy<IReadOnlyDictionary<string, Play>> Plays = new(() =>
+    internal static IReadOnlyList<string> DeclaredFamilies(Type source) =>
+        source.GetCustomAttribute<PlaysFamilyAttribute>()?.Families ?? [];
+
+    internal static IReadOnlyList<Type> Sources { get; } =
+        [.. typeof(FamilyLines).Assembly.GetExportedTypes().Where(t => t.IsDefined(typeof(PlaysFamilyAttribute)))];
+
+    // Reading declaration metadata is safe during a game's static initialization. Building
+    // the play map reads NotYet fields and can itself initialize the game class.
+    private static readonly Lazy<IReadOnlyDictionary<string, Play>> Plays = new(() => ReadSources(Sources));
+
+    internal static void CheckSources(IEnumerable<WholeLineFamily> readers) => CheckSources(readers, Plays.Value);
+
+    internal static void CheckSources(IEnumerable<WholeLineFamily> readers, IEnumerable<Type> sources) =>
+        CheckSources(readers, ReadSources(sources));
+
+    private static void CheckSources(IEnumerable<WholeLineFamily> readers, IReadOnlyDictionary<string, Play> plays)
+    {
+        var names = readers.Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+        foreach (var orphan in plays.Keys.Except(names, StringComparer.Ordinal))
+            throw new InvalidOperationException($"[PlaysFamily] names {orphan}, which has no reader.");
+        foreach (var missing in names.Except(plays.Keys, StringComparer.Ordinal))
+            throw new InvalidOperationException($"No test class plays the family {missing} ([PlaysFamily]).");
+    }
+
+    private static IReadOnlyDictionary<string, Play> ReadSources(IEnumerable<Type> sources)
     {
         var plays = new Dictionary<string, Play>(StringComparer.Ordinal);
-        foreach (var type in typeof(FamilyLines).Assembly.GetTypes())
+        foreach (var type in sources)
         {
-            if (type.GetCustomAttribute<PlaysFamilyAttribute>() is not { } plays1) continue;
             const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             var notYet = (IReadOnlyDictionary<string, string>)(type.GetField("NotYet", Static)?.GetValue(null)
                 ?? throw new InvalidOperationException($"{type.Name} plays families and has no NotYet."));
@@ -60,11 +83,11 @@ public static class FamilyLines
             var play = new Play(notYet,
                 line is null ? null : (c, l) => (bool)line.Invoke(null, [c, l])!,
                 card is null ? null : c => (bool)card.Invoke(null, [c])!);
-            foreach (var family in plays1.Families)
+            foreach (var family in DeclaredFamilies(type))
                 if (!plays.TryAdd(family, play)) throw new InvalidOperationException($"Two test classes play the family {family}.");
         }
         return plays;
-    });
+    }
 
     private static readonly Dictionary<string, Lazy<IReadOnlyList<FoundLine>>> Found = new(StringComparer.Ordinal);
 

@@ -25,9 +25,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     /// <summary>One printed line of the pool and what read it.</summary>
     private sealed record Hit(CardEntity Card, int Number, string Text, WholeLineFamily Family, LineReading Reading);
 
-    private static readonly IReadOnlyList<WholeLineFamily> Families =
-        [.. FamilyRegistry.Families.OfType<WholeLineFamily>().Where(f => f.GetType().Assembly == typeof(WholeLineFamily).Assembly)
-            .OrderBy(f => f.Id, StringComparer.Ordinal)];
+    private static IReadOnlyList<WholeLineFamily> Families => FamilyRegistry.LineFamilies;
 
     private static readonly Lazy<IReadOnlyList<Hit>> Pool = new(() =>
     {
@@ -48,13 +46,47 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     public void TheFamilies_AreDiscovered_OneForEachLineFamilySource()
     {
         Families.Select(f => f.Id).Should().OnlyHaveUniqueItems();
-        Families.Select(f => f.Name).Should().BeEquivalentTo(FamilyRegistry.LineFamilies.Select(f => f.Name),
-            "each whole-line family has the claims of one source, and each source reads through one family");
+        var concrete = typeof(WholeLineFamily).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(WholeLineFamily))).ToArray();
+        concrete.Should().OnlyContain(t => t.IsVisible && t.GetConstructor(Type.EmptyTypes) != null);
+        Families.Select(f => f.GetType()).Should().BeEquivalentTo(concrete);
         Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0
             && (f.Info.Form == ProofForm.PerCardGames || f.Info.Form == ProofForm.Scenarios));
-        var scenarioFamilies = FamilyRegistry.Audited.Where(f =>
-            Families.Any(reader => reader.Id == f.Id) && f.Info.Form == ProofForm.Scenarios).ToArray();
-        scenarioFamilies.Should().OnlyContain(f => f.Proof != null);
+
+        var fixtures = FamilyRegistry.Families.OfType<WholeLineFamily>()
+            .Where(f => f.GetType().Assembly == typeof(ReaderGuardTests).Assembly).ToArray();
+        FamilyLines.CheckSources([.. Families, .. fixtures]);
+        fixtures.Should().NotBeEmpty();
+        FamilyRegistry.Audited.Select(f => f.Id).Should().Contain(fixtures.Select(f => f.Id));
+        Families.Should().NotIntersectWith(fixtures);
+    }
+
+    [Fact]
+    public void IndependentReaderAndGamePairsRegisterInEitherOrder()
+    {
+        var readers = new WholeLineFamily[] { new CyclingFamily(), new EntersGainLifeFamily() };
+        var games = new[] { typeof(CyclingLinesInAGameTests), typeof(EntersGainLifeLinesInAGameTests) };
+        readers.Select(f => f.Info.Form).Should().Equal(ProofForm.PerCardGames, ProofForm.Scenarios);
+        FamilyLines.CheckSources(readers, games);
+        FamilyLines.CheckSources(readers.Reverse(), games.Reverse());
+
+        var missing = () => FamilyLines.CheckSources(readers, games.Take(1));
+        missing.Should().Throw<InvalidOperationException>().WithMessage("*enters-gain-life*");
+        var duplicate = () => FamilyLines.CheckSources(readers, [.. games, games[1]]);
+        duplicate.Should().Throw<InvalidOperationException>().WithMessage("*Two*enters-gain-life*");
+        var orphan = () => FamilyLines.CheckSources(readers.Take(1), games);
+        orphan.Should().Throw<InvalidOperationException>().WithMessage("*enters-gain-life*no reader*");
+
+        var multi = typeof(ArmyTokenAndExertLinesInAGameTests);
+        FamilyLines.CheckSources(ArmyTokenAndExertLinesInAGameTests.ArmyFamilies, [multi]);
+    }
+
+    [Fact]
+    public void DuplicateReaderIdsAreRejected()
+    {
+        var engine = typeof(WholeLineFamily).Assembly;
+        var duplicate = () => NodeFamilyRegistry.Discover(engine, engine);
+        duplicate.Should().Throw<InvalidOperationException>().WithMessage("*share the id*");
     }
 
     [Fact]

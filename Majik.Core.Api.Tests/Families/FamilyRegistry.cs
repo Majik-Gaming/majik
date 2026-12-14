@@ -53,10 +53,16 @@ public static class FamilyRegistry
                     .MakeGenericMethod(i.GetGenericArguments()[0]).Invoke(null, [Activator.CreateInstance(t)])!)),
     ];
 
-    public static IReadOnlyList<AuditedFamily> Audited { get; } =
-    [
-        .. Families.Select(f => new AuditedFamily(f.Id, f.Info, Proofs.SingleOrDefault(p => p.FamilyId == f.Id))),
-    ];
+    public static IReadOnlyList<AuditedFamily> Audited { get; } = Audit(Families, Proofs);
+
+    internal static IReadOnlyList<AuditedFamily> Audit(IEnumerable<INodeFamily> families, IEnumerable<ProofRunner> proofs)
+    {
+        var byId = new Dictionary<string, ProofRunner>(StringComparer.Ordinal);
+        foreach (var proof in proofs)
+            if (!byId.TryAdd(proof.FamilyId, proof))
+                throw new InvalidOperationException($"Two proof runners declare {proof.FamilyId}.");
+        return [.. families.Select(f => new AuditedFamily(f.Id, f.Info, byId.GetValueOrDefault(f.Id), f.NodeType))];
+    }
 
     /// <summary>Every test marked <see cref="ProvesFamilyAttribute"/>.</summary>
     public static IReadOnlyList<ProofCell> Cells { get; } =
