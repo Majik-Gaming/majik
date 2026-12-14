@@ -503,7 +503,7 @@ public sealed class BoundInGoldInAGameTests
         }
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5314")]
+    [Fact]
     public async Task InAFork_TheActivationLockFollowsTheForksAura()
     {
         using var game = ThreeSeats();
