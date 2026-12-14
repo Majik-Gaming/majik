@@ -47,17 +47,16 @@ public static class YoungPyromancerFactory
     /// Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Young Pyromancer with optional event bus + trigger manager.
+    /// Construct Young Pyromancer with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the token trigger is
     /// registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>.
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

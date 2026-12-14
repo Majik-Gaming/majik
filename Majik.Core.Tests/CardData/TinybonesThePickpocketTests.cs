@@ -113,7 +113,7 @@ public class TinybonesThePickpocketTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var tinybones = TinybonesThePickpocketFactory.Create(_alice, bus, triggers);
+        var tinybones = TinybonesThePickpocketFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, tinybones);
 
         // Bob (the victim) owns a creature card and a land card in his yard.
@@ -188,7 +188,7 @@ public class TinybonesThePickpocketTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var tinybones = TinybonesThePickpocketFactory.Create(_alice, bus, triggers);
+        var tinybones = TinybonesThePickpocketFactory.Create(_alice, triggers);
         PlaceOnBattlefield(_alice, tinybones);
 
         var blocker = new Creature("Wall", "{0}", 0, 4);

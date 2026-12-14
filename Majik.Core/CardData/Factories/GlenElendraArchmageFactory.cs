@@ -65,7 +65,7 @@ public static class GlenElendraArchmageFactory
     /// activated ability is shape-only (no-op on resolution). No bus ⇒ the
     /// self-sacrifice cost publishes nothing (legacy shape-only posture).
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, stack: null, eventBus: null);
+    public static Creature Create(Player owner) => Create(owner, stack: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -78,25 +78,15 @@ public static class GlenElendraArchmageFactory
     /// single-arg routed posture); only the sacrifice-bus seam is added.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, stack: null, eventBus: effects?.EventBus);
-
-    /// <summary>
-    /// Construct Glen Elendra Archmage with optional live stack. When
-    /// <paramref name="stack"/> is supplied, the activated counter ability
-    /// removes the target spell from the stack via <see cref="Fx.Counter"/>
-    /// (CR 701.5). When null the counter is a no-op (shape-only). Bus-less
-    /// overload — the self-sacrifice cost publishes nothing.
-    /// </summary>
-    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack) =>
-        Create(owner, stack, eventBus: null);
+        Create(owner, stack: null);
 
     /// <summary>
     /// Construct Glen Elendra Archmage with optional live stack + event bus.
-    /// When <paramref name="eventBus"/> is supplied, paying the self-sacrifice
+    /// In a game, paying the self-sacrifice
     /// cost publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a) for
     /// aristocrat payoffs.
     /// </summary>
-    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack, IEventBus? eventBus)
+    public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -126,11 +116,11 @@ public static class GlenElendraArchmageFactory
             $"{CardName} — sacrifice self, then counter target noncreature spell",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var stackInPlay = ResolvingGame.Stack(rc, stack);
                 // ---- Sacrifice self ----
                 // CR 701.16a — route through the bus-aware Fx.Sacrifice overload
-                // when a bus is wired so PermanentSacrificedEvent fires; bus-less
+                // in a game so PermanentSacrificedEvent fires; bus-less
                 // = move only. Idempotent guard against stale activations.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {

@@ -77,7 +77,7 @@ public static class BanishingLightFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Banishing Light with optional runtime services. When
@@ -87,7 +87,6 @@ public static class BanishingLightFactory
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

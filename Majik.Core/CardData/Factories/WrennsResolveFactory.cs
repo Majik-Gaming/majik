@@ -33,6 +33,6 @@ public static class WrennsResolveFactory
     }
 
     /// <summary>The resolve effect, Reckless Impulse's.</summary>
-    public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster, IEventBus? eventBus = null) =>
-        RecklessImpulseFactory.BuildResolveEffect(caster, eventBus);
+    public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster) =>
+        RecklessImpulseFactory.BuildResolveEffect(caster);
 }

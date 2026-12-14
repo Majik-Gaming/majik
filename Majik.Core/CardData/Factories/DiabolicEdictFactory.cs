@@ -88,18 +88,9 @@ public static class DiabolicEdictFactory
     /// deterministically to the first creature in battlefield order —
     /// matches <c>TargetPlayerSacrificesCreatureTemplate</c> and keeps
     /// Annihilator / Bone Splinters test-fixture parity.</param>
-    /// <param name="eventBus">Optional event bus. When supplied, the forced
-    /// sacrifice routes through the bus-aware
-    /// <see cref="Fx.Sacrifice(ICard)"/> overload so a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) fires crediting the
-    /// target player as the sacrificer — the surface "whenever an opponent
-    /// sacrifices …" aristocrat payoffs (It That Betrays, Mayhem Devil,
-    /// Writhing Chrysalis) observe. Null preserves the legacy publish-nothing
-    /// posture.</param>
     public static SpellDefinition BuildSpellDefinition(
         Func<object, object> resolver,
-        IPlayerAgent? agent,
-        IEventBus? eventBus = null)
+        IPlayerAgent? agent)
     {
         ArgumentNullException.ThrowIfNull(resolver);
 

@@ -82,7 +82,7 @@ namespace Majik.Core.CardData.Factories;
 ///   direct <see cref="CountersService.Add"/> fallthrough (no
 ///   replacement-bus rewrites, no event publish). The regenerate ability is
 ///   fully attached and exercisable.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired. The evolve trigger registers with the
 ///   <see cref="TriggerManager"/>; the counter placement routes through the
 ///   <see cref="ReplacementBus"/> and publishes
@@ -110,7 +110,7 @@ public static class ExperimentOneFactory
     /// regenerate activated ability is fully attached.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Experiment One with optional runtime services.
@@ -121,14 +121,10 @@ public static class ExperimentOneFactory
     /// <param name="replacements">ReplacementBus. When supplied the evolve
     /// counter placement routes through <see cref="CountersService.Add"/> so
     /// Hardened Scales / Doubling Season can rewrite the count (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied the evolve counter
-    /// placement publishes <see cref="CounterAddedEvent"/> so
-    /// "+1/+1 counter was put on …" payoffs chain.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -158,7 +154,7 @@ public static class ExperimentOneFactory
             {
                 if (rc.SourceIsStillThatPermanent(abilitySource))
                     CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, EvolveCounters,
-                        ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, eventBus));
+                        ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null));
             });
 
         var evolveTrigger = new TriggeredAbility(

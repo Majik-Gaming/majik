@@ -87,7 +87,6 @@ public class MaraudingBlightPriestTests
     {
         var c = MaraudingBlightPriestFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);
@@ -108,7 +107,6 @@ public class MaraudingBlightPriestTests
         // CR 603.2c — the triggered ability fires once per life-gain event.
         var c = MaraudingBlightPriestFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(c);

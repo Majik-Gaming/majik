@@ -237,7 +237,7 @@ public class GoblinWelderTests
     [Fact]
     public void GoblinWelder_ActivatedAbility_IsRebindSafe()
     {
-        var welder = GoblinWelderFactory.Create(_alice, zoneService: null, eventBus: null);
+        var welder = GoblinWelderFactory.Create(_alice, zoneService: null);
 
         var ability = welder.Abilities.OfType<ActivatedAbility>().Single();
 
@@ -253,7 +253,7 @@ public class GoblinWelderTests
         var alice = new Player("Alice", 20);
 
         // The original Goblin Welder is exiled under Agatha's Soul Cauldron.
-        var welder = GoblinWelderFactory.Create(alice, zoneService: null, eventBus: null);
+        var welder = GoblinWelderFactory.Create(alice, zoneService: null);
         welder.SetZone(ZoneType.Exile);
 
         // A counter-bearing creature on the battlefield receives the grant.
@@ -299,7 +299,7 @@ public class GoblinWelderTests
 
         // The Goblin Welder itself (owned by Bob) is exiled (Agatha). The weld
         // ability is re-homed onto Alice's counter-bearing creature.
-        var welder = GoblinWelderFactory.Create(bob, zoneService: null, eventBus: null);
+        var welder = GoblinWelderFactory.Create(bob, zoneService: null);
         welder.SetZone(ZoneType.Exile);
 
         var bearer = new Creature("Bearer", "1G", 3, 3);

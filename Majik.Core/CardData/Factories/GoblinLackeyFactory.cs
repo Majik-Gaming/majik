@@ -53,7 +53,7 @@ public static class GoblinLackeyFactory
     /// raw zone manipulation. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Goblin Lackey with optional runtime services. When
@@ -67,11 +67,9 @@ public static class GoblinLackeyFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        _ = eventBus; // reserved for future EOT / cleanup wiring parity with Ragavan.
 
         var card = new Creature(
             name: "Goblin Lackey",

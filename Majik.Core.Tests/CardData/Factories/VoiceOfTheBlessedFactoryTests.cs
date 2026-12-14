@@ -135,7 +135,7 @@ public class VoiceOfTheBlessedFactoryTests
     {
         var svc = new ContinuousEffectsService();
         var voice = VoiceOfTheBlessedFactory.Create(
-            _alice, triggers: null, replacements: null, eventBus: null, continuousEffects: svc);
+            _alice, triggers: null, replacements: null, continuousEffects: svc);
         voice.ActiveEffects = svc;
         AddToBattlefield(voice);
 
@@ -172,7 +172,7 @@ public class VoiceOfTheBlessedFactoryTests
         // counters do NOT satisfy the gate (unlike Warden's "any counter").
         var svc = new ContinuousEffectsService();
         var voice = VoiceOfTheBlessedFactory.Create(
-            _alice, triggers: null, replacements: null, eventBus: null, continuousEffects: svc);
+            _alice, triggers: null, replacements: null, continuousEffects: svc);
         voice.ActiveEffects = svc;
         AddToBattlefield(voice);
 
@@ -191,7 +191,7 @@ public class VoiceOfTheBlessedFactoryTests
     {
         var svc = new ContinuousEffectsService();
         var voice = VoiceOfTheBlessedFactory.Create(
-            _alice, triggers: null, replacements: null, eventBus: null, continuousEffects: svc);
+            _alice, triggers: null, replacements: null, continuousEffects: svc);
         voice.ActiveEffects = svc;
         AddToBattlefield(voice);
 

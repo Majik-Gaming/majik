@@ -93,7 +93,7 @@ public class GoldveinHydraFactoryTests
         var effects = new ContinuousEffectsService();
         var zones = new ZoneService(eventBus: bus, replacements: null);
 
-        var card = GoldveinHydraFactory.Create(_alice, triggers, bus, zones, effects);
+        var card = GoldveinHydraFactory.Create(_alice, triggers, zones, effects);
         card.ActiveEffects = effects;
         _alice.Zones.Battlefield.AddCard(card);
         card.SetZone(ZoneType.Battlefield);

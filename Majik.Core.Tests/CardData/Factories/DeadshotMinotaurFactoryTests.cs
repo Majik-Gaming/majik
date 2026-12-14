@@ -179,10 +179,11 @@ public class DeadshotMinotaurFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var minotaur = DeadshotMinotaurFactory.Create(_alice, eventBus: bus);
+        var minotaur = DeadshotMinotaurFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(minotaur);
         minotaur.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));

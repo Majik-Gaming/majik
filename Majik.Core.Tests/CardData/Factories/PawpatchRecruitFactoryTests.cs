@@ -87,7 +87,7 @@ public class PawpatchRecruitFactoryTests
 
         var recipient = NewCreature(_alice, "Llanowar Elves");
         var pawpatch = PawpatchRecruitFactory.Create(
-            _alice, bus, triggers, counterRecipientResolver: targeted =>
+            _alice, triggers, counterRecipientResolver: targeted =>
                 // "target creature you control other than that creature"
                 ReferenceEquals(targeted, recipient) ? null : recipient);
         _alice.Zones.Battlefield.AddCard(pawpatch);
@@ -118,7 +118,7 @@ public class PawpatchRecruitFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var pawpatch = PawpatchRecruitFactory.Create(_alice, bus, triggers, counterRecipientResolver: _ => null);
+        var pawpatch = PawpatchRecruitFactory.Create(_alice, triggers, counterRecipientResolver: _ => null);
         _alice.Zones.Battlefield.AddCard(pawpatch);
         pawpatch.SetZone(ZoneType.Battlefield);
 
@@ -139,7 +139,7 @@ public class PawpatchRecruitFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var pawpatch = PawpatchRecruitFactory.Create(_alice, bus, triggers, counterRecipientResolver: _ => null);
+        var pawpatch = PawpatchRecruitFactory.Create(_alice, triggers, counterRecipientResolver: _ => null);
         _alice.Zones.Battlefield.AddCard(pawpatch);
         pawpatch.SetZone(ZoneType.Battlefield);
 

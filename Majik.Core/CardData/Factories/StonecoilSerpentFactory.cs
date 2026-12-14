@@ -75,7 +75,7 @@ public static class StonecoilSerpentFactory
     /// rewrites, no event publish). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Stonecoil Serpent with optional runtime services.
@@ -87,14 +87,10 @@ public static class StonecoilSerpentFactory
     /// <param name="replacements">ReplacementBus. When supplied counter
     /// placement routes through <see cref="CountersService.Add"/> so
     /// Hardened Scales / Doubling Season rewrite the count (CR 614).</param>
-    /// <param name="eventBus">EventBus. When supplied counter placement
-    /// publishes <see cref="CounterAddedEvent"/> so Animation-Module-style
-    /// "+1/+1 counters were put on …" triggers can chain.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -133,7 +129,6 @@ public static class StonecoilSerpentFactory
         // path).
         // ----------------------------------------------------------------
         _ = triggers;
-        _ = eventBus;
 
         // Evergreen combat keywords. KeywordAbility markers so
         // CombatAbilities.Has{Reach,Trample} surface the combat behaviour.

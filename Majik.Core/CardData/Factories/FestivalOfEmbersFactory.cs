@@ -63,8 +63,8 @@ namespace Majik.Core.CardData.Factories;
 ///   too.
 /// - <b>Activated — "{1}{R}: Sacrifice this enchantment" (CR 602)</b>: an
 ///   <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/>("{1}{R}")
-///   cost whose effect sacrifices Festival itself (CR 701.16a). When a bus is
-///   supplied the sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
+///   cost whose effect sacrifices Festival itself (CR 701.16a). In a game
+/// the sacrifice publishes a <see cref="PermanentSacrificedEvent"/>
 ///   crediting the controller (aristocrat seam).
 ///
 /// ## Deferred (v1 gaps)
@@ -98,7 +98,7 @@ public static class FestivalOfEmbersFactory
     /// <see cref="RestInPeaceFactory"/>: the bus-aware overload registers it).
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, replacements: null, eventBus: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Canonical builder.
@@ -107,9 +107,7 @@ public static class FestivalOfEmbersFactory
     /// <param name="replacements">Bus on which the graveyard→exile replacement
     /// is registered. Null → the replacement half is skipped (card identity +
     /// permission + sac ability only).</param>
-    /// <param name="eventBus">When non-null, the self-sacrifice cost / effect
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a).</param>
-    public static Enchantment Create(Player owner, ReplacementBus? replacements, IEventBus? eventBus)
+    public static Enchantment Create(Player owner, ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -158,7 +156,7 @@ public static class FestivalOfEmbersFactory
             async rc =>
             {
                 if (rc.SourceIsStillThatPermanent(abilitySource))
-                    await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                    await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
             });
 
         card.AddAbility(new ActivatedAbility(

@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Lifecycle
 /// The single-arg <see cref="Create(Player)"/> overload attaches the
 /// ETB trigger + mana ability for shape inspection. The
-/// <see cref="Create(Player, IEventBus?, TriggerManager?, ReplacementBus?)"/>
+/// <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 /// overload wires the ETB trigger against the
 /// <see cref="TriggerManager"/> for bus-driven firing AND registers
 /// the enters-tapped replacement.
@@ -78,7 +78,7 @@ public static class BojukaBogFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, s.EventBus, s.Triggers, s.Replacements);
+        return Create(ctx.Owner, s.Triggers, s.Replacements);
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public static class BojukaBogFactory
     /// factory's shape-only posture).
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, replacements: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Bojuka Bog. When <paramref name="triggers"/> is
@@ -101,7 +101,6 @@ public static class BojukaBogFactory
     /// </summary>
     internal static Land Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements)
     {

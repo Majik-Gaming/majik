@@ -73,10 +73,10 @@ public static class FirebrandArcherFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Firebrand Archer with an optional event bus + trigger manager.
+    /// Construct Firebrand Archer with an optional trigger manager.
     /// When <paramref name="triggers"/> is supplied the burn trigger is
     /// registered so the bus surfaces it as pending on a matching
     /// <see cref="SpellCastEvent"/>. "Each opponent" is read from the live
@@ -84,13 +84,10 @@ public static class FirebrandArcherFactory
     /// burn is correct on the production routed build.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used directly by this factory; reserved for
-    /// future lifecycle subscribers (e.g. LTB unregister).</param>
     /// <param name="triggers">TriggerManager for the burn trigger. May be
     /// null — the trigger is still attached to the card shape.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

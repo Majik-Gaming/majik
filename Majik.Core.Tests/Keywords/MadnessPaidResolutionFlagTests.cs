@@ -89,7 +89,7 @@ public class MadnessPaidResolutionFlagTests
     [Fact]
     public void GraveScrabbler_Etb_WhenMadnessPaid_ReturnsCreatureCardFromGraveyard()
     {
-        var scrabbler = GraveScrabblerFactory.Create(_alice, eventBus: null, triggers: null);
+        var scrabbler = GraveScrabblerFactory.Create(_alice, triggers: null);
         _game.Place(_alice, scrabbler);
         scrabbler.MarkCastForMadness(); // cast for madness
 
@@ -108,7 +108,7 @@ public class MadnessPaidResolutionFlagTests
     [Fact]
     public void GraveScrabbler_Etb_WhenNotMadnessPaid_DoesNothing()
     {
-        var scrabbler = GraveScrabblerFactory.Create(_alice, eventBus: null, triggers: null);
+        var scrabbler = GraveScrabblerFactory.Create(_alice, triggers: null);
         _game.Place(_alice, scrabbler);
         // No MarkCastForMadness — cast for its normal cost.
 

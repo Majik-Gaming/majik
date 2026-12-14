@@ -86,7 +86,7 @@ public class AbbotOfKeralKeepFactoryTests
         // on the game's service.
         var card = AbbotOfKeralKeepFactory.Create(_alice);
         card.Abilities.OfType<TriggeredAbility>().Should().ContainSingle("only the ETB trigger");
-        var live = AbbotOfKeralKeepFactory.Create(_alice, null, null, _game.Services.Effects);
+        var live = AbbotOfKeralKeepFactory.Create(_alice, null, _game.Services.Effects);
         live.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2, "prowess and the ETB trigger");
     }
 

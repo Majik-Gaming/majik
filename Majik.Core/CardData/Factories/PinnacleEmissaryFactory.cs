@@ -89,7 +89,7 @@ public static class PinnacleEmissaryFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Pinnacle Emissary. When <paramref name="triggers"/> is
@@ -102,7 +102,6 @@ public static class PinnacleEmissaryFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

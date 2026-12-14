@@ -121,10 +121,11 @@ public class TopiaryPantherFactoryTests
         noise.SetZone(ZoneType.Library);
 
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = TopiaryPantherFactory.Create(_alice, bus);
+        var card = TopiaryPantherFactory.Create(_alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 

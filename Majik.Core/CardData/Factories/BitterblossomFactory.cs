@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   manually via <see cref="TriggeredAbility.IsTriggered"/> or by running
 ///   the effect directly. Token creation falls back to raw zone moves
 ///   (no <see cref="ZoneService"/>) — token-ETB triggers won't auto-fire.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?)"/>
 ///   — fully wired overload. Registers the upkeep trigger with the bus and
 ///   threads <see cref="ZoneService"/> into token creation so
 ///   <see cref="CardMovedEvent"/> fires when each Faerie token enters.
@@ -83,16 +83,12 @@ public static class BitterblossomFactory
     /// shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Bitterblossom with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus — not used directly by the
-    /// trigger body (life-loss + token creation publish their own events),
-    /// kept on the signature for parity with other token-producer
-    /// factories.</param>
     /// <param name="triggers">Optional trigger manager; when supplied the
     /// upkeep trigger is registered so the bus surfaces it as pending on
     /// every controller upkeep.</param>
@@ -100,7 +96,6 @@ public static class BitterblossomFactory
     /// Faerie token publishes <see cref="CardMovedEvent"/> on ETB.</param>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {

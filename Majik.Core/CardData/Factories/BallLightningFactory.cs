@@ -87,7 +87,7 @@ public static class BallLightningFactory
     /// sac-bus pay-down — same fix as Sakura-Tribe Elder).
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, zoneService: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Ball Lightning with full runtime wiring.
@@ -97,15 +97,10 @@ public static class BallLightningFactory
     /// null — the trigger is attached structurally but not enrolled.</param>
     /// <param name="zoneService">Zone service the sacrifice routes through so
     /// LTB / zone-change events fire. May be null — raw-zone sacrifice path.</param>
-    /// <param name="eventBus">Bus the self-sacrifice publishes
-    /// <see cref="PermanentSacrificedEvent"/> on (CR 701.16a). When supplied the
-    /// sac routes through <see cref="Fx.Sacrifice(ICard)"/>;
-    /// null falls back to the publish-nothing path (shape / direct-call).</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ZoneService? zoneService,
-        IEventBus? eventBus = null)
+        ZoneService? zoneService)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -131,13 +126,13 @@ public static class BallLightningFactory
             $"{CardName}: sacrifice this creature at the beginning of the end step",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 if (!rc.SourceIsStillThatPermanent(abilitySource)) return;
 
                 // CR 701.16 — sacrifice (battlefield → owner's graveyard,
                 // Sacrifice reason so Indestructible / regeneration gates don't
-                // apply). When a bus is supplied (the prod effects-aware build)
+                // apply). In a game (the prod effects-aware build)
                 // route through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player — the seam aristocrat

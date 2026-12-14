@@ -105,7 +105,7 @@ public class MurmuringMysticTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mm = MurmuringMysticFactory.Create(_alice, bus, triggers);
+        var mm = MurmuringMysticFactory.Create(_alice, triggers);
         mm.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -142,7 +142,7 @@ public class MurmuringMysticTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mm = MurmuringMysticFactory.Create(_alice, bus, triggers);
+        var mm = MurmuringMysticFactory.Create(_alice, triggers);
         mm.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -172,7 +172,7 @@ public class MurmuringMysticTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mm = MurmuringMysticFactory.Create(_alice, bus, triggers);
+        var mm = MurmuringMysticFactory.Create(_alice, triggers);
         mm.SetZone(ZoneType.Battlefield);
 
         var battlefieldBefore = _alice.Zones.Battlefield.GetCards().Count();
@@ -194,7 +194,7 @@ public class MurmuringMysticTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var mm = MurmuringMysticFactory.Create(_alice, bus, triggers);
+        var mm = MurmuringMysticFactory.Create(_alice, triggers);
         mm.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));

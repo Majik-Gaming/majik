@@ -94,7 +94,7 @@ public class MimeoplasmReveredOneFactoryTests
         var elf = GraveyardCreature(_alice, "Llanowar Elves", 1, 1);
 
         var m = MimeoplasmReveredOneFactory.Create(
-            _alice, effects: null, triggers: null, replacements: null, eventBus: null);
+            _alice, effects: null, triggers: null, replacements: null);
         m.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(m);
 
@@ -121,7 +121,7 @@ public class MimeoplasmReveredOneFactoryTests
         GraveyardCreature(_alice, "Llanowar Elves", 1, 1);
 
         var m = MimeoplasmReveredOneFactory.Create(
-            _alice, effects: null, triggers: null, replacements: null, eventBus: null);
+            _alice, effects: null, triggers: null, replacements: null);
         m.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(m);
 
@@ -140,7 +140,7 @@ public class MimeoplasmReveredOneFactoryTests
     public async Task Enter_EmptyGraveyard_NoCounters()
     {
         var m = MimeoplasmReveredOneFactory.Create(
-            _alice, effects: null, triggers: null, replacements: null, eventBus: null);
+            _alice, effects: null, triggers: null, replacements: null);
         m.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(m);
 
@@ -196,7 +196,7 @@ public class MimeoplasmReveredOneFactoryTests
     {
         var effects = new ContinuousEffectsService();
         var m = MimeoplasmReveredOneFactory.Create(
-            _alice, effects, triggers: null, replacements: null, eventBus: null);
+            _alice, effects, triggers: null, replacements: null);
         m.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(m);
 

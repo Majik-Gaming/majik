@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Lifecycle
 /// The single-arg <see cref="Create(Player)"/> overload attaches the ETB
 /// trigger + Undying keyword for shape inspection. The
-/// <see cref="Create(Player, IEventBus?, TriggerManager?, ReplacementBus?)"/>
+/// <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 /// overload wires the ETB trigger + Undying trigger against the
 /// <see cref="TriggerManager"/> for bus-driven firing AND registers the
 /// enters-tapped replacement on the <see cref="ReplacementBus"/>.
@@ -76,7 +76,7 @@ public static class GeralfsMessengerFactory
     /// enters untapped on this path.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, replacements: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Geralf's Messenger. When <paramref name="triggers"/> is
@@ -87,7 +87,6 @@ public static class GeralfsMessengerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements)
     {

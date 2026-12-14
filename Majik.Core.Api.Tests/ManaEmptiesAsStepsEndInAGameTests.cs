@@ -163,7 +163,7 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
     public async Task FirebendingMana_LastsThroughCombat_AndIsGoneAfterIt()
     {
         var t = Table();
-        var roku = AvatarRokuFactory.Create(t.Alice, t.Facade.Zones, t.Facade.EventBus, t.Facade.Triggers);
+        var roku = AvatarRokuFactory.Create(t.Alice, t.Facade.Zones, t.Facade.Triggers);
         t.PlaceBuilt(t.Alice, roku);
         t.Attack.Add(roku.InstanceId);
 

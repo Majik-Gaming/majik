@@ -142,7 +142,7 @@ public static class KaitoBaneOfNightmaresFactory
     /// </summary>
     public static Planeswalker Create(Player owner) =>
         Create(owner, tapTargetResolver: null,
-               effects: null, isControllersTurn: null, eventBus: null);
+               effects: null, isControllersTurn: null);
 
     /// <summary>
     /// Effects-aware overload (CR 613.7c). The production routed
@@ -159,7 +159,7 @@ public static class KaitoBaneOfNightmaresFactory
     /// </summary>
     public static Planeswalker Create(Player owner, ContinuousEffectsService effects) =>
         Create(owner, tapTargetResolver: null,
-               effects: effects, isControllersTurn: null, eventBus: null);
+               effects: effects, isControllersTurn: null);
 
     /// <summary>
     /// Construct Kaito, Bane of Nightmares.
@@ -178,15 +178,11 @@ public static class KaitoBaneOfNightmaresFactory
     /// <c>IsActive()</c> consults for the "During your turn" gate. May be null
     /// — defaults to always-true (the loyalty &gt; 0 gate still applies). The
     /// live game wires this to "active player == Kaito's controller".</param>
-    /// <param name="eventBus">When supplied, the 0 ability's surveil publishes
-    /// its <see cref="SurveilEvent"/> onto this bus. May be null — the player's
-    /// registered bus (if any) is used.</param>
     public static Planeswalker Create(
         Player owner,
         Func<IReadOnlyList<Permanent>>? tapTargetResolver,
         ContinuousEffectsService? effects,
-        Func<bool>? isControllersTurn,
-        IEventBus? eventBus)
+        Func<bool>? isControllersTurn)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -237,7 +233,7 @@ public static class KaitoBaneOfNightmaresFactory
                 var controller = rc.You(source);
 
                 await SurveilAction.RunAsync(controller, SurveilCount, rc, keepUnasked: true,
-                    eventBus: ResolvingGame.EventBus(rc, eventBus)).ConfigureAwait(false);
+                    eventBus: ResolvingGame.EventBus(rc, null)).ConfigureAwait(false);
 
                 // "Then draw a card for each opponent who lost life this turn."
                 // CR 121 — count opponents whose LifeLostThisTurn > 0 (the same

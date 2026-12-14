@@ -69,7 +69,7 @@ public static class EsikasChariotFactory
     /// tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null, copyTargetPicker: null);
+        Create(owner, zoneService: null, triggers: null, copyTargetPicker: null);
 
     /// <summary>
     /// Construct Esika's Chariot with optional runtime services. When
@@ -86,7 +86,6 @@ public static class EsikasChariotFactory
     public static Artifact Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<Player, Permanent?>? copyTargetPicker)
     {

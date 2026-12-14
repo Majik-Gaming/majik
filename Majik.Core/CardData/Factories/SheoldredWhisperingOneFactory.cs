@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggerManager"/>); no <see cref="ZoneService"/> so the
 ///   your-upkeep return uses the raw-zone fallback. Suitable for dispatcher
 ///   / shape / isolated-effect tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ZoneService?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ZoneService?)"/>
 ///   — fully wired. When <paramref name="triggers"/> is supplied both
 ///   triggers are registered so <see cref="StepStartedEvent"/> auto-queues
 ///   them. When <paramref name="zoneService"/> is supplied the reanimation
@@ -88,7 +88,7 @@ public static class SheoldredWhisperingOneFactory
     /// raw-zone fallback (no <see cref="ZoneService"/>).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Sheoldred, Whispering One. When <paramref name="triggers"/>
@@ -100,7 +100,6 @@ public static class SheoldredWhisperingOneFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {

@@ -117,7 +117,7 @@ public static class VexingDevilFactory
     /// self-sacrifice publishes nothing (the class-(b) sac-bus pay-down).
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, zoneService: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Vexing Devil with full runtime wiring. The ETB "any opponent
@@ -130,15 +130,10 @@ public static class VexingDevilFactory
     /// null — the trigger is attached structurally but not enrolled.</param>
     /// <param name="zoneService">Zone service the sacrifice routes through so
     /// LTB / zone-change events fire. May be null — raw-zone sacrifice path.</param>
-    /// <param name="eventBus">Bus the self-sacrifice publishes
-    /// <see cref="PermanentSacrificedEvent"/> on (CR 701.16a). When supplied the
-    /// sac routes through <see cref="Fx.Sacrifice(ICard)"/>;
-    /// null falls back to the publish-nothing path.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ZoneService? zoneService,
-        IEventBus? eventBus = null)
+        ZoneService? zoneService)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -158,7 +153,7 @@ public static class VexingDevilFactory
             $"{CardName}: any opponent may take {EtbDamageAmount} damage; if one does, sacrifice this creature",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 var zoneServiceInPlay = ResolvingGame.Zones(ctx, zoneService);
                 // "Each opponent" is read from the LIVE resolution context —
                 // NOT a captured resolver, which was null on the routed prod
@@ -196,7 +191,7 @@ public static class VexingDevilFactory
                     // — sacrifice (battlefield → graveyard, Sacrifice reason).
                     // A single acceptance triggers a single sacrifice; once
                     // sacrificed the Devil has left the battlefield, so stop
-                    // walking the remaining opponents. When a bus is supplied
+                    // walking the remaining opponents. In a game
                     // (the prod effects-aware build) route through Fx.Sacrifice(
                     // perm, player, bus) so a PermanentSacrificedEvent fires
                     // (CR 701.16a) crediting the controller as the sacrificing

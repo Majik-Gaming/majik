@@ -123,7 +123,7 @@ public static class SolitaryConfinementFactory
         //    (CR 603.1 / 701.16) ──────────────────────────────────────────────
         var upkeepEffect = new Effect(
             $"{CardName}: discard a card or sacrifice",
-            async rc => await ResolveUpkeepAsync(abilitySource, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false));
+            async rc => await ResolveUpkeepAsync(abilitySource, rc).ConfigureAwait(false));
 
         var trigger = new TriggeredAbility(
             source: card,
@@ -147,7 +147,7 @@ public static class SolitaryConfinementFactory
     /// sacrificed. #4247: this was a bespoke prompt that moved the card
     /// straight to the graveyard, so discard triggers never saw it.
     /// </summary>
-    public static async Task ResolveUpkeepAsync(Permanent card, IEventBus? eventBus, ResolutionContext ctx)
+    public static async Task ResolveUpkeepAsync(Permanent card, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (!ctx.SourceIsStillThatPermanent(card)) return;
@@ -156,10 +156,10 @@ public static class SolitaryConfinementFactory
         var offer = PaymentOffer.SacrificeUnless(controller, Majik.Core.ValueObjects.ManaCost.Zero, card, card,
             otherCosts: new Majik.Core.Costs.ICost[] { new Majik.Core.Costs.DiscardACardCost() });
         if (await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false)) return;
-        if (ctx.SourceIsStillThatPermanent(card)) await SacrificeAsync(card, controller, eventBus, ctx).ConfigureAwait(false);
+        if (ctx.SourceIsStillThatPermanent(card)) await SacrificeAsync(card, controller, ctx).ConfigureAwait(false);
     }
 
-    private static async ValueTask SacrificeAsync(Permanent card, Player controller, IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeAsync(Permanent card, Player controller, ResolutionContext rc)
     {
         await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }

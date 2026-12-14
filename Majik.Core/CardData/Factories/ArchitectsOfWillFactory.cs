@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. ETB trigger
 ///   attached for shape inspection; cycling activated ability attached
 ///   with no event bus (no CardCycledEvent publication).
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered for bus-driven firing; cycling
 ///   resolve publishes <see cref="CardCycledEvent"/> against the bus.
 ///
@@ -80,20 +80,19 @@ public static class ArchitectsOfWillFactory
     /// <see cref="CardCycledEvent"/> publication).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Architects of Will. When <paramref name="triggers"/> is
     /// supplied the ETB trigger is registered so a self-enter
     /// <see cref="CardMovedEvent"/> queues the look-and-reorder body.
-    /// When <paramref name="eventBus"/> is supplied the cycling resolve
+    /// In a game the cycling resolve
     /// body publishes <see cref="CardCycledEvent"/> so CR 702.32d
     /// "Whenever a player cycles" triggers fire.
     /// </summary>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -167,7 +166,7 @@ public static class ArchitectsOfWillFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

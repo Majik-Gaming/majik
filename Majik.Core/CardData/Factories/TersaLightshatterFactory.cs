@@ -73,7 +73,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — canonical build (no bus). Both triggers are
 ///   attached for shape observability; the attack trigger's "this turn" play
 ///   permission persists until cleared by hand (test path).
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired.
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired.
 ///   Triggers register with <paramref name="triggers"/>; the play permission
 ///   the attack trigger stamps clears at the controller's next Cleanup step
 ///   (CR 514.2) via the supplied bus.
@@ -106,18 +106,17 @@ public static class TersaLightshatterFactory
     /// dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Tersa Lightshatter with optional runtime services. When
     /// <paramref name="triggers"/> is supplied, both triggered abilities are
-    /// registered. When <paramref name="eventBus"/> is supplied, the attack
+    /// registered. In a game, the attack
     /// trigger's exile play-permission clears at the controller's next Cleanup
     /// step (CR 514.2).
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -130,7 +129,7 @@ public static class TersaLightshatterFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
         AddEtbTrigger(card, owner, triggers);
-        AddAttackTrigger(card, owner, eventBus, triggers);
+        AddAttackTrigger(card, owner, triggers);
 
         return card;
     }
@@ -197,7 +196,6 @@ public static class TersaLightshatterFactory
     private static void AddAttackTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         // "Whenever Tersa Lightshatter attacks" — Tersa herself must be among
@@ -208,7 +206,7 @@ public static class TersaLightshatterFactory
 
         var attackEffect = Effect.WithContext(
             $"{CardName}: on attack (≥{GraveyardThreshold} cards in graveyard), exile a random graveyard card; you may play it this turn",
-            rc => ResolveAttackTrigger(card, owner, ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveAttackTrigger(card, owner, ResolvingGame.EventBus(rc, null)));
 
         var attackTrigger = new TriggeredAbility(
             source: card,

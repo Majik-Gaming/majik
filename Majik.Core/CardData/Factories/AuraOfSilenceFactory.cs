@@ -88,14 +88,6 @@ public static class AuraOfSilenceFactory
     public const string Cost = "{1}{W}{W}";
 
     /// <summary>
-    /// Construct Aura of Silence owned and controlled by
-    /// <paramref name="owner"/>. Both the cost-increase static and the
-    /// sacrifice-self activated ability are attached structurally. No bus ⇒
-    /// the self-sacrifice cost publishes nothing (legacy shape-only posture).
-    /// </summary>
-    public static Enchantment Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -103,14 +95,14 @@ public static class AuraOfSilenceFactory
     /// Spellbomb seam.
     /// </summary>
     public static Enchantment Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Aura of Silence. When <paramref name="eventBus"/> is supplied
+    /// Construct Aura of Silence. In a game
     /// the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus)
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -150,7 +142,7 @@ public static class AuraOfSilenceFactory
             $"{CardName}: sacrifice self + destroy target artifact/enchantment",
             async rc =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 if (sacAbility == null
                     || sacAbility.ChosenTargets.Count == 0
@@ -198,8 +190,7 @@ public static class AuraOfSilenceFactory
     /// now paid as the activation cost via
     /// <see cref="AdditionalCost.Sacrifice(Cards.Permanent)"/>,
     /// which performs the zone move AND publishes
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) when the bus is
-    /// threaded (the effects-aware <c>Create</c> overload / the central
+    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) in a game (the central
     /// <see cref="IBusAwareCost"/> cost-payment seam). In the live path the
     /// cost already moved the card, so this closure no-ops.
     ///

@@ -72,18 +72,16 @@ public static class CourserOfKruphixFactory
     /// permission needs none.
     /// </summary>
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Courser of Kruphix with live wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used: the play-from-top permission follows the
-    /// card itself.</param>
     /// <param name="triggers">When supplied, the landfall lifegain trigger is
     /// registered with the bus so a land entering under the controller's
     /// control gains them 1 life.</param>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

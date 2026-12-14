@@ -170,7 +170,7 @@ public class WardTriggerWiringTests
         var stack = _game.Services.Stack;
 
         var triggers = _game.Services.Triggers;
-        var witch = SedgemoorWitchFactory.Create(_alice, eventBus: null, triggers: null);
+        var witch = SedgemoorWitchFactory.Create(_alice, triggers: null);
         _game.Place(_alice, witch);
         triggers.RegisterTriggeredAbility(WardTrigger(witch));
 

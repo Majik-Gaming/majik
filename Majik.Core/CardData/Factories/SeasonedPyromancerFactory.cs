@@ -87,10 +87,10 @@ public static class SeasonedPyromancerFactory
     /// for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Seasoned Pyromancer with optional event bus and trigger
+    /// Construct Seasoned Pyromancer with optional trigger
     /// manager. When <paramref name="triggers"/> is supplied, the ETB
     /// trigger is registered so
     /// <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s
@@ -98,7 +98,6 @@ public static class SeasonedPyromancerFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService = null)
     {

@@ -75,7 +75,7 @@ public static class CruelCelebrantFactory
     /// drain is correct — it is no longer inert.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Cruel Celebrant with optional runtime services.
@@ -85,7 +85,6 @@ public static class CruelCelebrantFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

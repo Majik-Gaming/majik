@@ -67,7 +67,7 @@ public static class MayhemDevilFactory
     /// for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Mayhem Devil with optional runtime services. When
@@ -76,7 +76,6 @@ public static class MayhemDevilFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

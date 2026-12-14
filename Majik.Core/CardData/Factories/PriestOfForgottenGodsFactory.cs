@@ -86,7 +86,7 @@ public static class PriestOfForgottenGodsFactory
     /// affected players from the live resolution context at resolution time.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, sacrificeAgent: null, eventBus: null);
+        Create(owner, sacrificeAgent: null);
 
     /// <summary>
     /// Effects-aware overload the source generator recognises and the
@@ -103,7 +103,7 @@ public static class PriestOfForgottenGodsFactory
     /// continuous effect.
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, sacrificeAgent: null, eventBus: null);
+        Create(owner, sacrificeAgent: null);
 
     /// <summary>
     /// Construct Priest of Forgotten Gods.
@@ -115,14 +115,9 @@ public static class PriestOfForgottenGodsFactory
     /// when neither is available (or the pick is illegal) the pick falls back
     /// deterministically to the first creature in battlefield order (mirrors
     /// <see cref="DiabolicEdictFactory"/>).</param>
-    /// <param name="eventBus">Optional event bus. When supplied, each affected
-    /// player's forced "sacrifice a creature of their choice" publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) so aristocrat
-    /// payoffs fire on the Priest activation path.</param>
     public static Creature Create(
         Player owner,
-        IPlayerAgent? sacrificeAgent,
-        IEventBus? eventBus = null)
+        IPlayerAgent? sacrificeAgent)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -168,7 +163,7 @@ public static class PriestOfForgottenGodsFactory
                     $"{CardName}: each target player loses 2 life and sacrifices a creature",
                     async ctx =>
                     {
-                        var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                        var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                         var affected = ctx.ChosenTargets.SelectMany(slot => slot).OfType<Player>().ToList();
 
                         // CR 119.3 — life loss happens regardless of whether

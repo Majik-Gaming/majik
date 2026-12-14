@@ -101,7 +101,6 @@ public class TheMeathookMassacreTests
 
         var massacre = TheMeathookMassacreFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         // Simulate SpellCastFlow stamping X=2 at cast time.
@@ -144,7 +143,6 @@ public class TheMeathookMassacreTests
 
         var massacre = TheMeathookMassacreFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(massacre);
@@ -168,7 +166,6 @@ public class TheMeathookMassacreTests
     {
         var massacre = TheMeathookMassacreFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(massacre);
@@ -197,7 +194,6 @@ public class TheMeathookMassacreTests
     {
         var massacre = TheMeathookMassacreFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(massacre);
@@ -254,7 +250,6 @@ public class TheMeathookMassacreTests
         // either dies-trigger predicate.
         var massacre = TheMeathookMassacreFactory.Create(
             _alice,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(massacre);

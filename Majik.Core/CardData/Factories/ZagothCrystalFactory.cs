@@ -37,8 +37,8 @@ namespace Majik.Core.CardData.Factories;
 /// "Cycling {2}" (CR 702.32) is wired through the shared
 /// <see cref="CyclingFactory.Build"/> primitive with cycle cost
 /// <see cref="ManaCostCost"/>(<c>{2}</c>). The primitive appends the
-/// <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, when an
-/// event bus is supplied, publishes <see cref="CardCycledEvent"/> on resolve
+/// <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, in a game,
+/// publishes <see cref="CardCycledEvent"/> on resolve
 /// (CR 702.32d) so "Whenever a player cycles a card" triggers fire.
 /// </summary>
 [CardName("Zagoth Crystal")]
@@ -55,19 +55,11 @@ public static class ZagothCrystalFactory
         CardDefinitionLoader.FromEmbeddedResource("zagoth-crystal");
 
     /// <summary>
-    /// Construct Zagoth Crystal with no event bus. The three colour mana
-    /// abilities + the cycling activated ability are attached; the cycling
-    /// resolve body does not publish <see cref="CardCycledEvent"/> on this
-    /// shape-only path.
-    /// </summary>
-    public static Artifact Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Construct Zagoth Crystal owned and controlled by <paramref name="owner"/>.
-    /// When <paramref name="eventBus"/> is supplied the cycling resolve body
+    /// In a game the cycling resolve body
     /// publishes <see cref="CardCycledEvent"/> (CR 702.32d).
     /// </summary>
-    public static Artifact Create(Player owner, IEventBus? eventBus)
+    public static Artifact Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -88,7 +80,7 @@ public static class ZagothCrystalFactory
         // Cycling {2}. CR 702.32 — "{2}, Discard this card: Draw a card."
         // The primitive appends the DiscardSelfCost hand-zone gate (CR
         // 702.32a) and the CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(crystal, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(crystal, new ManaCostCost(CyclingCost));
 
         return crystal;
     }

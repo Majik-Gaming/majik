@@ -89,7 +89,7 @@ public static class BastionOfRemembranceFactory
     /// lifegain side still fires). Suitable for shape / dispatcher tests.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, zoneService: null);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Bastion of Remembrance with optional runtime services.
@@ -102,7 +102,6 @@ public static class BastionOfRemembranceFactory
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ZoneService? zoneService)
     {

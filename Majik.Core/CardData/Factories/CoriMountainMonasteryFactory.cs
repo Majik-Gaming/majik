@@ -69,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///   complete; the ETB-tapped replacement is omitted (shape-only posture
 ///   matching every other ETB-replacement factory's single-arg path) and the
 ///   impulse grant does not auto-expire.
-/// - <see cref="Create(Player, ReplacementBus?, IEventBus?)"/> — fully wired:
+/// - <see cref="Create(Player, ReplacementBus?)"/> — fully wired:
 ///   the ETB-tapped predicate registers on the bus and the impulse grant clears
 ///   at the caster's next-turn Cleanup via the event bus.
 /// </summary>
@@ -90,7 +90,7 @@ public static class CoriMountainMonasteryFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, replacements: s.Replacements, eventBus: s.EventBus);
+        return Create(ctx.Owner, replacements: s.Replacements);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ public static class CoriMountainMonasteryFactory
     /// not auto-expire without an event bus.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, replacements: null, eventBus: null);
+        Create(owner, replacements: null);
 
     /// <summary>
     /// Construct Cori Mountain Monastery with optional runtime services.
@@ -110,13 +110,9 @@ public static class CoriMountainMonasteryFactory
     /// you control a Plains or an Island" rider (CR 614.1c). May be null — the
     /// land enters untapped unconditionally in that posture (mirrors every other
     /// conditional-tapped factory's shape-only single-arg path).</param>
-    /// <param name="eventBus">Event bus for the impulse ability's "until the end
-    /// of your next turn" expiry (CR 514.2). May be null — the grant persists
-    /// until cleared by hand (the test path).</param>
     internal static Land Create(
         Player owner,
-        ReplacementBus? replacements,
-        IEventBus? eventBus)
+        ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -152,7 +148,7 @@ public static class CoriMountainMonasteryFactory
         // ----------------------------------------------------------------
         var impulseEffect = Effect.WithContext(
             $"{CardName}: exile top card of library; you may play it until end of your next turn",
-            rc => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(rc, null)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,

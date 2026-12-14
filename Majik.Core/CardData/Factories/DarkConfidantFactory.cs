@@ -57,15 +57,15 @@ public static class DarkConfidantFactory
     /// effect directly. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Dark Confidant with optional event bus + trigger manager.
+    /// Construct Dark Confidant with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the upkeep trigger is
     /// registered so an Upkeep <see cref="StepStartedEvent"/> for the
     /// controller automatically places it on the stack.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -107,7 +107,7 @@ public static class DarkConfidantFactory
                 // Library zone (the card hasn't moved yet at the moment of
                 // reveal).
                 using var showing = HiddenZoneReveals.Show([top], ZoneType.Library);
-                ResolvingGame.EventBus(rc, eventBus)?.Publish(new CardRevealedEvent(
+                ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                     top, you, ZoneType.Library, "Dark Confidant"));
 
                 // Move Library → Hand.

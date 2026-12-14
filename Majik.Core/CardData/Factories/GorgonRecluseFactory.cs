@@ -72,17 +72,16 @@ public static class GorgonRecluseFactory
     /// target). The combat trigger is attached structurally; without an event
     /// bus the delayed end-of-combat destroy is not scheduled.
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Gorgon Recluse with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Not used: the delayed trigger waits in the trigger manager.</param>
     /// <param name="triggers">When supplied, registers the combat trigger so a
     /// matching <see cref="CreatureBlocksEvent"/> lands it on the stack
     /// automatically.</param>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

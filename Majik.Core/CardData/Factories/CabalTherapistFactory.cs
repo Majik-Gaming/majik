@@ -101,17 +101,12 @@ public static class CabalTherapistFactory
     /// <see cref="WeddingAnnouncementFactory.Create(Player)"/>.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null, targetResolver: null);
+        => Create(owner, triggers: null, targetResolver: null);
 
     /// <summary>
     /// Construct a fully-wired Cabal Therapist.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Bus used to publish the
-    /// <see cref="PermanentSacrificedEvent"/> on a real sacrifice and the
-    /// per-card <see cref="CardRevealedEvent"/> on the reveal. May be null — the
-    /// sacrifice still moves the creature to the graveyard, just without the
-    /// reveal/sacrifice events.</param>
     /// <param name="triggers">When supplied, the first-main-phase trigger is
     /// registered so a PreCombatMain <see cref="Majik.Core.Events.StepStartedEvent"/>
     /// for the controller queues it on the stack.</param>
@@ -123,7 +118,6 @@ public static class CabalTherapistFactory
     /// null the chosen slot is read as-is (tests set the live Player directly).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<object, object>? targetResolver)
     {
@@ -155,7 +149,7 @@ public static class CabalTherapistFactory
             $"{CardName}: may sacrifice a creature; when you do, name + discard",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
                 // CR 603.3a (#4225): "you" is the ability's controller.
                 var controller = ctx.You(abilitySource);
@@ -191,7 +185,7 @@ public static class CabalTherapistFactory
             // #3983 — CR 201.3, 608.2d: "choose a nonland card name" first, asked
             // of the controller's seat (any nonland card; a bot names one it has seen).
             var name = await CardNameChoice.AskAsync(rc, controller, nonlandOnly: true, CardName).ConfigureAwait(false);
-            var bus = ResolvingGame.EventBus(rc, eventBus);
+            var bus = ResolvingGame.EventBus(rc, null);
             // CR 701.20 — "then target player reveals their hand."
             using var revealedHand = RevealHelper.RevealHand(bus, victim, CardName);
             // CR 701.9 — "discards all cards with that name." No name matches nothing.

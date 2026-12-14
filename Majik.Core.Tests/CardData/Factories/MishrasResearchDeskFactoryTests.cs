@@ -12,6 +12,7 @@ using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -42,7 +43,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "C")]
 public class MishrasResearchDeskFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private Player _alice = new("Alice", 20);
 
     private Card NewCardInLibrary(string name, string cost = "{1}")
     {
@@ -156,7 +157,7 @@ public class MishrasResearchDeskFactoryTests
         agent.QueueFromRevealed(second); // choose the second exiled card
 
         var desk = MishrasResearchDeskFactory.Create(
-            _alice, eventBus: null, triggers: null, zoneService: null, agent: agent);
+            _alice, triggers: null, zoneService: null, agent: agent);
         _alice.Zones.Battlefield.AddCard(desk);
         desk.SetZone(ZoneType.Battlefield);
 
@@ -198,18 +199,21 @@ public class MishrasResearchDeskFactoryTests
     }
 
     [Fact]
-    public void Impulse_Grant_ClearsOnControllersSecondCleanup()
+    public async Task Impulse_Grant_ClearsOnControllersSecondCleanup()
     {
-        var bus = new EventBus();
+        using var game = new TestGame();
+        _alice = game.Alice;
+        var bus = game.Services.EventBus;
         var top = NewCardInLibrary("Lightning Bolt", "{R}");
         NewCardInLibrary("Dark Ritual", "{B}");
 
         var desk = MishrasResearchDeskFactory.Create(
-            _alice, eventBus: bus, triggers: null, zoneService: null, agent: null);
+            _alice, triggers: null, zoneService: null, agent: null);
         _alice.Zones.Battlefield.AddCard(desk);
         desk.SetZone(ZoneType.Battlefield);
 
-        foreach (var e in ImpulseAbility(desk).Effects) e.Execute();
+        foreach (var e in ImpulseAbility(desk).Effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
 

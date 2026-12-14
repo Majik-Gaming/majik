@@ -63,16 +63,13 @@ public static class TheLegendOfRokuFactory
     /// and chapter III uses the shared return-transformed operation. Suitable for
     /// identity / shape / dispatcher tests.</summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>Construct The Legend of Roku with optional runtime services.</summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="zoneService">Optional zone service — routes the chapter-III
     /// exile/return through <see cref="ZoneService"/> so
     /// <see cref="CardMovedEvent"/> publishes.</param>
-    /// <param name="eventBus">Optional event bus — drives the chapter-I
-    /// "until end of your next turn" cleanup and the back face's
-    /// firebending end-of-combat mana expiry.</param>
     /// <param name="triggers">Optional trigger manager — registers the
     /// transformed Avatar Roku's firebending attack trigger.</param>
     /// <param name="colorChoice">Optional chapter-II color chooser ("add one
@@ -80,7 +77,6 @@ public static class TheLegendOfRokuFactory
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         Func<ManaColor>? colorChoice = null)
     {
@@ -110,7 +106,7 @@ public static class TheLegendOfRokuFactory
             Keywords = "",
         };
         SagaBinder.Bind(saga, entity, effects: null, zones: zoneService,
-            triggers: triggers, eventBus: eventBus, rokuColorChoice: colorChoice);
+            triggers: triggers, rokuColorChoice: colorChoice);
 
         LegacyPermanentFaces.BindTransformingFront(saga, BackName, zoneService, triggers);
         return saga;

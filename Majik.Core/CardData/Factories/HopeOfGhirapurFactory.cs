@@ -37,8 +37,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flying</b> (CR 702.9) surfaced as
 ///   <see cref="KeywordAbility"/>("Flying"); combat code reads the marker
 ///   via <see cref="Majik.Core.Combat.CombatAbilities.HasFlying"/>.
-/// - <b>Per-turn damage-recipient tracking</b>: when an event bus is
-///   supplied the factory subscribes to
+/// - <b>Per-turn damage-recipient tracking</b>: in a game
+/// the factory subscribes to
 ///   <see cref="CombatDamageDealtEvent"/> and stamps the targeted
 ///   player's id into <see cref="_damagedThisTurn"/> whenever Hope deals
 ///   combat damage to that player (CR 510). A
@@ -141,7 +141,7 @@ public static class HopeOfGhirapurFactory
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        var built = Build(ctx.Owner, ctx.Services.Effects, ctx.Services.EventBus);
+        var built = Build(ctx.Owner, ctx.Services.Effects);
         // The damage tracker is subscribed while Hope is on the battlefield; the set outlives the
         // sacrifice (the ability reads it as it resolves).
         var (card, onDamage, onTurn) = built;
@@ -160,7 +160,7 @@ public static class HopeOfGhirapurFactory
 
     internal static Creature Create(Player owner, IEventBus? eventBus)
     {
-        var built = Build(owner, effects: null, eventBus);
+        var built = Build(owner, effects: null);
         if (eventBus != null)
         {
             eventBus.Subscribe(built.OnDamage);
@@ -179,7 +179,7 @@ public static class HopeOfGhirapurFactory
     private sealed record HopeBuild(
         Creature Card, Action<CombatDamageDealtEvent> OnDamage, Action<TurnStartedEvent> OnTurn);
 
-    private static HopeBuild Build(Player owner, ContinuousEffectsService? effects, IEventBus? eventBus)
+    private static HopeBuild Build(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

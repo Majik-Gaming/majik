@@ -82,7 +82,7 @@ public static class YavimayaElderFactory
     /// Suitable for shape / dispatcher tests. This is the overload
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, triggers: null, eventBus: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -94,25 +94,16 @@ public static class YavimayaElderFactory
     /// payoffs. Mirrors the Festival-Crasher / Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
-
-    /// <summary>
-    /// Construct Yavimaya Elder with optional <see cref="TriggerManager"/>
-    /// wiring. When <paramref name="triggers"/> is supplied, the dies trigger
-    /// is registered so a Battlefield → Graveyard move places it on the stack
-    /// automatically.
-    /// </summary>
-    public static Creature Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, triggers, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Yavimaya Elder with optional trigger-manager + event-bus
-    /// wiring. When <paramref name="eventBus"/> is supplied the sac-draw
+    /// wiring. In a game the sac-draw
     /// activated ability's resolve-closure self-sacrifice publishes a
     /// <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// controller; when null the move still happens but nothing is published.
+    /// controller; outside a game the move still happens but nothing is published.
     /// </summary>
-    public static Creature Create(Player owner, TriggerManager? triggers, Events.IEventBus? eventBus)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -157,7 +148,7 @@ public static class YavimayaElderFactory
             $"{CardName}: sac self + draw a card",
             async rc =>
             {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
                 Fx.DrawCards(owner, 1);
             });
 
@@ -178,15 +169,15 @@ public static class YavimayaElderFactory
 
     /// <summary>
     /// CR 701.16 — sacrifice <paramref name="card"/> from the RESOLVE closure.
-    /// When <paramref name="eventBus"/> is supplied the sacrifice routes through
+    /// In a game the sacrifice routes through
     /// the bus-aware <see cref="Fx.Sacrifice(Cards.ICard, Player, Events.IEventBus)"/>
     /// overload so a <see cref="Events.PermanentSacrificedEvent"/> (CR 701.16a)
     /// fires crediting the controller (and, when registered with a
     /// TriggerManager, the elder's own dies trigger still fires off the
-    /// CardMovedEvent the move publishes); when null the bare overload moves it
+    /// CardMovedEvent the move publishes); outside a game the bare overload moves it
     /// without publishing. Idempotent.
     /// </summary>
-    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, Events.IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
         var controller = card.Controller ?? owner;

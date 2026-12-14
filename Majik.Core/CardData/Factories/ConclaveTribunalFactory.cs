@@ -51,14 +51,13 @@ public static class ConclaveTribunalFactory
     /// Build Conclave Tribunal with convoke and its enters ability.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Register the enters ability with <paramref name="triggers"/> when supplied.
     /// </summary>
     public static Enchantment Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   inspection; cycling has no event bus (shape-only — no
 ///   <see cref="CardCycledEvent"/> publication, so the on-cycle trigger
 ///   will not fire automatically without one).
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. The on-cycle trigger is registered so
 ///   <see cref="CardCycledEvent"/> publications auto-queue it; cycling
 ///   resolve publishes against the supplied bus so the trigger fires
@@ -86,20 +86,19 @@ public static class KrosanTuskerFactory
     /// an event bus (no <see cref="CardCycledEvent"/> publication).
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Krosan Tusker. When <paramref name="triggers"/> is
     /// supplied the on-cycle trigger is registered so a self-cycle
-    /// <see cref="CardCycledEvent"/> queues the basic-land tutor. When
-    /// <paramref name="eventBus"/> is supplied the cycling resolve body
+    /// <see cref="CardCycledEvent"/> queues the basic-land tutor. In a game
+    /// the cycling resolve body
     /// publishes <see cref="CardCycledEvent"/> against the bus so the
     /// trigger fires automatically end-to-end.
     /// </summary>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -122,7 +121,7 @@ public static class KrosanTuskerFactory
         // (CR 702.32d) for the on-cycle rider below + any
         // CR 702.32d subscribers (Lightning Rift, Astral Slide, etc.).
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         // ----------------------------------------------------------------
         // "When you cycle Krosan Tusker, you may search your library for

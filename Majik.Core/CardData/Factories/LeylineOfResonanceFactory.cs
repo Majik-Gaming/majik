@@ -80,14 +80,14 @@ public static class LeylineOfResonanceFactory
     /// resolver-supplied <see cref="Abilities.ResolutionContext"/>.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Constructs Leyline of Resonance. When <paramref name="triggers"/> is
     /// supplied the on-cast copy trigger is registered so a qualifying
     /// controller-cast <see cref="SpellCastEvent"/> surfaces it as pending.
     /// </summary>
-    public static Enchantment Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Enchantment Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

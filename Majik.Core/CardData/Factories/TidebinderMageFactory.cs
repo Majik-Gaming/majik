@@ -55,7 +55,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (the skip-untap persists until the caller clears
 ///   <see cref="UntapStepRestrictions"/>). This is the
 ///   <see cref="NamedCardFactory"/> dispatch overload.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — full wiring:
+/// - <see cref="Create(Player, TriggerManager?)"/> — full wiring:
 ///   the event bus drives the source-leaves-battlefield cleanup, and the
 ///   TriggerManager registers the ETB trigger for production game setup.
 /// </summary>
@@ -75,12 +75,12 @@ public static class TidebinderMageFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Tidebinder Mage.
     ///
-    /// When <paramref name="eventBus"/> is supplied, the ETB trigger is
+    /// In a game, the ETB trigger is
     /// registered with <paramref name="triggers"/> for automatic firing on
     /// <see cref="CardMovedEvent"/> to the battlefield, and a
     /// <see cref="CardMovedEvent"/> subscription removes the per-permanent
@@ -88,16 +88,11 @@ public static class TidebinderMageFactory
     /// (CR 611.2b — "for as long as you control this creature").
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus for bus-driven ETB trigger firing and
-    /// source-leaves-battlefield cleanup. May be null — the trigger is
-    /// structurally attached only and the skip-untap persists until
-    /// <see cref="UntapStepRestrictions.Clear"/> is called.</param>
     /// <param name="triggers">TriggerManager to register the ETB trigger
     /// against. May be null — the trigger is attached to the card shape
     /// only.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -118,7 +113,7 @@ public static class TidebinderMageFactory
 
         var etbEffect = Effect.WithContext(
             "Tidebinder Mage — tap target red/green opponent creature; it doesn't untap while you control this",
-            rc => ResolveEtbTrigger(abilitySource, etbTrigger, ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveEtbTrigger(abilitySource, etbTrigger, ResolvingGame.EventBus(rc, null)));
 
         etbTrigger = new TriggeredAbility(
             source: card,

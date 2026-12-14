@@ -84,7 +84,7 @@ public static class AnimPakalThousandthMoonFactory
     /// overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, triggers: null, eventBus: null, replacements: null);
+        => Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Anim Pakal with optional runtime services.
@@ -93,15 +93,12 @@ public static class AnimPakalThousandthMoonFactory
     /// <param name="triggers">When supplied, the attack trigger is registered so
     /// an <see cref="AttackersDeclaredEvent"/> by the controller lands it on the
     /// stack automatically.</param>
-    /// <param name="eventBus">Event bus the +1/+1 counter placement publishes
-    /// <see cref="CounterAddedEvent"/> on (CR 603.6). May be null.</param>
     /// <param name="replacements">Replacement bus the counter placement routes
     /// through so counter-doublers (Hardened Scales, Doubling Season) can rewrite
     /// the +1/+1 count (CR 616). May be null.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -112,7 +109,7 @@ public static class AnimPakalThousandthMoonFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        AddAttackTrigger(card, owner, triggers, eventBus, replacements);
+        AddAttackTrigger(card, owner, triggers, replacements);
 
         return card;
     }
@@ -140,7 +137,6 @@ public static class AnimPakalThousandthMoonFactory
         Permanent card,
         Player owner,
         TriggerManager? triggers,
-        IEventBus? eventBus,
         ReplacementBus? replacements)
     {
         var condition = new EventTriggerCondition<AttackersDeclaredEvent>((e, ability) =>
@@ -152,7 +148,7 @@ public static class AnimPakalThousandthMoonFactory
 
         var effect = new Effect(
             $"{CardName}: +1/+1 counter, then create X tapped & attacking 1/1 Gnome artifact creatures",
-            rc => ResolveAttackTriggerAsync(rc, card, ResolvingGame.EventBus(rc, eventBus), ResolvingGame.Replacements(rc, replacements)));
+            rc => ResolveAttackTriggerAsync(rc, card, ResolvingGame.EventBus(rc, null), ResolvingGame.Replacements(rc, replacements)));
 
         var trigger = new TriggeredAbility(
             source: card,

@@ -207,8 +207,7 @@ public class DiabolicEdictFactoryTests
 
         var def = DiabolicEdictFactory.BuildSpellDefinition(
             resolver: o => o!,
-            agent: null,
-            eventBus: game.Services.EventBus);
+            agent: null);
 
         var effects = def.EffectFactory(MakeChosen(bob));
         foreach (var e in effects) e.Execute();

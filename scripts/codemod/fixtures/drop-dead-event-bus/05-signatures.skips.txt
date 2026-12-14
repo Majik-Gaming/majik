@@ -1,0 +1,3 @@
+would newly call
+does not forward to it
+the dropped argument is a call

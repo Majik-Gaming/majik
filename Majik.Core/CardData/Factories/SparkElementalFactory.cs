@@ -93,7 +93,7 @@ public static class SparkElementalFactory
     /// publishes nothing (the class-(b) sac-bus pay-down).
     /// </summary>
     public static Creature Create(Player owner, Effects.ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, zoneService: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null, zoneService: null);
 
     /// <summary>
     /// Construct Spark Elemental with full runtime wiring.
@@ -104,15 +104,10 @@ public static class SparkElementalFactory
     /// <param name="zoneService">Zone service the sacrifice routes through so
     /// LTB / zone-change events fire. May be null — raw-zone sacrifice path
     /// via <see cref="Fx.Sacrifice"/>.</param>
-    /// <param name="eventBus">Bus the self-sacrifice publishes
-    /// <see cref="PermanentSacrificedEvent"/> on (CR 701.16a). When supplied the
-    /// sac routes through <see cref="Fx.Sacrifice(ICard)"/>;
-    /// null falls back to the publish-nothing path.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ZoneService? zoneService,
-        IEventBus? eventBus = null)
+        ZoneService? zoneService)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -139,7 +134,7 @@ public static class SparkElementalFactory
             $"{CardName}: at the beginning of the end step, sacrifice this creature",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 // Only sacrifice while still on the battlefield (it may have
                 // already left — e.g. died in combat earlier the same turn).
@@ -147,7 +142,7 @@ public static class SparkElementalFactory
 
                 // CR 701.16 — sacrifice (battlefield → graveyard, Sacrifice
                 // reason so Indestructible / regeneration gates don't apply).
-                // When a bus is supplied (the prod effects-aware build) route
+                // In a game (the prod effects-aware build) route
                 // through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player.

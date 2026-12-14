@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   ETB trigger is attached for shape / dispatch tests but not registered
 ///   with a <see cref="TriggerManager"/>. This is the overload the
 ///   dispatcher uses.
-/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?, IEventBus?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired: the ETB trigger registers so a battlefield entry
 ///   auto-queues it, and each counter placement routes through the
 ///   replacement bus + publishes <see cref="CounterAddedEvent"/>.
@@ -75,21 +75,19 @@ public static class FelidarSaviorFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, replacements: null, eventBus: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Felidar Savior with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the ETB counter-placement
-    /// trigger registers so a battlefield entry auto-queues it. When
-    /// <paramref name="replacements"/> / <paramref name="eventBus"/> are
-    /// supplied each +1/+1 counter placement routes through the replacement
+    /// trigger registers so a battlefield entry auto-queues it. When <paramref name="replacements"/> is supplied
+    /// each +1/+1 counter placement routes through the replacement
     /// bus (CR 614) and publishes <see cref="CounterAddedEvent"/>.
     /// </summary>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        ReplacementBus? replacements = null,
-        IEventBus? eventBus = null)
+        ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -136,7 +134,7 @@ public static class FelidarSaviorFactory
 
         var etbEffect = Effect.WithContext(
             $"{CardName} — put a +1/+1 counter on each of up to two other target creatures you control",
-            rc => ResolveCounterTrigger(etbTrigger, abilitySource, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, eventBus)));
+            rc => ResolveCounterTrigger(etbTrigger, abilitySource, ResolvingGame.Replacements(rc, replacements), ResolvingGame.EventBus(rc, null)));
 
         etbTrigger = new TriggeredAbility(
             source: card,

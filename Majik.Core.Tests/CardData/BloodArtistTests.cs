@@ -65,7 +65,6 @@ public class BloodArtistTests
         var artist = BloodArtistFactory.Create(
             _alice,
             targetResolver: () => _bob,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(artist);
@@ -96,7 +95,6 @@ public class BloodArtistTests
         var artist = BloodArtistFactory.Create(
             _alice,
             targetResolver: () => _bob,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(artist);
@@ -124,7 +122,6 @@ public class BloodArtistTests
         var artist = BloodArtistFactory.Create(
             _alice,
             targetResolver: () => _bob,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(artist);
@@ -147,7 +144,6 @@ public class BloodArtistTests
         var artist = BloodArtistFactory.Create(
             _alice,
             targetResolver: () => _bob,
-            eventBus: null,
             triggers: null);
 
         _alice.Zones.Battlefield.AddCard(artist);

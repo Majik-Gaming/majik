@@ -82,7 +82,7 @@ public static class WeddingInvitationFactory
     /// self-sacrifice cost publishes nothing (dispatcher / structural tests).
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
@@ -95,27 +95,14 @@ public static class WeddingInvitationFactory
     /// TriggerManager is needed here.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Wedding Invitation with optional <see cref="TriggerManager"/>
-    /// wiring. When <paramref name="triggers"/> is supplied the ETB cantrip
-    /// trigger is registered so the artifact's Battlefield arrival queues the
-    /// draw automatically.
-    /// </summary>
-    public static Artifact Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, triggers, eventBus: null);
-
-    /// <summary>
-    /// Canonical builder. <paramref name="eventBus"/> (when non-null) is
-    /// threaded into the self-sacrifice <see cref="AdditionalCost"/> so the
-    /// live activation cost path publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
+    /// Canonical builder.
     /// </summary>
     public static Artifact Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -162,7 +149,7 @@ public static class WeddingInvitationFactory
                 // Self-sacrifice stub (Battlefield → owner's graveyard). The
                 // live cost path may have already moved the card; SacrificeSelf
                 // is idempotent (same posture as Nihil Spellbomb / Renegade Map).
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 if (ability == null) return;
                 var chosen = ability.ChosenTargets;

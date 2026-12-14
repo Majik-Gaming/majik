@@ -90,7 +90,7 @@ public class GeralfsMessengerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var messenger = GeralfsMessengerFactory.Create(_alice, bus, triggers, rep);
+        var messenger = GeralfsMessengerFactory.Create(_alice, triggers, rep);
         messenger.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(messenger);
         triggers.BindCard(messenger);
@@ -142,7 +142,7 @@ public class GeralfsMessengerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var messenger = GeralfsMessengerFactory.Create(_alice, bus, triggers, rep);
+        var messenger = GeralfsMessengerFactory.Create(_alice, triggers, rep);
         messenger.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(messenger);
         triggers.BindCard(messenger);
@@ -199,7 +199,7 @@ public class GeralfsMessengerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var messenger = GeralfsMessengerFactory.Create(_alice, bus, triggers, rep);
+        var messenger = GeralfsMessengerFactory.Create(_alice, triggers, rep);
         messenger.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(messenger);
         triggers.BindCard(messenger);
@@ -244,7 +244,7 @@ public class GeralfsMessengerFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var messenger = GeralfsMessengerFactory.Create(_alice, bus, triggers, rep);
+        var messenger = GeralfsMessengerFactory.Create(_alice, triggers, rep);
         messenger.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(messenger);
         triggers.BindCard(messenger);

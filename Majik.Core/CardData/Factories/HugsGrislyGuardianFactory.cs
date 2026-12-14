@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — canonical build (no bus). The ETB trigger is
 ///   attached for shape observability; the exile play-permission persists until
 ///   cleared by hand (test path) because no Cleanup subscription is scheduled.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully wired. The
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully wired. The
 ///   trigger registers with <paramref name="triggers"/>; the play permission
 ///   clears at the controller's second Cleanup (CR 514.2) via the supplied bus.
 ///
@@ -93,18 +93,17 @@ public static class HugsGrislyGuardianFactory
     /// not auto-clear without an event bus.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Hugs with optional runtime services. When
     /// <paramref name="triggers"/> is supplied, the ETB triggered ability is
-    /// registered. When <paramref name="eventBus"/> is supplied, the exile
+    /// registered. In a game, the exile
     /// play-permission clears at the controller's SECOND Cleanup step (end of
     /// the controller's next turn — CR 514.2).
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -121,7 +120,7 @@ public static class HugsGrislyGuardianFactory
         // Azusa (Azusa grants +2; Hugs grants +1).
         card.AdditionalLandPlaysGranted = AdditionalLandPlays;
 
-        AddEtbTrigger(card, owner, eventBus, triggers);
+        AddEtbTrigger(card, owner, triggers);
 
         return card;
     }
@@ -134,13 +133,12 @@ public static class HugsGrislyGuardianFactory
     private static void AddEtbTrigger(
         Permanent card,
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         var etbEffect = Effect.WithContext(
             $"{CardName}: exile top X library cards; play them until end of your next turn",
             rc => ResolveEtb(
-                card, rc.ChosenX ?? 0, owner, ResolvingGame.EventBus(rc, eventBus)));
+                card, rc.ChosenX ?? 0, owner, ResolvingGame.EventBus(rc, null)));
 
         var etbTrigger = new TriggeredAbility(
             source: card,

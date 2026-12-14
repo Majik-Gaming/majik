@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   abilities attached without an event bus (no
 ///   <see cref="CardCycledEvent"/> publication). Suitable for
 ///   dispatcher / shape / Reach targeting tests.
-/// - <see cref="Create(Player, IEventBus?)"/> — fully wired. Each
+/// - <see cref="Create(Player)"/> — fully wired. Each
 ///   typecycling resolve publishes <see cref="CardCycledEvent"/> so
 ///   CR 702.32d "Whenever a player cycles" triggers fire.
 ///
@@ -69,21 +69,12 @@ public static class PaleRecluseFactory
     public const string CyclingCost = "{2}";
 
     /// <summary>
-    /// Construct Pale Recluse with no event bus. Both typecycling
-    /// activated abilities are attached to the card shape; activation is
-    /// gated to the controller's hand by <see cref="DiscardSelfCost.CanPay"/>.
-    /// Shape-only — no <see cref="CardCycledEvent"/> publication.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Pale Recluse. When <paramref name="eventBus"/> is
-    /// supplied each typecycling resolve body publishes
+    /// Construct Pale Recluse. In a game
+    /// each typecycling resolve body publishes
     /// <see cref="CardCycledEvent"/> so CR 702.32d "Whenever a player
     /// cycles a card" triggers fire.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -112,8 +103,7 @@ public static class PaleRecluseFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Forest),
             typedKeyword: "Forestcycling",
-            kindLabel: "Forest card",
-            eventBus: eventBus);
+            kindLabel: "Forest card");
 
         // ----------------------------------------------------------------
         // Plainscycling {2} — CR 702.32d. Second typecycling ability on
@@ -126,8 +116,7 @@ public static class PaleRecluseFactory
             cycleCost: new ManaCostCost(CyclingCost),
             predicate: c => c.HasSubtype(CardSubtype.Plains),
             typedKeyword: "Plainscycling",
-            kindLabel: "Plains card",
-            eventBus: eventBus);
+            kindLabel: "Plains card");
 
         return card;
     }

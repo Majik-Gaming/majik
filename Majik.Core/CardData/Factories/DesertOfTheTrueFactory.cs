@@ -48,22 +48,17 @@ public static class DesertOfTheTrueFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource("desert-of-the-true");
 
-    /// <summary>Construct Desert of the True owned and controlled by
-    /// <paramref name="owner"/> (shape-only path — cycling does not publish
-    /// <see cref="CardCycledEvent"/>).</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>Construct Desert of the True with optional bus wiring so the
+    /// <summary>Construct Desert of the True so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
-    public static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
 
         // Cycling {1}{W}. CR 702.32 — "{1}{W}, Discard this card: Draw a card."
         // The shared primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(land, new ManaCostCost("{1}{W}"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("{1}{W}"));
 
         return land;
     }

@@ -77,7 +77,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player, Majik.Core.Stack.Stack?)"/> — counter-
 ///   resolution path. The on-cycle trigger's resolve body removes the
 ///   chosen ability from the supplied stack.
-/// - <see cref="Create(Player, Majik.Core.Stack.Stack?, TriggerManager?, IEventBus?)"/>
+/// - <see cref="Create(Player, Majik.Core.Stack.Stack?, TriggerManager?)"/>
 ///   — fully wired. The on-cycle trigger is registered so a self-cycle
 ///   <see cref="CardCycledEvent"/> auto-queues the counter; cycling
 ///   resolve publishes against the supplied bus.
@@ -104,7 +104,7 @@ public static class NimbleObstructionistFactory
     /// generated <c>[CardName]</c> dispatch invokes.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, stack: null, triggers: null, eventBus: null);
+        Create(owner, stack: null, triggers: null);
 
     /// <summary>
     /// Construct Nimble Obstructionist with a live <paramref name="stack"/>
@@ -113,7 +113,7 @@ public static class NimbleObstructionistFactory
     /// only — mirrors <see cref="TishanasTidebinderFactory.Create(Player, Majik.Core.Stack.Stack?)"/>).
     /// </summary>
     public static Creature Create(Player owner, Majik.Core.Stack.Stack? stack) =>
-        Create(owner, stack, triggers: null, eventBus: null);
+        Create(owner, stack, triggers: null);
 
     /// <summary>
     /// Construct Nimble Obstructionist, fully wired.
@@ -125,13 +125,10 @@ public static class NimbleObstructionistFactory
     /// <param name="triggers">When supplied, the on-cycle trigger is
     /// registered so a self-cycle <see cref="CardCycledEvent"/> auto-queues
     /// the counter.</param>
-    /// <param name="eventBus">When supplied, the cycling resolve body
-    /// publishes <see cref="CardCycledEvent"/> on resolve.</param>
     public static Creature Create(
         Player owner,
         Majik.Core.Stack.Stack? stack,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -221,7 +218,7 @@ public static class NimbleObstructionistFactory
         // DiscardSelfCost hand-zone gate (CR 702.32a) and the
         // CardCycledEvent publish (CR 702.32d) automatically.
         // ----------------------------------------------------------------
-        CyclingFactory.Build(card, new ManaCostCost(CyclingCost), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost(CyclingCost));
 
         return card;
     }

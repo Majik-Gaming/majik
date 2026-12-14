@@ -106,20 +106,19 @@ public static class ContainmentConstructFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Containment Construct with optional runtime services.
     /// When <paramref name="triggers"/> is supplied, the discard trigger
     /// is registered so <see cref="CardMovedEvent"/> publications
-    /// auto-queue it. When <paramref name="eventBus"/> is supplied, the
+    /// auto-queue it. In a game, the
     /// "may play this turn" grant clears on the first
     /// <see cref="StepStateType.Cleanup"/> step seen after the
     /// discard (CR 514.2 — end of the current turn).
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -179,7 +178,7 @@ public static class ContainmentConstructFactory
                     ? ctx.TriggeringCardIsStillThatCard(named, ZoneType.Graveyard) ? named : null
                     : capturedDiscard;
                 capturedDiscard = null;
-                await ResolveDiscardTriggerAsync(discarded, abilitySource, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await ResolveDiscardTriggerAsync(discarded, abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
             });
 
         var discardTrigger = new TriggeredAbility(

@@ -1,0 +1,38 @@
+using Majik.Core.CardData;
+
+namespace Majik.Core.CardData.Factories;
+
+[CardName("Shape")]
+public static class ShapeFactory
+{
+    public static Card Create(Player owner) => Create(owner, null, null);
+
+    public static Card Create(Player owner, ContinuousEffectsService? effects, IEventBus? eventBus = null) => new Card();
+}
+
+[CardName("Collision")]
+public static class CollisionFactory
+{
+    public static Card Create(Player owner) => new Card();
+
+    public static Card Create(Player owner, IEventBus? eventBus) => new Card();
+}
+
+[CardName("Call")]
+public static class CallArgumentFactory
+{
+    public static Card Create(Player owner, IEventBus? eventBus, int label) => new Card();
+
+    public static Card Go(Player owner) => Create(owner, Make(), 1);
+
+    private static IEventBus Make() => new EventBus();
+}
+
+[CardName("Widened")]
+public static class WidenedFactory
+{
+    public static Card Create(Player owner) =>
+        Create(owner, eventBus: null);
+
+    private static Card Create(Player owner, IEventBus? eventBus) => new Card();
+}

@@ -92,7 +92,7 @@ public class SlickshotShowOffFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = SlickshotShowOffFactory.Create(_alice, bus, triggers, effects);
+        var card = SlickshotShowOffFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -114,7 +114,7 @@ public class SlickshotShowOffFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = SlickshotShowOffFactory.Create(_alice, bus, triggers, effects);
+        var card = SlickshotShowOffFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -132,7 +132,7 @@ public class SlickshotShowOffFactoryTests
         var triggers = new TriggerManager(stack, bus);
         var effects = new ContinuousEffectsService();
 
-        var card = SlickshotShowOffFactory.Create(_alice, bus, triggers, effects);
+        var card = SlickshotShowOffFactory.Create(_alice, triggers, effects);
         card.SetZone(ZoneType.Battlefield);
 
         // First noncreature cast.

@@ -60,15 +60,6 @@ public static class BottleGnomesFactory
         CardDefinitionLoader.FromEmbeddedResource("bottle-gnomes");
 
     /// <summary>
-    /// Construct Bottle Gnomes owned and controlled by <paramref name="owner"/>.
-    /// The single "Sacrifice this creature: You gain 3 life" activated ability
-    /// is attached structurally. Single-arg dispatcher path — suitable for
-    /// shape, dispatcher, and unit-test usage. No bus ⇒ the self-sacrifice cost
-    /// publishes nothing (legacy posture).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to. Forwards <c>effects.EventBus</c> so paying the
     /// self-sacrifice cost publishes a <see cref="PermanentSacrificedEvent"/>
@@ -76,15 +67,15 @@ public static class BottleGnomesFactory
     /// Zulaport Cutthroat). Mirrors the Festival-Crasher / Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Bottle Gnomes. When <paramref name="eventBus"/> is supplied the
+    /// Construct Bottle Gnomes. In a game the
     /// self-sacrifice activation cost publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a); when null the move
+    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a); outside a game the move
     /// still happens but nothing is published.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -103,7 +94,7 @@ public static class BottleGnomesFactory
             async rc =>
             {
                 var controller = abilitySource.Controller ?? owner;
-                await SacrificeSelfAsync(abilitySource, controller, ResolvingGame.EventBus(rc, eventBus), rc).ConfigureAwait(false);
+                await SacrificeSelfAsync(abilitySource, controller, rc).ConfigureAwait(false);
 
                 // CR 119.3 — lifegain fired unconditionally per the printed
                 // "You gain 3 life". The gnomes is already gone (sacrifice
@@ -127,14 +118,14 @@ public static class BottleGnomesFactory
 
     /// <summary>
     /// CR 701.16 — sacrifice <paramref name="card"/> from the RESOLVE closure.
-    /// When <paramref name="eventBus"/> is supplied the sacrifice routes through
+    /// In a game the sacrifice routes through
     /// the bus-aware <see cref="Primitives.Fx.Sacrifice(ICard)"/>
     /// overload so a <see cref="PermanentSacrificedEvent"/> (CR 701.16a) fires;
-    /// when null the bare overload moves it without publishing. Idempotent —
+    /// outside a game the bare overload moves it without publishing. Idempotent —
     /// guarded so a cost-already-paid re-entry is a no-op (the cost-seam publish
     /// and this resolve publish never both fire).
     /// </summary>
-    private static async ValueTask SacrificeSelfAsync(Permanent card, Player controller, IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeSelfAsync(Permanent card, Player controller, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
         await Primitives.Fx.SacrificeAsync(card, rc).ConfigureAwait(false);

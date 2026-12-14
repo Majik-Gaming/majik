@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger is attached to the
 ///   card for shape inspection; not registered with a
 ///   <see cref="TriggerManager"/>. Suitable for dispatcher / structural tests.
-/// - <see cref="Create(Player, Events.IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered with <paramref name="triggers"/> so
 ///   <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s on the bus
 ///   route it to the stack.
@@ -48,7 +48,7 @@ public static class HealerOfTheGladeFactory
     /// <see cref="TriggerManager"/>. Suitable for dispatcher / structural tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Healer of the Glade with optional runtime services. When
@@ -58,7 +58,6 @@ public static class HealerOfTheGladeFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        Events.IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

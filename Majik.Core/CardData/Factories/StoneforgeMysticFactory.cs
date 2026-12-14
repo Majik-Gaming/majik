@@ -64,7 +64,7 @@ public static class StoneforgeMysticFactory
     /// suitable for unit / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zoneService: null, eventBus: null, triggers: null);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct Stoneforge Mystic with optional runtime services.
@@ -78,7 +78,6 @@ public static class StoneforgeMysticFactory
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

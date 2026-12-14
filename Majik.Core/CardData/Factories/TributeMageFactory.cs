@@ -69,7 +69,7 @@ public static class TributeMageFactory
     /// registered — suitable for unit / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Tribute Mage with optional runtime services. When
@@ -79,7 +79,6 @@ public static class TributeMageFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

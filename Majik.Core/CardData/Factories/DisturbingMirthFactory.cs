@@ -97,7 +97,7 @@ public static class DisturbingMirthFactory
     /// <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, triggers: null, zones: null, eventBus: null);
+        Create(owner, triggers: null, zones: null);
 
     /// <summary>
     /// Construct Disturbing Mirth with optional runtime services.
@@ -109,14 +109,10 @@ public static class DisturbingMirthFactory
     /// <param name="zones">When supplied, manifest dread routes its zone moves
     /// through <see cref="ZoneService"/> so ETB / LTB triggers fire; otherwise
     /// raw-zone moves are used.</param>
-    /// <param name="eventBus">When supplied, the ETB sacrifice publishes a
-    /// <see cref="PermanentSacrificedEvent"/> so aristocrat payoffs (and, for a
-    /// self-sacrifice case, the manifest-dread trigger of OTHER copies) fire.</param>
     public static Enchantment Create(
         Player owner,
         TriggerManager? triggers,
-        ZoneService? zones,
-        IEventBus? eventBus)
+        ZoneService? zones)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

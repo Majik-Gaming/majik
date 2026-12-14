@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -36,7 +37,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "U")]
 public class SlickshotLockpickerFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private Player _alice = new("Alice", 20);
 
     private Instant GraveInstant(string name, string cost)
     {
@@ -158,13 +159,18 @@ public class SlickshotLockpickerFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void GrantedFlashback_ExpiresAtEndOfTurn_WhenBusWired()
+    public async Task GrantedFlashback_ExpiresAtEndOfTurn_WhenBusWired()
     {
-        var bus = new EventBus();
-        var card = SlickshotLockpickerFactory.Create(_alice, bus);
+        using var game = new TestGame();
+        _alice = game.Alice;
+        var bus = game.Services.EventBus;
+        var card = SlickshotLockpickerFactory.Create(_alice);
         var bolt = GraveInstant("Lightning Bolt", "{R}");
 
-        ResolveEtbWithTarget(card, bolt);
+        var etb = card.Abilities.OfType<TriggeredAbility>().Single();
+        etb.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { bolt } });
+        foreach (var e in etb.Effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
         bolt.RuntimeFlashbackCost.Should().NotBeNull("grant is live before EOT");
 
         bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));

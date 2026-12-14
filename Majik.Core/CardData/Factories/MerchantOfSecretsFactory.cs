@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the card for shape inspection; not registered with a
 ///   <see cref="TriggerManager"/>. Suitable for dispatcher / structural
 ///   tests.
-/// - <see cref="Create(Player, Events.IEventBus?, TriggerManager?)"/> —
+/// - <see cref="Create(Player, TriggerManager?)"/> —
 ///   fully wired. ETB trigger registered with <paramref name="triggers"/>
 ///   so <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>s on
 ///   the bus route it to the stack.
@@ -61,7 +61,7 @@ public static class MerchantOfSecretsFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Merchant of Secrets with optional runtime services. When
@@ -71,7 +71,6 @@ public static class MerchantOfSecretsFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        Events.IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

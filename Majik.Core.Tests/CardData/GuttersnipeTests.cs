@@ -113,7 +113,7 @@ public class GuttersnipeTests
         var triggers = new TriggerManager(stack, bus);
 
         var snipe = GuttersnipeFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Lightning Bolt")));
@@ -138,7 +138,7 @@ public class GuttersnipeTests
         var triggers = new TriggerManager(stack, bus);
 
         var snipe = GuttersnipeFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewSorcerySpell(_alice, "Lava Spike")));
@@ -162,7 +162,7 @@ public class GuttersnipeTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var snipe = GuttersnipeFactory.Create(_alice, bus, triggers);
+        var snipe = GuttersnipeFactory.Create(_alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_alice, "Opt")));
@@ -186,7 +186,7 @@ public class GuttersnipeTests
         var triggers = new TriggerManager(stack, bus);
 
         var snipe = GuttersnipeFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewCreatureSpell(_alice, "Grizzly Bears")));
@@ -203,7 +203,7 @@ public class GuttersnipeTests
         var triggers = new TriggerManager(stack, bus);
 
         var snipe = GuttersnipeFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewArtifactSpell(_alice, "Mishra's Bauble")));
@@ -224,7 +224,7 @@ public class GuttersnipeTests
         var triggers = new TriggerManager(stack, bus);
 
         var snipe = GuttersnipeFactory.Create(
-            _alice, bus, triggers);
+            _alice, triggers);
         snipe.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new SpellCastEvent(NewInstantSpell(_bob, "Bob's Bolt")));

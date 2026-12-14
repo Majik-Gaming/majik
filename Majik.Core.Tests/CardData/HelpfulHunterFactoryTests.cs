@@ -111,7 +111,7 @@ public class HelpfulHunterFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var card = HelpfulHunterFactory.Create(_alice, eventBus: bus, triggers: triggers);
+        var card = HelpfulHunterFactory.Create(_alice, triggers: triggers);
 
         var top = NewCardInLibrary(_alice, "TopCard");
 

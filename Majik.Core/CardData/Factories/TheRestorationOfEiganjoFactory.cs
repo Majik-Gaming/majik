@@ -72,7 +72,7 @@ public static class TheRestorationOfEiganjoFactory
     /// <c>SagaState.AdvanceAndChapter</c>; the chapter-III transform uses raw
     /// zone moves. Suitable for identity / shape / dispatcher tests.</summary>
     public static Enchantment Create(Player owner)
-        => Create(owner, zoneService: null, eventBus: null, triggers: null);
+        => Create(owner, zoneService: null, triggers: null);
 
     /// <summary>Construct The Restoration of Eiganjo with optional runtime
     /// services.</summary>
@@ -80,15 +80,12 @@ public static class TheRestorationOfEiganjoFactory
     /// <param name="zoneService">Optional zone service — routes the chapter-I
     /// tutor, chapter-II reanimation, and chapter-III exile/return through
     /// <see cref="ZoneService"/> so <see cref="CardMovedEvent"/> publishes.</param>
-    /// <param name="eventBus">Optional event bus, forwarded to the Saga binder
-    /// for downstream subscribers.</param>
     /// <param name="triggers">Optional trigger manager — routes the chapter
     /// abilities through the stack (CR 714.2b) and registers the transformed
     /// Architect's attacks-or-blocks Spirit triggers.</param>
     public static Enchantment Create(
         Player owner,
         ZoneService? zoneService,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -113,7 +110,7 @@ public static class TheRestorationOfEiganjoFactory
             Keywords = "",
         };
         SagaBinder.Bind(saga, entity, effects: null, zones: zoneService,
-            triggers: triggers, eventBus: eventBus);
+            triggers: triggers);
 
         LegacyPermanentFaces.BindTransformingFront(saga, BackName, zoneService, triggers);
         return saga;

@@ -56,20 +56,18 @@ public static class SeaGateOracleFactory
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
-    /// Construct Sea Gate Oracle with optional event bus and trigger manager.
+    /// Construct Sea Gate Oracle with optional trigger manager.
     /// When <paramref name="triggers"/> is supplied, the ETB trigger is
     /// registered so a <see cref="CardMovedEvent"/> to the battlefield
     /// automatically places it on the stack (CR 603.3).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Event bus — accepted for API symmetry; unused
-    /// in the v1 ETB effect body.</param>
     /// <param name="triggers">Trigger manager to register the ETB ability
     /// with. May be null for shape / unit tests.</param>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 

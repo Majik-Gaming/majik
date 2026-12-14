@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. Trigger attached, not
 ///   registered (no event bus). Suitable for identity / dispatcher tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. Trigger registered with <paramref name="triggers"/> so
 ///   <see cref="SpellCastEvent"/>s published on the bus route it to the
 ///   stack automatically.
@@ -90,7 +90,7 @@ public static class SanctumOfUginFactory
     /// identity / dispatcher / shape tests.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Sanctum of Ugin with optional runtime services. When
@@ -100,7 +100,6 @@ public static class SanctumOfUginFactory
     /// </summary>
     public static Land Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

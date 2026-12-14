@@ -85,15 +85,6 @@ public static class CausticCaterpillarFactory
     public const int Toughness = 1;
 
     /// <summary>
-    /// Construct Caustic Caterpillar owned and controlled by
-    /// <paramref name="owner"/>. The single "sacrifice: destroy target
-    /// artifact or enchantment" activated ability is attached structurally.
-    /// No event bus ⇒ the self-sacrifice cost publishes nothing (legacy
-    /// shape-only posture for dispatcher / shape tests).
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises only a two-param
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
@@ -103,15 +94,15 @@ public static class CausticCaterpillarFactory
     /// Festival-Crasher / Spellbomb seam.
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, effects?.EventBus);
+        Create(owner);
 
     /// <summary>
-    /// Construct Caustic Caterpillar. When <paramref name="eventBus"/> is
-    /// supplied, the self-sacrifice activation cost publishes a
+    /// Construct Caustic Caterpillar. In a game
+    ///, the self-sacrifice activation cost publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// cost-payer; when null the move still happens but nothing is published.
+    /// cost-payer; outside a game the move still happens but nothing is published.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -160,7 +151,7 @@ public static class CausticCaterpillarFactory
                 // The re-homed bearer under Agatha (ctx.Source), else this card
                 // on the context-less legacy sync path.
                 var self = (ctx.Source as Creature) ?? abilitySource;
-                await SacrificeSelfAsync(self, owner, ResolvingGame.EventBus(ctx, eventBus), ctx).ConfigureAwait(false);
+                await SacrificeSelfAsync(self, owner, ctx).ConfigureAwait(false);
 
                 if (ctx.ChosenTargets.Count == 0 || ctx.ChosenTargets[0].Count == 0)
                 {
@@ -206,8 +197,8 @@ public static class CausticCaterpillarFactory
 
     /// <summary>
     /// CR 701.16 — sacrifice <paramref name="card"/> (battlefield → owner's
-    /// graveyard) from inside the RESOLVE closure. When
-    /// <paramref name="eventBus"/> is supplied the sacrifice routes through the
+    /// graveyard) from inside the RESOLVE closure. In a game
+    /// the sacrifice routes through the
     /// bus-aware <see cref="Fx.Sacrifice(Cards.ICard, Player, Events.IEventBus)"/>
     /// overload so a <see cref="PermanentSacrificedEvent"/> (CR 701.16a) fires
     /// crediting the controller (aristocrat payoffs — Mayhem Devil, Blood
@@ -217,7 +208,7 @@ public static class CausticCaterpillarFactory
     /// guard means a stale resolve re-entry (cost already paid the sac) is a
     /// no-op, so the cost-seam publish and this resolve publish never both fire.
     /// </summary>
-    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, Events.IEventBus? eventBus, ResolutionContext rc)
+    private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
         var controller = card.Controller ?? owner;

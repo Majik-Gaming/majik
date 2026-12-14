@@ -89,13 +89,8 @@ public static class PastInFlamesFactory
     /// <param name="controller">The resolving controller — only THEIR
     /// graveyard is scanned (CR 702.34 — "your graveyard"). Past in Flames
     /// already in the graveyard also gains this cost (CR 702.34).</param>
-    /// <param name="eventBus">Optional event bus; when supplied a one-shot
-    /// <see cref="StepStartedEvent"/> subscription clears every grant
-    /// stamped by this resolution on the first
-    /// <see cref="StepStateType.Cleanup"/> step (CR 514.2). No bus → no
-    /// auto-cleanup.</param>
     public static IReadOnlyList<IEffect> BuildResolveEffect(
-        Player controller, IEventBus? eventBus = null)
+        Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
 
@@ -105,7 +100,7 @@ public static class PastInFlamesFactory
                 $"{CardName}: each instant and sorcery in your graveyard gains flashback until end of turn (cost = its mana cost)",
                 rc =>
                 {
-                    var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                    var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                     // Snapshot the graveyard at resolution time. The
                     // controller's graveyard is the only legal source
                     // (CR 702.34 — "your graveyard"). Materialize to a

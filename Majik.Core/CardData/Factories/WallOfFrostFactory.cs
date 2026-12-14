@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player, TriggerManager?)"/> — attaches the trigger
 ///   to a <see cref="TriggerManager"/>; skip-untap registrations persist
 ///   until <see cref="UntapStepRestrictions.Clear"/> (tests Dispose).
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?)"/> — full
+/// - <see cref="Create(Player, TriggerManager?)"/> — full
 ///   wiring: trigger registration + one-shot cleanup subscriptions for
 ///   "next untap step" behaviour.
 /// </summary>
@@ -71,33 +71,22 @@ public static class WallOfFrostFactory
     /// identity tests and the <see cref="NamedCardFactory"/> dispatcher.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, triggers: null, eventBus: null);
-
-    /// <summary>
-    /// Construct Wall of Frost with trigger-manager wiring but no bus-
-    /// driven one-shot cleanup.
-    /// </summary>
-    public static Creature Create(Player owner, TriggerManager? triggers)
-        => Create(owner, triggers, eventBus: null);
+        => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Wall of Frost.
     ///
     /// When <paramref name="triggers"/> is supplied, the blocks trigger
-    /// is registered for bus-driven firing. When <paramref name="eventBus"/>
-    /// is also supplied, each skip-untap registration receives a one-shot
+    /// is registered for bus-driven firing. In a game,
+    /// each skip-untap registration receives a one-shot
     /// <see cref="StepStartedEvent"/> cleanup handler (CR 611.2b).
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">TriggerManager to register the blocks trigger
     /// against. May be null — trigger is structurally attached only.</param>
-    /// <param name="eventBus">Event bus for one-shot skip-untap cleanup.
-    /// May be null — skip-untap persists until
-    /// <see cref="UntapStepRestrictions.Clear"/> is called.</param>
     public static Creature Create(
         Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -158,7 +147,7 @@ public static class WallOfFrostFactory
                     {
                         var attackers = blocked[0];
                         blocked[0] = null; // consume
-                        ResolveBlocksTrigger(attackers, ResolvingGame.EventBus(rc, eventBus));
+                        ResolveBlocksTrigger(attackers, ResolvingGame.EventBus(rc, null));
                     }),
             },
             activeZones: new[] { ZoneType.Battlefield });

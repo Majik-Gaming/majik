@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player)"/> — card shape only. The cast trigger is
 ///   attached to the card for inspection but not registered (no live
 ///   trigger manager). Suitable for dispatcher / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?, ReplacementBus?)"/>
+/// - <see cref="Create(Player, TriggerManager?, ReplacementBus?)"/>
 ///   — fully wired. Cast trigger registered with
 ///   <paramref name="triggers"/>; counter placement routes through
 ///   <see cref="CountersService.Add"/> with the supplied replacement bus
@@ -110,14 +110,12 @@ public static class PatchworkAutomatonFactory
     /// dispatcher / shape tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null, replacements: null);
+        Create(owner, triggers: null, replacements: null);
 
     /// <summary>
     /// Construct Patchwork Automaton with optional runtime services.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Reserved for future Ward-trigger wiring. Not
-    /// consumed directly today.</param>
     /// <param name="triggers">TriggerManager for the cast trigger. May be
     /// null — the trigger is still attached to the card shape for
     /// inspection.</param>
@@ -127,7 +125,6 @@ public static class PatchworkAutomatonFactory
     /// count (CR 614). May be null — the counter is placed directly.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ReplacementBus? replacements)
     {

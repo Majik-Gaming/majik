@@ -67,7 +67,7 @@ public static class CliffhavenVampireFactory
     /// tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Cliffhaven Vampire. When <paramref name="triggers"/> is
@@ -79,7 +79,6 @@ public static class CliffhavenVampireFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

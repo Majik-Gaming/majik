@@ -16,8 +16,9 @@ public sealed class AwaitedEntryBaselineTests
         rows.Should().OnlyContain(row => row.Length == 3
             && (row[1] == "#5517" || row[1] == "#5518" || row[1] == "#5519")
             && !string.IsNullOrWhiteSpace(row[2]));
-        var previous = Ratchet.Base?.Read(File);
-        if (previous is null) return; // Initial seed.
-        rows.Select(row => row[0]).Should().BeSubsetOf(Ratchet.Rows(previous).Select(row => row[0]));
+        // Exact: a row not on main needs its own growth row, which only a re-fingerprinted site earns (the
+        // fingerprint holds its method's parameter types, so a signature change re-keys it).
+        Ratchet.Rises("awaited-entry", tree => Ratchet.Rows(tree.Read(File)).CountBy(row => row[0]).ToDictionary())
+            .Should().BeEmpty("a synchronous entry is never added");
     }
 }

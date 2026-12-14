@@ -75,7 +75,7 @@ public static class PhyrexianObliteratorFactory
     /// shape but not registered. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Phyrexian Obliterator with optional runtime services. When
@@ -84,13 +84,10 @@ public static class PhyrexianObliteratorFactory
     /// queues the ability.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Optional event bus (parity with other
-    /// damage-trigger factories; reserved for future event routing).</param>
     /// <param name="triggers">TriggerManager — when supplied the
     /// damage-received trigger is registered.</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

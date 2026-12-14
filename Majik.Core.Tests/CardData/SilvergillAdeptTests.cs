@@ -64,7 +64,7 @@ public class SilvergillAdeptTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var adept = SilvergillAdeptFactory.Create(_alice, bus, triggers);
+        var adept = SilvergillAdeptFactory.Create(_alice, triggers);
         adept.SetZone(ZoneType.Battlefield);
 
         var top = NewCardInLibrary(_alice);

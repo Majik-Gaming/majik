@@ -94,7 +94,7 @@ public static class RangerCaptainOfEosFactory
     /// dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Ranger-Captain of Eos with optional runtime services.
@@ -102,7 +102,7 @@ public static class RangerCaptainOfEosFactory
     /// noncreature-spell restriction against each opponent read from the LIVE
     /// resolution context (<c>ContextOpponents.Of</c>) at resolution — no
     /// captured opponent resolver, so it is correct on the production routed
-    /// build (mirrors #2551). <paramref name="eventBus"/> carries the sacrifice
+    /// build (mirrors #2551). The game's event bus carries the sacrifice
     /// cost's event. When <paramref name="triggers"/> is
     /// supplied, the ETB tutor trigger is registered so a
     /// <see cref="CardMovedEvent"/> to the battlefield places it on the
@@ -110,7 +110,6 @@ public static class RangerCaptainOfEosFactory
     /// </summary>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

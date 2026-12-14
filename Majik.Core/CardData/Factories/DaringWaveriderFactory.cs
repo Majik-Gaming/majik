@@ -82,19 +82,12 @@ public static class DaringWaveriderFactory
     public const int MaxTargetManaValue = 4;
 
     /// <summary>
-    /// Single-arg dispatcher path (used by <see cref="NamedCardFactory"/>).
-    /// Attaches the ETB trigger structurally; no event bus, so the EOT-cleanup
-    /// hook on the grant is inert. Suitable for shape / dispatcher tests.
-    /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Construct Daring Waverider with an optional event bus. When the bus is
-    /// supplied, the ETB effect subscribes to <see cref="StepStartedEvent"/> and
+    /// Construct Daring Waverider. In a game,
+    /// the ETB effect subscribes to <see cref="StepStartedEvent"/> and
     /// clears the runtime flashback grant on the next Cleanup step (CR 514.2) if
     /// the granted card was not cast.
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus)
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -122,7 +115,7 @@ public static class DaringWaveriderFactory
             "Daring Waverider — you may cast target instant or sorcery with mana value 4 or less from your graveyard without paying its mana cost; exile it instead of putting it in the graveyard",
             rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
+                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
                 if (etb == null) return;
                 var chosen = etb.ChosenTargets;
                 // "you may cast target … card" — optional. No target → no-op.

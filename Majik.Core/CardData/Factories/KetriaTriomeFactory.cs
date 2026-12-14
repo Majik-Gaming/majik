@@ -55,29 +55,24 @@ public static class KetriaTriomeFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        var land = Create(ctx.Owner, s.EventBus);
+        var land = Create(ctx.Owner);
         // CR 614.1c — "This land enters tapped." The factory owns how the
         // card enters, so the deck path's binder adds no second replacement.
         s.Replacements.Register(new Majik.Core.Effects.EntersTappedReplacement(land));
         return land;
     }
 
-    /// <summary>Construct Ketria Triome owned and controlled by
-    /// <paramref name="owner"/> (shape-only path — cycling does not publish
-    /// <see cref="CardCycledEvent"/>).</summary>
-    public static Land Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>Construct Ketria Triome with optional bus wiring so the
+    /// <summary>Construct Ketria Triome so the
     /// cycling resolve publishes <see cref="CardCycledEvent"/>
     /// (CR 702.32d).</summary>
-    internal static Land Create(Player owner, IEventBus? eventBus)
+    public static Land Create(Player owner)
     {
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
 
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."
         // The shared primitive appends the DiscardSelfCost hand-zone gate
         // (CR 702.32a) and the CardCycledEvent publish (CR 702.32d).
-        CyclingFactory.Build(land, new ManaCostCost("3"), eventBus);
+        CyclingFactory.Build(land, new ManaCostCost("3"));
 
         return land;
     }

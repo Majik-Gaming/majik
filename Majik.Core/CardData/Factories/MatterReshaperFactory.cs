@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///   observability; not registered with any <see cref="TriggerManager"/>;
 ///   zone moves on resolution use raw zone manipulation. Suitable for
 ///   dispatcher / structural tests.
-/// - <see cref="Create(Player, ZoneService?, IEventBus?, TriggerManager?)"/>
+/// - <see cref="Create(Player, ZoneService?, TriggerManager?)"/>
 ///   — fully wired. Trigger registers with <paramref name="triggers"/>;
 ///   reveal publishes through <paramref name="eventBus"/>; zone moves
 ///   route through <paramref name="zones"/>.
@@ -88,7 +88,7 @@ public static class MatterReshaperFactory
     /// manipulation. Suitable for shape / dispatcher tests.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, zones: null, eventBus: null, triggers: null);
+        Create(owner, zones: null, triggers: null);
 
     /// <summary>
     /// Construct Matter Reshaper with optional runtime services.
@@ -98,15 +98,12 @@ public static class MatterReshaperFactory
     /// route through <see cref="ZoneService.MoveCard"/> so
     /// <see cref="CardMovedEvent"/> publishes for downstream ETB triggers
     /// (Soul Warden, Containment Priest, etc.).</param>
-    /// <param name="eventBus">When supplied, the reveal step publishes a
-    /// <see cref="CardRevealedEvent"/>.</param>
     /// <param name="triggers">When supplied, the dies trigger registers
     /// so a qualifying <see cref="CardMovedEvent"/> automatically queues
     /// it on the stack (CR 603.2).</param>
     public static Creature Create(
         Player owner,
         ZoneService? zones,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -147,7 +144,7 @@ public static class MatterReshaperFactory
         var diesEffect = new Effect(
             $"{CardName}: reveal the top card; you may put a permanent card with mana value 3 or less onto the battlefield, else it goes to your hand",
             rc => RevealAndPlaceAsync(rc.TriggeringPlayer ?? rc.Controller, rc,
-                ResolvingGame.Zones(rc, zones), ResolvingGame.EventBus(rc, eventBus)));
+                ResolvingGame.Zones(rc, zones), ResolvingGame.EventBus(rc, null)));
 
         var diesTrigger = new TriggeredAbility(
             source: card,

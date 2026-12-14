@@ -94,7 +94,7 @@ public class CardMovedEventLkiControllerTests
         // (Act of Treason) dies. "A creature you control dies" must fire for
         // ALICE because she controlled it at the instant of death (CR 603.10),
         // even though its live controller has reset to Bob.
-        var celebrant = CruelCelebrantFactory.Create(_alice, eventBus: null, triggers: null);
+        var celebrant = CruelCelebrantFactory.Create(_alice, triggers: null);
         _game.Place(_alice, celebrant);
 
         var stolen = new Creature("Goblin", "{R}", 2, 2);
@@ -121,7 +121,7 @@ public class CardMovedEventLkiControllerTests
         // dies. Alice's Cruel Celebrant must NOT fire — Alice did not control
         // it at the instant of death, even though its live controller resets
         // back to Alice (the owner).
-        var celebrant = CruelCelebrantFactory.Create(_alice, eventBus: null, triggers: null);
+        var celebrant = CruelCelebrantFactory.Create(_alice, triggers: null);
         _game.Place(_alice, celebrant);
 
         var aliceOwned = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
@@ -146,7 +146,7 @@ public class CardMovedEventLkiControllerTests
         // controls dies. "Whenever a creature you control dies, each opponent
         // loses 1 life" must fire (Alice controlled it at death) — the
         // opponent-creature branch ("an opponent controls") must NOT.
-        var massacre = TheMeathookMassacreFactory.Create(_alice, eventBus: null, triggers: null);
+        var massacre = TheMeathookMassacreFactory.Create(_alice, triggers: null);
         _game.Place(_alice, massacre);
 
         var stolen = new Creature("Goblin", "{R}", 2, 2);
@@ -175,7 +175,7 @@ public class CardMovedEventLkiControllerTests
         // A creature Alice owns but Bob controls dies. From Alice's Massacre's
         // perspective this is "a creature an opponent controls" → Alice gains 1
         // life. The own-creature branch must NOT fire.
-        var massacre = TheMeathookMassacreFactory.Create(_alice, eventBus: null, triggers: null);
+        var massacre = TheMeathookMassacreFactory.Create(_alice, triggers: null);
         _game.Place(_alice, massacre);
 
         var aliceOwned = new Creature("Grizzly Bears", "{1}{G}", 2, 2);

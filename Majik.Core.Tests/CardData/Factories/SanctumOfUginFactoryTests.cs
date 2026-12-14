@@ -120,7 +120,7 @@ public class SanctumOfUginFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+        var land = SanctumOfUginFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -138,7 +138,7 @@ public class SanctumOfUginFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+        var land = SanctumOfUginFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -155,7 +155,7 @@ public class SanctumOfUginFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+        var land = SanctumOfUginFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -173,7 +173,7 @@ public class SanctumOfUginFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+        var land = SanctumOfUginFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -191,7 +191,7 @@ public class SanctumOfUginFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+        var land = SanctumOfUginFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -219,7 +219,7 @@ public class SanctumOfUginFactoryTests
 
         try
         {
-            var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+            var land = SanctumOfUginFactory.Create(_alice, triggers);
             _alice.Zones.Battlefield.AddCard(land);
             land.SetZone(ZoneType.Battlefield);
 
@@ -265,7 +265,7 @@ public class SanctumOfUginFactoryTests
 
         try
         {
-            var land = SanctumOfUginFactory.Create(_alice, bus, triggers);
+            var land = SanctumOfUginFactory.Create(_alice, triggers);
             _alice.Zones.Battlefield.AddCard(land);
             land.SetZone(ZoneType.Battlefield);
 

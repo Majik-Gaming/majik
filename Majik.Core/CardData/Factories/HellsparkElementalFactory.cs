@@ -115,7 +115,7 @@ public static class HellsparkElementalFactory
     /// resolve-time-fx-sacrifice-bus pay-down; mirrors Spark Elemental).
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, zoneService: null, triggers: null, eventBus: effects?.EventBus);
+        Create(owner, zoneService: null, triggers: null);
 
     /// <summary>
     /// Construct a fully-wired Hellspark Elemental. When
@@ -125,15 +125,14 @@ public static class HellsparkElementalFactory
     /// <paramref name="triggers"/> is supplied the end-step sacrifice
     /// trigger is registered, and each unearth activation registers its own
     /// one-shot delayed end-step <b>exile</b> trigger (CR 603.7 / 702.84c).
-    /// When <paramref name="eventBus"/> is supplied (the prod effects-aware
+    /// In a game (the prod effects-aware
     /// build) the end-step self-sacrifice publishes a
     /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a).
     /// </summary>
     public static Creature Create(
         Player owner,
         ZoneService? zoneService,
-        TriggerManager? triggers,
-        IEventBus? eventBus = null)
+        TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -168,7 +167,7 @@ public static class HellsparkElementalFactory
             async rc =>
             {
                 if (rc.SourceIsStillThatPermanent(abilitySource))
-                    await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.Zones(rc, zoneService), rc, ResolvingGame.EventBus(rc, eventBus)).ConfigureAwait(false);
+                    await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.Zones(rc, zoneService), rc, ResolvingGame.EventBus(rc, null)).ConfigureAwait(false);
             });
 
         var sacTrigger = new TriggeredAbility(

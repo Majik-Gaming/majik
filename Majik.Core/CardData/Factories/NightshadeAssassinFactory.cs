@@ -97,16 +97,16 @@ public static class NightshadeAssassinFactory
     /// shape but NOT registered with a <see cref="TriggerManager"/> and with no
     /// reveal event bus. Suitable for shape / dispatcher tests.
     /// </summary>
-    public static Creature Create(Player owner) => Create(owner, eventBus: null, triggers: null);
+    public static Creature Create(Player owner) => Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Nightshade Assassin with optional runtime services. When
     /// <paramref name="triggers"/> is supplied the ETB trigger is registered so
     /// the relevant ETB event places it on the stack automatically (CR 603.3).
-    /// When <paramref name="eventBus"/> is supplied each revealed black card
+    /// In a game each revealed black card
     /// publishes a <see cref="CardRevealedEvent"/> (CR 701.16 public reveal).
     /// </summary>
-    public static Creature Create(Player owner, IEventBus? eventBus, TriggerManager? triggers)
+    public static Creature Create(Player owner, TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -128,7 +128,7 @@ public static class NightshadeAssassinFactory
 
         var etbEffect = new Effect(
             $"{CardName}: you may reveal X black cards; target creature gets -X/-X until EOT",
-            async rc => await ResolveEtbAsync(rc, abilitySource, etb, ResolvingGame.EventBus(rc, eventBus)).ConfigureAwait(false));
+            async rc => await ResolveEtbAsync(rc, abilitySource, etb, ResolvingGame.EventBus(rc, null)).ConfigureAwait(false));
 
         etb = new TriggeredAbility(
             source: card,

@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only. ETB trigger attached, not
 ///   registered (no event bus). Suitable for identity / shape tests.
-/// - <see cref="Create(Player, IEventBus?, TriggerManager?)"/> — fully
+/// - <see cref="Create(Player, TriggerManager?)"/> — fully
 ///   wired. ETB trigger registered with <paramref name="triggers"/>.
 ///
 /// ## Deferred (v1 gaps)
@@ -82,7 +82,7 @@ public static class UginsLabyrinthFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var s = ctx.Services;
-        return Create(ctx.Owner, eventBus: s.EventBus, triggers: s.Triggers);
+        return Create(ctx.Owner, triggers: s.Triggers);
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ public static class UginsLabyrinthFactory
     /// identity / dispatcher / shape tests.
     /// </summary>
     public static Land Create(Player owner) =>
-        Create(owner, eventBus: null, triggers: null);
+        Create(owner, triggers: null);
 
     /// <summary>
     /// Construct Ugin's Labyrinth with optional runtime services. When
@@ -101,7 +101,6 @@ public static class UginsLabyrinthFactory
     /// </summary>
     internal static Land Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers)
     {
         ArgumentNullException.ThrowIfNull(owner);

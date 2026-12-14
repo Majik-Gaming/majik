@@ -79,7 +79,7 @@ public class PhantasmalBearFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var pb = PhantasmalBearFactory.Create(_alice, bus, triggers);
+        var pb = PhantasmalBearFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(pb);
         pb.SetZone(ZoneType.Battlefield);
 
@@ -100,7 +100,7 @@ public class PhantasmalBearFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var pb = PhantasmalBearFactory.Create(_alice, bus, triggers);
+        var pb = PhantasmalBearFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(pb);
         pb.SetZone(ZoneType.Battlefield);
 
@@ -130,7 +130,7 @@ public class PhantasmalBearFactoryTests
         var stack = new Majik.Core.Stack.Stack(bus);
         var triggers = new TriggerManager(stack, bus);
 
-        var pb = PhantasmalBearFactory.Create(_alice, bus, triggers);
+        var pb = PhantasmalBearFactory.Create(_alice, triggers);
         _alice.Zones.Battlefield.AddCard(pb);
         pb.SetZone(ZoneType.Battlefield);
 

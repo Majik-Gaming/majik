@@ -36,8 +36,8 @@ namespace Majik.Core.CardData.Factories;
 ///    <see cref="CyclingFactory.Build"/> primitive (as used by the
 ///    Onslaught cycling lands / Tranquil Thicket). The cycle cost is
 ///    <see cref="ManaCostCost"/>(<c>{3}</c>); the primitive appends the
-///    <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, when
-///    a bus is supplied, publishes <see cref="CardCycledEvent"/> after the
+///    <see cref="DiscardSelfCost"/> hand-zone gate (CR 702.32a) and, in a game,
+/// publishes <see cref="CardCycledEvent"/> after the
 ///    draw (CR 702.32d "Whenever a player cycles a card").
 ///
 /// ## CR notes
@@ -70,18 +70,11 @@ public static class SwelteringSunsFactory
     public static CardDef Define() => CardDef.Sorcery(CardName, PrintedManaCost);
 
     /// <summary>
-    /// Build a Sweltering Suns sorcery owned by <paramref name="owner"/>,
-    /// with Cycling {3} attached. Shape-only path — cycling does not
-    /// publish <see cref="CardCycledEvent"/> (no bus).
-    /// </summary>
-    public static Sorcery Create(Player owner) => Create(owner, eventBus: null);
-
-    /// <summary>
-    /// Build a Sweltering Suns sorcery with Cycling {3}. When
-    /// <paramref name="eventBus"/> is supplied the cycling resolve publishes
+    /// Build a Sweltering Suns sorcery with Cycling {3}. In a game
+    /// the cycling resolve publishes
     /// <see cref="CardCycledEvent"/> (CR 702.32d).
     /// </summary>
-    public static Sorcery Create(Player owner, IEventBus? eventBus)
+    public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -90,7 +83,7 @@ public static class SwelteringSunsFactory
         // CR 702.32 — Cycling {3}. Owner is already wired by
         // CardDefRuntime.Build, which the CyclingFactory primitive requires
         // (its resolve body draws for the card's owner).
-        CyclingFactory.Build(card, new ManaCostCost("{3}"), eventBus);
+        CyclingFactory.Build(card, new ManaCostCost("{3}"));
 
         return card;
     }

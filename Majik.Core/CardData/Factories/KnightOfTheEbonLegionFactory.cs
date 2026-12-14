@@ -116,7 +116,7 @@ public static class KnightOfTheEbonLegionFactory
     /// tests. This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Creature Create(Player owner)
-        => Create(owner, eventBus: null, triggers: null, effects: null,
+        => Create(owner, triggers: null, effects: null,
                   replacements: null);
 
     /// <summary>
@@ -128,9 +128,6 @@ public static class KnightOfTheEbonLegionFactory
     /// intervening-if is false.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">Routed through <see cref="CountersService.Add"/>
-    /// so the +1/+1 placement publishes <see cref="CounterAddedEvent"/>. May be
-    /// null.</param>
     /// <param name="triggers">Registers the end-step counter trigger for
     /// bus-driven firing. Null → trigger is attached to the card but not
     /// bus-driven.</param>
@@ -143,7 +140,6 @@ public static class KnightOfTheEbonLegionFactory
     /// (Hardened Scales / Doubling Season — CR 614).</param>
     public static Creature Create(
         Player owner,
-        IEventBus? eventBus,
         TriggerManager? triggers,
         ContinuousEffectsService? effects,
         ReplacementBus? replacements)
@@ -213,7 +209,7 @@ public static class KnightOfTheEbonLegionFactory
                     CounterType.PlusOnePlusOne,
                     CounterAmount,
                     ResolvingGame.Replacements(ctx, replacements),
-                    ResolvingGame.EventBus(ctx, eventBus));
+                    ResolvingGame.EventBus(ctx, null));
 
                 return ValueTask.CompletedTask;
             });
