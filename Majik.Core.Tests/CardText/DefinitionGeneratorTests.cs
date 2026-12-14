@@ -8,6 +8,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -108,11 +110,21 @@ public sealed class DefinitionGeneratorTests
 
     [Theory]
     [InlineData("split", "Instant // Instant")]
+    [InlineData("modal_dfc", "Creature // Land")]
     [InlineData("transform", "Creature — Bird // Creature — Bird")]
     [InlineData("reversible_card", "Creature — Bird // Creature — Bird")]
     public void ALayoutOtherThanNormal_IsNotGenerated(string layout, string typeLine) =>
         Refused(Row("Zz Fixture Two // Zz Fixture Faces", typeLine, "Flying", layout: layout))
             .Should().ContainSingle().Which.Should().Contain($"layout {layout}");
+
+    [Fact]
+    public void ARowWithMissingOrContradictoryLayout_IsRefusedEvenWithNoRulesLines()
+    {
+        var row = Row("Zz Fixture Land", "Land // Land", cost: "", power: null, toughness: null);
+        Refused(row).Should().ContainSingle().Which.Should().Contain("multi-faced");
+        row.Layout = null;
+        Refused(row).Should().ContainSingle().Which.Should().Contain("layout (missing)");
+    }
 
     // ── reminder text and line 0 ────────────────────────────────────────
 
@@ -250,22 +262,63 @@ public sealed class DefinitionGeneratorTests
 
     // ── a generated dual land in a game (CR 305.6) ──────────────────────
 
-    // The colours offered, each once: a land that printed one of the copied types lists it twice (#4194).
     private static IEnumerable<string> ManaOf(TestGame game, Permanent permanent) =>
-        EffectiveManaAbilities.For(permanent, game.Services.Effects).Select(a => a.ManaGenerated.ToBraceString()).Distinct().OrderBy(s => s, StringComparer.Ordinal);
+        EffectiveManaAbilities.For(permanent, game.Services.Effects).Select(a => a.ManaGenerated.ToBraceString()).OrderBy(s => s, StringComparer.Ordinal);
 
     private static Permanent BuiltSea(TestGame game) => (Permanent)game.Place(game.Alice,
         (Card)DefinitionBuild.Build(Written(Pool("Underground Sea")).Definition, game.Alice));
 
-    [Fact]
-    public void UndergroundSea_ByName_IsBuiltFromItsGeneratedDefinition_AndTapsForBothColors()
+    [Theory]
+    [InlineData("{U}")]
+    [InlineData("{B}")]
+    public async Task UndergroundSea_ByName_IsPlayedAsALand_AndTapsForEitherColor(string color)
     {
         using var game = new TestGame();
+        var sea = (Permanent)game.Place(game.Alice, "Underground Sea", ZoneType.Hand);
 
-        var sea = (Permanent)game.Place(game.Alice, "Underground Sea");
+        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(sea))).Should().BeTrue();
 
+        sea.Zone.Should().Be(ZoneType.Battlefield);
         sea.Definition.Should().NotBeNull();
         ManaOf(game, sea).Should().Equal("{B}", "{U}");
+        var ability = EffectiveManaAbilities.For(sea, game.Services.Effects).Single(a => a.ManaGenerated.ToBraceString() == color);
+        ability.Activate().ToBraceString().Should().Be(color);
+        sea.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AddingABasicType_GrantsOnlyTheMissingAbility()
+    {
+        using var game = new TestGame();
+        var sea = BuiltSea(game);
+        game.Services.Effects.Register(TypeEffects.AddSubtype(sea, CardSubtype.Island));
+        game.Services.Effects.Register(TypeEffects.AddSubtype(sea, CardSubtype.Forest));
+
+        ManaOf(game, sea).Should().Equal("{B}", "{G}", "{U}");
+    }
+
+    [Theory]
+    [InlineData(CardSubtype.Island, "{U}")]
+    [InlineData(CardSubtype.Mountain, "{R}")]
+    public void SettingABasicType_ReplacesBothIntrinsicAbilities(CardSubtype type, string color)
+    {
+        using var game = new TestGame();
+        var sea = BuiltSea(game);
+        game.Services.Effects.Register(TypeEffects.SetLandTypes(sea, Selector.Source, [type]));
+
+        ManaOf(game, sea).Should().Equal(color);
+    }
+
+    [Fact]
+    public void OnlyDistinctBasicLandTypesGrantIntrinsicAbilities()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Land("Zz Fixture Land")
+            .WithSubtypes(CardSubtype.Island, CardSubtype.Island, CardSubtype.Wastes).Build();
+
+        var land = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+
+        land.Abilities.OfType<IManaAbility>().Select(a => a.ManaGenerated.ToBraceString()).Should().Equal("{U}");
     }
 
     [Fact]
@@ -280,6 +333,7 @@ public sealed class DefinitionGeneratorTests
     [Theory]
     [InlineData("Forest")]
     [InlineData("Swamp")]
+    [InlineData("Island")]
     public void ALandThatBecomesACopyOfADefinitionDualLand_TapsForBothColors(string host)
     {
         using var game = new TestGame();
@@ -289,7 +343,10 @@ public sealed class DefinitionGeneratorTests
         CopyEffects.RegisterCopy(game.Services.Effects, land, sea);
         game.Services.Effects.SyncAbilityGrants();
 
-        ManaOf(game, land).Should().Equal("{B}", "{U}");
+        var mana = ManaOf(game, land).ToList();
+        mana.Distinct().Should().Equal("{B}", "{U}");
+        // #4194 also affects the old binder route when the host shares a type.
+        mana.GroupBy(c => c).Should().OnlyContain(g => g.Count() <= (host == "Forest" ? 1 : 2));
     }
 
     [Fact]

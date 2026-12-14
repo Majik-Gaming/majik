@@ -164,7 +164,7 @@ public static class DefinitionBuild
         // CR 305.6 — a land has the intrinsic mana ability of each basic land type it prints. A copy of the card
         // gets them too, as it gets every printed line (CR 707.2).
         if (face.Printed.Types.Contains(CardType.Land) && card is Permanent land)
-            foreach (var landType in face.Printed.Subtypes.Where(BasicLandManaColors.IsBasicLandSubtype))
+            foreach (var landType in face.Printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct())
                 frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
     }
 }

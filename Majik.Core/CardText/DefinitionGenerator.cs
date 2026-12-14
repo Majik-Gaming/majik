@@ -8,7 +8,7 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>A rules line of a generated card: its number, what a family read it as and the records it stands for.</summary>
-public sealed record GeneratedLine(int Line, LineReading Reading, Seq<AbilityDef> Abilities);
+public sealed record GeneratedLine(int Line, LineReading Reading, string Citation, Seq<AbilityDef> Abilities);
 
 /// <summary>What the generator writes for one card.</summary>
 /// <param name="Card">The card's name in the card data.</param>
@@ -82,7 +82,9 @@ public static class DefinitionGenerator
     public static GenerationResult Generate(CardEntity row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.Layout is not (null or "normal") || row.Faces.Count > 1) return Refuse($"layout {row.Layout} is not generated");
+        if (row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal))
+            return Refuse("a multi-faced row is not generated");
         if (EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
@@ -132,12 +134,12 @@ public static class DefinitionGenerator
             reasons.Add($"line {line.Number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;
         }
-        if (found[0].Family.Define(reading) is not { } abilities)
+        if (found[0].Family.Define(reading) is not { Count: > 0 } abilities)
         {
             reasons.Add($"line {line.Number}: the family {found[0].Family.Name} has no definition form");
             return null;
         }
-        return new(line.Number, reading, abilities);
+        return new(line.Number, reading, found[0].Family.Cite(reading), abilities);
     }
 
     // Line 0: the card data's characteristics, read as the game reads them (SeedFaces).

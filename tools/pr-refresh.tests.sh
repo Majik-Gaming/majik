@@ -143,17 +143,12 @@ cat >"$T/bin/dotnet" <<'EOF'
 # FAKE_DOTNET: fail | nomatch | checkfail (the run with no switch fails) | (a
 # generator writes what $FAKE_GH/drift/<switch>/ holds, as the real test would,
 # and a run with no switch fails until the tree holds it, as the guard would)
-if [[ $1 == run && " $* " == *" generate-definitions "* ]]; then
-    echo "$*" >>"$FAKE_GH/definitions-calls"
-    [[ ${FAKE_DOTNET:-} != definitionsfail ]] || exit 1
-    [[ ! -d $FAKE_GH/drift/generate-definitions ]] || cp -r "$FAKE_GH/drift/generate-definitions/." .
-    exit 0
-fi
 [[ $1 == test ]] || exit 0
 switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
 case ${FAKE_DOTNET:-} in
     fail) echo "  Failed A.GeneratorTests.Writes [1 ms]"; echo "Failed!  - Failed:     1, Passed:     0"; exit 1 ;;
+    definitionsfail) [[ -z ${MAJIK_UPDATE_DEFINITIONS:-} ]] || { echo "  Failed A.GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass [1 ms]"; exit 1; } ;;
     nomatch) echo "No test matches the given testcase filter"; exit 0 ;;
     checkfail) [[ -n $switches ]] || { echo "  Failed A.ThreeSeatTableTests.TheUnprovedCount_OnlyFalls [1 ms]"; echo "Failed!  - Failed:     1, Passed:     3"; exit 1; } ;;
 esac
@@ -330,7 +325,7 @@ check "it holds main" merged pr-clean
 
 # drift <switch> <path> <printf text>: what that generator writes from now on
 drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/drift/$1/$2"; }
-no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls" "$FAKE_GH/definitions-calls"; }
+no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
 SEATS=Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
@@ -348,20 +343,20 @@ check "the pruned listing is pushed too" test -z "$(file pr-drift $SEATS)"
 check "the commit names the files" grep -q "$ZONES" <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-drift)"
 check "every switch in the list was run" test "$(ran_switches)" == "$(listed_switches)"
 check "the banned-API baseline was lowered" test -f "$FAKE_GH/banned-calls"
-check "the generated definitions were regenerated" grep -q 'generate-definitions --existing' "$FAKE_GH/definitions-calls"
+check "definitions have their own run before the records" grep -q '^MAJIK_UPDATE_DEFINITIONS test .*GeneratedDefinitionGuardTests' <<<"$(grep '^MAJIK_' "$FAKE_GH/dotnet-calls" | head -1)"
 check "the guards ran again with no switch" grep -q '^check .*LayerShadowTests' "$FAKE_GH/dotnet-calls"
 
-# The definitions are written by the console command, not by a test (#5893).
+# The writing test runs generate-definitions --existing (#5893).
 no_drift
 DEFINITION=Majik.Core/CardData/Defined/Generated/A.cs
-drift generate-definitions $DEFINITION 'class A { }\n'
+drift MAJIK_UPDATE_DEFINITIONS $DEFINITION 'class A { }\n'
 run --branch pr-definitions
 check "a generated definition that drifted is rewritten" line "REGENERATED pr-definitions*"
 check "and pushed" test "$(file pr-definitions $DEFINITION)" == 'class A { }'
 
 no_drift
 FAKE_DOTNET=definitionsfail run --regenerate --branch pr-definitions-fail
-check "a failing definition generator needs an agent" line "NEEDS-AGENT pr-definitions-fail *generate-definitions*"
+check "a failing definition generator needs an agent" line "NEEDS-AGENT pr-definitions-fail *GeneratedDefinitionGuardTests*"
 check "the branch is untouched" untouched pr-definitions-fail
 
 no_drift
@@ -467,7 +462,7 @@ no_drift
 run --regenerate --branch pr-no-writer
 check "a wanted generator with no writing row fails even when other generators match" test "$CODE" == 1
 check "the failure names the registry, stage and missing generator" line "NEEDS-AGENT pr-no-writer *generated-tables.tsv*stage 1 (missing: records)*"
-check "no table tests ran for a stage with a missing writer" test ! -f "$FAKE_GH/dotnet-calls"
+check "no other table tests ran for a stage with a missing writer" test -z "$(grep -v MAJIK_UPDATE_DEFINITIONS "$FAKE_GH/dotnet-calls")"
 check "the branch is untouched" untouched pr-no-writer
 
 no_drift

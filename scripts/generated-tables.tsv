@@ -15,7 +15,7 @@
 #          pr-refresh (its rows still merge by row unless key is "-"); "-" the check tests judge it; "files" a folder with one file for each record
 #          (#4898); "old" a file no longer there, which an older branch still changes. The last two
 #          are no row tables: not in .gitattributes, not merged by row, judged by the check tests
-# switch   the variable (script or console command) that writes it; "-" kept by hand: checked, never written
+# switch   the variable (or script) that writes it; "-" kept by hand: checked, never written
 # project  the test project of write and check
 # write    the tests that write, comma separated
 # check    the test classes that must pass afterwards, comma separated
@@ -62,7 +62,7 @@ sourcezones	Majik.Core.Tests/Abilities/source-zone-checks.tsv	1	-	-	Majik.Core.T
 notcastable	Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	0	-	-	Majik.Core.Tests	-	PartialTemplateBindsTests	-	2	undecided
 growth	Majik.TestSupport/ratchet-growth.tsv	2	-	-	-	-	-	-	2	permanent
 layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	-	-	Majik.Core.Api.Tests	-	LayerShadowTests	-	2	zero by #4479,#5019
-definitions	Majik.Core/CardData/Defined/Generated/*.cs	-	files	generate-definitions	Majik.Core.Api.Tests	-	GeneratedDefinitionGuardTests	-	1	permanent
+definitions	Majik.Core/CardData/Defined/Generated/*.cs	-	files	MAJIK_UPDATE_DEFINITIONS	Majik.Core.Api.Tests	GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass	GeneratedDefinitionGuardTests	-	1	permanent
 catalog	Majik.Core/CardData/Catalog/rows.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/families.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/nodes.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent

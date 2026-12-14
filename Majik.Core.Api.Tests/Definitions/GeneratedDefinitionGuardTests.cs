@@ -1,3 +1,5 @@
+extern alias Commands;
+
 using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
@@ -41,7 +43,7 @@ public sealed class GeneratedDefinitionGuardTests
     /// <param name="committed">The definition its class declares.</param>
     /// <param name="file">The text of its file.</param>
     /// <param name="claimed">Whether a family claims a rules line of the card.</param>
-    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, string file, Func<int, bool> claimed)
+    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, string file, Func<GeneratedLine, bool> claimed)
     {
         var result = DefinitionGenerator.Generate(row);
         if (result.Card is not { } card)
@@ -55,8 +57,8 @@ public sealed class GeneratedDefinitionGuardTests
         if (file.ReplaceLineEndings("\n") != DefinitionSource.Write(card))
             yield return $"check 2: {row.Name}: its file is not what the generator writes today: {Command}";
 
-        foreach (var line in card.Lines.Where(l => !claimed(l.Line)))
-            yield return $"check 3: {row.Name} line {line.Line} is claimed by no family: no game plays it, so it must have no file";
+        foreach (var line in card.Lines.Where(l => !claimed(l)))
+            yield return $"check 3: {row.Name} line {line.Line} has no claim for {line.Citation}, so it must have no file";
 
         var abilities = committed.Faces.SelectMany(f => f.Abilities).ToList();
         foreach (var ability in abilities.Distinct())
@@ -72,8 +74,16 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     [Fact]
-    public void EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
+    public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
     {
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DEFINITIONS") == "1")
+        {
+            // The command may remove a card. Check compiled classes on the fresh build after regeneration.
+            var exit = await Commands::Majik.Console.Commands.GenerateDefinitionsCommand.RunAsync(["--existing", "--out", Folder()]);
+            exit.Should().Be(0, Command);
+            return;
+        }
+
         var classes = Classes();
         classes.Should().NotBeEmpty("a guard over no card proves nothing");
 
@@ -85,7 +95,7 @@ public sealed class GeneratedDefinitionGuardTests
     public void EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing()
     {
         // Asked only for a card with a rules line: the claims walk the whole pool.
-        var claims = new Lazy<HashSet<(string, int)>>(() => FamilyRegistry.Claims().Select(c => c.Item1).ToHashSet());
+        var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
         var problems = new List<string>();
         var folder = Folder();
         var classes = Classes();
@@ -99,7 +109,8 @@ public sealed class GeneratedDefinitionGuardTests
                 continue;
             }
             var committed = (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!;
-            problems.AddRange(Problems(row, committed, File.ReadAllText(path), line => claims.Value.Contains((name, line))));
+            problems.AddRange(Problems(row, committed, File.ReadAllText(path),
+                line => claims.Value.Contains(((name, line.Line), line.Citation))));
         }
 
         problems.Take(40).Should().BeEmpty();
@@ -131,7 +142,7 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     private static IReadOnlyList<string> Check(string printed, CardDefinition committed, string file, params int[] claimed) =>
-        [.. Problems(Row(printed), committed, file, claimed.Contains)];
+        [.. Problems(Row(printed), committed, file, line => claimed.Contains(line.Line))];
 
     [Fact]
     public void ACardAsGenerated_HasNoProblem()
@@ -181,6 +192,17 @@ public sealed class GeneratedDefinitionGuardTests
 
         Check("Flying", card.Definition, DefinitionSource.Write(card))
             .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain("line 1");
+    }
+
+    [Fact]
+    public void AClaimForAnotherReadingOfTheSameLine_FailsCheck3()
+    {
+        var card = Generated("Flying");
+        var other = Generated("Haste").Lines.Single();
+
+        Problems(Row("Flying"), card.Definition, DefinitionSource.Write(card),
+            line => (line.Line, line.Citation) == (other.Line, other.Citation))
+            .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain(card.Lines.Single().Citation);
     }
 
     [Fact]

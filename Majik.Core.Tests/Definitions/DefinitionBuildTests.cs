@@ -242,7 +242,7 @@ public class DefinitionBuildTests
                     or StaticKeywordGrant or GrantedCombatHit or StaticNoncombatDamagePreventionDef), name);
             // CR 305.6: a land also has the mana ability of each basic land type it prints.
             var intrinsic = definition.Faces[0].Printed.Types.Contains(CardType.Land)
-                ? definition.Faces[0].Printed.Subtypes.Where(BasicLandManaColors.IsBasicLandSubtype)
+                ? definition.Faces[0].Printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct()
                     .Select(t => $"{{{BasicLandManaColors.Map[t]}}}")
                 : [];
             built.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
