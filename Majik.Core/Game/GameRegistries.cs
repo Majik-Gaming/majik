@@ -18,8 +18,10 @@ namespace Majik.Core.Game;
 /// the current async flow, so the static classes read and write THIS game's
 /// entries there. Nothing is minted per run.
 ///
-/// <para>A registry added here needs a store property and a line in
-/// <see cref="Install"/> (guard: <c>GameScopeTests</c>).</para>
+/// <para>A registry added here needs a store property, a line in
+/// <see cref="Install"/> (guard: <c>GameScopeTests</c>) and, when it holds
+/// what a permanent or a resolved effect put there, a line in
+/// <see cref="CarryInto"/> (guard: <c>StandingRegistrationsGuardTests</c>).</para>
 /// </summary>
 public sealed class GameRegistries
 {
@@ -56,6 +58,29 @@ public sealed class GameRegistries
     internal AttackRestrictionRegistry AttackRestrictions { get; }
 
     internal AdditionalCombatQueue AdditionalCombats { get; } = new();
+
+    /// <summary>
+    /// #5824 — what is in force in these registries is in force in a copy of the
+    /// game (CR 400.7 does not apply to a copy). Casting restrictions are not
+    /// here: <see cref="Simulation.GameStateCloner"/> copies that store (#4441).
+    /// The other stores are lookups of a game's own services, which the copy
+    /// fills for itself.
+    /// </summary>
+    /// <param name="wiring">What this game registered for itself, which the copy
+    /// makes again.</param>
+    internal void CarryInto(GameRegistries copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
+    {
+        UntapSteps.CarryInto(copy.UntapSteps, rebinder);
+        FlashGrants.CarryInto(copy.FlashGrants, rebinder);
+        IndestructibleGrants.CarryInto(copy.IndestructibleGrants, rebinder);
+        SkipDraws.CarryInto(copy.SkipDraws, rebinder);
+        PlayerAbilities.CarryInto(copy.PlayerAbilities, rebinder);
+        ZonePlays.CarryInto(copy.ZonePlays, rebinder);
+        Activations.CarryInto(copy.Activations, rebinder);
+        ControlPlayers.CarryInto(copy.ControlPlayers, rebinder);
+        AttackRestrictions.CarryInto(copy.AttackRestrictions, rebinder, wiring);
+        AdditionalCombats.CarryInto(copy.AdditionalCombats);
+    }
 
     /// <summary>
     /// Make these stores the ones the static registries resolve on the current

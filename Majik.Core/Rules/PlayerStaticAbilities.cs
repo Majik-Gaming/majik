@@ -1,5 +1,6 @@
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
@@ -58,6 +59,21 @@ public static class PlayerStaticAbilities
         internal readonly List<(object Token, Player Player, ProtectionQuality Quality)> HexproofFrom = new();
 
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game gives its players the same
+        /// keywords (CR 702.11, 702.16, 702.18).</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+            {
+                foreach (var (token, player) in Hexproof) copy.Hexproof.Add((rebinder.Bound(token), rebinder.Bound(player)));
+                foreach (var (token, player) in Shroud) copy.Shroud.Add((rebinder.Bound(token), rebinder.Bound(player)));
+                foreach (var (token, player, type) in ProtectionFromCardType)
+                    copy.ProtectionFromCardType.Add((rebinder.Bound(token), rebinder.Bound(player), type));
+                foreach (var (token, player, quality) in HexproofFrom)
+                    copy.HexproofFrom.Add((rebinder.Bound(token), rebinder.Bound(player), rebinder.Bound(quality)));
+            }
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();

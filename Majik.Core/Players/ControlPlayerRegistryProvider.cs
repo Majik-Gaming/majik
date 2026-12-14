@@ -1,4 +1,5 @@
 using Majik.Core.Game;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Players;
 
@@ -30,6 +31,17 @@ public static class ControlPlayerRegistryProvider
         internal readonly Dictionary<Guid, ControlPlayerRegistry> ByPlayer = new();
         internal ControlPlayerRegistry? Default;
         internal readonly object Lock = new();
+
+        /// <summary>#5824 — a copy of the game finds its own control registry for
+        /// the same players (CR 723); a player keeps their id in a copy.</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Lock)
+            {
+                if (Default is { } fallback) copy.Default = rebinder.Bound(fallback);
+                foreach (var (player, registry) in ByPlayer) copy.ByPlayer[player] = rebinder.Bound(registry);
+            }
+        }
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();

@@ -46,6 +46,17 @@ internal sealed class SimServices(GameServices services)
         typeof(GameRegistries),
         typeof(TurnState),
         typeof(DecisionChannel),
+        // #5824 — the per-game rule registries: a closure that captured one gets
+        // the copy's. Casting restrictions are copied whole by the cloner.
+        typeof(UntapStepRestrictions.Store),
+        typeof(FlashGrantRegistry.Store),
+        typeof(IndestructibleGrantRegistry.Store),
+        typeof(SkipDrawRegistry.Store),
+        typeof(PlayerStaticAbilities.Store),
+        typeof(ZonePlayPermissions.Store),
+        typeof(ActivatedAbilityRestrictions.Store),
+        typeof(ControlPlayerRegistryProvider.Store),
+        typeof(AdditionalCombatQueue),
     ];
 
     /// <summary>Whether <paramref name="t"/> is a service a copy maps to its own.</summary>
@@ -77,6 +88,15 @@ internal sealed class SimServices(GameServices services)
         GameRegistries => Services.Registries,
         TurnState => Services.TurnState,
         DecisionChannel => Services.Decisions,
+        UntapStepRestrictions.Store => Services.Registries.UntapSteps,
+        FlashGrantRegistry.Store => Services.Registries.FlashGrants,
+        IndestructibleGrantRegistry.Store => Services.Registries.IndestructibleGrants,
+        SkipDrawRegistry.Store => Services.Registries.SkipDraws,
+        PlayerStaticAbilities.Store => Services.Registries.PlayerAbilities,
+        ZonePlayPermissions.Store => Services.Registries.ZonePlays,
+        ActivatedAbilityRestrictions.Store => Services.Registries.Activations,
+        ControlPlayerRegistryProvider.Store => Services.Registries.ControlPlayers,
+        AdditionalCombatQueue => Services.Registries.AdditionalCombats,
         _ => throw new InvalidOperationException($"{service.GetType().Name} is not a service a copy maps"),
     };
 
@@ -87,6 +107,9 @@ internal sealed class SimServices(GameServices services)
         Services.Stack, Services, Services.AttackRestrictions, Services.StateBasedActions,
         Services.Resolver, Services.Combat, Services.Priority, Services.LandDrops,
         Services.ControlPlayers, Services.ExtraTurns, Services.Registries, Services.TurnState,
-        Services.Decisions,
+        Services.Decisions, Services.Registries.UntapSteps, Services.Registries.FlashGrants,
+        Services.Registries.IndestructibleGrants, Services.Registries.SkipDraws, Services.Registries.PlayerAbilities,
+        Services.Registries.ZonePlays, Services.Registries.Activations, Services.Registries.ControlPlayers,
+        Services.Registries.AdditionalCombats,
     ];
 }

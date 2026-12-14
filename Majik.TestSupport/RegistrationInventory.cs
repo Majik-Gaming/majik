@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -16,7 +17,56 @@ namespace Majik.TestSupport;
 public static class RegistrationInventory
 {
     public static IReadOnlyList<string> Of(GameServices services) =>
-        [.. Effects(services), .. Replacements(services), .. Handlers(services)];
+        [.. Effects(services), .. Replacements(services), .. Handlers(services), .. Registries(services)];
+
+    /// <summary>The per-game rule registries (#5824): one line per entry, named
+    /// by its store and list.</summary>
+    public static IEnumerable<string> Registries(GameServices services) =>
+        RegistryLists(services.Registries).SelectMany(list => list.Entries
+            .Where(entry => !services.Wiring.Contains(entry))
+            .Select(entry => $"registry {list.Name} {Describe(entry)}"));
+
+    /// <summary>The stores of <see cref="GameRegistries"/> a copy does not
+    /// carry: lookups of a game's own services, and the casting restrictions the
+    /// cloner copies.</summary>
+    private static readonly string[] NotEntries =
+        ["Agents", "Players", "Randoms", "EventBuses", "ZoneServices", "ContinuousEffects", "Triggers", "Casting"];
+
+    /// <summary>Every list a rule registry keeps entries in, found by
+    /// reflection, so a new one is covered without being named.</summary>
+    public static IEnumerable<(string Name, IReadOnlyList<object> Entries)> RegistryLists(GameRegistries registries)
+    {
+        const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        foreach (var property in typeof(GameRegistries).GetProperties(Fields))
+        {
+            if (NotEntries.Contains(property.Name)) continue;
+            var store = property.GetValue(registries)!;
+            foreach (var field in store.GetType().GetFields(Fields))
+            {
+                // Not entries: a lock, a change counter, a refresh callback.
+                if (field.FieldType == typeof(object) || field.FieldType.IsValueType
+                    || typeof(Delegate).IsAssignableFrom(field.FieldType)) continue;
+                var entries = field.GetValue(store) switch
+                {
+                    IEnumerable many => many.Cast<object>().ToList(),
+                    { } one => [one],
+                    null => new List<object>(),
+                };
+                yield return ($"{property.Name}.{field.Name.TrimStart('_')}", entries);
+            }
+        }
+    }
+
+    private static string Describe(object? item) => item switch
+    {
+        null => "-",
+        Card card => $"card:{card.InstanceId}",
+        Player player => $"player:{player.Id}",
+        Delegate call => $"{call.Method.DeclaringType?.Name}.{call.Method.Name}({Bound(call.Target)})",
+        ITuple tuple => "(" + string.Join(" ", Enumerable.Range(0, tuple.Length).Select(i => Describe(tuple[i]))) + ")",
+        string or ValueType => item.ToString()!,
+        _ => $"{item.GetType().Name}[{Bound(item)}]",
+    };
 
     /// <summary>Continuous effects in order, each with its timestamp (CR 613.7).</summary>
     public static IEnumerable<string> Effects(GameServices services) =>

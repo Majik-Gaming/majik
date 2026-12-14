@@ -3,6 +3,11 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -29,7 +34,7 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         ["GameServices.Replacements"] = "carried (StandingRegistrations)",
         ["GameServices.EventBus"] = "carried (StandingRegistrations): the typed handlers",
         ["GameServices.Triggers"] = "not carried: #5823",
-        ["GameServices.AttackRestrictions"] = "not carried: #5824",
+        ["GameServices.AttackRestrictions"] = "carried (StandingRegistrations): the registry below",
         ["GameServices.Registries"] = "the stores below",
         ["GameServices.Stack"] = "copied by GameStateCloner",
         ["GameServices.TurnState"] = "copied by GameStateCloner",
@@ -54,16 +59,16 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         ["GameRegistries.ContinuousEffects"] = "wiring lookup",
         ["GameRegistries.Triggers"] = "wiring lookup",
         ["GameRegistries.Casting"] = "copied by GameStateCloner",
-        ["GameRegistries.UntapSteps"] = "not carried: #5824",
-        ["GameRegistries.FlashGrants"] = "not carried: #5824",
-        ["GameRegistries.IndestructibleGrants"] = "not carried: #5824",
-        ["GameRegistries.SkipDraws"] = "not carried: #5824",
-        ["GameRegistries.PlayerAbilities"] = "not carried: #5824",
-        ["GameRegistries.ZonePlays"] = "not carried: #5824",
-        ["GameRegistries.Activations"] = "not carried: #5824",
-        ["GameRegistries.ControlPlayers"] = "not carried: #5824",
-        ["GameRegistries.AttackRestrictions"] = "not carried: #5824",
-        ["GameRegistries.AdditionalCombats"] = "not carried: #5824",
+        ["GameRegistries.UntapSteps"] = "carried (StandingRegistrations)",
+        ["GameRegistries.FlashGrants"] = "carried (StandingRegistrations)",
+        ["GameRegistries.IndestructibleGrants"] = "carried (StandingRegistrations)",
+        ["GameRegistries.SkipDraws"] = "carried (StandingRegistrations)",
+        ["GameRegistries.PlayerAbilities"] = "carried (StandingRegistrations)",
+        ["GameRegistries.ZonePlays"] = "carried (StandingRegistrations)",
+        ["GameRegistries.Activations"] = "carried (StandingRegistrations)",
+        ["GameRegistries.ControlPlayers"] = "carried (StandingRegistrations)",
+        ["GameRegistries.AttackRestrictions"] = "carried (StandingRegistrations)",
+        ["GameRegistries.AdditionalCombats"] = "carried (StandingRegistrations)",
     };
 
     [Fact]
@@ -75,6 +80,60 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
                 .Select(property => $"{type.Name}.{property.Name}"));
 
         held.Should().BeEquivalentTo(Stores.Keys);
+    }
+
+    /// <summary>One entry in every list of every rule registry, then a copy:
+    /// each is there, over the copy's objects, and the copy holds none of the
+    /// game's (#5824).</summary>
+    [Fact]
+    public void EveryListOfEveryRuleRegistry_IsCarriedToACopy()
+    {
+        using var game = new TestGame(carol: new());
+        var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        using (game.Game.EnterScope())
+            FillEveryRegistry(game.Services, game.Alice, game.Bob, stone, bears);
+
+        RegistrationInventory.RegistryLists(game.Services.Registries)
+            .Where(list => list.Entries.Count == 0).Select(list => list.Name)
+            .Should().BeEmpty("a new list needs an entry here and a line in its store's CarryInto");
+        var live = RegistrationInventory.Of(game.Services);
+
+        using var copy = new GameCopy(game);
+
+        RegistrationInventory.Of(copy.Services).Should().BeEquivalentTo(live);
+        GameGraph.Of(copy.Game).SharedWith(GameGraph.Of(game.Game)).Should().BeEmpty();
+    }
+
+    // Its own method: the lambdas close over these players and cards only.
+    private static void FillEveryRegistry(GameServices services, Player alice, Player bob, Permanent stone,
+        Permanent bears)
+    {
+        var controlled = services.ControlPlayers;
+
+        UntapStepRestrictions.MarkPermanentDoesNotUntap(stone, bears);
+        UntapStepRestrictions.MarkSubtypeDoesNotUntap(stone, CardSubtype.Island);
+        UntapStepRestrictions.MarkUntapCountCap(stone, 1, p => p.Controller == bob, () => stone.IsTapped);
+        UntapStepRestrictions.MarkUntapsDuringOtherUntapSteps(stone, stone);
+        FlashGrantRegistry.AddGrant(stone, card => card.Owner == alice);
+        IndestructibleGrantRegistry.AddGrant(stone, card => card == bears);
+        SkipDrawRegistry.AddSkip(stone, player => player == bob);
+        PlayerStaticAbilities.AddHexproof(stone, alice);
+        PlayerStaticAbilities.AddShroud(stone, alice);
+        PlayerStaticAbilities.AddHexproofFrom(stone, alice, ProtectionQuality.ParseOne("blue"));
+        PlayerStaticAbilities.AddProtectionFromCardType(stone, alice, CardType.Creature);
+        ZonePlayPermissions.Add(stone, alice,
+            new ZonePlayPermission { From = ZoneType.Graveyard, Lands = card => card.Owner == alice });
+        ActivatedAbilityRestrictions.AddNameRestriction(stone, "Grizzly Bears");
+        ActivatedAbilityRestrictions.AddPredicateRestriction(stone, ability => ability.Source == bears);
+        ActivatedAbilityRestrictions.AddManaAbilityRestriction(stone, ability => ability.Source == bears);
+        ActivatedAbilityRestrictions.AddLoyaltyAbilityRestriction(stone, ability => ability.Source == bears);
+        ControlPlayerRegistryProvider.Set(alice, controlled);
+        ControlPlayerRegistryProvider.SetDefault(controlled);
+        services.AttackRestrictions.Register(new CantAttackRestriction((_, defender) => defender == alice));
+        services.AttackRestrictions.Register(new AttackRequirement((attacker, _) => attacker == bears));
+        services.AttackRestrictions.Register(new BlockCost((blocker, _) => blocker == bears ? 1 : 0));
+        services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
     }
 
     [Fact]

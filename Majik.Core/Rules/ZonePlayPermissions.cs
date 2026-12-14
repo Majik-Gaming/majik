@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Rules;
 
@@ -74,6 +75,15 @@ public static class ZonePlayPermissions
     {
         internal readonly List<Grant> Grants = new();
         internal readonly object Gate = new();
+
+        /// <summary>#5824 — a copy of the game has the same permissions (CR 601.3).
+        /// A grant's once-each-turn use is the one its card's entry holds.</summary>
+        internal void CarryInto(Store copy, SimRebinder rebinder)
+        {
+            lock (Gate)
+                foreach (var grant in Grants)
+                    copy.Grants.Add(rebinder.Bound(grant));
+        }
     }
 
     /// <summary>The turn a once-each-turn permission was last used on.</summary>
