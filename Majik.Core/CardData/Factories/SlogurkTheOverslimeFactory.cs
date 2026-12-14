@@ -6,8 +6,10 @@ using Majik.Core.Counters;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -57,11 +59,10 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardMovedEvent"/> with FromZone=Battlefield (any
 ///   destination — hand, graveyard, exile, library). Returns up to
 ///   three target land cards from controller's graveyard to their
-///   hand. v1 deterministic first-three pick (mirrors Reanimate /
-///   Priest of Fell Rites target deferral); "up to three" auto-takes
-///   the maximum eligible. LTB is "looks back" — active in the
-///   battlefield zone per CR 603.6d so the trigger sees its own zone
-///   exit.
+///   hand: zero to three targets chosen as the trigger is put on the
+///   stack (CR 603.3d), checked again as it resolves (CR 608.2b) and
+///   returned together. LTB is "looks back" — active in the battlefield
+///   zone per CR 603.6d so the trigger sees its own zone exit.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Counter-removal as a first-class cost</b>: no
@@ -69,9 +70,6 @@ namespace Majik.Core.CardData.Factories;
 ///   inside the activated ability's effect body (Priest of Fell Rites
 ///   pattern). Lands when the cost vocabulary grows a counter-pay
 ///   primitive.
-/// - <b>"Up to three" target prompt</b>: deterministic first-three
-///   pick. Real agent-driven multi-target choice with opt-out per
-///   slot awaits the prompt MVP.
 /// - <b>Sorcery-speed / activation timing</b>: not enforced on the
 ///   activated ability — printed oracle has no "activate only as a
 ///   sorcery" clause, so the default instant-speed activation is
@@ -218,24 +216,10 @@ public static class SlogurkTheOverslimeFactory
         // When Slogurk leaves the battlefield, return up to three target
         // land cards from your graveyard to your hand. (CR 603.6c —
         // LTB; "looks back" per CR 603.10c so the ability sees its own
-        // last-known-information on the battlefield.) v1 deterministic
-        // first-three pick.
+        // last-known-information on the battlefield.) "Your" is the
+        // controller's it had as it left (CR 109.5, 603.3a).
         // ----------------------------------------------------------------
-        var ltbEffect = Effect.WithContext(
-            $"{CardName}: LTB — return up to three lands from graveyard to hand",
-            rc =>
-            {
-                // CR 109.5, 603.3a, 603.10a — "your graveyard": the controller the card had as it left.
-                var lands = rc.You(abilitySource).Zones.Graveyard.GetCards()
-                    .Where(c => c.HasType(CardType.Land))
-                    .Take(LtbMaxLands)
-                    .ToList();
-
-                foreach (var land in lands)
-                {
-                    Fx.ReturnFromGraveyardToHand(land, ResolvingGame.Zones(rc, zoneService));
-                }
-            });
+        var ltbEffect = Effect.WithContext($"{CardName}: LTB — return the target lands to hand", ReturnTargetLands);
 
         var ltbTrigger = new TriggeredAbility(
             source: card,
@@ -248,11 +232,21 @@ public static class SlogurkTheOverslimeFactory
             // trigger evaluates against last-known-information on the
             // battlefield even though by the time the event publishes
             // the card has already left.
-            activeZones: new[] { ZoneType.Battlefield });
+            activeZones: new[] { ZoneType.Battlefield },
+            targetRequests: new[]
+            {
+                TargetRequest.For(
+                    TargetSpec.Target("up to three target land cards from your graveyard", min: 0, max: LtbMaxLands),
+                    BotIntent.Tutor),
+            });
 
         card.AddAbility(ltbTrigger);
         triggers?.RegisterTriggeredAbility(ltbTrigger);
 
         return card;
     }
+
+    private static void ReturnTargetLands(ResolutionContext rc) =>
+        // Only the targets still legal are here (CR 608.2b); they move as one event.
+        ZoneService.MoveNonbattlefieldCards(rc.ChosenTargets.SelectMany(static slot => slot).OfType<ICard>(), ZoneType.Hand);
 }

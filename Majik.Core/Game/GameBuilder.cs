@@ -184,6 +184,10 @@ public static class GameBuilder
             effect.Copy!.RestoreInGameCopy(services.Effects);
         foreach (var player in game.Players)
             if (player.Speed > 0) Keywords.SpeedRules.RegisterTrigger(player, services.Triggers);
+        // CR 309.4c — the copy's dungeons trigger on the copy.
+        foreach (var player in game.Players)
+            foreach (var ability in player.Venture.Current?.RoomAbilities ?? [])
+                services.Triggers.RegisterTriggeredAbility(ability);
         // CR 903.9b — the copy's own, over its own Commander state.
         CommanderReturnReplacement.Register(game);
         // CR 601.2 and 608.2 — rebuild the announced stack programs after the

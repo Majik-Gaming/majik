@@ -305,4 +305,7 @@ public enum DecisionReason
 
     /// <summary>CR 603.7b — the occurrence that caused a one-shot delayed trigger.</summary>
     TriggerOccurrence,
+
+    /// <summary>CR 701.49 — which dungeon to venture into, or which room to move to.</summary>
+    Venture,
 }

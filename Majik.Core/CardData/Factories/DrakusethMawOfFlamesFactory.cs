@@ -35,30 +35,21 @@ namespace Majik.Core.CardData.Factories;
 ///   read by the combat/block subsystem the same way every printed Flyer is.
 /// - <b>Attack burn trigger (CR 508.1f / 603.1)</b>: a single
 ///   <see cref="TriggeredAbility"/> on <see cref="Triggers.OnAttackSelf"/>
-///   carrying THREE <see cref="TargetRequest"/>s —
+///   carrying two <see cref="TargetRequest"/>s —
 ///   <list type="number">
 ///     <item><description>a 1..1 "any target" that takes
 ///       <see cref="MajorDamage"/> (4); and</description></item>
-///     <item><description>two 0..1 "any other target" requests, each taking
-///       <see cref="MinorDamage"/> (3) — "3 damage to each of up to two other
-///       targets" (CR 115.1b — "up to" makes each of the two extra targets
-///       optional).</description></item>
+///     <item><description>a 0..2 "up to two other targets" request, each
+///       taking <see cref="MinorDamage"/> (3) (CR 115.1b).</description></item>
 ///   </list>
-///   On resolution each chosen target is routed through
-///   <see cref="Fx.DealDamageAny"/> so all legal target classes resolve
-///   correctly: Player → life loss (CR 120.3), Creature → marked damage
-///   (CR 119.3), Planeswalker → loyalty removal (CR 306.7). Targets not
-///   chosen (the "up to" slack) and targets illegal on resolution fail
-///   silently (CR 608.2b).
+///   The damage is dealt at once, through <see cref="Fx.DealDamageAny"/>.
+///   Targets illegal on resolution are dealt none (CR 608.2b).
 ///
-/// ## "each of up to two OTHER targets" (CR 601.2c)
-/// The two minor clauses' targets must each be different from the major
-/// target (and from each other). The engine's <see cref="TargetRequest"/>
-/// declaration cannot yet express a "different-from-target[0]" constraint, so
-/// — same V1 posture as <see cref="ArcTrailFactory"/>'s "any other target" —
-/// the distinctness constraint is enforced at the agent/caller level, not in
-/// the factory. The resolve body honours whatever targets were chosen and
-/// deals the per-clause damage to each.
+/// ## "each of up to two OTHER targets" (CR 115.3, 601.2c)
+/// "Other" means other than the first target (Drakuseth itself stays legal).
+/// Both are targets of one instance of "target", so they differ from each
+/// other; the request is also distinct from the first
+/// (<see cref="TargetRequest.DistinctFromRequest"/>).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape + trigger attached for observability;
@@ -67,14 +58,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <see cref="Create(Player, TriggerManager?)"/> — trigger registered so the
 ///   bus drives it automatically on <c>CreatureAttacksEvent</c>.
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>Distinct-target enforcement at declaration</b>: "other targets" is
-///   caller-enforced rather than expressed on the minor
-///   <see cref="TargetRequest"/>s — matches Arc Trail's relaxed posture.
-/// - <b>Trigger-on-stack timing</b>: same "trigger resolves now" V1 collapse
-///   as every other attack-trigger factory in this repo.
-/// - <b>Damage prevention / replacement (CR 615)</b>: damage flows straight
-///   through <see cref="Fx.DealDamageAny"/>, same as the burn factories.
 /// </summary>
 [CardName("Drakuseth, Maw of Flames")]
 public static class DrakusethMawOfFlamesFactory
@@ -85,7 +68,7 @@ public static class DrakusethMawOfFlamesFactory
     /// <summary>CR 119.3 — damage dealt to the first ("any target") clause.</summary>
     public const int MajorDamage = 4;
 
-    /// <summary>CR 119.3 — damage dealt to each of the two "other target" clauses.</summary>
+    /// <summary>CR 119.3 — damage dealt to each of the up to two other targets.</summary>
     public const int MinorDamage = 3;
 
     private static readonly CardDefinition Definition =
@@ -127,67 +110,41 @@ public static class DrakusethMawOfFlamesFactory
     }
 
     /// <summary>
-    /// Build the attack burn triggered ability (CR 508.1f / 603.1): three
-    /// <see cref="TargetRequest"/>s — one 1..1 "any target" (4 damage) and two
-    /// 0..1 "any other target" (3 damage each). On resolution each chosen
-    /// target is routed through <see cref="Fx.DealDamageAny"/> (CR 608.2b —
-    /// gated per target shape).
+    /// Build the attack burn triggered ability (CR 508.1f / 603.1): a 1..1
+    /// "any target" (4 damage) and a 0..2 "up to two other targets" (3 damage
+    /// each).
     /// </summary>
-    private static TriggeredAbility BuildAttackTrigger(Permanent card, Player owner)
-    {
-        TriggeredAbility? ability = null;
-
-        var effect = new Effect(
-            $"{CardName}: attacks — {MajorDamage} damage to any target and "
-                + $"{MinorDamage} to each of up to two other targets",
-            () =>
-            {
-                if (ability == null) return;
-
-                using var damage = Effects.DamageFunnel.Simultaneously();
-                // CR 601.2c — first clause: 4 damage to the "any target".
-                DealClause(ability, requestIndex: 0, amount: MajorDamage, card);
-
-                // CR 115.1b — "up to two other targets": each of the two minor
-                // clauses is optional, so a 0-target pick is a clean no-op.
-                DealClause(ability, requestIndex: 1, amount: MinorDamage, card);
-                DealClause(ability, requestIndex: 2, amount: MinorDamage, card);
-            });
-
-        ability = new TriggeredAbility(
+    private static TriggeredAbility BuildAttackTrigger(Permanent card, Player owner) =>
+        new(
             source: card,
             controller: owner,
             condition: Triggers.OnAttackSelf(card),
-            effects: new IEffect[] { effect },
+            effects: new IEffect[]
+            {
+                Effect.WithContext(
+                    $"{CardName}: attacks — {MajorDamage} damage to any target and "
+                        + $"{MinorDamage} to each of up to two other targets",
+                    DealAttackDamage),
+            },
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {
                 // "it deals 4 damage to any target"
                 TargetRequest.For(TargetSpec.AnyTarget(), BotIntent.Removal),
-                // "and 3 damage to each of up to two other targets" — two
-                // independent 0..1 requests. Distinctness from the major target
-                // (and each other) is caller-enforced (V1), see class remarks.
-                TargetRequest.For(TargetSpec.Target("any other target", min: 0, max: 1), BotIntent.Removal),
-                TargetRequest.For(TargetSpec.Target("any other target", min: 0, max: 1), BotIntent.Removal),
+                // "and 3 damage to each of up to two other targets" (CR 115.3).
+                TargetRequest.For(
+                    TargetSpec.Target("any other target", min: 0, max: 2)
+                        .DistinctFrom(0) with { Description = "up to two other targets" },
+                    BotIntent.Removal),
             });
 
-        return ability;
-    }
-
-    /// <summary>
-    /// Deal <paramref name="amount"/> damage to the chosen target of the
-    /// <paramref name="requestIndex"/>-th <see cref="TargetRequest"/>, if one
-    /// was chosen. A missing / empty clause (the "up to" slack) is a clean
-    /// no-op (CR 608.2b).
-    /// </summary>
-    private static void DealClause(TriggeredAbility ability, int requestIndex, int amount, Permanent source)
+    private static void DealAttackDamage(ResolutionContext rc)
     {
-        if (ability.ChosenTargets.Count <= requestIndex) return;
-        var picks = ability.ChosenTargets[requestIndex];
-        if (picks.Count == 0) return;
-
-        var target = picks[0];
-        if (target == null) return;
-        Fx.DealDamageAny(target, amount, source); // CR 608.2b — gated per shape
+        // CR 120.3 — all of it is dealt at once; only targets still legal are
+        // here (CR 608.2b).
+        using var damage = Effects.DamageFunnel.Simultaneously();
+        for (var i = 0; i < rc.ChosenTargets.Count; i++)
+            foreach (var target in rc.ChosenTargets[i])
+                Fx.DealDamageAny(target, i == 0 ? MajorDamage : MinorDamage);
     }
 }
