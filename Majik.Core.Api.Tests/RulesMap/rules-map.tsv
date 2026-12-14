@@ -1289,7 +1289,7 @@ rule	status	mechanism	owner
 614.6	proved in a game	MoxDiamondEntersReplacementEffect; ZoneService; DredgeFactory; ...	
 614.7	not started		
 614.7a	not started		
-614.8	not started		
+614.8	proved in a game	RegenerateEffectFamily; RegenerateSelfFamily; EffectDef	
 614.9	proved in a game	DamageFunnel	
 614.10	proved in a game	RevealCardFromHandReplacement; RevealedFromHandFlag; ConditionalEntersTappedBinder; ...	
 614.10a	not started		#5324

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uthden Troll	hash	44b53b7996a58699	
+Uthden Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Troll 2/2
+Uthden Troll	1	family:regenerate-self({R})	{R}: Regenerate this creature.

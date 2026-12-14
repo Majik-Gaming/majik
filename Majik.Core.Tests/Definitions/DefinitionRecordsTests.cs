@@ -46,6 +46,7 @@ public class DefinitionRecordsTests
         (typeof(EffectDef.ModifyPt), () => EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX)),
         (typeof(EffectDef.GrantKeywords), () => EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach")),
         (typeof(EffectDef.BlockCapacityThisTurn), () => new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1)),
+        (typeof(EffectDef.Regenerate), () => new EffectDef.Regenerate(new Affected.ThisObject())),
         (typeof(EffectDef.PutCounters), () => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1)),
         (typeof(EffectDef.AnimateSelf), () => new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample")),
         (typeof(EffectDef.Untap), () => new EffectDef.Untap(new Affected.Target(0))),

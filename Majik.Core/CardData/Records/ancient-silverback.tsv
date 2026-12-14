@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancient Silverback	hash	1c0c438b7881267e	
+Ancient Silverback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Ape 6/5
+Ancient Silverback	1	family:regenerate-self({G})	{G}: Regenerate this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Horned Troll	hash	b33a29d5c5b4efc4	
+Horned Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Troll 2/2
+Horned Troll	1	family:regenerate-self({G})	{G}: Regenerate this creature.
