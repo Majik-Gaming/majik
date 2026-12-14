@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.Costs;
 [Trait("Category", "Guard")]
 public sealed class OrderedSearchReasonInventoryTests
 {
-    private const string Open = "Majik-Gaming/majik#5903";
+    private const string Open = "Majik-Gaming/majik#5923";
 
     private sealed record Row(string? BoundedBy = null, string? Item = null, string? SlowBoard = null);
 
@@ -48,7 +48,9 @@ public sealed class OrderedSearchReasonInventoryTests
     /// pays it), a source used twice, a tap choice or an object cost of the
     /// spell, and variable output, which also skips the quick upper bound. Order-free sources
     /// (life, damage or energy only) are decided with the plain ones (#5862),
-    /// except where the order can matter (#5903).</summary>
+    /// beside an opaque read or a life payment nothing comes before too
+    /// (#5903). Where a life payment has a mana price, damage sources stay in
+    /// the search (#5923).</summary>
     private static readonly IReadOnlyDictionary<string, Row> Board = new Dictionary<string, Row>(StringComparer.Ordinal)
     {
         ["filter"] = Bounded(nameof(ManaPaymentPlainPhaseTests.ASignetAndTwelveLands_AreAnsweredWithinTheBound)),
@@ -59,9 +61,13 @@ public sealed class OrderedSearchReasonInventoryTests
         ["order-free sources beside an ordered source"] =
             Bounded(nameof(ManaPaymentOrderFreePhaseTests.ASignetBesidePainlandsAndConfluences_IsAnsweredWithinTheBound)),
         ["order-free sources beside an opaque read"] =
-            Slow("Dimir Signet + Reflecting Pool + 6 painlands + Mana Confluence, {8}{U}{B}: 185,244 states, 19 GB"),
+            Bounded(nameof(ManaPaymentBoundedSearchTests.ReflectingPoolBesidePainlands_IsAnsweredWithinTheBound)),
         ["damage sources beside a life-paying ordered source at low life"] =
-            Slow("3 life, Dimir Signet + Spire of Industry + 4 painlands + Mana Confluence, {6}{U}{B}: 21,024 states, 1.3 GB"),
+            Bounded(nameof(ManaPaymentBoundedSearchTests.SpireOfIndustryBesidePainlands_AtLowLife_IsAnsweredWithinTheBound)),
+        ["a repeatable life payment (Channel)"] =
+            Bounded(nameof(ManaPaymentBoundedSearchTests.ChannelBesidePainlands_RefusesAnUnpayableCostWithinTheBound)),
+        ["damage sources beside a life payment with a mana price, at low life"] =
+            Slow("3 life, Dimir Signet + a {1}, {T}, pay 1 life source + 6 painlands + Mana Confluence, {8}{U}{B}: 51,041 states, 4.7 GB"),
     };
 
     [Fact]
