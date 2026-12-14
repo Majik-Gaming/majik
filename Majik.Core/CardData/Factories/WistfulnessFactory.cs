@@ -49,9 +49,9 @@ namespace Majik.Core.CardData.Factories;
 ///   on the battlefield (CR 608.2b — illegal target → clean no-op).
 /// - <b>UU-conditional ETB loot (CR 603.4 intervening-if)</b>: gates on
 ///   <see cref="Card.SpentAtLeast"/>(<see cref="ManaColor.Blue"/>, 2). On
-///   resolution draws two cards then discards one (CR 121.1 / CR 701.16 —
-///   same draw-then-discard body as <see cref="IzzetCharmFactory"/>, sized
-///   draw 2 / discard 1; empty-library draw flags SBA loss per CR 704.5b).
+///   resolution draws two cards, then the controller chooses one to discard
+///   (CR 121.1, 701.9a; <see cref="DiscardChoice"/>; empty-library draw flags
+///   SBA loss per CR 704.5b).
 ///
 /// The intervening-if pattern keys off the per-color spent-count ledger
 /// (<see cref="Card.PendingCastColorCounts"/>) so {G}{G} / {G}{U} / {U}{U}
@@ -61,12 +61,11 @@ namespace Majik.Core.CardData.Factories;
 /// resolves), so the shared ledger is read by both before clearing.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Real agent-driven target / discard prompts</b>: production callers
-///   wire <see cref="TriggeredAbility.SetChosenTargets"/> before triggers
-///   resolve; discard uses the deterministic last-in-hand fallback (same
-///   queue as Izzet Charm / Faithless Looting). Exile falls back to the
-///   first legal opponent-controlled artifact/enchantment when no agent
-///   picked (mirrors <see cref="ReclamationSageFactory"/>).
+/// - <b>Real agent-driven target prompts</b>: production callers wire
+///   <see cref="TriggeredAbility.SetChosenTargets"/> before triggers resolve.
+///   Exile falls back to the first legal opponent-controlled
+///   artifact/enchantment when no agent picked (mirrors
+///   <see cref="ReclamationSageFactory"/>).
 /// </summary>
 [CardName("Wistfulness")]
 public static class WistfulnessFactory
@@ -140,12 +139,12 @@ public static class WistfulnessFactory
         // UU ETB — "if {U}{U} spent, draw two cards, then discard a card."
         // CR 603.4 intervening-if on SpentAtLeast(Blue, 2).
         // ----------------------------------------------------------------
-        var uuEffect = Effect.WithContext(
+        var uuEffect = new Effect(
             $"{CardName}: draw {DrawCount} then discard {DiscardCount} (if UU spent)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                DrawThenDiscard(controller);
+                await DrawThenDiscardAsync(rc, controller).ConfigureAwait(false);
                 if (!rc.SourceHasLeft(abilitySource)) abilitySource.ClearPendingCastColors();
             });
 
@@ -189,23 +188,11 @@ public static class WistfulnessFactory
         await Fx.MoveToExileAsync(picked, rc).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// CR 121.1 / CR 701.16 — draw two cards, then discard one. Empty-library
-    /// draw flags SBA loss (CR 704.5b). Discard is the deterministic
-    /// last-in-hand fallback (real agent prompt deferred — same posture as
-    /// <see cref="IzzetCharmFactory"/> / Faithless Looting).
-    /// </summary>
-    private static void DrawThenDiscard(Player player)
+    /// <summary>CR 121.1, 701.9a — draw two cards, then discard a chosen one.
+    /// Empty-library draw flags SBA loss (CR 704.5b).</summary>
+    private static async ValueTask DrawThenDiscardAsync(ResolutionContext rc, Player player)
     {
-        Fx.DrawCards(player, DrawCount);
-
-        for (var i = 0; i < DiscardCount; i++)
-        {
-            var pick = player.Zones.Hand.GetCards().LastOrDefault();
-            if (pick == null) break;
-            player.Zones.Hand.RemoveCard(pick);
-            player.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
-        }
+        await Fx.DrawCardsAsync(player, DrawCount, rc).ConfigureAwait(false);
+        await DiscardChoice.DiscardAsync(rc, player, DiscardCount).ConfigureAwait(false);
     }
 }

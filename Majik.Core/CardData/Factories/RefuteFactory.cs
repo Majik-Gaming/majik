@@ -35,11 +35,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory"/>.
 /// - A single resolve-time effect ordering the counter then the loot (CR 608.2c
 ///   — the spell's instructions resolve in printed order).
-///
-/// ## Deferred
-/// - Real agent-driven "choose a card to discard" prompt — v1 discards the
-///   last card in hand deterministically (same queue as Faithless Looting /
-///   Izzet Charm / Connive).
 /// </summary>
 [CardName("Refute")]
 public static class RefuteFactory
@@ -88,7 +83,7 @@ public static class RefuteFactory
                 {
                     // CR 608.2c — the spell's instructions resolve in printed
                     // order: counter first, then loot.
-                    new Effect("Refute — counter target spell, then loot", () =>
+                    new Effect("Refute — counter target spell, then loot", async rc =>
                     {
                         // 1. Counter target spell (CR 701.5).
                         if (stack != null && resolved is ISpell spell)
@@ -98,19 +93,10 @@ public static class RefuteFactory
                             }
                         }
 
-                        // 2. "Draw a card, then discard a card." (CR 121.1 / 701.16)
+                        // 2. "Draw a card, then discard a card." (CR 121.1, 701.9a)
                         //    Empty-library draw flags SBA loss (CR 704.5b).
-                        Fx.DrawCards(caster, 1);
-
-                        // v1 deterministic last-in-hand discard (prompt deferred,
-                        // same queue as Izzet Charm / Faithless Looting).
-                        var pick = caster.Zones.Hand.GetCards().LastOrDefault();
-                        if (pick != null)
-                        {
-                            caster.Zones.Hand.RemoveCard(pick);
-                            caster.Zones.Graveyard.AddCard(pick);
-                            pick.SetZone(ZoneType.Graveyard);
-                        }
+                        await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
+                        await DiscardChoice.DiscardAsync(rc, caster, 1).ConfigureAwait(false);
                     }),
                 };
             });

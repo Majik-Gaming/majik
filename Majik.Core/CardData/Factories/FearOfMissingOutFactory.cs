@@ -32,8 +32,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB rummage (CR 603.2)</b>: a <see cref="TriggeredAbility"/> on
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/> — "discard a card, then draw
 ///   a card." NOT a "you may" / "if you do": the discard is mandatory (when the
-///   hand is non-empty) and the draw is unconditional. v1 deterministic discard
-///   picks the last card in hand (matching Artist's Talent / Faithless Looting).
+///   hand is non-empty) and the draw is unconditional. The controller chooses
+///   the card (CR 701.9a; <see cref="Primitives.DiscardChoice"/>).
 /// - <b>Delirium combat trigger (CR 506.4 + CR 702.105 + CR 603.2-3)</b>: a
 ///   <see cref="TriggeredAbility"/> on <see cref="Triggers.OnAttackSelf"/>,
 ///   gated "first time each turn" (a boxed once-per-turn cell reset by
@@ -100,25 +100,18 @@ public static class FearOfMissingOutFactory
         // ----------------------------------------------------------------
         // ETB — "discard a card, then draw a card." (CR 603.2.)
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: discard a card, then draw a card (when this enters)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
 
-                // CR 701.16 — discard a card. v1 deterministic pick = last in
-                // hand; empty hand discards nothing (CR 608.2b — do as much as
-                // possible).
-                var pick = controller.Zones.Hand.GetCards().LastOrDefault();
-                if (pick != null)
-                {
-                    controller.Zones.Hand.RemoveCard(pick);
-                    controller.Zones.Graveyard.AddCard(pick);
-                    pick.SetZone(ZoneType.Graveyard);
-                }
+                // CR 701.9a — the player chooses the card; an empty hand
+                // discards nothing (CR 609.3).
+                await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false);
 
                 // CR 121.1 — "then draw a card" (unconditional).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

@@ -38,25 +38,13 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="DamageDealtEvent.TargetPlayer"/> is non-null (combat damage to a
 ///   player, not to a creature / planeswalker).
 /// - <b>"You may draw two cards. If you do, discard a card." (loot, CR 121.1 /
-///   701.16)</b>: the draw is optional (CR 603.5 "may"). When the controller
-///   chooses to draw (the <c>mayDraw</c> closure; defaults to drawing — the
-///   engine-wide degrade-to-yes posture for unattended / test runs), TWO cards
-///   are drawn, then exactly ONE card is discarded. The discard is mandatory
-///   <i>iff</i> at least one card was actually drawn ("If you do" — CR 603.5);
-///   when the controller declines, neither the draw nor the discard happens. The
-///   discard pick uses the <c>discardPick</c> closure, defaulting to the last
-///   card in hand (the same deterministic v1 fallback
-///   <see cref="CatharticReunionFactory"/> / Faithless Looting use).
+///   701.9a)</b>: the "may" is asked as the trigger resolves (CR 603.5;
+///   <see cref="OptionalTriggerBinder"/>). Two cards are drawn, then the
+///   controller chooses one card to discard (<see cref="DiscardChoice"/>). The
+///   discard happens only if at least one card was drawn ("If you do").
 /// - <b>Equip {1} (CR 702.6)</b>: activated ability via the
 ///   <see cref="EquipActivatedAbility"/> primitive. v1 picker is deterministic:
 ///   the first creature on the controller's battlefield.
-///
-/// ## "If you do" semantics (CR 603.5)
-/// The printed reflexive clause ties the discard to the draw: the discard
-/// happens only if cards were drawn. v1 honours this — declining the optional
-/// draw skips the discard, and an empty library (zero cards actually drawn)
-/// likewise skips the discard. This avoids the classic "must-discard-but-drew-
-/// nothing" pitfall.
 ///
 /// ## Lifecycle
 /// The single-arg <see cref="Create(Player)"/> overload omits trigger-manager
@@ -70,8 +58,6 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Attach-target prompt</b> for Equip — v1 picks the first controller-side
 ///   creature deterministically (inherited from
 ///   <see cref="EquipActivatedAbility"/>).
-/// - <b>Agent-driven yes/no + discard prompts</b> — v1 honours caller-supplied
-///   closures; absent them it degrades to "draw two, discard last-in-hand".
 /// </summary>
 [CardName("Mask of Memory")]
 public static class MaskOfMemoryFactory
@@ -87,29 +73,25 @@ public static class MaskOfMemoryFactory
 
     /// <summary>
     /// Construct Mask of Memory with the combat-damage loot trigger and Equip
-    /// {1} attached. The optional draw defaults to drawing (CR 603.5 —
-    /// degrade-to-yes for unattended runs); the discard defaults to the last
-    /// card in hand. The trigger is NOT registered with a
+    /// {1} attached. The trigger is NOT registered with a
     /// <see cref="TriggerManager"/>. Suitable for shape / dispatcher /
     /// trigger-gating tests.
     /// </summary>
     public static Artifact Create(Player owner) =>
-        Create(owner, triggers: null, mayDraw: null, discardPick: null);
+        Create(owner, triggers: null, mayDraw: null);
 
     /// <summary>
     /// Construct Mask of Memory. When <paramref name="triggers"/> is supplied the
     /// combat-damage-to-a-player trigger is registered so a
     /// <see cref="CombatDamageDealtEvent"/> from the equipped creature (targeting
     /// a player) automatically queues the loot ability. <paramref name="mayDraw"/>
-    /// models the controller's "you may draw two cards" yes/no choice (CR 603.5;
-    /// null = draw). <paramref name="discardPick"/> chooses the card to discard
-    /// from the post-draw hand (null = last card in hand).
+    /// can decline the draw as well as the trigger's own "you may" prompt
+    /// (CR 603.5). The controller chooses the card to discard (CR 701.9a).
     /// </summary>
     public static Artifact Create(
         Player owner,
         TriggerManager? triggers,
-        Func<bool>? mayDraw,
-        Func<IReadOnlyList<ICard>, ICard?>? discardPick)
+        Func<bool>? mayDraw)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -123,28 +105,27 @@ public static class MaskOfMemoryFactory
         //   "Whenever equipped creature deals combat damage to a player, you
         //    may draw two cards. If you do, discard a card."
         // ----------------------------------------------------------------
-        var lootEffect = Effect.WithContext(
+        var lootEffect = new Effect(
             $"{CardName}: equipped creature dealt combat damage to a player — you may draw two cards, if you do discard a card",
-            rc =>
+            async rc =>
             {
-                // CR 603.5 — optional draw. Default to drawing when no choice
-                // closure is wired (unattended / test runs).
-                if (mayDraw != null && !mayDraw()) return;
-
-                // CR 603.3c — the granted ability's controller is the
-                // controller of the equipment. Fall back to the owner if
-                // (somehow) the controller is null at resolution.
+                // CR 603.3a — the ability's controller is the controller of the
+                // equipment.
                 var lootFor = rc.You(abilitySource);
 
-                // "Draw two cards." (CR 121.1) — count what is actually drawn so
-                // the reflexive discard tracks "If you do" (CR 603.5).
-                var drawn = DrawCards(lootFor, DrawCount);
+                // CR 603.5 — "you may draw two cards": asked as the trigger
+                // resolves (OptionalTriggerBinder); a supplied closure can
+                // decline as well.
+                if (mayDraw != null && !mayDraw()) return;
 
-                // "If you do, discard a card." — the discard is mandatory only
-                // when at least one card was actually drawn. Declining the draw
-                // (above) or drawing nothing from an empty library skips it.
-                if (drawn == 0) return;
-                DiscardOne(lootFor, discardPick);
+                // "Draw two cards." (CR 121.1) — count what is actually drawn so
+                // the discard follows "if you do".
+                var drawn = await Fx.DrawCardsAsync(lootFor, DrawCount, rc).ConfigureAwait(false);
+
+                // "If you do, discard a card." Declining the draw (above) or
+                // drawing nothing from an empty library skips it.
+                if (drawn.Count == 0) return;
+                await DiscardChoice.DiscardAsync(rc, lootFor, DiscardCount).ConfigureAwait(false);
             });
 
         var combatTrigger = new TriggeredAbility(
@@ -174,38 +155,5 @@ public static class MaskOfMemoryFactory
         card.AddAbility(new EquipActivatedAbility(source: card, cost: EquipCost));
 
         return card;
-    }
-
-    /// <summary>
-    /// Draw up to <paramref name="count"/> cards for <paramref name="player"/>
-    /// through <see cref="Fx.DrawCards(Player,int)"/> (CR 121.1, 614.1a, 704.5b),
-    /// returning the number actually drawn.
-    /// </summary>
-    private static int DrawCards(Player player, int count)
-    {
-        return Fx.DrawCards(player, count).Count;
-    }
-
-    /// <summary>
-    /// Discard exactly one card (CR 701.16) from <paramref name="player"/>'s
-    /// hand. The pick uses <paramref name="discardPick"/> when supplied (a null
-    /// or out-of-hand pick falls back to the deterministic default), otherwise
-    /// the last card in hand — the same v1 fallback
-    /// <see cref="CatharticReunionFactory"/> uses. No-ops on an empty hand.
-    /// </summary>
-    private static void DiscardOne(
-        Player player,
-        Func<IReadOnlyList<ICard>, ICard?>? discardPick)
-    {
-        var hand = player.Zones.Hand.GetCards().ToList();
-        if (hand.Count == 0) return;
-
-        ICard? pick = discardPick?.Invoke(hand);
-        if (pick == null || pick.Zone != ZoneType.Hand || !hand.Contains(pick))
-            pick = hand[^1];
-
-        player.Zones.Hand.RemoveCard(pick);
-        player.Zones.Graveyard.AddCard(pick);
-        pick.SetZone(ZoneType.Graveyard);
     }
 }

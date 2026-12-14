@@ -7873,7 +7873,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3d903cfc66dc	When you sacrifice this Aura, search your library for up to N basic land cards, put them onto the battlefield tapped, then shuffle.	unique	triggered		1	1	0	0	Ordeal of Nylea	not started		
 3d980ed9e5d8	Whenever another player loses the game, you gain life equal to that player's life total as the turn began.	unique	triggered		1	1	0	0	Sengir, the Dark Baron	not started		
 3d98c986a56a	Whenever you cast a spell that's N or more colors, you may gain N life for each of that spell's colors. Do this only once each turn.	unique	triggered		1	1	0	0	Ancient Cornucopia	not started		
-3d98d0689206	When Tourach enters, if it was kicked, target opponent discards N cards at random.	unique	triggered		1	1	1	0	Tourach, Dread Cantor	implemented		
+3d98d0689206	When Tourach enters, if it was kicked, target opponent discards N cards at random.	unique	triggered		1	1	1	1	Tourach, Dread Cantor	proved (own test)		
 3d9b7f774b90	Each player mills X cards. For each creature card put into a graveyard this way, you create a tapped N/N black Zombie creature token.	unique	spell		1	1	0	0	Dread Summons	not started		
 3d9b8442f9b7	This spell costs {X} less to cast, where X is the total mana value of Dragons you control.	unique	static		1	1	0	0	Earthquake Dragon	not started		
 3d9c6f60ae21	Whenever this creature becomes blocked by a creature, the blocking creature gets -N/-N until end of turn.	unique	triggered		1	1	0	0	Order of the Mirror // Order of the Alabaster Host	not started		
@@ -18017,7 +18017,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 8c2a04064658	At the beginning of your upkeep, you may return this card from your graveyard to your hand.	unique	triggered		1	1	1	0	Squee, Goblin Nabob	implemented		
 8c2a9015a7f7	{M}, {T}: Target legendary creature gains fear until end of turn.	unique	activated		1	1	1	0	Shizo, Death's Storehouse	implemented		
 8c2b6ad7fdf3	Destroy all Islands.	candidate:8c2b6ad7fdf3	spell		3	3	1	0	Boil | Boiling Seas | Tsunami	implemented	unowned	
-8c2be58429c3	Whenever equipped creature deals combat damage to a player, you may draw N cards. If you do, discard a card.	unique	triggered		1	1	1	0	Mask of Memory	implemented		
+8c2be58429c3	Whenever equipped creature deals combat damage to a player, you may draw N cards. If you do, discard a card.	unique	triggered		1	1	1	1	Mask of Memory	proved (own test)		
 8c2c78b92cb4	Equip—Pay {M} or remove a counter from this Equipment.	unique	keyword		1	1	0	0	Gavel of the Righteous	not started		
 8c2edffb6045	When this creature enters, tap target land an opponent controls. That land doesn't untap during its controller's next untap step.	unique	triggered		1	1	0	0	Stensia Innkeeper	not started		
 8c3056621f38	At the beginning of your upkeep, you and target opponent each reveal the top card of your library. You each lose life equal to the mana value of the card revealed by the other player. You each put the card you revealed into your hand.	unique	triggered		1	1	0	0	Keen Duelist	not started		
@@ -25771,7 +25771,7 @@ c7abda6eef2f	Whenever this creature attacks, create a tapped and attacking token
 c7acdb7f4e3d	Earthbend N. When you do, up to N target creature you control fights target creature an opponent controls.	unique	spell		1	1	0	0	Earth Rumble	not started		
 c7acf5be9a09	Whenever a Tentacle you control dies, untap up to N target Kraken and put a stun counter on up to N target nonland permanent.	unique	triggered		1	1	0	0	The Watcher in the Water	not started		
 c7ae5ddce156	Whenever a creature you control deals combat damage to a player, you gain N life.	unique	triggered		1	1	0	0	Defiling Daemogoth	not started		
-c7aef7d975e6	Counter target spell. Draw a card, then discard a card.	candidate:c7aef7d975e6	spell		2	2	1	0	Failed Inspection | Refute	implemented	unowned	
+c7aef7d975e6	Counter target spell. Draw a card, then discard a card.	candidate:c7aef7d975e6	spell		2	2	1	1	Failed Inspection | Refute	proved (own test)	unowned	
 c7af405555f7	{M}, Exile a creature card from your graveyard: Create a N/N black and red Graveborn creature token with haste. Sacrifice it at the beginning of the next end step.	unique	activated		1	1	0	0	Balduvian Dead	not started		
 c7af8140d5c8	[mode] Look at the top X cards of your library. Put up to N of them into your hand and the rest on the bottom of your library in a random order.	unique	spell		1	1	0	0	Thassa's Intervention	not started		
 c7b1c3c93ff8	Increment	candidate:c7b1c3c93ff8	static		9	9	0	0	Ambitious Augmenter | Berta, Wise Extrapolator | Cuboid Colony	not started	unowned	
@@ -31591,7 +31591,7 @@ f47142c68910	Equipped creature gets +N/+N and can't be blocked.	unique	static		1
 f4736c283906	When this creature enters, if you cast it from your hand, create a N/N white Bird creature token with flying, then populate.	unique	triggered		1	1	0	0	Scion of Vitu-Ghazi	not started		
 f47386494a28	Green creatures can't attack unless their controller sacrifices a land of their choice for each green creature they control that's attacking.	unique	static		1	1	0	0	Flooded Woodlands	not started		
 f476aa580b51	You may put an artifact or creature card from your hand onto the battlefield. That permanent gains haste, "When this permanent leaves the battlefield, it deals damage equal to its mana value to each creature," and "At the beginning of your end step, sacrifice this permanent."	unique	spell		1	1	0	0	Terminal Velocity	not started		
-f476e26156ba	[class level N] Whenever you cast a noncreature spell, you may discard a card. If you do, draw a card.	unique	triggered		1	1	1	0	Artist's Talent	implemented		
+f476e26156ba	[class level N] Whenever you cast a noncreature spell, you may discard a card. If you do, draw a card.	unique	triggered		1	1	1	1	Artist's Talent	proved (own test)		
 f476eadb673c	Whenever N or more Merfolk you control attack a player, draw a card.	unique	triggered		1	1	0	0	Attuma, Atlantean Warlord	not started		
 f4774bc090c6	Destroy target creature or planeswalker that's green or white. You gain N life.	unique	spell		1	1	0	0	Noxious Grasp	not started		
 f479019538b7	When this creature enters from a graveyard, target opponent gains control of it.	unique	triggered		1	1	0	0	Treacherous Pit-Dweller	not started		

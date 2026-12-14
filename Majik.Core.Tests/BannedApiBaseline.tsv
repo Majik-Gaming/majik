@@ -2289,7 +2289,7 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MarwynTheNurt
 new ContinuousEffectsService	CardData/Factories/MarwynTheNurturerFactoryTests.cs	1
 new Player	CardData/Factories/MarwynTheNurturerFactoryTests.cs	2
 Card.Zone.set	CardData/Factories/MaskOfMemoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MaskOfMemoryTests.cs	4
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MaskOfMemoryTests.cs	3
 new Player	CardData/Factories/MaskOfMemoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/MasterDecoyFactoryTests.cs	2
 new Player	CardData/Factories/MasterDecoyFactoryTests.cs	2
