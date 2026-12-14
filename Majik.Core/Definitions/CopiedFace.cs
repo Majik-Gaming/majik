@@ -55,7 +55,7 @@ internal static class CopiedFace
         }
 
         public void WhileOnBattlefield(Func<Action> register) =>
-            gifts.OwnBattlefieldEntry(new Cards.BattlefieldRegistrations.Entry(register, restrictsCasting: false,
+            gifts.OwnBattlefieldEntry(new Cards.BattlefieldRegistrations.Entry(register,
                 faceOrdinal: flipFace)
             {
                 CopiedFlipSource = flipFace.HasValue ? target : null,

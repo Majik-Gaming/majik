@@ -149,7 +149,7 @@ public sealed class BuildTimeServiceCaptureGuardTests(ITestOutputHelper output)
     /// <summary>Inside a lambda of the method: an effect body, run at
     /// resolution. A battlefield registration (<c>WhileOnBattlefield</c>) is
     /// not one: the card makes it from its own zone, and a simulated copy of
-    /// the card has none (it carries the live game's over, #4029).</summary>
+    /// the card has its own, bound to the copy (#5822).</summary>
     private static bool InAnEffectBody(SyntaxNode node, SyntaxNode method)
     {
         var lambda = node.Ancestors().TakeWhile(a => a != method).OfType<AnonymousFunctionExpressionSyntax>().FirstOrDefault();

@@ -45,8 +45,11 @@ public sealed class CommanderReturnReplacement : IReplacementEffect<ZoneMoveInte
     internal static void Register(Game.Game game)
     {
         foreach (var commander in game.Commanders.Commanders)
-            game.Services.Replacements.Register(
-                new CommanderReturnReplacement(game.Services.Replacements, game.Commanders, commander));
+        {
+            var replacement = new CommanderReturnReplacement(game.Services.Replacements, game.Commanders, commander);
+            game.Services.Replacements.Register(replacement);
+            game.Services.Wiring.Add(replacement);
+        }
     }
 
     /// <summary>The commander card this is the replacement of.</summary>

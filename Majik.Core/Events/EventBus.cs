@@ -27,6 +27,11 @@ public class EventBus : IEventBus
     // still share the before-event matching phase.
     internal Abilities.TriggerManager? ZoneTriggers { get; set; }
 
+    /// <summary>The handlers that are the game's own wiring (its driver's, its
+    /// bookkeeping's): a simulated copy wires its own, so none is carried
+    /// (#5822). Shared with <see cref="Game.GameServices.Wiring"/>.</summary>
+    internal HashSet<object> Wiring { get; init; } = new(ReferenceEqualityComparer.Instance);
+
     // Copy-on-write handler stores. Each value/field below holds an
     // IMMUTABLE list reference. Subscribe/Unsubscribe replace the reference
     // with a fresh list (never mutate in place); Publish/PublishAsync read
@@ -75,6 +80,39 @@ public class EventBus : IEventBus
         else Remove(ref _syncHandlers, eventType, handler);
     }
 
+    /// <summary>
+    /// #5822 — the handlers cards and rules subscribed are in force in a
+    /// simulated copy too: each is bound to the copy and subscribed on
+    /// <paramref name="copy"/> in the same order. Left out are
+    /// <paramref name="wiring"/>, observers, and every handler whose code is not
+    /// the engine's: a host's, a bot's or a test's watcher watches one game.
+    /// </summary>
+    internal void CarryInto(EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
+    {
+        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, rebinder, wiring);
+        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, rebinder, wiring);
+    }
+
+    private static Dictionary<Type, IReadOnlyList<Delegate>> Carried(
+        Dictionary<Type, IReadOnlyList<Delegate>> source, Dictionary<Type, IReadOnlyList<Delegate>> target,
+        Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
+    {
+        Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
+        foreach (var (type, handlers) in source)
+        {
+            List<Delegate>? list = null;
+            for (var i = 0; i < handlers.Count; i++)
+            {
+                var handler = handlers[i];
+                if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
+                list ??= target.TryGetValue(type, out var have) ? [.. have] : new List<Delegate>(handlers.Count);
+                list.Add((Delegate)rebinder.Rebind(handler)!);
+            }
+            if (list is not null) (next ??= new(target))[type] = list;
+        }
+        return next ?? target;
+    }
+
     public void SubscribeObserver(Action<GameEvent> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -116,6 +154,14 @@ public class EventBus : IEventBus
     {
         ArgumentNullException.ThrowIfNull(handler);
         Add(ref _syncHandlers, typeof(T), handler);
+    }
+
+    /// <summary>Subscribe a handler that is part of a game's own wiring
+    /// (<see cref="Wiring"/>).</summary>
+    internal void SubscribeWiring<T>(Action<T> handler) where T : GameEvent
+    {
+        Wiring.Add(handler);
+        Subscribe(handler);
     }
 
     public void Subscribe<T>(Func<T, Task> handler) where T : GameEvent

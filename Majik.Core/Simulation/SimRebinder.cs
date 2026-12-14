@@ -290,6 +290,9 @@ internal sealed class SimRebinder
         return false;
     }
 
+    /// <summary>The copy already made for <paramref name="original"/>, or null.</summary>
+    internal object? Held(object original) => _memo.GetValueOrDefault(original);
+
     /// <summary>
     /// The copy's version of <paramref name="o"/>: the copy's card or player,
     /// the shared object itself, or a copy of it bound to the copy.
@@ -368,7 +371,10 @@ internal sealed class SimRebinder
         _inNoZone[live] = copy;
         _madeHere.Add(copy);
         copy.RelinkReferences(live, _cards, _players);
-        copy.CarryCastingRestrictionsFrom(live);
+        // No card of no zone is on the battlefield, so none of its entries is made:
+        // they are bound with the rest of its behaviour.
+        foreach (var entry in live.BattlefieldRegistrationsMade)
+            if (entry.FromCopy is null) copy.ImportBattlefieldRegistration(entry);
         copy.RebindBehaviour(this);
         return copy;
     }
