@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -24,14 +25,74 @@ namespace Majik.Core.Dungeons;
 /// </summary>
 internal static class DungeonCatalog
 {
-    // Undercity — only "venture into Undercity" puts it into the game (CR 701.49d). The rooms are
+    // Lost Mine of Phandelver (tafr 21).
+    internal static DungeonDefinition LostMine { get; } = new("Lost Mine of Phandelver", IsUndercity: false, Rooms:
+    [
+        Room("Cave Entrance", "Scry 1.", [1, 2], context => ScryAction.RunAsync(context.Controller, 1, context)),
+        Room("Goblin Lair", "Create a 1/1 red Goblin creature token.", [3, 4],
+            context => TokenFactory.CreateOnBattlefieldAsync(
+                new TokenFactory.TokenSpec("Goblin", 1, 1,
+                    Subtypes: [CardSubtype.Goblin], Colors: [ManaColor.Red]),
+                context.Controller, context)),
+        Room("Mine Tunnels", "Create a Treasure token.", [4, 5], CreateATreasure),
+        Room("Storeroom", "Put a +1/+1 counter on target creature.", [6],
+            context => PutCounters(context, 1),
+            TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff)),
+        Room("Dark Pool", "Each opponent loses 1 life and you gain 1 life.", [6], DrainEachOpponent),
+        Room("Fungi Cavern", "Target creature gets -4/-0 until your next turn.", [6], WeakenTarget,
+            TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick)),
+        Room("Temple of Dumathoin", "Draw a card.", [], context => DrawAsync(context, 1)),
+    ]);
+
+    // Dungeon of the Mad Mage (tafr 20).
+    internal static DungeonDefinition MadMage { get; } = new("Dungeon of the Mad Mage", IsUndercity: false, Rooms:
+    [
+        Room("Yawning Portal", "You gain 1 life.", [1], GainOneLife),
+        Room("Dungeon Level", "Scry 1.", [2, 3], context => ScryAction.RunAsync(context.Controller, 1, context)),
+        Room("Goblin Bazaar", "Create a Treasure token.", [4], CreateATreasure),
+        Room("Twisted Caverns", "Target creature can't attack until your next turn.", [4], StopTargetAttacking,
+            TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick)),
+        Room("Lost Level", "Scry 2.", [5, 6], context => ScryAction.RunAsync(context.Controller, 2, context)),
+        Room("Runestone Caverns", "Exile the top two cards of your library. You may play them.", [7],
+            ExileTopTwoToPlayAsync),
+        Room("Muiral's Graveyard", "Create two 1/1 black Skeleton creature tokens.", [7],
+            context => TokenFactory.CreateOnBattlefieldAsync(
+                new TokenFactory.TokenSpec("Skeleton", 1, 1,
+                    Subtypes: [CardSubtype.Skeleton], Colors: [ManaColor.Black]),
+                context.Controller, 2, context)),
+        Room("Deep Mines", "Scry 3.", [8], context => ScryAction.RunAsync(context.Controller, 3, context)),
+        Room("Mad Wizard's Lair",
+            "Draw three cards and reveal them. You may cast one of them without paying its mana cost.",
+            [], MadWizardsLairAsync),
+    ]);
+
+    // Tomb of Annihilation (tafr 22).
+    internal static DungeonDefinition Tomb { get; } = new("Tomb of Annihilation", IsUndercity: false, Rooms:
+    [
+        Room("Trapped Entry", "Each player loses 1 life.", [1, 2], EachPlayerLosesOneLife),
+        Room("Veils of Fear", "Each player loses 2 life unless they discard a card.", [3], VeilsOfFearAsync),
+        Room("Oubliette", "Discard a card and sacrifice a creature, an artifact, and a land.", [4],
+            OublietteAsync),
+        Room("Sandfall Cell",
+            "Each player loses 2 life unless they sacrifice a creature, artifact, or land of their choice.",
+            [4], SandfallCellAsync),
+        Room("Cradle of the Death God",
+            "Create The Atropal, a legendary 4/4 black God Horror creature token with deathtouch.", [],
+            context => TokenFactory.CreateOnBattlefieldAsync(
+                new TokenFactory.TokenSpec("The Atropal", 4, 4,
+                    Subtypes: [CardSubtype.God, CardSubtype.Horror], Keywords: ["Deathtouch"],
+                    Colors: [ManaColor.Black], Supertypes: [CardSupertype.Legendary]),
+                context.Controller, context)),
+    ]);
+
+    // Undercity (tclb 20) — only "venture into Undercity" puts it into the game (CR 701.49d). The rooms are
     // listed downwards, and a room's exits are in the order of its arrows.
     internal static DungeonDefinition Undercity { get; } = new("Undercity", IsUndercity: true, Rooms:
     [
         Room("Secret Entrance",
             "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
             [1, 2], SearchForABasicLandAsync),
-        Room("Forge", "Put two +1/+1 counters on target creature.", [3, 4], PutTwoCounters,
+        Room("Forge", "Put two +1/+1 counters on target creature.", [3, 4], context => PutCounters(context, 2),
             TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff)),
         Room("Lost Well", "Scry 2.", [4, 5], context => ScryAction.RunAsync(context.Controller, 2, context)),
         Room("Trap!", "Target player loses 5 life.", [6], LoseFiveLife,
@@ -39,10 +100,8 @@ internal static class DungeonCatalog
         Room("Arena", "Goad target creature.", [6, 7],
             context => new GoadEffect(DurationDef.UntilYourNextTurn).ExecuteAsync(context),
             TargetRequest.For(TargetSpec.Creature(), BotIntent.CombatTrick)),
-        Room("Stash", "Create a Treasure token.", [7],
-            context => new CreatePredefinedTokenEffect(PredefinedToken.Treasure, count: 1).ExecuteAsync(context)),
-        Room("Archives", "Draw a card.", [8], async context =>
-            await Fx.DrawCardsAsync(context.Controller, 1, context).ConfigureAwait(false)),
+        Room("Stash", "Create a Treasure token.", [7], CreateATreasure),
+        Room("Archives", "Draw a card.", [8], context => DrawAsync(context, 1)),
         Room("Catacombs", "Create a 4/1 black Skeleton creature token with menace.", [8],
             context => TokenFactory.CreateOnBattlefieldAsync(
                 new TokenFactory.TokenSpec("Skeleton", 4, 1,
@@ -55,7 +114,7 @@ internal static class DungeonCatalog
     ]);
 
     /// <summary>The dungeons every player owns, in the order they are offered.</summary>
-    internal static IReadOnlyList<DungeonDefinition> All { get; } = [Undercity];
+    internal static IReadOnlyList<DungeonDefinition> All { get; } = [LostMine, MadMage, Tomb, Undercity];
 
     private static DungeonRoomDefinition Room(
         string name, string text, int[] leadsTo, Func<ResolutionContext, ValueTask> resolve,
@@ -67,13 +126,133 @@ internal static class DungeonCatalog
             card => CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic),
             "basic land card", "Undercity: Secret Entrance", "search:Undercity");
 
-    private static ValueTask PutTwoCounters(ResolutionContext context)
+    private static Permanent? TargetCreature(ResolutionContext context) =>
+        context.ChosenTargets is [[Permanent { Zone: ZoneType.Battlefield } creature, ..], ..] ? creature : null;
+
+    private static ValueTask PutCounters(ResolutionContext context, int count)
     {
-        if (context.ChosenTargets is [[Permanent { Zone: ZoneType.Battlefield } creature, ..], ..])
-            CountersService.Add(creature, CounterType.PlusOnePlusOne, 2,
+        if (TargetCreature(context) is { } creature)
+            CountersService.Add(creature, CounterType.PlusOnePlusOne, count,
                 ResolvingGame.Replacements(context, null), ResolvingGame.EventBus(context, null));
         return ValueTask.CompletedTask;
     }
+
+    private static ValueTask CreateATreasure(ResolutionContext context) =>
+        new CreatePredefinedTokenEffect(PredefinedToken.Treasure, count: 1).ExecuteAsync(context);
+
+    private static async ValueTask DrawAsync(ResolutionContext context, int count) =>
+        await Fx.DrawCardsAsync(context.Controller, count, context).ConfigureAwait(false);
+
+    private static ValueTask GainOneLife(ResolutionContext context)
+    {
+        Fx.GainLife(context.Controller, 1);
+        return ValueTask.CompletedTask;
+    }
+
+    private static ValueTask DrainEachOpponent(ResolutionContext context)
+    {
+        using var change = Fx.ChangeTogether(context);
+        foreach (var opponent in EachPlayer.OpponentsOf(context, context.Controller)) Fx.LoseLife(opponent, 1);
+        Fx.GainLife(context.Controller, 1);
+        return ValueTask.CompletedTask;
+    }
+
+    private static ValueTask WeakenTarget(ResolutionContext context)
+    {
+        if (TargetCreature(context) is { } creature && ResolvingGame.Effects(context, null) is { } effects)
+            effects.Register(PtEffects.PumpUntilNextTurnOf(creature, -4, 0, context.Controller));
+        return ValueTask.CompletedTask;
+    }
+
+    private static ValueTask StopTargetAttacking(ResolutionContext context)
+    {
+        if (TargetCreature(context) is { } creature && ResolvingGame.Effects(context, null) is { } effects)
+            effects.Register(RuleEffects.CantUntilNextTurnOf(
+                CombatRestriction.CannotAttack, creature, context.Controller));
+        return ValueTask.CompletedTask;
+    }
+
+    // "You may play them" has no time limit: the permission lasts as long as the card stays in exile
+    // (CR 611.2a, 400.7).
+    private static async ValueTask ExileTopTwoToPlayAsync(ResolutionContext context)
+    {
+        var you = context.Controller;
+        var top = you.Zones.Library.GetCards().Take(2).ToList();
+        if (top.Count == 0) return;
+        await Fx.MoveToExileAsync(top, context).ConfigureAwait(false);
+        foreach (var card in top.OfType<Card>())
+            if (card.Zone == ZoneType.Exile)
+                ExilePlayPermission.Grant(card, you, card.ManaCostValue);
+    }
+
+    // CR 608.2g — the cast is made while the room ability resolves, or not at all.
+    private static async ValueTask MadWizardsLairAsync(ResolutionContext context)
+    {
+        var you = context.Controller;
+        var drawn = (await Fx.DrawCardsAsync(you, 3, context).ConfigureAwait(false))
+            .Where(c => c.Zone == ZoneType.Hand).ToList();
+        if (drawn.Count == 0) return;
+
+        using var showing = HandReveals.RevealToAll(drawn);
+        if (ResolvingGame.EventBus(context, null) is { } bus)
+            foreach (var card in drawn)
+                bus.Publish(new CardRevealedEvent(card, you, ZoneType.Hand, "Dungeon of the Mad Mage"));
+
+        await FreeCast.MayCastOneAsync(context, you, drawn,
+            "Mad Wizard's Lair: cast one of them without paying its mana cost").ConfigureAwait(false);
+    }
+
+    private static ValueTask EachPlayerLosesOneLife(ResolutionContext context)
+    {
+        using var change = Fx.ChangeTogether(context);
+        foreach (var player in EachPlayer.Of(context)) Fx.LoseLife(player, 1);
+        return ValueTask.CompletedTask;
+    }
+
+    // CR 101.4, 118.12a — every player chooses in APNAP order whether to discard, the chosen cards
+    // are discarded together, and then each player who did not loses the life.
+    private static async ValueTask VeilsOfFearAsync(ResolutionContext context)
+    {
+        var discarded = await DiscardChoice.EachAsync(context, EachPlayer.Of(context),
+            new DiscardRule(1) { UpTo = true, Prompt = "Veils of Fear: discard a card, or lose 2 life" })
+            .ConfigureAwait(false);
+        LoseTwoLifeExcept(context, discarded.Select(d => d.Player).ToList());
+    }
+
+    private static async ValueTask SandfallCellAsync(ResolutionContext context)
+    {
+        var chosen = await EachPlayer.ChooseAsync<ICard?>(context, EachPlayer.Of(context),
+            (player, _) => SacrificeChoice.Decision(context, player,
+                permanent => SacrificeChoice.IsCreature(permanent) || IsArtifact(permanent) || IsLand(permanent),
+                "Sandfall Cell: sacrifice a creature, artifact, or land, or lose 2 life", optional: true))
+            .ConfigureAwait(false);
+        var sacrificed = await EachPlayer.SacrificeAsync(context, chosen).ConfigureAwait(false);
+        LoseTwoLifeExcept(context, sacrificed.Select(s => s.Player).ToList());
+    }
+
+    private static void LoseTwoLifeExcept(ResolutionContext context, IReadOnlyList<Player> paid)
+    {
+        using var change = Fx.ChangeTogether(context);
+        foreach (var player in EachPlayer.Of(context))
+            if (!paid.Contains(player)) Fx.LoseLife(player, 2);
+    }
+
+    // CR 608.2c, 609.3 — the discard, then the three sacrifices, as much of each as can be done.
+    private static async ValueTask OublietteAsync(ResolutionContext context)
+    {
+        await DiscardChoice.DiscardAsync(context, context.Controller, 1).ConfigureAwait(false);
+        var chosen = await SacrificeChoice.ChooseOneOfEachAsync(context, context.Controller,
+        [
+            (SacrificeChoice.IsCreature, "Oubliette: sacrifice a creature"),
+            (IsArtifact, "Oubliette: sacrifice an artifact"),
+            (IsLand, "Oubliette: sacrifice a land"),
+        ]).ConfigureAwait(false);
+        await Fx.MoveToGraveyardAsync([.. chosen], ZoneMoveReason.Sacrifice, context).ConfigureAwait(false);
+    }
+
+    private static bool IsArtifact(Permanent permanent) => CurrentTypes.HasType(permanent, CardType.Artifact);
+
+    private static bool IsLand(Permanent permanent) => CurrentTypes.HasType(permanent, CardType.Land);
 
     private static ValueTask LoseFiveLife(ResolutionContext context)
     {

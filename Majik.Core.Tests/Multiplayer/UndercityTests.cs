@@ -104,6 +104,7 @@ public sealed class UndercityTests
     {
         using var table = Table();
         table.Alice.Venture.SetOutsideTheGame([HallsDungeon(), .. DungeonCatalog.All]);
+        table.Script(table.Alice).QueueMode(0); // the Halls, offered first
         await VentureAsync(table, table.Alice);
         var halls = Assert.IsType<Dungeon>(table.Alice.Venture.Current);
 
@@ -132,17 +133,18 @@ public sealed class UndercityTests
         Assert.Null(table.Alice.Venture.Current);
     }
 
-    /// <summary>Regression guard: "venture into the dungeon" never enters Undercity.</summary>
+    /// <summary>Regression guard: "venture into the dungeon" never offers or enters Undercity.</summary>
     [Fact]
     public async Task VentureIntoTheDungeonNeverEntersUndercity()
     {
         using var table = Table();
         var asked = VentureQuestions(table);
+        table.Script(table.Alice).QueueMode(2); // the last dungeon offered
 
         await VentureAsync(table, table.Alice);
 
-        Assert.Empty(asked);
-        Assert.Null(table.Alice.Venture.Current);
+        Assert.DoesNotContain(DungeonCatalog.Undercity.Name, Assert.Single(asked));
+        Assert.False(table.Alice.Venture.Current!.Definition.IsUndercity);
     }
 
     [Fact]

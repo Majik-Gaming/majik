@@ -1279,8 +1279,9 @@ public sealed class TurnDriver
         string? WhyNotCastWhileResolving(Player actor, ICard card, EffectCast effect, GameContext ctx)
         {
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);
-            // CR 608.2 — a card with no definition would do nothing: reported.
-            if (why is not null && _spellDefResolver != null
+            // CR 608.2 — a card with no definition would do nothing: reported. A land is
+            // refused because it is a land (CR 305.9), whatever it has.
+            if (why is not null && _spellDefResolver != null && !CurrentTypes.HasType(card, CardType.Land)
                 && Majik.Core.Game.Casting.CastDefinitions.OrPermanent(card, _spellDefResolver(card, actor, _stack)) is null)
             {
                 ReportUnsupportedSpellOnce(card);
