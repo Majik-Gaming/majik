@@ -560,6 +560,9 @@ public abstract record RuleChange
 
     internal sealed record CantUntapDuringStep : RuleChange;
 
+    /// <summary>CR 702.122a — the permanent can't be tapped to pay a crew cost. Saddling is not crewing.</summary>
+    internal sealed record CantCrew : RuleChange;
+
     /// <summary>CR 702.171b — the permanent is saddled.</summary>
     internal sealed record Saddled : RuleChange;
 

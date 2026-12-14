@@ -129,16 +129,23 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
 
 /// <summary>
 /// CR 702.122a / 702.171a — "tap any number of other untapped creatures you
-/// control with total power N or greater": the cost of crew and saddle.
+/// control with total power N or greater": the cost of crew and saddle. A
+/// permanent that can't crew Vehicles pays no crew cost
+/// (<paramref name="crews"/>); it still pays a saddle cost.
 /// </summary>
 public sealed class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebindableCost
 {
     private readonly Permanent _source;
+    private readonly bool _crews;
 
-    public TapCreaturesWithTotalPowerCost(Permanent source, int power)
+    /// <param name="source">The Vehicle or Mount.</param>
+    /// <param name="power">The total power needed.</param>
+    /// <param name="crews">True for a crew cost.</param>
+    public TapCreaturesWithTotalPowerCost(Permanent source, int power, bool crews = false)
     {
         _source = source ?? throw new ArgumentNullException(nameof(source));
         Requirement = TapRequirement.PowerAtLeast(power);
+        _crews = crews;
     }
 
     public override TapRequirement Requirement { get; }
@@ -147,10 +154,11 @@ public sealed class TapCreaturesWithTotalPowerCost : TapPermanentsCost, IRebinda
         $"tap any number of other untapped creatures you control with total power {Requirement.TotalPower} or more";
 
     protected override bool Matches(Permanent permanent) =>
-        !ReferenceEquals(permanent, _source) && permanent.IsEffectivelyCreature();
+        !ReferenceEquals(permanent, _source) && permanent.IsEffectivelyCreature()
+        && !(_crews && permanent.ActiveEffects?.CantCrew(permanent) == true);
 
     public ICost RebindTo(object oldSource, object newSource) =>
         ReferenceEquals(oldSource, _source) && newSource is Permanent p
-            ? new TapCreaturesWithTotalPowerCost(p, Requirement.TotalPower!.Value)
+            ? new TapCreaturesWithTotalPowerCost(p, Requirement.TotalPower!.Value, _crews)
             : this;
 }
