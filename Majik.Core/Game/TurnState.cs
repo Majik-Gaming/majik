@@ -98,25 +98,13 @@ public sealed class TurnState
     private readonly Dictionary<Guid, int> _permanentsLeftByController = new();
     private readonly Dictionary<Guid, int> _cardsDrawnByPlayer = new();
 
-    // Per-player set of colours of spells they have cast this turn (CR 105).
-    // Veil of Summer + similar "opponent has cast a {colour} spell this turn"
-    // riders read this. A colourless spell (no entry) contributes no colours.
-    private readonly Dictionary<Guid, HashSet<ManaColor>> _spellColorsCastByPlayer = new();
+    // #3593 — the turn's casts, one entry for each, in the order they were cast (CR 601.2i).
+    // The one record of them: "cast before it" (CR 702.40a) is a query on the order.
+    private readonly List<SpellCast> _spellsCast = new();
 
-    // Per-player count of spells cast this turn (any colour, including
-    // colourless). Damping Sphere's cost rider ("Each spell a player casts
-    // costs {1} more to cast for each other spell that player has cast this
-    // turn") reads this.
-    private readonly Dictionary<Guid, int> _spellsCastByPlayer = new();
-
-    // Per-player count of NONCREATURE spells cast this turn (CR 205.3 /
-    // 302.1 — a noncreature spell is any spell whose card is not a creature
-    // spell). Read by Magebane Lizard ("Whenever a player casts a noncreature
-    // spell, this creature deals damage to that player equal to the number of
-    // noncreature spells they've cast this turn"). A strict subset of
-    // _spellsCastByPlayer — incremented only when the cast spell is NOT a
-    // creature spell.
-    private readonly Dictionary<Guid, int> _noncreatureSpellsCastByPlayer = new();
+    // The same casts by caster, so a per-player count costs one lookup (cost pricing asks it
+    // for every offer). An index of _spellsCast: only Add and Reindex write it.
+    private readonly Dictionary<Guid, SpellTally> _spellTallies = new();
 
     // Per-player count of lands that have entered the battlefield under
     // their control this turn. Read by landfall-conditional spells
@@ -307,41 +295,83 @@ public sealed class TurnState
     }
 
     /// <summary>
-    /// Called when <paramref name="caster"/> casts a spell with the given
-    /// <paramref name="colors"/> (CR 105). Read by "opponent cast a [colour]
-    /// spell this turn" riders such as Veil of Summer.
-    ///
-    /// <para><paramref name="isNoncreatureSpell"/> additionally feeds the
-    /// per-player noncreature tally (CR 205.3 / 302.1) read by Magebane Lizard.
-    /// Defaults to <c>false</c> so existing colour-only call sites (and tests
-    /// that don't care about the noncreature count) are source-compatible.</para>
+    /// Records that <paramref name="caster"/> cast a spell (CR 601.2i). The one
+    /// writer is <see cref="TurnDriver"/>, on <c>SpellCastEvent</c>: a copy that
+    /// is not cast raises none and is not recorded (CR 707.10), a cast copy is
+    /// (CR 707.12). What was cast is kept as it was then.
     /// </summary>
+    /// <param name="colors">Its colours (CR 105).</param>
+    /// <param name="spell">The card's object on the stack (CR 400.7), which
+    /// <see cref="SpellsCastBefore"/> is asked about.</param>
     public void RecordSpellCast(
         Player caster,
         IReadOnlySet<ManaColor> colors,
         bool isNoncreatureSpell = false,
-        bool isInstantOrSorcery = false)
+        bool isInstantOrSorcery = false,
+        bool isArtifact = false,
+        ObjectRef spell = default)
     {
         if (caster == null) return;
         caster.RecordSpellCast();
         if (isInstantOrSorcery) caster.RecordInstantOrSorceryCast();
         // "As long as you haven't cast a spell this turn" is a continuous effect's condition.
         caster.Game?.Services.Effects.BumpGeneration();
-        _spellsCastByPlayer[caster.Id] =
-            _spellsCastByPlayer.GetValueOrDefault(caster.Id) + 1;
-        if (isNoncreatureSpell)
-        {
-            _noncreatureSpellsCastByPlayer[caster.Id] =
-                _noncreatureSpellsCastByPlayer.GetValueOrDefault(caster.Id) + 1;
-        }
-        if (colors == null || colors.Count == 0) return;
-        if (!_spellColorsCastByPlayer.TryGetValue(caster.Id, out var set))
-        {
-            set = new HashSet<ManaColor>();
-            _spellColorsCastByPlayer[caster.Id] = set;
-        }
-        foreach (var c in colors) set.Add(c);
+
+        var traits = isNoncreatureSpell ? SpellCastTraits.None : SpellCastTraits.Creature;
+        if (isInstantOrSorcery) traits |= SpellCastTraits.InstantOrSorcery;
+        if (isArtifact) traits |= SpellCastTraits.Artifact;
+        var mask = SpellColors.None;
+        if (colors is { Count: > 0 })
+            foreach (var colour in colors) mask |= Flag(colour);
+
+        var cast = new SpellCast(caster.Id, spell, traits, mask);
+        _spellsCast.Add(cast);
+        Tally(cast);
     }
+
+    /// <summary>The spells cast this turn, by every player, first cast first.</summary>
+    public IReadOnlyList<SpellCast> SpellsCast => _spellsCast;
+
+    /// <summary>How many spells have been cast this turn, whoever cast them.</summary>
+    public int SpellsCastThisTurnByAnyone => _spellsCast.Count;
+
+    /// <summary>
+    /// How many spells were cast this turn before <paramref name="spell"/>, by any
+    /// player (CR 702.40a), whatever became of them since. All of them when
+    /// <paramref name="spell"/> is not one of this turn's casts.
+    /// </summary>
+    public int SpellsCastBefore(ObjectRef spell)
+    {
+        for (var i = 0; i < _spellsCast.Count; i++)
+            if (_spellsCast[i].Spell == spell) return i;
+        return _spellsCast.Count;
+    }
+
+    private void Tally(in SpellCast cast)
+    {
+        var tally = _spellTallies.GetValueOrDefault(cast.Caster);
+        tally.All++;
+        if ((cast.Traits & SpellCastTraits.Creature) == 0) tally.Noncreature++;
+        tally.Colors |= cast.Colors;
+        _spellTallies[cast.Caster] = tally;
+    }
+
+    private void Reindex()
+    {
+        _spellTallies.Clear();
+        foreach (var cast in _spellsCast) Tally(cast);
+    }
+
+    private static SpellColors Flag(ManaColor colour) => colour switch
+    {
+        ManaColor.White => SpellColors.White,
+        ManaColor.Blue => SpellColors.Blue,
+        ManaColor.Black => SpellColors.Black,
+        ManaColor.Red => SpellColors.Red,
+        ManaColor.Green => SpellColors.Green,
+        // CR 105.4 — colorless is not a colour; generic mana is none.
+        _ => SpellColors.None,
+    };
 
     /// <summary>
     /// Called when a land enters the battlefield under
@@ -447,30 +477,23 @@ public sealed class TurnState
             : _discardsByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
 
     /// <summary>
-    /// Number of spells <paramref name="player"/> has cast this turn (CR 700.6
-    /// per-turn tally). Read by Damping Sphere's "+{1} per other spell cast
-    /// this turn" rider — cost calculation runs before the rider increments
-    /// the count for the announcing spell, so the value naturally reports
-    /// the count of OTHER spells already cast earlier this turn.
+    /// Number of spells <paramref name="player"/> has cast this turn. Read by
+    /// Damping Sphere's "+{1} per other spell cast this turn" rider — cost
+    /// calculation runs before the announcing spell is recorded, so the value
+    /// is the count of OTHER spells already cast.
     /// </summary>
     public int SpellsCastByPlayer(Player player) =>
-        player == null
-            ? 0
-            : _spellsCastByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
+        player == null ? 0 : _spellTallies.GetValueOrDefault(player.Id).All;
 
     /// <summary>
     /// Number of NONCREATURE spells <paramref name="player"/> has cast this
     /// turn (CR 205.3 / 302.1). Read by Magebane Lizard's trigger — "deals
     /// damage to that player equal to the number of noncreature spells they've
-    /// cast this turn". Because the per-turn tally is incremented at cast time
-    /// (TurnDriver's SpellCastEvent subscriber) and the trigger resolves later
-    /// off the stack, the just-cast spell is already counted, so the value is
-    /// >= 1 at the trigger's resolution.
+    /// cast this turn". The cast is recorded before the trigger resolves, so the
+    /// value is >= 1 at the trigger's resolution.
     /// </summary>
     public int NoncreatureSpellsCastByPlayer(Player player) =>
-        player == null
-            ? 0
-            : _noncreatureSpellsCastByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
+        player == null ? 0 : _spellTallies.GetValueOrDefault(player.Id).Noncreature;
 
     /// <summary>
     /// True if any player other than <paramref name="viewer"/> has cast a
@@ -480,14 +503,10 @@ public sealed class TurnState
     public bool OpponentCastSpellOfColor(Player viewer, params ManaColor[] colors)
     {
         if (viewer == null || colors == null || colors.Length == 0) return false;
-        foreach (var kvp in _spellColorsCastByPlayer)
-        {
-            if (kvp.Key == viewer.Id) continue;
-            foreach (var c in colors)
-            {
-                if (kvp.Value.Contains(c)) return true;
-            }
-        }
+        var mask = SpellColors.None;
+        foreach (var colour in colors) mask |= Flag(colour);
+        foreach (var (caster, tally) in _spellTallies)
+            if (caster != viewer.Id && (tally.Colors & mask) != 0) return true;
         return false;
     }
 
@@ -530,17 +549,17 @@ public sealed class TurnState
         CopyRemapCounters(src._creatureExitsByController,  _creatureExitsByController,  idRemap);
         CopyRemapCounters(src._permanentsLeftByController, _permanentsLeftByController, idRemap);
         CopyRemapCounters(src._cardsDrawnByPlayer,         _cardsDrawnByPlayer,         idRemap);
-        CopyRemapCounters(src._spellsCastByPlayer,         _spellsCastByPlayer,         idRemap);
-        CopyRemapCounters(src._noncreatureSpellsCastByPlayer, _noncreatureSpellsCastByPlayer, idRemap);
         CopyRemapCounters(src._landsEnteredByController,   _landsEnteredByController,   idRemap);
         CopyRemapCounters(src._cyclesByPlayer,             _cyclesByPlayer,             idRemap);
         CopyRemapCounters(src._discardsByPlayer,           _discardsByPlayer,           idRemap);
 
-        // ── Spell colours (Guid → HashSet<ManaColor>) ────────────────────────
-        foreach (var (origId, colors) in src._spellColorsCastByPlayer)
+        // ── Spells cast, in order ────────────────────────────────────────────
+        if (src._spellsCast.Count > 0)
         {
-            var mappedId = idRemap.TryGetValue(origId, out var cId) ? cId : origId;
-            _spellColorsCastByPlayer[mappedId] = new HashSet<ManaColor>(colors);
+            _spellsCast.EnsureCapacity(src._spellsCast.Count);
+            foreach (var cast in src._spellsCast)
+                _spellsCast.Add(idRemap.TryGetValue(cast.Caster, out var caster) ? cast with { Caster = caster } : cast);
+            Reindex();
         }
 
         // ── Permanents entered this turn — remap by InstanceId ───────────────
@@ -587,6 +606,7 @@ public sealed class TurnState
     {
         var (died, left) = (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn);
         var damages = _damage.Count;
+        var casts = _spellsCast.Count;
         var restore = new List<Action>();
         Keep(_creatureExitsByController);
         Keep(_permanentsLeftByController);
@@ -600,6 +620,11 @@ public sealed class TurnState
         {
             (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, left);
             if (_damage.Count > damages) _damage.RemoveRange(damages, _damage.Count - damages);
+            if (_spellsCast.Count > casts)
+            {
+                _spellsCast.RemoveRange(casts, _spellsCast.Count - casts);
+                Reindex();
+            }
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             _permanentsEnteredThisTurn.UnionWith(entered);
@@ -634,9 +659,8 @@ public sealed class TurnState
         _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();
         _cardsDrawnByPlayer.Clear();
-        _spellColorsCastByPlayer.Clear();
-        _spellsCastByPlayer.Clear();
-        _noncreatureSpellsCastByPlayer.Clear();
+        _spellsCast.Clear();
+        _spellTallies.Clear();
         _landsEnteredByController.Clear();
         _permanentsEnteredThisTurn.Clear();
         _cyclesByPlayer.Clear();
@@ -655,3 +679,40 @@ public sealed class TurnState
 /// <param name="Amount">The damage dealt, after prevention and replacement.</param>
 /// <param name="Combat">Whether it was combat damage (CR 510).</param>
 public readonly record struct DamageDealt(ObjectRef Source, Guid? Player, ObjectRef? Object, int Amount, bool Combat);
+
+/// <summary>One spell cast this turn (CR 601.2i), as it was cast.</summary>
+/// <param name="Caster">The <see cref="Players.Player.Id"/> of the player who cast it.</param>
+/// <param name="Spell">The card's object on the stack (CR 400.7).</param>
+/// <param name="Traits">The card types a count of casts asks about.</param>
+/// <param name="Colors">Its colours (CR 105).</param>
+public readonly record struct SpellCast(Guid Caster, ObjectRef Spell, SpellCastTraits Traits, SpellColors Colors);
+
+/// <summary>The card types of a spell that counts of casts ask about.</summary>
+[Flags]
+public enum SpellCastTraits : byte
+{
+    None = 0,
+    Creature = 1,
+    InstantOrSorcery = 2,
+    Artifact = 4,
+}
+
+/// <summary>The colours of a spell (CR 105.1).</summary>
+[Flags]
+public enum SpellColors : byte
+{
+    None = 0,
+    White = 1,
+    Blue = 2,
+    Black = 4,
+    Red = 8,
+    Green = 16,
+}
+
+/// <summary>What one player has cast this turn: the index of the turn's casts.</summary>
+internal struct SpellTally
+{
+    public int All;
+    public int Noncreature;
+    public SpellColors Colors;
+}

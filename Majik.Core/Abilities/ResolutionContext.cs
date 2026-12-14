@@ -82,6 +82,12 @@ public sealed record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringObject"/>; else null.</summary>
     public TriggeringObject? TriggeringObject { get; init; }
 
+    /// <summary>CR 603.3 — "that spell": the spell whose cast the resolving TRIGGERED
+    /// ability fired on, when its condition kept it
+    /// (<see cref="TriggeredAbility.SetTriggeringCastSpell"/>). The stack object itself,
+    /// which may have left the stack since (CR 608.2h).</summary>
+    internal Spells.ISpell? TriggeringCastSpell { get; init; }
+
     /// <summary>CR 603.3, 115.10a — the spell or ability whose targets caused this firing.</summary>
     internal Stack.IStackObject? TargetingEntry { get; init; }
 

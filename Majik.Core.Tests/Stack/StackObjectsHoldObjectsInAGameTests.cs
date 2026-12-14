@@ -173,8 +173,7 @@ public sealed class StackObjectsHoldObjectsInAGameTests
     }
 
     /// <summary>The copy here is Twincast's. A storm copy is made by the same
-    /// <c>SpellCopier.PushCopyAsync</c>, but storm makes no copies in a real
-    /// game yet (#3593).</summary>
+    /// <c>SpellCopier.PushCopyAsync</c>.</summary>
     [Fact]
     public async Task ACounterspellTargetingACopy_CountersTheCopy_NotTheOriginal()
     {

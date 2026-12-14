@@ -1260,10 +1260,10 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FloodpitsDrow
 new EventBus	CardData/Factories/FloodpitsDrownerFactoryTests.cs	2
 new Player	CardData/Factories/FloodpitsDrownerFactoryTests.cs	2
 new Stack	CardData/Factories/FloodpitsDrownerFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FlusterstormFactoryTests.cs	5
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FlusterstormFactoryTests.cs	4
 new EventBus	CardData/Factories/FlusterstormFactoryTests.cs	1
 new Player	CardData/Factories/FlusterstormFactoryTests.cs	2
-new Stack	CardData/Factories/FlusterstormFactoryTests.cs	2
+new Stack	CardData/Factories/FlusterstormFactoryTests.cs	1
 new StackResolver	CardData/Factories/FlusterstormFactoryTests.cs	1
 new ZoneService	CardData/Factories/FlusterstormFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/FoilFactoryTests.cs	8
@@ -1584,10 +1584,8 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GorgonRecluse
 new EventBus	CardData/Factories/GorgonRecluseFactoryTests.cs	1
 new Player	CardData/Factories/GorgonRecluseFactoryTests.cs	2
 new Player	CardData/Factories/GrandAbolisherFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrapeshotFactoryTests.cs	4
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrapeshotFactoryTests.cs	1
 new Player	CardData/Factories/GrapeshotFactoryTests.cs	2
-new Stack	CardData/Factories/GrapeshotFactoryTests.cs	2
-new StackResolver	CardData/Factories/GrapeshotFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GrappleWithThePastFactoryTests.cs	3
 new Player	CardData/Factories/GrappleWithThePastFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GraspingDunesFactoryTests.cs	5
@@ -3826,10 +3824,9 @@ new Player	CardData/Factories/StormchasersTalentFactoryTests.cs	1
 new Stack	CardData/Factories/StormchasersTalentFactoryTests.cs	1
 new TriggerManager	CardData/Factories/StormchasersTalentFactoryTests.cs	1
 new ZoneService	CardData/Factories/StormchasersTalentFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StormscaleScionFactoryTests.cs	9
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StormscaleScionFactoryTests.cs	6
 new ContinuousEffectsService	CardData/Factories/StormscaleScionFactoryTests.cs	4
 new Player	CardData/Factories/StormscaleScionFactoryTests.cs	2
-new Stack	CardData/Factories/StormscaleScionFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/StormsplitterTests.cs	5
 new EventBus	CardData/Factories/StormsplitterTests.cs	5
 new Player	CardData/Factories/StormsplitterTests.cs	2
@@ -6263,10 +6260,7 @@ new ContinuousEffectsService	CardData/TemurBattleRageTests.cs	9
 new Player	CardData/TemurBattleRageTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TendoIceBridgeTests.cs	4
 new Player	CardData/TendoIceBridgeTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TendrilsOfAgonyTests.cs	3
 new Player	CardData/TendrilsOfAgonyTests.cs	2
-new Stack	CardData/TendrilsOfAgonyTests.cs	2
-new StackResolver	CardData/TendrilsOfAgonyTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerminateTests.cs	2
 new Player	CardData/TerminateTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/TerritorialKavuTests.cs	4

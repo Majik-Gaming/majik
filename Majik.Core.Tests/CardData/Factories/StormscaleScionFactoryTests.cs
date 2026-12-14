@@ -33,8 +33,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Lord static (CR 613.7c): other controller-Dragons get +1/+1; self and
 ///   opponent Dragons unaffected; non-Dragons unaffected.
 /// - Structural Storm trigger (CR 702.40) — SpellCastEvent over Stack.
-/// - Storm as first spell this turn: no token copies.
-/// - Storm as Nth spell this turn: N-1 token copies, each a 4/4 flying Dragon.
+/// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
 [Trait("Color", "R")]
 public class StormscaleScionFactoryTests
@@ -170,7 +169,7 @@ public class StormscaleScionFactoryTests
         storm.Controller.Should().BeSameAs(_alice);
         storm.ActiveZones.Should().Contain(ZoneType.Stack,
             "Storm functions on the stack (CR 702.40a).");
-        storm.Condition.Should().BeOfType<EventTriggerCondition<SpellCastEvent>>();
+        storm.Condition.EventType.Should().Be(typeof(SpellCastEvent));
     }
 
     [Fact]
@@ -184,94 +183,8 @@ public class StormscaleScionFactoryTests
         var otherSpell = new Majik.Core.Spells.Spell(other, _alice);
         var selfSpell = new Majik.Core.Spells.Spell(card, _alice);
 
-        var cond = (EventTriggerCondition<SpellCastEvent>)trigger.Condition;
+        var cond = trigger.Condition;
         cond.Matches(new SpellCastEvent(selfSpell), trigger).Should().BeTrue();
         cond.Matches(new SpellCastEvent(otherSpell), trigger).Should().BeFalse();
-    }
-
-    // ── Storm — first spell (no copies) ─────────────────────────────────
-
-    [Fact]
-    public void Cast_AsFirstSpellThisTurn_NoTokenCopies()
-    {
-        var ts = new TurnState();
-        var stack = new Majik.Core.Stack.Stack();
-
-        var card = StormscaleScionFactory.Create(_alice, continuousEffects: null, stack, ts);
-        card.SetZone(ZoneType.Stack);
-
-        // CR 700.6 / 702.40a — the spell being cast is counted on
-        // announcement (TurnDriver bookkeeping).
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(1);
-
-        var spell = new Majik.Core.Spells.Spell(card, _alice);
-        var storm = card.Abilities.OfType<TriggeredAbility>().Single();
-        storm.Condition.Matches(new SpellCastEvent(spell), storm).Should().BeTrue();
-
-        foreach (var e in storm.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken)
-            .Should().BeEmpty("first spell — no storm copies, so no token Scions.");
-    }
-
-    // ── Storm — fourth spell (3 token copies) ───────────────────────────
-
-    [Fact]
-    public void Cast_AsFourthSpellThisTurn_ThreeTokenCopies()
-    {
-        var ts = new TurnState();
-        var stack = new Majik.Core.Stack.Stack();
-
-        // Alice already cast three other spells before Stormscale Scion.
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Red });
-        ts.SpellsCastByPlayer(_alice).Should().Be(4);
-
-        var card = StormscaleScionFactory.Create(_alice, continuousEffects: null, stack, ts);
-        card.SetZone(ZoneType.Stack);
-
-        var spell = new Majik.Core.Spells.Spell(card, _alice);
-        var storm = card.Abilities.OfType<TriggeredAbility>().Single();
-        storm.Condition.Matches(new SpellCastEvent(spell), storm).Should().BeTrue();
-
-        foreach (var e in storm.Effects) e.Execute();
-
-        var tokens = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .Where(c => c.IsToken).ToList();
-        tokens.Should().HaveCount(3, "3 other spells cast before → 3 token copies (CR 702.40a).");
-
-        foreach (var tok in tokens)
-        {
-            tok.Name.Should().Be("Stormscale Scion");
-            tok.BasePower.Should().Be(4);
-            tok.BaseToughness.Should().Be(4);
-            tok.IsToken.Should().BeTrue();
-            tok.HasSubtype(CardSubtype.Dragon).Should().BeTrue();
-            CombatAbilities.HasFlying(tok).Should().BeTrue(
-                "the copy is a copy of the Scion, so it has Flying.");
-            CardColors.GetColors(tok).Should().Contain(ManaColor.Red);
-            tok.Controller.Should().BeSameAs(_alice);
-        }
-    }
-
-    [Fact]
-    public void StormTrigger_NullTurnState_FiresWithoutCopies()
-    {
-        var stack = new Majik.Core.Stack.Stack();
-        var card = StormscaleScionFactory.Create(_alice, continuousEffects: null, stack, turnState: null);
-        card.SetZone(ZoneType.Stack);
-        var storm = card.Abilities.OfType<TriggeredAbility>().Single();
-
-        var spell = new Majik.Core.Spells.Spell(card, _alice);
-        storm.Condition.Matches(new SpellCastEvent(spell), storm).Should().BeTrue();
-
-        var act = () => { foreach (var e in storm.Effects) e.Execute(); };
-        act.Should().NotThrow();
-
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken)
-            .Should().BeEmpty();
     }
 }

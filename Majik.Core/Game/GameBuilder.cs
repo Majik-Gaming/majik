@@ -203,7 +203,13 @@ public static class GameBuilder
     // lambda the copy's services keep, and would hand the copy the source game's objects.
     private static void CarryTriggers(Game source, GameServices services, ClonedGame state)
     {
-        TriggeredAbility Copied(TriggeredAbility live) => (TriggeredAbility)state.Rebinder.Rebind(live)!;
+        TriggeredAbility Copied(TriggeredAbility live)
+        {
+            var copy = (TriggeredAbility)state.Rebinder.Rebind(live)!;
+            services.Stack.KeepCastSpellOnStack(copy);
+            return copy;
+        }
+
         if (state.Stack is null) services.Stack.CarryRulesTriggersFrom(source.Services.Stack, Copied);
         services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, Copied);
     }

@@ -39,9 +39,12 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
 /// stamps it as it matches, each firing keeps its own, and the effect reads it
 /// off the <see cref="ResolutionContext"/>. A card never holds it in a variable
 /// of its own: a second event before the first firing resolves would overwrite
-/// it. Another thing an event names ("that spell", #5051) is a member here, a
-/// setter on <see cref="TriggeredAbility"/> and a property of the context.
+/// it. Another thing an event names is a member here, a setter on
+/// <see cref="TriggeredAbility"/> and a property of the context:
+/// <paramref name="CastSpell"/> is "that spell" of a cast (CR 603.3), the stack
+/// object itself, read as last known once it has left (CR 608.2h). #5051
+/// extends it to the other events that name a spell or ability.
 /// </summary>
 internal readonly record struct TriggerFiring(
     Player? Player, TriggeringObject? Object, int? Amount, TriggeringAttack? Attack = null, Stack.IStackObject? TargetingEntry = null, int? CastX = null,
-    Player? PreviousMonarch = null);
+    Player? PreviousMonarch = null, Spells.ISpell? CastSpell = null);

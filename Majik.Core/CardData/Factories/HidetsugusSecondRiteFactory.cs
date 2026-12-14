@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 /// not an illegal-target check).
 ///
 /// Mirrors the structural pattern used by
-/// <see cref="TendrilsOfAgonyFactory.BuildDefinition"/>: target-opponent
+/// <see cref="TendrilsOfAgonyFactory.BuildDefinition"/>: one player target
 /// request + resolver-driven token unwrap (illegal target → resolver
 /// returns a non-<see cref="Player"/>, the effect no-ops per CR 608.2b).
 /// </summary>

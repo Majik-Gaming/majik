@@ -348,6 +348,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal void RestoreFiring(TriggerFiring earlier) => Firing = earlier;
 
+    /// <summary>CR 603.3 — "that spell": the condition of a cast trigger keeps the
+    /// spell its event named (<see cref="ResolutionContext.TriggeringCastSpell"/>).</summary>
+    internal void SetTriggeringCastSpell(Spells.ISpell? spell) => Firing = Firing with { CastSpell = spell };
+
     /// <summary>
     /// CR 603.10a / 113.7a — the object of the source card this firing is about:
     /// for an ability that looks back at its source leaving the battlefield the
@@ -805,6 +809,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringAmount = TriggeringAmount,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
+                TriggeringCastSpell = Firing.CastSpell,
                 SourceObject = SourceObject,
                 SourceHistory = _sourceHistory,
                 ResolutionHistory = Layers.DurationHistory.Of(Source),
@@ -906,7 +911,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _held = HeldTargets.None;
         _chosenModes = null;
         _chosenDamageDivision = null;
-        Firing = Firing with { TargetingEntry = null };
+        // The stack object the firing held is not kept past it: a game copy would copy it.
+        Firing = Firing with { TargetingEntry = null, CastSpell = null };
         // CR 603.3a — the firing is over: until the ability triggers again its
         // controller is its source's (a stolen permanent given back).
         ControllerWhenTriggered = null;
