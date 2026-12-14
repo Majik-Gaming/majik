@@ -239,11 +239,14 @@ public sealed partial class ManaAbilityCostsGuardTests
         IEnumerable<IManaAbility> bound, string? cardName = null)
     {
         var remaining = bound.ToList();
-        foreach (var mode in printed)
+        foreach (var printedMode in printed)
         {
-            if (IsProvedSwampCount(cardName, mode.Printed))
+            var provedSplit = IsProvedTwoManaSplit(cardName, printedMode.Printed);
+            var mode = provedSplit ? printedMode with { Outputs = TwoManaOfAnyColors, Unknown = null } : printedMode;
+            if (ProvedCountRead(cardName, mode.Printed) is { } read)
             {
-                var index = remaining.FindIndex(ability => MatchesProvedSwampCount(mode, ability));
+                var index = remaining.FindIndex(ability => ability is ManaAbility { OutputRead.From: var from }
+                    && from == read && MatchesCostsAndConditions(mode, ability, provedSelfSacrifice: false));
                 if (index >= 0)
                 {
                     remaining.RemoveAt(index);
@@ -258,7 +261,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
             // Consume all choices together or none. The multiset is per face;
             // two printed modes with identical outputs still need two bindings.
-            var provedSelfSacrifice = IsProvedSelfSacrifice(cardName, mode.Printed);
+            var provedSelfSacrifice = provedSplit || IsProvedSelfSacrifice(cardName, mode.Printed);
             var matched = Enumerable.Range(0, remaining.Count)
                 .GroupBy(i => mode.Once ? TurnLimit(remaining[i]) : null)
                 .Select(group =>
@@ -305,7 +308,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         return bound.TapsAsCost == mode.Tap && Equals(cost?.Mana, mode.Mana)
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage
             && (cost?.Energy ?? 0) == mode.Energy && MatchesCostNote(mode, cost?.Other)
-            && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, Opaque: false, OnlyTaps: false, SacrificesWhenEmpty: false }
+            && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, OnlyTaps: false, SacrificesWhenEmpty: false }
+            && (cost?.Opaque != true || provedSelfSacrifice)
             && (!ManaCostIsUndeclared(bound) || provedSelfSacrifice)
             && bound.CostSacrificesOrDiscards == mode.Sacrifice && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
             && (TurnLimit(bound) is not null) == mode.Once
