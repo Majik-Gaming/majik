@@ -4186,11 +4186,11 @@ new Player	CardData/Factories/TorchTheTowerFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/TorchTheTowerFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TorchTheWitnessFactoryTests.cs	1
 new Player	CardData/Factories/TorchTheWitnessFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TourachDreadCantorTests.cs	8
-new EventBus	CardData/Factories/TourachDreadCantorTests.cs	5
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TourachDreadCantorTests.cs	6
+new EventBus	CardData/Factories/TourachDreadCantorTests.cs	3
 new Player	CardData/Factories/TourachDreadCantorTests.cs	2
-new Stack	CardData/Factories/TourachDreadCantorTests.cs	5
-new TriggerManager	CardData/Factories/TourachDreadCantorTests.cs	5
+new Stack	CardData/Factories/TourachDreadCantorTests.cs	3
+new TriggerManager	CardData/Factories/TourachDreadCantorTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TragicSlipFactoryTests.cs	3
 new ContinuousEffectsService	CardData/Factories/TragicSlipFactoryTests.cs	2
 new Player	CardData/Factories/TragicSlipFactoryTests.cs	2
@@ -5385,10 +5385,9 @@ new Player	CardData/NecrodominanceTests.cs	2
 new Stack	CardData/NecrodominanceTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NecrogenSpellbombTests.cs	9
 new Player	CardData/NecrogenSpellbombTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NecropotenceTests.cs	15
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NecropotenceTests.cs	11
 new EventBus	CardData/NecropotenceTests.cs	3
 new Player	CardData/NecropotenceTests.cs	2
-new ReplacementBus	CardData/NecropotenceTests.cs	3
 new Stack	CardData/NecropotenceTests.cs	3
 new TriggerManager	CardData/NecropotenceTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NegateTests.cs	2

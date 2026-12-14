@@ -145,7 +145,6 @@ set-after-add	CardData/Factories/ChordOfCallingFactory.cs	1
 set-after-add	CardData/Factories/CloudshiftFactory.cs	1
 set-after-add	CardData/Factories/CollectedCompanyFactory.cs	1
 set-after-add	CardData/Factories/ConspiracyTheoristFactory.cs	1
-set-after-add	CardData/Factories/ContainmentConstructFactory.cs	1
 set-after-add	CardData/Factories/CoriMountainMonasteryFactory.cs	1
 set-after-add	CardData/Factories/CreepingChillFactory.cs	1
 set-after-add	CardData/Factories/CynicalLonerFactory.cs	1

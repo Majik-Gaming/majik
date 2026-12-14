@@ -285,7 +285,7 @@ public sealed class PerCardDiscardTriggersInAGameTests
     // ── Tourach, Dread Cantor ───────────────────────────────────────────
 
     [Fact]
-    [DeckValidation.Validates(Tourach, 2)]
+    [DeckValidation.Validates(Tourach, 3)]
     public async Task Tourach_ThreeSeats_GetsACounterForEachOpponentsCard()
     {
         using var game = new TestGame(carol: new());
@@ -378,7 +378,6 @@ public sealed class PerCardDiscardTriggersInAGameTests
 
     /// <summary>CR 603.6e, 614 — the card is put into the graveyard first; the trigger exiles it from there.</summary>
     [Fact]
-    [DeckValidation.Validates(Necro, 2)]
     public async Task Necropotence_TheCardGoesToTheGraveyard_ThenIsExiled()
     {
         using var game = new TestGame();
