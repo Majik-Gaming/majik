@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
@@ -119,6 +120,30 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
 
         // The waiting firing itself is not carried (#5533): only the copy's own cast pumps.
         Power(copy.Of(spear)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Rule702_108b_TwoPendingProwessTriggersResolveOnlyInTheFork()
+    {
+        var bearer = _game.Place(Alice, (Creature)DefinitionBuild.Build(
+            CardDefinition.Creature("Double prowess", "R", 2, 2)
+                .WithKeyword("Prowess").WithKeyword("Prowess"), Alice));
+        var bauble = _game.Place(Alice, "Mishra's Bauble", ZoneType.Hand);
+        _game.SetTurn(Alice);
+        (await _game.CastAsync(Alice, bauble)).Should().BeTrue();
+        using (_game.Game.EnterScope()) _game.Services.Triggers.PutPendingTriggersOnStack(Alice);
+        var liveStack = _game.Services.Stack.GetAll().ToArray();
+        liveStack.OfType<TriggeredAbility>().Should().HaveCount(2);
+        var liveEffects = _game.Services.Effects.EffectCount;
+        using var copy = new GameCopy(_game);
+
+        await copy.ResolveAsync();
+
+        copy.Services.Stack.GetAll().Should().BeEmpty();
+        (copy.Of(bearer).Power, copy.Of(bearer).Toughness).Should().Be((4, 4));
+        _game.Services.Stack.GetAll().Should().Equal(liveStack);
+        _game.Services.Effects.EffectCount.Should().Be(liveEffects);
+        (bearer.Power, bearer.Toughness).Should().Be((2, 2));
     }
 
     [Fact]

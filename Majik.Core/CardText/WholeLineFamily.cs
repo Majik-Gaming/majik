@@ -68,6 +68,10 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>The word of the line the parameters leave out, for a card with no line to read it from; null for none.</summary>
     protected virtual string? SelfOf(CardEntity? card) => null;
 
+    /// <summary>The definition form of a reading (#4625): the ability records it stands for, in printed order, or
+    /// null when the family has none yet, and the generator then writes no definition for a card with such a line.</summary>
+    public virtual Definitions.Seq<Layers.AbilityDef>? Define(LineReading reading) => null;
+
     public LineReading? Read(Phrase phrase, IGrammar grammar) => ReadLine(phrase.Text, phrase.Card);
 
     /// <summary>The printed line with the card's own name, and "this &lt;its own type&gt;", written as <see cref="OwnName"/>, the way a

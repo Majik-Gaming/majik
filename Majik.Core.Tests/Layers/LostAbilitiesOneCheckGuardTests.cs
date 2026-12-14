@@ -27,7 +27,9 @@ public sealed class LostAbilitiesOneCheckGuardTests
         // A Siege's intrinsic ability (CR 310.11b) comes from its subtype and is no object on the card.
         ("HasLostTheAbilitiesItsTypesGive", ["Permanent.cs", "SiegeDefeat.cs"]),
         // The lists that leave nothing out: for copying, building and registering, never for the rules.
-        ("AbilitiesOnUpFace", ["Card.cs", "Card.TransformedFace.cs", "ContinuousEffectsService.cs", "CopyEffects.cs"]),
+        // KeywordBinder reconciles the printed triggers even when a layer effect suppresses them.
+        ("AbilitiesOnUpFace", ["Card.cs", "Card.TransformedFace.cs", "ContinuousEffectsService.cs", "CopyEffects.cs",
+            "KeywordBinder.cs"]),
         ("CopiableAbilitiesOnUpFace", ["Card.TransformedFace.cs", "CopyEffects.cs", "PrintedCastOptions.cs"]),
         ("AbilitiesOfEveryFace", ["TriggerManager.cs", "CardImplementation.cs", "LegacyPermanentFaces.cs", "SagaBinder.cs",
             "Card.TransformedFace.cs", "Permanent.cs", "CopyGifts.cs", "DampingSphereCappedManaAbility.cs"]),

@@ -1,0 +1,237 @@
+extern alias Commands;
+
+using System.Runtime.CompilerServices;
+using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.GeneratedDefinitions;
+
+/// <summary>
+/// #5893 — the per-card check of a generated definition (#4625, line-shape proof design 5.1). For every class under
+/// <c>Majik.Core/CardData/Defined/Generated</c>:
+/// <list type="bullet">
+/// <item>check 1: every rules line of the card is read whole by a family that has a definition form for it;</item>
+/// <item>check 2: the committed definition, and the file, are what the generator writes from the card data today;</item>
+/// <item>check 3: the family of each rules line claims it, so its per-card game plays it;</item>
+/// <item>check 5: each ability of the definition is that of exactly one line, and each line has its abilities.</item>
+/// </list>
+/// Check 6, the text hash, is the done records' (<c>CardRecordGuardTests</c>), and line 0 is proved for every card
+/// with a definition by <c>CharacteristicsInAGameTests</c>.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed class GeneratedDefinitionGuardTests
+{
+    private const string Command = "run `dotnet run --project Majik.Console -- generate-definitions --existing`";
+
+    private static string Folder([CallerFilePath] string path = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "Majik.Core", "CardData", "Defined", "Generated"));
+
+    private static IReadOnlyList<(string Card, Type Type)> Classes() =>
+        [.. typeof(CardDefinition).Assembly.GetTypes()
+            .Select(type => (Card: DefinitionGenerator.CardOfGenerated(type), Type: type))
+            .Where(c => c.Card is not null)
+            .Select(c => (c.Card!, c.Type))
+            .OrderBy(c => c.Item1, StringComparer.Ordinal)];
+
+    /// <summary>What is wrong with one card's committed definition and file.</summary>
+    /// <param name="row">The card's row in the card data today.</param>
+    /// <param name="committed">The definition its class declares.</param>
+    /// <param name="file">The text of its file.</param>
+    /// <param name="claimed">Whether a family claims a rules line of the card.</param>
+    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, string file, Func<GeneratedLine, bool> claimed)
+    {
+        var result = DefinitionGenerator.Generate(row);
+        if (result.Card is not { } card)
+        {
+            yield return $"check 1: {row.Name} is not generated any more ({string.Join("; ", result.Refusals)}): {Command}";
+            yield break;
+        }
+
+        if (committed != card.Definition)
+            yield return $"check 2: {row.Name}: its definition is not what the generator writes today: {Command}";
+        if (file.ReplaceLineEndings("\n") != DefinitionSource.Write(card))
+            yield return $"check 2: {row.Name}: its file is not what the generator writes today: {Command}";
+
+        foreach (var line in card.Lines.Where(l => !claimed(l)))
+            yield return $"check 3: {row.Name} line {line.Line} has no claim for {line.Citation}, so it must have no file";
+
+        var abilities = committed.Faces.SelectMany(f => f.Abilities).ToList();
+        foreach (var ability in abilities.Distinct())
+        {
+            var lines = card.Lines.Count(l => l.Abilities.Contains(ability));
+            if (lines != abilities.Count(a => a == ability))
+                yield return $"check 5: {row.Name}: {Name(ability)} is not the ability of exactly one printed line";
+        }
+        foreach (var line in card.Lines.Where(l => l.Abilities.Any(a => !abilities.Contains(a))))
+            yield return $"check 5: {row.Name}: line {line.Line} is missing from the definition";
+
+        static string Name(AbilityDef ability) => ability is AbilityDef.Keyword keyword ? keyword.Name : ability.ToString()!;
+    }
+
+    [Fact]
+    public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DEFINITIONS") == "1")
+        {
+            // The command may remove a card. Check compiled classes on the fresh build after regeneration.
+            var exit = await Commands::Majik.Console.Commands.GenerateDefinitionsCommand.RunAsync(["--existing", "--out", Folder()]);
+            exit.Should().Be(0, Command);
+            return;
+        }
+
+        var classes = Classes();
+        classes.Should().NotBeEmpty("a guard over no card proves nothing");
+
+        Directory.GetFiles(Folder(), "*.cs").Select(Path.GetFileName).Should()
+            .BeEquivalentTo(classes.Select(c => c.Type.Name + ".cs"), Command);
+    }
+
+    [Fact]
+    public void EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing()
+    {
+        // Asked only for a card with a rules line: the claims walk the whole pool.
+        var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
+        var problems = new List<string>();
+        var folder = Folder();
+        var classes = Classes();
+        foreach (var (name, type) in classes)
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(name);
+            var path = Path.Combine(folder, type.Name + ".cs");
+            if (row is null || row.Name != name || !File.Exists(path))
+            {
+                problems.Add($"check 2: {name}: no card of the pool, or no file {type.Name}.cs: {Command}");
+                continue;
+            }
+            var committed = (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!;
+            problems.AddRange(Problems(row, committed, File.ReadAllText(path),
+                line => claims.Value.Contains(((name, line.Line), line.Citation))));
+        }
+
+        problems.Take(40).Should().BeEmpty();
+    }
+
+    // ── each check fails for its own reason ─────────────────────────────
+
+    private const string Fixture = "Zz Fixture Guardian";
+
+    private static CardEntity Row(string text) => new()
+    {
+        Name = Fixture,
+        TypeLine = "Creature — Bird",
+        OracleText = text,
+        ManaCost = "{2}{W}",
+        Power = "2",
+        Toughness = "3",
+        Layout = "normal",
+        JoinedPool = "2026-12-07",
+    };
+
+    private static GeneratedCard Generated(string text) => DefinitionGenerator.Generate(Row(text)).Card!;
+
+    private static CardDefinition Definition(params string[] keywords)
+    {
+        var builder = CardDefinition.Creature(Fixture, "{2}{W}", 2, 3).WithSubtypes(Majik.Core.Cards.Types.CardSubtype.Bird);
+        foreach (var keyword in keywords) builder.WithKeyword(keyword);
+        return builder.Build();
+    }
+
+    private static IReadOnlyList<string> Check(string printed, CardDefinition committed, string file, params int[] claimed) =>
+        [.. Problems(Row(printed), committed, file, line => claimed.Contains(line.Line))];
+
+    [Fact]
+    public void ACardAsGenerated_HasNoProblem()
+    {
+        var card = Generated("Flying, vigilance");
+
+        Check("Flying, vigilance", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AnAddedKeyword_FailsCheck2AndCheck5()
+    {
+        var card = Generated("Flying");
+
+        var problems = Check("Flying", Definition("Flying", "Haste"), DefinitionSource.Write(card), 1);
+
+        problems.Should().HaveCount(2);
+        problems[0].Should().StartWith("check 2").And.Contain(Fixture).And.Contain("--existing");
+        problems[1].Should().StartWith("check 5").And.Contain("Haste").And.Contain("exactly one printed line");
+    }
+
+    [Fact]
+    public void ADroppedKeyword_FailsCheck2AndCheck5()
+    {
+        var card = Generated("Flying, vigilance");
+
+        var problems = Check("Flying, vigilance", Definition("Flying"), DefinitionSource.Write(card), 1);
+
+        problems.Should().HaveCount(2);
+        problems[0].Should().StartWith("check 2").And.Contain("its definition");
+        problems[1].Should().StartWith("check 5").And.Contain("line 1 is missing");
+    }
+
+    [Fact]
+    public void AnEditedFile_FailsCheck2()
+    {
+        var card = Generated("Flying");
+
+        Check("Flying", card.Definition, DefinitionSource.Write(card) + "// by hand\n", 1)
+            .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
+    }
+
+    [Fact]
+    public void ALineNoFamilyClaims_FailsCheck3()
+    {
+        var card = Generated("Flying");
+
+        Check("Flying", card.Definition, DefinitionSource.Write(card))
+            .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain("line 1");
+    }
+
+    [Fact]
+    public void AClaimForAnotherReadingOfTheSameLine_FailsCheck3()
+    {
+        var card = Generated("Flying");
+        var other = Generated("Haste").Lines.Single();
+
+        Problems(Row("Flying"), card.Definition, DefinitionSource.Write(card),
+            line => (line.Line, line.Citation) == (other.Line, other.Citation))
+            .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain(card.Lines.Single().Citation);
+    }
+
+    [Fact]
+    public void AChangedPrintedLine_IsRefusedUntilRegeneration()
+    {
+        var before = Generated("Flying");
+        var claims = DeckValidation.DeckValidation.CheckClaims([]);
+        var record = DoneRecords.DoneRecords.Of(Row("Flying"), claims);
+        var proved = record with { Lines = [.. record.Lines.Select(l => l with { ProvedBy = ["SomeTest.Plays"] })] };
+        CardRecords.Judge(Row("Flying"), proved).Should().BeNull();
+
+        // The card data now prints another line: the guard names the card and the command, the record no longer counts.
+        Check("Flying, vigilance", before.Definition, DefinitionSource.Write(before), 1)
+            .Should().Contain(p => p.StartsWith("check 2", StringComparison.Ordinal) && p.Contains(Fixture) && p.Contains("--existing"));
+        CardRecords.Judge(Row("Flying, vigilance"), proved)!.Why.Should().Contain("printed text changed");
+
+        // Regenerated, it has both keywords and nothing is wrong.
+        var after = Generated("Flying, vigilance");
+        after.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Flying"), new AbilityDef.Keyword("Vigilance"));
+        Check("Flying, vigilance", after.Definition, DefinitionSource.Write(after), 1).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AChangeToALineNoFamilyReads_MakesTheFileOneThatMustGo()
+    {
+        var before = Generated("Flying");
+
+        Check("Flying, protection from red", before.Definition, DefinitionSource.Write(before), 1)
+            .Should().ContainSingle().Which.Should().StartWith("check 1").And.Contain("not read whole").And.Contain("--existing");
+        NewCards.IsNew(Row("Flying, protection from red")).Should().BeTrue("so without a definition it stays refused");
+    }
+}

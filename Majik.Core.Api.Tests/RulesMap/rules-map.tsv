@@ -1925,7 +1925,7 @@ rule	status	mechanism	owner
 702.49b	tested only		
 702.49c	proved in a game	Ninjutsu; ActivatedAbility; EntersAttacking; ...	
 702.49d	proved in a game	Ninjutsu; EchoFactory; ActivatedAbility; ...	
-702.50	implemented	Triggers	
+702.50	cited elsewhere		
 702.50a	not started		
 702.50b	cited elsewhere		
 702.51	proved in a game	ConvokeAdditionalCost; ConvokeAltCostProbe; ConvokeAlternativeCost; ...	
@@ -2127,8 +2127,8 @@ rule	status	mechanism	owner
 702.107	not started		
 702.107a	not started		
 702.108	proved in a game	MechanicPrimitiveRegistry; KeywordBinder; KeywordEnforcement; ...	
-702.108a	tested only		
-702.108b	tested only		
+702.108a	proved in a game	KeywordTriggers; Triggers	
+702.108b	proved in a game	KeywordBinder	
 702.109	implemented	UnimplementedCards	
 702.109a	not started		
 702.110	cited elsewhere		
