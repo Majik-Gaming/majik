@@ -98,16 +98,19 @@ public class AdaptFactoryTests
     }
 
     [Fact]
-    public void Adapt_RoutesThroughCountersService_PublishesCounterAddedEvent()
+    public async Task Adapt_RoutesThroughCountersService_PublishesCounterAddedEvent()
     {
         var hybrid = MakeSimicHybrid();
         var bus = _game.Services.EventBus;
         var fired = new List<CounterAddedEvent>();
         bus.Subscribe<CounterAddedEvent>(e => fired.Add(e));
 
-        var ability = AdaptFactory.Build(
-            hybrid, "{1}{B}", 2, replacements: null, eventBus: bus);
-        foreach (var eff in ability.Effects) eff.Execute();
+        var ability = AdaptFactory.Build(hybrid, "{1}{B}", 2);
+        hybrid.AddAbility(ability);
+        _game.SetTurn(_alice);
+        _game.AddMana(_alice, "1B");
+        (await _game.ActivateAsync(_alice, ability)).Should().BeTrue("Adapt is activated");
+        await _game.ResolveAsync();
 
         fired.Should().ContainSingle();
         fired[0].Target.Should().BeSameAs(hybrid);

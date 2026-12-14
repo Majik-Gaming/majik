@@ -200,7 +200,7 @@ public class ToxicRedirectAndLayersTests
     }
 
     // "When this creature enters, tap target creature an opponent controls. It
-    // loses all abilities until end of turn." Dress Down is #3773.
+    // loses all abilities until end of turn."
     private static async Task LoseAllAbilitiesAsync(TestGame game, Permanent creature)
     {
         game.Script(game.Bob).QueueTargets([creature]);

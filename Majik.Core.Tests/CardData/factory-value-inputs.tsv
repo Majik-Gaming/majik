@@ -39,7 +39,6 @@ Cavern of Souls	typeChooser	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	anyTargetResolver	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	targetCreatureResolver	Legacy factory overload retained until #4631.
 Charming Prince	mode	Legacy factory overload retained until #4631.
-Chromatic Lantern	allPlayersProvider	Legacy factory overload retained until #4631.
 Coalition Relic	colorSelector	Legacy factory overload retained until #4631.
 Coldsteel Heart	chosenColor	Legacy factory overload retained until #4631.
 Conspiracy Theorist	payAndDiscard	Legacy factory overload retained until #4631.
@@ -52,13 +51,11 @@ Demonic Dread	willCast	Legacy factory overload retained until #4631.
 Destiny Spinner	targetLandResolver	Legacy factory overload retained until #4631.
 Diamond Mare	chosenColor	Legacy factory overload retained until #4631.
 Drannith Magistrate	opponentResolver	Legacy factory overload retained until #4631.
-Dress Down	creaturePoolSource	Legacy factory overload retained until #4631.
 Dwynen, Gilt-Leaf Daen	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Eidolon of Rhetoric	allPlayersResolver	Legacy factory overload retained until #4631.
 Emperor of Bones	agent	Legacy factory overload retained until #4631.
 Empty the Warrens	turnState	Legacy factory overload retained until #4631.
 Emrakul, the Aeons Torn	agentSelector	Legacy factory overload retained until #4631.
-Enduring Vitality	allPlayersProvider	Legacy factory overload retained until #4631.
 Engineered Plague	typeChooser	Legacy factory overload retained until #4631.
 Esika's Chariot	copyTargetPicker	Legacy factory overload retained until #4631.
 Esper Sentinel	opponentAgentSelector	Legacy factory overload retained until #4631.
@@ -74,7 +71,6 @@ Fellwar Stone	allPlayersResolver	Legacy factory overload retained until #4631.
 Fertile Ground	colorPicker	Legacy factory overload retained until #4631.
 Festering Mummy	agent	Legacy factory overload retained until #4631.
 Fury	distribute	Legacy factory overload retained until #4631.
-Galvanic Relay	turnState	Legacy factory overload retained until #4631.
 Glint-Nest Crane	choosePick	Legacy factory overload retained until #4631.
 Glint-Nest Crane	onEtbResolved	Legacy factory overload retained until #4631.
 Glissa Sunslayer	mode	Legacy factory overload retained until #4631.
@@ -97,7 +93,6 @@ Inferno Titan	distribute	Legacy factory overload retained until #4631.
 Inti, Seneschal of the Sun	attackTargetResolver	Legacy factory overload retained until #4631.
 Inti, Seneschal of the Sun	mayDiscard	Legacy factory overload retained until #4631.
 Isochron Scepter	spellDefinitionLookup	Legacy factory overload retained until #4631.
-It That Betrays	agentSelector	Legacy factory overload retained until #4631.
 Izzet Staticaster	allCreaturesResolver	Legacy factory overload retained until #4631.
 Jace, the Mind Sculptor	targetCreatureResolver	Legacy factory overload retained until #4631.
 Jace, the Mind Sculptor	targetPlayerResolver	Legacy factory overload retained until #4631.

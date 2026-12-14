@@ -45,9 +45,9 @@ namespace Majik.Core.Keywords;
 /// ability plus stamps a <see cref="KeywordAbility"/> marker so card
 /// inspectors / tooltips can see the "Adapt N" reminder text. The
 /// activated ability uses <see cref="CountersService.Add"/> for the
-/// placement so the <paramref name="replacements"/> bus rewrites
-/// (Hardened Scales) and the post-commit <see cref="CounterAddedEvent"/>
-/// publish both fire — this is the surface that "Whenever one or more
+/// placement so the replacement effects of
+/// the game it resolves in (Hardened Scales) apply and the post-commit
+/// <see cref="CounterAddedEvent"/> is published there — this is the surface that "Whenever one or more
 /// +1/+1 counters are put on this creature" triggers (Emperor of Bones,
 /// Conclave Mentor) subscribe to.
 /// </para>
@@ -69,11 +69,6 @@ public static class AdaptFactory
     /// <param name="replacements">Optional <see cref="ReplacementBus"/>
     /// routed through <see cref="CountersService.Add"/> for the
     /// placement.</param>
-    /// <param name="eventBus">Optional <see cref="IEventBus"/> the
-    /// post-commit <see cref="CounterAddedEvent"/> publishes on. When
-    /// null, the placement still commits but no event surfaces — so the
-    /// "Whenever +1/+1 counters are put on" trigger family doesn't fire
-    /// (suitable for shape tests).</param>
     /// <returns>The configured activated ability. The caller is expected
     /// to stamp it on the source with
     /// <see cref="Permanent.AddAbility(Majik.Core.Abilities.IAbility)"/>
@@ -83,8 +78,7 @@ public static class AdaptFactory
         Permanent source,
         string cost,
         int amount,
-        ReplacementBus? replacements = null,
-        IEventBus? eventBus = null)
+        ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (string.IsNullOrEmpty(cost))
@@ -136,7 +130,7 @@ public static class AdaptFactory
                 // (CounterAddedEvent: Basking Broodscale) in that game.
                 AdaptAction.Adapt(
                     subject, amount,
-                    ResolvingGame.Replacements(ctx, replacements), ResolvingGame.EventBus(ctx, eventBus));
+                    ResolvingGame.Replacements(ctx, replacements), ResolvingGame.Services(ctx)?.EventBus);
                 return ValueTask.CompletedTask;
             });
 

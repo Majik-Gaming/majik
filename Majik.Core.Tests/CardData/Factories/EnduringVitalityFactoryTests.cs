@@ -3,11 +3,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -40,25 +37,20 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "G")]
 public class EnduringVitalityFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
-    private readonly ContinuousEffectsService _effects;
-    private readonly ZoneService _zones;
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
+    private Player _bob => _game.Bob;
+    private ContinuousEffectsService _effects => _game.Services.Effects;
 
-    public EnduringVitalityFactoryTests()
+    /// <summary>The card as a deck builds it, entering the battlefield.</summary>
+    private Creature EnterVitality() => (Creature)_game.Enter(_alice, EnduringVitalityFactory.CardName);
+
+    /// <summary>The layer pass puts a grant's abilities on its bearers (CR 613.1f);
+    /// in a game one runs before anyone has priority, here it is asked for.</summary>
+    private int ManaAbilities(Permanent permanent)
     {
-        _effects = new ContinuousEffectsService(_bus);
-        _zones = new ZoneService(_bus);
-    }
-
-    private System.Collections.Generic.IEnumerable<Player> AllPlayers() => new[] { _alice, _bob };
-
-    /// <summary>Move a freshly-built card to the battlefield via the real zone flow.</summary>
-    private void PutOnBattlefield(ICard card, Player owner)
-    {
-        owner.Zones.Library.AddCard(card);
-        _zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
+        _effects.Compute(permanent);
+        return permanent.Abilities.OfType<IManaAbility>().Count();
     }
 
     private static bool ProducesColor(IManaAbility a, char wubrg)
@@ -124,24 +116,21 @@ public class EnduringVitalityFactoryTests
     // "Creatures you control have '{T}: Add one mana of any color.'"
     // -----------------------------------------------------------------------
 
-    private Creature AliceBear()
+    private Creature Bear(Player owner)
     {
         var bear = new Creature("Bear", "{1}{G}", 2, 2);
-        bear.ChangeOwner(_alice);
-        bear.ChangeController(_alice);
-        return bear;
+        bear.ChangeOwner(owner);
+        bear.ChangeController(owner);
+        return _game.Enter(owner, bear);
     }
 
     [Fact]
     public void GroupGrant_CreatureYouControl_TapsForAnyColor()
     {
-        var bear = AliceBear();
-        PutOnBattlefield(bear, _alice);
+        var bear = Bear(_alice);
+        EnterVitality();
 
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
-        PutOnBattlefield(vitality, _alice);
-
+        _effects.Compute(bear);
         var abilities = bear.Abilities.OfType<IManaAbility>().ToList();
         abilities.Should().HaveCount(5, "CR 605.1a — 'any color' = five single-colour mana abilities");
         foreach (var color in "WUBRG")
@@ -152,47 +141,32 @@ public class EnduringVitalityFactoryTests
     [Fact]
     public void GroupGrant_AppliesToSelf()
     {
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
-        PutOnBattlefield(vitality, _alice);
+        var vitality = EnterVitality();
 
-        vitality.Abilities.OfType<IManaAbility>().Should().HaveCount(5,
+        ManaAbilities(vitality).Should().Be(5,
             "Enduring Vitality is itself a creature you control, so it gains the granted any-colour mana ability");
     }
 
     [Fact]
     public void GroupGrant_DoesNotApplyToOpponentsCreatures()
     {
-        var bobBear = new Creature("Bob's Bear", "{1}{R}", 2, 2);
-        bobBear.ChangeOwner(_bob);
-        bobBear.ChangeController(_bob);
-        PutOnBattlefield(bobBear, _bob);
+        var bobBear = Bear(_bob);
+        EnterVitality();
 
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
-        PutOnBattlefield(vitality, _alice);
-        _effects.Compute((Permanent)bobBear);
-
-        bobBear.Abilities.OfType<IManaAbility>().Should().BeEmpty(
-            "the grant scope is 'creatures YOU control' (CR 109.5)");
+        ManaAbilities(bobBear).Should().Be(0, "the grant scope is 'creatures YOU control' (CR 109.5)");
     }
 
     [Fact]
     public void GroupGrant_RevokedWhenVitalityLeavesPlay()
     {
-        var bear = AliceBear();
-        PutOnBattlefield(bear, _alice);
+        var bear = Bear(_alice);
+        var vitality = EnterVitality();
+        ManaAbilities(bear).Should().Be(5);
 
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
-        PutOnBattlefield(vitality, _alice);
-        bear.Abilities.OfType<IManaAbility>().Should().HaveCount(5);
+        // Enduring Vitality leaves the battlefield — the grant ends (CR 611.3a).
+        _game.Leave(vitality, ZoneType.Exile);
 
-        // Enduring Vitality leaves the battlefield — the grant ends (CR 611.2c).
-        _zones.MoveCard(vitality, ZoneType.Battlefield, ZoneType.Exile, _alice);
-
-        bear.Abilities.OfType<IManaAbility>().Should().BeEmpty(
-            "once the source leaves play the granted ability is lost (CR 613.6e)");
+        ManaAbilities(bear).Should().Be(0, "once the source leaves play the granted ability is lost");
     }
 
     // -----------------------------------------------------------------------
@@ -200,40 +174,16 @@ public class EnduringVitalityFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void DiesTrigger_ReturnsToBattlefield_UnderOwnersControl()
+    public async Task DiesTrigger_ReturnsToBattlefield_UnderOwnersControl_AsAnEnchantmentNotACreature()
     {
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
+        var vitality = EnterVitality();
 
-        vitality.SetOwner(_alice);
-        vitality.SetController(_alice);
-        _alice.Zones.Graveyard.AddCard(vitality);
-        vitality.SetZone(ZoneType.Graveyard);
+        _game.Leave(vitality, ZoneType.Graveyard);
+        await _game.ResolveAsync();
 
-        var trig = vitality.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CardMovedEvent>);
-        foreach (var effect in trig.Effects) effect.Execute();
-
-        vitality.Zone.Should().Be(ZoneType.Battlefield, "it returns to the battlefield (CR 701.20)");
+        vitality.Zone.Should().Be(ZoneType.Battlefield, "it returns to the battlefield (CR 603.10a)");
         _alice.Zones.Battlefield.GetCards().Should().Contain(vitality);
         vitality.Controller.Should().BeSameAs(_alice, "under its owner's control");
-    }
-
-    [Fact]
-    public void AfterReturn_ItsAnEnchantmentNotACreature()
-    {
-        var vitality = EnduringVitalityFactory.Create(
-            _alice, _effects, _bus, zoneService: null, allPlayersProvider: AllPlayers);
-
-        vitality.SetOwner(_alice);
-        vitality.SetController(_alice);
-        _alice.Zones.Graveyard.AddCard(vitality);
-        vitality.SetZone(ZoneType.Graveyard);
-
-        var diesTrigger = vitality.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CardMovedEvent>);
-        foreach (var effect in diesTrigger.Effects) effect.Execute();
-
         // CR 613.1d — after the return its layered characteristics lose the
         // Creature type but keep the printed Enchantment type.
         var chars = _effects.Compute((Permanent)vitality);
@@ -246,18 +196,16 @@ public class EnduringVitalityFactoryTests
     [Fact]
     public async Task DiesTrigger_OnlyReturnsOnce_SecondDeathDoesNotReturn()
     {
-        using var game = new TestGame();
-        var card = game.Enter(game.Alice, EnduringVitalityFactory.Create(
-            game.Alice, game.Services.Effects, game.Services.EventBus, game.Services.Zones, allPlayersProvider: null));
+        var card = EnterVitality();
 
         // First death: it was a creature, so it returns.
-        game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard);
-        await game.ResolveAsync();
+        _game.Leave(card, ZoneType.Graveyard);
+        await _game.ResolveAsync();
         card.Zone.Should().Be(ZoneType.Battlefield);
 
         // Second death, as a non-creature enchantment: the intervening if fails.
-        game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard);
-        await game.ResolveAsync();
+        _game.Leave(card, ZoneType.Graveyard);
+        await _game.ResolveAsync();
 
         card.Zone.Should().Be(ZoneType.Graveyard,
             "once it has returned as a non-creature enchantment, dying again does not re-return it");

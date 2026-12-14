@@ -44,12 +44,8 @@ public sealed class Cr613AbilityLayerInAGameTests
         t.Problems.Should().BeEmpty();
         (before!.Power, before.Toughness).Should().Be((4, 5), "Lord of Atlantis gives +1/+1");
         Keywords(before).Should().Contain("Islandwalk");
-        // Today Dress Down does nothing in a real game (#3773).
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () =>
-        {
-            (after!.Power, after.Toughness).Should().Be((3, 4), "the lord's ability is gone, so is its bonus (CR 613.1f)");
-            Keywords(after).Should().BeEmpty();
-        });
+        (after!.Power, after.Toughness).Should().Be((3, 4), "the lord's ability is gone, so is its bonus (CR 613.1f)");
+        Keywords(after).Should().BeEmpty();
     }
 
     /// <summary>Tarmogoyf's P/T is a characteristic-defining ability (CR 604.3); losing
@@ -72,9 +68,7 @@ public sealed class Cr613AbilityLayerInAGameTests
         (before!.Power, before.Toughness).Should().Be((2, 3), "instant and land in the graveyard");
         goyfZone.Should().Be(ZoneType.Battlefield, "a 0/1 survives");
         after.Should().NotBeNull();
-        // Today Dress Down does nothing in a real game (#3773): Tarmogoyf keeps its CDA and is 2/3.
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () =>
-            (after!.Power, after.Toughness).Should().Be((0, 1), "the CDA is lost in layer 6, so nothing sets 7a (CR 604.3, 613.1f)"));
+        (after!.Power, after.Toughness).Should().Be((0, 1), "the CDA is lost in layer 6, so nothing sets 7a (CR 604.3, 613.1f)");
     }
 
     /// <summary>Death's Shadow's "gets -X/-X" is a static ability (layer 7c), not a
@@ -96,15 +90,9 @@ public sealed class Cr613AbilityLayerInAGameTests
             () => { zone = shadow.Zone; control = Look.At(t, thopter); if (zone == ZoneType.Battlefield) after = Look.At(t, shadow); return null; }));
 
         t.Problems.Should().BeEmpty();
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () => Keywords(control!).Should().NotContain("Flying"));
-        // The Shadow's -X/-X runs in a real game (#4476), so while Dress Down does nothing (#3773)
-        // the Shadow dies at 20 life. (Losing all abilities from Merfolk Trickster is proved in
-        // OwnPowerToughnessLayersInAGameTests.)
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () =>
-        {
-            zone.Should().Be(ZoneType.Battlefield, "with no -X/-X it does not die at 20 life");
-            (after!.Power, after.Toughness).Should().Be((13, 13));
-        });
+        Keywords(control!).Should().NotContain("Flying");
+        zone.Should().Be(ZoneType.Battlefield, "with no -X/-X it does not die at 20 life");
+        (after!.Power, after.Toughness).Should().Be((13, 13));
     }
 
     /// <summary>+1/+1 counters are not abilities: under Dress Down they still apply in 7c (CR 613.4c).</summary>
@@ -127,8 +115,7 @@ public sealed class Cr613AbilityLayerInAGameTests
         t.Problems.Should().BeEmpty();
         (before!.Power, before.Toughness).Should().Be((3, 3), "two +1/+1 counters");
         (after!.Power, after.Toughness).Should().Be((3, 3), "counters are not abilities");
-        // The 3/3 proves little while Dress Down does nothing (#3773); the control shows when it works.
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () => Keywords(control!).Should().NotContain("Flying"));
+        Keywords(control!).Should().NotContain("Flying", "Dress Down is at work");
     }
 
     // ---- Row 4 (nearest equivalent of Humility + Opalescence): timestamp order in layer 6 (CR 613.7) ----
@@ -156,8 +143,7 @@ public sealed class Cr613AbilityLayerInAGameTests
         t.Problems.Should().BeEmpty();
         Keywords(before!).Should().Contain(["Flying", "Infect"]);
         after!.Types.Should().Contain("Creature");
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () =>
-            Keywords(after).Should().BeEmpty("Dress Down has the later timestamp in layer 6 (CR 613.7)"));
+        Keywords(after).Should().BeEmpty("Dress Down has the later timestamp in layer 6 (CR 613.7)");
     }
 
     /// <summary>Inkmoth animated after Dress Down keeps what the animation grants
@@ -180,16 +166,14 @@ public sealed class Cr613AbilityLayerInAGameTests
             () => { after = Look.At(t, inkmoth); control = Look.At(t, thopter); return null; }));
 
         t.Problems.Should().BeEmpty();
-        // The keywords below prove little while Dress Down does nothing (#3773); the control shows when it works.
-        ExpectedFailure.Because(LayerIssues.DressDownDoesNothing, () => Keywords(control!).Should().NotContain("Flying"));
+        Keywords(control!).Should().NotContain("Flying", "Dress Down is at work");
         after!.Types.Should().Contain("Creature");
         (after.Power, after.Toughness).Should().Be((1, 1));
         Keywords(after).Should().Contain(["Flying", "Infect"], "the animation is later than Dress Down (CR 613.7)");
     }
 
     // ---- Review claims (section 2.3 item 4): an ability removed in layer 6 vs effects it already made ----
-    // Dress Down does nothing in a real game (#3773) and Oko is not in the Modern pool, so these use
-    // Bob's Merfolk Trickster (flash; "it loses all abilities until end of turn"), which registers the
+    // Oko is not in the Modern pool, so these use Bob's Merfolk Trickster (flash; "it loses all abilities until end of turn"), which registers the
     // engine's AbilityEffects.LoseAll, the effect the "stripped set" is built from.
 
     /// <summary>Claim 1, layer 2. Zealous Conscripts' trigger resolved and made a

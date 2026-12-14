@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   and routes the two sacrifice picks through
 ///   <see cref="IPlayerAgent.ChooseFromBattlefieldAsync"/> when an agent
 ///   selector is supplied; deterministic first-two-permanents fallback
-///   otherwise. When an <see cref="IEventBus"/> is supplied each sacrifice
+///   otherwise. Each sacrifice
 ///   publishes a <see cref="PermanentSacrificedEvent"/> — the very surface
 ///   the steal trigger below feeds on (defending player = sacrificing
 ///   player, CR 701.16a). A discoverability
@@ -48,19 +48,6 @@ namespace Majik.Core.CardData.Factories;
 ///   ceases to exist as an SBA (CR 111.7) so there is nothing to put onto
 ///   the battlefield.
 ///
-/// ## Wiring overloads
-/// - <see cref="Create(Player)"/> — shape only. Keyword marker, an unbound
-///   Annihilator trigger (agent-less, no bus — first-two-permanents
-///   fallback) and the steal trigger are attached but not registered with
-///   any <see cref="TriggerManager"/>. Suitable for dispatcher / structural
-///   tests.
-/// - <see cref="Create(Player, TriggerManager?, IEventBus?, Func{Player, IPlayerAgent?}?)"/>
-///   — fully wired. Both triggers register with <paramref name="triggers"/>;
-///   the Annihilator trigger publishes the sacrifice event on
-///   <paramref name="eventBus"/> so the steal trigger lands on the stack
-///   (CR 603.2). The steal effect routes the reanimate through
-///   <paramref name="zones"/> when supplied so ETB triggers fire.
-///
 /// ## Deferred (v1 gaps)
 /// - <b>Target prompting on the steal</b>: the steal has no chosen target —
 ///   it operates on the card carried by the triggering event ("that card"),
@@ -79,36 +66,17 @@ public static class ItThatBetraysFactory
     public const int Toughness = 11;
     public const int AnnihilatorValue = 2;
 
-    /// <summary>
-    /// Construct It That Betrays with no live wiring. Keyword marker + an
-    /// unbound Annihilator trigger (agent-less, no bus) + the steal trigger
-    /// are attached; none are registered with a <see cref="TriggerManager"/>.
-    /// Suitable for dispatcher / structural tests.
-    /// </summary>
-    public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, eventBus: null, agentSelector: null, zones: null);
+    /// <summary>It That Betrays as a game builds it. It registers nothing: the
+    /// card's zone binds both triggers (CR 603.6), and their effects read the game
+    /// they resolve in.</summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return Create(ctx.Owner);
+    }
 
-    /// <summary>
-    /// Construct It That Betrays with optional runtime services.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">When supplied, both triggers register with the
-    /// bus so the corresponding events land them on the stack (CR 603.2).</param>
-    /// <param name="eventBus">When supplied, the Annihilator trigger
-    /// publishes a <see cref="PermanentSacrificedEvent"/> for each
-    /// sacrifice so the steal trigger observes it.</param>
-    /// <param name="agentSelector">When supplied, the defender's Annihilator
-    /// sacrifice picks consult
-    /// <see cref="IPlayerAgent.ChooseFromBattlefieldAsync"/>; null falls back
-    /// to deterministic first-two-permanents.</param>
-    /// <param name="zones">When supplied, the steal routes the reanimate
-    /// through <see cref="ZoneService.MoveCard"/> so ETB triggers fire.</param>
-    public static Creature Create(
-        Player owner,
-        TriggerManager? triggers,
-        IEventBus? eventBus,
-        Func<Player, IPlayerAgent?>? agentSelector,
-        ZoneService? zones = null)
+    /// <summary>The printed card and its abilities, with no game.</summary>
+    public static Creature Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -125,21 +93,15 @@ public static class ItThatBetraysFactory
 
         // ----------------------------------------------------------------
         // CR 702.86 — Annihilator 2. Marker for discoverability + the wired
-        // trigger (AnnihilatorFactory.Build). Passing the bus makes the
-        // defender's sacrifices publish PermanentSacrificedEvent — the
-        // surface the steal trigger below consumes (CR 701.16a — defending
-        // player is the sacrificing player).
+        // trigger (AnnihilatorFactory.Build). Its sacrifices publish
+        // PermanentSacrificedEvent in the game it resolves in — the surface the
+        // steal trigger below consumes (CR 701.21a: the defending player is the
+        // sacrificing player).
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility(
             "Annihilator", card, owner, arg: AnnihilatorValue));
 
-        var annihilator = AnnihilatorFactory.Build(
-            source: card,
-            n: AnnihilatorValue,
-            agentSelector: agentSelector,
-            eventBus: eventBus);
-        card.AddAbility(annihilator);
-        triggers?.RegisterTriggeredAbility(annihilator);
+        card.AddAbility(AnnihilatorFactory.Build(source: card, n: AnnihilatorValue));
 
         // ----------------------------------------------------------------
         // Sacrifice-steal trigger — CR 603.1 + CR 701.16.
@@ -180,7 +142,7 @@ public static class ItThatBetraysFactory
                 // #4710 — the awaited move: a choice made as it enters (CR 614.1c "you
                 // may pay life / reveal a card, or it enters tapped", CR 614.12 "as this
                 // enters, choose") is asked.
-                await Fx.ReturnFromGraveyardToBattlefieldAsync(sacrificed, controller, rc, ResolvingGame.Zones(rc, zones))
+                await Fx.ReturnFromGraveyardToBattlefieldAsync(sacrificed, controller, rc, ResolvingGame.Zones(rc, null))
                     .ConfigureAwait(false);
             });
 
@@ -192,7 +154,6 @@ public static class ItThatBetraysFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(stealTrigger);
-        triggers?.RegisterTriggeredAbility(stealTrigger);
 
         return card;
     }

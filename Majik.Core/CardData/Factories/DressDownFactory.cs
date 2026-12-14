@@ -1,7 +1,9 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -14,37 +16,16 @@ namespace Majik.Core.CardData.Factories;
 /// Enchantment — {1}{U}
 /// Oracle text:
 ///   "Flash
-///    Creatures lose all abilities and have base power and toughness 1/1.
-///    At the beginning of the end step, sacrifice Dress Down."
+///    When this enchantment enters, draw a card.
+///    Creatures lose all abilities.
+///    At the beginning of the end step, sacrifice this enchantment."
 ///
-/// ## Implemented (v1)
-/// - Enchantment shell with mana cost {1}{U}.
-/// - <see cref="KeywordAbility"/> Flash marker (CR 702.8).
-/// - <see cref="DressDownStaticEffect"/> lifecycle binder wiring the
-///   Layer 6 (CR 613.6) "lose all abilities" + Layer 7b (CR 613.7b)
-///   "base P/T 1/1" pair when the runtime overload is used. The pair
-///   activates while Dress Down is on the battlefield and unregisters on
-///   LTB (CardMovedEvent driven, mirroring Blood Moon / Tarmogoyf).
-/// - End-step sacrifice trigger (CR 500 / CR 603.1) — registered via the
-///   supplied <see cref="TriggerManager"/> when present so the runtime
-///   places the trigger on the stack at the start of the controller's End
-///   step. Resolution moves the source to its owner's graveyard.
-///
-/// ## Deferred (v1 gaps)
-/// - The candidate pool for the Layer 6 + 7b pair is a snapshot at ETB
-///   time. Creatures entering AFTER Dress Down are NOT scoped — matches
-///   the conservative Humility wiring on <see cref="AbilityEffects.LoseAll"/>.
-///   Extending coverage to later ETBs would need a CardMovedEvent watcher
-///   that grows the pool.
-/// - The printed replacement-style ETB drawback ("As long as Dress Down is
-///   on the battlefield, if another creature would enter the battlefield,
-///   it enters with all abilities removed and as a 1/1") is NOT modelled.
-///   The current snapshot covers the prevailing on-battlefield population
-///   only.
-/// - The shape-only <see cref="Create(Player)"/> path attaches the Flash
-///   keyword and the end-step trigger to the card so dispatcher/identity
-///   tests see them, but neither the static-effect lifecycle nor the
-///   live TriggerManager registration runs without the runtime overload.
+/// - Flash (CR 702.8) — a keyword marker.
+/// - The enters and end-step triggers (CR 603.1, 513.1a) are on the card; its
+///   zone binds them.
+/// - "Creatures lose all abilities." (CR 613.1f, layer 6) is held while Dress
+///   Down is on the battlefield, and the set is not locked (CR 611.3a): a creature
+///   that enters later loses its abilities too.
 /// </summary>
 [CardName("Dress Down")]
 public static class DressDownFactory
@@ -52,43 +33,19 @@ public static class DressDownFactory
     public const string CardName = "Dress Down";
     public const string Cost = "{1}{U}";
 
-    /// <summary>
-    /// Construct Dress Down with no live continuous-effects or trigger-
-    /// manager wiring. Suitable for shape / dispatcher / identity tests.
-    /// The Flash keyword and an end-step sacrifice trigger are attached to
-    /// the card so structural assertions still see them.
-    /// </summary>
-    public static Enchantment Create(Player owner) =>
-        Create(owner, effects: null, eventBus: null, triggers: null, creaturePoolSource: null);
+    /// <summary>Dress Down as a game builds it.</summary>
+    public static Enchantment Create(CardBuildContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, static source =>
+            AbilityEffects.PermanentsLoseAll(source, ObjectFilter.Is(CardType.Creature)));
+        return card;
+    }
 
-    /// <summary>
-    /// Construct a fully-wired Dress Down. When <paramref name="effects"/>
-    /// and <paramref name="creaturePoolSource"/> are supplied, a
-    /// <see cref="DressDownStaticEffect"/> attaches so the Layer 6 + 7b
-    /// pair registers/unregisters as Dress Down enters/leaves the
-    /// battlefield via <see cref="CardMovedEvent"/> on
-    /// <paramref name="eventBus"/>. When <paramref name="triggers"/> is
-    /// supplied the end-step sacrifice trigger is registered so it surfaces
-    /// on the stack at the start of the controller's End step.
-    /// </summary>
-    /// <param name="owner">Card's owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. Pass null for
-    /// shape-only.</param>
-    /// <param name="eventBus">Event bus for ETB/LTB tracking and triggered
-    /// ability registration. May be null.</param>
-    /// <param name="triggers">Trigger manager for live registration of the
-    /// end-step sacrifice trigger. May be null.</param>
-    /// <param name="creaturePoolSource">Closure returning the set of
-    /// creatures the static effect should scope over (snapshot at ETB
-    /// time). Typically <c>() =&gt; allPlayers.SelectMany(p =&gt;
-    /// p.Zones.Battlefield.GetCards()).OfType&lt;Creature&gt;()</c>. Pass
-    /// null for shape-only.</param>
-    public static Enchantment Create(
-        Player owner,
-        ContinuousEffectsService? effects,
-        IEventBus? eventBus,
-        TriggerManager? triggers,
-        Func<IEnumerable<Creature>>? creaturePoolSource)
+    /// <summary>The card and its triggers, with no game to hold the static
+    /// ability.</summary>
+    public static Enchantment Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -100,12 +57,7 @@ public static class DressDownFactory
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        // CR 603.1 — "When this enchantment enters, draw a card." A standing
-        // self-ETB triggered ability; resolution draws one card for the
-        // controller via Fx.DrawCards (publishes CardDrawnEvent). Registered on
-        // the supplied TriggerManager when present so it surfaces on the stack
-        // in real games; the shape-only path still attaches it so dispatcher /
-        // identity tests see the cantrip.
+        // CR 603.6a — "When this enchantment enters, draw a card."
         var drawEffect = Fx.ControllerDraws(card, 1, $"{CardName}: enters — draw a card");
 
         var etbDraw = new TriggeredAbility(
@@ -116,7 +68,6 @@ public static class DressDownFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(etbDraw);
-        triggers?.RegisterTriggeredAbility(etbDraw);
 
         // CR 513.1a / 603.2 — "At the beginning of the end step, sacrifice
         // Dress Down." "The end step" is every player's, not only its
@@ -139,22 +90,6 @@ public static class DressDownFactory
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(endStepSac);
-        triggers?.RegisterTriggeredAbility(endStepSac);
-
-        // CR 613.6 (Layer 6) + CR 613.7b (Layer 7b) — "Creatures lose all
-        // abilities and have base power and toughness 1/1." Live wiring
-        // only fires when the runtime supplies a continuous-effects
-        // service AND a creature-pool source; otherwise the shape-only
-        // path produces the card without the lifecycle binder.
-        if (effects != null && creaturePoolSource != null)
-        {
-            var lifecycle = new DressDownStaticEffect(
-                card,
-                effects,
-                eventBus,
-                creaturePoolSource);
-            lifecycle.Attach();
-        }
 
         return card;
     }
