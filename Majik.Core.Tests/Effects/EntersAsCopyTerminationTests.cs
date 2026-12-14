@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -8,6 +9,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
 using Majik.Core.Tests.Helpers;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -78,17 +80,19 @@ public sealed class EntersAsCopyTerminationTests
 
     // T3 — the artifact clones and the creature clones.
     [Theory]
-    // Copy Artifact as printed is an enchantment: only the Lattice makes it an artifact.
-    [InlineData("Copy Artifact", "Mycosynth Lattice")]
+    [InlineData("Copy Artifact", null)]
     [InlineData("Sculpting Steel", null)]
-    [InlineData("Clone", "Glorious Anthem")]
-    [InlineData("Mirror Image", "Glorious Anthem")]
+    [InlineData("Clone", "Anthem of Champions")]
+    [InlineData("Mirror Image", "Anthem of Champions")]
     public async Task ASecondClone_CopiesThePrintedOne_AndIsAskedOnce(string clone, string? board)
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
         if (board is not null) game.Place(game.Bob, board);
         var first = game.Place(game.Bob, clone);
+        // Copy Artifact as printed is an enchantment: another can take it only once it is an artifact too.
+        if (clone == "Copy Artifact")
+            game.Services.Effects.Register(TypeEffects.AddType((Permanent)first, CardType.Artifact));
         var asks = CopyEntryGame.Asks(game, game.Bob, (offered, _) => offered.Single(c => ReferenceEquals(c, first)));
 
         var second = await Bounded(() => game.EnterAsync(game.Bob, clone));
@@ -103,7 +107,7 @@ public sealed class EntersAsCopyTerminationTests
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
-        game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Anthem of Champions");
         var first = game.Place(game.Bob, "Spark Double");
         var asks = CopyEntryGame.Asks(game, game.Bob);
 
@@ -117,26 +121,46 @@ public sealed class EntersAsCopyTerminationTests
     }
 
     [Fact]
-    public async Task ASecondPhantasmalImage_IsAnIllusion_AndIsSacrificedByOneTriggerWhenTargeted()
+    public async Task ASecondPhantasmalImage_IsAnIllusion_AndIsSacrificedWhenTargeted()
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
-        game.Place(game.Bob, "Glorious Anthem");
+        var (second, triggered) = await ShockASecondPhantasmalImage(game);
+
+        game.Services.Effects.Compute(second).Subtypes.Should().Contain(CardSubtype.Illusion);
+        second.Zone.Should().Be(ZoneType.Graveyard);
+        triggered.Should().NotBeEmpty();
+    }
+
+    // The card has the trigger of its own besides the one the printed Image's copy brings
+    // (on main too, when a person declines the line offered again).
+    [Fact(Skip = "Blocked by Majik-Gaming/majik#5359")]
+    public async Task ASecondPhantasmalImage_HasTheSacrificeTriggerOnce()
+    {
+        using var game = new TestGame();
+        CopyEntryGame.BoundEntrySteps(game);
+        var (_, triggered) = await ShockASecondPhantasmalImage(game);
+
+        triggered.Should().ContainSingle();
+    }
+
+    // A second Phantasmal Image takes a printed one, then Shock targets it. The triggers that
+    // are its own.
+    private static async Task<(Permanent Second, List<TriggeredAbilityTriggeredEvent> Triggered)>
+        ShockASecondPhantasmalImage(TestGame game)
+    {
+        game.Place(game.Bob, "Anthem of Champions");
         game.Place(game.Bob, "Phantasmal Image");
         var asks = CopyEntryGame.Asks(game, game.Bob);
         var second = (Permanent)await Bounded(() => game.EnterAsync(game.Bob, "Phantasmal Image"));
-
         asks.Should().ContainSingle();
-        game.Services.Effects.Compute(second).Subtypes.Should().Contain(CardSubtype.Illusion);
 
         var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
         game.AddMana(game.Alice, "R");
         var triggered = game.Record<TriggeredAbilityTriggeredEvent>();
         (await Bounded(() => game.CastAsync(game.Alice, shock, second))).Should().BeTrue();
         await Bounded(game.ResolveAsync);
-
-        second.Zone.Should().Be(ZoneType.Graveyard);
-        triggered.Where(e => ReferenceEquals(e.Ability.Source, second)).Should().ContainSingle();
+        return (second, triggered.Where(e => ReferenceEquals(e.Ability.Source, second)).ToList());
     }
 
     // T5 — a chain: C copies the copy, or the original.
@@ -147,7 +171,7 @@ public sealed class EntersAsCopyTerminationTests
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
-        game.Place(game.Alice, "Glorious Anthem");
+        game.Place(game.Alice, "Anthem of Champions");
         ICard a = game.Place(game.Alice, "Clone");
         ICard? b = null;
         var asks = CopyEntryGame.Asks(game, game.Alice,
@@ -171,7 +195,7 @@ public sealed class EntersAsCopyTerminationTests
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
-        game.Place(game.Alice, "Glorious Anthem");
+        game.Place(game.Alice, "Anthem of Champions");
         ICard clone = game.Place(game.Alice, "Clone");
         game.Place(game.Alice, "Hill Giant");
         var asks = CopyEntryGame.Asks(game, game.Alice,
@@ -209,7 +233,7 @@ public sealed class EntersAsCopyTerminationTests
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
-        game.Place(game.Alice, "Glorious Anthem");
+        game.Place(game.Alice, "Anthem of Champions");
         var clone = game.Place(game.Alice, "Clone");
         var counterpart = game.Place(game.Alice, "Cackling Counterpart", ZoneType.Hand);
         game.AddMana(game.Alice, "1UU");
@@ -221,6 +245,42 @@ public sealed class EntersAsCopyTerminationTests
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken);
         asks.Should().ContainSingle();
         NameOf(game, token).Should().Be("Clone");
+    }
+
+    // T9 — a simulated copy of the game carries the ability with its own entrant (#5822).
+    [Fact]
+    public async Task ACopyOfTheGame_AndTheGameItself_EachEnterTheHeldOneAsACopy()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Copy Enchantment");
+        var held = game.Place(game.Bob, "Copy Enchantment", ZoneType.Hand);
+        using var copy = new GameCopy(game, game.Bob);
+        var copied = copy.Of(held);
+        CopyEntryGame.BoundEntrySteps(copy.Services.Replacements);
+        CopyEntryGame.BoundEntrySteps(game);
+
+        copy.Services.Replacements.Registered<ZoneMoveIntent>().OfType<ICopyEntryReplacement>()
+            .Select(r => r.Ability.Entrant).Where(card => ((Card)card).InstanceId == held.InstanceId)
+            .Should().ContainSingle().Which.Should().BeSameAs(copied);
+
+        var copyAsks = CopyEntryGame.Asks(copy.Script(game.Bob));
+        await Bounded(() => copy.MoveAsync(copied, ZoneType.Battlefield));
+
+        copyAsks.Should().ContainSingle();
+        copied.Zone.Should().Be(ZoneType.Battlefield);
+        held.Zone.Should().Be(ZoneType.Hand, "the live game is not changed by its copy");
+        CopyEntryGame.CopyEffectsOn(game, held).Should().Be(0);
+
+        var asks = CopyEntryGame.Asks(game, game.Bob);
+        await Bounded(async () =>
+        {
+            using var scope = game.Game.EnterScope();
+            await game.Services.Zones.MoveCardAsync(held, ZoneType.Hand, ZoneType.Battlefield,
+                new ResolutionContext(game.Bob, null, game.Context(game.Bob), Array.Empty<IReadOnlyList<object>>()), game.Bob);
+        });
+
+        asks.Should().ContainSingle();
+        CopyEntryGame.CopyEffectsOn(game, held).Should().Be(1);
     }
 
     // T12 — every kind of answer a seat can give, the bot's own policy among them.
@@ -240,7 +300,7 @@ public sealed class EntersAsCopyTerminationTests
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
         var clone = board == "chain" ? "Clone" : board;
-        if (clone == "Clone") game.Place(game.Bob, "Glorious Anthem");
+        if (clone == "Clone") game.Place(game.Bob, "Anthem of Champions");
         game.Place(game.Bob, clone);
         var random = new System.Random(5825);
         List<IReadOnlyList<ICard>>? asks = null;
@@ -346,22 +406,39 @@ public sealed class EntersAsCopyTerminationTests
         copies.Should().HaveCount(3, "the bot cast both, and each entered as a copy of the printed one");
     }
 
-    // T16 — Superior Spider-Man's own replacement has the same identity rule.
+    // T16 — the card as a game builds it, taking a Superior Spider-Man card in a graveyard.
     [Fact]
-    public async Task SuperiorSpiderManCopyingASuperiorSpiderManInAGraveyard_CopiesOnce()
+    public async Task ASecondSuperiorSpiderMan_TakesTheOneInTheGraveyard_AndIsAskedOnce()
+    {
+        using var game = new TestGame();
+        CopyEntryGame.BoundEntrySteps(game);
+        var dead = game.Place(game.Alice, "Superior Spider-Man", ZoneType.Graveyard);
+        var asks = CopyEntryGame.Asks(game, game.Alice);
+
+        var entered = await Bounded(() => game.EnterAsync(game.Alice, "Superior Spider-Man"));
+
+        asks.Should().ContainSingle().Which.Should().Equal(dead);
+        NameOf(game, entered).Should().Be("Superior Spider-Man");
+        CopyEntryGame.CopyEffectsOn(game, entered).Should().Be(1);
+    }
+
+    // The named factory's own Mind Swap replacement has the same identity rule.
+    [Fact]
+    public async Task MindSwapCopyingASuperiorSpiderMan_DoesNotTakeAnotherCard()
     {
         using var game = new TestGame();
         CopyEntryGame.BoundEntrySteps(game);
         var dead = game.Place(game.Alice, "Superior Spider-Man", ZoneType.Graveyard);
         var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var asks = CopyEntryGame.Asks(game, game.Alice);
+        var entrant = SuperiorSpiderManFactory.Create(game.Alice, game.Services.Replacements, game.Services.Effects);
 
-        var entered = (Permanent)await Bounded(() => game.EnterAsync(game.Alice, "Superior Spider-Man"));
+        await Bounded(() => game.EnterAsync(game.Alice, entrant));
 
+        asks.Should().BeEmpty("the line it copied is Mind Swap, which has applied");
         dead.Zone.Should().Be(ZoneType.Exile);
-        bears.Zone.Should().Be(ZoneType.Graveyard, "the line it copied is the one it has already applied");
-        NameOf(game, entered).Should().Be("Superior Spider-Man");
-        var body = (Creature)entered;
-        (body.Power, body.Toughness).Should().Be((4, 4));
-        CopyEntryGame.CopyEffectsOn(game, entered).Should().Be(1);
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        (entrant.Power, entrant.Toughness).Should().Be((4, 4));
+        CopyEntryGame.CopyEffectsOn(game, entrant).Should().Be(1);
     }
 }

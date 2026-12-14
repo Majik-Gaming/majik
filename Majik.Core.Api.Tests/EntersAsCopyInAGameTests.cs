@@ -175,8 +175,8 @@ public sealed class EntersAsCopyInAGameTests
         t.CancelPrompt = p =>
         {
             if (!IsCopyQuestion(p)) return false;
-            // A loop is ended here: the question is left unanswered.
-            if (asked.Count > 3) return true;
+            // A loop is ended here, by count: the table stops the game when its script throws.
+            if (asked.Count > 3) throw new InvalidOperationException("the copy question came back again and again");
             if (!itsOwnerConcedes || concession is not null) return false;
             asked.Add(Offered(p));
             concession = t.Facade.ConcedeAsync(t.Carol.Id);

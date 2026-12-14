@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -14,10 +15,14 @@ internal static class CopyEntryGame
     /// once a step, so a card whose entry is looked at far more often than it has abilities
     /// is being replaced again and again. It never applies.
     /// </summary>
-    public static void BoundEntrySteps(TestGame game, int most = 200)
+    public static void BoundEntrySteps(TestGame game, int most = 200) =>
+        BoundEntrySteps(game.Services.Replacements, most);
+
+    /// <summary><see cref="BoundEntrySteps(TestGame, int)"/> on a bus of its own game.</summary>
+    public static void BoundEntrySteps(ReplacementBus bus, int most = 200)
     {
         var looked = new Dictionary<ICard, int>(ReferenceEqualityComparer.Instance);
-        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+        bus.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) =>
             {
                 if (move.ToZone != ZoneType.Battlefield) return false;
@@ -36,10 +41,15 @@ internal static class CopyEntryGame
     /// the argument is the ask's number, from 0.
     /// </summary>
     public static List<IReadOnlyList<ICard>> Asks(
-        TestGame game, Player seat, Func<IReadOnlyList<ICard>, int, ICard?>? answer = null)
+        TestGame game, Player seat, Func<IReadOnlyList<ICard>, int, ICard?>? answer = null) =>
+        Asks(game.Script(seat), answer);
+
+    /// <summary><see cref="Asks(TestGame, Player, Func{IReadOnlyList{ICard}, int, ICard?}?)"/> for one seat's script.</summary>
+    public static List<IReadOnlyList<ICard>> Asks(
+        ScriptedAgent script, Func<IReadOnlyList<ICard>, int, ICard?>? answer = null)
     {
         var asks = new List<IReadOnlyList<ICard>>();
-        void Queue() => game.Script(seat).QueueFromPile(offered =>
+        void Queue() => script.QueueFromPile(offered =>
         {
             asks.Add(offered);
             if (asks.Count > 8) throw new InvalidOperationException("the copy choice is offered again and again");

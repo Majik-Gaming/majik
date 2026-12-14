@@ -150,7 +150,6 @@ public sealed class EntryReplacementPrecedenceTests
     {
         public CopyEntryAbility Ability { get; } = new(entrant, "Essence of the Wild");
         public ReplacementStep Step => ReplacementStep.EnterAsCopy;
-        public ICard EntryAbilitySource => entrant;
         public bool OneShot => false;
         public object? Tag => this;
 

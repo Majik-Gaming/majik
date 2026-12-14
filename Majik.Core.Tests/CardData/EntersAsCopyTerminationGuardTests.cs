@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Tests.Helpers;
@@ -17,14 +18,24 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public sealed class EntersAsCopyTerminationGuardTests
 {
+    // A bound line no game can put on a permanent: the back face of a transforming card with no
+    // behaviour of its own (Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv). It only shrinks.
+    private static readonly string[] NoCardOfItsOwn = ["Lazotep Convert"];
+
+    private static IEnumerable<string> Bound() => EntersAsCopyPoolGuardTests.Pool
+        .Where(p => p.Value.Line is not null).Select(p => p.Key).Order(StringComparer.Ordinal);
+
     public static TheoryData<string> BoundLines()
     {
         var data = new TheoryData<string>();
-        foreach (var name in EntersAsCopyPoolGuardTests.Pool
-                     .Where(p => p.Value.Line is not null).Select(p => p.Key).Order(StringComparer.Ordinal))
-            data.Add(name);
+        foreach (var name in Bound().Except(NoCardOfItsOwn)) data.Add(name);
         return data;
     }
+
+    [Fact]
+    public void EveryBoundLineWithoutACardOfItsOwn_IsListed() =>
+        Bound().Where(name => EmbeddedCardRepository.Shared.GetByName(name) is null)
+            .Should().Equal(NoCardOfItsOwn);
 
     [Theory]
     [MemberData(nameof(BoundLines))]
@@ -52,8 +63,6 @@ public sealed class EntersAsCopyTerminationGuardTests
 
         second.Zone.Should().Be(ZoneType.Battlefield);
         CopyEntryGame.CopyEffectsOn(game, second).Should().Be(1);
-        // Superior Spider-Man's own replacement takes the card and asks nothing.
-        if (name == "Superior Spider-Man") asks.Should().BeEmpty();
-        else asks.Should().ContainSingle().Which.Should().Contain(printed);
+        asks.Should().ContainSingle().Which.Should().Contain(printed);
     }
 }
