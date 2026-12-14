@@ -159,7 +159,7 @@ public static class CabalTherapyFactory
                         var matches = victim.Zones.Hand.GetCards()
                             .Where(c => CardNames.Has(c, chosenName))
                             .ToList();
-                        Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(matches, Majik.Core.Zones.ZoneType.Graveyard);
+                        Majik.Core.Primitives.DiscardChoice.Together(matches);
                     }),
                 };
             });

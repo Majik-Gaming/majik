@@ -179,9 +179,7 @@ public static class ThoughtseizeFactory
                         // below still fires.
                         if (pick != null)
                         {
-                            victim.Zones.Hand.RemoveCard(pick);
-                            victim.Zones.Graveyard.AddCard(pick);
-                            pick.SetZone(ZoneType.Graveyard);
+                            Fx.DiscardCard(victim, pick, wasCost: false);
                         }
 
                         // CR 119.3 — "You lose 2 life." Always runs as
