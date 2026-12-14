@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mountain Bandit	hash	f089859a3d2bc590	
+Mountain Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Human Soldier Rogue 1/1
+Mountain Bandit	1	family:combat-keyword(haste)	Haste

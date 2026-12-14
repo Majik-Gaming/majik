@@ -63,7 +63,8 @@ public sealed class EntersGainLifeFactoryGuardTests
             .GroupBy(key => key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
-    private static IEnumerable<string> SourceNames(string source)
+    /// <summary>The card names a source file registers, as literals or through a constant.</summary>
+    internal static IEnumerable<string> SourceNames(string source)
     {
         var registrations = Registration.Matches(source);
         if (registrations.Count == 0) yield break;

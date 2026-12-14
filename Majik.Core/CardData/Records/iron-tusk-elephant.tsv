@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iron Tusk Elephant	hash	1db5b7daebfa7b4d	
+Iron Tusk Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Elephant 3/3
+Iron Tusk Elephant	1	family:combat-keyword(trample)	Trample

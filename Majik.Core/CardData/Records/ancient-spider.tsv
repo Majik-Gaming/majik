@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancient Spider	hash	561d5661add983ec	
+Ancient Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Spider 2/5
+Ancient Spider	1	family:combat-keyword(reach)	Reach
+Ancient Spider	2	family:combat-keyword(first strike)	First strike

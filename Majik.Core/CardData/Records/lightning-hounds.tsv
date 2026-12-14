@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightning Hounds	hash	c730fbaabf848c8d	
+Lightning Hounds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dog 3/2
+Lightning Hounds	1	family:combat-keyword(first strike)	First strike

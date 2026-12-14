@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talas Scout	hash	7ec3a79f9bf60fa2	
+Talas Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Pirate Scout 1/2
+Talas Scout	1	family:combat-keyword(flying)	Flying

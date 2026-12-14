@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frog-Squirrels	hash	d1a192b7411d7000	
+Frog-Squirrels	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Frog Squirrel 2/2
+Frog-Squirrels	1	family:combat-keyword(reach)	Reach

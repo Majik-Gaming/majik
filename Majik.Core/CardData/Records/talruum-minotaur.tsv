@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talruum Minotaur	hash	16c7d653b8e095ba	
+Talruum Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Minotaur Berserker 3/3
+Talruum Minotaur	1	family:combat-keyword(haste)	Haste

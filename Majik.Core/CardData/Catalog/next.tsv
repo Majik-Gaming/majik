@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	306	306	4429.331	10390	18925	#4625	needs a definition
+1	definition	definition	179	179	4302.331	10263	18793	#4625	needs a definition
 2	row:2a4e679deb90	candidate row	25	0	59.876	175	175	unowned	Equipped creature gets +N/+N.
 3	node:1a769027d925	candidate node	21	8	27.731	94	96		keyword: Prowess
 4	row:7374e95bc121	candidate row	20	18	40.910	78	79	unowned	Hexproof

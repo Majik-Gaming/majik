@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defiant Elf	hash	043a2753dea67f15	
+Defiant Elf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Defiant Elf	1	family:combat-keyword(trample)	Trample

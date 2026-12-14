@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alaborn Grenadier	hash	cf11d1d0bac9b12a	
+Alaborn Grenadier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier 2/2
+Alaborn Grenadier	1	family:combat-keyword(vigilance)	Vigilance

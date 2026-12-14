@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crash of Rhinos	hash	f7d5d2e1c44694ee	
+Crash of Rhinos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Creature — Rhino 8/4
+Crash of Rhinos	1	family:combat-keyword(trample)	Trample
