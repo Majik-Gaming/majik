@@ -8,8 +8,13 @@ namespace Majik.Core.CardText;
 /// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card. Reminder text is not rules
 /// text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
 /// </summary>
-public sealed class CombatKeywordFamily() : WholeLineFamily("combat-keyword", "CR 702", "CR 207.2")
+public sealed class CombatKeywordFamily : WholeLineFamily
 {
+    public CombatKeywordFamily() : base("combat-keyword", "CR 702", "CR 207.2")
+    {
+        Info = Info with { Item = "Majik-Gaming/majik#5882", Partitions = Keywords };
+    }
+
     /// <summary>The keywords the family reads, as a citation names them.</summary>
     public static readonly IReadOnlyList<string> Keywords =
     [

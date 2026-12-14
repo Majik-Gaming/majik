@@ -17,6 +17,8 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 A whole-line family gets the six scenarios (step L16) from a `WholeLineProof<TFamily>` (`Majik.Core.Api.Tests/Families/WholeLineProof.cs`, #5883) and `ProofForm.Scenarios` on the family. The base reads the pool's readings from every printed line, refuses a reading the render cannot write back (which kills the mutants of `Self` and `Rest` for a family that ignores them), adds the mutants of `Family`, `Self` and `Rest` to the family's own parameter mutants, and sweeps one partition's per-card games under `ControlChange`, `ThreeSeats` or `Copy`. `Families/Fixtures/EntersGainLifeLineFixture.cs` is the worked example; a fixture whole-line family is audited but claims no line (`FamilyRegistry.LineFamilies` is the engine's families only).
 
+`combat-keyword` plays and mutates every printed keyword list using a definition-built creature (#5884). The first printed keyword selects the partition. The catalog uses its per-card games for proof until the remaining scenarios in #5882 are complete.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage.

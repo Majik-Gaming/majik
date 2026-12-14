@@ -839,7 +839,7 @@ rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
 838	row:9a4c169563a7	candidate row	2	0	0.667	2	2	unowned	When this land enters, target creature gets +N/+N until end of turn.
 839	row:e010bf071586	candidate row	2	0	0.667	2	2	unowned	When you cast or cycle ~, create a N/N colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
 840	row:fe50cd0806b7	candidate row	2	0	0.583	2	2	unowned	At the beginning of the end step, this creature's owner shuffles it into their library.
-841	family:combat-keyword	family	1	654	3395.470	6693	7945	unowned	combat-keyword
+841	family:combat-keyword	family	1	654	3395.470	6693	7945	#5882	combat-keyword
 842	family:tap-for-mana	family	1	113	607.595	1304	1319	unowned	tap-for-mana
 843	node:b74c6404bd87	candidate node	1	31	162.633	740	747		keyword: Vigilance
 844	family:zone-ability	family	1	32	59.117	93	93	unowned	zone-ability
