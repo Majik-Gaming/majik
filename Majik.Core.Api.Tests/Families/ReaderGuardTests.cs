@@ -54,8 +54,10 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
 
         var kitProofs = FamilyRegistry.Proofs.Where(p => p.NodeType == typeof(LineReading))
             .Select(p => p.FamilyId).ToHashSet(StringComparer.Ordinal);
+        // Only that direction: a family with a whole-line proof may still be held by its per-card games (combat-keyword).
         foreach (var family in Families)
-            family.Info.Form.Should().Be(kitProofs.Contains(family.Id) ? ProofForm.Scenarios : ProofForm.PerCardGames,
+            family.Info.Form.Should().BeOneOf(
+                kitProofs.Contains(family.Id) ? [ProofForm.PerCardGames, ProofForm.Scenarios] : [ProofForm.PerCardGames],
                 "{0} may use the scenarios only with a whole-line proof discovered by the family audit", family.Id);
     }
 

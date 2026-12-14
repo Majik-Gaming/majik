@@ -79,6 +79,7 @@ public class DefinitionRecordsTests
         (typeof(PrintedActivation), () => new PrintedActivation(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.Mana("{1}")), default, new EffectDef.TransformSelf(), TimingDef.AnyTime),
             "{1}: Transform this creature.")),
+        (typeof(EquipDef), () => new EquipDef("{2}")),
         (typeof(StaticKeywordGrant), () => new StaticKeywordGrant(ObjectFilter.Is(CardType.Creature), "Vigilance")),
         (typeof(GrantedCombatHit), () => new GrantedCombatHit(ObjectFilter.Is(CardType.Creature), new CombatHitConsequence.Draw(1))),
         (typeof(TapMana), () => new TapMana(Seq.Of("{C}{C}"))),
