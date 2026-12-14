@@ -137,6 +137,17 @@ public sealed class AbilityCatalogGuardTests
     }
 
     [Fact]
+    public void ACellOfAPartitionTheFamilyDoesNotDeclare_IsNotCounted()
+    {
+        var family = new AuditedFamily("fixture.split", new FamilyInfo { Rules = ["CR 702"], Partitions = ["flying", "reach"] }, null);
+        ProofCell Cell(Scenario scenario, string partition) => new(family.Id, scenario, partition, null, "FakeProofTests.Test");
+
+        AbilityCatalog.PassingCells(family,
+            [Cell(Scenario.Baseline, "flying"), Cell(Scenario.Baseline, "reach"), Cell(Scenario.Copy, ""), Cell(Scenario.Copy, "pair:x:set")],
+            _ => true).Should().Be(2);
+    }
+
+    [Fact]
     public void AFamilyWithoutItsSixScenarios_GivesRowsOnPerCardGames_NeverFamilyProved()
     {
         var result = AbilityCatalog.Build();
