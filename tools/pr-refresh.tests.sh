@@ -173,7 +173,14 @@ case "$1 $2" in
         # The enqueue check reads auto-merge back (query autoMergeCheck) and may run the
         # mutation. $FAKE_GH/automerge: "never" (it stays unset), "mutation" (set once the
         # mutation ran), else set at once.
+        # dequeuePullRequest notes where the branch of $FAKE_GH/pr stood then;
+        # $FAKE_GH/dequeue-fails makes it fail. $FAKE_GH/pr-after is what the pull
+        # request reads as from the second read on.
         case "$*" in
+            *dequeuePullRequest*)
+                [[ ! -f $FAKE_GH/dequeue-fails ]] || exit 1
+                branch=$(cut -f4 "$FAKE_GH/pr")
+                echo "dequeue $(git -C "$FAKE_ORIGIN" rev-parse "$branch") $*" >>"$FAKE_GH/calls" ;;
             *enablePullRequestAutoMerge*) echo "mutation $*" >>"$FAKE_GH/calls"; : >"$FAKE_GH/mutated" ;;
             *autoMergeCheck*)
                 case $(cat "$FAKE_GH/automerge" 2>/dev/null) in
@@ -181,7 +188,9 @@ case "$1 $2" in
                     mutation) [[ -f $FAKE_GH/mutated ]] && printf 'PR_node\tset\n' || printf 'PR_node\tunset\n' ;;
                     *) printf 'PR_node\tset\n' ;;
                 esac ;;
-            *) answer pr ;;
+            *)
+                answer pr
+                [[ ! -f $FAKE_GH/pr-after ]] || mv "$FAKE_GH/pr-after" "$FAKE_GH/pr" ;;
         esac ;;
     "api "*"runs?head_sha="*) answer head-runs ;;
     "api "*"runs?event=merge_group"*) answer queue-run ;;
@@ -194,7 +203,7 @@ case "$1 $2" in
 esac
 EOF
 chmod +x "$T/bin/dotnet" "$T/bin/gh"
-export PATH="$T/bin:$PATH" FAKE_GH=$T/gh REFRESH_SLEEP=true
+export PATH="$T/bin:$PATH" FAKE_GH=$T/gh FAKE_ORIGIN=$T/origin.git REFRESH_SLEEP=true
 
 # ---- the repository -----------------------------------------------------------
 
@@ -422,8 +431,8 @@ check "main is never pushed to" line "SKIPPED main *"
 
 # pr <state> <branch> <mergeable> <merge queue entry or -> <auto-merge> <last removal reason>
 pr() {
-    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,check-runs,job-count,automerge,mutated}
-    printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
+    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\tPR_node\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
 }
 failed_run() { # failed_run <test name>...: the head's CI failed on these tests
     printf '111\tCI\tcompleted\tfailure\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
@@ -796,6 +805,105 @@ check "a total above both parents needs an agent" line "NEEDS-AGENT pr-ban-twice
 check "the branch is untouched" untouched pr-ban-twice
 
 check "nothing of those is left either" no_leftovers
+
+# ---- an UNMERGEABLE queue entry (#5831) -------------------------------------------
+
+git pull -q --ff-only origin main
+branch q-tables 'record theirs-q'
+branch q-source 'record theirs-q; echo "class Source { int a = 7; }" >Majik.Core/Source.cs'
+branch q-clean 'echo q >q-clean.txt'
+for name in fail stuck moved gone hand refused; do branch "q-$name" 'record theirs-q'; done
+record from-main-q
+echo 'class Source { int a = 8; }' >Majik.Core/Source.cs
+git commit -qam 'main moves under the queue' && git push -q origin main
+main_before=$(git rev-parse main)
+# shellcheck disable=SC2016  # the hook's own $1
+printf '#!/bin/sh\n[ "$1" != refs/heads/q-refused ]\n' >"$T/origin.git/hooks/update"
+RECORD=Majik.Core/CardData/Records/a-card.tsv
+queued() { pr OPEN "$1" CONFLICTING "${2:-UNMERGEABLE}" false -; }
+# after <branch> <queue entry or -> [last removal reason]: what the second read of
+# the pull request says
+after() {
+    printf 'OPEN\tfalse\tmain\t%s\t%s\tCONFLICTING\t%s\tfalse\t%s\tPR_node\n' "$1" "$(tip "$1")" "$2" "${3:--}" >"$FAKE_GH/pr-after"
+}
+not_dequeued() { ! grep -q '^dequeue ' "$FAKE_GH/calls" 2>/dev/null; }
+no_drift
+rm -f "$FAKE_GH/uses"  # the ban tests' build report
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-q\n'
+
+queued q-tables
+run --dry-run 7
+check "a dry run of an unmergeable entry says what it would do" line "REGENERATED 7 (would re-enqueue)(dry run: still queued*"
+check "and dequeues and enqueues nothing" not_called
+check "and pushes nothing" untouched q-tables
+
+queued q-tables
+run 7
+check "an unmergeable entry in conflict in tables only is refreshed and queued again" line "REGENERATED 7 (re-enqueued)*"
+check "taken out of the queue by its node id" called '^dequeue .*id=PR_node'
+check "before anything was pushed" called "^dequeue $(git rev-parse q-tables) "
+check "and put back after it" test "$(grep -oE '^(dequeue|pr merge)' "$FAKE_GH/calls" | paste -sd'|' -)" == "dequeue|pr merge"
+check "with auto-merge" called '^pr merge 7 -R .* --auto$'
+check "the pushed record is the regenerated one" test "$(file q-tables $RECORD)" == "$(printf 'line\t1\tregenerated-q')"
+check "it holds main" merged q-tables
+
+queued q-source
+rm -f "$FAKE_GH/dotnet-calls"
+run 7
+check "a conflict outside the tables needs an agent, naming it" line "NEEDS-AGENT 7 conflicts with main outside the generated tables: Majik.Core/Source.cs"
+check "nothing is built" test ! -f "$FAKE_GH/dotnet-calls"
+check "it stays in the queue" not_called
+check "and the branch is untouched" untouched q-source
+
+queued q-clean
+run 7
+check "no conflict with main: left to the queue" line "QUEUED 7 (unmergeable, no conflict with main)"
+check "nothing is called" not_called
+check "and the branch is untouched" untouched q-clean
+
+queued q-fail
+FAKE_DOTNET=fail run 7
+check "a regeneration that fails needs an agent" line "NEEDS-AGENT 7 *regeneration failed*"
+check "and the entry stays in the queue" not_called
+check "and the branch is untouched" untouched q-fail
+
+queued q-stuck
+: >"$FAKE_GH/dequeue-fails"
+run 7
+check "a dequeue that fails is tried again later" line "SKIPPED 7 (could not take it out of the merge queue*"
+check "nothing is enqueued" not_called
+check "and the branch is untouched" untouched q-stuck
+
+queued q-moved
+after q-moved AWAITING_CHECKS
+run 7
+check "an entry the queue is building again is left there" line "SKIPPED 7 (could not refresh: the queue entry is awaiting_checks now)"
+check "not dequeued" not_called
+check "and the branch is untouched" untouched q-moved
+
+queued q-gone
+after q-gone - MERGE_CONFLICT
+run 7
+check "one the queue removed meanwhile is refreshed and queued again" line "REGENERATED 7 (re-enqueued)*"
+check "without a dequeue" not_dequeued
+
+queued q-hand
+after q-hand - MANUAL
+run 7
+check "one a person took out meanwhile is left out" line "SKIPPED 7 (could not refresh: it was taken out of the merge queue by hand)"
+check "nothing is enqueued" not_called
+check "and the branch is untouched" untouched q-hand
+
+queued q-refused
+run 7
+check "a push refused after the dequeue needs an agent" line "NEEDS-AGENT 7 taken out of the merge queue, then: push rejected*"
+check "and it is not enqueued" test "$(grep -c '^pr merge' "$FAKE_GH/calls")" == 0
+
+queued q-tables QUEUED
+run 7
+check "a healthy queue entry is still left alone" line "SKIPPED 7 (in the merge queue)"
+check "main was not pushed to" test "$(tip main)" == "$main_before"
+check "no worktree or ref of those is left" no_leftovers
 
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"

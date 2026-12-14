@@ -28,6 +28,7 @@
 #   NEEDS-AGENT <PR> <what>      a source conflict, a real failure or a regeneration
 #                                that is worse (with its diff): branch untouched
 #   SKIPPED <PR> (reason)
+#   QUEUED <PR> (why)            left in the merge queue, see below
 #   WORKFLOW-BROKEN <PR> <file>  a required check cannot report: fix the workflow
 #                                file; nothing is merged, re-run or enqueued
 # --check-only prints WORKFLOW-BROKEN, SKIPPED or one of:
@@ -44,6 +45,13 @@
 # Exit code: 3 when any line is WORKFLOW-BROKEN, else 1 when any line is
 # NEEDS-AGENT, else 0.
 #
+# A pull request in the merge queue is left alone, unless its entry is
+# UNMERGEABLE (#5831). Then main is trial-merged (git merge-tree):
+#   no conflict          QUEUED: it conflicts with the entries ahead of it
+#   anything but tables  NEEDS-AGENT naming the files, still queued
+#   tables only          refreshed as above; taken out of the queue just before
+#                        the push, and auto-merge is set again after it. One a
+#                        person took out meanwhile is left as it is
 # It never pushes to main, never force-pushes and never merges around the queue.
 # Tests: tools/pr-refresh.tests.sh
 set -uo pipefail
@@ -279,6 +287,17 @@ no_table_input() { # no_table_input <paths, one a line>
             *) return 1 ;;
         esac
     done <<<"$1"
+}
+
+# text_conflicts <commit> <commit> — the paths a text merge of the two conflicts
+# in, one a line: what GitHub and the merge queue see, whatever merge driver this
+# clone has installed. Returns git merge-tree's status (0 none, 1 conflicts).
+text_conflicts() {
+    local out status=0
+    out=$(git -C "$ROOT" -c core.quotePath=false -c merge.majik-rows.driver='git merge-file %A %O %B' \
+        merge-tree --write-tree --name-only --no-messages "$1" "$2" 2>>"$LOG") || status=$?
+    ((status != 1)) || tail -n +2 <<<"$out"  # the first line is the tree
+    return $status
 }
 
 # inputs_from_one_side <worktree> <main commit> — whether that holds for HEAD
@@ -724,6 +743,7 @@ merge_main() {
         message+=(-m "Regenerated from the merged tree (tools/pr-refresh.sh):"$'\n'"$(head -60 <<<"$rewritten")")
     git -C "$wt" commit -s "${message[@]}" >>"$LOG" 2>&1 ||
         { MERGE=failed MERGE_WHAT="could not commit, see $LOG"; return; }
+    [[ -z $BEFORE_PUSH ]] || "$BEFORE_PUSH" || { MERGE=failed; return; }  # it sets MERGE_WHAT
     push "$wt" "$branch" ||
         { MERGE=failed MERGE_WHAT="push rejected (did the branch move?), see $LOG"; return; }
     MERGE=refreshed
@@ -768,11 +788,9 @@ refresh_rows() {
     fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || { report SKIPPED "(up to date with main)"; return; }
 
-    # What GitHub sees: a text merge, whatever driver this clone has installed.
-    conflicted=$(git -C "$ROOT" -c core.quotePath=false -c merge.majik-rows.driver='git merge-file %A %O %B'         merge-tree --write-tree --name-only --no-messages "$head" "$main" 2>>"$LOG") || status=$?
+    conflicted=$(text_conflicts "$head" "$main") || status=$?
     ((status != 0)) || { report SKIPPED "(no conflict with main)"; return; }
     ((status == 1)) || { report SKIPPED "(git merge-tree failed, see $LOG)"; return; }
-    conflicted=$(tail -n +2 <<<"$conflicted")  # the first line is the tree
 
     while IFS= read -r path; do
         [[ $(git -C "$ROOT" -c core.quotePath=false check-attr merge -- "$path") == *": merge: majik-rows" ]] ||
@@ -801,15 +819,16 @@ refresh_rows() {
 }
 
 # read_pr <PR> — sets the caller's state, fork, base, branch, oid, mergeable,
-# queue (the state of its merge queue entry, "-" when it has none), auto and
-# last (why the queue last removed it, "-" when it was not removed since).
+# queue (the state of its merge queue entry, "-" when it has none), auto,
+# last (why the queue last removed it, "-" when it was not removed since) and
+# id (its GraphQL node id).
 read_pr() {
     local info
     info=$(gh api graphql -F owner="${SLUG%/*}" -F name="${SLUG#*/}" -F number="$1" -f query='
         query($owner: String!, $name: String!, $number: Int!) {
           repository(owner: $owner, name: $name) {
             pullRequest(number: $number) {
-              state isCrossRepository baseRefName headRefName headRefOid mergeable
+              id state isCrossRepository baseRefName headRefName headRefOid mergeable
               mergeQueueEntry { state }
               autoMergeRequest { enabledAt }
               timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
@@ -819,9 +838,9 @@ read_pr() {
           }
         }' -q '.data.repository.pullRequest | [.state, .isCrossRepository, .baseRefName, .headRefName, .headRefOid,
             .mergeable, (.mergeQueueEntry.state // "-"), (.autoMergeRequest != null),
-            (.timelineItems.nodes[0] | if . == null or .__typename == "AddedToMergeQueueEvent" then "-" else (.reason // "unknown") end)] | @tsv' 2>>"$LOG") ||
+            (.timelineItems.nodes[0] | if . == null or .__typename == "AddedToMergeQueueEvent" then "-" else (.reason // "unknown") end), .id] | @tsv' 2>>"$LOG") ||
         return 1
-    IFS=$'\t' read -r state fork base branch oid mergeable queue auto last <<<"$info"
+    IFS=$'\t' read -r state fork base branch oid mergeable queue auto last id <<<"$info"
 }
 
 # Dropped by the queue, not taken out by hand. Only the queue's own reasons
@@ -834,7 +853,7 @@ queue_dropped() { # queue_dropped <removal reason>
 }
 
 check_pr() {
-    local state fork base branch oid mergeable queue auto last broken
+    local state fork base branch oid mergeable queue auto last id broken
     read_pr "$1" || { report SKIPPED "(could not read the pull request, see $LOG)"; return; }
     [[ $state == OPEN ]] || { report "$state"; return; }
     [[ $queue == - ]] || { report QUEUED "(${queue,,})"; return; }
@@ -846,14 +865,78 @@ check_pr() {
     fi
 }
 
+# Takes QUEUE_PR out of the merge queue just before the push that refreshes it:
+# a merge or a regeneration that fails leaves it where it was. Sets DEQUEUED when
+# it did; non-zero with MERGE_WHAT when the push must not happen, as when a person
+# took it out while its tables were rebuilt.
+leave_queue() {
+    [[ $DRY_RUN == 0 ]] || { say "dry run: not taken out of the merge queue"; return 0; }
+    local state fork base branch oid mergeable queue auto last id
+    read_pr "$QUEUE_PR" || { MERGE_WHAT="could not read the pull request, see $LOG"; return 1; }
+    [[ $state == OPEN && $oid == "$QUEUE_OID" ]] ||
+        { MERGE_WHAT="could not refresh: the pull request changed while its tables were rebuilt"; return 1; }
+    if [[ $queue == - ]]; then
+        # Removed meanwhile. By the queue: still wanted there. By hand: not undone.
+        queue_dropped "$last" && return 0
+        MERGE_WHAT="could not refresh: it was taken out of the merge queue by hand"
+        return 1
+    fi
+    [[ $queue == UNMERGEABLE ]] || { MERGE_WHAT="could not refresh: the queue entry is ${queue,,} now"; return 1; }
+    # shellcheck disable=SC2016  # $id is a GraphQL variable, not a shell one
+    gh api graphql -f id="$id" -f query='
+        mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { mergeQueueEntry { state } } }' \
+        </dev/null >>"$LOG" 2>&1 ||
+        { MERGE_WHAT="could not take it out of the merge queue, see $LOG"; return 1; }
+    DEQUEUED=1
+}
+
+# refresh_unmergeable <PR> — a queue entry in state UNMERGEABLE (#5831). A trial
+# merge with main says why. Uses refresh_pr's branch and oid.
+refresh_unmergeable() {
+    local pr=$1 main head conflicted status=0 path outside='' note
+    fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
+    conflicted=$(text_conflicts "$head" "$main") || status=$?
+    ((status != 0)) || { report QUEUED "(unmergeable, no conflict with main)"; return; }
+    ((status == 1)) || { report SKIPPED "(could not trial-merge main, see $LOG)"; return; }
+    load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
+    while IFS= read -r path; do
+        classify_path "$path"
+        [[ $KIND != source ]] || outside+=" $path"
+    done <<<"$conflicted"
+    [[ -z $outside ]] || { report NEEDS-AGENT "conflicts with main outside the generated tables:$outside"; return; }
+
+    QUEUE_PR=$pr QUEUE_OID=$oid DEQUEUED=0 BEFORE_PUSH=leave_queue
+    merge_main "$branch" "$REGEN"
+    BEFORE_PUSH=''
+    case $MERGE in
+        refreshed | regenerated)
+            # It was in the queue, so it is wanted there again.
+            note="($(enqueue "$pr"))"
+            [[ $DRY_RUN == 0 ]] || note+="(dry run: still queued, nothing pushed)"
+            [[ -z $MERGE_FILES ]] || note+="(rewrote $(some_files "$MERGE_FILES"))"
+            report "${MERGE^^}" "$note"
+            ;;
+        conflict) report NEEDS-AGENT "$MERGE_WHAT" ;;  # before the push: still queued
+        *)
+            # Out of the queue with nothing pushed: nothing else would pick it up.
+            if [[ $DEQUEUED == 1 ]]; then
+                report NEEDS-AGENT "taken out of the merge queue, then: $MERGE_WHAT"
+            else
+                report SKIPPED "(${MERGE_WHAT:-could not refresh: the branch moved})"
+            fi
+            ;;
+    esac
+}
+
 refresh_pr() {
-    local pr=$1 state fork base branch oid mergeable queue auto last broken
+    local pr=$1 state fork base branch oid mergeable queue auto last id broken
     read_pr "$pr" || { report SKIPPED "(could not read the pull request, see $LOG)"; return; }
 
     [[ $state == OPEN ]] || { report SKIPPED "(${state,,})"; return; }
     [[ $fork == false ]] || { report SKIPPED "(from a fork)"; return; }
     [[ $base == main ]] || { report SKIPPED "(base is $base, not main)"; return; }
     ! protected_branch "$branch" || { report SKIPPED "($branch is never pushed to)"; return; }
+    [[ $queue != UNMERGEABLE ]] || { refresh_unmergeable "$pr"; return; }
     [[ $queue == - ]] || { report SKIPPED "(in the merge queue)"; return; }
 
     # No merge, re-run or enqueue can make a broken workflow file report. If
@@ -868,10 +951,10 @@ refresh_pr() {
     head_checks "$oid"
     local note=''
     if [[ $CHECKS == flaky && $RERUN_FLAKY == 1 && $mergeable != CONFLICTING ]]; then
-        local id
-        for id in "${RERUN_IDS[@]}"; do
-            [[ $DRY_RUN == 1 ]] || gh run rerun "$id" --failed -R "$SLUG" </dev/null >>"$LOG" 2>&1 ||
-                { report SKIPPED "(could not re-run $id, see $LOG)"; return; }
+        local run
+        for run in "${RERUN_IDS[@]}"; do
+            [[ $DRY_RUN == 1 ]] || gh run rerun "$run" --failed -R "$SLUG" </dev/null >>"$LOG" 2>&1 ||
+                { report SKIPPED "(could not re-run $run, see $LOG)"; return; }
         done
         [[ $wanted == 0 ]] || note="; $(enqueue "$pr")"
         report RERAN "($CHECKS_WHAT$note)"
@@ -951,7 +1034,7 @@ usage() {
 }
 
 main() {
-    RERUN_FLAKY=0 DRY_RUN=0 REGEN=on
+    RERUN_FLAKY=0 DRY_RUN=0 REGEN=on BEFORE_PUSH=''
     local by_branch=0 check_only=0 rows_only=0 targets=() argument
     for argument in "$@"; do
         case $argument in
