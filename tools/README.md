@@ -41,6 +41,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `NO-CI` | 10 minutes after the head commit (or the last update of the pull request) CI or `dco` never started, or the CI jobs finished and `build-test` never reported | label `needs-agent` and a comment "CI never started for <sha>" |
 | `STUCK` | Green with auto-merge on, and no queue entry 20 minutes after the push | runs `pr-refresh.sh` (up to date, auto-merge set again); not queued after 3 tries: label and comment |
 | `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment; it never sets auto-merge itself |
+| `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it |
 
@@ -81,7 +82,7 @@ call the API to wait for a check. Everything else a session needs to know about 
 request comes from this script's lines or its wake.
 
 It never merges, closes or force-pushes, and never enqueues a pull request that was not
-already set to auto-merge; only `pr-refresh.sh` pushes or enqueues, by its own rules.
+already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
 Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the

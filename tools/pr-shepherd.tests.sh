@@ -80,7 +80,7 @@ export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHE
 NOW=1800000000
 
 # world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
-# n; draft; auto; queue; labels; mergeable; mss; committed (seconds ago); updated;
+# n; draft; auto; queue; queue_state; position; labels; mergeable; mss; committed (seconds ago); updated;
 # contexts ([name, status, conclusion]); comments; event ([type, reason, seconds ago]).
 cat >"$T/world.py" <<'EOF'
 import json, sys
@@ -105,7 +105,7 @@ for p in json.load(sys.stdin):
         'mergeStateStatus': p.get('mss', 'BLOCKED'), 'updatedAt': iso(p.get('updated', 100000)),
         'labels': {'nodes': [{'name': x} for x in p.get('labels', [])]},
         'autoMergeRequest': {'enabledAt': iso(0)} if p.get('auto') else None,
-        'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': 1} if p.get('queue') else None,
+        'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
         'comments': {'nodes': [{'body': b} for b in p.get('comments', [])]},
         'timelineItems': {'nodes': events},
         'commits': {'nodes': [{'commit': {'oid': 'x', 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
@@ -292,21 +292,116 @@ world '[{"n":55,"committed":3000,"updated":3000,"contexts":'"$CI_RUNNING"'}]'
 shep --once
 check "checks still running are not UNQUEUED" lacks "55 "
 
-# A queue entry the queue cannot build: UNMERGEABLE, reported once it has lasted.
+# A queue entry the queue cannot build: UNMERGEABLE, acted on once it has lasted.
+# pr-refresh trial-merges main (#5831); it merges cleanly: the label.
+UNMERGEABLE='[{"n":56,"queue":true,"queue_state":"UNMERGEABLE","contexts":'"$CI_GREEN"'}]'
 fresh
-world '[{"n":56,"queue":true,"queue_state":"UNMERGEABLE","contexts":'"$CI_GREEN"'}]'
+world "$UNMERGEABLE"
+echo "QUEUED 56 (unmergeable, no conflict with main)" >"$FAKE_GH/refresh-56"
 shep --once
-check "UNMERGEABLE is seen first, not labelled at once" has "56 UNMERGEABLE (queue entry UNMERGEABLE, first seen 0 s ago)"
-check "so no label yet" uncalled "labels"
+check "UNMERGEABLE is seen first, not acted on at once" has "56 UNMERGEABLE (queue entry UNMERGEABLE, first seen 0 s ago)"
+check "so nothing is run or written" test ! -s "$FAKE_GH/calls"
 now_is $((NOW + 200))
-world '[{"n":56,"queue":true,"queue_state":"UNMERGEABLE","contexts":'"$CI_GREEN"'}]'
+world "$UNMERGEABLE"
 shep --once
-check "after 3 minutes it is reported" has "56 UNMERGEABLE queue entry UNMERGEABLE for 200 s"
+check "after 3 minutes pr-refresh is asked" called "refresh --rerun-flaky 56"
+check "an entry that merges cleanly with main: the label" has "56 NEEDS-AGENT queue entry UNMERGEABLE for 200 s"
 check "labelled with one comment" test "$(count_calls issues/56/comments)" == 1
+check "that says so" called "it merges cleanly with main"
 check "WAKE 56" test "${OUT##*$'\n'}" == "WAKE 56"
 shep --once
 check "and only once" test "$(count_calls issues/56/comments)" == 1
+check "pr-refresh ran once" test "$(count_calls 'refresh --rerun-flaky 56')" == 1
+check "later passes say so" has "56 UNMERGEABLE (reported for"
 now_is "$NOW"
+
+# unmergeable <spec> — first seen on one pass, then 200 s later
+unmergeable() {
+    world "$1"
+    shep --once
+    now_is $((NOW + 200))
+    world "$1"
+    shep --once
+}
+
+# Generated tables only: dequeued, refreshed and queued again by pr-refresh; no label.
+fresh
+echo "REGENERATED 59 (re-enqueued)(rewrote Majik.Core/CardData/Catalog/next.tsv)" >"$FAKE_GH/refresh-59"
+unmergeable '[{"n":59,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+check "generated tables only: REFRESHED" has "59 REFRESHED"
+check "no needs-agent" uncalled "labels"
+check "QUIET" test "${OUT##*$'\n'}" == QUIET
+now_is 1800000000
+
+# Any other conflict: the label, naming the files.
+fresh
+echo "NEEDS-AGENT 60 conflicts with main outside the generated tables: Majik.Core/Game.cs Majik.Core/Stack.cs" >"$FAKE_GH/refresh-60"
+unmergeable '[{"n":60,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+check "a source conflict: the label" called "issues/60/labels -f labels[]=needs-agent"
+check "and the comment names the files" called "outside the generated tables: Majik.Core/Game.cs Majik.Core/Stack.cs"
+check "WAKE 60" test "${OUT##*$'\n'}" == "WAKE 60"
+now_is 1800000000
+
+# pr-refresh ran but could not queue it again: the label.
+fresh
+echo "REGENERATED 61 (re-enqueue failed, auto-merge is still unset, see /x)" >"$FAKE_GH/refresh-61"
+unmergeable '[{"n":61,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+check "refreshed but not queued again: the label" called "issues/61/labels"
+now_is 1800000000
+
+# It could not do anything yet: tried again after 5 minutes, three times, then the label.
+fresh
+STUCK_QUEUE='[{"n":62,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+echo "SKIPPED 62 (could not take it out of the merge queue, see /x)" >"$FAKE_GH/refresh-62"
+unmergeable "$STUCK_QUEUE"
+check "a step that failed is not labelled at once" uncalled "labels"
+now_is $((NOW + 60))
+shep --once
+check "nor tried again a minute later" has "62 UNMERGEABLE (pr-refresh ran 60 s ago)"
+for at in 600 1000 1400; do
+    now_is $((1800000000 + at))
+    shep --once
+done
+check "three tries and no more" test "$(count_calls 'refresh --rerun-flaky 62')" == 3
+check "then the label" called "issues/62/labels"
+now_is 1800000000
+
+# Behind other entries and no conflict with main: they may be the conflict. Waited for.
+BEHIND='[{"n":63,"queue":true,"queue_state":"UNMERGEABLE","position":2,"contexts":'"$CI_GREEN"'}]'
+fresh
+unmergeable "$BEHIND"
+check "behind other entries, merging with main: waits for them" has "63 UNMERGEABLE (no conflict with main: waiting for the entries ahead of it)"
+check "nothing is run or written" test ! -s "$FAKE_GH/calls"
+now_is $((1800000000 + 3700))
+echo "QUEUED 63 (unmergeable, no conflict with main)" >"$FAKE_GH/refresh-63"
+shep --once
+check "after an hour it is not waited for any longer" called "issues/63/labels"
+now_is 1800000000
+# Once it conflicts with main, the entries ahead do not matter.
+fresh
+echo "REGENERATED 63 (re-enqueued)" >"$FAKE_GH/refresh-63"
+unmergeable '[{"n":63,"queue":true,"queue_state":"UNMERGEABLE","position":2,"mergeable":"CONFLICTING","contexts":'"$CI_GREEN"'}]'
+check "behind other entries but in conflict with main: refreshed" has "63 REFRESHED"
+now_is 1800000000
+
+# An agent has it: not touched.
+fresh
+unmergeable '[{"n":64,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","labels":["needs-agent"],"contexts":'"$CI_GREEN"'}]'
+check "with needs-agent the entry is the agent's" has "64 NEEDS-AGENT (labelled needs-agent"
+check "nothing is run or written" test ! -s "$FAKE_GH/calls"
+now_is 1800000000
+
+# A dry run runs nothing.
+fresh
+world "$UNMERGEABLE"
+shep --once
+now_is $((NOW + 200))
+world "$UNMERGEABLE"
+shep --once --dry-run
+check "a dry run says what it would do for an unmergeable entry" has "would run pr-refresh.sh --rerun-flaky 56"
+check "and runs nothing" test ! -s "$FAKE_GH/calls"
+now_is 1800000000
+NOW=1800000000
 
 # A drop whose merge_group run failed on a generated table: pr-refresh regenerates and enqueues.
 fresh
