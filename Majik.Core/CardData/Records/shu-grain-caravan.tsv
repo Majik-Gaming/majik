@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shu Grain Caravan	hash	ccdd3b8c63ba84ac	
+Shu Grain Caravan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Shu Grain Caravan	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

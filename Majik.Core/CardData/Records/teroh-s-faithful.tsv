@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teroh's Faithful	hash	a3e433536e21941f	
+Teroh's Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Cleric 1/4
+Teroh's Faithful	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

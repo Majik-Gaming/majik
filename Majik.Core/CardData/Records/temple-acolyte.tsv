@@ -1,0 +1,4 @@
+card	line	proved by	text
+Temple Acolyte	hash	cb83f8eeb5244d28	
+Temple Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/3
+Temple Acolyte	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

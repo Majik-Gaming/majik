@@ -1,0 +1,4 @@
+card	line	proved by	text
+Koala-Sheep	hash	20414c70f2e9b65e	
+Koala-Sheep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bear Sheep 3/2
+Koala-Sheep	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.

@@ -87,7 +87,6 @@ public sealed class CombatKeywordLinesInAGameTests
     // and here it is the subject: each game below names the faults it expects
     // and fails on any other.
     [ExpectsContainedFault]
-    [ProvesFamily("line.combat-keyword", Scenario.Baseline)]
     public Task EveryCombatKeywordLine_ActsOnItsCreatureInCombat(string name) => PlaysCard(name, Variant.Plain);
 
     /// <summary>The family's games of one card, under a generated scenario.</summary>
@@ -528,7 +527,17 @@ public sealed class CombatKeywordLinesInAGameTests
 
     private static readonly string[] Library = ["Wastes", "Wastes", "Wastes"];
 
-    internal static TestGame NewGame(Variant v = Variant.Plain) => Table.New(v, Library);
+    internal static TestGame NewGame(Variant v = Variant.Plain)
+    {
+        var game = Table.New(v, Library);
+        if (v == Variant.ThreeSeats)
+        {
+            game.Place(game.Bob, "Mountain");
+            game.Place(game.Bob, "Forest", ZoneType.Hand);
+            game.Place(game.Bob, "Island", ZoneType.Graveyard);
+        }
+        return game;
+    }
 
     private static Player You(TestGame g) => Table.Of(g).You;
 
@@ -606,12 +615,46 @@ public sealed class CombatKeywordLinesInAGameTests
         if (attackers.Count > 0)
             g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToList()));
         g.Script(defender).QueueBlockers(new BlockPlan(blocks.Select(b => new BlockerDeclaration(b.Blocker, b.Attacker)).ToList()));
+        var bystander = Table.Of(g).Bystanders.SingleOrDefault();
+        var bystanderSeat = bystander is null ? -1 : Array.IndexOf(g.Players.ToArray(), bystander);
+        var bystanderPermanents = bystander?.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Select(p => (Card: p, p.IsTapped)).ToArray();
+        var before = bystander is null ? null : Snapshot.Of(g);
+
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
         using var faults = EngineDiagnostics.Collect();
         await g.RunTurnAsync(attacker);
-        foreach (var bystander in Table.Of(g).Bystanders)
-            damage.Should().NotContain(d => attackers.Contains(d.Source) && ReferenceEquals(d.TargetPlayer, bystander),
-                "a creature deals combat damage to the player it attacks and no other (CR 510.1b)");
+        if (bystander is not null)
+        {
+            attacks.Should().NotContain(a => !ReferenceEquals(a.DefendingPlayer, defender),
+                "the attackers were declared against the chosen defender (CR 508.1b)");
+            blocked.Should().NotContain(b => !ReferenceEquals(b.Blocker.Controller, defender),
+                "the defending seat declares the blocks (CR 509.1a)");
+            var expected = before!.Seats.ToArray();
+            var bystanderDamage = damage.Where(d => ReferenceEquals(d.TargetPlayer, bystander)
+                || ReferenceEquals(d.TargetCard?.Controller, bystander));
+            if (attacks.Any(a => a.Attacker.Name == "Adeline, Resplendent Cathar"))
+            {
+                // Adeline's separate attack trigger puts a 1/1 Human into combat against each opponent (CR 508.4).
+                var hit = bystanderDamage.Should().ContainSingle().Which;
+                hit.Source.Name.Should().Be("Human");
+                hit.Source.IsToken.Should().BeTrue();
+                hit.Source.Controller.Should().BeSameAs(attacker);
+                hit.TargetPlayer.Should().BeSameAs(bystander);
+                hit.Amount.Should().Be(1);
+                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 1 };
+            }
+            else
+            {
+                bystanderDamage.Should().BeEmpty("combat only involves the combatants and the defending player (CR 510.1b–d)");
+            }
+            ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), bystanderSeat);
+            foreach (var (card, wasTapped) in bystanderPermanents!)
+            {
+                card.IsTapped.Should().Be(wasTapped);
+                card.WasDealtDamageThisTurn.Should().BeFalse();
+            }
+        }
         return new Fought(attacks, blocked, damage, faults.Faults);
     }
 
