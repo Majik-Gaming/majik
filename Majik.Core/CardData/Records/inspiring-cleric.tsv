@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspiring Cleric	hash	c3b81c997fd09686	
+Inspiring Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Vampire Cleric 3/2
+Inspiring Cleric	1	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

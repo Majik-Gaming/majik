@@ -400,7 +400,7 @@ rule	status	mechanism	owner
 118.13b	not started		
 118.13c	not started		
 118.14	not started		
-119.1	proved in a game	LandEntersGainLifeFamily; DamageDealtEvent; DamageType	
+119.1	proved in a game	DamageDealtEvent; DamageType	
 119.1a	not started		
 119.1b	not started		
 119.1c	cited elsewhere		

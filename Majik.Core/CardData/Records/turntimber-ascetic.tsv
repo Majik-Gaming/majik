@@ -1,0 +1,4 @@
+card	line	proved by	text
+Turntimber Ascetic	hash	92e67a48252b5871	
+Turntimber Ascetic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Giant Cleric 5/4
+Turntimber Ascetic	1	family:enters-gain-life(3)	When this creature enters, you gain 3 life.
