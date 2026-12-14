@@ -254,7 +254,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         IsOnlyAMountain(game, pool, game.Bob);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3696")]
+    [Fact]
     public void Magus_EnteringInACopyOfTheGame_Applies()
     {
         using var game = TwoSeats();
@@ -437,7 +437,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         opt.Zone.Should().Be(ZoneType.Graveyard, "the live game is untouched");
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5785")]
+    [Fact] // CR 702.108a: the copy has the triggered abilities in force (#5823).
     public async Task Monk_OnTheBattlefieldWhenTheGameIsCopied_HasProwessThere()
     {
         using var game = TwoSeats();
@@ -637,7 +637,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         }
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3696")]
+    [Fact]
     public void Riddler_EnteringInACopyOfTheGame_AddsThere()
     {
         using var game = TwoSeats();
