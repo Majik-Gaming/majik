@@ -389,7 +389,7 @@ rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
 388	row:92f99991eeee	candidate row	2	1	15.833	31	31	unowned	Buyback {M}
 389	row:f99ffd4a0790	candidate row	2	3	14.917	29	29	unowned	Flanking
 390	row:08193528c533	candidate row	2	0	14.583	33	33	unowned	Plot {M}
-391	row:71902598bb36	candidate row	2	5	14.200	26	26	unowned	Protection from white
+391	row:71902598bb36	candidate row	2	5	14.367	26	26	unowned	Protection from white
 392	node:4b5de451071d	candidate node	2	5	14.001	32	32		keyword: Protection from red
 393	row:f5da8fc9aa0c	candidate row	2	7	13.700	25	25	unowned	This creature can't attack unless defending player controls an Island.
 394	node:4173628636b4	candidate node	2	4	13.417	36	36		keyword: Protection from black
@@ -1625,7 +1625,7 @@ rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
 1624	node:b6e8184737f0	candidate node	0	23	84.379	363	369		keyword: Lifelink
 1625	node:f8829c32904f	candidate node	0	0	82.443	629	638		granted keyword: haste
 1626	node:c1b4da620996	candidate node	0	0	81.292	558	563		granted keyword: trample
-1627	row:5f8680502f73	candidate row	0	0	80.233	190	190	unowned	Kicker {M}
+1627	row:5f8680502f73	candidate row	0	0	80.400	190	190	unowned	Kicker {M}
 1628	node:d3030a25e865	candidate node	0	23	78.369	329	333		keyword: Deathtouch
 1629	node:dd622ecc32f0	candidate node	0	8	78.056	293	293		keyword: Cycling {M}
 1630	node:bf57179cc5bd	candidate node	0	19	78.055	310	310		keyword: Defender
