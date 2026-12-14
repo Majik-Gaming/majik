@@ -107,7 +107,9 @@
 # pull request is not in that answer, for all such together), never faster than
 # every 90 seconds, and on a rate limit it waits (60 seconds at least, then
 # longer) instead of retrying.
-# A rejected refresh push is rechecked on the next pass before escalation.
+# A rejected refresh push is rechecked on the next pass before escalation. A pull
+# request the refresh had taken out of the merge queue is labelled on that pass if
+# it conflicts, else when it is still not queued 20 minutes after the last push.
 # Labels and comments go through the REST API, one write a second at most.
 #
 # It never merges, closes, force-pushes or enqueues a pull request that had no
@@ -272,12 +274,9 @@ for pr in prs['nodes']:
         out('REC', 'back:%d:%s' % (num, sha))
     stranded = (handled and not auto and queue is None and not dropped and not pr['isDraft']
                 and bool(events) and events[0]['__typename'] == 'RemovedFromMergeQueueEvent')
-    # A refused queue refresh can also leave the PR dequeued. A fresh, mergeable
-    # state clears that attempt so a reviewer's successful push is left alone.
-    rejected_after_dequeue = stranded and latest('rejected:unmergeable:%d:' % num) >= tried
-    if rejected_after_dequeue and not conflicting and pr['mergeable'] == 'MERGEABLE':
-        out('REC', 'back:%d:%s' % (num, sha))
-        stranded = False
+    # When our push was refused after the dequeue, 0 when it was not.
+    rejected_at = latest('rejected:unmergeable:%d:' % num)
+    rejected_at = rejected_at if stranded and rejected_at >= tried else 0
     watched = (not pr['isDraft']) and (auto or queue is not None or watch_label in labels or dropped or stranded)
     watched_anyway = watched
     if explicit or num in named:
@@ -322,6 +321,12 @@ for pr in prs['nodes']:
 
     if not watched and not probe:
         continue
+
+    # When the head commit reached GitHub: the commit date, or the last update of
+    # the pull request (a push, auto-merge being switched on) if later: a commit
+    # made earlier and pushed now is not old.
+    pushed = max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) if commit else now
+    age = now - pushed
 
     def done(kind):
         return ('<!-- pr-shepherd:%s:%s -->' % (kind, sha)) in comments or ('labelled:%s:%d:%s' % (kind, num, sha)) in state
@@ -369,17 +374,14 @@ for pr in prs['nodes']:
         result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
         continue
     if stranded:
-        if rejected_after_dequeue and not conflicting:
-            result('WAITING', '(checking mergeability after a rejected refresh push)')
+        # The push that beat ours may have resolved the conflict (#5878). Its
+        # pusher gets as long as any unqueued pull request to queue it again; it
+        # stays tracked, since nothing else would ever look at it.
+        if rejected_at and not conflicting and now - max(rejected_at, pushed) < unqueued_after:
+            result('WAITING', '(out of the queue after a rejected refresh push: %d min to be queued again)' % (unqueued_after // 60))
             continue
         result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
-
-    # When the head commit reached GitHub: the commit date, or the last update of
-    # the pull request (a push, auto-merge being switched on) if later: a commit
-    # made earlier and pushed now is not old.
-    pushed = max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) if commit else now
-    age = now - pushed
 
     contexts = {}
     rollup = commit['statusCheckRollup'] if commit else None
@@ -752,8 +754,10 @@ pass() {
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" ;;
         esac
         if [[ $STATE_WORD == HELD ]]; then
-            # classify already deduplicated this report by head, not message.
-            echo "HELD $number $detail"
+            # Once for each head. classify sees to that through the state file,
+            # which a dry run does not write: LAST covers a dry --loop.
+            [[ ${LAST[$number]-} == "HELD $sha" ]] || echo "HELD $number $detail"
+            LAST[$number]="HELD $sha"
             continue
         fi
         line="$number $STATE_WORD $detail${NOTE:+; $NOTE}"

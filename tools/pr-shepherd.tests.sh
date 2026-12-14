@@ -884,6 +884,11 @@ check "the loop reports each held conflict head once" test "$(grep -cx 'HELD 40 
 check "held heads perform no actions before the PR closes" test ! -s "$FAKE_GH/calls"
 check "a held named PR still ends the loop when it closes" last_is "DONE merged=- closed=40"
 
+# A dry run records nothing; its loop still says it once for each head.
+rm -f "$FAKE_GH/graphql-count" "$T/state"
+shep --loop --dry-run --wake-on-merge 40
+check "a dry loop too reports each held conflict head once" test "$(grep -cx 'HELD 40 conflicts with main; the holder refreshes' <<<"$OUT")" == 2
+
 # An ordinary refresh reports a refused push as SKIPPED. A later poll sees the
 # reviewer's new, mergeable head. Neither poll labels the pull request.
 fresh
@@ -919,7 +924,27 @@ for status in UNKNOWN MERGEABLE CONFLICTING; do
         check "a dequeued PR with $status mergeability gets no stale label" uncalled "issues/40/"
     fi
     check "queue rejection adds no API read" test "$(cat "$FAKE_GH/graphql-count") $(lookups)" == "3 0"
+    [[ $status != CONFLICTING ]] || continue
+    # Nobody queues it again: it must not be forgotten.
+    now_is $((NOW + 1200))
+    world '[{"n":40,"mergeable":"'"$status"'","event":["REMOVED","MANUAL",1290]}]'
+    shep --once
+    check "still out of the queue 20 minutes later ($status): an agent" last_is "WAKE 40"
 done
+
+# Queued again by whoever beat our push: the episode is over, and a later removal
+# by a person is left alone.
+fresh
+now_is 1800000000
+echo "NEEDS-AGENT 40 taken out of the merge queue, then: push rejected (did the branch move?), see /x" >"$FAKE_GH/refresh-40"
+unmergeable "$QUEUE_CONFLICT"
+now_is $((NOW + 90))
+world '[{"n":40,"auto":true,"contexts":'"$CI_RUNNING"'}]'
+shep --once
+now_is $((NOW + 1800))
+world '[{"n":40,"event":["REMOVED","MANUAL",60]}]'
+shep --once
+check "queued again, later taken out by a person: left alone" uncalled "issues/40/"
 now_is 1800000000
 
 # Green, auto-merge on, never queued: refreshed, not a wake.

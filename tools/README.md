@@ -49,6 +49,8 @@ A comment and label are added once for each head commit (a hidden marker
 `<!-- pr-shepherd:<kind>:<sha> -->` in the comment, and a state file under `$TMPDIR`).
 `pr-refresh.sh` is tried at most three times for one commit, five minutes apart.
 After a rejected push, the shepherd checks the current state in its next scheduled pass.
+A pull request that refresh had taken out of the merge queue is labelled on that pass if it
+conflicts with `main`, else when it is still not queued 20 minutes after the last push.
 Remove the label `needs-agent` when the agent has finished, not when it takes the pull
 request over: the agent is timed only while the label is on (below). A new head commit is
 judged again.
