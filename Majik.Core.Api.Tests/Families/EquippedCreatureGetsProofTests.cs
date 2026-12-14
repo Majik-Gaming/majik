@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -550,7 +551,12 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         LiveTable Position() => LiveTable.Create(
             new Seat(Battlefield: [Bears, Mastodon, name, "Mountain", "Mountain"]), new Seat());
 
+        static string Fingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(21));
         var table = Position();
+        table.KeepOpeningHands = true;
         using var original = table.Facade;
         var first = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Bears);
         var second = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Mastodon);
@@ -559,11 +565,15 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         table.TargetOrder.Enqueue(first.InstanceId);
         table.TargetOrder.Enqueue(second.InstanceId);
         GameSnapshot? saved = null;
+        string? atSave = null;
         table.Observe = prompt =>
         {
             if (prompt.PlayerId == table.Alice.Id && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
-                && ReferenceEquals(splitter.AttachedTo, second))
-                saved ??= original.SaveSnapshot();
+                && ReferenceEquals(splitter.AttachedTo, second) && saved is null)
+            {
+                saved = original.SaveSnapshot();
+                atSave = Fingerprint(original);
+            }
         };
         var activations = 0;
         await table.RunAsync(prompt =>
@@ -584,7 +594,9 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         Stats(second, 3 + power, 5 + toughness);
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(21));
         using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        Fingerprint(restored).Should().Be(atSave);
         var battlefield = restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
         var restoredFirst = battlefield.Single(c => c.Name == Bears);
         var restoredSecond = battlefield.Single(c => c.Name == Mastodon);

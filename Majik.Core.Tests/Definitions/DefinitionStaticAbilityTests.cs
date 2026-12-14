@@ -231,6 +231,84 @@ public class DefinitionStaticAbilityTests
     }
 
     [Fact]
+    public void ASelectorReadingPower_IsRefusedBeforeItCanReenterTheLayerPass()
+    {
+        // A +1/+1 banner takes a 2/2 across the threshold, so this effect must wait for it (CR 613.8).
+        var definition = CardDefinition.Artifact("Fixture Threshold", "{2}")
+            .WithAbility(Gets(Selector.Permanents(ObjectFilter.PowerAtLeast(3)), 0, 1)).Build();
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*7c dependency*");
+    }
+
+    [Fact]
+    public void AFormulaCountingByPower_IsAlsoALayerSevenDependency()
+    {
+        var count = Quantity.Count(Selector.Permanents(ObjectFilter.PowerAtLeast(3)));
+        var definition = CardDefinition.Artifact("Fixture Threshold", "{2}")
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
+                new LayerPart.PtModify(PtFormula.Each(count))))).Build();
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*7c dependency*");
+    }
+
+    [Fact]
+    public void AQuantityThatTheLiveServiceCannotEvaluate_IsRefusedAtBuildTime()
+    {
+        var count = Quantity.CardTypesAmong(Selector.CardsIn(ZoneType.Graveyard));
+        var definition = CardDefinition.Artifact("Fixture Graveyard", "{2}")
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
+                new LayerPart.PtModify(PtFormula.Each(count))))).Build();
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*fixed power and toughness*");
+    }
+
+    [Fact]
+    public void AStaticWithAnExplicitDuration_IsRefused()
+    {
+        var effect = new ContinuousEffectDef(Selector.AttachedTo,
+            [new LayerPart.PtModify(PtFormula.Of(1, 1))], DurationDef.UntilEndOfTurn);
+        var definition = CardDefinition.Artifact("Fixture Duration", "{2}")
+            .WithAbility(new AbilityDef.Static(effect)).Build();
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*battlefield duration*");
+    }
+
+    [Fact]
+    public void AStaticChangingCardsInAnotherZone_IsRefused()
+    {
+        var definition = CardDefinition.Artifact("Fixture Graveyard", "{2}")
+            .WithAbility(Gets(Selector.CardsIn(ZoneType.Graveyard), 1, 1)).Build();
+        var build = () => DefinitionBuild.Build(definition, Alice);
+        build.Should().Throw<NotSupportedException>().WithMessage("*selector*");
+    }
+
+    [Fact]
+    public async Task ACopyReplacesThePrintedBonusUntilItEnds()
+    {
+        var bear = Bear();
+        var blade = OnBattlefield(Blade());
+        var gear = OnBattlefield(Blade(4, -1, "Fixture Gear"));
+        var effects = _game.Services.Effects;
+        var printed = effects.RegisteredEffects.OfType<DefinedStaticEffect>().Single(e => e.Anchor == blade);
+        var before = printed.Timestamp;
+        await Equip(blade, bear);
+        printed.Timestamp.Should().Be(blade.Timestamp);
+        printed.Timestamp.CompareTo(before).Should().BePositive("attaching renews the timestamp (CR 613.7e)");
+
+        var copy = CopyEffects.RegisterCopy(effects, blade, gear);
+        effects.SyncAbilityGrants();
+        Stats(bear, 6, 1, "the copy has only the copied ability (CR 707.2)");
+        var silence = AbilityEffects.PermanentsLoseAll(Bear(Bob), ObjectFilter.Is(CardType.Artifact));
+        effects.Register(silence);
+        Stats(bear, 2, 2, "layer 6 removes the copied ability before layer 7c");
+        effects.Unregister(silence);
+        Stats(bear, 6, 1, "the copy is still in effect");
+        effects.Unregister(copy);
+        effects.SyncAbilityGrants();
+        Stats(bear, 4, 3, "the original ability applies again");
+    }
+
+    [Fact]
     public void AStaticOfTwoLayers_IsRefused()
     {
         var definition = CardDefinition.Artifact("Fixture Wing", "{2}")
@@ -240,7 +318,7 @@ public class DefinitionStaticAbilityTests
 
         var build = () => DefinitionBuild.Build(definition, Alice);
 
-        build.Should().Throw<NotSupportedException>().WithMessage("*more than one layer*");
+        build.Should().Throw<NotSupportedException>().WithMessage("*more than one layer*#5940*");
     }
 
     [Fact]
