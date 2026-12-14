@@ -157,7 +157,7 @@ public sealed partial class ManaPaymentResolver
             return null;
         var groups = options.Select((group, index) => (group, index)).Where(item => item.group.Count != 0)
             .GroupBy(item => (ICard)item.group[0].Source)
-            .Select(bySource => (Source: bySource.Key, Abilities: bySource.First().group,
+            .Select(bySource => new SourceGroup(bySource.Key, bySource.First().group,
                 Required: everySource ? bySource.Count() : bySource.Any(g => g.index == required) ? 1 : 0,
                 Repeated: bySource.Skip(1).Any())).ToArray();
         if (groups.Length == 0)
@@ -208,16 +208,19 @@ public sealed partial class ManaPaymentResolver
                 interchangeableTaps.Add(source, (source.Name, unit.Color, unit.Lasts, unit.Snow));
         }
 
-        // #5808, CR 601.2g — plain sources are decided first, once
-        // (PlainFrontier); the search in order is over the rest only.
+        // #5808, #5862, CR 601.2g — plain and order-free sources are decided
+        // first, once (PlainFrontier); the search in order is over the rest only.
         var snowMatters = cost.Snow > 0 || filters.Any(a => a.ExtraCost!.Mana!.Snow > 0);
         var chosenFromElsewhere = sacrificeEligible.Concat(tapEligible).SelectMany(set => set)
             .Concat((spend?.ObjectCosts ?? []).SelectMany(e => (e.Part ?? e.Read(payer).Part)?.Eligible ?? []))
             .Concat(nominated ?? []).Concat(spend?.Tapped ?? []).Concat(spend?.Taken ?? []).Concat(spend?.Attacking ?? [])
             .ToHashSet(ReferenceEqualityComparer.Instance);
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
-        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-            && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray();
+        var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
+        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : DecidedFirst(
+            groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
+                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray(),
+            groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
@@ -232,10 +235,12 @@ public sealed partial class ManaPaymentResolver
             // price, as the search in order uses it.
             bool Needed(IManaAbility a) =>
                 cost.HybridResolutions().Any(way => Helps(way, Count(opening), ProjectedManaAbility.CountsOf(a)));
-            starts = PlainFrontier(plainGroups.Select(g => g.Abilities).ToList(), cost,
+            var plainSources = plainGroups.Select(g => g.Abilities).ToList();
+            starts = PlainFrontier(plainSources, cost,
                 NamedTypes(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))), most, everySource,
                 usable: a => everySource && !manual || filters.Length > 0 || Needed(a),
-                idle: a => manual && !Needed(a));
+                idle: a => manual && !Needed(a),
+                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife).Budget);
         }
 
         // An offer needs only one witness, of any size: try first the starts
