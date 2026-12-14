@@ -1,0 +1,4 @@
+card	line	proved by	text
+Needleshot Gourna	hash	3a365a12760a6f64	
+Needleshot Gourna	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 3/6
+Needleshot Gourna	1	family:combat-keyword(reach)	Reach

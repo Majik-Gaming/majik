@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moon Sprite	hash	17e82dfd3357e81a	
+Moon Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie 1/1
+Moon Sprite	1	family:combat-keyword(flying)	Flying

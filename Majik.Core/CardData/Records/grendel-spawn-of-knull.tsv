@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grendel, Spawn of Knull	hash	b771e7f14dec232b	
+Grendel, Spawn of Knull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Legendary Creature — Symbiote Dragon Villain 3/3
+Grendel, Spawn of Knull	1	family:combat-keyword(flying)	Flying
+Grendel, Spawn of Knull	2	family:combat-keyword(deathtouch)	Deathtouch

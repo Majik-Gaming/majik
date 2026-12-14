@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tempest Drake	hash	0a9c1bb81a51baac	
+Tempest Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Drake 2/2
+Tempest Drake	1	family:combat-keyword(flying;vigilance)	Flying, vigilance

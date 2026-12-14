@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jhovall Queen	hash	53fc1aaf0f907052	
+Jhovall Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Cat Rebel 4/7
+Jhovall Queen	1	family:combat-keyword(vigilance)	Vigilance

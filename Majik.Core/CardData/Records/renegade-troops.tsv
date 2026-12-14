@@ -1,0 +1,4 @@
+card	line	proved by	text
+Renegade Troops	hash	9453a91e6d477316	
+Renegade Troops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Soldier 4/2
+Renegade Troops	1	family:combat-keyword(haste)	Haste

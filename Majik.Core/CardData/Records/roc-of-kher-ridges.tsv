@@ -1,0 +1,4 @@
+card	line	proved by	text
+Roc of Kher Ridges	hash	2ff28cbb528c12f5	
+Roc of Kher Ridges	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Bird 3/3
+Roc of Kher Ridges	1	family:combat-keyword(flying)	Flying

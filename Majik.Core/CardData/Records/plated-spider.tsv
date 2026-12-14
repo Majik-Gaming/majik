@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plated Spider	hash	daef9fcd7f154f77	
+Plated Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spider 4/4
+Plated Spider	1	family:combat-keyword(reach)	Reach

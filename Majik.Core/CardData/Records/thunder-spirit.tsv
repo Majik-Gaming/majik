@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thunder Spirit	hash	5dd272797aa9ff0a	
+Thunder Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Elemental Spirit 2/2
+Thunder Spirit	1	family:combat-keyword(flying;first strike)	Flying, first strike

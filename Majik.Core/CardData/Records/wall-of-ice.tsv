@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wall of Ice	hash	c4e1e6500b0b6f6f	
+Wall of Ice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wall 0/7
+Wall of Ice	1	family:combat-keyword(defender)	Defender

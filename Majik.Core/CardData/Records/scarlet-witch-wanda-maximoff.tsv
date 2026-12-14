@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scarlet Witch, Wanda Maximoff	hash	beefc06bf72527d2	
+Scarlet Witch, Wanda Maximoff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Mutant Warlock Hero 2/3
+Scarlet Witch, Wanda Maximoff	1	family:combat-keyword(menace)	Menace

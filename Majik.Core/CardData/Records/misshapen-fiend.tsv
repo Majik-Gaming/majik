@@ -1,0 +1,4 @@
+card	line	proved by	text
+Misshapen Fiend	hash	ba3f576f297f1f60	
+Misshapen Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Horror Mercenary 1/1
+Misshapen Fiend	1	family:combat-keyword(flying)	Flying

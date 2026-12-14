@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ridgetop Raptor	hash	1357bf1f60245e9b	
+Ridgetop Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dinosaur Beast 2/1
+Ridgetop Raptor	1	family:combat-keyword(double strike)	Double strike

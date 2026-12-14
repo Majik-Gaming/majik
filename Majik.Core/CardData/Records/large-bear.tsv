@@ -1,0 +1,4 @@
+card	line	proved by	text
+Large Bear	hash	e60d28b206e3de4f	
+Large Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B/G}{B/G} Creature — Bear 5/5
+Large Bear	1	family:combat-keyword(reach;trample;haste)	Reach, trample, haste

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ogre Berserker	hash	fe8f41c21af37c16	
+Ogre Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Ogre Berserker 4/2
+Ogre Berserker	1	family:combat-keyword(haste)	Haste
