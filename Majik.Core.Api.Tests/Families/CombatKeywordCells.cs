@@ -268,22 +268,30 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("deathtouch", "Hill Giant", 2, 3, 0, false)]
-    [InlineData("trample", "Memnite", 1, 1, 1, false)]
-    [InlineData("first strike", "Grizzly Bears", 2, 2, 0, false)]
-    [InlineData("double strike", "Grizzly Bears", 2, 2, 0, true)]
+    [InlineData("deathtouch", "Hill Giant", 2, 0, 3, 0, false)]
+    // One point gets through the shield, and deathtouch acts on the damage that is left (CR 702.2b, 615.1).
+    [InlineData("deathtouch", "Hill Giant", 1, 1, 3, 0, true)]
+    [InlineData("trample", "Memnite", 1, 0, 1, 1, false)]
+    [InlineData("first strike", "Grizzly Bears", 2, 0, 2, 0, false)]
+    [InlineData("double strike", "Grizzly Bears", 2, 2, 2, 0, true)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = "deathtouch")]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = "trample")]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = "first strike")]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = "double strike")]
     public async Task PreventionChangesDamageAfterItIsAssigned(
-        string keyword, string blockerName, int prevention, int counterDamage, int excess, bool blockerDies)
+        string keyword, string blockerName, int prevention, int dealt, int counterDamage, int excess, bool blockerDies)
     {
         using var game = NewGame();
         var attacker = KeywordSubject(keyword).Put(game);
         var blocker = Other(game, game.Bob, blockerName);
         var shield = new PreventNextNDamageToCreatureShield(blocker, prevention);
         AtPriority(game, StepStateType.DeclareBlockers, () => game.Services.Replacements.Register(shield));
+        // The priority between the two damage steps: a strike's shield is used, and the blocker has not hit back.
+        var strikes = keyword is "first strike" or "double strike";
+        (int Shield, ZoneType Attacker)? betweenSteps = null;
+        if (strikes)
+            AtPriority(game, StepStateType.CombatDamage,
+                () => betweenSteps = (shield.RemainingPool, attacker.Zone));
 
         var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
 
@@ -294,9 +302,11 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
             ReferenceEquals(d.Source, blocker) && ReferenceEquals(d.TargetCard, attacker)).Which;
         returnHit.Amount.Should().Be(counterDamage);
         returnHit.IsFirstStrike.Should().BeFalse("the blocker deals its damage in the regular step (CR 510.4)");
+        if (strikes)
+            betweenSteps.Should().Be((0, ZoneType.Battlefield), "the shield met the first damage step (CR 510.4)");
         fought.Damage.Where(d => ReferenceEquals(d.Source, attacker) && ReferenceEquals(d.TargetCard, blocker))
             .Select(d => (d.IsFirstStrike, d.Amount)).Should().Equal(
-                blockerDies ? [(false, 2)] : Array.Empty<(bool, int)>(),
+                dealt > 0 ? [(false, dealt)] : Array.Empty<(bool, int)>(),
                 "prevented damage is not dealt, and only double strike hits again (CR 615.6, 702.4b)");
         blocker.Zone.Should().Be(blockerDies ? ZoneType.Graveyard : ZoneType.Battlefield, "prevented damage cannot destroy it (CR 702.2b, 615.6)");
         fought.DealtBy(attacker, game.Bob).Should().Be(excess, "trample assigns lethal first, even when damage will be prevented (CR 702.19b)");
