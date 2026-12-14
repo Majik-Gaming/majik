@@ -46,6 +46,10 @@ public sealed class ExileCastAlternativeCost : IAlternativeCost
         return ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, caster);
     }
 
+    /// <summary>CR 118.6 — the grant on the card says whether its holder pays
+    /// the card's mana cost (<see cref="ExileCastPrice.ItsManaCost"/>).</summary>
+    public bool ChargesItsManaCost(ICard card) => card is Card { RuntimeExileCastChargesItsManaCost: true };
+
     /// <summary>
     /// CR 118.9 — the spell resolves into its default destination. The
     /// runtime stamp is cleared by the granting effect's EOT subscription,

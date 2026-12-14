@@ -478,12 +478,12 @@ public partial class Card : ICard
         if (src.ChoicesMade?.Player is { } chosen && players.TryGetValue(chosen, out var cloned))
             ChoicesToWrite.Player = cloned;
 
-        // Relink exile-cast grant: the copy-ctor copies the player ref as-is; here
-        // we remap it to the cloned player so ReferenceEquals checks in
-        // ExileCastAlternativeCost succeed against the cloned caster, not the original.
-        // Preserves companion fields (cost, spendAsAnyColor).
+        // Relink exile-cast grant: the copy-ctor copies the whole grant, naming the
+        // original player; only the player is remapped, so ReferenceEquals checks
+        // in ExileCastAlternativeCost succeed against the cloned caster and the
+        // rest of the grant (price, any colour, madness) is as it was.
         if (src.RuntimeExileCastAllowedCaster is { } exA && players.TryGetValue(exA, out var cExA))
-            GrantRuntimeExileCast(cExA, src.RuntimeExileCastCost!, src.RuntimeExileCastSpendAsAnyColor);
+            RuntimeExileCastAllowedCaster = cExA;
 
         // Relink exile land-play grant (CR 305.2 — the land-play half): remap the
         // granted player to the cloned player so ReferenceEquals checks against
@@ -1247,24 +1247,53 @@ public partial class Card : ICard
     }
 
     /// <summary>
+    /// Whether the exile-cast grant charges this card's mana cost
+    /// (<see cref="Costs.ExileCastPrice.ItsManaCost"/>), so that a card with no
+    /// mana cost can't be cast under it (CR 118.6).
+    /// </summary>
+    public bool RuntimeExileCastChargesItsManaCost
+    {
+        get => _object?.Permissions?.RuntimeExileCastChargesItsManaCost ?? false;
+        private set => PermissionWrite.RuntimeExileCastChargesItsManaCost = value;
+    }
+
+    /// <summary>
     /// Stamp an exile-cast grant on this card. <paramref name="allowedCaster"/>
-    /// is the player who may cast (need not be the owner); <paramref name="cost"/>
-    /// is the mana cost they pay (typically the card's printed cost).
+    /// is the player who may cast (need not be the owner); <paramref name="price"/>
+    /// is what they pay: this card's mana cost, or nothing (CR 118.6, 118.9).
     /// <paramref name="spendAsAnyColor"/> (CR 609.4b) additionally permits the
-    /// allowed caster to pay that cost as though the mana were any color (Robber
-    /// of the Rich). <paramref name="isMadness"/> (CR 702.35c) marks this as the
-    /// madness cast window so a successful cast stamps
-    /// <see cref="WasCastForMadnessCost"/>. Idempotent — later grants overwrite
-    /// earlier ones. Cleared at EOT by the granting effect's bookkeeping.
+    /// allowed caster to pay as though the mana were any color (Robber of the
+    /// Rich). Idempotent — later grants overwrite earlier ones. Cleared at EOT by
+    /// the granting effect's bookkeeping.
     /// </summary>
     public void GrantRuntimeExileCast(
-        Player allowedCaster, ValueObjects.ManaCost cost,
-        bool spendAsAnyColor = false, bool isMadness = false)
+        Player allowedCaster, Costs.ExileCastPrice price, bool spendAsAnyColor = false)
+    {
+        var (cost, itsManaCost) = price switch
+        {
+            Costs.ExileCastPrice.ItsManaCost => (ManaCostValue, true),
+            Costs.ExileCastPrice.WithoutPayingItsManaCost => (ValueObjects.ManaCost.Zero, false),
+            _ => throw new ArgumentOutOfRangeException(nameof(price), price, null),
+        };
+        StampExileCast(allowedCaster, cost, itsManaCost, spendAsAnyColor, isMadness: false);
+    }
+
+    /// <summary>
+    /// CR 702.35b — the madness cast window: <paramref name="allowedCaster"/> may
+    /// cast this card for <paramref name="madnessCost"/>, an alternative cost. A
+    /// cast that pays it stamps <see cref="WasCastForMadnessCost"/> (CR 702.35c).
+    /// </summary>
+    internal void GrantMadnessCast(Player allowedCaster, ValueObjects.ManaCost madnessCost) =>
+        StampExileCast(allowedCaster, madnessCost, itsManaCost: false, spendAsAnyColor: false, isMadness: true);
+
+    private void StampExileCast(
+        Player allowedCaster, ValueObjects.ManaCost cost, bool itsManaCost, bool spendAsAnyColor, bool isMadness)
     {
         if (allowedCaster == null) throw new ArgumentNullException(nameof(allowedCaster));
         if (cost == null) throw new ArgumentNullException(nameof(cost));
         RuntimeExileCastAllowedCaster = allowedCaster;
         RuntimeExileCastCost = cost;
+        RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastIsMadness = isMadness;
     }
@@ -1274,18 +1303,26 @@ public partial class Card : ICard
     /// spell it is now has put it into exile: the permission belongs to that
     /// exiled object, not to the spell (CR 400.7).
     /// </summary>
-    internal void GrantExileCastOnceExiled(Player allowedCaster, ValueObjects.ManaCost cost) =>
+    internal void GrantExileCastOnceExiled(Player allowedCaster)
+    {
+        // CR 715.4 — the card in exile has its own characteristics again: it is
+        // cast for its own mana cost, not that of the face it is being cast as.
+        ValueObjects.ManaCost itsOwn;
+        using (ReadAsFace(null)) itsOwn = ManaCostValue;
         SpellWrite.PermissionOnceExiled = new CastPermissions
         {
             RuntimeExileCastAllowedCaster = allowedCaster,
-            RuntimeExileCastCost = cost,
+            RuntimeExileCastCost = itsOwn,
+            RuntimeExileCastChargesItsManaCost = true,
         };
+    }
 
     /// <summary>Clear any runtime exile-cast grant on this card.</summary>
     public void ClearRuntimeExileCast()
     {
         RuntimeExileCastAllowedCaster = null;
         RuntimeExileCastCost = null;
+        RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastIsMadness = false;
     }

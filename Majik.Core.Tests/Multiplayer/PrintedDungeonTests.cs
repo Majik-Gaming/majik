@@ -6,6 +6,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Dungeons;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -360,7 +361,7 @@ public sealed class PrintedDungeonTests
     }
 
     /// <summary>CR 118.6: "you may play them" gives no way to cast a card with no mana cost.</summary>
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5835")]
+    [Fact]
     public async Task TheRunestoneCavernsDoNotLetACardWithNoManaCostBeCast()
     {
         using var table = Table();
@@ -369,12 +370,46 @@ public sealed class PrintedDungeonTests
         await ScryToAsync(table, alice, "Dungeon Level", 1);
         await ToAsync(table, alice, "Goblin Bazaar");
         await ScryToAsync(table, alice, "Lost Level", 2);
-        var vision = Stack(table, alice, ["Ancestral Vision", "Forest"])[0];
+        var exiled = Stack(table, alice, ["Ancestral Vision", "Grizzly Bears"]);
+        var (vision, bears) = (exiled[0], exiled[1]);
         await ToAsync(table, alice, "Runestone Caverns");
 
-        foreach (var cast in Offered(table, alice).Where(c => c.Card == vision))
-            Assert.False(await table.ActAsync(alice, new PriorityAction.CastSpell(vision, [], AlternativeCost: cast.Cost)));
+        // A main phase of hers with an empty stack: timing allows a sorcery (CR 307.1).
+        table.SetTurn(alice, turn: 4);
+        table.AddMana(alice, "{G}{G}{U}");
+        var visionWay = Assert.Single(Offered(table, alice), c => c.Card == vision);
+        var bearsWay = Assert.Single(Offered(table, alice), c => c.Card == bears);
+
+        var context = table.Context(alice);
+        using (table.Game.EnterScope())
+        {
+            var offer = new OfferDryRun(context, table.Services.Effects);
+            Assert.Null(offer.WhyNotCast(bears, bearsWay.Cost, null));
+            Assert.Contains("CR 118.6", offer.WhyNotCast(vision, visionWay.Cost, null));
+        }
+
+        Assert.False(await table.ActAsync(alice, new PriorityAction.CastSpell(vision, [], AlternativeCost: visionWay.Cost)));
         Assert.Equal(ZoneType.Exile, vision.Zone);
+        Assert.True(await table.ActAsync(alice, new PriorityAction.CastSpell(bears, [], AlternativeCost: bearsWay.Cost)));
+        Assert.Equal(ZoneType.Stack, bears.Zone);
+    }
+
+    /// <summary>CR 118.6a, 608.2g: "without paying its mana cost" casts it.</summary>
+    [Fact]
+    public async Task TheMadWizardsLairCastsACardWithNoManaCostForFree()
+    {
+        using var table = Table();
+        var (alice, bob) = (table.Alice, table.Bob);
+        await ToDeepMinesAsync(table, alice);
+        var vision = Stack(table, alice, ["Ancestral Vision", "Forest", "Island"])[0];
+        table.Script(alice).QueueFromRevealed(vision);
+        table.Script(alice).QueueTargets([bob]);
+        var held = bob.Zones.Hand.GetCards().Count();
+
+        await ToAsync(table, alice, "Mad Wizard's Lair");
+
+        Assert.Equal(ZoneType.Graveyard, vision.Zone);
+        Assert.Equal(held + 3, bob.Zones.Hand.GetCards().Count());
     }
 
     // ── Tomb of Annihilation ────────────────────────────────────────────

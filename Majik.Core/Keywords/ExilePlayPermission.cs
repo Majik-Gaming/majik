@@ -1,8 +1,8 @@
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Keywords;
 
@@ -82,7 +82,7 @@ public static class ExilePlayPermission
 {
     /// <summary>
     /// Stamp a temporary play/cast permission on <paramref name="exiledCard"/>
-    /// for <paramref name="caster"/> at <paramref name="cost"/>, and — when
+    /// for <paramref name="caster"/> at <paramref name="price"/>, and — when
     /// <paramref name="eventBus"/> is non-null — schedule its revocation at the
     /// <paramref name="expiry"/> moment (CR 118.9 / 514.2).
     ///
@@ -93,6 +93,8 @@ public static class ExilePlayPermission
     /// becomes a legal cast source from exile for exactly <paramref name="caster"/>
     /// until the window closes. <paramref name="spendAsAnyColor"/> (CR 609.4b)
     /// optionally relaxes the cost's coloured pips (Robber of the Rich-style).
+    /// <paramref name="price"/> says whether the holder pays the card's mana
+    /// cost or nothing (CR 118.6, 118.9).
     /// </para>
     ///
     /// <para>
@@ -105,12 +107,12 @@ public static class ExilePlayPermission
     public static Action GrantUntil(
         Card exiledCard,
         Player caster,
-        ManaCost cost,
+        ExileCastPrice price,
         ExilePlayExpiry expiry,
         IEventBus? eventBus = null,
         bool spendAsAnyColor = false)
     {
-        var revoke = Grant(exiledCard, caster, cost, spendAsAnyColor);
+        var revoke = Grant(exiledCard, caster, price, spendAsAnyColor);
         ScheduleRevocation(caster, expiry, eventBus, revoke);
         return revoke;
     }
@@ -124,12 +126,11 @@ public static class ExilePlayPermission
     public static Action Grant(
         Card exiledCard,
         Player caster,
-        ManaCost cost,
+        ExileCastPrice price,
         bool spendAsAnyColor = false)
     {
         ArgumentNullException.ThrowIfNull(exiledCard);
         ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(cost);
 
         // CR 305.2 / 601.1 — "you may play those cards this turn" is a PLAY
         // permission, and a land is PLAYED, not cast. A spell-CAST grant
@@ -138,7 +139,7 @@ public static class ExilePlayPermission
         // half of the permission. The cast grant is still stamped (harmless on
         // a land — it is never a legal cast source), keeping the call shape
         // uniform; the land-play grant is the one the land-play path consults.
-        exiledCard.GrantRuntimeExileCast(caster, cost, spendAsAnyColor);
+        exiledCard.GrantRuntimeExileCast(caster, price, spendAsAnyColor);
         var isLand = CurrentTypes.HasType(exiledCard, Cards.Types.CardType.Land);
         if (isLand) exiledCard.GrantRuntimeExileLandPlay(caster);
 

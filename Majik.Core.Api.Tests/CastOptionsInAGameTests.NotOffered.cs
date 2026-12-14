@@ -228,4 +228,29 @@ public partial class CastOptionsInAGameTests
         land.Zone.Should().Be(ZoneType.Battlefield);
         land.Controller.Should().BeSameAs(t.Alice);
     }
+    /// <summary>CR 118.6 — "you may play it" gives no way to cast a card with
+    /// no mana cost; the card beside it, which has one, is the control.</summary>
+    [Fact]
+    public async Task ACardWithNoManaCost_InExileWithPermissionToCastIt_IsNotOffered()
+    {
+        var t = Build(
+            new[] { ("Ancestral Vision", ZoneType.Exile), ("Lightning Bolt", ZoneType.Exile), ("Forest", ZoneType.Hand) },
+            new[] { CardSubtype.Mountain }, Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
+        var vision = (Card)t.Find(t.Alice, "Ancestral Vision");
+        var bolt = (Card)t.Find(t.Alice, "Lightning Bolt");
+        foreach (var card in new[] { vision, bolt }) ExilePlayPermission.Grant(card, t.Alice, card.ManaCostValue);
+
+        PromptDto? main = null;
+
+        await Play(t, firstSlot: 0, maxTurns: 1, (p, me) =>
+        {
+            if (main is null && ReferenceEquals(me, t.Alice) && MainPhase(p)) main = p;
+            return null;
+        });
+
+        main!.LegalActions!.CastOptions!.Select(o => o.CardInstanceId)
+            .Should().Contain(bolt.InstanceId).And.NotContain(vision.InstanceId);
+        vision.Zone.Should().Be(ZoneType.Exile);
+    }
+
 }

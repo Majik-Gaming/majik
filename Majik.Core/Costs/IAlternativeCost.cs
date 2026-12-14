@@ -18,6 +18,15 @@ public interface IAlternativeCost
     bool CanCastFor(ICard card, Player caster);
 
     /// <summary>
+    /// Whether this way's price is the card's mana cost, or based on it, so
+    /// that a card with no mana cost can't be cast this way (CR 118.6). A
+    /// permission to cast from another zone (CR 601.3) is carried as a cost
+    /// here but is not an alternative cost (CR 118.9): it says so. Read from
+    /// what the card was given, not from how this object was built.
+    /// </summary>
+    bool ChargesItsManaCost(ICard card) => false;
+
+    /// <summary>
     /// <see cref="CanCastFor"/> apart from where the card is: what a cast an
     /// effect makes while it resolves asks, since the effect chose the card
     /// where it lies (CR 608.2g). A cost that asks nothing of the zone keeps

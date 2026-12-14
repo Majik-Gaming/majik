@@ -20,5 +20,6 @@ public static class Registry
         new PrintedAffinity(),
         new HandDiscardFunnel(),
         new DropDeadEventBus(),
+        new ExileCastPriceArgument(),
     ];
 }
