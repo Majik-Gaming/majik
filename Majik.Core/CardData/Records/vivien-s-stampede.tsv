@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vivien's Stampede	hash	8cd6cfdaf0d0c22b	
+Vivien's Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Vivien's Stampede	1	MeleeCardsInAGameTests.ViviensStampede_CreaturesYouControlGainVigilanceTrampleAndMelee	Each creature you control gains vigilance, trample, and melee until end of turn.
+Vivien's Stampede	2	MeleeCardsInAGameTests.ViviensStampede_CastAfterCombat_DrawsNothing, MeleeCardsInAGameTests.ViviensStampede_Copied_DrawsTwice, MeleeCardsInAGameTests.ViviensStampede_DrawsForEachPlayerDealtCombatDamage_AtTheNextMainPhase	At the beginning of the next main phase this turn, draw a card for each player who was dealt combat damage this turn.

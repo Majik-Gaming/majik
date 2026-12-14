@@ -116,10 +116,14 @@ public static class TokenFactory
     internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>
         CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { });
 
+    /// <summary>"Create N [tokens]": they enter at one time (CR 701.7a).</summary>
+    internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, int count, ResolutionContext ctx) =>
+        CreateOnBattlefieldAsync(spec, controller, ctx, static _ => { }, count);
+
     private static async ValueTask CreateOnBattlefieldAsync(
-        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered)
+        TokenSpec spec, Player controller, ResolutionContext ctx, Action<Permanent> onEntered, int count = 1)
     {
-        var intent = new TokenCreationIntent(controller, spec, 1);
+        var intent = new TokenCreationIntent(controller, spec, count);
         if (controller.Replacements is { } replacements)
         {
             if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced) return;

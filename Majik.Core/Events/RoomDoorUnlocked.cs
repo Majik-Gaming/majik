@@ -13,8 +13,12 @@ public sealed class RoomDoorUnlocked(Permanent room, int ordinal, bool fullyUnlo
 
 /// <summary>Rule 510.2. One or more creatures of the same controller simultaneously dealt
 /// combat damage to the same player, after redirection and prevention.</summary>
-public sealed class CreaturesHitPlayer(Player controller, Player damaged) : GameEvent
+public sealed class CreaturesHitPlayer(Player controller, Player damaged, IReadOnlyList<Permanent> creatures) : GameEvent
 {
     public Player Controller { get; } = controller;
     public Player Damaged { get; } = damaged;
+
+    /// <summary>The creatures that dealt the damage, for "one or more creatures [that are so] deal
+    /// combat damage to a player".</summary>
+    public IReadOnlyList<Permanent> Creatures { get; } = creatures;
 }
