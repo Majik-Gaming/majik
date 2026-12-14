@@ -144,6 +144,10 @@ public static class AbilityCatalog
         public readonly HashSet<(string Card, int Line)> ReadLines = [];
         public readonly HashSet<(string Card, int Line)> OwnProvedLines = [];
         public readonly List<Occurrence> Occurrences = [];
+        public readonly HashSet<string> KeywordRows = new(StringComparer.Ordinal);
+        public readonly HashSet<string> ReadingFamilies = new(StringComparer.Ordinal);
+
+        public bool ReadWhole => ReadLines.Count == Lines.Count;
     }
 
     /// <summary>What the family registry says of one family (section 9.2): whether it has every scenario cell and every reading.</summary>
@@ -188,9 +192,10 @@ public static class AbilityCatalog
         return standings;
     }
 
-    public static Result Build()
+    public static Result Build() => Build(Pool(), Owners.Read(Path.Combine(Folder(), "catalog-owners.tsv")));
+
+    internal static Result Build(IReadOnlyList<CardEntity> pool, Owners owners)
     {
-        var owners = Owners.Read(Path.Combine(Folder(), "catalog-owners.tsv"));
         var records = CardRecords.All;
 
         // The lines a family reader takes, by (card, line): readers that exist today.
@@ -199,7 +204,6 @@ public static class AbilityCatalog
             foreach (var found in family.All()) readBy.TryAdd((found.Card, found.Line), family.Name);
 
         var rows = new Dictionary<string, Acc>(StringComparer.Ordinal);
-        var pool = Pool();
         var cardsDone = 0;
         var cardsRead = 0;
         var lineRows = new List<List<string>>(); // the row texts of each printed line
@@ -251,6 +255,11 @@ public static class AbilityCatalog
                 var own = proved && recorded!.ProvedBy.Any(p => !Citation.IsMatch(p));
                 var read = readBy.ContainsKey((card.Name, number)) || cites;
                 if (!read) wholly = false;
+                // A reader can read a line on a card that its per-card game cannot claim yet. Scoped rows
+                // need a claim for that scope, since a reader of bare text cannot see the section.
+                var keywordFamilies = lineKinds.ContainsValue(NodeSplitter.Keyword)
+                    ? KeywordFamilies(card, printed, readBy.GetValueOrDefault((card.Name, number)), cites ? recorded!.ProvedBy : [])
+                    : [];
                 var lineNodes = new List<(string Row, IReadOnlyList<(string Kind, string Reading)> Nodes)>(texts.Count);
                 open?.Lines.Add((printed, proved, lineNodes));
 
@@ -270,8 +279,15 @@ public static class AbilityCatalog
                         who.Cards.Add(card.Name);
                         if (who.Lines.Add((card.Name, number))) who.Occurrences.Add(where);
                         if (record is not null) who.RecordCards.Add(card.Name);
-                        if (read) who.ReadLines.Add((card.Name, number));
-                        if (own && !read) who.OwnProvedLines.Add((card.Name, number));
+                        var nodeRead = read;
+                        if (node.Kind == NodeSplitter.Keyword)
+                        {
+                            who.KeywordRows.Add(text);
+                            who.ReadingFamilies.UnionWith(keywordFamilies);
+                            nodeRead = keywordFamilies.Count > 0;
+                        }
+                        if (nodeRead) who.ReadLines.Add((card.Name, number));
+                        if (own && !nodeRead) who.OwnProvedLines.Add((card.Name, number));
                     }
                     if (!rows.TryGetValue(text, out var acc)) rows[text] = acc = new Acc(text);
                     acc.Lines++;
@@ -296,7 +312,8 @@ public static class AbilityCatalog
         }
 
         // L8: the families the rows name, with what the registry says of each.
-        var standings = Standings(rows.Values.SelectMany(a => a.Cited.Keys.Concat(a.Readers)).Distinct(StringComparer.Ordinal));
+        var standings = Standings(rows.Values.SelectMany(a => a.Cited.Keys.Concat(a.Readers))
+            .Concat(nodeAcc.Values.SelectMany(n => n.ReadingFamilies)).Distinct(StringComparer.Ordinal));
 
         var built = new List<Row>(rows.Count);
         foreach (var acc in rows.Values)
@@ -357,7 +374,7 @@ public static class AbilityCatalog
         // L3: the same measure one level down. A card is wholly covered by units on k or more cards when every row
         // (or every node) it holds is on k or more cards; a card without rules text holds none and is not counted.
         var rowCards = built.ToDictionary(r => r.Text, r => r.Cards, StringComparer.Ordinal);
-        var nodes = BuildNodes(nodeAcc, cardNodes, pool.Count, summary, cardRows, rowCards);
+        var nodes = BuildNodes(nodeAcc, cardNodes, pool.Count, summary, cardRows, rowCards, standings);
 
         // L8, at the end so the history keeps its columns (catalog.sh --history): the gap between "cards playable" and a card
         // whose every row is done is per-card work; "wholly read" is the grammar's reach; rows on per-card games are the rows that
@@ -374,6 +391,19 @@ public static class AbilityCatalog
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
         return new Result(built, families, summary, nodes, ranked, pairs, index);
+    }
+
+    private static HashSet<string> KeywordFamilies(CardEntity card, PrintedLine line, string? claim, IReadOnlyList<string> proofs)
+    {
+        var families = new HashSet<string>(StringComparer.Ordinal);
+        if (claim is not null) families.Add(claim);
+        foreach (var proof in proofs)
+            if (Citation.Match(proof) is { Success: true } cited)
+                families.Add(cited.Groups["name"].Value);
+        if (line.Section.Kind == SectionKind.None)
+            foreach (var family in FamilyRegistry.LineFamilies)
+                if (family.Reads(card, line.RecordText) && family.PlaysLine(card, line)) families.Add(family.Name);
+        return families;
     }
 
     /// <summary>A refused card, its current record if any, and each printed line with the node readings of its rows.</summary>
@@ -477,12 +507,19 @@ public static class AbilityCatalog
         foreach (var row in built.Where(r => !r.Done && r.Family.StartsWith("candidate:", StringComparison.Ordinal)))
             units.Add(OfRows("row:" + row.Id, "candidate row", row.Text, [row], row.Owner));
 
-        // A node reading is done when a family reads it and proves it: none is yet, so every node of a card is left.
+        var familyRows = built.Where(r => r.Family != Unique && !r.Family.StartsWith("candidate:", StringComparison.Ordinal))
+            .Select(r => r.Text).ToHashSet(StringComparer.Ordinal);
+        var candidateRows = built.Where(r => !r.Done && r.Family.StartsWith("candidate:", StringComparison.Ordinal))
+            .Select(r => r.Text).ToHashSet(StringComparer.Ordinal);
         foreach (var (node, who) in nodeAcc.Where(n => n.Value.Cards.Count >= 2))
         {
+            // A keyword can be the same work as its whole-line units or one identical open candidate row (#5888).
+            // A reading with uncovered occurrences still represents work across those rows.
+            if (node.Kind == NodeSplitter.Keyword && (who.ReadWhole || who.KeywordRows.All(familyRows.Contains)
+                || (who.KeywordRows.SetEquals([node.Reading]) && candidateRows.Contains(node.Reading)))) continue;
             var completes = who.Cards.Count(c => cardNodes[c].Count == 1);
             var share = who.Cards.OrderBy(c => c, StringComparer.Ordinal).Sum(c => 1.0 / cardNodes[c].Count);
-            units.Add(new Unit("node:" + RowNormaliser.RowId(node.Kind + "\t" + node.Reading), "candidate node", node.Kind + ": " + node.Reading,
+            units.Add(new Unit(NodeUnit(node), "candidate node", node.Kind + ": " + node.Reading,
                 who.Cards.Count, who.Lines.Count, completes, Math.Round(share, 3), ""));
         }
 
@@ -492,7 +529,8 @@ public static class AbilityCatalog
     private static List<NodeRow> BuildNodes(
         Dictionary<(string Kind, string Reading), NodeAcc> acc,
         Dictionary<string, HashSet<(string Kind, string Reading)>> cardNodes, int poolSize,
-        List<(string, int, int)> summary, Dictionary<string, HashSet<string>> cardRows, Dictionary<string, int> rowCards)
+        List<(string, int, int)> summary, Dictionary<string, HashSet<string>> cardRows, Dictionary<string, int> rowCards,
+        Dictionary<string, Standing> standings)
     {
         foreach (var k in Thresholds)
         {
@@ -514,8 +552,9 @@ public static class AbilityCatalog
             var id = RowNormaliser.RowId(kind + "\t" + reading);
             var family = who.Cards.Count >= 2 ? $"candidate:{id}" : Unique;
             var examples = string.Join(" | ", who.Cards.OrderBy(c => c, StringComparer.Ordinal).Take(3));
-            // No node reader exists yet: a reading is at most implemented, when a card with a record prints it.
-            var status = who.RecordCards.Count > 0 ? Implemented : NotStarted;
+            var status = kind == NodeSplitter.Keyword && who.ReadWhole
+                ? who.ReadingFamilies.All(f => standings[f].Proved) ? FamilyProved : ReaderExists
+                : who.RecordCards.Count > 0 ? Implemented : NotStarted;
             list.Add(new NodeRow(id, kind, reading, family, CrudeSplit, who.Cards.Count, who.RecordCards.Count,
                 completes.GetValueOrDefault((kind, reading)), examples, status));
         }
