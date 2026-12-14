@@ -12986,7 +12986,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 64b38808ddbe	You may cast artifact spells from the top of your library.	unique	static		1	1	0	0	Mm'menon, the Right Hand	not started		
 64b7169fd960	Target creature you control gets +N/+N and gains hexproof until end of turn.	candidate:64b7169fd960	spell		8	8	1	0	Beaming Defiance | Blossoming Defense | Chase Inspiration	implemented	unowned	
 64ba1e17c7bf	{M}: Elf creatures you control get +N/+N and gain trample until end of turn.	unique	activated		1	1	1	0	Ezuri, Renegade Leader	implemented		
-64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	11	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
+64bbb3629726	Enchant creature	candidate:64bbb3629726	keyword		894	894	20	12	Abduction | Aboshan's Desire | Abzan Runemark	proved (own test)	unowned	
 64bc592e6302	Whenever Lightning deals combat damage to a player, exile the top card of your library. You may play that card for as long as you control Lightning.	unique	triggered		1	1	0	0	Lightning, Security Sergeant	not started		
 64bde987a3fa	I, II, III, IV — Stampede! — Other creatures you control get +N/+N until end of turn.	unique	triggered		1	1	0	0	Summon: Choco/Mog	not started		
 64c06e18c518	This land enters tapped unless you control N or more basic lands.	enters-tapped-unless-basic-lands	replacement		10	10	5	5	Canopy Vista | Cinder Glade | Eclipsed Steppe	per-card games	unowned	
@@ -18527,7 +18527,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 902aecc97669	Counter target spell unless its controller pays {M} plus an additional {M} for each card named ~ in each graveyard.	unique	spell		1	1	0	0	Rune Snag	not started		
 902c7ab658a8	Xantcha attacks each combat if able and can't attack its owner or planeswalkers its owner controls.	unique	static		1	1	0	0	Xantcha, Sleeper Agent	not started		
 902c899b803f	−N: Untap target permanent.	unique	activated		1	1	0	0	Kiora, Behemoth Beckoner	not started		
-902ed4933e92	Enchanted creature has "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step."	unique	static		1	1	1	0	Splinter Twin	implemented		
+902ed4933e92	Enchanted creature has "{T}: Create a token that's a copy of this creature, except it has haste. Exile that token at the beginning of the next end step."	unique	static		1	1	1	1	Splinter Twin	proved (own test)		
 90310938b4fa	Create N N/N green Snake creature tokens.	candidate:90310938b4fa	spell		2	2	0	0	Cobra Trap | Sosuke's Summons	not started	unowned	
 90368c994efa	{T}: Add {R} or {W}.	tap-for-mana	mana		29	29	17	16	Abraded Bluffs | Ancient Amphitheater | Asgardian Citadel	per-card games	unowned	
 903cef738987	Whenever a land with a mine counter on it becomes tapped, destroy it.	unique	triggered		1	1	0	0	Mine Layer	not started		

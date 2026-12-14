@@ -871,9 +871,6 @@ Spirited Companion	TriggerManager	Factory:owner/name/args	-	-
 Spiteful Prankster	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
-Splinter Twin	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Splinter Twin	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Splinter Twin	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Sprite Dragon	ReplacementBus	Factory:owner/name/args	-	-

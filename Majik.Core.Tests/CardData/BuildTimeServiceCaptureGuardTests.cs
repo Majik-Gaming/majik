@@ -79,7 +79,6 @@ public sealed class BuildTimeServiceCaptureGuardTests(ITestOutputHelper output)
         ["SagaBinder.cs"] = (8, "Legacy chapter bodies pass their build-time services to effect helpers (#4165, #3845)"),
         ["SengirVampireFactory.cs"] = (2, "Event subscription made at build on the captured bus (#4165)"),
         ["SleepFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),
-        ["SplinterTwinFactory.cs"] = (3, "Granted-ability factory (abilityFactory: bearer => ..) has no resolution context (#4165)"),
         ["StormchasersTalentFactory.cs"] = (1, "Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)"),
         ["ThroughTheBreachFactory.cs"] = (2, "Splice delegate (controller => ..) has no resolution context (#4165)"),
         ["TidebinderMageFactory.cs"] = (1, "Helper: receives the service as a parameter at resolution; its handler unsubscribes from the bus it subscribed on (correct; #4165)"),

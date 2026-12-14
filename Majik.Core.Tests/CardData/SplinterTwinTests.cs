@@ -1,237 +1,43 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Events;
-using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.StateMachine;
-using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for Splinter Twin — Enchantment — Aura {2}{R}{R}.
-///
-///   "Enchant creature.
-///    Enchanted creature has '{T}: Create a token that's a copy of this
-///    creature, except it has haste. Exile the token at the beginning of
-///    the next end step.'"
-///
-/// Validates the grant-activated-ability-on-attach lifecycle wired via
-/// <c>AbilityEffects</c>, the {T}-activate
-/// flow that spawns a haste-token copy of the bearer, and the delayed
-/// end-step exile (CR 603.7).
+/// The printed card of Splinter Twin. What it grants is proved in real games by
+/// <c>SplinterTwinInAGameTests</c>.
 /// </summary>
 public class SplinterTwinTests
 {
     private readonly TestGame _game = new();
-    private Player _alice => _game.Alice;
-    private IEventBus _bus => _game.Services.EventBus;
-    private ZoneService _zones => _game.Services.Zones;
-    private ContinuousEffectsService _effects => _game.Services.Effects;
-
-    // -----------------------------------------------------------------------
-    // Card identity + dispatch
-    // -----------------------------------------------------------------------
 
     [Fact]
     public void SplinterTwin_IsAura_AtCost2RR()
     {
-        var st = SplinterTwinFactory.Create(_alice);
+        var st = SplinterTwinFactory.Create(_game.Alice);
 
         st.Name.Should().Be("Splinter Twin");
         st.HasType(CardType.Enchantment).Should().BeTrue();
         st.HasSubtype(CardSubtype.Aura).Should().BeTrue();
         st.IsAura.Should().BeTrue();
         st.ManaCost.Should().Be("{2}{R}{R}");
-        st.Owner.Should().BeSameAs(_alice);
-        st.Controller.Should().BeSameAs(_alice);
+        st.Owner.Should().BeSameAs(_game.Alice);
+        st.Controller.Should().BeSameAs(_game.Alice);
     }
 
     [Fact]
     public void NamedCardFactory_Dispatches_SplinterTwin()
     {
-        var st = NamedCardFactory.Create("Splinter Twin", _alice);
+        var st = NamedCardFactory.Create("Splinter Twin", _game.Alice);
 
         st.Should().BeOfType<Enchantment>();
         st.Name.Should().Be("Splinter Twin");
         st.ManaCost.Should().Be("{2}{R}{R}");
         st.HasSubtype(CardSubtype.Aura).Should().BeTrue();
-    }
-
-    // -----------------------------------------------------------------------
-    // Grant lifecycle: attach to a creature → bearer gains the activated ability
-    // -----------------------------------------------------------------------
-
-    /// <summary>
-    /// Attach Splinter Twin to a Grizzly Bears. While the aura is on the
-    /// battlefield and attached, the bearer's Abilities collection should
-    /// include a freshly-granted ActivatedAbility (the {T}: create-token
-    /// activation).
-    /// </summary>
-    [Fact]
-    public void AttachedToCreature_GrantsActivatedAbility_OnBearer()
-    {
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        _game.Enter(_alice, bears);
-
-        var preAttachAbilityCount = bears.Abilities.OfType<ActivatedAbility>().Count();
-
-        var st = SplinterTwinFactory.Create(_alice, _bus, _zones, triggers: null, _effects);
-        _game.Enter(_alice, st);
-        st.AttachedTo.Should().BeSameAs(bears);
-        _effects.SyncAbilityGrants();
-
-        var granted = bears.Abilities.OfType<ActivatedAbility>().ToList();
-        granted.Should().HaveCount(preAttachAbilityCount + 1,
-            "the aura grants exactly one activated ability to the bearer while attached");
-
-        var ability = granted.Last();
-        ability.Controller.Should().BeSameAs(_alice, "the aura's controller controls the granted activation");
-        ability.Source.Should().BeSameAs(bears, "CR 602.1b — the granted ability's source is the bearer");
-    }
-
-    // -----------------------------------------------------------------------
-    // Activate {T}: spawn a token copy with haste, register delayed EOT exile
-    // -----------------------------------------------------------------------
-
-    /// <summary>
-    /// Activate the granted ability: token copy of the bearer appears on
-    /// the controller's battlefield, has Haste, and is flagged as a token.
-    /// The bearer is tapped (the {T} cost was paid).
-    /// </summary>
-    [Fact]
-    public void Activate_CreatesHasteTokenCopy_AndTapsBearer()
-    {
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        // Bears need to be untapped + summoning-sick-cleared to activate
-        // (mirrors what a real game would have).
-        _game.Enter(_alice, bears);
-        bears.HasSummoningSickness = false;
-
-        var st = SplinterTwinFactory.Create(_alice, _bus, _zones, triggers: null, _effects);
-        _game.Enter(_alice, st);
-        st.AttachedTo.Should().BeSameAs(bears);
-        _effects.SyncAbilityGrants();
-
-        var ability = bears.Abilities.OfType<ActivatedAbility>().Single();
-
-        // Snapshot battlefield count BEFORE resolving — the token will be
-        // added to it.
-        var bfBefore = _alice.Zones.Battlefield.GetCards().Count();
-
-        // Pay the {T} cost manually (Resolve() runs Effects only — the
-        // cost stage lives in ActivationPipeline which we don't wire
-        // here). Tapping is the visible side effect; tests below assert
-        // the bearer ends up tapped via the resolve path on its own.
-        ability.Resolve();
-
-        var tokens = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken)
-            .ToList();
-
-        tokens.Should().ContainSingle("activation creates exactly one token");
-
-        var token = tokens[0];
-        token.Name.Should().Be("Grizzly Bears", "the token is a copy of the bearer (CR 706.2)");
-        token.BasePower.Should().Be(2);
-        token.BaseToughness.Should().Be(2);
-        token.IsToken.Should().BeTrue();
-        token.HasEffectiveKeyword("Haste").Should().BeTrue("the token has haste even if the bearer didn't (CR 702.10, 707.9a)");
-        token.HasSummoningSickness.Should().BeFalse(
-            "Haste lets the token attack the turn it enters (CR 702.10b)");
-        token.Controller.Should().BeSameAs(_alice);
-
-        _alice.Zones.Battlefield.GetCards().Count().Should().Be(bfBefore + 1);
-    }
-
-    /// <summary>
-    /// When a <see cref="TriggerManager"/> is wired, activating the granted
-    /// ability registers a one-shot end-step exile (CR 603.7) on the
-    /// spawned token. Stepping into the End step should fire the trigger,
-    /// move it to the stack, and (after resolve) exile the token.
-    /// </summary>
-    [Fact]
-    public void Activate_RegistersDelayedEndStepExile_ForSpawnedToken()
-    {
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        _game.Enter(_alice, bears);
-        bears.HasSummoningSickness = false;
-
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-
-        var st = SplinterTwinFactory.Create(_alice, _bus, _zones, triggers, _effects);
-        _game.Enter(_alice, st);
-        st.AttachedTo.Should().BeSameAs(bears);
-        _effects.SyncAbilityGrants();
-
-        var ability = bears.Abilities.OfType<ActivatedAbility>().Single();
-        ability.Resolve();
-
-        var token = _alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Single(c => c.IsToken);
-
-        token.Zone.Should().Be(ZoneType.Battlefield,
-            "token is on the battlefield before the end step");
-
-        // Fire the next End step — the delayed trigger should match and
-        // queue itself onto the stack.
-        _bus.Publish(new StepStartedEvent(StepStateType.End, _alice));
-        triggers.PutPendingTriggersOnStack(_alice);
-
-        // Resolve everything on the stack — the delayed trigger fires
-        // its exile effect.
-        var resolver = new StackResolver(_bus, _zones);
-        while (!stack.IsEmpty)
-        {
-            resolver.ResolveTop(stack);
-        }
-
-        token.Zone.Should().Be(ZoneType.Exile, "CR 603.7 — delayed end-step exile fires");
-        _alice.Zones.Exile.GetCards().Should().Contain(token);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(token);
-    }
-
-    // -----------------------------------------------------------------------
-    // Detach lifecycle: aura LTB → granted ability removed from bearer
-    // -----------------------------------------------------------------------
-
-    /// <summary>
-    /// When Splinter Twin leaves the battlefield, the granted activated
-    /// ability is revoked from the bearer's Abilities collection. The
-    /// bearer should be back to whatever ability shape it had before.
-    /// </summary>
-    [Fact]
-    public void AuraLeavesBattlefield_RevokesGrantedAbility()
-    {
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        _game.Enter(_alice, bears);
-
-        var preAttachAbilityCount = bears.Abilities.OfType<ActivatedAbility>().Count();
-
-        var st = SplinterTwinFactory.Create(_alice, _bus, _zones, triggers: null, _effects);
-        _game.Enter(_alice, st);
-        st.AttachedTo.Should().BeSameAs(bears);
-        _effects.SyncAbilityGrants();
-
-        bears.Abilities.OfType<ActivatedAbility>().Should().HaveCount(preAttachAbilityCount + 1,
-            "sanity: grant is live while attached + on battlefield");
-
-        // Send Splinter Twin to the graveyard — lifecycle should revoke
-        // the granted ability via the CardMovedEvent hook.
-        _zones.MoveCard(st, ZoneType.Battlefield, ZoneType.Graveyard);
-        _effects.SyncAbilityGrants();
-
-        bears.Abilities.OfType<ActivatedAbility>().Should().HaveCount(preAttachAbilityCount,
-            "the granted ability is removed when the aura leaves the battlefield");
     }
 }
