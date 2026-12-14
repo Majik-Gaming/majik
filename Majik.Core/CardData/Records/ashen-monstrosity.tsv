@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ashen Monstrosity	hash	1ff7657523a27972	
+Ashen Monstrosity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Spirit 7/4
+Ashen Monstrosity	1	family:combat-keyword(haste)	Haste
+Ashen Monstrosity	2	family:attack-each-combat(this)	This creature attacks each combat if able.

@@ -3,11 +3,14 @@ using System.Security.Cryptography;
 using System.Text;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -50,6 +53,81 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
                 Encoding.UTF8.GetBytes(string.Join('\n', expected.Select(s => s.Fingerprint)))))[..16];
             output.WriteLine(FormattableString.Invariant(
                 $"[COMBAT-MEASURE] {name} n={games} cpuMs={cpuMs:F4} bytes={allocated} steps={expected.Sum(s => s.Steps)} rounds={expected.Sum(s => s.Rounds)} fingerprint={fingerprint}"));
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public void AttackRequirements_ReportCheckAndRepairAgainstPremarkedControls()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var size in new[] { 1, 16, 64 })
+        foreach (var defenders in new[] { 1, 3 })
+        foreach (var taxed in new[] { false, true })
+        {
+            using var printed = Position(size, defenders, taxed, premarked: false);
+            using var control = Position(size, defenders, taxed, premarked: true);
+            var actual = Request(printed);
+            var expected = Request(control);
+            Assert.Equal(expected.RequirementsToObey, actual.RequirementsToObey);
+            Assert.Equal(taxed ? 0 : size, actual.RequirementsToObey);
+            Warm(printed, actual);
+            Warm(control, expected);
+            output.WriteLine($"[ATTACK-MEASURE] attackers={size} defenders={defenders} taxed={taxed} "
+                + $"printed {Measure(printed, actual)} control {Measure(control, expected)}");
+        }
+
+        static void CheckRepair(AttackRequest request)
+        {
+            var repair = request.Repair(CombatPlan.None);
+            if (request.Check(repair) is { } problem) throw new InvalidOperationException(problem);
+            if ((request.Check(CombatPlan.None) is null) != (repair.Attackers.Count == 0))
+                throw new InvalidOperationException("The empty and repaired declarations disagree.");
+            if (repair.Attackers.Count == 0) return;
+            for (var i = 0; i < request.Eligible.Count; i++)
+                if (repair.Attackers[i].Attacker != request.Eligible[i] || repair.Attackers[i].DefendingPlayerOrPlaneswalker != request.Players[1])
+                    throw new InvalidOperationException("The repair changed an expected attacker or defender.");
+        }
+
+        static void Warm(TestGame game, AttackRequest request)
+        {
+            using var scope = game.Game.EnterScope();
+            for (var i = 0; i < 256; i++) CheckRepair(request);
+        }
+
+        string Measure(TestGame game, AttackRequest request)
+        {
+            using var scope = game.Game.EnterScope();
+            const int passes = 1000;
+            var cpu = process.TotalProcessorTime;
+            var bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < passes; i++) CheckRepair(request);
+            var allocated = (GC.GetAllocatedBytesForCurrentThread() - bytes) / passes;
+            var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / passes;
+            return FormattableString.Invariant($"cpuMs={cpuMs:F4} bytes={allocated}");
+        }
+
+        static AttackRequest Request(TestGame game) => new(game.Alice,
+            CombatDeclarationRules.EligibleAttackers(game.Alice, game.Services.Effects), game.Players,
+            game.Services.Effects, game.Services.AttackRestrictions);
+
+        static TestGame Position(int size, int defenders, bool taxed, bool premarked)
+        {
+            var seat = new TestSeat();
+            var game = new TestGame(seat, carol: defenders == 3 ? seat : null, dave: defenders == 3 ? seat : null);
+            for (var i = 0; i < size; i++)
+            {
+                var creature = premarked ? game.Place(game.Alice,
+                        new Creature("Crazed Goblin", "{R}", 1, 1, subtypes: [CardSubtype.Goblin, CardSubtype.Warrior]))
+                    : (Permanent)game.Place(game.Alice, "Crazed Goblin");
+                if (premarked) creature.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, creature, game.Alice));
+                creature.ClearSummoningSickness();
+            }
+            if (taxed)
+                foreach (var defender in game.Players.Skip(1))
+                    game.Services.AttackRestrictions.Register(PayPerAttackerRestriction.FlatMana(defender, ManaCost.Parse("{1}")));
+            return game;
         }
     }
 

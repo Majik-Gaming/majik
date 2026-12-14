@@ -1,4 +1,5 @@
 key	owner
+family:attack-each-combat	#5927
 family:enters-gain-life	#5905
 unit:definition	#4625
 family:equip	#5337

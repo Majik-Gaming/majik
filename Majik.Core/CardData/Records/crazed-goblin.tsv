@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crazed Goblin	hash	afdeaeb8e4bc4bbe	
+Crazed Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Crazed Goblin	1	family:attack-each-combat(this)	This creature attacks each combat if able.

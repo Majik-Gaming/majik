@@ -1,9 +1,9 @@
 rank	first	second	unlocks	first text	second text
 1	definition	row:101348383e7b	23	needs a definition	{M}: Regenerate this creature.
 2	definition	row:b8eea8c0f813	14	needs a definition	Swampwalk
-3	definition	row:84cf00eb74d4	13	needs a definition	Morph {M}
-4	family:combat-keyword	row:695f105ca0e9	13	combat-keyword	Crew N
-5	definition	row:0d5e1b0e1fc1	12	needs a definition	Echo {M}
+3	definition	row:0d5e1b0e1fc1	13	needs a definition	Echo {M}
+4	definition	row:84cf00eb74d4	13	needs a definition	Morph {M}
+5	family:combat-keyword	row:695f105ca0e9	13	combat-keyword	Crew N
 6	definition	row:1d6f4bb9181c	10	needs a definition	Horsemanship
 7	definition	row:2f2536e6dbf2	10	needs a definition	This land enters tapped unless you have N or more opponents.
 8	definition	row:b48bb91d6a48	10	needs a definition	{M}, {T}: Investigate.
