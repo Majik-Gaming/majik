@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Skyfolk	hash	fd467214617360de	
+Gaea's Skyfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Elf Merfolk 2/2
+Gaea's Skyfolk	1	family:combat-keyword(flying)	Flying

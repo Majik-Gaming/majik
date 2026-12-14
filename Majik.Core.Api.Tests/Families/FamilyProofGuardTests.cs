@@ -62,6 +62,14 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
         FamilyAudit.Cells([Family()], Cells(), Real).Should().BeEmpty();
 
     [Fact]
+    public void AWholeLineOnScenariosWithoutADiscoveredProof_Fails()
+    {
+        var family = new AuditedFamily("line.unproved", Info() with { Form = ProofForm.Scenarios }, null);
+        FamilyAudit.Cells([family], Cells(family.Id), Real)
+            .Should().ContainSingle().Which.Kind.Should().Be(FailureKind.NoProof);
+    }
+
+    [Fact]
     public void AMissingCellOfAnyScenario_Fails()
     {
         foreach (var scenario in AllScenarios)

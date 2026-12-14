@@ -23,24 +23,8 @@ namespace Majik.Core.CardData.Factories;
 ///   similar tap-alone ability. The only ability is the {2},{T} ability
 ///   described below. Tests assert the absence of a basic-mana ability.
 /// - <b>{2}, {T}: Add {B} for each Swamp you control.</b>
-///   Modelled as a <see cref="ManaAbility"/> using the dynamic
-///   <c>Func&lt;ManaCost&gt; manaGenerator</c> overload. The {2} payment is
-///   inlined at the start of the generator lambda — this is correct because
-///   CR 605.1 treats cost payment and mana production as a single atomic
-///   step for mana abilities (no stack). The <c>canActivateCheck</c> gates
-///   on both untapped state and affordability of {2}, ensuring the lambda
-///   is only entered when the full cost is payable. Execution order inside
-///   <see cref="ManaAbility.Activate"/>:
-///   <list type="number">
-///     <item><c>CanActivate()</c> — verifies untapped + can afford {2}.</item>
-///     <item><c>_manaGenerator()</c> — pays {2} inline, counts Swamps,
-///       returns N × {B}.</item>
-///     <item>Taps the land (standard {T} cost).</item>
-///   </list>
-///   The mana payment happens before the tap, which is an ordering
-///   artefact of the <see cref="ManaAbility"/> Activate() implementation;
-///   both are part of the same activation cost per CR 602.2a, so the
-///   observable game state after activation is identical.
+///   <see cref="ManaAbility"/> checks and pays the declared {2} from its
+///   controller's pool. The generator reads the controller's Swamps (CR 109.5, 605.3).
 ///
 /// ## Swamp count (CR 305.6)
 /// Delegates to <see cref="DefileFactory.CountSwamps"/>: counts permanents
@@ -94,28 +78,13 @@ public static class CabalCoffersFactory
         // the Func<ManaCost> Swamp-counting generator instead of being inlined
         // inside the generator lambda.
         //
-        //   canActivateCheck:
-        //     1. Land is not already tapped (standard {T} gate).
-        //     2. Controller's mana pool can pay {2}
-        //        (owner.ManaPool.CanPay — does NOT consume mana; read-only).
-        //
-        //   manaGenerator lambda:
-        //     1. Count Swamps the owner controls (DefileFactory.CountSwamps).
-        //     2. Return N × {B} (ManaCost.Zero when N == 0).
-        //
-        //   additionalCostPayer (runs after the {T} tap):
-        //     owner.PayMana({2}) — drains 2 generic mana from pool. Part of the
-        //     same atomic activation cost (CR 602.2a); the canActivateCheck
-        //     already verified affordability.
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(
             source: land,
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards => CabalCoffersFactory.BuildBlackMana(
                 DefileFactory.CountSwampsOnBattlefield(cards))),
-            canActivateCheck: ManaRead.Cost(() =>
-                !abilitySource.IsTapped
-                && owner.ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
         return land;

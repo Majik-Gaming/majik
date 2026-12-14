@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pygmy Razorback	hash	f583e2b62cce21de	
+Pygmy Razorback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Boar 2/1
+Pygmy Razorback	1	family:combat-keyword(trample)	Trample

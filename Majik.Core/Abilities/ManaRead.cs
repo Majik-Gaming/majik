@@ -18,7 +18,8 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
 
 internal static class ManaRead
 {
-    // The transition already checks the declared tap, object, counter, life and mana costs.
+    // The transition and ManaAbility already check declared player costs.
+    // Use this for source checks the transition can account for, such as counters.
     private sealed record CostCondition(Func<bool> Check)
     {
         internal bool Live() => Check();

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sky Spirit	hash	23d393395add1bd5	
+Sky Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Spirit 2/2
+Sky Spirit	1	family:combat-keyword(flying;first strike)	Flying, first strike

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Head of Security	hash	a933a58fa297abb9	
+Head of Security	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Andorian Soldier 2/2
+Head of Security	1	family:combat-keyword(first strike)	First strike

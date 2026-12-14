@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phantom Monster	hash	4c535c63f3aa5879	
+Phantom Monster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion 3/3
+Phantom Monster	1	family:combat-keyword(flying)	Flying

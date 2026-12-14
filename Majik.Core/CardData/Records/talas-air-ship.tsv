@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talas Air Ship	hash	8f8d82b5c625332a	
+Talas Air Ship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Pirate 3/2
+Talas Air Ship	1	family:combat-keyword(flying)	Flying

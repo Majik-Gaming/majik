@@ -1,0 +1,4 @@
+card	line	proved by	text
+Royal Falcon	hash	a8fe7a7b5fc82034	
+Royal Falcon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird 1/1
+Royal Falcon	1	family:combat-keyword(flying)	Flying

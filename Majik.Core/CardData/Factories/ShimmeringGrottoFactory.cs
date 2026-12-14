@@ -25,10 +25,8 @@ namespace Majik.Core.CardData.Factories;
 ///     {C} cost pip.</item>
 ///   <item><see cref="FilterLandCycleFactory"/> — the <b>{1}</b> mana
 ///     additional cost on a mana ability, modelled via the additional-cost
-///     overload of <see cref="ManaAbility"/>:
-///     <c>canActivateCheck = !land.IsTapped &amp;&amp;
-///     controller.ManaPool.CanPay({1})</c>,
-///     <c>additionalCostPayer = controller.PayMana({1})</c>.</item>
+///     overload of <see cref="ManaAbility"/>, which checks and pays the declared
+///     {1} from its controller's pool.</item>
 ///   <item><see cref="ManaConfluenceFactory"/> — the "Add one mana of any
 ///     color" any-colour fan-out, modelled as five sibling
 ///     <see cref="ManaAbility"/> slots (one per WUBRG). Bots/agents pick the
@@ -50,10 +48,8 @@ namespace Majik.Core.CardData.Factories;
 ///   cost (CR 605.1; the {1} rider applies only to the any-colour modes).
 /// - <b>{1}, {T}: Add one mana of any color</b> — five
 ///   <see cref="ManaAbility"/> instances (one per WUBRG), each built via the
-///   additional-cost overload: <c>canActivateCheck</c> gates on
-///   <c>!IsTapped &amp;&amp; ManaPool.CanPay({1})</c> and
-///   <c>additionalCostPayer = PayMana({1})</c> deducts the printed {1} from
-///   the controller's mana pool atomically with the {T} tap. The two modes
+///   additional-cost overload. <see cref="ManaAbility"/> checks and pays
+///   the declared {1} from the controller's pool. The two modes
 ///   share the single {T} — once any mode is activated the land is tapped and
 ///   no further mode can pay {T} this turn (CR 605.1 — the tap is the shared
 ///   activation cost).
@@ -80,7 +76,6 @@ public static class ShimmeringGrottoFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = land;
 
         // {T}: Add {C}. CR 605.1 — vanilla colourless mana ability, no extra
         // cost (the {1} rider applies only to the any-colour modes). {C}
@@ -90,7 +85,6 @@ public static class ShimmeringGrottoFactory
         // {1}, {T}: Add one mana of any color.
         //   Five ManaAbility instances (one per WUBRG) — same any-colour
         //   fan-out as Mana Confluence / Aether Hub. Each carries:
-        //     - canActivateCheck: land untapped AND controller can pay {1}.
         //     - additionalCostPayer: deduct {1} from the mana pool (CR 605.1 —
         //       the {1} extra cost is paid as part of activation, atomically
         //       with the {T} tap), exactly the filter-land shape.
@@ -102,9 +96,7 @@ public static class ShimmeringGrottoFactory
                 source: land,
                 controller: owner,
                 manaGenerated: mana,
-                canActivateCheck: ManaRead.Cost(() =>
-                    !abilitySource.IsTapped &&
-                    (abilitySource.Controller ?? owner).ManaPool.CanPay(oneGeneric)),
+                canActivateCheck: null,
                 additionalCostPayer: ManaAbilityCosts.PayMana(oneGeneric)));
         }
 

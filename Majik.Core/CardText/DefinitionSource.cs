@@ -1,6 +1,8 @@
 using System.Text;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
@@ -32,6 +34,9 @@ public static class DefinitionSource
         calls.AddRange(face.Abilities.Select(ability => ability switch
         {
             AbilityDef.Keyword { Value: null } keyword => $"WithKeyword({Literal(keyword.Name)})",
+            ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
+                when PayAndTapTargetFamily.IsManaCost(mana.Cost) && frame == PayAndTapTargetFamily.Frame(mana.Cost) =>
+                $"Activated(static costs => costs.Mana({Literal(mana.Cost)}).Tap(), static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))",
             _ => throw new NotSupportedException($"{card.Card}: the writer has no builder call for {ability}."),
         }));
 

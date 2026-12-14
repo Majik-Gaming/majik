@@ -42,11 +42,9 @@ namespace Majik.Core.CardData.Factories;
 ///   the printed cost is a flat {2}, NOT {T}, so the refractor stays
 ///   untapped and can be activated as many times as the controller can pay
 ///   {2}.
-///     - <c>canActivateCheck</c> = <c>Zone == Battlefield AND
-///       ManaPool.CanPay({2})</c> (CR 605.3a — the cost must be payable).
-///     - <c>additionalCostPayer</c> spends {2} from the pool inline
-///       (CR 602.1 — the cost is paid up front in the same atomic step as
-///       the mana production; mana abilities don't use the stack, CR 605.3b).
+///     - <c>canActivateCheck</c> requires the battlefield.
+///       <see cref="ManaAbility"/> checks and pays {2} from the controller's pool
+///       (CR 109.5, 605.3).
 ///   The {2} mana abilities are NOT modeled in the JSON because the JSON
 ///   <c>mana</c> ability encoding always implies a {T} component (it routes
 ///   through the untapped-gated / tapping <see cref="ManaAbility"/>
@@ -102,8 +100,7 @@ public static class EnergyRefractorFactory
                 source: refractor,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield
-                                        && owner.ManaPool.CanPay(ActivationCost)),
+                canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield),
                 additionalCostPayer: ManaAbilityCosts.PayMana(ActivationCost),
                 tapsAsCost: false));
         }

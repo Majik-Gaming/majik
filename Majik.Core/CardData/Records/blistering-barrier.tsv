@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blistering Barrier	hash	52264c734b99ca5e	
+Blistering Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wall 5/2
+Blistering Barrier	1	family:combat-keyword(defender)	Defender

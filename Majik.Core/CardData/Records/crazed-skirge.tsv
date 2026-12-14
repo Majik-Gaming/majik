@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crazed Skirge	hash	3f7d8d9eadb2f2ae	
+Crazed Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Imp 2/2
+Crazed Skirge	1	family:combat-keyword(flying;haste)	Flying, haste
