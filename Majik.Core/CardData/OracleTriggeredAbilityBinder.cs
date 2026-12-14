@@ -562,29 +562,27 @@ public static class OracleTriggeredAbilityBinder
         // controller's next untap step." (CR 603.1.) LAND — binder is the only
         // prod path. Non-targeted: the rider acts on the creature it damaged,
         // captured off CombatDamageDealtEvent (SourceCard == this land,
-        // TargetCard is a Creature). Reuses FrostwalkBastionFactory.
-        // ApplyCombatRider (tap + skip-next-untap with one-shot cleanup) when an
-        // event bus is available for the cleanup subscription.
+        // TargetCard is a Creature): tap it and skip its controller's next
+        // untap step.
         foreach (Match _fb in CombatDamageToCreatureTapNoUntap.Matches(text))
         {
-            Permanent? capturedVictim = null;
             var riderEffect = Effect.WithContext(
                 "~: tap the damaged creature; it skips its next untap step",
                 rc =>
                 {
-                    var eventBusInPlay = ResolvingGame.EventBus(rc, eventBus);
-                    var victim = capturedVictim;
-                    if (victim == null || eventBusInPlay == null) return;
-                    Majik.Core.Effects.UntapStepRestrictions.TapAndSkipNextUntapStep(victim, eventBusInPlay, rc.Controller);
+                    // "That creature": the object this firing's damage was
+                    // dealt to (CR 603.3, 400.7).
+                    if (rc.TriggeringObject is { Card: Permanent victim } named && victim.Ref == named.Object)
+                        Majik.Core.Effects.UntapStepRestrictions.TapAndSkipNextUntapStep(victim, rc.Controller);
                 });
 
             yield return new TriggeredAbility(
                 source, ctrl,
-                new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>((e, _) =>
+                new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>((e, ability) =>
                 {
                     if (!ReferenceEquals(e.SourceCard, source)) return false;
                     if (e.TargetCard is not Permanent victim || !victim.IsEffectivelyCreature()) return false;
-                    capturedVictim = victim;
+                    (ability as TriggeredAbility)?.SetTriggeringObject(victim);
                     return true;
                 }),
                 effects: new IEffect[] { riderEffect },

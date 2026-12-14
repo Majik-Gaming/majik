@@ -7,12 +7,22 @@ using Majik.Core.Simulation;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 502.1 / CR 614.6 — process-level registry of per-permanent untap-skip
-/// filters imposed by other game objects. Sibling of
+/// CR 502.3 / CR 614.6 — the per-game registry of what keeps permanents from
+/// untapping in an untap step. Sibling of
 /// <see cref="Majik.Core.Rules.CastingRestrictions"/>; same source-token
 /// shape so multiple sources stack without trampling.
 ///
-/// Three predicate flavours are supported:
+/// <para>
+/// <b>"… next untap step"</b> (CR 611.2b) is an entry of its own, ended by the
+/// untap step itself right after its untap (<see cref="UntapStepHappened"/>),
+/// never by an event. Two shapes: <see cref="SkipItsControllersNextUntapStep"/>
+/// follows the permanent, so after a change of control it holds in the new
+/// controller's next untap step (the Frost Breath ruling);
+/// <see cref="SkipNextUntapStepOf"/> names one player's next untap step. Both
+/// are for one object (CR 400.7).
+/// </para>
+///
+/// The other predicate flavours are:
 /// <list type="bullet">
 ///   <item><b>Permanent skip</b> — "this permanent doesn't untap during its
 ///         controller's untap step" (Mana Vault, Stasis-style self-skip).
@@ -71,10 +81,11 @@ public static class UntapStepRestrictions
         // Per-permanent skip: while at least one entry targets a permanent, it
         // does not untap. Entries keyed by source token so multiple effects can
         // stack without trampling each other.
-        // A skip made for one player's untap step names that player, and the
-        // object it was made for (CR 400.7: it does not follow the card to a
-        // new object).
-        internal readonly List<(object Token, Permanent Target, Majik.Core.Players.Player? During, ObjectRef? Object)> PermanentSkips = new();
+        internal readonly List<(object Token, Permanent Target)> PermanentSkips = new();
+        // "Doesn't untap during … next untap step", in the order made.
+        internal readonly List<NextUntapSkip> NextUntapSkips = new();
+        // The number the next entry gets.
+        internal long NextUntapSeq;
         // Subtype skip: while at least one entry targets a subtype, every
         // permanent with that subtype is skipped regardless of controller. The
         // token guarantees per-source removability.
@@ -98,14 +109,36 @@ public static class UntapStepRestrictions
         {
             lock (Gate)
             {
-                foreach (var (token, target, during, obj) in PermanentSkips)
-                    copy.PermanentSkips.Add((rebinder.Bound(token), rebinder.Bound(target),
-                        during is null ? null : rebinder.Bound(during), obj));
+                foreach (var (token, target) in PermanentSkips) copy.PermanentSkips.Add((rebinder.Bound(token), rebinder.Bound(target)));
+                foreach (var skip in NextUntapSkips)
+                    copy.NextUntapSkips.Add(skip with
+                    {
+                        Target = rebinder.Bound(skip.Target),
+                        Of = skip.Of is null ? null : rebinder.Bound(skip.Of),
+                    });
+                copy.NextUntapSeq = NextUntapSeq;
                 foreach (var (token, subtype) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype));
                 foreach (var cap in CountCaps) copy.CountCaps.Add(rebinder.Bound(cap));
                 foreach (var (token, target) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target)));
             }
         }
+    }
+
+    /// <summary>
+    /// One "doesn't untap during … next untap step". <paramref name="Of"/>
+    /// null is "its controller's": it holds in the untap step of whoever
+    /// controls <paramref name="Target"/> then, and ends with that step.
+    /// Otherwise it holds in <paramref name="Of"/>'s untap step only and ends
+    /// with it. <paramref name="Object"/> is the object it was made for
+    /// (CR 400.7: not the card's next one). <paramref name="Seq"/> orders the
+    /// entries, so a step ends only what was made before it began.
+    /// </summary>
+    internal readonly record struct NextUntapSkip(long Seq, Permanent Target, ObjectRef Object, Player? Of)
+    {
+        internal bool Holds(Permanent permanent, Player untappingPlayer) =>
+            ReferenceEquals(Target, permanent)
+            && Object == permanent.Ref
+            && ReferenceEquals(Of ?? permanent.Controller, untappingPlayer);
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
@@ -165,7 +198,7 @@ public static class UntapStepRestrictions
                     return;
                 }
             }
-            store.PermanentSkips.Add((token, permanent, null, null));
+            store.PermanentSkips.Add((token, permanent));
         }
     }
 
@@ -271,6 +304,8 @@ public static class UntapStepRestrictions
                 // The permanent's OWN controller untap is the normal pass —
                 // only the "each OTHER player" steps add the extra untap.
                 if (ReferenceEquals(p.Controller, untappingPlayer)) continue;
+                // It does not untap in a step it was kept from by name.
+                if (HeldByNextUntap(store, p, untappingPlayer)) continue;
                 if (!result.Contains(p)) result.Add(p);
             }
             return result;
@@ -298,9 +333,9 @@ public static class UntapStepRestrictions
     /// <summary>
     /// True if at least one registered restriction currently prevents
     /// <paramref name="permanent"/> from untapping during
-    /// <paramref name="untappingPlayer"/>'s untap step. A restriction made
-    /// for one player's untap step (<see cref="SkipNextUntapStepOf"/>) holds
-    /// in that player's only; the others hold in every player's.
+    /// <paramref name="untappingPlayer"/>'s untap step. A "next untap step"
+    /// restriction holds only in the step it names; the others hold in every
+    /// player's.
     /// </summary>
     public static bool ShouldSkipUntap(Permanent permanent, Player untappingPlayer)
     {
@@ -310,17 +345,24 @@ public static class UntapStepRestrictions
         {
             foreach (var entry in store.PermanentSkips)
             {
-                if (ReferenceEquals(entry.Target, permanent)
-                    && (entry.During is null || ReferenceEquals(entry.During, untappingPlayer))
-                    && (entry.Object is null || entry.Object == permanent.Ref))
-                    return true;
+                if (ReferenceEquals(entry.Target, permanent)) return true;
             }
+            if (HeldByNextUntap(store, permanent, untappingPlayer)) return true;
             foreach (var entry in store.SubtypeSkips)
             {
                 if (CurrentTypes.HasSubtype(permanent, entry.Subtype)) return true;
             }
             return false;
         }
+    }
+
+    private static bool HeldByNextUntap(Store store, Permanent permanent, Player untappingPlayer)
+    {
+        foreach (var skip in store.NextUntapSkips)
+        {
+            if (skip.Holds(permanent, untappingPlayer)) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -406,6 +448,7 @@ public static class UntapStepRestrictions
         lock (store.Gate)
         {
             store.PermanentSkips.Clear();
+            store.NextUntapSkips.Clear();
             store.SubtypeSkips.Clear();
             store.CountCaps.Clear();
             store.ExtraUntaps.Clear();
@@ -415,69 +458,100 @@ public static class UntapStepRestrictions
     /// <summary>
     /// "Tap that creature. It doesn't untap during its controller's next untap
     /// step." Taps <paramref name="victim"/> (CR 701.21a; nothing happens to one
-    /// already tapped) and keeps it from untapping in the next untap step of the
-    /// player who controls it now (CR 502.3). The restriction lasts through that
-    /// step and ends as the step after it begins (CR 611.2b): the step-started
-    /// event of the untap step comes before its untap, so ending there would
-    /// end the restriction before it had applied. Nothing happens to a creature
-    /// that has left the battlefield.
+    /// already tapped), then
+    /// <see cref="SkipItsControllersNextUntapStep"/>. Nothing happens to a
+    /// creature that has left the battlefield.
     /// </summary>
-    public static void TapAndSkipNextUntapStep(
-        Permanent victim, Majik.Core.Events.IEventBus eventBus, Majik.Core.Players.Player? causedBy = null)
+    public static void TapAndSkipNextUntapStep(Permanent victim, Player? causedBy = null)
     {
         ArgumentNullException.ThrowIfNull(victim);
-        ArgumentNullException.ThrowIfNull(eventBus);
         if (victim.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
 
         Majik.Core.Primitives.Fx.Tap(victim, causedBy);
-        // It follows the creature: it holds in any player's untap step until
-        // the untap step of the player who controls it now has passed.
-        if (victim.Controller is { } controller) SkipUntilAfterUntapStepOf(victim, controller, during: null, eventBus);
+        SkipItsControllersNextUntapStep(victim);
+    }
+
+    /// <summary>
+    /// "<paramref name="permanent"/> doesn't untap during its controller's next
+    /// untap step" (CR 502.3, 611.2b). It follows the permanent: it holds in the
+    /// untap step of the player who controls it then, and in no other player's.
+    /// Made during that player's turn after their untap step, it waits for the
+    /// next one.
+    /// </summary>
+    public static void SkipItsControllersNextUntapStep(Permanent permanent)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        Add(permanent, of: null);
     }
 
     /// <summary>
     /// "<paramref name="permanent"/> doesn't untap during
     /// <paramref name="player"/>'s next untap step" (CR 502.3): exert's "your
-    /// next untap step" (CR 701.43a) and "its controller's next untap step".
-    /// It holds in that player's untap step only, whoever controls the
-    /// permanent then, and ends as the step after it begins (CR 611.2b): the
-    /// step-started event of the untap step comes before its untap, so ending
-    /// there would end the restriction before it had applied. Each call is its
-    /// own restriction; two for the same step end together (CR 701.43b).
-    /// Without a bus (a card built outside a game) it holds until removed.
+    /// next untap step" (CR 701.43a) and "that player's next untap step". It
+    /// holds in that player's untap step only, whoever controls the permanent
+    /// then. Each call is its own restriction; two for the same step end
+    /// together (CR 701.43b).
     /// </summary>
-    public static void SkipNextUntapStepOf(
-        Permanent permanent, Majik.Core.Players.Player player, Majik.Core.Events.IEventBus? eventBus)
+    public static void SkipNextUntapStepOf(Permanent permanent, Player player)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(player);
-        SkipUntilAfterUntapStepOf(permanent, player, during: player, eventBus);
+        Add(permanent, player);
     }
 
-    private static void SkipUntilAfterUntapStepOf(
-        Permanent permanent, Majik.Core.Players.Player player, Majik.Core.Players.Player? during,
-        Majik.Core.Events.IEventBus? eventBus)
+    private static void Add(Permanent permanent, Player? of)
     {
-        var skipToken = new object();
         var store = Current;
-        lock (store.Gate) store.PermanentSkips.Add((skipToken, permanent, during, during is null ? null : permanent.Ref));
-        if (eventBus is null) return;
+        lock (store.Gate)
+            store.NextUntapSkips.Add(new NextUntapSkip(store.NextUntapSeq++, permanent, permanent.Ref, of));
+    }
 
-        var inThatUntapStep = false;
-        Action<Majik.Core.Events.StepStartedEvent>? cleanup = null;
-        cleanup = step =>
+    /// <summary>What <see cref="UntapStepHappened"/> may end: taken as the
+    /// untap step begins, so one made during the step waits for the next
+    /// (no player gets priority in it, CR 502.4).</summary>
+    internal static long NextUntapMark
+    {
+        get
         {
-            if (!inThatUntapStep)
-            {
-                inThatUntapStep = step.StepType == Majik.Core.StateMachine.StepStateType.Untap
-                    && ReferenceEquals(step.Player, player);
-                return;
-            }
+            var store = Current;
+            lock (store.Gate) return store.NextUntapSeq;
+        }
+    }
 
-            // The untap step it was kept tapped through is over.
-            RemoveAll(skipToken);
-            if (cleanup != null) eventBus.Unsubscribe(cleanup);
-        };
-        eventBus.Subscribe(cleanup);
+    /// <summary>
+    /// <paramref name="active"/>'s untap step has untapped (CR 502.3): every
+    /// "next untap step" restriction made before <paramref name="mark"/> that
+    /// named this step ends, as does one whose object is gone (CR 400.7).
+    /// </summary>
+    internal static void UntapStepHappened(Player active, long mark)
+    {
+        ArgumentNullException.ThrowIfNull(active);
+        var store = Current;
+        lock (store.Gate)
+        {
+            for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
+            {
+                var skip = store.NextUntapSkips[i];
+                if (skip.Seq < mark
+                    && (skip.Object != skip.Target.Ref
+                        || ReferenceEquals(skip.Of ?? skip.Target.Controller, active)))
+                    store.NextUntapSkips.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>CR 800.4a — a player who left has no next untap step: what
+    /// names it is dropped.</summary>
+    internal static void PlayerLeft(Player player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var store = Current;
+        lock (store.Gate)
+        {
+            for (var i = store.NextUntapSkips.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(store.NextUntapSkips[i].Of, player)) store.NextUntapSkips.RemoveAt(i);
+            }
+        }
     }
 }

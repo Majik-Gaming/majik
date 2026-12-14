@@ -3,11 +3,9 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -43,20 +41,12 @@ namespace Majik.Core.CardData.Factories;
 ///   that is still a Creature on the battlefield (CR 608.2b) is tapped
 ///   (CR 701.20).
 /// - <b>"don't untap during their controller's next untap step"</b> — each
-///   tapped creature is registered with
-///   <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/> so it
-///   skips its controller's next untap step (CR 502.1). This is the same
-///   tap + MarkPermanentDoesNotUntap + one-shot StepStartedEvent cleanup
-///   mechanism used by <see cref="FrostLynxFactory"/> and
-///   <see cref="SleepFactory"/>. Because Chilling Grasp's targets can have
-///   DIFFERENT controllers, the per-creature skip token is cleaned up on the
-///   FIRST Untap step belonging to that creature's own controller (CR 502.1
-///   "their controller's next untap step"), matching the per-target-controller
-///   keying of Frost Lynx.
+///   creature doesn't untap during its own controller's next untap step
+///   (<see cref="UntapStepRestrictions.SkipItsControllersNextUntapStep"/>,
+///   CR 502.3, 611.2b), which the untap step itself ends.
 /// - <b>CR 608.2b guards</b>: each chosen target is resolved independently and
 ///   dropped if it is not a Creature on the battlefield; remaining legal
-///   targets still resolve. Already-tapped creatures still receive the
-///   skip-untap marker (Permanent.Tap is guarded against double-tap).
+///   targets still resolve. An already-tapped creature is held all the same.
 /// </summary>
 [CardName("Chilling Grasp")]
 public static class ChillingGraspFactory
@@ -83,22 +73,14 @@ public static class ChillingGraspFactory
     ///
     /// One 0..2 "target creature" request (CR 601.2c — "up to two"). On
     /// resolution each chosen target still a Creature on the battlefield
-    /// (CR 608.2b) is tapped (CR 701.20) and registered with
-    /// <see cref="UntapStepRestrictions.MarkPermanentDoesNotUntap"/> to skip
-    /// its controller's next untap step (CR 502.1). When
-    /// <paramref name="eventBus"/> is non-null, a one-shot
-    /// <see cref="StepStartedEvent"/> handler removes each registration after
-    /// that creature's controller's next Untap step fires.
+    /// (CR 608.2b) is tapped (CR 701.21a) and doesn't untap during its
+    /// controller's next untap step
+    /// (<see cref="UntapStepRestrictions.SkipItsControllersNextUntapStep"/>,
+    /// CR 502.3, 611.2b).
     /// </summary>
     /// <param name="targetResolver">Maps each agent-supplied raw target token
     /// to the live engine object. Pass <c>o =&gt; o</c> for tests.</param>
-    /// <param name="eventBus">Event bus for the one-shot "next untap step"
-    /// cleanup. When null, the skip-untap registrations persist until the
-    /// caller clears <see cref="UntapStepRestrictions"/> (test-isolation
-    /// posture shared with FrostLynxFactory / SleepFactory tests).</param>
-    public static SpellDefinition BuildDefinition(
-        Func<object, object> targetResolver,
-        IEventBus? eventBus)
+    public static SpellDefinition BuildDefinition(Func<object, object> targetResolver)
     {
         ArgumentNullException.ThrowIfNull(targetResolver);
 
@@ -120,7 +102,7 @@ public static class ChillingGraspFactory
                         {
                             foreach (var token in rawTargets)
                             {
-                                Resolve(targetResolver(token), chosen.Caster, eventBus);
+                                Resolve(targetResolver(token), chosen.Caster);
                             }
                         }),
                 };
@@ -128,46 +110,17 @@ public static class ChillingGraspFactory
     }
 
     // -------------------------------------------------------------------------
-    // Resolution body — per target (CR 608.2b / 701.20 / 502.1)
+    // Resolution body — per target (CR 608.2b / 701.21a / 502.3)
     // -------------------------------------------------------------------------
 
-    private static void Resolve(object resolved, Player? caster, IEventBus? eventBus)
+    private static void Resolve(object resolved, Player? caster)
     {
         // CR 608.2b — illegal target: only Creatures still on the battlefield
         // are affected; everything else is a clean no-op.
         if (resolved is not Creature target) return;
-        if (target.Zone != ZoneType.Battlefield) return;
 
-        // CR 701.20 — tap the target creature. Permanent.Tap throws if already
-        // tapped, but the skip-untap rider still applies regardless.
-        Majik.Core.Primitives.Fx.Tap(target, caster);
-
-        // CR 502.1 — "doesn't untap during their controller's next untap step".
-        var skipToken = new object();
-        UntapStepRestrictions.MarkPermanentDoesNotUntap(skipToken, target);
-
-        ScheduleSkipUntapCleanup(target, skipToken, eventBus);
-    }
-
-    private static void ScheduleSkipUntapCleanup(Creature target, object skipToken, IEventBus? eventBus)
-    {
-        if (eventBus == null) return;
-
-        // One-shot: remove the skip on the FIRST Untap step that belongs to the
-        // target's current controller (CR 502.1 / "their controller's next
-        // untap step"). Keyed per-target controller because Chilling Grasp's
-        // two targets may be controlled by different players.
-        var targetController = target.Controller;
-        Action<StepStartedEvent>? cleanupHandler = null;
-        cleanupHandler = ev =>
-        {
-            if (ev.StepType != StepStateType.Untap) return;
-            if (!ReferenceEquals(ev.Player, targetController)) return;
-
-            UntapStepRestrictions.RemoveAll(skipToken);
-            if (cleanupHandler != null)
-                eventBus.Unsubscribe(cleanupHandler);
-        };
-        eventBus.Subscribe(cleanupHandler);
+        // "Tap ... Those creatures don't untap during their controller's next
+        // untap step": each in its own controller's step.
+        UntapStepRestrictions.TapAndSkipNextUntapStep(target, caster);
     }
 }

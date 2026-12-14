@@ -148,20 +148,12 @@ public class FrostwalkBastionFactoryTests : IDisposable
     // Combat-damage-to-a-creature trigger
     // -----------------------------------------------------------------------
 
-    // NOTE on the manland combat-math gap (shared with Cave of the Frost
-    // Dragon): the engine's combat pipeline and CombatDamageDealtEvent are
-    // typed on Creature, and an animated Frostwalk Bastion is a Land runtime
-    // instance, so the event's SourceCard is set from a Creature. The rider's
-    // worker (FrostwalkBastionRider.Apply) is therefore exercised directly
-    // below — the same load-bearing tap + skip-untap behaviour the bus handler
-    // performs — until ContinuousEffectsService.Compute surfaces animated
-    // lands as combat creatures (the deferred gap documented on the factory).
+    // The rider through combat, and how long the creature is held, is proved
+    // in NextUntapStepInAGameTests; here the rider's worker alone.
 
     [Fact]
     public void FrostwalkBastion_CombatDamageRider_TapsAndSkipsUntap()
     {
-        var bus = new EventBus();
-
         // Bob's untapped creature that the Bastion damages in combat.
         var victim = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         victim.SetOwner(_bob);
@@ -171,19 +163,17 @@ public class FrostwalkBastionFactoryTests : IDisposable
         victim.IsTapped.Should().BeFalse("victim starts untapped");
 
         // The Bastion (animated) deals combat damage to the victim creature.
-        FrostwalkBastionFactory.ApplyCombatRider(victim, bus);
+        FrostwalkBastionFactory.ApplyCombatRider(victim);
 
         victim.IsTapped.Should().BeTrue(
             "combat damage to a creature taps that creature (CR 701.21a)");
         UntapStepRestrictions.ShouldSkipUntap(victim, _bob).Should().BeTrue(
-            "the damaged creature skips its controller's next untap step (CR 502.1)");
+            "the damaged creature skips its controller's next untap step (CR 502.3)");
     }
 
     [Fact]
     public void FrostwalkBastion_CombatDamageRider_AlreadyTappedVictim_LeavesTapped()
     {
-        var bus = new EventBus();
-
         var victim = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         victim.SetOwner(_bob);
         victim.SetController(_bob);
@@ -192,7 +182,7 @@ public class FrostwalkBastionFactoryTests : IDisposable
         victim.Tap(); // already tapped (e.g. it attacked)
 
         // Must not double-tap (Permanent.Tap throws on a tapped permanent).
-        var act = () => FrostwalkBastionFactory.ApplyCombatRider(victim, bus);
+        var act = () => FrostwalkBastionFactory.ApplyCombatRider(victim);
         act.Should().NotThrow();
         victim.IsTapped.Should().BeTrue("stays tapped");
         UntapStepRestrictions.ShouldSkipUntap(victim, _bob).Should().BeTrue(

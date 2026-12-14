@@ -5,11 +5,9 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -31,20 +29,18 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - SpellDefinition declares one 1..1 "target player" TargetRequest.
 /// - Resolve taps every creature the target player controls (CR 701.20).
 /// - Resolve marks every tapped creature to skip the target player's next
-///   untap step (CR 502.1 via UntapStepRestrictions.MarkPermanentDoesNotUntap).
+///   untap step (CR 502.3 via UntapStepRestrictions).
 /// - Non-creature permanents (e.g. lands) of the target player are NOT tapped.
 /// - Already-tapped creatures still receive the skip-untap marker.
 /// - Empty battlefield (no creatures) → no-op, no crash.
 /// - CR 608.2b: illegal target (non-Player) → clean no-op.
-/// - One-shot skip-untap cleanup: on the target player's next Untap step,
-///   the restriction is lifted (bus-wired path).
+/// - How long they are held is proved in games (NextUntapStepInAGameTests).
 /// </summary>
 [Trait("Color", "U")]
 public class SleepFactoryTests : IDisposable
 {
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
 
     public void Dispose()
     {
@@ -95,7 +91,7 @@ public class SleepFactoryTests : IDisposable
     [Fact]
     public void Sleep_SpellDefinition_DeclaresOneTargetPlayerRequest()
     {
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
 
         def.TargetRequests.Should().HaveCount(1,
             "Sleep names exactly one target — 'target player'");
@@ -117,7 +113,7 @@ public class SleepFactoryTests : IDisposable
         var bear1 = PutCreatureOnBattlefield(_bob, "Bear 1");
         var bear2 = PutCreatureOnBattlefield(_bob, "Bear 2");
 
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var effects = def.EffectFactory(MakeChosen(_bob));
         foreach (var e in effects) e.Execute();
 
@@ -136,7 +132,7 @@ public class SleepFactoryTests : IDisposable
         land.SetZone(ZoneType.Battlefield);
         _bob.Zones.Battlefield.AddCard(land);
 
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var effects = def.EffectFactory(MakeChosen(_bob));
         foreach (var e in effects) e.Execute();
 
@@ -145,7 +141,7 @@ public class SleepFactoryTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Resolve — skip-untap marker (CR 502.1)
+    // Resolve — skip-untap marker (CR 502.3)
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -154,14 +150,14 @@ public class SleepFactoryTests : IDisposable
         var bear1 = PutCreatureOnBattlefield(_bob, "Bear 1");
         var bear2 = PutCreatureOnBattlefield(_bob, "Bear 2");
 
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var effects = def.EffectFactory(MakeChosen(_bob));
         foreach (var e in effects) e.Execute();
 
         UntapStepRestrictions.ShouldSkipUntap(bear1, _bob).Should().BeTrue(
-            "Sleep marks each creature to skip its controller's next untap step (CR 502.1)");
+            "Sleep marks each creature to skip its controller's next untap step (CR 502.3)");
         UntapStepRestrictions.ShouldSkipUntap(bear2, _bob).Should().BeTrue(
-            "Sleep marks each creature to skip its controller's next untap step (CR 502.1)");
+            "Sleep marks each creature to skip its controller's next untap step (CR 502.3)");
     }
 
     [Fact]
@@ -172,7 +168,7 @@ public class SleepFactoryTests : IDisposable
         var bear = PutCreatureOnBattlefield(_bob, "Bear");
         bear.Tap(); // already tapped
 
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var effects = def.EffectFactory(MakeChosen(_bob));
         foreach (var e in effects) e.Execute();
 
@@ -188,7 +184,7 @@ public class SleepFactoryTests : IDisposable
     public void Sleep_Resolve_NoBattlefieldCreatures_NoOp()
     {
         // Bob controls no creatures — Sleep resolves as a clean no-op.
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var act = () =>
         {
             var effects = def.EffectFactory(MakeChosen(_bob));
@@ -202,7 +198,7 @@ public class SleepFactoryTests : IDisposable
     public void Sleep_Resolve_IllegalTarget_CleanNoOp()
     {
         // CR 608.2b — if the resolved target is not a Player, the spell fizzles.
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: null);
+        var def = SleepFactory.BuildSpellDefinition(caster: _alice);
         var illegalChosen = new ChosenSpellParams(
             ModeIndex: null,
             X: null,
@@ -216,51 +212,6 @@ public class SleepFactoryTests : IDisposable
         };
 
         act.Should().NotThrow("CR 608.2b illegal target is a clean no-op");
-    }
-
-    // -----------------------------------------------------------------------
-    // One-shot cleanup via bus (CR 502.1 / "next untap step")
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Sleep_BusWired_SkipUntapLiftsAfterTargetPlayerUntapStep()
-    {
-        var bear1 = PutCreatureOnBattlefield(_bob, "Bear 1");
-        var bear2 = PutCreatureOnBattlefield(_bob, "Bear 2");
-
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: _bus);
-        var effects = def.EffectFactory(MakeChosen(_bob));
-        foreach (var e in effects) e.Execute();
-
-        // Both creatures are marked immediately after resolution.
-        UntapStepRestrictions.ShouldSkipUntap(bear1, _bob).Should().BeTrue();
-        UntapStepRestrictions.ShouldSkipUntap(bear2, _bob).Should().BeTrue();
-
-        // Simulate Bob's next Untap step.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _bob));
-
-        // Restrictions must be lifted after that step.
-        UntapStepRestrictions.ShouldSkipUntap(bear1, _bob).Should().BeFalse(
-            "Skip-untap is lifted after the target player's next untap step fires");
-        UntapStepRestrictions.ShouldSkipUntap(bear2, _bob).Should().BeFalse(
-            "Skip-untap is lifted after the target player's next untap step fires");
-    }
-
-    [Fact]
-    public void Sleep_BusWired_OtherPlayerUntapStep_SkipUntapPersists()
-    {
-        // Alice's untap step must NOT clear the restriction placed on Bob's creatures.
-        var bear = PutCreatureOnBattlefield(_bob, "Bear");
-
-        var def = SleepFactory.BuildSpellDefinition(caster: _alice, eventBus: _bus);
-        var effects = def.EffectFactory(MakeChosen(_bob));
-        foreach (var e in effects) e.Execute();
-
-        // Alice's untap step fires — Bob's creatures should still be skipped.
-        _bus.Publish(new StepStartedEvent(StepStateType.Untap, _alice));
-
-        UntapStepRestrictions.ShouldSkipUntap(bear, _bob).Should().BeTrue(
-            "Alice's untap step must not clear the skip placed on Bob's creatures");
     }
 
     // -----------------------------------------------------------------------
