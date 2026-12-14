@@ -10024,7 +10024,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 4df165fd8d1f	When you cast this spell, for each opponent, gain control of up to N target creature that player controls until end of turn. Untap those creatures. They gain trample, haste, and annihilator N until end of turn.	unique	triggered		1	1	0	0	Hideous Taskmaster	not started		
 4df189a4fc1c	{T}, Remove N charge counters from this artifact: Take an extra turn after this N.	unique	activated		1	1	0	0	Magistrate's Scepter	not started		
 4df34e87b601	Target creature you control deals X damage to any other target and X damage to itself, where X is its power.	unique	spell		1	1	0	0	Self-Destruct	not started		
-4df3996ce993	{T}, Sacrifice this artifact: Put up to N target card from your graveyard on the bottom of your library. Draw a card.	unique	activated		1	1	1	0	Conjurer's Bauble	implemented		
+4df3996ce993	{T}, Sacrifice this artifact: Put up to N target card from your graveyard on the bottom of your library. Draw a card.	unique	activated		1	1	1	1	Conjurer's Bauble	proved (own test)		
 4df44a5eb71c	You may put a +N/+N counter on a creature. Then choose odd or even. Return each creature with power of the chosen quality to its owner's hand.	unique	spell		1	1	0	0	Zimone's Hypothesis	not started		
 4df5b48d13fa	Create a N/N green Saproling creature token for each card in your hand.	unique	spell		1	1	0	0	Spontaneous Generation	not started		
 4df8a054417d	{M}, {T}: Target Faerie or Elf gains lifelink until end of turn.	unique	activated		1	1	0	0	Nectar Faerie	not started		
@@ -11243,7 +11243,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 57414b8af03b	Creatures you control are the chosen type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.	unique	static		1	1	0	0	Conspiracy	not started		
 57430c92b147	Whenever this artifact or another artifact you control enters, up to N target creature you control gets +N/+N and gains haste until end of turn. Then transform this artifact if you control N or more artifacts.	unique	triggered		1	1	0	0	Dowsing Device // Geode Grotto	not started		
 574630c87dda	Channel — {M}, Discard this card: Counter target spell or ability unless its controller pays {M}.	unique	keyword		1	1	0	0	Mirrorshell Crab	not started		
-57490d234669	[mode] Destroy target artifact.	candidate:57490d234669	spell		46	46	7	0	Abrade | Bant Charm | Break Ties	implemented	unowned	
+57490d234669	[mode] Destroy target artifact.	candidate:57490d234669	spell		46	46	7	1	Abrade | Bant Charm | Break Ties	proved (own test)	unowned	
 574c5f081468	{M}, Sacrifice an artifact or land: Draw a card.	unique	activated		1	1	0	0	Grabby Giant // That's Mine	not started		
 574d6c6d5ff2	Whenever Miara or another Elf you control dies, you may pay {M} and N life. If you do, draw a card.	unique	triggered		1	1	0	0	Miara, Thorn of the Glade	not started		
 574ea35bb5c5	Choose target spell or permanent that's red or green. Its owner puts it on their choice of the top or bottom of their library.	unique	spell		1	1	1	0	Aether Gust	implemented		
@@ -13583,7 +13583,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 69610c6debd5	Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, destroy target creature and target land.	unique	triggered		1	1	0	0	Goblin Grenadiers	not started		
 69610fe59a08	Protection from blue and from black	unique	keyword		1	1	0	0	Great Sable Stag	not started		
 696408622ec2	At the beginning of the next main phase this turn, draw a card for each player who was dealt combat damage this turn.	unique	triggered		1	1	1	1	Vivien's Stampede	proved (own test)		
-696a6155b1ed	Whenever Drakuseth attacks, Drakuseth deals N damage to any target and N damage to each of up to N other targets.	unique	triggered		1	1	1	0	Drakuseth, Maw of Flames	implemented		
+696a6155b1ed	Whenever Drakuseth attacks, Drakuseth deals N damage to any target and N damage to each of up to N other targets.	unique	triggered		1	1	1	1	Drakuseth, Maw of Flames	proved (own test)		
 696ba02bee8c	Whenever you cast a blue spell, scry N.	unique	triggered		1	1	0	0	Aragorn, the Uniter	not started		
 6973b04cfd6c	Whenever a Swamp you control enters, choose N —	unique	triggered		1	1	0	0	Dread Presence	not started		
 6975e8a03c1a	Up to N target creature gets +N/+N until end of turn.	unique	spell		1	1	0	0	Dissection Practice	not started		
@@ -14883,7 +14883,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 73f1387613ba	{X}{M}: Put target artifact or creature card with mana value X from an opponent's graveyard onto the battlefield tapped under your control. Then that player mills X cards.	unique	activated		1	1	0	0	Geth, Lord of the Vault	not started		
 73fe65e43dfa	Return target creature card from a graveyard and target creature on the battlefield to their owners' hands.	unique	spell		1	1	0	0	Rise // Fall	not started		
 7406d763c30d	When Llawan enters, return all blue creatures your opponents control to their owners' hands.	unique	triggered		1	1	0	0	Llawan, Cephalid Empress	not started		
-7407fcc89038	[mode] Destroy target enchantment.	candidate:7407fcc89038	spell		30	30	8	0	Break Ties | Brokers Charm | Cankerbloom	implemented	unowned	
+7407fcc89038	[mode] Destroy target enchantment.	candidate:7407fcc89038	spell		30	30	8	1	Break Ties | Brokers Charm | Cankerbloom	proved (own test)	unowned	
 740851aaddd5	Enchanted creature has deathtouch and indestructible.	unique	static		1	1	0	0	Gift of Doom	not started		
 74098709905b	Whenever another creature enters, you gain N life.	candidate:74098709905b	triggered		2	2	2	0	Essence Warden | Soul Warden	implemented	unowned	
 741094c03c61	Whenever you untap N or more permanents during your untap step, put that many time counters on ~.	unique	triggered		1	1	0	0	The Millennium Calendar	not started		
@@ -15782,7 +15782,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7ad87fd52c0c	{M}, {T}, Sacrifice this artifact: Destroy target creature or enchantment.	unique	activated		1	1	0	0	Urn of Godfire	not started		
 7ad951090667	{M}, {T}: Put a +N/+N counter on this creature and a +N/+N counter on up to N target commander creature you control.	unique	activated		1	1	0	0	Drillworks Mole	not started		
 7ad96c996ca6	{T}: Add {R} or {G}. This artifact deals N damage to you.	tap-for-mana-and-damage	mana		1	1	1	1	Talisman of Impulse	per-card games	unowned	
-7adb33f207d5	Choose N —	candidate:7adb33f207d5	spell		374	374	45	8	Abrade | Abuna's Chant | Abzan Charm	proved (own test)	unowned	
+7adb33f207d5	Choose N —	candidate:7adb33f207d5	spell		374	374	45	9	Abrade | Abuna's Chant | Abzan Charm	proved (own test)	unowned	
 7adc8acd6eaf	All Slivers have "When this permanent enters, draw a card."	unique	replacement		1	1	0	0	Dormant Sliver	not started		
 7ade84ee8c3e	This creature enters with a +N/+N counter on it if you control a permanent with mana value N or greater.	unique	replacement		1	1	0	0	Ascendant Packleader	not started		
 7adf58869ea3	Create N N/N blue Bird creature tokens with flying. Take an extra turn after this N. Exile ~.	unique	spell		1	1	0	0	Alrund's Epiphany	not started		
@@ -25574,7 +25574,7 @@ c61891469a96	I — Each opponent sacrifices a nontoken creature of their choice.
 c61948df7d58	Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard. If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead.	unique	triggered		1	1	0	0	Bilbo, Thief in the Night	not started		
 c61d6b4215ec	At the beginning of each end step, if you control no creatures, sacrifice this enchantment and return all cards exiled with it to the battlefield under your control.	unique	triggered		1	1	0	0	Promise of Tomorrow	not started		
 c61e73bcb3f5	N+ | {T}: Add X mana of any N color, where X is the number of charge counters on ~.	unique	mana		1	1	0	0	The Eternity Elevator	not started		
-c61e83ed5917	When Slogurk leaves the battlefield, return up to N target land cards from your graveyard to your hand.	unique	triggered		1	1	1	0	Slogurk, the Overslime	implemented		
+c61e83ed5917	When Slogurk leaves the battlefield, return up to N target land cards from your graveyard to your hand.	unique	triggered		1	1	1	1	Slogurk, the Overslime	proved (own test)		
 c621566df763	Protection from Werewolves	unique	keyword		1	1	0	0	Katilda, Dawnhart Prime	not started		
 c6221da6afb5	Descend N — {M}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if there are N or more permanent cards in your graveyard and only as a sorcery.	zone-ability	activated		1	1	1	1	Uchbenbak, the Great Mistake	per-card games	unowned	
 c624c8a55c84	{M}, {T}: Create a token that's a copy of another target nonlegendary creature you control, except it has haste. Sacrifice it at the beginning of the next end step.	unique	activated		1	1	1	0	Fable of the Mirror-Breaker // Reflection of Kiki-Jiki	implemented		
@@ -26431,7 +26431,7 @@ cc89631053b6	[mode] Target creature gets +N/+N and gains first strike until end 
 cc8c1a227c2f	Whenever you attack with N or more creatures, investigate.	unique	triggered		1	1	0	0	Meddling Youths	not started		
 cc8cb211306a	Detain up to N target creatures your opponents control.	unique	spell		1	1	0	0	Lyev Decree	not started		
 cc8d378abc94	Parade! — At the beginning of combat on your turn, choose creatures you control N at a time until each creature you control has been chosen. Each of those creatures gets +N/+N until end of turn for each creature chosen before it.	unique	static		1	1	0	0	Starlight Spectacular	not started		
-cc8df7dedcdd	[mode] Exile up to N target card from a graveyard. Draw a card.	unique	spell		1	1	1	0	Heritage Reclamation	implemented		
+cc8df7dedcdd	[mode] Exile up to N target card from a graveyard. Draw a card.	unique	spell		1	1	1	1	Heritage Reclamation	proved (own test)		
 cc8f07a249c4	Other Ninjas you control get +N/+N.	unique	static		1	1	0	0	Splinter, Hamato Yoshi	not started		
 cc9189d4895c	When this enchantment enters, target opponent sacrifices a creature of their choice.	unique	triggered		1	1	0	0	Trial of Ambition	not started		
 cc92cc859ed8	When this creature enters, creatures your opponents control get -N/-N until your next turn.	unique	triggered		1	1	0	0	Mouth of the Storm	not started		

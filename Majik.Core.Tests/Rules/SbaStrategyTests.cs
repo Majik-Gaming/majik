@@ -33,6 +33,7 @@ public class SbaStrategyTests
             "Roles",
             "BattleDestroyed",
             "SagaSacrificed",
+            "DungeonCompleted",
             "SpellWithNoCard",
             "CreatureDeath",
             "PlaneswalkerDeath",
