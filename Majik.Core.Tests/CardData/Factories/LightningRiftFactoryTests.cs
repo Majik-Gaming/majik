@@ -140,6 +140,7 @@ public class LightningRiftFactoryTests
     public void LightningRift_EndToEnd_CyclingFiresRift_Pay1_Deal2ToPlayer()
     {
         var bus = new EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         var stack = new Majik.Core.Stack.Stack();
         var triggers = new TriggerManager(stack, bus);
 

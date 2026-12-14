@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.Events;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -87,6 +88,7 @@ public class FetidPoolsFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         var bus = new Majik.Core.Events.EventBus();
+        EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 

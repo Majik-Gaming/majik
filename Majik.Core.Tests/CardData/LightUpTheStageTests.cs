@@ -9,6 +9,8 @@ using Majik.Core.Players;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
+using Majik.Core.Abilities;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -32,8 +34,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class LightUpTheStageTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     private static Card NewCardInLibrary(Player owner, string name, string cost = "{R}")
     {
@@ -138,14 +140,17 @@ public class LightUpTheStageTests
     // -------------------------------------------------------------------
 
     [Fact]
-    public void EotCleanup_FirstCleanupKeepsGrant_SecondClears()
+    public async Task EotCleanup_FirstCleanupKeepsGrant_SecondClears()
     {
-        var bus = new EventBus();
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
 
         var top = NewCardInLibrary(_alice, "Top", "{R}");
 
         var effects = LightUpTheStageFactory.BuildResolveEffect(_alice);
-        foreach (var e in effects) e.Execute();
+        foreach (var e in effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         top.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
 

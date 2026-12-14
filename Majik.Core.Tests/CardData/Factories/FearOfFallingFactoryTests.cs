@@ -14,6 +14,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -47,7 +48,7 @@ public class FearOfFallingFactoryTests
     }
 
     [Fact]
-    public void Attack_DebuffsDefendingPlayersCreature_Minus2_0_AndRemovesFlying()
+    public async Task Attack_DebuffsDefendingPlayersCreature_Minus2_0_AndRemovesFlying()
     {
         var alice = new Player("Alice", 20);
         var bob = new Player("Bob", 20);
@@ -78,7 +79,7 @@ public class FearOfFallingFactoryTests
         bus.Publish(new CreatureAttacksEvent(card, bob));
         triggers.PendingCount.Should().Be(1, "the attacks trigger fired");
 
-        ResolveTriggersTargeting(triggers, stack, alice, target);
+        await ResolveTriggersTargeting(triggers, stack, alice, target);
 
         target.Power.Should().Be(1, "-2/-0 debuff applied (3 power -> 1)");
         target.Toughness.Should().Be(3, "-2/-0 leaves toughness unchanged");
@@ -86,14 +87,15 @@ public class FearOfFallingFactoryTests
     }
 
     [Fact]
-    public void Debuff_ExpiresOnControllersNextTurn()
+    public async Task Debuff_ExpiresOnControllersNextTurn()
     {
-        var alice = new Player("Alice", 20);
-        var bob = new Player("Bob", 20);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var bob = game.Bob;
 
-        var bus = new EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
+        var bus = game.Services.EventBus;
+        var stack = game.Services.Stack;
+        var triggers = game.Services.Triggers;
 
         var card = FearOfFallingFactory.Create(alice, triggers);
         alice.Zones.Battlefield.AddCard(card);
@@ -108,7 +110,7 @@ public class FearOfFallingFactoryTests
         target.SetZone(ZoneType.Battlefield);
 
         bus.Publish(new CreatureAttacksEvent(card, bob));
-        ResolveTriggersTargeting(triggers, stack, alice, target);
+        await ResolveTriggersTargeting(triggers, stack, alice, target);
 
         target.Power.Should().Be(1, "debuff active");
         target.HasEffectiveKeyword("Flying").Should().BeFalse("debuff active");
@@ -128,7 +130,7 @@ public class FearOfFallingFactoryTests
     // Resolve the pending attacks trigger, choosing the supplied creature as
     // the single target for the "target creature defending player controls"
     // request before executing the effect.
-    private static void ResolveTriggersTargeting(
+    private static async Task ResolveTriggersTargeting(
         TriggerManager triggers, Majik.Core.Stack.Stack stack, Player active, Creature chosenTarget)
     {
         triggers.PutPendingTriggersOnStack(active);
@@ -144,7 +146,8 @@ public class FearOfFallingFactoryTests
                         new() { chosenTarget },
                     });
                 }
-                foreach (var eff in ta.Effects) eff.Execute();
+                foreach (var eff in ta.Effects)
+                    await eff.ExecuteAsync(ResolutionContext.For(active, agent: null, game: null, chosenTargets: null));
             }
         }
     }

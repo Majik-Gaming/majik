@@ -129,13 +129,14 @@ public class BontusLastReckoningFactoryTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void BusWired_SkipLiftsAfterCastersNextUntapStep()
+    public async Task BusWired_SkipLiftsAfterCastersNextUntapStep()
     {
         var myLand = NewLand(_alice);
 
         var effects = BontusLastReckoningFactory.BuildResolveEffect(
             _alice, new[] { _alice, _bob });
-        foreach (var e in effects) e.Execute();
+        foreach (var e in effects)
+            await e.ExecuteAsync(ResolutionContext.For(_alice, agent: null, game: null, chosenTargets: null));
 
         UntapStepRestrictions.ShouldSkipUntap(myLand, _alice).Should().BeTrue();
 

@@ -32,8 +32,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "M")]
 public class HugsGrislyGuardianFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     private Card NewCardInLibrary(string name, string cost = "{R}")
     {
@@ -148,7 +148,9 @@ public class HugsGrislyGuardianFactoryTests
     [Fact]
     public void EotCleanup_FirstCleanupKeepsGrant_SecondClears()
     {
-        var bus = new EventBus();
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
         var hugs = HugsGrislyGuardianFactory.Create(_alice, triggers: null);
 
         var top = NewCardInLibrary("Top", "{R}");

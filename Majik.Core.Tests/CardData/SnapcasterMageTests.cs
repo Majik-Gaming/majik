@@ -15,6 +15,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.Core.Payments;
+using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
@@ -41,8 +42,8 @@ public class SnapcasterMageTests
     private readonly ZoneService _zones;
     private readonly TriggerManager _triggers;
     private readonly StackResolver _resolver;
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     public SnapcasterMageTests()
     {
@@ -182,43 +183,50 @@ public class SnapcasterMageTests
     [Fact]
     public async Task SnapcasterMage_FlashbackGrantExpiresAtEndOfTurn()
     {
-        // Setup: Lightning Bolt in Alice's graveyard, Snapcaster in hand.
-        // This time use the bus-aware overload so the EOT cleanup hook
-        // actually subscribes to StepStartedEvent(Cleanup).
-        var bolt = new Instant("Lightning Bolt", "R") { Owner = _alice };
-        bolt.SetZone(ZoneType.Graveyard);
-        _alice.Zones.Graveyard.AddCard(bolt);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var stack = game.Services.Stack;
+        var flow = new SpellCastFlow(stack, game.Services.Zones, bus);
+        var resolver = game.Services.Resolver;
 
-        var snap = SnapcasterMageFactory.Create(_alice);
+        // Setup: Lightning Bolt in Alice's graveyard, Snapcaster in hand.
+        // In a game, so the end-of-turn cleanup hook subscribes to
+        // StepStartedEvent(Cleanup) on the game's event bus.
+        var bolt = new Instant("Lightning Bolt", "R") { Owner = alice };
+        bolt.SetZone(ZoneType.Graveyard);
+        alice.Zones.Graveyard.AddCard(bolt);
+
+        var snap = SnapcasterMageFactory.Create(alice);
         snap.SetZone(ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(snap);
+        alice.Zones.Hand.AddCard(snap);
 
         var agent = new ScriptedAgent();
         agent.QueueMana(PaymentAnswer.Proposed);
 
-        var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice, 1, StepStateType.PreCombatMain, _stack);
+        var ctx = new GameContext(alice, new[] { alice, bob }, alice, 1, StepStateType.PreCombatMain, stack);
 
-        await _flow.CastAsync(
-            _alice, snap,
+        await flow.CastAsync(
+            alice, snap,
             SpellDefinition.Vanilla(_ => Array.Empty<IEffect>()),
             agent, ctx);
 
-        _resolver.ResolveTop(_stack);
+        resolver.ResolveTop(stack);
 
         var etb = snap.Abilities.OfType<TriggeredAbility>().Single();
         etb.SetChosenTargets(new IReadOnlyList<object>[]
         {
             new object[] { bolt },
         });
-        _triggers.PutPendingTriggersOnStack(_alice);
-        _resolver.ResolveTop(_stack);
+        game.Services.Triggers.PutPendingTriggersOnStack(alice);
+        resolver.ResolveTop(stack);
 
         // Grant is live before EOT.
         bolt.RuntimeFlashbackCost.Should().NotBeNull();
 
         // Simulate the Cleanup step on Alice's turn — the factory's bus
         // handler should fire and clear the grant (CR 514.2).
-        _bus.Publish(new StepStartedEvent(StepStateType.Cleanup, _alice));
+        bus.Publish(new StepStartedEvent(StepStateType.Cleanup, alice));
 
         bolt.RuntimeFlashbackCost.Should().BeNull(
             "the runtime flashback grant expires at end of turn");

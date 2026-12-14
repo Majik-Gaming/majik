@@ -398,16 +398,14 @@ public class AgathasSoulCauldronTests
     private static Artifact GrantingCauldron(
         Player owner,
         Majik.Core.Effects.ContinuousEffectsService effects,
-        Majik.Core.Events.IEventBus bus,
         System.Func<string, Majik.Core.CardData.CardEntity?> oracleLookup,
         System.Func<System.Collections.Generic.IEnumerable<Player>?>? roster = null)
-        => AgathasSoulCauldronFactory.Create(owner, effects, bus, roster, oracleLookup);
+        => AgathasSoulCauldronFactory.Create(owner, effects, roster, oracleLookup);
 
     [Fact]
     public void Grant_BearerWithCounter_GainsImprintedCreaturesManaAbility_HomedToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -424,7 +422,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -455,7 +453,6 @@ public class AgathasSoulCauldronTests
     public void Grant_CreatureWithoutCounter_DoesNotGainAbilities()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -468,7 +465,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, plain, ZoneType.Library);
         zones.MoveCard(plain, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -484,7 +481,6 @@ public class AgathasSoulCauldronTests
     public void Grant_CreatureGainsCounterAfterImprint_PicksUpAbility()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -500,7 +496,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, recipient, ZoneType.Library);
         zones.MoveCard(recipient, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -519,7 +515,6 @@ public class AgathasSoulCauldronTests
     public void Grant_CauldronLeavesBattlefield_RevokesGrant()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -533,7 +528,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -555,7 +550,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonCreatureImprintContributesNothing()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -571,7 +565,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Manamorphose Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -590,7 +584,6 @@ public class AgathasSoulCauldronTests
         // CR 113.6, 711.2. Both level bands grant mana abilities on the
         // battlefield. Cauldron reads the card in exile, where neither grant applies.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -614,7 +607,7 @@ public class AgathasSoulCauldronTests
             + "LEVEL 5+\n1/4\n"
             + "Elves you control have \"{T}: Add {G}{G}.\"";
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Joraga Treespeaker", joragaOracle)));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -640,7 +633,6 @@ public class AgathasSoulCauldronTests
         // therefore emit NOTHING for it — explicitly, not by the accident that
         // the Waker factory leaves the ability RebindSafe=false.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -659,7 +651,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Waker of Waves",
                 "Creatures your opponents control get -1/-0.\n"
                 + "{1}{U}, Discard this card: Look at the top two cards of your "
@@ -693,7 +685,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -710,7 +701,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(stolen, ZoneType.Library, ZoneType.Battlefield, bob);
         stolen.ChangeController(alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")),
             roster: () => new[] { alice, bob });
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -762,7 +753,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_Firebreathing_RehomesSelfPumpToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -772,7 +762,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Fiery Stub", "{R}: This creature gets +1/+0 until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -861,7 +851,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_PumpOther_RehomesTargetedPumpToChosenCreature()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -884,7 +873,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Lord Stub", "{G}: Target creature gets +1/+1 until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -927,7 +916,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -962,7 +950,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(enemy, ZoneType.Library, ZoneType.Battlefield, bob);
         enemy.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Screecher Stub",
                 "{5}{W}, {T}: Other creatures you control get +1/+1 until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -1011,7 +999,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_SignedPump_RehomesNegativeDeltaSelfPumpToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1025,7 +1012,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones, power: 2, toughness: 5);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Canyon Stub", "{1}{U}: This creature gets +2/-2 until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1053,7 +1040,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_SelfKeywordGrant_RehomesKeywordToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1064,7 +1050,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Fervent Stub", "{R}: This creature gains first strike until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1097,7 +1083,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_ProtectionGrant_RehomesChosenColorProtectionToChosenCreature()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1123,7 +1108,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Runes Stub",
                 "{T}: Target creature you control gains protection from the color of your choice until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -1165,7 +1150,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_KeywordGrantOther_RehomesKeywordToChosenCreature()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1188,7 +1172,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Heliod Stub",
                 "{1}{W}: Another target creature gains lifelink until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -1238,7 +1222,6 @@ public class AgathasSoulCauldronTests
         // (CR 613.1f Layer 6) lands on the CHOSEN target creature's own
         // ActiveEffects, never the exiled imprinted card.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1256,7 +1239,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Lord Stub",
                 "{1}{G}: Target creature gains trample until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -1301,7 +1284,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1311,7 +1293,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Pinger Stub", "{T}: This creature deals 1 damage to any target.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1351,7 +1333,6 @@ public class AgathasSoulCauldronTests
         // target permanent via Fx.MoveToGraveyard (CR 701.7), never the exiled
         // imprinted card and never the bearer itself.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1367,7 +1348,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, victim, ZoneType.Library);
         zones.MoveCard(victim, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Avatar Stub", "{T}: Destroy target creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1406,7 +1387,6 @@ public class AgathasSoulCauldronTests
         // CHOSEN target permanent via Fx.MoveToExile (CR 701.20), never the
         // exiled imprinted card and never the bearer.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1421,7 +1401,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, artifact, ZoneType.Library);
         zones.MoveCard(artifact, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Sage Stub", "{2}, {T}: Exile target artifact.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1454,7 +1434,6 @@ public class AgathasSoulCauldronTests
         // BEARER's power at resolution (CR 608.2h), never the exiled card's.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1467,7 +1446,7 @@ public class AgathasSoulCauldronTests
         bearer.GetEffectivePower().Should().Be(5,
             "Counter Bear base 4/4 + the +1/+1 counter SeatedBearer adds");
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Spike Stub",
                 "{R}, {T}: This creature deals damage equal to its power to any target.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -1500,7 +1479,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_SacrificePinger_RehomesSacOfBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1510,7 +1488,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Mogg Stub", "Sacrifice this creature: It deals 1 damage to any target.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1537,7 +1515,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_ParameterisedKeywordGrant_IsSkippedAsUnsound()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1550,7 +1527,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Warded Stub", "{W}: This creature gains protection from red until end of turn.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1565,7 +1542,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_CounterOther_RehomesCounterPlacementToChosenCreature()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1588,7 +1564,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Denizen Stub", "{2}: Put a +1/+1 counter on target creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1625,7 +1601,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_SelfCounter_RehomesCounterPlacementToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1637,7 +1612,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Grower Stub", "{2}: Put a +1/+1 counter on this creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1669,7 +1644,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_RegenerateSelf_RehomesRegenerationShieldToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1683,7 +1657,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Boa Stub", "{B}: Regenerate this creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1716,7 +1690,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_DrawACard_RehomesDrawToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1735,7 +1708,7 @@ public class AgathasSoulCauldronTests
         var topCard = new Card("Top Card", "");
         _game.Place(alice, topCard, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Looter Stub", "{2}, {T}: Draw a card.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1769,7 +1742,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_DrawNCards_RehomesMultiDrawToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1784,7 +1756,7 @@ public class AgathasSoulCauldronTests
             _game.Place(alice, c, ZoneType.Library);
         }
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Engine Stub", "{4}: Draw two cards.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1814,7 +1786,6 @@ public class AgathasSoulCauldronTests
         // card (CR 121 / 613.1f). The BEARER is only the source / cost-payer.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1829,7 +1800,7 @@ public class AgathasSoulCauldronTests
         var bobsTop = new Card("Bob's Top", "");
         _game.Place(bob, bobsTop, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Sage Stub", "{T}: Target player draws a card.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1868,7 +1839,6 @@ public class AgathasSoulCauldronTests
         // The N-card variant: "{cost}: Target player draws N cards."
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1883,7 +1853,7 @@ public class AgathasSoulCauldronTests
             _game.Place(bob, c, ZoneType.Library);
         }
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Sage Stub", "{2}, {T}: Target player draws two cards.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1907,7 +1877,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_GainLife_RehomesLifeGainToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1923,7 +1892,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Cleric Stub", "{T}: You gain 1 life.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -1953,7 +1922,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_GainNLife_RehomesMultiLifeGainToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -1962,7 +1930,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Altar Stub", "{2}, {T}: You gain 3 life.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2006,7 +1974,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2021,7 +1988,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Parapet Stub", "{1}{B}, {T}: Each opponent loses 1 life.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2059,7 +2026,6 @@ public class AgathasSoulCauldronTests
         var alice = _game.Alice;
         var bob = _game.Bob;
         var carol = _game.Carol;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2072,7 +2038,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Rat Stub", "{5}{B}: Each opponent loses 2 life.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2098,7 +2064,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_ScrySelf_RehomesScryToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2115,7 +2080,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Seer Stub", "{T}: Scry 2.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2163,7 +2128,6 @@ public class AgathasSoulCauldronTests
         // / 613.1f), never the exiled card. With no agent registered the default
         // is all-peeked-to-graveyard (matches CardDefRuntime.BuildSurveilSelfEffect).
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2177,7 +2141,7 @@ public class AgathasSoulCauldronTests
         var topCard = new Card("Top Card", "");
         _game.Place(alice, topCard, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Starfish Stub", "{T}: Surveil 1.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2215,7 +2179,6 @@ public class AgathasSoulCauldronTests
         // sound: mill references the BEARER-CONTROLLER's own library (CR 701.13 /
         // 613.1f), never the exiled card — no agent decision needed.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2228,7 +2191,7 @@ public class AgathasSoulCauldronTests
         var topCard = new Card("Top Card", "");
         _game.Place(alice, topCard, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Wall Stub", "{1}, {T}: Mill a card.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2266,7 +2229,6 @@ public class AgathasSoulCauldronTests
         // is only the source / cost-payer.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2282,7 +2244,7 @@ public class AgathasSoulCauldronTests
         var bobsSecond = new Card("Bob's Second", "");
         _game.Place(bob, bobsSecond, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Grinder Stub", "{T}: Target player mills two cards.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2321,7 +2283,6 @@ public class AgathasSoulCauldronTests
         // 613.1f), never the exiled card — there is no "this creature" / source
         // reference at all. With no agent the deterministic first-match is taken.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2340,7 +2301,7 @@ public class AgathasSoulCauldronTests
         var bolt = new Card("Some Spell", "");
         _game.Place(alice, bolt, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Sage Stub",
                 "{1}{G}, {T}: Search your library for a creature card, reveal it, "
                 + "put it into your hand, then shuffle.")));
@@ -2383,7 +2344,6 @@ public class AgathasSoulCauldronTests
         // The bare "card" (no type filter) form: "{2}, {T}: Search your library
         // for a card, put it into your hand, then shuffle." Any card qualifies.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2395,7 +2355,7 @@ public class AgathasSoulCauldronTests
         var anyCard = new Card("Any Card", "");
         _game.Place(alice, anyCard, ZoneType.Library);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Sage Stub",
                 "{2}, {T}: Search your library for a card, put it into your hand, "
                 + "then shuffle.")));
@@ -2420,7 +2380,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2442,7 +2401,7 @@ public class AgathasSoulCauldronTests
         _game.Place(bob, enemy, ZoneType.Library);
         zones.MoveCard(enemy, ZoneType.Library, ZoneType.Battlefield, bob);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Fighter Stub", "{2}{G}, {T}: This creature fights target creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2481,7 +2440,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2504,7 +2462,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(enemy, ZoneType.Library, ZoneType.Battlefield, bob);
         enemy.IsTapped.Should().BeFalse("the chosen creature starts untapped");
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Decoy Stub", "{W}, {T}: Tap target creature.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2542,7 +2500,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2567,7 +2524,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(enemy, ZoneType.Library, ZoneType.Battlefield, bob);
         enemy.Zone.Should().Be(ZoneType.Battlefield, "the chosen target starts on the battlefield");
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Adept Stub",
                 "{U}{U}{U}, {T}: Return target permanent to its owner's hand.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -2610,7 +2567,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2638,7 +2594,7 @@ public class AgathasSoulCauldronTests
         var enemyAura = new Enchantment("Enemy Loop", "1B");
         _game.Place(bob, enemyAura, ZoneType.Graveyard);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Dowser Stub",
                 "{2}{G}, {T}: Return target enchantment card from your graveyard to your hand.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -2697,7 +2653,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_UnparseableBespokeAbility_GrantsNothing()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2713,7 +2668,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Bespoke Stub",
                 "{2}, {T}: Search your library for a Goblin card, put it onto "
                 + "the battlefield, then shuffle.\n"
@@ -2741,14 +2696,13 @@ public class AgathasSoulCauldronTests
     public void Imprint_LinksExiledCreatureToThatCauldronInstance()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
         var manaDork = new Creature("Llanowar Stub", "G", 1, 1);
         _game.Place(alice, manaDork, ZoneType.Graveyard);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2766,7 +2720,6 @@ public class AgathasSoulCauldronTests
     public void CauldronLeavesBattlefield_ImprintsDetach_StayInExileWithNullLink()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2781,7 +2734,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, bearer, ZoneType.Library);
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Llanowar Stub", "{T}: Add {G}.")));
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
@@ -2814,7 +2767,6 @@ public class AgathasSoulCauldronTests
     public void SecondCauldron_DoesNotGrantAbilitiesFromAPriorCauldronsExiles()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
         var oracle = OracleStub(("Llanowar Stub", "{T}: Add {G}."));
@@ -2830,7 +2782,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(bearer, ZoneType.Library, ZoneType.Battlefield, alice);
 
         // First Cauldron: imprint the dork, then leave the battlefield.
-        var first = GrantingCauldron(alice, effects, bus, oracle);
+        var first = GrantingCauldron(alice, effects, oracle);
         _game.Place(alice, first, ZoneType.Library);
         zones.MoveCard(first, ZoneType.Library, ZoneType.Battlefield, alice);
         Resolve(TapAbility(first), manaDork);
@@ -2844,7 +2796,7 @@ public class AgathasSoulCauldronTests
         // A NEW Cauldron enters — a different instance with its own empty imprint
         // list. It must NOT grant the dork's ability (the dork was exiled with
         // the FIRST Cauldron, not this one).
-        var second = GrantingCauldron(alice, effects, bus, oracle);
+        var second = GrantingCauldron(alice, effects, oracle);
         _game.Place(alice, second, ZoneType.Library);
         zones.MoveCard(second, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -2887,7 +2839,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsRealActivatedAbility_OfDataDrivenImprint_ToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2901,7 +2852,7 @@ public class AgathasSoulCauldronTests
         var bearer = SeatedBearer(alice, effects, zones);
 
         // No oracle lookup needed — the grant uses the REAL ability, not text.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -2942,7 +2893,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -2965,7 +2915,7 @@ public class AgathasSoulCauldronTests
         _game.Place(bob, bobAlly);
 
         // Alice owns + controls the Cauldron; it imprints Bob's Mother of Runes.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3013,7 +2963,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3038,7 +2987,7 @@ public class AgathasSoulCauldronTests
         _game.Place(bob, bobAlly);
 
         // Alice owns + controls the Cauldron; it imprints Bob's Giver of Runes.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3073,7 +3022,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsGiverOfRunes_ProtectionGrantToChosenAllyOfBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3092,7 +3040,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(ally, ZoneType.Library, ZoneType.Battlefield, alice);
         ally.ActiveEffects = effects;
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3140,7 +3088,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_LotlethTroll_ToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3156,7 +3103,7 @@ public class AgathasSoulCauldronTests
         var bearer = SeatedBearer(alice, effects, zones);
 
         // No oracle lookup needed — the grant uses the REAL abilities, not text.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3211,7 +3158,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_PriestOfFellRites_ToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3227,7 +3173,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3295,7 +3241,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3348,7 +3294,7 @@ public class AgathasSoulCauldronTests
         _game.Place(alice, hellkite, ZoneType.Graveyard);
 
         var bearer = SeatedBearer(alice, effects, zones);
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
         Resolve(TapAbility(cauldron), hellkite);
@@ -3392,7 +3338,6 @@ public class AgathasSoulCauldronTests
         // never the exiled imprinted card.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3402,7 +3347,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Staticaster Stub",
                 "{T}: This creature deals 1 damage to target creature and each "
                 + "other creature with the same name as that creature.")));
@@ -3459,7 +3404,6 @@ public class AgathasSoulCauldronTests
         // and enters under the BEARER's controller — never the exiled imprinted
         // card.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3469,7 +3413,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Kiki Stub",
                 "{T}: Create a token that's a copy of target nonlegendary creature "
                 + "you control, except it has haste. Sacrifice it at the beginning "
@@ -3538,7 +3482,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Kiki Stub",
                 "{T}: Create a token that's a copy of target nonlegendary creature "
                 + "you control, except it has haste. Sacrifice it at the beginning "
@@ -3613,7 +3557,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsRealAbility_ResolvesThroughAbilityPath_AffectingBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3622,7 +3565,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3657,7 +3600,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Skithiryx_RegenerateToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3685,7 +3627,7 @@ public class AgathasSoulCauldronTests
         // regenerate is granted is via RebindTo of the real ability — if the
         // grant still depended on the oracle fallback, nothing would be emitted
         // for a by-name regenerate and this test would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3748,7 +3690,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Krenko_TokenMakerToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3774,7 +3715,7 @@ public class AgathasSoulCauldronTests
         // oracle-rebuild fallback cannot reconstruct token creation, so if the
         // grant still depended on it nothing would be emitted and this test
         // would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3872,7 +3813,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Sai_DrawCardToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3898,7 +3838,7 @@ public class AgathasSoulCauldronTests
         // ability is granted is via RebindTo of the real ability — the
         // oracle-rebuild fallback cannot reconstruct the "Sacrifice two
         // artifacts" cost.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -3969,7 +3909,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_WhirlerVirtuoso_ThopterMakerToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -3993,7 +3932,7 @@ public class AgathasSoulCauldronTests
         // OracleStub returns NOTHING for Whirler Virtuoso so the only way the
         // ability is granted is via RebindTo of the real ability — the
         // oracle-rebuild fallback cannot reconstruct token creation.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4054,7 +3993,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Griselbrand_DrawSevenToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4080,7 +4018,7 @@ public class AgathasSoulCauldronTests
         // oracle-rebuild fallback cannot reconstruct the "Pay 7 life" cost, so if
         // the grant still depended on it nothing would be emitted and this test
         // would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4167,7 +4105,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_FaunaShaman_TutorToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4193,7 +4130,7 @@ public class AgathasSoulCauldronTests
         // oracle-rebuild fallback cannot reconstruct a library tutor, so if the
         // grant still depended on it nothing would be emitted and this test
         // would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4278,7 +4215,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_StoneforgeMystic()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4305,7 +4241,7 @@ public class AgathasSoulCauldronTests
         // the oracle-rebuild fallback cannot reconstruct a "put an Equipment
         // from your hand onto the battlefield" effect, so if the grant still
         // depended on it nothing would be emitted and this test would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4397,7 +4333,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_ArcboundRavager_SelfCounterToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4423,7 +4358,7 @@ public class AgathasSoulCauldronTests
         // the oracle-rebuild fallback cannot reconstruct a "Sacrifice an
         // artifact" cost, so if the grant still depended on it nothing would be
         // emitted and this test would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4495,7 +4430,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_ScavengingOoze_ExilePumpLifegainToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4511,7 +4445,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4595,7 +4529,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_JoragaTreespeaker_LevelCounterToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4616,7 +4549,7 @@ public class AgathasSoulCauldronTests
         // rebuild fallback cannot reconstruct "Put a level counter on this", so
         // if the grant still depended on it nothing would be emitted and this
         // test would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4689,7 +4622,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_MotherOfRunes_ProtectionGrantToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4705,7 +4637,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4779,7 +4711,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_SpikeshotGoblin_PingToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4799,7 +4730,7 @@ public class AgathasSoulCauldronTests
         var bearer = SeatedBearer(alice, effects, zones, power: 4, toughness: 4);
         bearer.Power.Should().Be(5, "Counter Bear base 4/4 + the +1/+1 counter SeatedBearer adds");
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4876,7 +4807,6 @@ public class AgathasSoulCauldronTests
     public void Grant_RebindsBespokeFactoryCreature_GoblinWelder_WeldToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4892,7 +4822,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -4927,7 +4857,6 @@ public class AgathasSoulCauldronTests
     public void Grant_RebindsBespokeFactoryCreature_Pteramander_AdaptToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -4945,7 +4874,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5042,7 +4971,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_SteelHellkite_BothAbilitiesToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5056,7 +4984,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones, power: 4, toughness: 4);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5123,7 +5051,6 @@ public class AgathasSoulCauldronTests
     public void Grant_RebindsBespokeFactoryCreature_EtchedOracle_DrawToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5139,7 +5066,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5212,7 +5139,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5233,7 +5159,7 @@ public class AgathasSoulCauldronTests
             _game.Place(bob, c, ZoneType.Library);
         }
 
-        var cauldron = GrantingCauldron(alice, effects, bus,
+        var cauldron = GrantingCauldron(alice, effects,
             OracleStub(("Counter Sage Stub",
                 "{1}, Remove four +1/+1 counters from this creature: Target player draws three cards.")));
         _game.Place(alice, cauldron, ZoneType.Library);
@@ -5297,7 +5223,6 @@ public class AgathasSoulCauldronTests
     public void Grant_RebindsBespokeFactoryCreature_Pteramander_ReducedCostHomedToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5316,7 +5241,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5377,7 +5302,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Yawgmoth_DrawToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5398,7 +5322,7 @@ public class AgathasSoulCauldronTests
         // ability is granted is via RebindTo of the real ability — if the grant
         // depended on the oracle fallback, nothing would be emitted for this
         // multi-leg-cost ability and this test would fail.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5454,7 +5378,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Endbringer_AllThreeAbilitiesToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5473,7 +5396,7 @@ public class AgathasSoulCauldronTests
         // OracleStub returns NOTHING for Endbringer so the only re-home path is
         // RebindTo of the real abilities — the binder fallback cannot
         // reconstruct a "1 damage to any target" pinger / tap-target form.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5570,7 +5493,6 @@ public class AgathasSoulCauldronTests
     public async Task Rule301_7_CauldronTakesNothingFromAVehicleCard_AndItsDrawStillRebinds()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5591,7 +5513,7 @@ public class AgathasSoulCauldronTests
         // and the tail-clause "no charge counters remain" branch is exercised.
         bearer.Counters.Add(CounterType.Charge, 1);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5659,7 +5581,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5674,7 +5595,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5715,7 +5636,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_InsolentNeonate_ToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5732,7 +5652,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5770,7 +5690,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5788,7 +5707,7 @@ public class AgathasSoulCauldronTests
         // power (5), NOT the exiled Wanderer's printed power (1).
         var bearer = SeatedBearer(alice, effects, zones, power: 4, toughness: 4);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5848,7 +5767,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Boromir_SacGrantToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5867,7 +5785,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -5921,7 +5839,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Heliod_LifelinkGrantToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -5940,7 +5857,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6000,7 +5917,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_PashalikMons_TokenMakerToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6018,7 +5934,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6079,7 +5995,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_FanaticalFirebrand_SacPingToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6099,7 +6014,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6164,7 +6079,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_GuideOfSouls_FlyingPumpGrantToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6186,7 +6100,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6271,7 +6185,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Sai_DrawToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6287,7 +6200,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6332,7 +6245,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_WhirlerVirtuoso_ThopterToBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6348,7 +6260,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6396,7 +6308,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_PsychicFrog_CounterToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6412,7 +6323,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6456,7 +6367,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Slogurk_BounceToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6475,7 +6385,7 @@ public class AgathasSoulCauldronTests
         var bearer = SeatedBearer(alice, effects, zones);
         bearer.Counters.Add(CounterType.PlusOnePlusOne, 3);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6530,7 +6440,6 @@ public class AgathasSoulCauldronTests
         // the granted ability shuffles the BEARER away, never the exiled Floodpits.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6554,7 +6463,7 @@ public class AgathasSoulCauldronTests
         zones.MoveCard(enemy, ZoneType.Library, ZoneType.Battlefield, bob);
         enemy.Counters.Add(CounterType.Stun, 1);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6631,7 +6540,6 @@ public class AgathasSoulCauldronTests
         // the chosen artifact is destroyed, never the exiled Caterpillar.
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6654,7 +6562,7 @@ public class AgathasSoulCauldronTests
         _game.Place(bob, trinket, ZoneType.Library);
         zones.MoveCard(trinket, ZoneType.Library, ZoneType.Battlefield, bob);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6728,7 +6636,6 @@ public class AgathasSoulCauldronTests
         // ability to the BEARER: the BEARER is sacrificed and ITS controller
         // tutors the basic land, never the exiled Elder.
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6749,7 +6656,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6815,7 +6722,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_Tasigur_ReturnReadsBearerController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6839,7 +6745,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6884,7 +6790,6 @@ public class AgathasSoulCauldronTests
     public void Grant_RebindsBespokeFactoryCreature_MagmaticChanneler_DigToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6900,7 +6805,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -6947,7 +6852,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_KikiJiki_CopyTokenToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -6972,7 +6876,7 @@ public class AgathasSoulCauldronTests
         // OracleStub returns NOTHING for Kiki-Jiki so the only way the ability is
         // granted is via RebindTo of the real ability — the oracle-rebuild
         // fallback cannot reconstruct token-copy creation.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -7040,7 +6944,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_ReflectionOfKikiJiki_CopyTokenToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -7059,7 +6962,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -7159,7 +7062,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsKnightOfTheReliquaryTutor_ToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -7174,7 +7076,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -7313,7 +7215,6 @@ public class AgathasSoulCauldronTests
     {
         var alice = _game.Alice;
         var bob = _game.Bob;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
         Majik.Core.Services.ZoneServiceRegistry.Set(alice, zones);
@@ -7344,7 +7245,7 @@ public class AgathasSoulCauldronTests
             var bobLand = new Land("Enemy Land Stub");
             _game.Place(bob, bobLand, ZoneType.Library);
 
-            var cauldron = GrantingCauldron(alice, effects, bus,
+            var cauldron = GrantingCauldron(alice, effects,
                 OracleStub(("Reliquary Stub",
                     "{1}{G}, {T}: Search your library for a land card, put it onto the battlefield, then shuffle.")));
             _game.Place(alice, cauldron, ZoneType.Library);
@@ -7391,7 +7292,6 @@ public class AgathasSoulCauldronTests
     public void Grant_NonMana_SearchEquipmentToBattlefield_RehomesTutorToBearersController()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
         Majik.Core.Services.ZoneServiceRegistry.Set(alice, zones);
@@ -7420,7 +7320,7 @@ public class AgathasSoulCauldronTests
             var rock = new Artifact("Mana Rock Stub", "2");
             _game.Place(alice, rock, ZoneType.Library);
 
-            var cauldron = GrantingCauldron(alice, effects, bus,
+            var cauldron = GrantingCauldron(alice, effects,
                 OracleStub(("Mystic Stub",
                     "{1}{W}, {T}: Search your library for an Equipment card, put it onto the battlefield, then shuffle.")));
             _game.Place(alice, cauldron, ZoneType.Library);
@@ -7783,7 +7683,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_FieryHellhound_SelfPumpToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -7803,7 +7702,7 @@ public class AgathasSoulCauldronTests
 
         // OracleStub deliberately returns NOTHING so the only way the pump is
         // granted is via RebindTo of the REAL factory ability.
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 
@@ -7829,7 +7728,6 @@ public class AgathasSoulCauldronTests
     public async Task Grant_RebindsBespokeFactoryCreature_WallOfFire_SelfPumpToBearer()
     {
         var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
         var zones = _game.Services.Zones;
 
@@ -7845,7 +7743,7 @@ public class AgathasSoulCauldronTests
 
         var bearer = SeatedBearer(alice, effects, zones);
 
-        var cauldron = GrantingCauldron(alice, effects, bus, OracleStub());
+        var cauldron = GrantingCauldron(alice, effects, OracleStub());
         _game.Place(alice, cauldron, ZoneType.Library);
         zones.MoveCard(cauldron, ZoneType.Library, ZoneType.Battlefield, alice);
 

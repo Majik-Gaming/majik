@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -26,8 +27,8 @@ namespace Majik.Core.Tests.CardData.Factories;
 [Trait("Color", "B")]
 public class NightshadeAssassinFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     private static void PutOnBattlefield(Permanent card, Player owner)
     {
@@ -231,13 +232,15 @@ public class NightshadeAssassinFactoryTests
     [Fact]
     public async Task Resolve_RevealedCards_PublishCardRevealedEvents()
     {
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
         _alice.Zones.Hand.AddCard(BlackCard("A"));
         _alice.Zones.Hand.AddCard(BlackCard("B"));
 
         var bear = new Creature("Grizzly Bears", "{1}{G}", 3, 3);
         PutOnBattlefield(bear, _bob);
 
-        var bus = new EventBus();
+        var bus = game.Services.EventBus;
         var reveals = new List<CardRevealedEvent>();
         bus.Subscribe<CardRevealedEvent>(reveals.Add);
 
@@ -263,12 +266,14 @@ public class NightshadeAssassinFactoryTests
     [Fact]
     public async Task Resolve_TargetLeftBattlefield_NoPump_DespiteReveal()
     {
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
         _alice.Zones.Hand.AddCard(BlackCard("A"));
 
         var bear = new Creature("Grizzly Bears", "{1}{G}", 3, 3);
         PutOnBattlefield(bear, _bob);
 
-        var bus = new EventBus();
+        var bus = game.Services.EventBus;
         var reveals = new List<CardRevealedEvent>();
         bus.Subscribe<CardRevealedEvent>(reveals.Add);
         var agent = new ScriptedAgent();

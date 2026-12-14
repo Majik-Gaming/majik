@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData;
@@ -36,8 +37,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class GoblinGuideFactoryTests
 {
-    private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
+    private Player _alice = new("Alice", 20);
+    private Player _bob = new("Bob", 20);
 
     // -----------------------------------------------------------------------
     // Identity
@@ -118,8 +119,10 @@ public class GoblinGuideFactoryTests
     [Fact]
     public void GoblinGuide_AttackTriggerEffect_LandOnTop_MovesLandToHand_AndPublishesReveal()
     {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var zones = game.Services.Zones;
         var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         // Bob's library: land on top, plus a follower below.
@@ -188,8 +191,10 @@ public class GoblinGuideFactoryTests
     [Fact]
     public void GoblinGuide_AttackTriggerEffect_NonLandOnTop_StaysInLibrary()
     {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
+        using var game = new TestGame();
+        (_alice, _bob) = (game.Alice, game.Bob);
+        var bus = game.Services.EventBus;
+        var zones = game.Services.Zones;
         var guide = GoblinGuideFactory.Create(_alice, zones, triggers: null);
 
         var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
