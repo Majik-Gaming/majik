@@ -100,7 +100,8 @@ public static class TargetEvaluator
     public static IReadOnlyList<object> Pool(TargetSpec spec, GameContext game, TargetChooser chooser)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var view = new SelectorView(game, chooser.Controller, chooser.X) { Source = chooser.Source, ThatPlayer = chooser.ThatPlayer };
+        var view = new SelectorView(game, chooser.Controller, chooser.X)
+            { Source = chooser.Source, SourceObject = chooser.SourceObject, ThatPlayer = chooser.ThatPlayer };
         if (spec.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } battlefield) return spec.Filter.Select(view);
         var scope = new Effects.LiveScope(view.SourceCard as Cards.Permanent, chooser.Controller, chooser.Controller.Game?.Services.Effects)
             { TargetSource = chooser.SourceObject };

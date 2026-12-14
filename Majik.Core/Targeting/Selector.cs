@@ -253,6 +253,15 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
     /// permanent an ability is of. Null where no source is known.</summary>
     public object? Source { get; init; }
 
+    /// <summary>CR 113.7a, 602.2b — the object the ability is of, as named when it
+    /// was activated or triggered (<see cref="TargetChooser.SourceObject"/>); null
+    /// while none is named yet.</summary>
+    public Cards.ObjectRef? SourceObject { get; init; }
+
+    /// <summary>"This creature" as an object (CR 400.7): <see cref="SourceObject"/>,
+    /// else what <see cref="SourceCard"/> is now.</summary>
+    public Cards.ObjectRef? SourceRef => SourceObject ?? (SourceCard as Cards.Card)?.Ref;
+
     /// <summary>"That player" of the triggered ability whose targets these are:
     /// the player this firing's event named (CR 603.2, 603.3d,
     /// <see cref="Majik.Core.Abilities.TriggeredAbility.TriggeringPlayer"/>).
