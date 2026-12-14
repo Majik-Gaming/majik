@@ -205,7 +205,6 @@ public sealed class TurnDriver
         // (CR 614.6: a madness card goes to exile and was still discarded).
         Wire<DiscardedEvent>(e => TurnState.RecordCardDiscarded(e.Player));
         Wire<Majik.Core.Domain.DomainEvents.AttackersDeclaredEvent>(OnAttackersDeclared);
-        Wire<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(OnCombatDamageDealt);
     }
 
     // #5822 — the driver's handlers are the game's wiring: a copy's driver subscribes its own.
@@ -213,11 +212,6 @@ public sealed class TurnDriver
     {
         if (_eventBus is Majik.Core.Events.EventBus bus) bus.SubscribeWiring(handler);
         else _eventBus?.Subscribe(handler);
-    }
-
-    private void OnCombatDamageDealt(Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent e)
-    {
-        if (e.TargetPlayer is { } player && e.Amount > 0) TurnState.RecordCombatDamageDealtTo(player);
     }
 
     // CR 616.1 — counters are put from synchronous code (effects, costs,

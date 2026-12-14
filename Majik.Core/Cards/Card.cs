@@ -101,12 +101,12 @@ public partial class Card : ICard
     private ExileLinks? Links => (Owner ?? Controller)?.ExileLinks;
 
     /// <summary>
-    /// CR 607.2a / 608.2h — the object of this card that "exiled with this"
-    /// refers to for a resolution about <paramref name="named"/>. A reference
-    /// to no object of this card means the permanent it is, or the one that
-    /// left the battlefield last.
+    /// CR 607.2a / 608.2h: the object of this card that a resolution about
+    /// <paramref name="named"/> means by it ("exiled with this", damage dealt by
+    /// this). A reference to no object of this card means the permanent it is, or
+    /// the one that left the battlefield last.
     /// </summary>
-    internal ObjectRef ExilingObject(ObjectRef? named)
+    internal ObjectRef ObjectMeant(ObjectRef? named)
     {
         if (named is { } reference && reference.CardId == Ref.CardId) return reference;
         return Zone == ZoneType.Battlefield ? Ref : Memory?.LatestPermanent(Ref.CardId)?.Ref ?? Ref;

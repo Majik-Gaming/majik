@@ -72,6 +72,32 @@ public sealed class UncalledOverloadGuardTests
         ["Void Winnower"] = Restriction,
     };
 
+    /// <summary>
+    /// #5774 — the rows of the bus table that lose nothing in a game, and the
+    /// open item that removes each. A row that loses something is owned by the
+    /// item of its loss (<see cref="UncalledOverloadLosses.IssueFor"/>). A row
+    /// that leaves takes its entry with it.
+    /// </summary>
+    private static readonly Dictionary<string, int> BusRowOwners = new(StringComparer.Ordinal)
+    {
+        // Class level-up hook.
+        ["Artist's Talent"] = 4707,
+        ["Bandit's Talent"] = 4707,
+        ["Caretaker's Talent"] = 4707,
+        ["Stormchaser's Talent"] = 4707,
+        // Moved to Create(CardBuildContext).
+        ["Basking Broodscale"] = 5844,
+        ["Chromatic Lantern"] = 5844,
+        ["Dress Down"] = 5844,
+        ["Enduring Vitality"] = 5844,
+        ["Galvanic Relay"] = 5844,
+        ["Goblin Engineer"] = 5844,
+        ["It That Betrays"] = 5844,
+        ["Krenko, Baron of Tin Street"] = 5844,
+        ["Pteramander"] = 5844,
+        ["Vampiric Rites"] = 5844,
+    };
+
     private const string Madness = "CR 702.35 — the discard funnel applies madness from MadnessCatalog";
     private const string Restriction =
         "the context build wires the restriction from the card's zone; the old overload listens for the move";
@@ -210,6 +236,33 @@ public sealed class UncalledOverloadGuardTests
 
         CheckInventory(servicesFile, inventory.Where(row => row.Service != nameof(IEventBus)));
         CheckInventory(busFile, inventory.Where(row => row.Service == nameof(IEventBus)));
+    }
+
+    /// <summary>#5774 — no row of the bus table is owned by nobody.</summary>
+    [Fact]
+    public void EveryRowOfTheBusTable_NamesAnOwner()
+    {
+        var rows = Ratchet.Rows(Ratchet.Working.Read("Majik.Core.Tests/CardData/uncalled-overload-bus.tsv"))
+            .Select(row => row[0]).ToList();
+
+        BusRowFaults(rows, UncalledOverloadLosses.Cards.ContainsKey, BusRowOwners.Keys).Should().BeEmpty(
+            "a row is a card that lost something (its loss names the item) or has an entry in BusRowOwners");
+    }
+
+    [Fact]
+    public void TheRowOwnerCheck_ReportsAnUnownedRow_AndAStaleEntry() =>
+        BusRowFaults(["Lost", "Owned", "Unowned"], name => name is "Lost" or "Both", ["Owned", "Gone", "Both"])
+            .Should().BeEquivalentTo(
+                "Unowned: a row nobody owns", "Gone: an owner of no row", "Both: an owner of no row");
+
+    private static IEnumerable<string> BusRowFaults(
+        IReadOnlyCollection<string> rows, Func<string, bool> isLoss, IEnumerable<string> owners)
+    {
+        var owned = owners.ToHashSet(StringComparer.Ordinal);
+        return rows.Where(row => !isLoss(row) && !owned.Contains(row))
+            .Select(row => $"{row}: a row nobody owns")
+            // A loss has its owner already, so an entry for one is stale too.
+            .Concat(owned.Where(name => !rows.Contains(name) || isLoss(name)).Select(name => $"{name}: an owner of no row"));
     }
 
     private static void CheckInventory(string file, IEnumerable<UncalledOverloadScan.ServiceRow> rows)
