@@ -361,8 +361,6 @@ non-static card lambda	CardData/Factories/BotanicalSanctumFactory.cs	1
 non-static card lambda	CardData/Factories/BottleGnomesFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/BounceLandCycleFactory.cs	1
 non-static card lambda	CardData/Factories/BounceLandCycleFactory.cs	2
-class test: Creature	CardData/Factories/BoundInGoldFactory.cs	1
-non-static card lambda	CardData/Factories/BoundInGoldFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/BountifulLandscapeFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/BountifulLandscapeFactory.cs	1
 non-static card lambda	CardData/Factories/BountifulLandscapeFactory.cs	1

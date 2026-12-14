@@ -15,7 +15,7 @@ internal static class GroupWrites
     public static IEnumerable<StatementSyntax> OutsideCheckpoint(SyntaxNode root, string file = "")
     {
         // SBA checks and entry counters run in the enclosing zone event; a copied game
-        // installs its effects under RestoringSimulationEffects.
+        // is built before anything watches it.
         if (file.Contains("Rules/Sba/Checks/") || file.EndsWith("Services/EntryCounters.cs")
             || file.EndsWith("Simulation/GameStateCloner.cs")) yield break;
         var loops = new HashSet<StatementSyntax>();

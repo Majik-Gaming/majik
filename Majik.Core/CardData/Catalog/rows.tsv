@@ -9283,7 +9283,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 482c141aafcb	Exile up to N target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.	unique	spell		1	1	0	0	Explosive Getaway	not started		
 4831141c9695	Converge — Creatures your opponents control get -X/-N until end of turn, where X is the number of colors of mana spent to cast this spell.	unique	spell		1	1	0	0	Roilmage's Trick	not started		
 4831adcfcde1	{T}, Tap an untapped creature you control: Add N mana of any color.	candidate:4831adcfcde1	mana		8	8	3	0	Dragonbroods' Relic | Holdout Settlement | Jaspera Sentinel	implemented	unowned	
-48320ac08544	Enchanted permanent can't attack, block, or crew Vehicles, and its activated abilities can't be activated unless they're mana abilities.	unique	static		1	1	1	0	Bound in Gold	implemented		
+48320ac08544	Enchanted permanent can't attack, block, or crew Vehicles, and its activated abilities can't be activated unless they're mana abilities.	unique	static		1	1	1	1	Bound in Gold	proved (own test)		
 483520bfc6fb	When you cast a spell, sacrifice this creature.	unique	triggered		1	1	0	0	Illusory Demon	not started		
 4836d2dcb670	Create X N/N green Forest Dryad land creature tokens.	unique	spell		1	1	0	0	Awaken the Woods	not started		
 48378de02e44	Destroy X target artifacts. Create X N/N red Gremlin creature tokens.	unique	spell		1	1	0	0	Release the Gremlins	not started		
@@ -11625,7 +11625,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 5a2ffd7ea7e8	{M}, {T}: Transform this land. Activate only if a player has N or fewer cards in hand and only as a sorcery.	unique	activated		1	1	0	0	Aclazotz, Deepest Betrayal // Temple of the Dead	not started		
 5a3026be95ea	When this creature enters, for each kind of counter on permanents you control, you may put your choice of a +N/+N counter or a counter of that kind on this creature.	unique	triggered		1	1	0	0	Bribe Taker	not started		
 5a34f6d5c801	Whenever an opponent shuffles their library, you may put a +N/+N counter on this creature.	unique	triggered		1	1	0	0	Cosi's Trickster	not started		
-5a3e3f6274d0	Enchant permanent	candidate:5a3e3f6274d0	keyword		22	22	1	0	Bound in Gold | Confiscate | Curator's Ward	implemented	unowned	
+5a3e3f6274d0	Enchant permanent	candidate:5a3e3f6274d0	keyword		22	22	1	1	Bound in Gold | Confiscate | Curator's Ward	proved (own test)	unowned	
 5a40554749f9	When this creature enters, choose target player. You create a tapped Powerstone token for each nonland card in that player's graveyard that was put there from the battlefield this turn.	unique	triggered		1	1	0	0	Wreck Hunter	not started		
 5a408fb31708	When Black Cat enters, look at the top N cards of target opponent's library, exile N of them face down, then put the rest on the bottom of their library in a random order. You may play the exiled cards for as long as they remain exiled. Mana of any type can be spent to cast spells this way.	unique	triggered		1	1	0	0	Black Cat, Cunning Thief	not started		
 5a4203f19701	{M}, {T}: Regenerate target black or green creature.	unique	activated		1	2	0	0	Orcish Healer	not started		

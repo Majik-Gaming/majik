@@ -105,7 +105,6 @@ BoseijuFactory
 BotanicalSanctumFactory
 BottleGnomesFactory
 BounceLandCycleFactory
-BoundInGoldFactory
 BountifulLandscapeFactory
 BragoKingEternalFactory
 BrainFreezeFactory

@@ -9,7 +9,6 @@
 # guard in Majik.Core.Tests checks and regenerates it.
 Archon of Emeria	casting-restrictionx2 | handler:TurnStartedEvent
 Borborygmos Enraged	handler:CombatDamageDealtEvent
-Bound in Gold	handler:CardMovedEvent
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptcaller Chariot	handler:CardMovedEvent
