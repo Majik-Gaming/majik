@@ -30,7 +30,7 @@ public sealed class ExileCastPriceArgument : Rewrite
     public override string Name => "exile-cast-price";
 
     public override string Description =>
-        "the price of an exile permission, `card.ManaCostValue` or `ManaCost.Zero`, becomes an `PermittedCastPrice` (#5835; CR 118.6)";
+        "the price of an exile permission, `card.ManaCostValue` or `ManaCost.Zero`, becomes a `PermittedCastPrice` (#5835; CR 118.6)";
 
     public override bool MayApplyTo(string text) =>
         text.Contains("GrantRuntimeExileCast(", StringComparison.Ordinal)

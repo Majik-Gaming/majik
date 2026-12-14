@@ -938,9 +938,10 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// Whether the flashback this card was given is "equal to its mana cost"
+    /// Whether this card was given a flashback "equal to its mana cost"
     /// (<see cref="Costs.PermittedCastPrice.ItsManaCost"/>), so that a card with
-    /// no mana cost can't be cast for it (CR 118.6).
+    /// no mana cost can't be cast for it (CR 118.6). That flashback's cost is
+    /// <see cref="RuntimeFlashbackCost"/>.
     /// </summary>
     public bool RuntimeFlashbackChargesItsManaCost
     {
@@ -949,26 +950,48 @@ public partial class Card : ICard
     }
 
     /// <summary>
+    /// Whether this card was given a flashback "without paying its mana cost"
+    /// (<see cref="Costs.PermittedCastPrice.WithoutPayingItsManaCost"/>). With a
+    /// flashback at its mana cost as well, the card has both, and its caster
+    /// chooses which to use (CR 702.34, 601.2b).
+    /// </summary>
+    public bool RuntimeFreeFlashback
+    {
+        get => _object?.Permissions?.RuntimeFreeFlashback ?? false;
+        private set => PermissionWrite.RuntimeFreeFlashback = value;
+    }
+
+    /// <summary>
     /// Stamp a flashback grant on this card (Snapcaster Mage and other "gains
     /// flashback until end of turn" effects): its flashback cost is this card's
-    /// mana cost, or nothing (CR 118.6, 118.9). Later grants overwrite earlier
-    /// ones, except that a free one stays: its caster may still choose it (CR
-    /// 601.2b) and it is never dearer. Cleared at EOT by the granting effect's
-    /// own bookkeeping.
+    /// mana cost, or nothing (CR 118.6, 118.9). A grant of the other kind does
+    /// not replace this one: each is a flashback ability, and the caster
+    /// chooses which to cast with (CR 702.34, 601.2b), so a free one is kept
+    /// beside one at the mana cost (whose X may be more than 0, CR 107.3b).
+    /// Cleared at EOT by the granting effect's own bookkeeping.
     /// </summary>
     public void GrantRuntimeFlashback(Costs.PermittedCastPrice price)
     {
         var (cost, itsManaCost) = Priced(price);
-        if (itsManaCost && RuntimeFlashbackCost is not null && !RuntimeFlashbackChargesItsManaCost) return;
+        if (!itsManaCost) RuntimeFreeFlashback = true;
+        if (!itsManaCost && RuntimeFlashbackCost is not null) return;
         RuntimeFlashbackCost = cost;
         RuntimeFlashbackChargesItsManaCost = itsManaCost;
     }
+
+    /// <summary>Whether <paramref name="cost"/> is a flashback cost this card
+    /// was given (CR 702.34a): its mana cost, or nothing for a free one.</summary>
+    public bool IsGrantedFlashbackCost(ValueObjects.ManaCost? cost) =>
+        cost is not null
+        && RuntimeFlashbackCost is { } given
+        && (cost.Equals(given) || (RuntimeFreeFlashback && cost.Equals(ValueObjects.ManaCost.Zero)));
 
     /// <summary>Clear any runtime flashback grant on this card.</summary>
     public void ClearRuntimeFlashback()
     {
         RuntimeFlashbackCost = null;
         RuntimeFlashbackChargesItsManaCost = false;
+        RuntimeFreeFlashback = false;
     }
 
     /// <summary>

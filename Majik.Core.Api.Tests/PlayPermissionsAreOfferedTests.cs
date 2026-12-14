@@ -57,6 +57,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",
         ["RuntimeFlashbackChargesItsManaCost"] = "whether that flashback cost is the card's mana cost (CR 118.6)",
+        ["RuntimeFreeFlashback"] = "a second, free flashback beside RuntimeFlashbackCost (CR 702.34, 601.2b)",
         ["RuntimeEscapeExileCount"] = "the cost of RuntimeEscapeCost",
         ["RuntimeMiracleCost"] = "a cost for a card in hand, in the window as it is drawn (CR 702.94a)",
     };

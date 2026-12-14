@@ -89,6 +89,9 @@ internal static class CastOptions
     public const string NormalId = "normal";
     public const string FlashbackId = "flashback";
     public const string GrantedFlashbackId = "flashback-granted";
+    /// <summary>A free flashback an effect gives a card that was also given one
+    /// at its mana cost (CR 702.34, 601.2b: the caster chooses).</summary>
+    public const string GrantedFreeFlashbackId = "flashback-granted-free";
     public const string FromExileId = PlayPermissions.ExileWayId;
     public const string BackFaceId = "back-face";
     public const string SplitLeftId = "split-left";
@@ -441,6 +444,15 @@ internal static class CastOptions
         {
             yield return new CastOption(GrantedFlashbackId, card, ZoneType.Graveyard, FlashbackKind, granted,
                 $"Flashback {Braces(granted)}", new FlashbackAlternativeCost(granted), Additional: null);
+        }
+
+        // Given a free flashback as well: a second flashback, and the caster
+        // chooses (CR 702.34, 601.2b).
+        if (concrete.RuntimeFreeFlashback && concrete.RuntimeFlashbackChargesItsManaCost
+            && concrete.RuntimeFlashbackCost is { } paid && !paid.Equals(ManaCost.Zero))
+        {
+            yield return new CastOption(GrantedFreeFlashbackId, card, ZoneType.Graveyard, FlashbackKind, ManaCost.Zero,
+                "Flashback without paying its mana cost", new FlashbackAlternativeCost(ManaCost.Zero), Additional: null);
         }
     }
 }

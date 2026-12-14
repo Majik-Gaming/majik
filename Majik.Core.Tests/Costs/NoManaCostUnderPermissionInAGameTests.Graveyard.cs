@@ -258,18 +258,52 @@ public sealed partial class NoManaCostUnderPermissionInAGameTests
         card.Zone.Should().Be(ZoneType.Exile);
     }
 
-    /// <summary>CR 601.2b — a second flashback, at the mana cost, does not take the free one away.</summary>
-    [Fact]
-    public async Task AFlashbackAtTheManaCost_DoesNotTakeAwayAFreeOne()
+    /// <summary>CR 702.34, 601.2b — a flashback at the mana cost and a free one
+    /// are two flashbacks; neither takes the other away, in either order.</summary>
+    [Theory]
+    [InlineData("Goblin Dark-Dwellers", "Snapcaster Mage")]
+    [InlineData("Snapcaster Mage", "Goblin Dark-Dwellers")]
+    public async Task TwoFlashbacksGiven_TheFreeOneCastsACardWithNoManaCost(string first, string second)
     {
         using var game = OnMyMainPhase();
         var alice = game.Alice;
         var livingEnd = game.Place(alice, "Living End", ZoneType.Graveyard);
 
-        await EnterTargeting(game, alice, "Goblin Dark-Dwellers", livingEnd);
-        await EnterTargeting(game, alice, "Snapcaster Mage", livingEnd);
+        await EnterTargeting(game, alice, first, livingEnd);
+        await EnterTargeting(game, alice, second, livingEnd);
 
         await AssertCastFromGraveyard(game, alice, livingEnd);
+    }
+
+    /// <summary>CR 702.34, 601.2b — a card with a mana cost given both
+    /// flashbacks is offered both, and its caster chooses: here the free one.</summary>
+    [Theory]
+    [InlineData("Goblin Dark-Dwellers", "Snapcaster Mage")]
+    [InlineData("Snapcaster Mage", "Goblin Dark-Dwellers")]
+    public async Task TwoFlashbacksGiven_TheCasterChoosesWhichToUse(string first, string second)
+    {
+        using var game = OnMyMainPhase();
+        var alice = game.Alice;
+        Lands(game, alice, "Mountain", 1);
+        var bolt = game.Place(alice, "Lightning Bolt", ZoneType.Graveyard);
+
+        await EnterTargeting(game, alice, first, bolt);
+        await EnterTargeting(game, alice, second, bolt);
+
+        var ways = Ways(game, alice, bolt);
+        ways.Select(w => w.Alternative!.AlternativeManaCost.ToString())
+            .Should().BeEquivalentTo([bolt.ManaCostValue.ToString(), Majik.Core.ValueObjects.ManaCost.Zero.ToString()]);
+        foreach (var way in ways) WhyNotOffered(game, alice, way).Should().BeNull();
+
+        var free = ways.Single(w => w.Id == CastOptions.GrantedFreeFlashbackId);
+        var life = game.Bob.LifeTotal;
+        game.Script(alice).QueueTargets([game.Bob]);
+        (await CastAsync(game, alice, free)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(life - 3);
+        bolt.Zone.Should().Be(ZoneType.Exile, "flashback exiles it (CR 702.34a)");
+        alice.Zones.Battlefield.GetCards().OfType<Land>().Should().OnlyContain(land => !land.IsTapped);
     }
 
     // ── A copy of the game (the bot's search) ────────────────────────────

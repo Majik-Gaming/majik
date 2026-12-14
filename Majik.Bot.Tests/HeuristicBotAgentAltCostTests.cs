@@ -202,6 +202,25 @@ public class HeuristicBotAgentAltCostTests
         probe.CandidatesFor(ungrantedBolt, _alice, ctx).Should().BeEmpty();
     }
 
+    /// <summary>CR 702.34, 601.2b — a card given a flashback at its mana cost
+    /// and a free one has both, in either order: the probe proposes each.</summary>
+    [Theory]
+    [InlineData(PermittedCastPrice.ItsManaCost, PermittedCastPrice.WithoutPayingItsManaCost)]
+    [InlineData(PermittedCastPrice.WithoutPayingItsManaCost, PermittedCastPrice.ItsManaCost)]
+    public void RuntimeFlashbackProbe_ProposesBothFlashbacks_WhenGivenBoth(
+        PermittedCastPrice first, PermittedCastPrice second)
+    {
+        var bolt = new Instant("Lightning Bolt", "R");
+        bolt.ChangeOwner(_alice);
+        _game.Place(_alice, bolt, ZoneType.Graveyard);
+        bolt.GrantRuntimeFlashback(first);
+        bolt.GrantRuntimeFlashback(second);
+
+        new RuntimeFlashbackAltCostProbe().CandidatesFor(bolt, _alice, _game.Context(_alice))
+            .Select(c => c.AlternativeManaCost)
+            .Should().BeEquivalentTo([ManaCost.Parse("R"), ManaCost.Zero]);
+    }
+
     // ── Task 2.1 — RuntimeExileCastAltCostProbe (madness / Ragavan / impulse) ──
 
     /// <summary>
