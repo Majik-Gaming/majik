@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
 using Majik.TestSupport;
 using Xunit;
@@ -18,14 +19,6 @@ public sealed class HandWrittenCopyGuardTests
 {
     private const string RatchetName = "hand-written-copies-of-generated-cards";
 
-    private static readonly Lazy<IReadOnlyList<WholeLineFamily>> Families = new(() =>
-        [.. NodeFamilyRegistry.Discover(typeof(WholeLineFamily).Assembly).OfType<WholeLineFamily>()]);
-
-    private static bool Writable(CardEntity row) =>
-        row.Layout == "normal" && row.Faces.Count == 0 && !row.TypeLine.Contains("//", StringComparison.Ordinal)
-        && PrintedLines.Of(row).Where(line => line.Number > 0).All(line =>
-            Families.Value.Any(f => f.Read(row, line.RecordText) is { } reading && f.Define(reading) is { Count: > 0 }));
-
     [Fact]
     public void HandWrittenCardsTheGeneratorCanWrite_CanOnlyBeRemoved()
     {
@@ -33,9 +26,11 @@ public sealed class HandWrittenCopyGuardTests
         // The compiled attributes, so that a name assembled from constants is seen.
         var now = Count(typeof(CardNameAttribute).Assembly.GetTypes()
             .Where(type => type.Namespace != DefinitionGenerator.GeneratedNamespace)
-            .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false))
-            .Select(a => a.Name)
-            .Where(name => EmbeddedCardRepository.Shared.GetByName(name) is { } row && row.Name == name && Writable(row)));
+            .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
+                .Select(attribute => (Type: type, attribute.Name)))
+            .Where(registration => EmbeddedCardRepository.Shared.GetByName(registration.Name) is { } row
+                && row.Name == registration.Name && DefinitionGenerator.CanGenerateReplacing(row, registration.Type))
+            .Select(registration => registration.Name));
         now.Should().NotBeEmpty("a guard over no card proves nothing");
         var names = string.Join('|', now.Keys.Order(StringComparer.Ordinal).Select(Regex.Escape));
         var previous = Count(baseline.MatchingFiles("Majik.Core", $"\"({names})\"")
@@ -48,18 +43,26 @@ public sealed class HandWrittenCopyGuardTests
             .Should().BeEmpty("run `generate-definitions --card <name>` instead (Majik-Gaming/majik#4625)");
     }
 
+    [Fact]
+    public void ALegacyFactory_DoesNotHideAReplacementTheGeneratorCanWrite()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Serra Angel")!;
+
+        DefinitionGenerator.Generate(row).Card.Should().BeNull();
+        DefinitionGenerator.CanGenerateReplacing(row, typeof(SerraAngelFactory)).Should().BeTrue();
+    }
+
     [Theory]
-    [InlineData("Flying", true)]
-    [InlineData("First strike, haste", true)]
-    [InlineData("", true)]
-    [InlineData("Flying, protection from red", false)]
-    [InlineData("Draw a card.", false)]
-    public void TheGeneratorCanWrite_OnlyACardWhoseEveryLineHasADefinitionForm(string text, bool writable) =>
-        Writable(new CardEntity
+    [InlineData("Zz Fixture Guardian", "1", "Flying", true)]
+    [InlineData("Zz Fixture Guardian", "*", "Flying", false)]
+    [InlineData("Zz Fixture Guardian", "1", "Draw a card.", false)]
+    [InlineData("Card Definition", "1", "Flying", false)]
+    public void AReplacement_StillHasToPassTheGeneratorChecks(string name, string power, string text, bool writable) =>
+        DefinitionGenerator.CanGenerateReplacing(new CardEntity
         {
-            Name = "Zz Fixture Guardian", TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
-            Power = "1", Toughness = "1", Layout = "normal",
-        }).Should().Be(writable);
+            Name = name, TypeLine = "Creature — Bird", OracleText = text, ManaCost = "{W}",
+            Power = power, Toughness = "1", Layout = "normal",
+        }, typeof(SerraAngelFactory)).Should().Be(writable);
 
     [Fact]
     public void ANewHandWrittenCopy_IsNamedByTheRatchet() =>

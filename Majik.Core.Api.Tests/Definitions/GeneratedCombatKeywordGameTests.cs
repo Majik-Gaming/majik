@@ -70,17 +70,17 @@ public sealed class GeneratedCombatKeywordGameTests
         mugato.ZoneChangeCount.Should().BeGreaterThan(incarnation, "it is a new object (CR 400.7)");
         mugato.Definition.Should().BeSameAs(Defined("Mugato"));
 
-        // Reach and deathtouch: it blocks a 1/2 flyer and destroys it (CR 702.17b, 702.2b).
-        var maiden = (Permanent)game.Place(game.Bob, "Bird Maiden");
+        // Reach lets it block the flyer, and deathtouch makes 6 damage lethal to the 8/7 (CR 702.17b, 702.2b).
+        var sphinx = (Permanent)game.Place(game.Bob, "Goliath Sphinx");
         game.SetTurn(game.Bob);
         var blocks = game.Record<CreatureBlocksEvent>();
-        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(maiden, game.Alice)]));
-        game.Script(game.Alice).QueueBlockers(new BlockPlan([new BlockerDeclaration(mugato, maiden)]));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(sphinx, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new BlockerDeclaration(mugato, sphinx)]));
         game.Place(game.Bob, "Wastes", ZoneType.Library);
         await game.RunTurnAsync(game.Bob);
 
-        blocks.Should().ContainSingle(b => ReferenceEquals(b.Blocker, mugato));
-        maiden.Zone.Should().Be(ZoneType.Graveyard);
+        blocks.Should().ContainSingle(b => ReferenceEquals(b.Blocker, mugato) && ReferenceEquals(b.BlockedAttacker, sphinx));
+        sphinx.Zone.Should().Be(ZoneType.Graveyard);
         game.Alice.LifeTotal.Should().Be(20);
     }
 
@@ -124,9 +124,9 @@ public sealed class GeneratedCombatKeywordGameTests
 
         await game.RunTurnAsync(game.Alice);
 
-        attacks.Should().ContainSingle();
+        attacks.Should().ContainSingle(a => ReferenceEquals(a.Attacker, berserker) && ReferenceEquals(a.DefendingPlayer, game.Carol));
         game.Carol.HasLost.Should().BeTrue();
-        damage.Should().BeEmpty("CR 800.4a, 510.1b — the player it attacked has left");
+        damage.Should().BeEmpty("CR 800.4e — the player it attacked has left");
         game.Bob.LifeTotal.Should().Be(20);
         berserker.Zone.Should().Be(ZoneType.Battlefield);
     }
@@ -164,39 +164,42 @@ public sealed class GeneratedCombatKeywordGameTests
     [Fact]
     public async Task ASavedAttackByAGeneratedCreature_IsRebuiltWithTheSameDefinition()
     {
-        LiveTable Position() => LiveTable.Create(new Seat(Battlefield: [Menace]), new Seat());
-        var table = Position();
-        var berserker = table.Facade.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Menace);
+        GameFacade Position() => LiveTable.Create(new Seat(Battlefield: [Menace]), new Seat()).Facade;
+        using var original = Position();
+        var berserker = original.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Menace);
         var prompts = Channel.CreateUnbounded<PromptDto>();
-        using var sub = table.Facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        using var sub = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         using var stop = new CancellationTokenSource();
-        await table.Facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, ct: stop.Token, rng: new GameRandom(5887))
-            .WaitAsync(HangGuard.Bound);
-        var declared = false;
-        while (true)
+        try
         {
-            var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
-            if (declared && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
-            GameCommand answer;
-            if (prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)))
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, ct: stop.Token, rng: new GameRandom(5887))
+                .WaitAsync(HangGuard.Bound);
+            var declared = false;
+            while (true)
             {
-                declared = true;
-                answer = new DeclareAttackersCommand([new AttackerDeclarationDto(berserker.InstanceId, table.Facade.Bob.Id)]);
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (declared && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+                GameCommand answer;
+                if (prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)))
+                {
+                    declared = true;
+                    answer = new DeclareAttackersCommand([new AttackerDeclarationDto(berserker.InstanceId, original.Bob.Id)]);
+                }
+                else answer = SnapshotReplayTests.NextCommand(original, prompt);
+                await original.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
             }
-            else answer = SnapshotReplayTests.NextCommand(table.Facade, prompt);
-            await table.Facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(original.SaveSnapshot()))!;
+            using var rebuilt = await GameFacade.FromSnapshot(saved, Position, ct: stop.Token).WaitAsync(HangGuard.Bound);
+            var again = rebuilt.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Menace);
+
+            again.Definition.Should().BeSameAs(Defined(Menace));
+            again.IsTapped.Should().BeTrue("the saved attack is replayed");
         }
-
-        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(table.Facade.SaveSnapshot()))!;
-        using var replayStop = new CancellationTokenSource();
-        using var rebuilt = await GameFacade.FromSnapshot(saved, () => Position().Facade, ct: replayStop.Token)
-            .WaitAsync(HangGuard.Bound);
-        var again = rebuilt.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == Menace);
-
-        again.Definition.Should().BeSameAs(Defined(Menace));
-        again.IsTapped.Should().BeTrue("the saved attack is replayed");
-        await replayStop.CancelAsync();
-        await stop.CancelAsync();
+        finally
+        {
+            await stop.CancelAsync();
+        }
     }
 
     // The card's definition: without one the card is built from its text and these games would prove nothing new.
