@@ -84,20 +84,17 @@ public static class BoseijuWhoSheltersAllFactory
 
         // Identity (Legendary Land) comes from the JSON definition.
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = land;
 
         // ----------------------------------------------------------------
         // {T}, Pay 2 life: Add {C}.
-        // CR 605.1a — mana ability, doesn't use the stack. The extra cost
-        // (lose 2 life) is part of activation, paid after tapping. CR 119.4 —
-        // the controller must have more than 2 life to pay it.
-        // {C} parses as +1 generic (ManaCost.Parse, case 'C').
+        // CR 119.4, 605.3 — the ability checks and pays 2 life using its
+        // controller's life total.
         // ----------------------------------------------------------------
         var mana = new ManaAbility(
             source: land,
             controller: owner,
             manaGenerated: ManaCost.Parse("C"),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && Majik.Core.Rules.LifePayment.CanPay(owner, LifeCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayLife(LifeCost));
 
         // ----------------------------------------------------------------

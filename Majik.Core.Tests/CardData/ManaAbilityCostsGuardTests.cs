@@ -217,17 +217,25 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
                 game.Place(owner, perm); // untapped and not summoning sick
 
                 var a = costed[index];
-                owner.AddManaToPool(ManaCost.Parse("{3}{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}{C}{C}"));
-                var before = owner.ManaPool.Total;
+                var controller = game.Bob;
+                perm.ChangeController(controller);
+                perm.ClearSummoningSickness();
+                var funding = ManaCost.Parse("{3}{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}{C}{C}");
+                owner.AddManaToPool(funding);
+                if (a.CanActivate())
+                    wrong.Add($"{entity.Name}: the owner's mana can activate an ability controlled by another player");
+                owner.EmptyManaPool();
+                controller.AddManaToPool(funding);
+                var before = controller.ManaPool.Total;
                 var cost = a.ExtraCost!.Mana!;
                 if (!a.CanActivate())
                 {
-                    wrong.Add($"{entity.Name}: {a.ManaGenerated.ToBraceString()} cannot be activated with {cost.ToBraceString()} floating");
+                    wrong.Add($"{entity.Name}: {a.ManaGenerated.ToBraceString()} cannot be activated with {cost.ToBraceString()} in its controller's pool");
                     continue;
                 }
                 a.Activate();
                 checkedAbilities++;
-                var paid = before - owner.ManaPool.Total;
+                var paid = before - controller.ManaPool.Total;
                 if (paid != cost.CheapestTotal)
                     wrong.Add($"{entity.Name}: {a.ManaGenerated.ToBraceString()} declares {cost.ToBraceString()} but took {paid} mana");
             }
@@ -235,7 +243,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         output.WriteLine($"mana abilities with a declared mana cost, activated: {checkedAbilities}");
         foreach (var w in wrong) output.WriteLine($"WRONG {w}");
         checkedAbilities.Should().BeGreaterThan(20);
-        wrong.Should().BeEmpty("a declared mana cost is paid from the pool by the ability that declares it");
+        wrong.Should().BeEmpty("a declared mana cost uses the ability controller's pool (CR 106.4, 602.2, 605.3)");
     }
 
     /// <summary>
