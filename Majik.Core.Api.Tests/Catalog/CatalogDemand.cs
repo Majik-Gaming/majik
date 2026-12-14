@@ -22,7 +22,7 @@ internal static class CatalogDemand
 
     internal sealed record Demand(int Rank, string Name, string? Type);
     internal sealed record Deck(string Name, string Code, string Date, string[] Commanders, string[] Cards);
-    internal sealed record Unit(string Id, string Text, int Rank, string PoolCompletes, string PoolShare);
+    internal sealed record Unit(string Id, string Text, int Rank, string PoolUnlocks, string PoolCompletes, string PoolShare);
 
     internal enum Coverage { Playable, BuiltNotProved, NoDefinition, BuiltInPart }
 
@@ -137,9 +137,11 @@ internal static class CatalogDemand
     internal static string Report(Demand[] demand, Deck[] decks, AbilityCatalog.Result catalog, string folder,
         bool all = false)
     {
+        var header = AbilityCatalog.NextHeader.Split('\t').ToList();
+        int Column(string name) => header.IndexOf(name);
         var units = File.ReadLines(Path.Combine(folder, "next.tsv")).Skip(1)
-            .Select(l => l.Split('\t')).Select(f => new Unit(f[1], f[8],
-                int.Parse(f[0], CultureInfo.InvariantCulture), f[3], f[4])).ToArray();
+            .Select(l => l.Split('\t')).Select(f => new Unit(f[Column("unit")], f[Column("unit text")],
+                int.Parse(f[Column("rank")], CultureInfo.InvariantCulture), f[Column("unlocks")], f[Column("completes")], f[Column("share")])).ToArray();
         // The saved order must describe this catalog's units; stale input would silently omit new work.
         if (!units.Select(u => u.Id).ToHashSet(StringComparer.Ordinal).SetEquals(catalog.Next.Select(u => u.Id)))
             throw new InvalidDataException("next.tsv does not match this build. Refresh the ability catalog before reporting demand.");
@@ -266,15 +268,15 @@ internal static class CatalogDemand
             + "The deck column counts each appearance in a distinct deck once. The projection assumes per-card checks pass "
             + "and keeps cards with outstanding mechanism items open.").AppendLine();
         Row("Rank", "Demand unit", "Current rank", "Deck impact", "Top 100", "Top 1000", "Top 2000",
-            "Current unit", "Pool completes", "Pool share");
-        Divider(10);
+            "Current unit", "Pool unlocks", "Pool completes", "Pool share");
+        Divider(11);
         var shown = all ? ordered.Length : Math.Min(20, ordered.Length);
         for (var i = 0; i < shown; i++)
         {
             var s = ordered[i];
             var u = units[i];
             Row(i + 1, Label(s.Unit), s.Unit.Rank, Impact(s.DeckCompletes, s.DeckShare), Impact(s.Completes[0], s.Share[0]),
-                Impact(s.Completes[1], s.Share[1]), Impact(s.Completes[2], s.Share[2]), Label(u), u.PoolCompletes, u.PoolShare);
+                Impact(s.Completes[1], s.Share[1]), Impact(s.Completes[2], s.Share[2]), Label(u), u.PoolUnlocks, u.PoolCompletes, u.PoolShare);
         }
         Truncation(ordered.Length, shown);
 

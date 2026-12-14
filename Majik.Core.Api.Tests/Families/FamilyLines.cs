@@ -79,6 +79,15 @@ public static class FamilyLines
     /// <summary>Whether the family reads this printed line of this card whole.</summary>
     public static bool Reads(this WholeLineFamily family, CardEntity? card, string text) => family.ParametersOf(card, text) is not null;
 
+    /// <summary>Whether the family's proof would claim this line once the card's other lines are proved: it reads the line
+    /// and plays both the line and the card. <see cref="NotYet"/> is not asked.</summary>
+    public static bool WouldClaim(this WholeLineFamily family, CardEntity card, PrintedLine line)
+    {
+        var play = PlayOf(family);
+        return family.Read(card, line.RecordText) is not null
+            && (play.Line?.Invoke(card, line) ?? true) && (play.Card?.Invoke(card) ?? true);
+    }
+
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static IReadOnlyDictionary<string, string> NotYet(this WholeLineFamily family) => PlayOf(family).NotYet;
 

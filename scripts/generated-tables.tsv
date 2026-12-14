@@ -67,6 +67,7 @@ catalog	Majik.Core/CardData/Catalog/rows.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core
 catalog	Majik.Core/CardData/Catalog/families.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/nodes.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/next.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
+catalog	Majik.Core/CardData/Catalog/pairs.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/summary.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog-owners	Majik.Core/CardData/Catalog/catalog-owners.tsv	1	-	-	Majik.Core.Api.Tests	-	AbilityCatalogGuardTests	-	2	permanent
 rulesmap	Majik.Core.Api.Tests/RulesMap/rules-map.tsv	1	-	MAJIK_UPDATE_RULES_MAP	Majik.Core.Api.Tests	RulesMapGuardTests.TheMap_IsCurrent	RulesMapGuardTests	-	2	permanent

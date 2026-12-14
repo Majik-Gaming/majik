@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #5343, #5381 — regenerate the ability catalog (Majik.Core/CardData/Catalog/rows.tsv, families.tsv,
-# nodes.tsv (#5375), next.tsv, summary.tsv) from the pool, the done records and the family readers, and print the summary.
+# nodes.tsv (#5375), next.tsv, pairs.tsv (#5889), summary.tsv) from the pool, the done records and the family readers, and print the summary.
 #
 #   tools/catalog.sh [--history FILE]
 #   tools/catalog.sh --inventory <row id | node id>...

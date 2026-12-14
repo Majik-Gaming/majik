@@ -3,9 +3,11 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
+using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 
@@ -49,7 +51,11 @@ public static class AbilityCatalog
         "row id\trow\tfamily\tkind\trules\tcards\tlines\trecord cards\tproved cards\texamples\tstatus\towner\tdepends on";
     public const string FamiliesHeader =
         "family\trows\trows done\tcards\tlines\tstatus\towner\tkind\treadings\tcells\texclusions\tper-card form\tblocks";
-    public const string NextHeader = "rank\tunit\tkind\tcompletes\tshare\tcards\tlines\towner\tunit text";
+    public const string NextHeader = "rank\tunit\tkind\tunlocks\tcompletes\tshare\tcards\tlines\towner\tunit text";
+    public const string PairsHeader = "rank\tfirst\tsecond\tunlocks\tfirst text\tsecond text";
+
+    /// <summary>A pair is listed in <c>pairs.tsv</c> when the two units together unlock at least this many cards.</summary>
+    public const int PairsFrom = 3;
     public const string SummaryHeader = "metric\tdone\ttotal";
     public const string NodesHeader = "node id\tkind\treading\tfamily\tsource\tcards\trecord cards\tcompletes\texamples\tstatus";
 
@@ -68,11 +74,19 @@ public static class AbilityCatalog
     public sealed record FamilyRow(string Id, int Rows, int RowsDone, int Cards, int Lines, string Status, string Owner,
         string Kind, int Readings, int CellsPassing, int CellsRequired, int Exclusions, string PerCardForm, string Blocks);
 
-    /// <summary>One unit of work that is not done (section 9.1, L8): a family, a candidate row or a candidate node reading.
-    /// <c>Completes</c> is the number of pool cards that become wholly done when the unit is, given what is done now;
+    /// <summary>One unit of work that is not done (section 9.1, L8): a family, a candidate row, a candidate node reading, or
+    /// the card definitions new cards need. <c>Unlocks</c> is the number of cards refused today that would be playable if the
+    /// unit alone were done (#5889, <see cref="CatalogUnlocks"/>);
+    /// <c>Completes</c> the number of pool cards that become wholly done when the unit is, given what is done now (playable or not);
     /// <c>Share</c> the sum, over the cards it touches, of the part of the work left on a card that the unit does (a card with four rows left, one of them
     /// the unit's, gives 0.25), which orders units that complete none.</summary>
-    public sealed record Unit(string Id, string Kind, string Text, int Cards, int Lines, int Completes, double Share, string Owner);
+    public sealed record Unit(string Id, string Kind, string Text, int Cards, int Lines, int Completes, double Share, string Owner)
+    {
+        public int Unlocks { get; init; }
+    }
+
+    /// <summary>Two units that only together unlock cards.</summary>
+    public sealed record Pair(string First, string Second, int Unlocks);
 
     /// <summary>Where a row or a node reading is printed: the card, the line number, the printed paragraph and the line's section.</summary>
     public sealed record Occurrence(string Card, int Line, string Printed, LineSection Section);
@@ -90,7 +104,8 @@ public static class AbilityCatalog
         int RecordCards, int Completes, string Examples, string Status);
 
     public sealed record Result(IReadOnlyList<Row> Rows, IReadOnlyList<FamilyRow> Families,
-        IReadOnlyList<(string Metric, int Done, int Total)> Summary, IReadOnlyList<NodeRow> Nodes, IReadOnlyList<Unit> Next, Index Index);
+        IReadOnlyList<(string Metric, int Done, int Total)> Summary, IReadOnlyList<NodeRow> Nodes, IReadOnlyList<Unit> Next,
+        IReadOnlyList<Pair> Pairs, Index Index);
 
     /// <summary>The card count a unit needs to be shared, for the <c>completes</c> column of nodes.tsv.</summary>
     public const int CompletesAt = 3;
@@ -194,6 +209,8 @@ public static class AbilityCatalog
         var nodeAcc = new Dictionary<(string Kind, string Reading), NodeAcc>();
         var rowOccurrences = new Dictionary<string, List<Occurrence>>(StringComparer.Ordinal);
         var cardLines = new Dictionary<string, List<(int Line, string Row, LineSection Section)>>(StringComparer.Ordinal);
+        var gate = FamilyCards.Gate();
+        var refused = new List<RefusedLines>();
         foreach (var card in pool)
         {
             var record = records.GetValueOrDefault(card.Name);
@@ -202,6 +219,10 @@ public static class AbilityCatalog
             var names = new[] { card.Name }.Concat(card.Name.Split(" // ")).Concat(card.Faces.Select(f => f.Name)).ToList();
             var spell = IsSpell(card.TypeLine);
             var wholly = true;
+            // #5889: a reversible printing is the card it prints twice, counted once there.
+            var open = gate.ContainsKey(card.Name) && CharacteristicsInAGameTests.CardItPrints(card) is null
+                ? new RefusedLines(card, valid ? record : null, []) : null;
+            if (open is not null) refused.Add(open);
             foreach (var printed in PrintedLines.Of(card))
             {
                 var number = printed.Number;
@@ -230,12 +251,15 @@ public static class AbilityCatalog
                 var own = proved && recorded!.ProvedBy.Any(p => !Citation.IsMatch(p));
                 var read = readBy.ContainsKey((card.Name, number)) || cites;
                 if (!read) wholly = false;
+                var lineNodes = new List<(string Row, IReadOnlyList<(string Kind, string Reading)> Nodes)>(texts.Count);
+                open?.Lines.Add((printed, proved, lineNodes));
 
                 foreach (var text in texts)
                 {
                     rowSet.Add(text);
                     if (!nodeSplits.TryGetValue((plain[text], lineKinds[text]), out var split))
                         nodeSplits[(plain[text], lineKinds[text])] = split = NodeSplitter.Split(plain[text], lineKinds[text]);
+                    lineNodes.Add((text, split));
                     var where = new Occurrence(card.Name, number, printed.Text, section[text]);
                     if (!rowOccurrences.TryGetValue(text, out var seen)) rowOccurrences[text] = seen = [];
                     seen.Add(where);
@@ -345,13 +369,92 @@ public static class AbilityCatalog
         summary.Add(("one-off nodes", oneOff.Count(n => n.OwnProvedLines.Count == n.Lines.Count), oneOff.Count));
 
         var next = BuildNext(built, rows, cardRows, cardNodes, nodeAcc, owners, doneRows);
+        var needs = Needs(refused, built, gate);
+        var (ranked, pairs) = Rank(next, needs, cardLines);
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
-        return new Result(built, families, summary, nodes, next, index);
+        return new Result(built, families, summary, nodes, ranked, pairs, index);
     }
 
-    /// <summary>The units not yet done, best first (section 9.1, L8): families with rows left, candidate rows and candidate node
-    /// readings. A card with a row no unit covers (a row on one card) completes with no unit; that row blocks it.</summary>
+    /// <summary>A refused card, its current record if any, and each printed line with the node readings of its rows.</summary>
+    private sealed record RefusedLines(CardEntity Card, CardRecord? Record,
+        List<(PrintedLine Printed, bool Proved, List<(string Row, IReadOnlyList<(string Kind, string Reading)> Nodes)> Rows)> Lines);
+
+    private static string RowUnit(Row row) => row.Family switch
+    {
+        _ when row.Family == Unique => "one-off:" + row.Id,
+        _ when row.Family.StartsWith("candidate:", StringComparison.Ordinal) => "row:" + row.Id,
+        _ => "family:" + row.Family,
+    };
+
+    private static string NodeUnit((string Kind, string Reading) node) => "node:" + RowNormaliser.RowId(node.Kind + "\t" + node.Reading);
+
+    /// <summary>#5889: what keeps each refused card refused: the units its open lines need, a missing definition, and what no
+    /// unit of the list takes away (a family proof's <c>NotYet</c> entry, or characteristics that do not hold).</summary>
+    private static List<CatalogUnlocks.Card> Needs(List<RefusedLines> refused, IReadOnlyList<Row> built,
+        IReadOnlyDictionary<string, string> gate)
+    {
+        var rows = built.ToDictionary(r => r.Text, StringComparer.Ordinal);
+        var needs = new List<CatalogUnlocks.Card>(refused.Count);
+        foreach (var (card, record, printedLines) in refused)
+        {
+            var definition = NewCards.AwaitsDefinition(card.Name);
+            var reason = gate[card.Name];
+            var dropped = DroppedText(card.Name);
+            var held = false;
+            var lines = new List<CatalogUnlocks.Line>(printedLines.Count);
+            foreach (var (printed, proved, lineRows) in printedLines)
+            {
+                var claims = proved || CatalogUnlocks.RefusalNames(card.Name, reason, dropped, printed.Text) ? []
+                    : FamilyRegistry.LineFamilies.Where(f => f.WouldClaim(card, printed)).ToList();
+                // A card a family's proof leaves out is held by that entry's item, not by the family.
+                held |= claims.Any(f => f.NotYet().ContainsKey(card.Name));
+                lines.Add(new CatalogUnlocks.Line(proved, claims.Count > 0, [.. lineRows.Select(r =>
+                    new CatalogUnlocks.LineRow(RowUnit(rows[r.Row]), rows[r.Row].Status == FamilyProved, [.. r.Nodes.Select(NodeUnit)]))]));
+            }
+            var need = CatalogUnlocks.Of(card.Name, definition, held, lines);
+            if (record?.Lines.Any(l => l.Line == 0 && l.IsProved) != true)
+            {
+                // Line 0: the characteristics proof claims it by itself, unless it lists the card or the built card differs.
+                // A card with no definition is judged once it has one.
+                need = need with
+                {
+                    Held = need.Held || CharacteristicsInAGameTests.NotYet.ContainsKey(card.Name)
+                        || (!definition && !PrintedStructure.IsProved(card.Name)),
+                };
+            }
+            needs.Add(need);
+        }
+        return needs;
+    }
+
+    /// <summary>The text a partial template bind of the card drops; empty when the card has none listed.</summary>
+    private static string DroppedText(string name) =>
+        PartialTemplateBinds.ImplementedCards.TryGetValue(name, out var bind)
+        || PartialTemplateBinds.BuiltInDeckCards.TryGetValue(name, out bind) ? bind.DroppedText : "";
+
+    /// <summary>#5889: fills <see cref="Unit.Unlocks"/>, adds the definition unit, and orders the list by the cards each unit
+    /// unlocks, then by the current share.</summary>
+    private static (List<Unit> Next, List<Pair> Pairs) Rank(List<Unit> units, List<CatalogUnlocks.Card> needs,
+        Dictionary<string, List<(int Line, string Row, LineSection Section)>> cardLines)
+    {
+        var awaiting = needs.Where(n => n.NeedsDefinition).ToList();
+        if (awaiting.Count > 0)
+        {
+            var share = awaiting.OrderBy(n => n.Name, StringComparer.Ordinal).Sum(n => 1.0 / n.Blockers.Count);
+            units.Add(new Unit(CatalogUnlocks.Definition, "definition", CatalogUnlocks.DefinitionText, awaiting.Count,
+                awaiting.Sum(n => cardLines.GetValueOrDefault(n.Name, []).Select(l => l.Line).Distinct().Count()),
+                awaiting.Count(n => n.Rows.Count == 0), Math.Round(share, 3), Unowned));
+        }
+        var tally = CatalogUnlocks.Count(needs, units.Select(u => u.Id).ToHashSet(StringComparer.Ordinal));
+        var ranked = units.Select(u => u with { Unlocks = tally.Of(u.Id) })
+            .OrderByDescending(u => u.Unlocks).ThenByDescending(u => u.Share).ThenByDescending(u => u.Cards)
+            .ThenBy(u => u.Id, StringComparer.Ordinal).ToList();
+        return (ranked, [.. tally.Pairs.Where(p => p.Cards >= PairsFrom).Select(p => new Pair(p.First, p.Second, p.Cards))]);
+    }
+
+    /// <summary>The units not yet done (section 9.1, L8), ordered by <see cref="Rank"/>: families with rows left, candidate rows
+    /// and candidate node readings. A card with a row no unit covers (a row on one card) completes with no unit; that row blocks it.</summary>
     private static List<Unit> BuildNext(IReadOnlyList<Row> built, Dictionary<string, Acc> rows, Dictionary<string, HashSet<string>> cardRows,
         Dictionary<string, HashSet<(string Kind, string Reading)>> cardNodes, Dictionary<(string Kind, string Reading), NodeAcc> nodeAcc,
         Owners owners, HashSet<string> doneRows)
@@ -383,10 +486,6 @@ public static class AbilityCatalog
                 who.Cards.Count, who.Lines.Count, completes, Math.Round(share, 3), ""));
         }
 
-        units.Sort((a, b) => a.Completes != b.Completes ? b.Completes.CompareTo(a.Completes)
-            : a.Share != b.Share ? b.Share.CompareTo(a.Share)
-            : a.Cards != b.Cards ? b.Cards.CompareTo(a.Cards)
-            : string.CompareOrdinal(a.Id, b.Id));
         return units;
     }
 
@@ -470,9 +569,18 @@ public static class AbilityCatalog
 
     public static string FormatNext(Result r) =>
         NextHeader + "\n" + string.Concat(r.Next.Select((x, i) => string.Join('\t',
-            (i + 1).ToString(CultureInfo.InvariantCulture), x.Id, x.Kind, x.Completes.ToString(CultureInfo.InvariantCulture),
+            (i + 1).ToString(CultureInfo.InvariantCulture), x.Id, x.Kind, x.Unlocks.ToString(CultureInfo.InvariantCulture),
+            x.Completes.ToString(CultureInfo.InvariantCulture),
             x.Share.ToString("0.000", CultureInfo.InvariantCulture), x.Cards.ToString(CultureInfo.InvariantCulture),
             x.Lines.ToString(CultureInfo.InvariantCulture), x.Owner, x.Text) + "\n"));
+
+    public static string FormatPairs(Result r)
+    {
+        var text = r.Next.ToDictionary(u => u.Id, u => u.Text, StringComparer.Ordinal);
+        return PairsHeader + "\n" + string.Concat(r.Pairs.Select((x, i) => string.Join('\t',
+            (i + 1).ToString(CultureInfo.InvariantCulture), x.First, x.Second, x.Unlocks.ToString(CultureInfo.InvariantCulture),
+            text[x.First], text[x.Second]) + "\n"));
+    }
 
     // ---- the inventory (section 9.3, 10.2) -----------------------------------
 
