@@ -72,6 +72,7 @@ public class DefinitionRecordsTests
                 EffectDef.Grant(new Affected.ThisObject(), "Flying"), TimingDef.AnyTime)))),
         (RuleEffects.AdditionalBlocks(Selector.Source, 1).GetType(), () => RuleEffects.AdditionalBlocks(Selector.Source, 1)),
         (RuleEffects.StaticGoad(Selector.AttachedTo).GetType(), () => RuleEffects.StaticGoad(Selector.AttachedTo)),
+        (RuleEffects.StaticVentureLimit().GetType(), () => RuleEffects.StaticVentureLimit()),
         (typeof(PrintedMarker), () => new PrintedMarker(new PrintedKeyword("Trample", null, null))),
         (typeof(ManaWard), () => new ManaWard(new PrintedKeyword("Ward", "{3}", 3), new CostDef.Mana("{3}"))),
         (typeof(PrintedActivation), () => new PrintedActivation(new ActivatedAbilityDef(
