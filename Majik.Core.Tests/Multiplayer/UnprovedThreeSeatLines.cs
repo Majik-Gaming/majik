@@ -26,7 +26,10 @@ public static class UnprovedThreeSeatLines
     /// line, issue.</summary>
     public const string List = "Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv";
 
-    private static readonly IReadOnlyList<string[]> Rows = ExceptionList.Rows(List, columns: 4, keyColumns: 3);
+    private static readonly IReadOnlyList<string[]> Rows = ExceptionList.OfLists(
+        ExceptionList.Rows(List, columns: 4, keyColumns: 3),
+        nameof(OpponentWordings.EachOpponent), nameof(OpponentWordings.TargetOpponent),
+        nameof(OpponentWordings.EachPlayer), nameof(OpponentWordings.AnOpponent));
 
     public static readonly IReadOnlyDictionary<string, int> EachOpponent = Of(OpponentWordings.EachOpponent);
     public static readonly IReadOnlyDictionary<string, int> TargetOpponent = Of(OpponentWordings.TargetOpponent);

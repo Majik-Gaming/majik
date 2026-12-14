@@ -30,6 +30,20 @@ public static class ExceptionList
             : throw new InvalidOperationException($"{path}: {string.Join("; ", problems)}");
     }
 
+    /// <summary>
+    /// <paramref name="rows"/> of a file that holds several lists, told apart by
+    /// the first field. Throws on a name that is none of
+    /// <paramref name="lists"/>: no test would ever read that entry.
+    /// </summary>
+    public static IReadOnlyList<string[]> OfLists(IReadOnlyList<string[]> rows, params string[] lists)
+    {
+        var unknown = rows.Select(r => r[0]).Where(name => !lists.Contains(name, StringComparer.Ordinal)).Distinct().ToList();
+        return unknown.Count == 0
+            ? rows
+            : throw new InvalidOperationException(
+                $"no list is called {string.Join(", ", unknown)}: the first field is one of {string.Join(", ", lists)}");
+    }
+
     /// <summary>A two-column list, key to text.</summary>
     public static IReadOnlyDictionary<string, string> Texts(string path) =>
         Rows(path, 2).ToDictionary(r => r[0], r => r[1], StringComparer.Ordinal);

@@ -5,8 +5,9 @@ The tables listed in generated-tables.tsv (beside this script) have one row per 
 line). Git merges them as text, so two changes that touch neighbouring rows
 conflict although they agree. This merges by key instead: a row changed,
 added or removed on one side is taken; a row both sides changed to different
-values is a real conflict, except in a count table, where the lower count
-wins (the counts only fall, and a guard test says so if it is too low).
+values is a real conflict, except in a count table when only the counts
+differ, where the lower count wins (the counts only fall, and a guard test says
+so if it is too low).
 
 --install    register this script as the merge driver "majik-rows" of this
              clone (once per clone; .gitattributes names the files). Merges
@@ -120,6 +121,10 @@ def merge(base, ours, theirs, columns, counted, in_order=False):
             raise Conflict(line)
         return int(last)
 
+    def rest(line, other):
+        # Whether only the counts differ: a reason beside one is not guessed (#5828).
+        return line is None or other is None or line.split("\t")[:-1] == other.split("\t")[:-1]
+
     taken = {}
     for key in list(o) + [k for k in t if k not in o] + [k for k in b if k not in o and k not in t]:
         was, mine, yours = b.get(key), o.get(key), t.get(key)
@@ -127,7 +132,7 @@ def merge(base, ours, theirs, columns, counted, in_order=False):
             line = mine
         elif mine == was:
             line = yours
-        elif counted and key[0] and not key[0].startswith("#"):
+        elif counted and key[0] and not key[0].startswith("#") and rest(mine, yours):
             line = mine if count(mine) <= count(yours) else yours
             if line is not None and count(line) == 0:
                 line = None
@@ -353,6 +358,11 @@ def self_test():
           columns=1, counted=False, in_order=True)
     check(listed, ["# why"] + listed[2:], ["# why", "Ape\t6"] + listed[2:], "conflict",
           columns=1, counted=False, in_order=True)
+    # A count with a reason beside it: the counts merge, two sides with different reasons do not.
+    why = ["# why", "A.cs\told\t3"]
+    check(why, ["# why", "A.cs\told\t2"], ["# why", "A.cs\told\t1"], ["# why", "A.cs\told\t1"], columns=1, in_order=True)
+    check(why, ["# why", "A.cs\tmine\t3"], ["# why", "A.cs\tyours\t3"], "conflict", columns=1, in_order=True)
+    check(why, ["# why", "A.cs\tmine\t3"], ["# why", "A.cs\told\t2"], "conflict", columns=1, in_order=True)
     # A list of three columns keyed by all but the last.
     check(["A\tx\t1\t9", "B\tx\t1\t9"], ["B\tx\t1\t9"], ["A\tx\t1\t9"], [], columns=3, counted=False, in_order=True)
     assert table_of("Majik.Core/BannedApiBaseline.tsv") == (2, True)

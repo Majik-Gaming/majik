@@ -10,8 +10,9 @@ namespace Majik.Bot.Tests.Invariants;
 /// </summary>
 public static class InvariantAllowList
 {
-    private static readonly IReadOnlyList<string[]> Rows =
-        ExceptionList.Rows("Majik.Bot.Tests/Invariants/invariant-allow-list.tsv", columns: 3, keyColumns: 2);
+    private static readonly IReadOnlyList<string[]> Rows = ExceptionList.OfLists(
+        ExceptionList.Rows("Majik.Bot.Tests/Invariants/invariant-allow-list.tsv", columns: 3, keyColumns: 2),
+        nameof(Gate), nameof(SoakOnly));
 
     /// <summary>Keys the full-game gate's games produce; the gate names one that
     /// no longer occurs.</summary>

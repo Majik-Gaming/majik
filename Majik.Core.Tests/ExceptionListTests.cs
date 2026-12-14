@@ -53,6 +53,16 @@ public class ExceptionListTests
     }
 
     [Fact]
+    public void AnEntryOfNoList_IsRefused()
+    {
+        string[][] rows = [["Gate", "a"], ["Gat", "b"]];
+
+        FluentActions.Invoking(() => ExceptionList.OfLists(rows, "Gate", "SoakOnly"))
+            .Should().Throw<InvalidOperationException>().WithMessage("no list is called Gat:*");
+        ExceptionList.OfLists(rows, "Gate", "Gat").Should().BeSameAs(rows);
+    }
+
+    [Fact]
     public void TheRegistry_GivesPathsAndKeyColumns() =>
         ExceptionList.Registered("# format: 1\nexceptions\ta/b.tsv\t3\t-\nzones\tc.tsv\t2\tcount\n")
             .Should().Equal(("a/b.tsv", 3));

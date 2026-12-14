@@ -86,7 +86,8 @@ it) and a `.gitattributes` line.
 
 The merge is three-way, not a union of the two files: an entry one side removed stays removed, so a fixed card
 does not come back. The same entry changed on both sides (or removed on one and changed on the other) is left to an
-agent; in a `count` list the lower count wins. A list is still exact where its guard is: a stale entry fails it.
+agent; in a `count` list, where only the counts differ, the lower count wins. A list is still exact where its
+guard is: a stale entry fails it.
 
 | List (was) | Guard |
 | --- | --- |
@@ -112,6 +113,8 @@ that stay in C#, with the reason:
 | `DeckCardServiceBehaviourTests.Checks`, `UpToTargetsGuardTests.AtLeastOne` | Test code and a rule citation, not exceptions. |
 | `UnimplementedCardsTests.Refused` / `PlainWords` | One sample card for each source of refusal, with expected text built from engine lists; a swap chooses a new sample, which a merge cannot. |
 | `SideTablesFollowTheCopyTests`, `ResolutionPaymentReachGuardTests`, `TargetSpecGuardTests`, `SacrificeChoiceEffectGuardTests`, `EntersWithCountersGuardTests`, `LifePaymentGateGuardTests`, `DiscardChoiceGuardTests`, `ReplacementRegistrationInventoryTests`, `PrintedCostsGuardTests`, `AuraEnchantGuardTests`, `ProcessWideStateInventoryTests` | Two to four removals each in the week measured, from lists keyed by engine type or mechanism where two open pull requests rarely drop neighbouring lines. Move one here when it collides. |
+| `OnePipRuleGuardTests`, `ResolutionPaymentClassGuardTests`, `CardDrawScanTests`, `TriggerTargetLegalityGuardTests` | Counts of engine sites keyed by engine file, with what the site is for. Edited often (4 to 12 commits in the week measured), mostly by mechanism pull requests, not card pull requests. Move one here when it collides. |
+| `ObjectStateClassificationTests`, `CostModifierInventoryTests`, `CreatedEffectsTrackTheirObjectsGuardTests` | Lists keyed by engine type, state field or cost mechanism, edited with the engine change that adds or moves one. Move one here when it collides. |
 
 ### Not in the registry
 
@@ -125,11 +128,11 @@ The registry lists tables a generator writes and files a row merge keeps. These 
   `MAJIK_UPDATE_*`): `deleted with #4631`, since they snapshot what factories build.
 - **The runtime JSON card definitions** (`Majik.Core/CardData/Cards/`, 1,428 files): data, not a baseline;
   `deleted with #4631`. Their golden digest is the `parity` row.
-- **Hand-kept shrink-only lists inside guard classes** (about 61; below). Each is a static list or
+- **Hand-kept shrink-only lists inside guard classes** (about 57; below). Each is a static list or
   dictionary in the class that guards it, with a reason and, mostly, an item for each entry; the count of
   entries is checked by the class itself, or by `Ratchet` against `main`. They are not tables (no generator, no
   row format, no switch, no merge key), so the registry's columns do not describe them, and a row for each would
-  be 61 lines of `undecided`. Their end state is "empty when the items their entries cite are done";
+  be 57 lines of `undecided`. Their end state is "empty when the items their entries cite are done";
   no item owns the list as a whole. Listed here so that nobody has to find them again; whether they get a
   registry kind of their own is the architect's decision.
 - `Majik.Bot.Tests/FullGameGate`: GateBotIsTheClientBotTests
@@ -138,10 +141,9 @@ The registry lists tables a generator writes and files a row merge keeps. These 
 - `Majik.Core.Api.Tests`: LandRouteClassTests, MissingCastWaysAreRefusedTests, PhyrexianManaInAGameTests, PickForAnotherPlayerGuardTests, PlayerReplacementWiringGuardTests, ProcessWideStateInventoryTests, ResolutionPaymentReachGuardTests, UnimplementedCardsTests, UnsupportedSpellsTests
 - `Majik.Core.Api.Tests/LayerMatrix`: LayerMatrixCeilingTests
 - `Majik.Core.Tests/Analyzers`: BannedApiBaselineTests
-- `Majik.Core.Tests/CardData`: AdditionalCostBindingGuardTests, AttackTriggerGuardTests, AuraEnchantGuardTests, BuildTimeServiceCaptureGuardTests, BuildTimeStaticEffectsGuardTests, ChooseCardNameGuardTests, ChooseCreatureTypeGuardTests, EntersAsCopyPoolGuardTests, GraveyardExileInventoryTests, LoyaltyTargetsGuardTests, ManaAbilityCostsGuardTests, OptionalTriggerGuardTests, PrintedCostsGuardTests, PrintedKeywordsGuardTests, ReflexiveTriggerInventoryTests, ReplacementRegistrationInventoryTests, SacrificeChoiceCostGuardTests, SacrificeChoiceEffectGuardTests, SpellDefinitionPrecedenceTests, StepTriggerYouGuardTests
-- `Majik.Core.Tests/CardData/SpellTemplates`: CounterUnlessBindingClassTests, EdictClassTests, SweepSelectorGuardTests, TemplateTargetFilterScannerTests
+- `Majik.Core.Tests/CardData`: AdditionalCostBindingGuardTests, AttackTriggerGuardTests, AuraEnchantGuardTests, BuildTimeStaticEffectsGuardTests, ChooseCardNameGuardTests, ChooseCreatureTypeGuardTests, EntersAsCopyPoolGuardTests, GraveyardExileInventoryTests, LoyaltyTargetsGuardTests, ManaAbilityCostsGuardTests, OptionalTriggerGuardTests, PrintedCostsGuardTests, PrintedKeywordsGuardTests, ReflexiveTriggerInventoryTests, ReplacementRegistrationInventoryTests, SacrificeChoiceCostGuardTests, SacrificeChoiceEffectGuardTests, SpellDefinitionPrecedenceTests, StepTriggerYouGuardTests
+- `Majik.Core.Tests/CardData/SpellTemplates`: CounterUnlessBindingClassTests, EdictClassTests, TemplateTargetFilterScannerTests
 - `Majik.Core.Tests/Costs`: CardCostChoiceInventoryGuardTests, ManaEffectCardsGuardTests, PayXLifeAdditionalCostClassTests, PrintedAlternativeCostTests, XCostClassTests
-- `Majik.Core.Tests/Effects`: EffectsOnAnimatedCreaturesGuardTests
 - `Majik.Core.Tests/Layers`: LayerEngineContractTests
 - `Majik.Core.Tests/Players/Agents`: CreatureSacrificeActivationPolicyGuardTests
 - `Majik.Core.Tests/Primitives`: DiscardChoiceGuardTests
@@ -149,7 +151,7 @@ The registry lists tables a generator writes and files a row merge keeps. These 
 - `Majik.Core.Tests/Services`: ApnapOrderGuardTests
 - `Majik.Core.Tests/Simulation`: SideTablesFollowTheCopyTests
 - `Majik.Core.Tests/Stack`: StackObjectsHoldNoBareObjectGuardTests
-- `Majik.Core.Tests/Targeting`: AnimatedPermanentTargetingGuardTests, TargetSpecGuardTests
+- `Majik.Core.Tests/Targeting`: TargetSpecGuardTests
 - The engine's own lists in production code (`Majik.Core/CardData/UnimplementedCards.cs`, `UnsupportedSpells.cs`,
   `PrintedAdditionalCost.UnchargedAdditionalCosts`, `Mana/PrintedSpendRestriction.cs`) are of the same kind.
 - `Majik.TestSupport/ratchet-growth.tsv` is registered (`growth`); counts with no file at all
