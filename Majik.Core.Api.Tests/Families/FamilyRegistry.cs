@@ -15,9 +15,11 @@ public static class FamilyRegistry
     public static IReadOnlyList<INodeFamily> Families { get; } = NodeFamilyRegistry.Discover(typeof(INodeFamily).Assembly, Tests);
 
     /// <summary>The whole-line families, by id: each reads a printed line whole or not at all, and the test class that plays it
-    /// is marked <see cref="PlaysFamilyAttribute"/>.</summary>
+    /// is marked <see cref="PlaysFamilyAttribute"/>. They are the engine's: a fixture whole-line family of this assembly is
+    /// audited (<see cref="Audited"/>) but claims no line of the pool.</summary>
     public static IReadOnlyList<WholeLineFamily> LineFamilies { get; } =
-        [.. Families.OfType<WholeLineFamily>().OrderBy(f => f.Id, StringComparer.Ordinal)];
+        [.. Families.OfType<WholeLineFamily>().Where(f => f.GetType().Assembly == typeof(WholeLineFamily).Assembly)
+            .OrderBy(f => f.Id, StringComparer.Ordinal)];
 
     /// <summary>The whole-line family of this name.</summary>
     public static WholeLineFamily LineFamily(string name) =>

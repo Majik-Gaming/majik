@@ -124,7 +124,7 @@ public static partial class FamilyAudit
         var failures = new List<AuditFailure>();
         if (family.Info.Form != ProofForm.Scenarios || family.Proof is not { } proof) return failures;
         var cases = proof.Cases.ToHashSet();
-        foreach (var reading in proof.PoolReadings)
+        foreach (var reading in proof.PoolReadings.Union(proof.PrintedReadings))
         {
             if (!cases.Contains(reading))
                 failures.Add(new(family.Id, FailureKind.ReadingNotPlayed, $"the pool prints {reading}, which no Baseline case plays"));

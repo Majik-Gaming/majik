@@ -26,7 +26,8 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
     private sealed record Hit(CardEntity Card, int Number, string Text, WholeLineFamily Family, LineReading Reading);
 
     private static readonly IReadOnlyList<WholeLineFamily> Families =
-        [.. FamilyRegistry.Families.OfType<WholeLineFamily>().OrderBy(f => f.Id, StringComparer.Ordinal)];
+        [.. FamilyRegistry.Families.OfType<WholeLineFamily>().Where(f => f.GetType().Assembly == typeof(WholeLineFamily).Assembly)
+            .OrderBy(f => f.Id, StringComparer.Ordinal)];
 
     private static readonly Lazy<IReadOnlyList<Hit>> Pool = new(() =>
     {
