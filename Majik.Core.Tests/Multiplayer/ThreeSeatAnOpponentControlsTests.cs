@@ -124,6 +124,25 @@ public class ThreeSeatAnOpponentControlsTests
         OnlyCarolsWasHit(each, how, tapped);
     }
 
+    /// <summary>#5762 — the Aura needs a creature of its caster's (Alice's
+    /// Bears), so what it may exile is another permanent of each seat.</summary>
+    [Fact]
+    [ThreeSeatProof("Sheltered by Ghosts", 2, An)]
+    public async Task ShelteredByGhosts_ExilesAPermanentOfEitherOpponent()
+    {
+        var each = GiveEach("Mind Stone");
+        var host = (Permanent)_game.Place(Alice, "Grizzly Bears");
+        var aura = (Permanent)_game.Place(Alice, "Sheltered by Ghosts", ZoneType.Hand);
+        _game.AddMana(Alice, "1W");
+
+        (await _game.CastAsync(Alice, aura, host)).Should().BeTrue();
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+        await _game.ResolveAsync();
+
+        aura.AttachedTo.Should().BeSameAs(host);
+        OnlyCarolsWasHit(each, Hit.Exiled, tapped: false);
+    }
+
     // ── Spells: target … an opponent controls ───────────────────────────
 
     [Theory]

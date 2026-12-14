@@ -4,9 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -25,11 +23,11 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Identity / dispatch (Enchantment — Aura, {1}{W}, white).
 ///   - ETB exile trigger present (Banishing Light shape) — exiles an
 ///     opponent's nonland permanent; rejects lands + controller-side.
-///   - LTB returns the exiled card under its owner's control.
-///   - Static +1/+0 boost (CR 613 Layer 7c) + granted Lifelink + Ward {2}.
-///   - Boost is inert while unattached.
 ///   - "Enchant creature you control" cast-time predicate filters to the
 ///     aura controller's creatures only.
+/// The static line (+1/+0, lifelink, ward {2}) and the return of the exiled
+/// card are proved in real games (#5762,
+/// BuildContextWardAndMenaceAurasInAGameTests).
 /// </summary>
 [Trait("Color", "W")]
 public class ShelteredByGhostsFactoryTests
@@ -140,64 +138,6 @@ public class ShelteredByGhostsFactoryTests
 
         aliceCreature.Zone.Should().Be(ZoneType.Battlefield,
             "ETB ignores controller-side permanents (oracle: 'an opponent controls')");
-    }
-
-    // -----------------------------------------------------------------------
-    // Static +1/+0, lifelink, ward {2}
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Static_Boost_PumpsPlus1Plus0_GrantsLifelinkAndWard2()
-    {
-        var effects = new ContinuousEffectsService();
-        var aura = ShelteredByGhostsFactory.Create(
-            _alice, effects, eventBus: null, triggers: null);
-        PlaceOnBattlefield(aura, _alice);
-
-        var bear = new Creature("Bear", "{1}{W}", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = effects,
-        };
-        _alice.Zones.Battlefield.AddCard(bear);
-        aura.AttachTo(bear);
-
-        // The Ward grant is an ability grant: the first Compute pass
-        // attaches the parameterised KeywordAbility marker onto the bearer
-        // (Sync), and the keyword set stabilises on the FOLLOWING Compute —
-        // the same priming posture as LavaspurBootsTests. Lifelink (carried
-        // on the AttachedBoostEffect) and the +1/+0 pump are live immediately.
-        effects.Compute(bear);
-        var chars = effects.Compute(bear);
-        chars.Power.Should().Be(2 + 1, "+1/+0 from Sheltered by Ghosts");
-        chars.Toughness.Should().Be(2 + 0, "toughness is unchanged");
-        chars.Keywords.Should().Contain("Lifelink");
-        chars.Keywords.Should().Contain("Ward");
-
-        // Ward carries the printed {2} amount (CR 702.21).
-        bear.Abilities.OfType<KeywordAbility>()
-            .Single(k => k.Keyword == "Ward")
-            .Arg.Should().Be(ShelteredByGhostsFactory.WardAmount);
-    }
-
-    [Fact]
-    public void Static_Inert_WhileUnattached()
-    {
-        var effects = new ContinuousEffectsService();
-        var aura = ShelteredByGhostsFactory.Create(
-            _alice, effects, eventBus: null, triggers: null);
-        PlaceOnBattlefield(aura, _alice);
-
-        var bear = NewCreatureOnBattlefield("Bear");
-        // Don't attach.
-
-        var chars = effects.Compute(bear);
-        chars.Power.Should().Be(2);
-        chars.Toughness.Should().Be(2);
-        chars.Keywords.Should().NotContain("Lifelink");
-        chars.Keywords.Should().NotContain("Ward");
     }
 
     // -----------------------------------------------------------------------
