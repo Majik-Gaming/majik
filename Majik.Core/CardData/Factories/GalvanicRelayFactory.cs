@@ -25,7 +25,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="StormHelper.Build"/>. Fires on this spell's
 ///   <see cref="SpellCastEvent"/> with <c>activeZones = Stack</c> and
 ///   copies the spell for each other spell the controller has cast this
-///   turn.
+///   turn. CR 702.40a counts every player's; the shared helper counts only
+///   the controller's (#3593).
 ///
 /// ## Not implemented
 /// The first sentence. <see cref="BuildDefinition"/> exiles the top X cards,
