@@ -644,6 +644,23 @@ at 46 "$OFF"
 check "then the line" has "85 NEEDS-AGENT needs-agent, no activity for 46 min"
 check "and the wake" last_is "WAKE 85 (needs-agent, no activity for 46 min)"
 
+# A reviewer holding a PR can also go quiet without a needs-agent label.
+HELD='[{"n":85,"labels":["hold"],"mergeable":"CONFLICTING","mss":"DIRTY"}]'
+fresh
+at 0 "$HELD" --wake-on-merge 85
+check "a named held conflict belongs to its holder" has "HELD 85 conflicts with main; the holder refreshes"
+at 44 "$HELD" --wake-on-merge 85
+check "a held conflict is reported once per head" lacks "HELD 85"
+check "44 minutes: a held PR does not wake" last_is "QUIET"
+at 45 "$HELD" --wake-on-merge 85
+check "45 minutes: a held PR wakes without a label" last_is "WAKE 85 (hold, no activity for 45 min)"
+at 46 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"UNKNOWN","mss":"DIRTY"}]' 85
+check "the new conflicted head is reported" has "HELD 85 conflicts with main; the holder refreshes"
+check "the new head resets the timer" last_is "QUIET"
+at 91 '[{"n":85,"sha":"beef","labels":["hold"],"mergeable":"CONFLICTING","comments":[["still working",60]]}]' 85
+check "a comment resets the holder timer" last_is "QUIET"
+check "the holder never gets a refresh or a label" test ! -s "$FAKE_GH/calls"
+
 # The queue has it, or it is a draft: nothing is stuck. UNMERGEABLE is.
 QUEUED_AND_DRAFT='[{"n":86,"queue":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'},{"n":87,"draft":true,"labels":["needs-agent"],"contexts":'"$CI_GREEN"'}]'
 fresh
@@ -714,6 +731,12 @@ world '[{"n":14,"labels":["shepherd"],"mergeable":"UNKNOWN","mss":"DIRTY","commi
 echo "REFRESHED 14" >"$FAKE_GH/refresh-14"
 shep --once
 check "mergeStateStatus DIRTY alone is a conflict" has "14 REFRESHED"
+
+fresh
+world '[{"n":14,"labels":["hold"],"mergeable":"CONFLICTING"},{"n":17,"auto":true,"labels":["hold"],"contexts":'"$CI_RED"'},{"n":18,"auto":true,"labels":["hold"],"contexts":[]},{"n":19,"labels":["hold","shepherd"],"contexts":'"$CI_GREEN"'}]'
+shep --once
+check "a held conflict is reported even without auto-merge or a named PR" has "HELD 14 conflicts with main; the holder refreshes"
+check "held PRs also skip red, missing CI and idle actions" test ! -s "$FAKE_GH/calls"
 
 # Dropped from the queue: auto-merge is cleared; the removal event says why.
 fresh
@@ -845,6 +868,84 @@ check "REFRESHED, not a wake" has "40 REFRESHED"
 check "no label" uncalled "labels"
 check "the loop goes on to the merge" test "$(cat "$FAKE_GH/graphql-count")" == 2
 check "ending with DONE" last_is "DONE merged=40 closed=-"
+
+# A held conflict is reported once for each head, including consecutive heads
+# whose report would otherwise look identical to the loop.
+fresh
+world '[{"n":40,"labels":["hold"],"mergeable":"CONFLICTING"}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[{"n":40,"sha":"beef","labels":["hold"],"mergeable":"CONFLICTING"}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
+world '[]'
+looked 40 CLOSED
+shep --loop --wake-on-merge 40
+check "the loop reports each held conflict head once" test "$(grep -cx 'HELD 40 conflicts with main; the holder refreshes' <<<"$OUT")" == 2
+check "held heads perform no actions before the PR closes" test ! -s "$FAKE_GH/calls"
+check "a held named PR still ends the loop when it closes" last_is "DONE merged=- closed=40"
+
+# A dry run records nothing; its loop still says it once for each head.
+rm -f "$FAKE_GH/graphql-count" "$T/state"
+shep --loop --dry-run --wake-on-merge 40
+check "a dry loop too reports each held conflict head once" test "$(grep -cx 'HELD 40 conflicts with main; the holder refreshes' <<<"$OUT")" == 2
+
+# An ordinary refresh reports a refused push as SKIPPED. A later poll sees the
+# reviewer's new, mergeable head. Neither poll labels the pull request.
+fresh
+world "$CONFLICTED"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":40,"sha":"beef","auto":true,"mergeable":"MERGEABLE","mss":"CLEAN","committed":30,"updated":30,"contexts":'"$CI_RUNNING"'}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[]'
+looked 40 MERGED
+echo "SKIPPED 40 (push rejected (did the branch move?), see /x)" >"$FAKE_GH/refresh-40"
+shep --loop --wake-on-merge 40
+check "a rejected refresh is visible" has "push rejected"
+check "a rejected push is followed by the normal poll" has "40 WAITING (30 s since the push"
+check "one read per poll and the usual interval" test "$(cat "$FAKE_GH/graphql-count") $(waits)" == "3 90 90"
+check "only the eventual merge requires a lookup" test "$(lookups)" == 1
+check "the resolved conflict has no label or comment" uncalled "issues/40/"
+check "the loop ends on the merge without waking for a stale conflict" last_is "DONE merged=40 closed=-"
+
+# The queue refresh may already have dequeued the PR when its push is refused.
+QUEUE_CONFLICT='[{"n":40,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","mss":"DIRTY"}]'
+for status in UNKNOWN MERGEABLE CONFLICTING; do
+    fresh
+    now_is 1800000000
+    echo "NEEDS-AGENT 40 taken out of the merge queue, then: push rejected (did the branch move?), see /x" >"$FAKE_GH/refresh-40"
+    unmergeable "$QUEUE_CONFLICT"
+    check "a rejected queue refresh waits for a fresh PR state ($status)" last_is "QUIET"
+    now_is $((NOW + 90))
+    world '[{"n":40,"mergeable":"'"$status"'","event":["REMOVED","MANUAL",90]}]'
+    shep --once
+    if [[ $status == CONFLICTING ]]; then
+        check "a still-conflicting dequeued PR needs an agent" last_is "WAKE 40"
+    else
+        check "a dequeued PR with $status mergeability gets no stale label" uncalled "issues/40/"
+    fi
+    check "queue rejection adds no API read" test "$(cat "$FAKE_GH/graphql-count") $(lookups)" == "3 0"
+    [[ $status != CONFLICTING ]] || continue
+    # Nobody queues it again: it must not be forgotten.
+    now_is $((NOW + 1200))
+    world '[{"n":40,"mergeable":"'"$status"'","event":["REMOVED","MANUAL",1290]}]'
+    shep --once
+    check "still out of the queue 20 minutes later ($status): an agent" last_is "WAKE 40"
+done
+
+# Queued again by whoever beat our push: the episode is over, and a later removal
+# by a person is left alone.
+fresh
+now_is 1800000000
+echo "NEEDS-AGENT 40 taken out of the merge queue, then: push rejected (did the branch move?), see /x" >"$FAKE_GH/refresh-40"
+unmergeable "$QUEUE_CONFLICT"
+now_is $((NOW + 90))
+world '[{"n":40,"auto":true,"contexts":'"$CI_RUNNING"'}]'
+shep --once
+now_is $((NOW + 1800))
+world '[{"n":40,"event":["REMOVED","MANUAL",60]}]'
+shep --once
+check "queued again, later taken out by a person: left alone" uncalled "issues/40/"
+now_is 1800000000
 
 # Green, auto-merge on, never queued: refreshed, not a wake.
 fresh
@@ -1003,7 +1104,7 @@ fresh
 world '[{"n":51,"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
 shep --once --wake-on-merge 51,52
 check "not before 20 minutes" has "51 OK (green; auto-merge off)"
-check "nor with the label hold" has "52 OK (green; auto-merge off)"
+check "the held PR is left to its holder" lacks "52 "
 check "nothing written" test ! -s "$FAKE_GH/calls"
 
 fresh
