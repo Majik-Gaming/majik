@@ -10,6 +10,25 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Payments;
 
+/// <summary>#5798 — why a mana ability is tracked through a payment
+/// (<see cref="ManaPaymentState.NeedsTracking"/>). The first three name what an
+/// ability costs when that is life, damage to you or energy alone: such an
+/// ability is order-free (<see cref="ManaPaymentState.IsOrderFree"/>).</summary>
+internal enum OrderedReason
+{
+    None,
+    PaidLife,
+    DamageToYou,
+    PaidEnergy,
+    ManaPrice,
+    CostComponent,
+    Counter,
+    SacrificeOrDiscard,
+    Opaque,
+    Repeatable,
+    ReadsPaymentState,
+}
+
 /// <summary>Resources that remain during CR 601.2g-h. Advancing a payment changes
 /// this snapshot and returns the exact choice to apply during the live activation.</summary>
 internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, int Energy)
@@ -84,14 +103,49 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     internal static bool HasVariableOutput(IManaAbility ability) =>
         BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice };
 
-    public static bool NeedsTracking(IManaAbility ability) =>
-        BaseAbility(ability) is ManaAbility { ReadsPaymentState: true } || MayRepeat(ability) || IsOpaque(ability)
-        || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
-        || ability.ExtraCost is { Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true };
+    public static bool NeedsTracking(IManaAbility ability) => ReasonFor(ability) != OrderedReason.None;
+
+    internal static OrderedReason ReasonFor(IManaAbility ability)
+    {
+        if (BaseAbility(ability) is ManaAbility { ReadsPaymentState: true }) return OrderedReason.ReadsPaymentState;
+        if (MayRepeat(ability)) return OrderedReason.Repeatable;
+        if (IsOpaque(ability)) return OrderedReason.Opaque;
+        if (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource) return OrderedReason.SacrificeOrDiscard;
+        return ability.ExtraCost switch
+        {
+            not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) => OrderedReason.None,
+            { Mana: not null } => OrderedReason.ManaPrice,
+            { Component: not null } => OrderedReason.CostComponent,
+            { SacrificesWhenEmpty: true } or { PlacedCounter: not null } or { RemovedCounter: not null } => OrderedReason.Counter,
+            { DamageToController: > 0 } => OrderedReason.DamageToYou,
+            { Life: > 0 } => OrderedReason.PaidLife,
+            _ => OrderedReason.PaidEnergy,
+        };
+    }
+
+    /// <summary>
+    /// CR 601.2g — whether the order of this activation among the others does
+    /// not matter: it taps its source once and costs only life, damage to you
+    /// or energy. Such activations interact only through the life and energy
+    /// totals, so a payment with them is a choice of sources under a budget,
+    /// with the life paid before the damage is dealt (CR 119.4, 120.3).
+    /// </summary>
+    internal static bool IsOrderFree(IManaAbility ability) =>
+        ReasonFor(ability) is OrderedReason.PaidLife or OrderedReason.DamageToYou or OrderedReason.PaidEnergy
+        && ability.TapsAsCost && !ability.CostSacrificesOrDiscards
+        && ability.ExtraCost is { Opaque: false, OnlyTaps: false };
 
     public bool CanPayLife(int amount, bool keepLastLife) =>
-        (amount == 0 || Life - Damage >= amount && Rules.LifePayment.CanPay(Payer, amount))
+        (amount == 0 || HasLife(amount, keepLastLife: false) && Rules.LifePayment.CanPay(Payer, amount))
         && (!keepLastLife || Life - Damage - amount > 0);
+
+    /// <summary>CR 704.5a — whether the life left covers losing
+    /// <paramref name="total"/> more, paid or dealt as damage, and leaves some
+    /// when <paramref name="keepLastLife"/>. Losing none is always possible.
+    /// Damage is not a payment: it is dealt to a player who can't lose life
+    /// too (CR 119.8), so this does not ask whether they can.</summary>
+    internal bool HasLife(int total, bool keepLastLife) =>
+        total == 0 || (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
 
     public bool CanFinish(ManaSpendContext? spend, int reservedLife = 0, bool keepLastLife = false)
     {
@@ -125,7 +179,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var damage = price?.DamageToController ?? 0;
         if (energy > Energy || !CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
             yield break;
-        if (keepLastLife && damage > 0 && Life - Damage - damage - life - reservedLife <= 0) yield break;
+        if (keepLastLife && damage > 0 && !HasLife(damage + life + reservedLife, keepLastLife: true)) yield break;
 
         var next = this with
         {
