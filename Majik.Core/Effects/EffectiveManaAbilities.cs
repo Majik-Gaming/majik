@@ -161,7 +161,8 @@ public static class EffectiveManaAbilities
         return listed;
     }
 
-    private static ManaAbility BuildBasicMana(Permanent source, Player controller, CardSubtype basic)
+    /// <summary>CR 305.6 — the mana ability of one basic land type, on <paramref name="source"/>.</summary>
+    internal static ManaAbility BuildBasicMana(Permanent source, Player controller, CardSubtype basic)
     {
         var color = BasicLandManaColors.Map[basic];
         return new ManaAbility(source, controller, ManaCost.Parse(color));

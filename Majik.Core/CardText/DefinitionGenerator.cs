@@ -1,0 +1,182 @@
+using System.Text;
+using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Layers;
+
+namespace Majik.Core.CardText;
+
+/// <summary>A rules line of a generated card: its number, what a family read it as and the records it stands for.</summary>
+public sealed record GeneratedLine(int Line, LineReading Reading, string Citation, Seq<AbilityDef> Abilities);
+
+/// <summary>What the generator writes for one card.</summary>
+/// <param name="Card">The card's name in the card data.</param>
+/// <param name="ClassName">The name of the class of the generated file.</param>
+/// <param name="Definition">The definition the file declares.</param>
+/// <param name="Lines">The rules lines, in printed order; empty for a card with no rules text.</param>
+public sealed record GeneratedCard(string Card, string ClassName, CardDefinition Definition, IReadOnlyList<GeneratedLine> Lines);
+
+/// <summary>The definition of a card, or why it has none: exactly one of the two is filled.</summary>
+public sealed record GenerationResult(GeneratedCard? Card, IReadOnlyList<string> Refusals);
+
+/// <summary>
+/// The whole-line part of the definition generator (#4625, line-shape proof design 4.4 and 4.5): the
+/// <see cref="CardDefinition"/> of a pool card whose every printed rules line is a whole line that a
+/// <see cref="WholeLineFamily"/> reads and has a definition form for, or the reasons it writes none. It reads only
+/// the card's row (<see cref="SeedFaces"/> for the characteristics, <see cref="PrintedLines"/> for the lines) and
+/// has no reader of its own. The <c>generate-definitions</c> command writes the files; the game path never calls it.
+/// </summary>
+public static class DefinitionGenerator
+{
+    /// <summary>The namespace of the generated classes.</summary>
+    public const string GeneratedNamespace = "Majik.Core.CardData.Defined.Generated";
+
+    private static readonly Lazy<IReadOnlyList<WholeLineFamily>> Families = new(() =>
+        [.. NodeFamilyRegistry.Discover(typeof(DefinitionGenerator).Assembly).OfType<WholeLineFamily>()]);
+
+    // The engine's top-level type names, each with the card a generated class of that name is for (null for any
+    // other type). A generated class takes a name no other type has, and no name of a member of its own.
+    private static readonly Lazy<ILookup<string, string?>> Taken = new(() =>
+        typeof(DefinitionGenerator).Assembly.GetTypes().Where(t => !t.IsNested)
+            .Select(t => (Name: t.Name.Split('`')[0], Card: CardOfGenerated(t)))
+            .Concat([(Name: "CardName", Card: null), (Name: "Definition", Card: null)])
+            .ToLookup(t => t.Name, t => t.Card, StringComparer.OrdinalIgnoreCase));
+
+    // The cards that have a generated class in this build.
+    private static readonly Lazy<IReadOnlySet<string>> Generated = new(() =>
+        Taken.Value.SelectMany(g => g).OfType<string>().ToHashSet(StringComparer.Ordinal));
+
+    /// <summary>The name of the card a class of the generated namespace is for; null for any other type.</summary>
+    public static string? CardOfGenerated(Type type)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        return type.Namespace == GeneratedNamespace ? type.GetField("CardName")?.GetRawConstantValue() as string : null;
+    }
+
+    /// <summary>The class name of a card's file: its name folded to ASCII letters and digits in Pascal case.</summary>
+    public static string ClassName(string card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var name = new StringBuilder(card.Length);
+        var wordStart = true;
+        foreach (var c in card.Replace("Æ", "Ae", StringComparison.Ordinal).Replace("æ", "ae", StringComparison.Ordinal)
+                     .Normalize(NormalizationForm.FormD))
+        {
+            if (char.IsAsciiLetterOrDigit(c))
+            {
+                name.Append(wordStart ? char.ToUpperInvariant(c) : c);
+                wordStart = false;
+            }
+            // An apostrophe, a period and an accent are inside a word ("Gin'tak", "A.I.M."): they end none.
+            else if (c is not ('\'' or '’' or '.')
+                && System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                wordStart = true;
+            }
+        }
+        return name.Length > 0 && char.IsAsciiDigit(name[0]) ? "Card" + name : name.ToString();
+    }
+
+    /// <summary>The definition of a card of the card data, or why the generator writes none.</summary>
+    public static GenerationResult Generate(CardEntity row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal))
+            return Refuse("a multi-faced row is not generated");
+        if (EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
+            return Refuse("it already has a factory or a hand-written definition");
+
+        var reasons = new List<string>();
+        var lines = new List<GeneratedLine>();
+        foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
+            if (Read(row, line, reasons) is { } read) lines.Add(read);
+
+        var className = ClassName(row.Name);
+        if (className.Length == 0 || Taken.Value[className].Any(owner => owner != row.Name))
+            reasons.Add($"its class name '{className}' is another type's");
+
+        var builder = Characteristics(row, reasons);
+        if (builder is null || reasons.Count > 0) return new(null, reasons);
+
+        foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
+        var definition = builder.Build();
+        // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
+        try
+        {
+            DefinitionBuild.Build(definition, GameBuilder.BuildTemplate(null, "generator", new GameOptions()).Seat);
+        }
+        catch (Exception e) when (e is NotSupportedException or ArgumentException or InvalidOperationException)
+        {
+            return Refuse($"the definition builder refuses it: {e.Message}");
+        }
+        return new(new(row.Name, className, definition, lines), []);
+    }
+
+    private static GenerationResult Refuse(string reason) => new(null, [reason]);
+
+    // The one reading of a line and its definition records; null, with the reason added, when there is none.
+    private static GeneratedLine? Read(CardEntity row, PrintedLine line, List<string> reasons)
+    {
+        var found = Families.Value
+            .Select(f => (Family: f, Reading: f.Read(row, line.RecordText)))
+            .Where(r => r.Reading is not null)
+            .ToList();
+        if (found.Count == 0)
+        {
+            reasons.Add($"line {line.Number} is not read whole by any family");
+            return null;
+        }
+        var reading = found[0].Reading!;
+        if (found.Any(r => r.Reading != reading))
+        {
+            reasons.Add($"line {line.Number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
+            return null;
+        }
+        if (found[0].Family.Define(reading) is not { Count: > 0 } abilities)
+        {
+            reasons.Add($"line {line.Number}: the family {found[0].Family.Name} has no definition form");
+            return null;
+        }
+        return new(line.Number, reading, found[0].Family.Cite(reading), abilities);
+    }
+
+    // Line 0: the card data's characteristics, read as the game reads them (SeedFaces).
+    private static CardDefinitionBuilder? Characteristics(CardEntity row, List<string> reasons)
+    {
+        var printed = SeedFaces.Printed(SeedFaces.RowFace(row));
+        if (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null)
+        {
+            reasons.Add("its power and toughness are not numbers");
+            return null;
+        }
+        var cost = row.ManaCost ?? "";
+        var hasStats = printed.Power is not null || printed.Toughness is not null;
+        var plain = !hasStats && printed.Loyalty is null;
+        var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
+        var builder = primary switch
+        {
+            CardType.Creature when printed is { Power: { } power, Toughness: { } toughness, Loyalty: null } =>
+                CardDefinition.Creature(row.Name, cost, power, toughness),
+            CardType.Planeswalker when printed.Loyalty is { } loyalty && !hasStats =>
+                CardDefinition.Planeswalker(row.Name, cost, loyalty),
+            CardType.Land when cost.Length == 0 && plain => CardDefinition.Land(row.Name),
+            CardType.Instant when plain => CardDefinition.Instant(row.Name, cost),
+            CardType.Sorcery when plain => CardDefinition.Sorcery(row.Name, cost),
+            CardType.Enchantment when plain => CardDefinition.Enchantment(row.Name, cost),
+            CardType.Artifact when plain => CardDefinition.Artifact(row.Name, cost),
+            _ => null,
+        };
+        if (builder is null)
+        {
+            reasons.Add($"the builder has no entry for its characteristics ({row.TypeLine})");
+            return null;
+        }
+        foreach (var type in printed.Types.Where(t => t != primary)) builder.WithType(type);
+        foreach (var supertype in printed.Supertypes) builder.WithSupertype(supertype);
+        if (printed.Subtypes.Count > 0) builder.WithSubtypes([.. printed.Subtypes]);
+        foreach (var color in printed.ColorIndicator) builder.WithColorIndicator(color);
+        return builder;
+    }
+}

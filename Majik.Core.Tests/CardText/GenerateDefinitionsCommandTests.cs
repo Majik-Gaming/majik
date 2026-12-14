@@ -1,0 +1,120 @@
+using FluentAssertions;
+using Majik.Console.Commands;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText;
+
+/// <summary>#5893 — the <c>generate-definitions</c> command, run over a folder of its own.</summary>
+[Trait("NotAGuard", "tests of the command over a temporary folder of its own")]
+public sealed class GenerateDefinitionsCommandTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("majik-generated-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private (int Exit, string Output) Run(params string[] args)
+    {
+        using var output = new StringWriter();
+        var exit = GenerateDefinitionsCommand.Run([.. args, "--out", _folder], output);
+        return (exit, output.ToString());
+    }
+
+    private string Read(string file) => File.ReadAllText(Path.Combine(_folder, file));
+
+    [Fact]
+    public void ANamedCard_IsWritten_AndASecondRunChangesNothing()
+    {
+        var first = Run("--card", "Balduvian Bears");
+        first.Exit.Should().Be(0, first.Output);
+        first.Output.Should().Contain("Balduvian Bears").And.Contain("1 written");
+        var text = Read("BalduvianBears.cs");
+
+        var again = Run("--card", "Balduvian Bears");
+
+        again.Exit.Should().Be(0, again.Output);
+        again.Output.Should().Contain("0 written").And.Contain("1 unchanged");
+        Read("BalduvianBears.cs").Should().Be(text);
+        Run("--existing", "--check").Exit.Should().Be(0);
+    }
+
+    [Fact]
+    public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
+    {
+        var run = Run("--card", "Kree Sentinel");
+
+        run.Exit.Should().Be(0, "a refusal is the report, not a failure");
+        run.Output.Should().Contain("Kree Sentinel").And.Contain("zone-keyword").And.Contain("1 refused");
+        Directory.GetFiles(_folder).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TheReportCountsACardOnce_UnderAReasonTwoOfItsLinesShare()
+    {
+        var run = Run("--card", "Aerid Konstrari");
+
+        run.Output.Should().Contain("line 2 is not read whole by any family; line 3 is not read whole by any family")
+            .And.Contain("  1\ta line is not read whole by any family" + Environment.NewLine);
+    }
+
+    [Fact]
+    public void ACardThatIsNotInThePool_FailsTheRun()
+    {
+        var run = Run("--card", "No Such Card");
+
+        run.Exit.Should().Be(1);
+        run.Output.Should().Contain("No Such Card");
+    }
+
+    [Fact]
+    public void AnEditedFile_FailsTheCheck_NamingTheCard_AndExistingRestoresIt()
+    {
+        Run("--card", "Balduvian Bears");
+        var written = Read("BalduvianBears.cs");
+        var path = Path.Combine(_folder, "BalduvianBears.cs");
+        File.WriteAllText(path, written.Replace(", 2, 2)", ", 3, 3)", StringComparison.Ordinal));
+
+        var check = Run("--existing", "--check");
+
+        check.Exit.Should().Be(1);
+        check.Output.Should().Contain("Balduvian Bears");
+        Read("BalduvianBears.cs").Should().Contain(", 3, 3)", "--check writes nothing");
+
+        Run("--existing").Exit.Should().Be(0);
+        Read("BalduvianBears.cs").Should().Be(written);
+    }
+
+    [Fact]
+    public void AFileOfACardThatNoLongerGenerates_IsDeletedByExisting()
+    {
+        var path = Path.Combine(_folder, "KreeSentinel.cs");
+        File.WriteAllText(path, "public const string CardName = \"Kree Sentinel\";\n");
+
+        var check = Run("--existing", "--check");
+        check.Exit.Should().Be(1);
+        File.Exists(path).Should().BeTrue("--check deletes nothing");
+
+        var run = Run("--existing");
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("Kree Sentinel").And.Contain("1 deleted");
+        File.Exists(path).Should().BeFalse();
+    }
+
+    [Fact]
+    public void TwoCardsOfOneRunThatFoldToOneClassName_TheSecondIsRefused()
+    {
+        var plan = GenerateDefinitionsCommand.Generate(
+            [DefinitionGeneratorTests.Row("Zz A.B. Guard"), DefinitionGeneratorTests.Row("Zz AB Guard")]);
+
+        plan.Written.Should().ContainSingle().Which.Card.Should().Be("Zz A.B. Guard");
+        plan.Refused.Should().ContainSingle().Which.Should().Match<(string Card, string Reason)>(r =>
+            r.Card == "Zz AB Guard" && r.Reason.Contains("class name", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("--family", "combat-keyword")]
+    [InlineData("--line0")]
+    [InlineData("--nonsense")]
+    public void ARunThatSelectsNothing_IsAUsageError(params string[] args) => Run(args).Exit.Should().Be(2);
+}

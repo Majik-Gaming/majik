@@ -335,7 +335,6 @@ public static class AbilityCatalog
             built.Add(new Row(id, acc.Text, family, kind, acc.Cards.Count, acc.Lines, acc.RecordCards.Count, acc.ProvedCards.Count, examples, status, owner));
         }
         built.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
-        owners.ThrowIfStale(built);
 
         var families = built.GroupBy(r => r.Family.StartsWith("candidate:", StringComparison.Ordinal) ? "candidate" : r.Family, StringComparer.Ordinal)
             .Select(g =>
@@ -387,7 +386,8 @@ public static class AbilityCatalog
 
         var next = BuildNext(built, rows, cardRows, cardNodes, nodeAcc, owners, doneRows);
         var needs = Needs(refused, built, gate);
-        var (ranked, pairs) = Rank(next, needs, cardLines);
+        var (ranked, pairs) = Rank(next, needs, cardLines, owners);
+        owners.ThrowIfStale(built, ranked);
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
         return new Result(built, families, summary, nodes, ranked, pairs, index);
@@ -466,7 +466,7 @@ public static class AbilityCatalog
     /// <summary>#5889: fills <see cref="Unit.Unlocks"/>, adds the definition unit, and orders the list by the cards each unit
     /// unlocks, then by the current share.</summary>
     private static (List<Unit> Next, List<Pair> Pairs) Rank(List<Unit> units, List<CatalogUnlocks.Card> needs,
-        Dictionary<string, List<(int Line, string Row, LineSection Section)>> cardLines)
+        Dictionary<string, List<(int Line, string Row, LineSection Section)>> cardLines, Owners owners)
     {
         var awaiting = needs.Where(n => n.NeedsDefinition).ToList();
         if (awaiting.Count > 0)
@@ -474,7 +474,7 @@ public static class AbilityCatalog
             var share = awaiting.OrderBy(n => n.Name, StringComparer.Ordinal).Sum(n => 1.0 / n.Blockers.Count);
             units.Add(new Unit(CatalogUnlocks.Definition, "definition", CatalogUnlocks.DefinitionText, awaiting.Count,
                 awaiting.Sum(n => cardLines.GetValueOrDefault(n.Name, []).Select(l => l.Line).Distinct().Count()),
-                awaiting.Count(n => n.Rows.Count == 0), Math.Round(share, 3), Unowned));
+                awaiting.Count(n => n.Rows.Count == 0), Math.Round(share, 3), owners.DefinitionOwner ?? Unowned));
         }
         var tally = CatalogUnlocks.Count(needs, units.Select(u => u.Id).ToHashSet(StringComparer.Ordinal));
         var ranked = units.Select(u => u with { Unlocks = tally.Of(u.Id) })
@@ -717,7 +717,7 @@ public static class AbilityCatalog
     /// <summary>
     /// <c>catalog-owners.tsv</c>, the one file a person edits: a header, then <c>key TAB owner</c> (a board item such as <c>#5337</c>).
     /// A key is <c>row:&lt;row id&gt;</c>, <c>starts:&lt;text&gt;</c> (rows that begin so)
-    /// or <c>family:&lt;id&gt;</c>. The most specific key wins, in that order.
+    /// or <c>family:&lt;id&gt;</c>. The most specific key wins, in that order. The definition unit has its own key <c>unit:definition</c>.
     /// </summary>
     public sealed class Owners
     {
@@ -732,7 +732,7 @@ public static class AbilityCatalog
                 if (raw.Length == 0 || raw == "key\towner") continue;
                 var cells = raw.Split('\t');
                 if (cells.Length != 2 || cells[0].IndexOf(':') < 1)
-                    throw new FormatException($"catalog-owners.tsv: '{raw}' is not 'row:<id>|starts:<text>|family:<id> TAB owner'.");
+                    throw new FormatException($"catalog-owners.tsv: '{raw}' is not 'row:<id>|starts:<text>|family:<id>|unit:definition TAB owner'.");
                 var colon = cells[0].IndexOf(':');
                 owners._entries.Add((cells[0][..colon], cells[0][(colon + 1)..], cells[1]));
             }
@@ -747,18 +747,21 @@ public static class AbilityCatalog
 
         public string? OwnerOfFamily(string family) => _entries.FirstOrDefault(e => e.Kind == "family" && e.Value == family).Owner;
 
-        /// <summary>An entry that matches no row or family is a stale line.</summary>
-        public void ThrowIfStale(IReadOnlyList<Row> rows)
+        public string? DefinitionOwner => _entries.FirstOrDefault(e => e.Kind == "unit" && e.Value == CatalogUnlocks.Definition).Owner;
+
+        /// <summary>An entry that matches no row, family or definition unit is stale.</summary>
+        public void ThrowIfStale(IReadOnlyList<Row> rows, IReadOnlyList<Unit> units)
         {
             var stale = _entries.Where(e => e.Kind switch
             {
                 "row" => !rows.Any(r => r.Id == e.Value),
                 "starts" => !rows.Any(r => r.Text.StartsWith(e.Value, StringComparison.Ordinal)),
                 "family" => !rows.Any(r => r.Family == e.Value),
+                "unit" => e.Value != CatalogUnlocks.Definition || !units.Any(u => u.Id == e.Value),
                 _ => true,
             }).Select(e => $"{e.Kind}:{e.Value}").ToList();
             if (stale.Count > 0)
-                throw new InvalidOperationException("catalog-owners.tsv has lines that match no row or family any more: " + string.Join(", ", stale));
+                throw new InvalidOperationException("catalog-owners.tsv has lines that match no row, family or unit any more: " + string.Join(", ", stale));
         }
     }
 }

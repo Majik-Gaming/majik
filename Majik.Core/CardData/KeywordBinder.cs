@@ -1,12 +1,12 @@
 using System.Text.Json;
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardData;
 
@@ -20,7 +20,8 @@ namespace Majik.Core.CardData;
 /// with its printed parameter (Ward {2}, Modular 1, Protection from Demons),
 /// unless the card's factory already attached that keyword. Prowess, Undying
 /// and Evoke also get their triggered ability (CR 702.108, 702.93, 702.74b)
-/// unless the factory already wired it.
+/// unless the factory already wired it. Each printed Prowess instance has
+/// its own trigger (CR 702.108b).
 /// </summary>
 public static class KeywordBinder
 {
@@ -93,11 +94,13 @@ public static class KeywordBinder
         Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the keyword binder");
 
         var printedKeywords = PrintedKeywords(entity);
+        var prowessCount = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
             if (kw.Name == SpeedRules.MaxSpeed) continue;
+            if (kw.Name == ProwessFactory.Keyword && ++prowessCount > 1) continue;
             var existing = card.Abilities.OfType<KeywordAbility>()
                 .Where(k => string.Equals(k.Keyword, kw.Name, StringComparison.OrdinalIgnoreCase))
                 .ToList();
@@ -133,8 +136,10 @@ public static class KeywordBinder
             // of Nightmares is a planeswalker).
             if (card is Permanent ninja) BindNinjutsu(ninja, controller, kw);
 
-            BindKeywordTrigger(card, kw, controller, effects);
+            if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
+        if (prowessCount > 0 && effects is not null && BuiltCard.AsCreature(card) is { } bearer)
+            BindProwess(bearer, prowessCount, controller, effects);
 
         // #4863 — CR 113.6, 602.2: the keywords that are activated abilities
         // of a card in its owner's hand or graveyard (cycling, transmute,
@@ -148,12 +153,9 @@ public static class KeywordBinder
 
     /// <summary>
     /// The triggered ability <paramref name="kw"/> stands for (CR 702), put on
-    /// <paramref name="card"/> unless it has it: the one way a keyword of a
-    /// printed card and of a token (CR 111.4) comes to trigger. Prowess needs
-    /// the game's <paramref name="effects"/> and is left off without them.
+    /// <paramref name="card"/> unless it has it, for printed cards and tokens (CR 111.4).
     /// </summary>
-    internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller,
-        ContinuousEffectsService? effects)
+    internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller)
     {
         // #4218 — CR 702.83a: exalted is on any permanent (Cathedral of
         // War is a land); its trigger reads the game's combat.
@@ -170,7 +172,6 @@ public static class KeywordBinder
             card.AddAbility(EquipmentEntry.Build(equipment, controller, kw.Name, entryToken));
 
         if (BuiltCard.AsCreature(card) is not { } creature) return;
-        RemoveDeadKeywordTriggers(card, kw.Name, effects);
         if (HasKeywordTrigger(card, kw.Name)) return;
 
         // Keywords that are triggered abilities beyond the marker.
@@ -178,11 +179,6 @@ public static class KeywordBinder
         {
             if (creature.Controller == null) creature.SetController(controller);
             card.AddAbility(UndyingFactory.Build(creature));
-        }
-        else if (kw.Name.Equals("Prowess", StringComparison.OrdinalIgnoreCase) && effects != null)
-        {
-            if (creature.Controller == null) creature.SetController(controller);
-            card.AddAbility(ProwessFactory.Build(creature, effects));
         }
         else if (KeywordTriggers.Has(kw.Name))
         {
@@ -209,20 +205,31 @@ public static class KeywordBinder
     }
 
     /// <summary>
-    /// #3871 — a keyword trigger that cannot act in this game does not count
-    /// as the keyword's trigger: a prowess trigger whose pump lands on a
-    /// service other than the game's (a factory built it on a throwaway one
-    /// when it had no live service) is removed, so the live one is built.
+    /// CR 702.108b. Reconcile the printed instances against the bearer's own
+    /// triggers, including the abilities a token copy brings. A layer 6 grant
+    /// adds an independent instance. Discard stale factory bindings (#3871).
     /// </summary>
-    private static void RemoveDeadKeywordTriggers(ICard card, string keyword, ContinuousEffectsService? effects)
+    internal static void BindProwess(Permanent bearer, int printed, Player controller, ContinuousEffectsService effects)
     {
-        if (effects is null || card is not Card concrete
-            || !keyword.Equals("Prowess", StringComparison.OrdinalIgnoreCase)) return;
-        foreach (var dead in card.Abilities.OfType<TriggeredAbility>()
-                     .Where(t => string.Equals(t.KeywordName, keyword, StringComparison.OrdinalIgnoreCase)
-                                 && !ProwessFactory.PumpsOn(t, effects))
-                     .ToList())
-            concrete.RemoveAbility(dead);
+        var grants = bearer.Zone == ZoneType.Battlefield
+            ? effects.GrantedAbilityObjects(bearer, includeCopied: false) : null;
+        List<TriggeredAbility>? stale = null;
+        var live = 0;
+        foreach (var ability in bearer.AbilitiesOnUpFace)
+        {
+            if (ability is not TriggeredAbility trigger
+                || !string.Equals(trigger.KeywordName, ProwessFactory.Keyword, StringComparison.OrdinalIgnoreCase)
+                || grants?.Contains(trigger) == true) continue;
+            if (ProwessFactory.PumpsOn(trigger, effects)) live++;
+            else (stale ??= []).Add(trigger);
+        }
+        if (stale is not null)
+            foreach (var dead in stale) bearer.RemoveAbility(dead);
+        if (live >= printed) return;
+
+        if (bearer.Controller is null) bearer.SetController(controller);
+        for (var i = live; i < printed; i++)
+            bearer.AddAbility(ProwessFactory.Build(bearer, effects));
     }
 
     private static bool HasKeywordTrigger(ICard card, string keyword) =>

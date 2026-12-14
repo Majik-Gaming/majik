@@ -232,7 +232,9 @@ writers_at() {
     local stage=$1 wanted=$2 row name judge switch at
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ _ _ at _ <<<"$row"
-        if [[ $at == "$stage" && $judge != manual && $switch != - && $name != banned && $wanted == *" $name "* ]]; then
+        # Definitions run first in their own build, before the records that depend on them.
+        if [[ $at == "$stage" && $judge != manual && $switch != - && $name != banned && $name != definitions &&
+            $wanted == *" $name "* ]]; then
             printf '%s\n' "$name"
         fi
     done | sort -u | paste -sd' ' -
@@ -351,6 +353,10 @@ regenerate() {
     fi
     if [[ $current == 0 ]]; then
         local stage names
+        # First: Majik.Core compiles them and the records are read from them.
+        if [[ $status == 0 && $wanted == *" definitions "* ]]; then
+            write_tables "$wt" "$main" 1 " definitions " || status=1
+        fi
         for stage in 1 2; do
             [[ $status == 0 ]] || break
             names=$(writers_at "$stage" "$wanted")
