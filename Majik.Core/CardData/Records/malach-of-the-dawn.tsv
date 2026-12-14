@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malach of the Dawn	hash	f7855ed2404fa933	
+Malach of the Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 2/4
+Malach of the Dawn	1	family:combat-keyword(flying)	Flying
+Malach of the Dawn	2	family:regenerate-self({W}{W}{W})	{W}{W}{W}: Regenerate this creature.
