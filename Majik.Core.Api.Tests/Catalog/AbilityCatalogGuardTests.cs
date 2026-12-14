@@ -108,6 +108,32 @@ public sealed class AbilityCatalogGuardTests
             .Should().OnlyContain(m => m.Done <= m.Total);
     }
 
+    [Theory]
+    [InlineData("Flying", "Storm Crow", "Wind Drake", "family:combat-keyword")]
+    [InlineData("Hexproof", "Angler Turtle", "Arboretum Elemental", "row:7374e95bc121")]
+    public void AKeywordReadingWithAnEquivalentRowUnit_IsRankedOnce(string reading, string first, string second, string unit)
+    {
+        var pool = AbilityCatalog.Pool().Where(c => c.Name == first || c.Name == second).ToList();
+        var result = AbilityCatalog.Build(pool, new AbilityCatalog.Owners());
+        var node = result.Nodes.Should().ContainSingle(n => n.Kind == NodeSplitter.Keyword && n.Reading == reading).Which;
+
+        node.Cards.Should().Be(2);
+        if (reading == "Flying") node.Status.Should().BeOneOf(AbilityCatalog.ReaderExists, AbilityCatalog.FamilyProved);
+        result.Next.Should().ContainSingle(u => u.Id == unit && u.Cards == 2);
+        result.Next.Should().NotContain(u => u.Id == "node:" + node.Id);
+    }
+
+    [Fact]
+    public void AKeywordReadingWithAnUncoveredLevelBand_KeepsItsNodeUnit()
+    {
+        var pool = AbilityCatalog.Pool().Where(c => c.Name is "Storm Crow" or "Coralhelm Commander").ToList();
+        var result = AbilityCatalog.Build(pool, new AbilityCatalog.Owners());
+        var node = result.Nodes.Should().ContainSingle(n => n.Kind == NodeSplitter.Keyword && n.Reading == "Flying").Which;
+
+        node.Status.Should().BeOneOf(AbilityCatalog.Implemented, AbilityCatalog.NotStarted);
+        result.Next.Should().Contain(u => u.Id == "node:" + node.Id);
+    }
+
     [Fact]
     public void AnXAndAFixedNumber_AreTwoRows_AndNoRowMixesThem()
     {
