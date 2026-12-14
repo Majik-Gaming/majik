@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -12,18 +13,12 @@ public sealed partial class ManaAbilityCostsGuardTests
     {
         [new("Baxter Building", "", 2, "{4}, {T}: Add four mana in any combination of colors.")] =
             "splitting four mana among chosen colors",
-        [new("Cabal Coffers", "", 1, "{2}, {T}: Add {B} for each Swamp you control.")] =
-            "the paid activation still checks the owner's mana after a control change",
-        [new("Cabal Stronghold", "", 2, "{3}, {T}: Add {B} for each basic Swamp you control.")] =
-            "the paid activation still checks the owner's mana after a control change",
         [new("Calciform Pools", "", 3, "{1}, Remove X storage counters from this land: Add X mana in any combination of {W} and/or {U}.")] =
             "choosing how many storage counters to remove and splitting the result between white and blue",
         [new("Cascading Cataracts", "", 3, "{5}, {T}: Add five mana in any combination of colors.")] =
             "splitting five mana among chosen colors",
         [new("Crucible of the Spirit Dragon", "", 3, "{T}, Remove X storage counters from this land: Add X mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.")] =
             "splitting mana from removed storage counters and limiting its use to Dragon spells and abilities",
-        [new("Crypt of Agadeem", "", 3, "{2}, {T}: Add {B} for each black creature card in your graveyard.")] =
-            "the activation still checks the owner's mana and counts the owner's graveyard after a control change",
         [new("Diamond Lion", "", 1, "{T}, Discard your hand, Sacrifice this creature: Add three mana of any one color. Activate only as an instant.")] =
             "discarding your hand and sacrificing the source at instant timing for three mana of one color",
         [new("Dreadship Reef", "", 3, "{1}, Remove X storage counters from this land: Add X mana in any combination of {U} and/or {B}.")] =
@@ -66,8 +61,6 @@ public sealed partial class ManaAbilityCostsGuardTests
             "reading the sacrificed artifact's mana value and limiting the mana to artifact spells and abilities",
         [new("Springjack Pasture", "", 3, "{T}, Sacrifice X Goats: Add X mana of any one color. You gain X life.")] =
             "choosing how many Goats to sacrifice for mana of one color and the same amount of life",
-        [new("Terrarion", "", 2, "{2}, {T}, Sacrifice this artifact: Add two mana in any combination of colors.")] =
-            "the paid activation still checks the owner's mana after a control change",
         [new("The Eternity Elevator", "", 3, "20+ | {T}: Add X mana of any one color, where X is the number of charge counters on The Eternity Elevator.")] =
             "the station threshold and choosing one color for mana equal to the charge counters",
         [new("Thornvault Forager", "", 2, "{T}, Forage: Add two mana in any combination of colors.")] =
@@ -84,17 +77,27 @@ public sealed partial class ManaAbilityCostsGuardTests
             "using the amount paid before sacrificing the source to choose a combination of colors",
     };
 
-    // The live proofs in Api.Tests cover these two exact lines. The inventory
+    // The live proofs in Api.Tests cover these exact lines. The inventory
     // still requires a corresponding deck-built binding and consumes it once.
-    private static bool IsProvedSwampCount(string? card, PrintedLine line) =>
-        card == "Magus of the Coffers" && line is
-        { Face: null, Number: 1, Text: "{2}, {T}: Add {B} for each Swamp you control." };
+    private static ManaReadFrom? ProvedCountRead(string? card, PrintedLine line) =>
+        (card, line.Face, line.Number, line.Text) switch
+        {
+            ("Cabal Coffers" or "Magus of the Coffers", null, 1, "{2}, {T}: Add {B} for each Swamp you control.") => ManaReadFrom.Battlefield,
+            ("Cabal Stronghold", null, 2, "{3}, {T}: Add {B} for each basic Swamp you control.") => ManaReadFrom.Battlefield,
+            ("Crypt of Agadeem", null, 3, "{2}, {T}: Add {B} for each black creature card in your graveyard.") => ManaReadFrom.Graveyard,
+            _ => null,
+        };
+
+    private static bool IsProvedTwoManaSplit(string? card, PrintedLine line) =>
+        card == "Terrarion" && line is
+        { Face: null, Number: 2, Text: "{2}, {T}, Sacrifice this artifact: Add two mana in any combination of colors." };
+
+    private static readonly ManaCost[] TwoManaOfAnyColors = "WUBRG"
+        .SelectMany((first, i) => "WUBRG".Skip(i).Select(second => ManaCost.Parse(new string([first, second]))))
+        .ToArray();
 
     private static bool IsProvedSelfSacrifice(string? card, PrintedLine line) =>
         card == "Lotus Bloom" && line is
         { Face: null, Number: 2, Text: "{T}, Sacrifice this artifact: Add three mana of any one color." };
 
-    private static bool MatchesProvedSwampCount(PrintedMode mode, IManaAbility ability) =>
-        ability is ManaAbility { OutputRead.From: ManaReadFrom.Battlefield }
-        && MatchesCostsAndConditions(mode, ability, provedSelfSacrifice: false);
 }

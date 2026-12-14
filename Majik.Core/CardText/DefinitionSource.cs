@@ -1,5 +1,6 @@
 using System.Text;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -39,6 +40,9 @@ public static class DefinitionSource
                 Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
+            ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
+                when PayAndTapTargetFamily.IsManaCost(mana.Cost) && frame == PayAndTapTargetFamily.Frame(mana.Cost) =>
+                $"Activated(static costs => costs.Mana({Literal(mana.Cost)}).Tap(), static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))",
             _ => throw new NotSupportedException($"{card.Card}: the writer has no builder call for {ability}."),
         }));
 

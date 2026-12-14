@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ostiary Thrull	hash	63e70a5f8ca9ae0a	
+Ostiary Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Thrull 2/2
+Ostiary Thrull	1	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

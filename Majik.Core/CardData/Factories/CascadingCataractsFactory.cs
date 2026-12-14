@@ -26,10 +26,8 @@ namespace Majik.Core.CardData.Factories;
 ///   as SIX sibling <see cref="ManaAbility"/> slots (the five mono-colour
 ///   five-pip combos WWWWW / UUUUU / BBBBB / RRRRR / GGGGG, plus the
 ///   one-of-each WUBRG split). Each is built via the additional-cost
-///   overload of <see cref="ManaAbility"/>:
-///   <c>canActivateCheck = !land.IsTapped &amp;&amp;
-///   controller.ManaPool.CanPay({5})</c>,
-///   <c>additionalCostPayer = controller.PayMana({5})</c>. This is the same
+///   overload of <see cref="ManaAbility"/>, which checks and pays the
+///   declared {5} from the ability controller's pool. This is the same
 ///   {N}-cost mana-ability shape <see cref="FilterLandCycleFactory"/> uses
 ///   for its {1} filter modes, and the same any-colour fan-out posture
 ///   Chromatic Star / City of Brass / Cavern of Souls take — the bot's
@@ -102,10 +100,8 @@ public static class CascadingCataractsFactory
     /// Attach a <c>{5}, {T}: Add &lt;pips&gt;</c> mana ability. The {T} tap
     /// is paid by the default tap-as-cost path; the <paramref name="pips"/>
     /// output (five coloured pips) is the produced mana; the
-    /// <c>additionalCostPayer</c> deducts {5} from the controller's mana
-    /// pool. The <c>canActivateCheck</c> gates on both the untap state and
-    /// the {5}-affordability check — without the latter, activation would
-    /// tap the land and then no-op on the payment. Mirrors the filter-mode
+    /// <see cref="ManaAbility"/> checks and pays {5} from the controller's
+    /// mana pool. This mirrors the filter-mode
     /// shape in <see cref="FilterLandCycleFactory"/>.
     /// </summary>
     private static void AttachFiveManaMode(Permanent land, Player controller, string pips)
@@ -117,7 +113,7 @@ public static class CascadingCataractsFactory
             source: land,
             controller: controller,
             manaGenerated: output,
-            canActivateCheck: ManaRead.Cost(() => !land.IsTapped && controller.ManaPool.CanPay(fiveGeneric)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(fiveGeneric)));
     }
 }

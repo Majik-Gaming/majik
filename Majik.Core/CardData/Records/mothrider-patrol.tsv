@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mothrider Patrol	hash	2b727b669f708531	
+Mothrider Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Fox Warrior 1/1
+Mothrider Patrol	1	family:combat-keyword(flying)	Flying
+Mothrider Patrol	2	family:pay-and-tap-target({3}{W};tap;creature)	{3}{W}, {T}: Tap target creature.

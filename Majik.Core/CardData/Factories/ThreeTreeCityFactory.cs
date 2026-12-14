@@ -44,8 +44,8 @@ namespace Majik.Core.CardData.Factories;
 /// overload, exactly as <see cref="NykthosShrineToNyxFactory"/> models its
 /// "{2},{T}: Add devotion mana":
 /// <list type="number">
-///   <item><c>canActivateCheck</c> — land untapped AND the controller's pool can
-///     pay {2} (read-only affordability probe).</item>
+///   <item><see cref="ManaAbility"/> checks and pays the declared {2}
+///     from the controller's pool (CR 109.5, 605.3).</item>
 ///   <item><c>manaGenerator</c> — counts the creatures the controller controls of
 ///     the chosen creature type (<see cref="CountCreaturesOfChosenType"/>) and
 ///     returns that many pips of the up-front-chosen color (CR 605.1c — a count
@@ -94,11 +94,11 @@ public static class ThreeTreeCityFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var land = Create(ctx.Owner);
-        Permanent source = land;
         var choice = Majik.Core.Effects.CreatureTypeChoice.AskAsItEnters(ctx, land);
+        var controller = Majik.Core.CardData.CardBuildContext.ControllerOf(land);
         foreach (var color in new[] { ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green })
         {
-            land.AddAbility(ColorAbility(land, () => Majik.Core.CardData.CardBuildContext.ControllerOf(source), color, () => choice.Subtype));
+            land.AddAbility(ColorAbility(land, controller, color, () => choice.Subtype));
         }
         return land;
     }
@@ -149,7 +149,7 @@ public static class ThreeTreeCityFactory
         // additionalCostPayer so it composes cleanly with the count-counting
         // Func<ManaCost>.
         // ----------------------------------------------------------------
-        land.AddAbility(ColorAbility(land, () => owner, chosenColor, () => chosenCreatureType));
+        land.AddAbility(ColorAbility(land, owner, chosenColor, () => chosenCreatureType));
 
         return land;
     }
@@ -157,16 +157,14 @@ public static class ThreeTreeCityFactory
     /// <summary>"{2}, {T}: Add an amount of mana of <paramref name="color"/> equal
     /// to the number of creatures you control of the chosen type" (CR 605.1a),
     /// counted when the ability resolves.</summary>
-    private static ManaAbility ColorAbility(Permanent land, Func<Player> controller, ManaColor color, Func<CardSubtype?> chosenType) =>
+    private static ManaAbility ColorAbility(Permanent land, Player controller, ManaColor color, Func<CardSubtype?> chosenType) =>
         new(
             source: land,
-            controller: controller(),
+            controller: controller,
             manaGenerator: ManaRead.Battlefield(land, cards => chosenType() is { } chosen
                 ? BuildColorMana(color, cards.Count(c => CurrentTypes.HasType(c, CardType.Creature) && CurrentTypes.HasSubtype(c, chosen)))
                 : ManaCost.Zero),
-            canActivateCheck: ManaRead.Cost(() =>
-                !land.IsTapped
-                && controller().ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost));
 
     /// <summary>

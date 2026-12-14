@@ -52,6 +52,9 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             "each whole-line family has the claims of one source, and each source reads through one family");
         Families.Should().OnlyContain(f => f.Kind == NodeKind.Ability && f.Info.Rules.Count > 0
             && (f.Info.Form == ProofForm.PerCardGames || f.Info.Form == ProofForm.Scenarios));
+        var scenarioFamilies = FamilyRegistry.Audited.Where(f =>
+            Families.Any(reader => reader.Id == f.Id) && f.Info.Form == ProofForm.Scenarios).ToArray();
+        scenarioFamilies.Should().OnlyContain(f => f.Proof != null);
     }
 
     [Fact]
