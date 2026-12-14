@@ -44,10 +44,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>additionalCostPayer</c> <see cref="ManaAbility"/> ctor, mirroring
 ///   <see cref="CabalCoffersFactory"/> (which counts Swamps on the
 ///   battlefield; Crypt counts black creature cards in the graveyard
-///   instead). The <c>canActivateCheck</c> gates on untapped state AND
-///   affordability of the {2}; the {2} is drained by the additional-cost
-///   payer after the {T} tap (both part of the same atomic activation cost
-///   per CR 602.2a / 605.1).
+///   instead). <see cref="ManaAbility"/> checks and pays the declared {2}
+///   from its controller's pool (CR 109.5, 605.3).
 ///
 /// ## "black creature card in your graveyard" (CR 105 / 202.2 / 700.4)
 /// Delegates to <see cref="CountBlackCreatureCardsInGraveyard"/>: counts
@@ -134,19 +132,6 @@ public static class CryptOfAgadeemFactory
         // {T}, declared via the dynamic-mana + additionalCostPayer ctor so
         // it composes cleanly with the graveyard-counting generator
         // (mirrors CabalCoffersFactory).
-        //
-        //   canActivateCheck:
-        //     1. Land is not already tapped (standard {T} gate).
-        //     2. Controller's mana pool can pay {2} (read-only check).
-        //
-        //   manaGenerator lambda:
-        //     1. Count black creature cards in the controller's graveyard.
-        //     2. Return N × {B} (ManaCost.Zero when N == 0 — CR 605.1c).
-        //
-        //   additionalCostPayer (runs after the {T} tap):
-        //     owner.PayMana({2}) — drains 2 generic mana from pool. Part of
-        //     the same atomic activation cost (CR 602.2a); the
-        //     canActivateCheck already verified affordability.
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(
             source: land,
@@ -154,9 +139,7 @@ public static class CryptOfAgadeemFactory
             // #5903 — declared, so the payment search can activate it after
             // life or damage has been taken to feed the {2}.
             manaGenerator: ManaRead.Graveyard(abilitySource, cards => BuildBlackMana(CountBlackCreatureCards(cards))),
-            canActivateCheck: ManaRead.Cost(() =>
-                !abilitySource.IsTapped
-                && owner.ManaPool.CanPay(TapAdditionalCost)),
+            canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost)));
 
         return land;

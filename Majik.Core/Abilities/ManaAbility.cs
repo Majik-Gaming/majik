@@ -252,27 +252,24 @@ public class ManaAbility : IManaAbility
     /// <c>Func&lt;ManaCost&gt;</c> so the {N} mana payment is declared cleanly
     /// instead of being inlined inside the generator lambda.
     ///
-    /// <para>Order in <see cref="Activate"/>: evaluate the generator
-    /// (counts the dynamic quantity, e.g. Swamps), tap the source ({T}), then
-    /// run <paramref name="additionalCostPayer"/> (pay the {N}). The {N}
-    /// payment and the mana production are part of the same atomic activation
-    /// cost (CR 602.2a / 605.1) — the observable post-activation state is the
-    /// same regardless of intra-step ordering. <paramref name="canActivateCheck"/>
-    /// gates legality (untapped AND can afford {N}) so the generator is only
-    /// ever reached when the full cost is payable (CR 119.4).</para>
+    /// <para>The declared mana cost is checked and paid by the current
+    /// controller (CR 109.5, 602.2, 605.3). A null
+    /// <paramref name="canActivateCheck"/> uses the standard tap check.
+    /// The additional cost callback runs after declared mana is paid and
+    /// the source is tapped.</para>
     /// </summary>
     public ManaAbility(
         object source,
         Player controller,
         Func<ManaCost> manaGenerator,
-        Func<bool> canActivateCheck,
+        Func<bool>? canActivateCheck,
         Action<Player> additionalCostPayer,
         ManaCost? printedManaGenerated = null)
     {
         Source = source ?? throw new ArgumentNullException(nameof(source));
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));
         _manaGenerator = manaGenerator ?? throw new ArgumentNullException(nameof(manaGenerator));
-        _canActivateCheck = canActivateCheck ?? throw new ArgumentNullException(nameof(canActivateCheck));
+        _canActivateCheck = canActivateCheck;
         _additionalCostPayer = additionalCostPayer ?? throw new ArgumentNullException(nameof(additionalCostPayer));
         ExtraCost = ManaAbilityCosts.DeclaredFor(additionalCostPayer);
         // Inspection seed (printed amount) when provided; else (#4126) the
@@ -286,12 +283,12 @@ public class ManaAbility : IManaAbility
 
     /// <summary>
     /// Construct a mana ability whose activation also pays an additional
-    /// non-mana cost beyond {T} — Horizon Canopy cycle "Pay 1 life",
+    /// cost beyond {T} — Horizon Canopy cycle "Pay 1 life",
     /// painlands' "deals N damage to you", etc. The
     /// <paramref name="additionalCostPayer"/> runs after tapping and before
     /// returning the generated mana; the <paramref name="canActivateCheck"/>
-    /// gates legality (e.g. life total &gt; 1 for Pay 1 life — CR 119.4), and
-    /// null leaves the default: the source is untapped.
+    /// supplies any extra source-specific condition. A null check uses the
+    /// standard tap check, and declared costs are checked centrally.
     ///
     /// CR 605.1 — the ability is still a mana ability (doesn't use the
     /// stack); the extra cost is part of the activation cost, not a
@@ -379,26 +376,27 @@ public class ManaAbility : IManaAbility
             return false;
         }
 
-        // #4094 — CR 106.4, 106.6: a cost in mana is payable only from mana
+        var controller = Controller;
+        // CR 109.5, 106.4, 106.6: a cost in mana is payable only from mana
         // that may be spent on this ability (Cavern of Souls' coloured mana,
         // restricted to a creature spell, cannot pay a Signet's {1}).
         if (ExtraCost?.Mana is { IsZero: false } manaCost
-            && !Controller.SpendablePool(Mana.ManaSpendContext.ForAbilityCost(Source as Cards.ICard)).CanPay(manaCost.ForPaymentBy(Controller)))
+            && !controller.SpendablePool(ManaSpendContext.ForAbilityCost(Source as Cards.ICard)).CanPay(manaCost.ForPaymentBy(controller)))
         {
             return false;
         }
         if (CostSacrificesOnlyItsSource && Source is Cards.Permanent sacrifice
-            && !Primitives.SacrificeChoice.CanSacrifice(Controller, sacrifice, new(sacrifice, IsCost: true)))
+            && !Primitives.SacrificeChoice.CanSacrifice(controller, sacrifice, new(sacrifice, IsCost: true)))
             return false;
 
-        if (ExtraCost?.Energy > Controller.EnergyCounters)
+        if (ExtraCost?.Energy > controller.EnergyCounters)
         {
             return false;
         }
         // CR 119.4, 119.8 — life is paid only by a player who has it and can
         // lose it. A painland's damage is not a payment.
         if (ExtraCost is { Life: > 0, DamageToController: 0 } paid
-            && !Majik.Core.Rules.LifePayment.CanPay(Controller, paid.Life))
+            && !Majik.Core.Rules.LifePayment.CanPay(controller, paid.Life))
         {
             return false;
         }
@@ -436,13 +434,15 @@ public class ManaAbility : IManaAbility
             throw new InvalidOperationException("Cannot activate mana ability");
         }
 
-        // Generate mana
+        // CR 109.5, 605.3 — the activating player remains the ability's
+        // controller through payment, even when a cost moves the source.
+        var controller = Controller;
         var mana = _manaGenerator();
 
         // #4492 — CR 601.2h, 602.2b, 605.3: the costs that can be refused are
         // paid before anything else happens. A refusal reverses the
         // activation (CR 732.1): nothing tapped, sacrificed or added.
-        PayDeclaredCost(units);
+        PayDeclaredCost(controller, units);
         ManaGenerated = mana;
         if (OnceEachTurnLine is { } line && Source is Cards.Card card) card.NoteActivatedOnTurn(line, TurnNow);
 
@@ -453,7 +453,7 @@ public class ManaAbility : IManaAbility
         // multiple cost-counter activations across consecutive turns.
         if (_tapsAsCost && Source is Cards.Permanent permanent)
         {
-            Majik.Core.Primitives.Fx.Tap(permanent, Controller, asCost: true);
+            Majik.Core.Primitives.Fx.Tap(permanent, controller, asCost: true);
         }
 
         // Pay any other cost wired in via the
@@ -462,15 +462,15 @@ public class ManaAbility : IManaAbility
         // activations) matches the rules-engine assumption that
         // CanActivate gated legality up front.
         if (ExtraCost?.Component is { } component)
-            ManaAbilityCosts.PayComponent(component, Controller, ManaSpendContext.ForAbilityCost(Source as Cards.ICard));
+            ManaAbilityCosts.PayComponent(component, controller, ManaSpendContext.ForAbilityCost(Source as Cards.ICard));
         else
-            _additionalCostPayer?.Invoke(Controller);
+            _additionalCostPayer?.Invoke(controller);
 
         // CR 120.3 / 605.3 — "this land deals N damage to you" is damage from
         // the ability's source, dealt through the funnel.
         if (ExtraCost is { DamageToController: > 0 } dmg)
         {
-            Majik.Core.Effects.DamageFunnel.Deal(Controller, dmg.DamageToController, source: Source);
+            Majik.Core.Effects.DamageFunnel.Deal(controller, dmg.DamageToController, source: Source);
         }
 
         return mana;
@@ -480,15 +480,15 @@ public class ManaAbility : IManaAbility
     /// or a throw with neither paid. #4094 — CR 106.4, 106.6: only mana that
     /// may be spent on this ability pays, never mana restricted to a
     /// spell.</summary>
-    private void PayDeclaredCost(IReadOnlyList<Mana.ManaUnit>? units)
+    private void PayDeclaredCost(Player controller, IReadOnlyList<ManaUnit>? units)
     {
         if (ExtraCost is not { } cost) return;
-        if (cost.Energy > Controller.EnergyCounters
+        if (cost.Energy > controller.EnergyCounters
             || (cost.Mana is { IsZero: false } manaCost
                 && !Payment.PayFromPool(
                     TotalCost.OfMana(manaCost, ManaSpendContext.ForAbilityCost(Source as Cards.ICard)),
-                    PaymentContext.For(Controller), units).Paid)
-            || !Controller.PayEnergy(cost.Energy))
+                    PaymentContext.For(controller), units).Paid)
+            || !controller.PayEnergy(cost.Energy))
         {
             throw new InvalidOperationException("Cannot pay the mana ability's cost");
         }

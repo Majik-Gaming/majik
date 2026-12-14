@@ -42,11 +42,8 @@ namespace Majik.Core.CardData.Factories;
 ///   fan-out as <see cref="ChromaticStarFactory"/> / <see cref="LotusPetalFactory"/>.
 ///   Each uses the (source, controller, manaGenerated, canActivateCheck,
 ///   additionalCostPayer) overload:
-///     - <c>canActivateCheck</c> = <c>!IsTapped AND Zone == Battlefield AND
-///       controller can pay {1}</c> (gates the once-only activation and the
-///       {1} affordability — mirrors <see cref="FilterLandCycleFactory"/>).
-///     - <c>additionalCostPayer</c> pays {1} from the pool, performs the
-///       sacrifice (CR 701.16) inline, and draws a card (the cantrip).
+///     - <see cref="ManaAbility"/> checks and pays the controller's {1}.
+///       The callback sacrifices the artifact and draws for that player (CR 109.5, 605.3).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Sacrifice payment side effects</b>: mirrors Chromatic Star / Lotus
@@ -101,10 +98,9 @@ public static class ChromaticSphereFactory
                 source: sphere,
                 controller: owner,
                 manaGenerated: ManaCost.Parse(color),
-                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped
-                                        && abilitySource.Zone == ZoneType.Battlefield
-                                        && owner.ManaPool.CanPay(oneGeneric)),
-                additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: oneGeneric), _ => SacrificeAndCantrip(abilitySource, owner))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
+                canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield),
+                additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: oneGeneric),
+                    controller => SacrificeAndCantrip(abilitySource, controller))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
         }
 
         return sphere;
@@ -120,11 +116,11 @@ public static class ChromaticSphereFactory
     ///     rider resolves immediately, off-stack).</item>
     /// </list>
     /// </summary>
-    private static void SacrificeAndCantrip(Permanent sphere, Player owner)
+    private static void SacrificeAndCantrip(Permanent sphere, Player controller)
     {
         ManaAbilityCosts.SacrificeSource(sphere);
 
         // CR 605.3 — the cantrip resolves with the mana ability (no stack).
-        Fx.DrawCards(owner, 1);
+        Fx.DrawCards(controller, 1);
     }
 }
