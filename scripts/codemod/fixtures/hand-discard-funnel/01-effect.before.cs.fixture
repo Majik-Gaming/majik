@@ -1,0 +1,36 @@
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+
+public static class Looter
+{
+    static Card ChooseCard(Player player) => new Card();
+
+    static void Asked(Player victim)
+    {
+        var pick = ChooseCard(victim);
+        victim.Zones.Hand.RemoveCard(pick);
+        victim.Zones.Graveyard.AddCard(pick);
+        pick.SetZone(ZoneType.Graveyard);
+    }
+
+    static void Given(Player victim, Card card)
+    {
+        victim.Zones.Hand.RemoveCard(card);
+        victim.Zones.Graveyard.AddCard(card);
+    }
+
+    static void Unasked(Player victim)
+    {
+        var first = new Card();
+        victim.Zones.Hand.RemoveCard(first);
+        victim.Zones.Graveyard.AddCard(first);
+        first.SetZone(ZoneType.Graveyard);
+    }
+
+    static void Explained(Player victim, Card card)
+    {
+        victim.Zones.Hand.RemoveCard(card);
+        // the graveyard of its owner
+        victim.Zones.Graveyard.AddCard(card);
+    }
+}

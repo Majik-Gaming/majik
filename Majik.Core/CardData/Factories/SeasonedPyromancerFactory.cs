@@ -223,17 +223,15 @@ public static class SeasonedPyromancerFactory
             var hand = controller.Zones.Hand.GetCards().ToList();
             if (hand.Count == 0) break;
 
-            var pick = await PickDiscardAsync(decisions, controller, hand).ConfigureAwait(false);
+            var pick = await ChooseDiscardAsync(decisions, controller, hand).ConfigureAwait(false);
 
-            controller.Zones.Hand.RemoveCard(pick);
-            controller.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(controller, pick, wasCost: false);
             discarded.Add(pick);
         }
         return discarded;
     }
 
-    private static async ValueTask<ICard> PickDiscardAsync(IDecisions decisions, Player controller, List<ICard> hand)
+    private static async ValueTask<ICard> ChooseDiscardAsync(IDecisions decisions, Player controller, List<ICard> hand)
     {
         if (!decisions.IsSeated(controller)) return hand[^1];
         return await decisions.FromHandAsync(controller, hand, BotIntent.Discard, otherwise: hand[^1])

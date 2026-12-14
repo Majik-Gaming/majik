@@ -87,13 +87,10 @@ public sealed class TurnState
     // each card you've cycled or discarded this turn").
     private readonly Dictionary<Guid, int> _cyclesByPlayer = new();
 
-    // Per-player count of cards discarded this turn (CR 701.16). Driven by
-    // CardMovedEvent(Hand → Graveyard) subscribers (TurnDriver) — the
-    // discarder is the moved card's owner. Read by Hollow One's
-    // self-cost-reduction reducer alongside _cyclesByPlayer. Counts every
-    // hand → graveyard move, regardless of source (player discard, opponent-
-    // forced discard, "discard a card" cost payments — all qualify per CR
-    // 701.16a).
+    // Per-player count of cards discarded this turn (CR 701.9a). Driven by
+    // DiscardedEvent (TurnDriver), published once per committed discard: by a
+    // cost, an effect, the cleanup step or cycling, wherever the card goes.
+    // Read by CostAmount.CardsDiscarded and DiscardedThisTurnAlternativeCost.
     private readonly Dictionary<Guid, int> _discardsByPlayer = new();
 
     // Per-permanent set of references that entered the battlefield this turn.
@@ -366,9 +363,7 @@ public sealed class TurnState
     /// <summary>
     /// Called when <paramref name="player"/> cycles a card (CR 702.32).
     /// Fed by <see cref="Majik.Core.Events.CardCycledEvent"/> subscribers
-    /// in <see cref="TurnDriver"/>. Read by Hollow One's self-cost-
-    /// reduction reducer ("for each card you've cycled or discarded this
-    /// turn").
+    /// in <see cref="TurnDriver"/>.
     /// </summary>
     public void RecordCardCycled(Player? player)
     {
@@ -386,11 +381,9 @@ public sealed class TurnState
             : _cyclesByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
 
     /// <summary>
-    /// Called when <paramref name="player"/> discards a card (CR 701.16).
-    /// Fed by <see cref="Majik.Core.Events.CardMovedEvent"/> Hand →
-    /// Graveyard subscribers in <see cref="TurnDriver"/> — discarder is
-    /// the moved card's owner. Read by Hollow One's self-cost-reduction
-    /// reducer alongside <see cref="RecordCardCycled"/>.
+    /// Called when <paramref name="player"/> discards a card (CR 701.9a).
+    /// Fed by <see cref="Majik.Core.Events.DiscardedEvent"/> in
+    /// <see cref="TurnDriver"/>.
     /// </summary>
     public void RecordCardDiscarded(Player? player)
     {

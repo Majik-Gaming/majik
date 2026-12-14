@@ -514,6 +514,10 @@ public static class Fx
 
     private static void FinishDiscard(Player player, ICard card, bool wasCost, IEventBus? bus, bool forCycling, ICard? source)
     {
+        // CR 614.6 — a discard that was replaced by nothing never happened: the card is
+        // still in the hand, so nothing was discarded.
+        if (card.Zone == ZoneType.Hand) return;
+
         // CR 702.35c — once a Madness card sits in exile, open the
         // cast-for-madness-cost window by granting the controller a temporary
         // cast-from-exile permission at the madness cost. The agent then proposes

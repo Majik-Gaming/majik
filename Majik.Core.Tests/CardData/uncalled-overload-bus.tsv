@@ -41,7 +41,7 @@ Brain Maggot	IEventBus	Factory:owner/name/args	-	-
 Bridge from Below	IEventBus	Factory:owner/name/args	-	-
 Cabal Therapist	IEventBus	Factory:owner/name/args	-	-
 Cackling Prowler	IEventBus	Factory:owner/name/args	-	-
-Caretaker's Talent	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
+Caretaker's Talent	IEventBus	Factory:owner/name/args	-	-
 Cast Out	IEventBus	Factory:owner/name/args	-	-
 Cathar Commando	IEventBus	Factory:effects	-	-
 Caustic Caterpillar	IEventBus	Factory:effects	-	-
@@ -79,10 +79,8 @@ Disturbing Mirth	IEventBus	Factory:owner/name/args	-	-
 Dress Down	IEventBus	Factory:owner/name/args	-	-
 Dryad of the Ilysian Grove	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Elvish Visionary	IEventBus	Factory:owner/name/args	-	-
-Elvish Warmaster	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Emberheart Challenger	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Endbringer	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Enduring Innocence	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Enduring Vitality	IEventBus	Factory:effects	-	-
 Engineered Explosives	IEventBus	Factory:effects	Affinity | Prowess	-
 Esika's Chariot	IEventBus	Factory:owner/name/args	-	-
@@ -295,7 +293,6 @@ Sunbeam Spellbomb	IEventBus	Factory:effects	-	-
 Svyelun of Sea and Sky	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect | handler:CardMovedEventx2
 Sweltering Suns	IEventBus	Factory:owner/name/args	-	-
 Sword of Feast and Famine	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
-Tameshi, Reality Architect	IEventBus	Factory:owner/name/args	AzoriusLotusBelcher	handler:TurnStartedEvent
 Tersa Lightshatter	IEventBus	Factory:owner/name/args	-	-
 The Goose Mother	IEventBus	Factory:owner/name/args	-	-
 The Huntsman's Redemption	IEventBus	Factory:owner/name/args	-	-

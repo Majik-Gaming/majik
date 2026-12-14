@@ -166,9 +166,7 @@ public static class ThirstForDiscoveryFactory
 
     private static void Discard(Player caster, ICard card)
     {
-        caster.Zones.Hand.RemoveCard(card);
-        caster.Zones.Graveyard.AddCard(card);
-        card.SetZone(ZoneType.Graveyard);
+        Fx.DiscardCard(caster, card, wasCost: false);
     }
 
     /// <summary>A card is a basic land iff it is a Land with the Basic

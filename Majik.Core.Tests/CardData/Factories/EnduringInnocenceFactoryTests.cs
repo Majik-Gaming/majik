@@ -110,7 +110,7 @@ public class EnduringInnocenceFactoryTests : IDisposable
         var tm = new TriggerManager(stack, bus);
 
         var innocence = EnduringInnocenceFactory.Create(
-            alice, eventBus: bus, triggers: tm, continuousEffects: null, zoneService: null);
+            alice, triggers: tm, continuousEffects: null, zoneService: null);
         innocence.SetZone(ZoneType.Battlefield);
 
         return (alice, bus, stack, tm, innocence);
@@ -147,33 +147,31 @@ public class EnduringInnocenceFactoryTests : IDisposable
     }
 
     [Fact]
-    public void DrawTrigger_OnlyOncePerTurn_SecondEntryDoesNotDrawUntilNextTurn()
+    public async Task DrawTrigger_OnlyOncePerTurn_SecondEntryDoesNotDrawUntilNextTurn()
     {
-        var (alice, bus, stack, tm, _) = Setup();
+        using var game = new TestGame(
+            alice: new TestSeat(Deck: Enumerable.Repeat("Wastes", 4).ToArray()), bob: new TestSeat());
+        var alice = game.Alice;
+        game.Place(alice, "Enduring Innocence");
+        game.SetTurn(alice);
         var before = alice.Zones.Hand.GetCards().Count();
-
-        void EnterSmallCreature(string name)
+        async Task Enter()
         {
-            var t = new Creature(name, "{W}", 1, 1);
-            t.SetOwner(alice);
-            t.SetController(alice);
-            t.SetZone(ZoneType.Battlefield);
-            bus.Publish(new CardMovedEvent(t, ZoneType.Stack, ZoneType.Battlefield));
-            DrainStack(stack, tm, alice);
+            await game.EnterAsync(alice, "Grizzly Bears");
+            await game.ResolveAsync();
         }
 
-        EnterSmallCreature("First");
-        EnterSmallCreature("Second"); // same turn — must NOT draw again
+        await Enter();
+        await Enter(); // same turn — must NOT draw again
 
         alice.Zones.Hand.GetCards().Should().HaveCount(before + 1,
             "the ability triggers only once each turn (CR 603.2c)");
 
-        // CR 500.1 — a new turn re-arms the ability.
-        bus.Publish(new TurnStartedEvent(alice, turnNumber: 2));
-        EnterSmallCreature("Third");
+        game.SetTurn(alice, turn: 2);
+        await Enter();
 
         alice.Zones.Hand.GetCards().Should().HaveCount(before + 2,
-            "a new turn re-arms the once-per-turn draw");
+            "a new turn (CR 500.1)");
     }
 
     [Fact]
@@ -235,7 +233,7 @@ public class EnduringInnocenceFactoryTests : IDisposable
     {
         var service = new ContinuousEffectsService();
         var innocence = EnduringInnocenceFactory.Create(
-            _alice, eventBus: null, triggers: null, continuousEffects: service, zoneService: null);
+            _alice, triggers: null, continuousEffects: service, zoneService: null);
 
         innocence.SetOwner(_alice);
         innocence.SetController(_alice);
@@ -255,7 +253,7 @@ public class EnduringInnocenceFactoryTests : IDisposable
     {
         var service = new ContinuousEffectsService();
         var innocence = EnduringInnocenceFactory.Create(
-            _alice, eventBus: null, triggers: null, continuousEffects: service, zoneService: null);
+            _alice, triggers: null, continuousEffects: service, zoneService: null);
 
         innocence.SetOwner(_alice);
         innocence.SetController(_alice);
@@ -279,7 +277,7 @@ public class EnduringInnocenceFactoryTests : IDisposable
     {
         using var game = new TestGame();
         var card = game.Enter(game.Alice, EnduringInnocenceFactory.Create(
-            game.Alice, game.Services.EventBus, game.Services.Triggers, game.Services.Effects, game.Services.Zones));
+            game.Alice, game.Services.Triggers, game.Services.Effects, game.Services.Zones));
 
         // First death: it was a creature, so it returns.
         game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Graveyard);

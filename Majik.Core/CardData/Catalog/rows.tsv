@@ -4714,7 +4714,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 248cedc65bbe	When Siona enters, look at the top N cards of your library. You may reveal an Aura card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.	unique	triggered		1	1	0	0	Siona, Captain of the Pyleas	not started		
 248e54945f39	You may cast artifact spells as though they had flash.	unique	static		1	1	0	0	Shimmer Myr	not started		
 248fd51a7070	Whenever this creature deals combat damage to a player, you get that many {E} .	candidate:248fd51a7070	triggered		2	2	0	0	Empyreal Voyager | Peema Trailblazer	not started	unowned	
-2490ec4ac9da	{X}{M}, Return a land you control to its owner's hand: Return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.	unique	activated		1	1	1	0	Tameshi, Reality Architect	implemented		
+2490ec4ac9da	{X}{M}, Return a land you control to its owner's hand: Return target artifact or enchantment card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.	unique	activated		1	1	1	1	Tameshi, Reality Architect	proved (own test)		
 249518c51be8	Whenever this Vehicle attacks, target creature that crewed it this turn explores.	unique	triggered		1	1	1	0	Subterranean Schooner	implemented		
 249ad0fec901	{M}: You may put a basic Forest card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.	unique	activated		1	1	0	0	Gaea's Touch	not started		
 249fc46b7e07	{M}: Creatures your opponents control block this turn if able, and you choose how those creatures block.	unique	activated		1	1	0	0	Brutal Hordechief	not started		
@@ -17329,7 +17329,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 86fb2a54a723	Each player chooses a color. Then exile each permanent unless it's colorless or it's only the color its controller chose.	unique	spell		1	1	0	0	Selective Obliteration	not started		
 86fd12a89c23	{M}, Sacrifice this creature: The next time damage would be dealt to target creature this turn, destroy that creature instead.	unique	activated		1	1	0	0	Kill-Suit Cultist	not started		
 86fe5f720d8b	Remove a ki counter from Jaraku: Counter target spell unless its controller pays {M}.	unique	activated		1	1	0	0	Callow Jushi // Jaraku the Interloper	not started		
-8701c4216ab0	Lifelink	combat-keyword	keyword		362	367	73	65	Aardvark Sloth | Abigale, Eloquent First-Year | Abzan Guide	per-card games	unowned	
+8701c4216ab0	Lifelink	combat-keyword	keyword		362	367	73	66	Aardvark Sloth | Abigale, Eloquent First-Year | Abzan Guide	per-card games	unowned	
 870256b71647	Choose a card name. Exile the top N cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way.	unique	spell		1	1	0	0	Demonic Consultation	not started		
 8704a02a60be	When ~ enters, gain control of target creature until end of turn. Untap that creature. Until end of turn, it becomes a Villain in addition to its other types and gains haste.	unique	triggered		1	1	0	0	Loki's Scepter	not started		
 87081fd59ac7	Whenever this creature attacks, target creature you control gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Treetop Ambusher	not started		
@@ -21379,7 +21379,7 @@ a6acb1c005f3	As this land enters, you may reveal a Kithkin card from your hand. 
 a6ad8a83d460	Return up to N target artifact or enchantment card from your graveyard to the battlefield. Exile the top N cards of your library. Until the end of your next turn, you may play those cards.	unique	spell		1	1	0	0	Campus Renovation	not started		
 a6ae4b5c9c48	Whenever Ma Chao attacks alone, it can't be blocked this combat.	unique	triggered		1	1	0	0	Ma Chao, Western Warrior	not started		
 a6b05a0f912a	Target creature you control gets +N/+N until end of turn if you've cast another instant or sorcery spell this turn. Then it deals damage equal to its power to up to N target creature an opponent controls.	unique	spell		1	1	0	0	Burrog Barrage	not started		
-a6b0c141be12	This spell costs {M} less to cast for each card you've cycled or discarded this turn.	unique	static		1	1	1	0	Hollow One	implemented		
+a6b0c141be12	This spell costs {M} less to cast for each card you've cycled or discarded this turn.	unique	static		1	1	1	1	Hollow One	proved (own test)		
 a6b373f3bf00	I, II, III — Reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a Vehicle card. Put that card into your hand and the rest on the bottom of your library in a random order.	unique	triggered		1	1	0	0	An Unearthly Child	not started		
 a6b3fb70f17b	At the beginning of each upkeep, if a player cast N or more spells last turn, transform this creature.	candidate:a6b3fb70f17b	triggered		31	31	0	0	Afflicted Deserter // Werewolf Ransacker | Breakneck Rider // Neck Breaker | Convicted Killer // Branded Howler	not started	unowned	
 a6b46c6829d9	Look at the top N cards of your library. Put N of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are N or more Lesson cards in your graveyard.	unique	replacement		1	1	0	0	Accumulate Wisdom	not started		
@@ -21447,7 +21447,7 @@ a71951b7e92a	Whenever you cast an instant or sorcery spell, create a N/N blue Bi
 a71edad01442	Creatures you control can boast twice during each of your turns rather than once.	unique	static		1	1	1	0	Birgi, God of Storytelling // Harnfel, Horn of Bounty	implemented		
 a71f6934e0dc	Whenever a player puts an Island or blue permanent onto the battlefield, that player sacrifices an Island or blue permanent of their choice.	unique	triggered		1	1	0	0	Nature's Wrath	not started		
 a7211d784965	As long as you've drawn N or more cards this turn, this creature has lifelink and menace.	unique	static		1	1	0	0	Foggy Swamp Hunters	not started		
-a7214d991f25	Whenever N or more noncreature permanents are returned to hand, draw a card. This ability triggers only once each turn.	unique	triggered		1	1	1	0	Tameshi, Reality Architect	implemented		
+a7214d991f25	Whenever N or more noncreature permanents are returned to hand, draw a card. This ability triggers only once each turn.	unique	triggered		1	1	1	1	Tameshi, Reality Architect	proved (own test)		
 a721a818cbe4	−N: Target creature gets -X/-X until end of turn, where X is the number of cards in your graveyard.	unique	activated		1	1	0	0	Liliana, Waker of the Dead	not started		
 a723921722e6	When you cast this spell, reveal the top X cards of your library. You may put a nonland permanent card with mana value X or less from among them onto the battlefield. Then shuffle the rest into your library.	unique	triggered		1	1	0	0	Genesis Hydra	not started		
 a72491038918	When Will Riker enters, put a +N/+N counter on another target creature you control.	unique	triggered		1	1	0	0	Will Riker, Assuming Command	not started		
