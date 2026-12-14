@@ -117,6 +117,8 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Combat.AttackRestrictionRegistryProvider._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Costs.ManaPaymentResolver.BudgetOverride"] = "Ambient: a search budget for the current flow",
         ["Majik.Core.Costs.ManaPaymentResolver.LastSearchStates"] = "Ambient: the last search's size, per thread",
+        ["Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal"] = "Ambient: ordered-search states since a test reset it, per thread",
+        ["Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal"] = "Ambient: search states since a test reset it, per thread",
         ["Majik.Core.Decisions.PlayerDecisions.ByHand"] = "Ambient: asks a player who is in no game, through the registry (#4519)",
         ["Majik.Core.Effects.ContinuousEffectsService+KeywordCounters.None"] = "Table: no counters; its cursor never moves",
         ["Majik.Core.Effects.ContinuousEffectsService.t_passes"] = "Ambient: layer passes on this thread",

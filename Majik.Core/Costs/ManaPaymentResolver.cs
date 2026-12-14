@@ -381,6 +381,12 @@ public sealed partial class ManaPaymentResolver
         return true;
 
         // The cheapest tier of costs that pays (see above) and its selection.
+        // Tier k + 1 has every option of tier k, so whether a tier pays rises
+        // with k: the dearest tier answers no in one search, and halving finds
+        // the cheapest one that pays (#5798). That asks the dearest tier first,
+        // which only the compact search answers cheaply: with a source that is
+        // searched in order or a filter (#5808), the tiers are tried cheapest
+        // first, so a payment never searches sources it does not come to.
         (List<IManaAbility>? Chosen, int Tier) SelectByCostTier()
         {
             var everyCandidate = candidates;
@@ -390,8 +396,32 @@ public sealed partial class ManaPaymentResolver
                 // nothing about what adding the source costs.
                 .OrderBy(c => c.Abilities.Where(a => !IsFree(a)).Min(CostRank)).ToList();
             List<IManaAbility>? best = null;
-            var k = 0;
-            for (; k <= costed.Count; k++)
+            var low = 0;
+            var high = costed.Count;
+            if (EveryTierIsCompact(everyCandidate.Select(c => c.Abilities).ToList(), spend))
+            {
+                best = Tier(high);
+                if (best is null) low = high;
+                while (low < high)
+                {
+                    var middle = (low + high) / 2;
+                    if (Tier(middle) is { } found)
+                    {
+                        best = found;
+                        high = middle;
+                    }
+                    else low = middle + 1;
+                }
+            }
+            else
+            {
+                while ((best = Tier(low)) is null && low < high) low++;
+                high = low;
+            }
+            candidates = everyCandidate;
+            return (best, best is null ? int.MaxValue : high);
+
+            List<IManaAbility>? Tier(int k)
             {
                 var added = costed.Take(k).Select(c => c.Card).ToHashSet(ReferenceEqualityComparer.Instance);
                 candidates = everyCandidate
@@ -399,12 +429,9 @@ public sealed partial class ManaPaymentResolver
                         : (IReadOnlyList<IManaAbility>)c.Abilities.Where(IsFree).ToList()))
                     .Where(c => c.Abilities.Count > 0)
                     .OrderBy(c => added.Contains(c.Card) ? 1 : 0).ToList();
-                best = FindPayment(pool, candidates.Select(c => c.Abilities).ToList(), cost, spend, everySource: false,
+                return FindPayment(pool, candidates.Select(c => c.Abilities).ToList(), cost, spend, everySource: false,
                     keepLastLife: payer.NeverPaysLastLifeForMana || payer.AutoPayKeepsLastLife && alsoAllow is null, reservedLife: reservedLife);
-                if (best is not null) break;
             }
-            candidates = everyCandidate;
-            return (best, best is null ? int.MaxValue : k);
         }
 
         // #4384 — CR 106.6: use the sources whose mana affects this spell when
@@ -468,6 +495,24 @@ public sealed partial class ManaPaymentResolver
     [ThreadStatic]
     internal static int LastSearchStates;
 
+    /// <summary>States every search on this thread visited since
+    /// <see cref="ResetSearchStates"/>: one question may make several searches
+    /// (tiers, hybrid halves, Phyrexian splits), which
+    /// <see cref="LastSearchStates"/> cannot measure (for tests).</summary>
+    [ThreadStatic]
+    internal static long SearchStatesTotal;
+
+    /// <summary>The part of <see cref="SearchStatesTotal"/> the ordered search
+    /// (<see cref="FindOrderedPayment"/>) visited (for tests).</summary>
+    [ThreadStatic]
+    internal static long OrderedSearchStatesTotal;
+
+    internal static void ResetSearchStates()
+    {
+        SearchStatesTotal = 0;
+        OrderedSearchStatesTotal = 0;
+    }
+
     private static ManaCounts[][] Outputs(IReadOnlyList<IReadOnlyList<IManaAbility>> options) =>
         options.Select(o => o.Select(ProjectedManaAbility.CountsOf).ToArray()).ToArray();
 
@@ -522,80 +567,114 @@ public sealed partial class ManaPaymentResolver
         Math.Max(a.White, b.White), Math.Max(a.Blue, b.Blue), Math.Max(a.Black, b.Black),
         Math.Max(a.Red, b.Red), Math.Max(a.Green, b.Green), Math.Max(a.Colorless, b.Colorless));
 
+    /// <summary>What one activation takes from the payer besides tapping its
+    /// source (#5798): life paid, damage dealt to them, energy.</summary>
+    internal readonly record struct ResourceCost(int Life, int Damage, int Energy);
+
+    /// <summary>The life and energy the activations of one payment may take in
+    /// all; <see cref="CountsDamage"/> when damage counts against the life.</summary>
+    internal readonly record struct ResourceBudget(int Life, int Energy, bool CountsDamage);
+
     // Depth-first branch and bound. The remaining sources' total and per-type
     // maxima rule out impossible prefixes. The largest single output bounds
     // the fewest further sources needed. Only the memo is budgeted: a miss
     // always explores a real option and a success retains its exact witnesses.
+    // With costs (parallel to outputs), an option is taken only within the life
+    // and energy left, and among the fewest sources the least life and damage,
+    // then the least energy, win (#5798). A state also carries what is left of
+    // each, no more than the later sources could still take, so a surplus
+    // does not split states. Both are packed (the two slacks beside the index,
+    // the score in one number), so a search without costs carries no more.
     internal static int[]? SearchPayment(ManaCounts[][] outputs, ManaCounts pool, ManaCost cost,
-        bool everySource = false, int required = -1)
+        bool everySource = false, int required = -1, ResourceCost[][]? costs = null, ResourceBudget funds = default)
     {
         LastSearchStates = 0;
         var remaining = new Remainder(new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless),
             cost.PlainGeneric, cost.Snow, ManaCounts.None).After(pool);
         var count = outputs.Length;
-        var capacity = new (ManaCounts Types, int Total, int Largest, int Snow)[count + 1];
+        var capacity = new (ManaCounts Types, int Total, int Largest, int Snow, int Life, int Energy)[count + 1];
         for (var i = count - 1; i >= 0; i--)
         {
             if ((everySource || i == required) && outputs[i].Length == 0) return null;
             var types = ManaCounts.None;
             var largest = 0;
             var snow = 0;
-            foreach (var output in outputs[i])
+            var life = 0;
+            var energy = 0;
+            for (var o = 0; o < outputs[i].Length; o++)
             {
+                var output = outputs[i][o];
                 types = MaxByType(types, output);
                 largest = Math.Max(largest, output.Total);
                 snow = Math.Max(snow, output.SnowTotal);
+                if (costs is null) continue;
+                life = Math.Max(life, costs[i][o].Life + (funds.CountsDamage ? costs[i][o].Damage : 0));
+                energy = Math.Max(energy, costs[i][o].Energy);
             }
             var suffix = capacity[i + 1];
             capacity[i] = (types.Add(suffix.Types), largest + suffix.Total, Math.Max(largest, suffix.Largest),
-                snow + suffix.Snow);
+                snow + suffix.Snow, life + suffix.Life, energy + suffix.Energy);
         }
 
         int[]? best = null;
-        var bestCount = int.MaxValue;
+        var bestScore = long.MaxValue;
         var path = new int[count];
-        var memo = new Dictionary<(int Index, Remainder Left), int>();
+        var memo = new Dictionary<(int Layer, Remainder Left), long>();
         var budget = EffectiveSearchBudget;
-        Visit(0, remaining, 0);
+        Visit(0, remaining, 0, funds.Life, funds.Energy, 0, 0);
         return best;
 
-        void Visit(int index, Remainder left, int used)
+        void Visit(int index, Remainder left, int used, int lifeLeft, int energyLeft, int life, int energy)
         {
-            if (left.Total == 0)
+            // A source that must be used still has its price to pay.
+            if (left.Total == 0 && (costs is null || (everySource ? index == count : required < index)))
             {
-                int size = everySource ? count : used + (required >= index ? 1 : 0);
-                if (size >= bestCount) return;
-                bestCount = size;
+                var score = Score(everySource ? count : used + (required >= index ? 1 : 0), life, energy);
+                if (score >= bestScore) return;
+                bestScore = score;
                 best = (int[])path.Clone();
                 Array.Fill(best, everySource ? 0 : -1, index, count - index);
                 if (required >= index) best[required] = 0;
                 return;
             }
-            var (types, total, largest, snow) = capacity[index];
+            var (types, total, largest, snow, lifeAhead, energyAhead) = capacity[index];
             if (left.Total > total || !left.Typed.Remove(types).IsEmpty || left.Snow > snow + left.Held.Total) return;
-            int minimum = used + 1 + (left.Total - 1) / largest;
-            if (minimum >= bestCount) return;
+            int minimum = left.Total == 0 ? used : used + 1 + (left.Total - 1) / largest;
+            // Nothing below this state beats what it starts from.
+            var floor = Score(everySource ? count : minimum, life, energy);
+            if (floor >= bestScore) return;
 
-            var key = (index, left);
-            if (memo.TryGetValue(key, out var earlier) && earlier <= used) return;
-            if (memo.Count < budget) memo[key] = used;
+            var slack = Math.Min(lifeLeft, lifeAhead) + (funds.Life + 1) * Math.Min(energyLeft, energyAhead);
+            var key = (index + count * slack, left);
+            var reached = Score(used, life, energy);
+            if (memo.TryGetValue(key, out var earlier) && earlier <= reached) return;
+            if (memo.Count < budget) memo[key] = reached;
             LastSearchStates++;
+            SearchStatesTotal++;
 
-            var seen = new HashSet<Remainder>();
+            var seen = new HashSet<(Remainder, int)>();
             for (var o = 0; o < outputs[index].Length; o++)
             {
+                var price = costs is null ? default : costs[index][o];
+                var taken = price.Life + (funds.CountsDamage ? price.Damage : 0);
+                if (taken > lifeLeft || price.Energy > energyLeft) continue;
                 var next = left.After(outputs[index][o]);
-                if ((!everySource && index != required && next == left) || !seen.Add(next)) continue;
+                if ((!everySource && index != required && next == left)
+                    || !seen.Add((next, price.Life | price.Damage << 10 | price.Energy << 20))) continue;
                 path[index] = o;
-                Visit(index + 1, next, used + 1);
-                if (best != null && (everySource || bestCount == minimum)) return;
+                Visit(index + 1, next, used + 1, lifeLeft - taken, energyLeft - price.Energy,
+                    life + price.Life + price.Damage, energy + price.Energy);
+                if (floor >= bestScore) return;
             }
             if (!everySource && index != required)
             {
                 path[index] = -1;
-                Visit(index + 1, left, used);
+                Visit(index + 1, left, used, lifeLeft, energyLeft, life, energy);
             }
         }
+
+        // Sources used, then life paid or dealt, then energy: less is better.
+        static long Score(int sources, int life, int energy) => (long)sources << 40 | (long)life << 20 | (uint)energy;
     }
 
     /// <summary>The payment context of this search's game, for a test that

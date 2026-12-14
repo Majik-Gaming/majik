@@ -16,8 +16,9 @@ public sealed partial class ManaPaymentResolver
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
         bool keepLastLife = false, int reservedLife = 0)
     {
-        // The suffix table is the compact form of the same search when one-shot
-        // sources do not compete for any resource. No ordering can change its verdict.
+        // The suffix table is the compact form of the same search when no order
+        // of activation can change a verdict: one-shot sources that are free, or
+        // that cost only life, damage or energy (#5798), under that budget.
         if (spend?.ObjectCosts is not null && options.FirstOrDefault(g => g.Count > 0)?[0].Controller is { } owner)
             spend = spend.Value.ReadEligibility(owner);
         if (spend is { ObjectCosts: not null } or { ReservedLife: > 0 } || reservedLife > 0)
@@ -28,41 +29,93 @@ public sealed partial class ManaPaymentResolver
         }
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
-        var ordered = HasSharedResources(options, spend);
+        var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
         var free = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a =>
             a.ExtraCost?.Mana is null && a is not ProjectedManaAbility { ManaGenerated.IsZero: true } && Direct(a)
+            && CanPayItsLife(a)
             && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && !ManaPaymentState.NeedsTracking(a)))
             .ToArray()).ToArray();
         var outputs = Outputs(free);
+        var life = reservedLife + (spend?.ReservedLife ?? 0);
+        var (prices, budget) = Resources(free, opening, life, keepLastLife);
         List<IManaAbility>? best = null;
         foreach (var plain in cost.HybridResolutions())
         {
-            if (SearchPayment(outputs, counts, plain, everySource, required) is not { } picks) continue;
+            if (SearchPayment(outputs, counts, plain, everySource, required, prices, budget) is not { } picks) continue;
             var selected = new List<IManaAbility>();
             for (var i = 0; i < picks.Length; i++)
                 if (picks[i] >= 0) selected.Add(free[i][picks[i]]);
-            if (best is null || selected.Count < best.Count
-                || (cost.HasSpendColors && selected.Count == best.Count
-                    && ChoiceCount(selected) < ChoiceCount(best))) best = selected;
+            var order = best is null ? -1 : (selected.Count, Price(selected)).CompareTo((best.Count, Price(best)));
+            if (order < 0 || (order == 0 && cost.HasSpendColors && ChoiceCount(selected) < ChoiceCount(best!)))
+                best = selected;
         }
         static int ChoiceCount(IEnumerable<IManaAbility> steps) =>
             steps.OfType<ProjectedManaAbility>().Sum(a => a.Bundle.Choices.Count);
 
-        if (best != null) return best;
+        static (int Life, int Energy) Price(IEnumerable<IManaAbility> steps) =>
+            (steps.Sum(a => a.ExtraCost?.Life ?? 0), steps.Sum(a => a.ExtraCost?.Energy ?? 0));
+
+        // CR 119.4, 119.8 — an ability whose life the player cannot pay is no option.
+        bool CanPayItsLife(IManaAbility a) =>
+            a.ExtraCost is not { Life: > 0 and var paid, DamageToController: 0 } || Rules.LifePayment.CanPay(a.Controller, paid);
+
+        // CR 119.4, 120.3 — life is paid before damage lowers it.
+        if (best != null) return best.Exists(a => PaymentOrder(a) != 1) ? best.OrderBy(PaymentOrder).ToList() : best;
         var filters = options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
         if (!ordered && !filters) return null;
         if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.HasVariableOutput)))
         {
             // Ignoring activation prices and resource conflicts is an upper
             // bound. If even that cannot pay, ordering cannot help.
-            var optimistic = Outputs(options);
-            if (!cost.HybridResolutions().Any(plain => SearchPayment(optimistic, counts, plain, everySource, required) != null))
+            var affordable = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
+            var optimistic = Outputs(affordable);
+            var (spends, funds) = Resources(affordable, opening, life, keepLastLife);
+            if (!cost.HybridResolutions().Any(plain =>
+                    SearchPayment(optimistic, counts, plain, everySource, required, spends, funds) != null))
                 return null;
         }
 
         return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
+    }
+
+    private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
+    {
+        { DamageToController: > 0 } => 3,
+        { Life: > 0 } => 0,
+        { Energy: > 0 } => 2,
+        _ => 1,
+    };
+
+    /// <summary>
+    /// What each of <paramref name="options"/> costs in life, damage and energy,
+    /// and what the payer can fund: the life rule as the ordered search applies
+    /// it (<see cref="ManaPaymentState.Advance"/> and
+    /// <see cref="ManaPaymentState.CanFinish"/>). Null when none costs any.
+    /// <para>Life paid is at most the life total (CR 119.4). With the last life
+    /// kept, or life reserved for a Phyrexian symbol paid after the abilities
+    /// (CR 601.2h), damage counts against what is left too.</para>
+    /// </summary>
+    private static (ResourceCost[][]? Costs, ResourceBudget Budget) Resources(
+        IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaPool opening, int reservedLife, bool keepLastLife)
+    {
+        if (!options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 })))
+            return (null, default);
+        var costs = options.Select(group => group.Select(a => new ResourceCost(
+            a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
+            a.ExtraCost?.DamageToController ?? 0,
+            a.ExtraCost?.Energy ?? 0)).ToArray()).ToArray();
+        var countsDamage = keepLastLife || reservedLife > 0;
+        var most = costs.Sum(group => group.Length == 0 ? 0 : group.Max(c => c.Life + (countsDamage ? c.Damage : 0)));
+        var payer = options.First(group => group.Count != 0)[0].Controller;
+        var start = ManaPaymentState.Start(payer, opening);
+        var room = 0;
+        while (room < most && (countsDamage
+                   ? start.HasLife(room + 1 + reservedLife, keepLastLife)
+                   : start.CanPayLife(room + 1, keepLastLife: false)))
+            room++;
+        return (costs, new ResourceBudget(room, start.Energy, countsDamage));
     }
 
     internal static bool NeedsOrderedSearch(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend = null) =>
@@ -72,13 +125,30 @@ public sealed partial class ManaPaymentResolver
         options.Any(group => group.Any(ManaPaymentState.NeedsTracking) || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
 
+    /// <summary><see cref="HasSharedResources"/> without the abilities whose
+    /// order does not matter (<see cref="ManaPaymentState.IsOrderFree"/>,
+    /// #5798): when false, the compact search's answer is the answer.
+    /// <see cref="HasSharedResources"/> still counts them: the manual list and
+    /// the rider preference treat a source with a cost as costed.</summary>
+    private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend) =>
+        options.Any(group => group.Any(a => ManaPaymentState.NeedsTracking(a) && !ManaPaymentState.IsOrderFree(a))
+            || ManaPaymentState.CanUseMoreThanOnce(group))
+        || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
+
+    /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
+    /// search for any part of <paramref name="options"/>: no filter, no tap
+    /// choice, no source used twice and no order-dependent cost.</summary>
+    private static bool EveryTierIsCompact(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend) =>
+        spend?.HasTapChoices != true && !HasRepeatedSources(options) && !HasOrderDependentCosts(options, spend)
+        && !options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
+
     private static bool HasRepeatedSources(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
     {
         var sources = new HashSet<object>(ReferenceEqualityComparer.Instance);
         return options.Any(group => group.Count != 0 && !sources.Add(group[0].Source));
     }
 
-    private static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
+    internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
         bool everySource, int required, bool manual, bool keepLastLife, int reservedLife)
     {
@@ -179,6 +249,8 @@ public sealed partial class ManaPaymentResolver
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
             if (failed.Count < EffectiveSearchBudget) failed[key] = path.Count;
             LastSearchStates++;
+            SearchStatesTotal++;
+            OrderedSearchStatesTotal++;
             // Find a short witness before exploring ways to build up filter mana.
             // In particular, a ready filter and an Island can pay {U}{U} without
             // trying every subset of the other lands that could also feed it.
