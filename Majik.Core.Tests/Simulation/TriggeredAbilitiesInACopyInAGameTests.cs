@@ -256,6 +256,29 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         copy.Of(Alice).Zones.Hand.Count.Should().Be(hand + 1, "the monarch draws one card");
     }
 
+    /// <summary>The initiative's triggers are the copy's own and the dungeon's room abilities are
+    /// carried, so the holder ventures one room at their upkeep (CR 725.2, 309.5).</summary>
+    [Fact]
+    public async Task Rule725_2_ACopyVenturesOnceAtTheHoldersUpkeep()
+    {
+        _game.SetTurn(Alice);
+        using (_game.Game.EnterScope())
+        {
+            _game.Game.TakeInitiative(Bob).Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+        Bob.Venture.Current!.Room.Should().Be(0);
+        var live = RegistrationInventory.Triggers(_game.Services).ToList();
+        using var copy = new GameCopy(_game);
+
+        RegistrationInventory.Triggers(copy.Services).Should().BeEquivalentTo(live);
+        copy.Script(Bob).QueueMode(0);
+        await copy.RunTurnAsync(Bob, 2);
+
+        copy.Of(Bob).Venture.Current!.Room.Should().BeOneOf([1, 2], "one venture moves one room down");
+        Bob.Venture.Current!.Room.Should().Be(0);
+    }
+
     /// <summary>The Ring's emblem triggers are carried, and read the copy's own Ring, so a tempt in
     /// the copy makes no second set (CR 701.54c).</summary>
     [Fact]
