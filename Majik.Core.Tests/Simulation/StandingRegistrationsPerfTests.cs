@@ -72,21 +72,17 @@ public sealed class StandingRegistrationsPerfTests(ITestOutputHelper output)
         // A block is long enough that the process clock's 16 ms tick is under 2% of it.
         const int blocks = 5, forks = 5000;
         var times = new double[blocks];
-        var walls = new double[blocks];
         for (var block = 0; block < blocks; block++)
         {
             var cpu = process.TotalProcessorTime;
-            var wall = Stopwatch.StartNew();
             for (var i = 0; i < forks; i++) fork();
             times[block] = (process.TotalProcessorTime - cpu).TotalMilliseconds / forks;
-            walls[block] = wall.Elapsed.TotalMilliseconds / forks;
         }
         Array.Sort(times);
-        Array.Sort(walls);
         var milliseconds = times[blocks / 2];
 
         var line = FormattableString.Invariant(
-            $"[STANDING-PERF] board={board} seats={seats} kb={kilobytes:F1} cpuMs={milliseconds:F4} wallMs={walls[blocks / 2]:F4}");
+            $"[STANDING-PERF] board={board} seats={seats} kb={kilobytes:F1} cpuMs={milliseconds:F4}");
         output.WriteLine(line);
         if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE_FILE") is { } file)
             File.AppendAllText(file, line + Environment.NewLine);
