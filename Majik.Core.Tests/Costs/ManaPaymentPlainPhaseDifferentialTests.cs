@@ -12,8 +12,8 @@ using Xunit.Abstractions;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
-/// #5808 — on seeded boards small enough for the search over every source, the
-/// plain phase keeps every verdict and the number of sources, never pays more
+/// #5808, #5862 — on seeded boards small enough for the search over every source,
+/// the plain phase keeps every verdict and the number of sources, never pays more
 /// life, damage or energy, and its plan pays when carried out (CR 601.2g-h).
 /// Payments of an automatic choice, of named sources that must all be used, and
 /// the prompt's list, which asks for one payment through a required source.
@@ -29,6 +29,20 @@ public sealed class ManaPaymentPlainPhaseDifferentialTests(ITestOutputHelper out
         "Gemstone Mine", "Springleaf Drum", "Aether Hub",
     ];
 
+    private static readonly string[] OrderFree =
+    [
+        "Underground River", "Shivan Reef", "Karplusan Forest", "Adarkar Wastes", "Mana Confluence",
+        "Talisman of Dominance", "Sunbaked Canyon", "Ancient Tomb", "Aether Hub",
+    ];
+
+    // What stays in the search beside them: filters, an ability that pays life
+    // in order (Spire of Industry), an opaque read, a counter.
+    private static readonly string[] Beside =
+    [
+        "Dimir Signet", "Izzet Signet", "Fire-Lit Thicket", "Sunken Ruins", "Spire of Industry",
+        "Reflecting Pool", "Gemstone Mine", "Springleaf Drum",
+    ];
+
     private static readonly string[] Costs =
     [
         "{U}", "{U}{U}", "{1}{U}", "{2}{U}{B}", "{3}{R}{G}", "{R}{R}{R}", "{4}{U}", "{6}", "{B}{B}{R}",
@@ -38,13 +52,16 @@ public sealed class ManaPaymentPlainPhaseDifferentialTests(ITestOutputHelper out
     private enum Mode { Automatic, NamedAllUsed, ListWitness }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task OnSeededSmallBoards_ThePlainPhase_AgreesWithTheSearchOverEverySource(int modeNumber)
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public async Task OnSeededSmallBoards_ThePlainPhase_AgreesWithTheSearchOverEverySource(int modeNumber, bool orderFree)
     {
         var mode = (Mode)modeNumber;
-        var random = new System.Random(5808 + modeNumber);
+        var random = new System.Random((orderFree ? 5862 : 5808) + modeNumber);
         var disagreements = new List<string>();
         var cheaper = new List<string>();
         var paid = 0;
@@ -52,7 +69,7 @@ public sealed class ManaPaymentPlainPhaseDifferentialTests(ITestOutputHelper out
 
         for (var board = 0; board < 200; board++)
         {
-            var names = Board(random);
+            var names = orderFree ? OrderFreeBoard(random) : Board(random);
             var costText = Costs[random.Next(Costs.Length)];
             var life = random.Next(1, 6);
             var energy = random.Next(2);
@@ -131,11 +148,24 @@ public sealed class ManaPaymentPlainPhaseDifferentialTests(ITestOutputHelper out
             if (!alice.ManaPool.CanPay(plain)) disagreements.Add($"{label}: the plan does not pay");
         }
 
-        output.WriteLine($"{mode}: {paid} of 200 boards paid, {plainBoards} with a plain phase, {cheaper.Count} cheaper");
+        output.WriteLine($"{mode} orderFree {orderFree}: {paid} of 200 boards paid, {plainBoards} with a plain phase, {cheaper.Count} cheaper");
         foreach (var line in cheaper) output.WriteLine(line);
         disagreements.Should().BeEmpty();
         paid.Should().BeInRange(20, 180, "the seeds cover both verdicts");
         plainBoards.Should().BeGreaterThan(50);
+    }
+
+    /// <summary>At most seven sources, mostly ones that cost life, damage or
+    /// energy, beside one or two searched in order.</summary>
+    private static List<string> OrderFreeBoard(System.Random random)
+    {
+        var names = new List<string>();
+        var free = random.Next(2, 5);
+        for (var i = 0; i < free; i++) names.Add(OrderFree[random.Next(OrderFree.Length)]);
+        var beside = random.Next(1, 3);
+        for (var i = 0; i < beside; i++) names.Add(Beside[random.Next(Beside.Length)]);
+        if (random.Next(2) == 0) names.Add(Lands[random.Next(Lands.Length)]);
+        return names.OrderBy(_ => random.Next()).ToList();
     }
 
     /// <summary>At most seven sources: plain lands and sources with a price, a

@@ -14,7 +14,7 @@ public sealed partial class ManaPaymentResolver
 {
     internal static List<IManaAbility>? FindPayment(ManaPool opening, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
-        bool keepLastLife = false, int reservedLife = 0)
+        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false)
     {
         // The suffix table is the compact form of the same search when no order
         // of activation can change a verdict: one-shot sources that are free, or
@@ -28,7 +28,7 @@ public sealed partial class ManaPaymentResolver
                 return null;
         }
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
-            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
+            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
@@ -50,6 +50,7 @@ public sealed partial class ManaPaymentResolver
             var order = best is null ? -1 : (selected.Count, Price(selected)).CompareTo((best.Count, Price(best)));
             if (order < 0 || (order == 0 && cost.HasSpendColors && ChoiceCount(selected) < ChoiceCount(best!)))
                 best = selected;
+            if (anyWitness) break;
         }
         static int ChoiceCount(IEnumerable<IManaAbility> steps) =>
             steps.OfType<ProjectedManaAbility>().Sum(a => a.Bundle.Choices.Count);
@@ -77,7 +78,7 @@ public sealed partial class ManaPaymentResolver
                 return null;
         }
 
-        return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife);
+        return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
     }
 
     private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
@@ -150,14 +151,14 @@ public sealed partial class ManaPaymentResolver
 
     internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
-        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife)
+        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false)
     {
         LastSearchStates = 0;
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
             return null;
         var groups = options.Select((group, index) => (group, index)).Where(item => item.group.Count != 0)
             .GroupBy(item => (ICard)item.group[0].Source)
-            .Select(bySource => (Source: bySource.Key, Abilities: bySource.First().group,
+            .Select(bySource => new SourceGroup(bySource.Key, bySource.First().group,
                 Required: everySource ? bySource.Count() : bySource.Any(g => g.index == required) ? 1 : 0,
                 Repeated: bySource.Skip(1).Any())).ToArray();
         if (groups.Length == 0)
@@ -171,6 +172,9 @@ public sealed partial class ManaPaymentResolver
         var failed = new Dictionary<string, int>();
         var active = new HashSet<string>();
         var witnessOnly = manual && required >= 0;
+        // A yes/no question (an offer's affordability check) or the prompt's
+        // list needs one witness, of any size or price: the first found ends it.
+        var firstWitness = witnessOnly || anyWitness;
         var depthLimit = int.MaxValue;
         var ordinals = new Dictionary<object, int>();
         var restrictions = new Dictionary<SpendRestriction, int>();
@@ -208,16 +212,19 @@ public sealed partial class ManaPaymentResolver
                 interchangeableTaps.Add(source, (source.Name, unit.Color, unit.Lasts, unit.Snow));
         }
 
-        // #5808, CR 601.2g — plain sources are decided first, once
-        // (PlainFrontier); the search in order is over the rest only.
+        // #5808, #5862, CR 601.2g — plain and order-free sources are decided
+        // first, once (PlainFrontier); the search in order is over the rest only.
         var snowMatters = cost.Snow > 0 || filters.Any(a => a.ExtraCost!.Mana!.Snow > 0);
         var chosenFromElsewhere = sacrificeEligible.Concat(tapEligible).SelectMany(set => set)
             .Concat((spend?.ObjectCosts ?? []).SelectMany(e => (e.Part ?? e.Read(payer).Part)?.Eligible ?? []))
             .Concat(nominated ?? []).Concat(spend?.Tapped ?? []).Concat(spend?.Taken ?? []).Concat(spend?.Attacking ?? [])
             .ToHashSet(ReferenceEqualityComparer.Instance);
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
-        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-            && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray();
+        var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
+        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : DecidedFirst(
+            groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
+                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray(),
+            groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
@@ -232,10 +239,12 @@ public sealed partial class ManaPaymentResolver
             // price, as the search in order uses it.
             bool Needed(IManaAbility a) =>
                 cost.HybridResolutions().Any(way => Helps(way, Count(opening), ProjectedManaAbility.CountsOf(a)));
-            starts = PlainFrontier(plainGroups.Select(g => g.Abilities).ToList(), cost,
+            var plainSources = plainGroups.Select(g => g.Abilities).ToList();
+            starts = PlainFrontier(plainSources, cost,
                 NamedTypes(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))), most, everySource,
                 usable: a => everySource && !manual || filters.Length > 0 || Needed(a),
-                idle: a => manual && !Needed(a));
+                idle: a => manual && !Needed(a),
+                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife).Budget);
         }
 
         // An offer needs only one witness, of any size: try first the starts
@@ -255,7 +264,7 @@ public sealed partial class ManaPaymentResolver
         foreach (var steps in order)
         {
             // Outside an offer, fewest plain sources first: a later start uses at least as many.
-            if (best != null && (witnessOnly || steps.Length > best.Count)) break;
+            if (best != null && (firstWitness || steps.Length > best.Count)) break;
             if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } start) continue;
             path.Clear();
             path.AddRange(steps);
@@ -296,7 +305,9 @@ public sealed partial class ManaPaymentResolver
         }
 
         // Whether a payment of at least `total` sources from here could beat the best.
-        bool CanImprove(int total, ManaPaymentState state) => best == null || Rank(total, state).CompareTo(bestRank) < 0;
+        // Once a witness is found, a question that needs only one is answered.
+        bool CanImprove(int total, ManaPaymentState state) =>
+            best == null || !firstWitness && Rank(total, state).CompareTo(bestRank) < 0;
 
         object Equivalence(ICard source)
         {
@@ -339,7 +350,7 @@ public sealed partial class ManaPaymentResolver
             var triedTaps = new HashSet<(string, ManaColor, ManaDuration, bool)>();
             foreach (var (source, ability, stillRequired, contributes) in candidates)
             {
-                if (witnessOnly && best != null) break;
+                if (firstWitness && best != null) break;
                 if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
                 if (interchangeableTaps.TryGetValue(source, out var tap) && !triedTaps.Add(tap)) continue;
                 if (!contributes && !(state.HasPaidResource && ManaPaymentState.HasVariableOutput(ability))
