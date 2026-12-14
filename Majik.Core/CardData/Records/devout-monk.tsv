@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devout Monk	hash	ea9ea2b0f3b8b0a3	
+Devout Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Monk Cleric 1/1
+Devout Monk	1	family:enters-gain-life(1)	When this creature enters, you gain 1 life.

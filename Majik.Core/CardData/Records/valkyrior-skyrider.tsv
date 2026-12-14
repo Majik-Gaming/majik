@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valkyrior Skyrider	hash	52dda81012c0aed2	
+Valkyrior Skyrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — God Warrior Hero 3/4
+Valkyrior Skyrider	1	family:combat-keyword(flying)	Flying
+Valkyrior Skyrider	2	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

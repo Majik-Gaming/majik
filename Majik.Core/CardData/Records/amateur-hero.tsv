@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amateur Hero	hash	04b6cb72a59a3bd8	
+Amateur Hero	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Hero 3/3
+Amateur Hero	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.
