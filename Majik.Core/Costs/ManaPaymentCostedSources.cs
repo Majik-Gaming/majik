@@ -62,7 +62,7 @@ public sealed partial class ManaPaymentResolver
             a.ExtraCost is not { Life: > 0 and var paid, DamageToController: 0 } || Rules.LifePayment.CanPay(a.Controller, paid);
 
         // CR 119.4, 120.3 — life is paid before damage lowers it.
-        if (best != null) return best.OrderBy(PaymentOrder).ToList();
+        if (best != null) return best.Exists(a => PaymentOrder(a) != 1) ? best.OrderBy(PaymentOrder).ToList() : best;
         var filters = options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
         if (!ordered && !filters) return null;
         if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.HasVariableOutput)))

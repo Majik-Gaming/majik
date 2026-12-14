@@ -62,7 +62,10 @@ public sealed class OrderedSearchReasonInventoryTests
     public void EveryReason_IsBoundedByATest_OrOpenWithASlowBoard()
     {
         Abilities.Keys.Should().BeEquivalentTo(Enum.GetValues<OrderedReason>().Except([OrderedReason.None]));
-        var tests = typeof(ManaPaymentResourceSearchTests).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        // A bounding test may live in any test class (#5808 adds its own).
+        var tests = typeof(OrderedSearchReasonInventoryTests).Assembly.GetTypes()
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(m => m.IsDefined(typeof(FactAttribute), inherit: true))
             .Select(m => m.Name).ToHashSet(StringComparer.Ordinal);
         foreach (var (reason, row) in Abilities.Select(p => (p.Key.ToString(), p.Value)).Concat(Board.Select(p => (p.Key, p.Value))))
         {
