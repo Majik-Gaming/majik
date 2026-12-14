@@ -158,15 +158,16 @@ public sealed partial class ManaPaymentResolver
         var groups = options.Select((group, index) => (group, index)).Where(item => item.group.Count != 0)
             .GroupBy(item => (ICard)item.group[0].Source)
             .Select(bySource => (Source: bySource.Key, Abilities: bySource.First().group,
-                Required: everySource ? bySource.Count() : bySource.Any(g => g.index == required) ? 1 : 0)).ToArray();
+                Required: everySource ? bySource.Count() : bySource.Any(g => g.index == required) ? 1 : 0,
+                Repeated: bySource.Skip(1).Any())).ToArray();
         if (groups.Length == 0)
             return Count(opening).CanPay(cost) ? [] : null;
 
         var payer = groups[0].Abilities[0].Controller;
         var initial = ManaPaymentState.Start(payer, opening);
-        var pending = groups.ToDictionary(group => group.Source, group => group.Required);
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;
+        (int Total, int Life, int Energy, int Spending) bestRank = default;
         var failed = new Dictionary<string, int>();
         var active = new HashSet<string>();
         var witnessOnly = manual && required >= 0;
@@ -197,7 +198,7 @@ public sealed partial class ManaPaymentResolver
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }));
         var equivalent = new Dictionary<ICard, object>();
         var interchangeableTaps = new Dictionary<ICard, (string Name, ManaColor Color, ManaDuration Lasts, bool Snow)>();
-        foreach (var (source, abilities, requiredUses) in groups)
+        foreach (var (source, abilities, requiredUses, _) in groups)
         {
             if (requiredUses != 0 || abilities.Count != 1 || !source.Supertypes.Contains(CardSupertype.Basic)
                 || !abilities[0].TapsAsCost || abilities[0].HasAdditionalCost
@@ -207,20 +208,95 @@ public sealed partial class ManaPaymentResolver
                 interchangeableTaps.Add(source, (source.Name, unit.Color, unit.Lasts, unit.Snow));
         }
 
-        if (witnessOnly && filters.Length > 0)
+        // #5808, CR 601.2g — plain sources are decided first, once
+        // (PlainFrontier); the search in order is over the rest only.
+        var snowMatters = cost.Snow > 0 || filters.Any(a => a.ExtraCost!.Mana!.Snow > 0);
+        var chosenFromElsewhere = sacrificeEligible.Concat(tapEligible).SelectMany(set => set)
+            .Concat((spend?.ObjectCosts ?? []).SelectMany(e => (e.Part ?? e.Read(payer).Part)?.Eligible ?? []))
+            .Concat(nominated ?? []).Concat(spend?.Tapped ?? []).Concat(spend?.Taken ?? []).Concat(spend?.Attacking ?? [])
+            .ToHashSet(ReferenceEqualityComparer.Instance);
+        var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
+        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
+            && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters)).ToArray();
+        var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
+        var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
+        var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
+        if (plainGroups.Length > 0)
         {
-            // Offers only need an executable witness. Try a payment funded
-            // by a small number of feeders before exploring larger chains.
-            depthLimit = cost.MaximumManaPayment + priceLimit + 1;
-            Visit(initial);
-            if (best != null) return best;
-            failed.Clear();
-            depthLimit = int.MaxValue;
+            // The most spare mana a payment could spend: the cost and, when
+            // each source is used once, a price for each source that has one.
+            var usedOnce = !groups.Any(g => g.Repeated || ManaPaymentState.CanUseMoreThanOnce(g.Abilities));
+            var most = usedOnce ? cost.MaximumManaPayment + priceLimit * (ordered.Length + 1) : reserve;
+            // In a manual payment, or one that need not use every source, a
+            // plain source is used for what the cost still needs or to feed a
+            // price, as the search in order uses it.
+            bool Needed(IManaAbility a) =>
+                cost.HybridResolutions().Any(way => Helps(way, Count(opening), ProjectedManaAbility.CountsOf(a)));
+            starts = PlainFrontier(plainGroups.Select(g => g.Abilities).ToList(), cost,
+                NamedTypes(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))), most, everySource,
+                usable: a => everySource && !manual || filters.Length > 0 || Needed(a),
+                idle: a => manual && !Needed(a));
         }
-        Visit(initial);
+
+        // An offer needs only one witness, of any size: try first the starts
+        // whose plain mana is nearest to what the cost takes. In order of
+        // fewest plain sources, every start too small to pay is searched
+        // through first (Treasures and Spawns beside twelve lands: about 800
+        // states for each source the prompt lists); with the most first, a
+        // start's spare mana must all feed a price before it is refused (a
+        // Refractor beside thirty lands).
+        var openingUnits = Count(opening).Total;
+        var order = witnessOnly
+            ? starts.Select((steps, found) => (steps, found))
+                .OrderBy(s => Math.Abs(cost.CheapestTotal - openingUnits
+                    - s.steps.Sum(step => ProjectedManaAbility.CountsOf(step).Total)))
+                .ThenBy(s => s.steps.Length).ThenBy(s => s.found).Select(s => s.steps)
+            : starts;
+        foreach (var steps in order)
+        {
+            // Outside an offer, fewest plain sources first: a later start uses at least as many.
+            if (best != null && (witnessOnly || steps.Length > best.Count)) break;
+            if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } start) continue;
+            path.Clear();
+            path.AddRange(steps);
+            failed.Clear();
+            if (witnessOnly && filters.Length > 0)
+            {
+                // Offers only need an executable witness. Try a payment funded
+                // by a small number of feeders before exploring larger chains.
+                depthLimit = cost.MaximumManaPayment + priceLimit + 1 + steps.Length;
+                Visit(start);
+                if (best != null) break;
+                failed.Clear();
+                depthLimit = int.MaxValue;
+            }
+            Visit(start);
+        }
         return best;
 
         ManaCounts Count(ManaPool pool) => spend is { } context ? pool.CountsFor(context) : pool.Counts;
+
+        // What a payment of `total` sources that reaches `state` costs; less is
+        // better. Fewest sources; then, among payments of several starts, as
+        // the compact search ranks them (#5798): least life and damage, then
+        // least energy, then the fewest sources that spend more than a tap (a
+        // mana price, a counter, a sacrifice). Without a plain source, only the
+        // count: the search in order takes the first it finds.
+        (int Total, int Life, int Energy, int Spending) Rank(int total, ManaPaymentState state) =>
+            plainGroups.Length == 0 ? (total, 0, 0, 0)
+            : (total, initial.Life - state.Life + state.Damage, initial.Energy - state.Energy, Spending());
+
+        // The steps so far that are more than a tap for mana.
+        int Spending()
+        {
+            var count = 0;
+            foreach (var step in path)
+                if (!step.TapsAsCost || !IsFree(step) || ManaPaymentState.ReasonFor(step) != OrderedReason.None) count++;
+            return count;
+        }
+
+        // Whether a payment of at least `total` sources from here could beat the best.
+        bool CanImprove(int total, ManaPaymentState state) => best == null || Rank(total, state).CompareTo(bestRank) < 0;
 
         object Equivalence(ICard source)
         {
@@ -235,15 +311,15 @@ public sealed partial class ManaPaymentResolver
 
         void Visit(ManaPaymentState state)
         {
-            if (best != null && path.Count >= best.Count) return;
+            if (!CanImprove(path.Count, state)) return;
             var counts = Count(state.Pool);
             var pays = counts.CanPay(cost);
             if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife))
             {
-                if (!manual || AllCanHelp()) best = path.ToList();
+                if (!manual || AllCanHelp()) (best, bestRank) = (path.ToList(), Rank(path.Count, state));
                 return;
             }
-            if (path.Count == depthLimit || (best != null && path.Count + 1 >= best.Count)) return;
+            if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
 
             var key = ResourceKey(state);
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
@@ -254,7 +330,7 @@ public sealed partial class ManaPaymentResolver
             // Find a short witness before exploring ways to build up filter mana.
             // In particular, a ready filter and an Island can pay {U}{U} without
             // trying every subset of the other lands that could also feed it.
-            var candidates = groups.SelectMany(group => group.Abilities.Select(ability =>
+            var candidates = ordered.SelectMany(group => group.Abilities.Select(ability =>
             {
                 var contributes = !pays && cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(ability)));
                 return (group.Source, Ability: ability, Required: pending[group.Source] > 0, Contributes: contributes);

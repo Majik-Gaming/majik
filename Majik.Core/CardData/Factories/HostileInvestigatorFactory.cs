@@ -2,7 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -59,8 +58,6 @@ public static class HostileInvestigatorFactory
             targetRequests: new[] { TargetRequest.For(TargetSpec.Opponent()) });
         card.AddAbility(enters);
 
-        var anyDiscard = BatchedTriggerCondition.On<DiscardedEvent>((_, _) => true);
-
         var investigate = Effect.WithContext(
             $"{CardName}: a discard happened — investigate (CR 701.16, once each turn)",
             rc => Fx.Investigate(rc.You(card), ResolvingGame.Zones(rc, null)));
@@ -68,7 +65,7 @@ public static class HostileInvestigatorFactory
         card.AddAbility(new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: anyDiscard,
+            condition: Triggers.OneOrMorePlayersDiscard(),
             effects: new IEffect[] { investigate },
             activeZones: new[] { ZoneType.Battlefield })
         {

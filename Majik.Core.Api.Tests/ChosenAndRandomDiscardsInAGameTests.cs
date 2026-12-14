@@ -238,7 +238,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
     }
 
     /// <summary>CR 603.12 — "you may discard a card. When you do": the card is chosen, then the reflexive
-    /// trigger is targeted. Inti's own "whenever you discard" line is #5868's.</summary>
+    /// trigger is targeted.</summary>
     [Fact]
     public async Task Inti_TheChosenCardIsDiscarded_AndTheAttackerGrows()
     {
@@ -249,8 +249,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         var kept = Hand(game, game.Alice, "Memnite");
         var temper = Hand(game, game.Alice, Temper);
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
-        game.Script(game.Alice).QueueYesNo(true); // the attack trigger
-        game.Script(game.Alice).QueueYesNo(true); // the discard
+        game.Script(game.Alice).QueueYesNo(true); // "you may discard a card", asked once
         game.Script(game.Alice).QueueFromHand(temper);
         game.Script(game.Alice).QueueTargets([attacker]);
         var seen = new List<(int Counters, bool Trample)>();

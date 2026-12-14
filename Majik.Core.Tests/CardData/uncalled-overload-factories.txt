@@ -162,7 +162,6 @@ CrossroadsVillageFactory
 CruelCelebrantFactory
 CrumblingNecropolisFactory
 CrumblingVestigeFactory
-CryptcallerChariotFactory
 CrypticCoatFactory
 CultivatorColossusFactory
 CuratorOfMysteriesFactory
@@ -483,7 +482,6 @@ ManaVaultFactory
 ManabarbsFactory
 ManifoldMouseFactory
 MaraudingBlightPriestFactory
-MaraudingMakoFactory
 MarduWoeReaperFactory
 MarketwatchPhantomFactory
 MarshalOfTheLostFactory

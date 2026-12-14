@@ -246,11 +246,11 @@ public static class EachPlayer
         var bus = ResolvingGame.EventBus(rc, eventBus);
         var discarded = new List<Answered<ICard>>();
         foreach (var (player, pick) in chosen)
-        {
-            if (pick is null || pick.Zone != ZoneType.Hand) continue;
-            Fx.DiscardCard(player, pick, wasCost: false, bus);
-            discarded.Add(new Answered<ICard>(player, pick));
-        }
+            if (pick is not null && pick.Zone == ZoneType.Hand) discarded.Add(new Answered<ICard>(player, pick));
+        // CR 101.4, 603.2c — the chosen cards are discarded at the same time.
+        using (ZoneService.SimultaneouslyIn(discarded.Select(d => d.Player)))
+            foreach (var (player, pick) in discarded)
+                Fx.DiscardCard(player, pick, wasCost: false, bus);
         return discarded;
     }
 }
