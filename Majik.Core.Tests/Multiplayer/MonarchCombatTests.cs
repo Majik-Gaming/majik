@@ -315,7 +315,7 @@ public sealed class MonarchCombatTests
         Assert.Same(table.Bob, table.Game.Monarch);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4535")]
+    [Fact]
     public async Task FirstStrikeCanTransferTheCrownBeforeOrdinaryDamage()
     {
         using var table = CrownedTable();

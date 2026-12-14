@@ -1,7 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -28,6 +31,52 @@ namespace Majik.Core.Tests.Simulation;
 public sealed class CombatStateResumeTests
 {
     private readonly TestGame _game = new();
+
+    [Fact]
+    public async Task ResumeIntoBlocks_CanRespondInTheCopyBetweenTheDamageSteps()
+    {
+        var (alice, bob) = (_game.Alice, _game.Bob);
+        var ace = (Permanent)_game.Place(alice, "Fencing Ace");
+        _game.Place(alice, "Forest");
+        var growth = _game.Place(alice, "Giant Growth", ZoneType.Hand);
+        ace.Tap();
+        LiveAttack.Declare(alice, bob, ace);
+        var before = StateFingerprint.Of(_game.Players, _game.Services.Stack, _game.Services.Triggers.PendingCount);
+        var liveHits = _game.Record<CombatDamageDealtEvent>();
+        var script = new ScriptedAgent { PlainAnswers = true };
+        var sandbox = SandboxGame.From(_game.Players, rng: new GameRandom(1),
+            agentFactory: p => p.Id == alice.Id ? script : new ScriptedAgent { PlainAnswers = true },
+            cardRepo: new EmbeddedCardRepository());
+        var copyAlice = sandbox.State.PlayerFor(alice);
+        var copyBob = sandbox.State.PlayerFor(bob);
+        var copyAce = copyAlice.Zones.Battlefield.GetCards().Single(c => c.InstanceId == ace.InstanceId);
+        var copyGrowth = copyAlice.Zones.Hand.GetCards().Single(c => c.InstanceId == growth.InstanceId);
+        script.QueueTargets([copyAce]);
+        var steps = new List<StepStateType>();
+        var hits = new List<int>();
+        var attacks = 0;
+        sandbox.Bus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        sandbox.Bus.Subscribe<CombatDamageDealtEvent>(e => hits.Add(e.Amount));
+        sandbox.Bus.Subscribe<CreatureAttacksEvent>(_ => attacks++);
+        script.QueuePriorityAt(StepStateType.CombatDamage, ctx =>
+        {
+            Assert.False(ctx.Combat!.CombatDamageDealt);
+            Assert.Equal(19, copyBob.LifeTotal);
+            return new PriorityAction.CastSpell(copyGrowth, []);
+        });
+
+        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+
+        Assert.Empty(script.ActionsReversed);
+        Assert.Equal([StepStateType.CombatDamage, StepStateType.CombatDamage, StepStateType.EndOfCombat],
+            steps.Where(s => s is >= StepStateType.BeginningOfCombat and <= StepStateType.EndOfCombat));
+        Assert.Equal([1, 4], hits);
+        Assert.Equal(15, copyBob.LifeTotal);
+        Assert.Equal(0, attacks);
+        Assert.Empty(liveHits);
+        Assert.True(ace.IsAttacking());
+        Assert.Equal(before, StateFingerprint.Of(_game.Players, _game.Services.Stack, _game.Services.Triggers.PendingCount));
+    }
 
     [Fact]
     public async Task ResumeIntoBlocks_ReachesDefenderWithRealAttack_NoRedeclaration()
