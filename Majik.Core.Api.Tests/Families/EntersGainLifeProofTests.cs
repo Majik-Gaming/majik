@@ -185,12 +185,18 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         life.Should().ContainSingle().Which.NewLife.Should().Be(20 + 2 * amount);
     }
 
-    [Fact]
-    public async Task TheTriggerKeepsItsController_WhenThePermanentChangesHands()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheTriggerKeepsItsController_WhenThePermanentChangesHands(bool fromTheRecord)
     {
         using var scene = new Scene(seats: 3);
         var game = scene.Game;
-        var card = (Permanent)await game.EnterAsync(game.Alice, Cleric);
+        // The printed card's own build, and the family's record (EffectDef.GainLife), whose "you" is
+        // the resolving ability's controller, not the source's controller at resolution.
+        var card = (Permanent)(fromTheRecord
+            ? await game.EnterAsync(game.Alice, EntersGainLifeProof.Build(game.Alice, 4))
+            : await game.EnterAsync(game.Alice, Cleric));
         AtPriority(game, card, () => game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob)));
         await game.ResolveAsync();
 
