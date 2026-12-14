@@ -73,6 +73,43 @@ public sealed class PlainSourceManaOfferTests(ITestOutputHelper output)
         Assert.All(sources, source => Assert.True(source.IsTapped));
     }
 
+    // #5903 — after Channel resolves, its life payment is one more way to make
+    // mana: the painlands are still decided once, and a spell no payment makes
+    // is refused within the bound (CR 119.4, 120.3, 605.3a).
+    [Fact]
+    public async Task InAGame_AfterChannelResolves_OffersAndPaysWithinTheBound()
+    {
+        using var game = new TestGame(format: Rules.GameFormat.Vintage);
+        var sources = new[]
+            {
+                "Dimir Signet", "Underground River", "Shivan Reef", "Adarkar Wastes", "Yavimaya Coast",
+                "Karplusan Forest", "Caves of Koilos",
+            }
+            .Select(name => (Permanent)game.Place(game.Alice, name)).ToList();
+        game.SetTurn(game.Alice);
+        var channel = game.Place(game.Alice, "Channel", ZoneType.Hand);
+        game.AddMana(game.Alice, "GG");
+        Assert.True(await game.CastAsync(game.Alice, channel));
+        await game.ResolveAsync();
+        var tooDear = InHand(game, new Artifact("Too dear", "{30}{U}{B}"));
+        var payable = InHand(game, new Artifact("Payable", "{16}{U}{B}"));
+
+        ManaPaymentResolver.ResetSearchStates();
+        var legal = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+        var states = ManaPaymentResolver.SearchStatesTotal;
+
+        output.WriteLine($"offer: {states} states, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
+        Assert.Contains(payable.InstanceId, legal.CastableCardIds);
+        Assert.DoesNotContain(tooDear.InstanceId, legal.CastableCardIds);
+        Assert.InRange(states, 1, 5_000);
+        Assert.Equal(20, game.Alice.LifeTotal);
+        Assert.True(await game.CastAsync(game.Alice, payable));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, payable.Zone);
+        Assert.All(sources, source => Assert.True(source.IsTapped));
+        Assert.True(game.Alice.LifeTotal < 12, "Channel paid for what the permanents could not");
+    }
+
     /// <summary>The prompt's list asks, for each source searched in order, for
     /// one payment that uses it. Any payment will do, so the plain lands are
     /// tried with the most mana first: no search through every start too small

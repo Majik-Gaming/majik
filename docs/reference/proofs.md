@@ -19,6 +19,8 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 A whole-line family gets the six scenarios (step L16) from a `WholeLineProof<TFamily>` (`Majik.Core.Api.Tests/Families/WholeLineProof.cs`, #5883) and `ProofForm.Scenarios` on the family. The base reads the pool's readings from every printed line, refuses a reading the render cannot write back (which kills the mutants of `Self` and `Rest` for a family that ignores them), adds the mutants of `Family`, `Self` and `Rest` to the family's own parameter mutants, and sweeps one partition's per-card games under `ControlChange`, `ThreeSeats` or `Copy`. `Families/Fixtures/EntersGainLifeLineFixture.cs` is the worked example; a fixture whole-line family is audited but claims no line (`FamilyRegistry.LineFamilies` is the engine's families only).
 
+`combat-keyword` plays and mutates every printed keyword list using a definition-built creature (#5884). The first printed keyword selects the partition. The catalog uses its per-card games for proof until the remaining scenarios in #5882 are complete.
+
 `enters-gain-life` (#5905) uses this kit for fixed positive life gains when a one-face permanent enters (CR 603.6a, 109.5, 119.3). It includes the gain lands and exercises the `EntersSelf` trigger frame with `EffectDef.GainLife`. Its proof partitions are `1` and `more than 1`. A guard compares hand-written card builders for these lines with main so the set of legacy builders can only shrink.
 
 ### Printed text is cut into lines in one place (L7, #5377)
