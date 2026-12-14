@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -154,6 +155,7 @@ public sealed class NextUntapStepOfAPlayerInAGameTests : IDisposable
         snake.IsToken.Should().BeTrue();
         (snake.GetEffectivePower(), snake.GetEffectiveToughness()).Should().Be((5, 4));
         snake.HasSubtype(CardSubtype.Snake).Should().BeTrue();
+        snake.GetEffectiveColors().Should().Equal(ManaColor.Green);
         var late = Land(Alice, "Island");
         Tap(forest, late, snake, bobs);
         await TurnAsync(Bob, 2);
