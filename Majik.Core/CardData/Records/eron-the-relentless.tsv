@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eron the Relentless	hash	6385922e53c43253	
+Eron the Relentless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Human Rogue 5/2
+Eron the Relentless	1	family:combat-keyword(haste)	Haste
+Eron the Relentless	2	family:regenerate-self({R}{R}{R})	{R}{R}{R}: Regenerate Eron.
