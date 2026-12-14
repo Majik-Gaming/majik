@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tangle Hulk	hash	2836267f4e8e1eaf	
+Tangle Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Phyrexian Beast 5/3
+Tangle Hulk	1	family:regenerate-self({2}{G})	{2}{G}: Regenerate this creature.

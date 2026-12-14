@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wolfir Avenger	hash	0efdc5f3db0ee521	
+Wolfir Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Wolf Warrior 3/3
+Wolfir Avenger	1	family:flash(this)	Flash
+Wolfir Avenger	2	family:regenerate-self({1}{G})	{1}{G}: Regenerate this creature.

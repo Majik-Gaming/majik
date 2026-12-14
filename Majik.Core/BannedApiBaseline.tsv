@@ -3520,8 +3520,7 @@ non-static card lambda	CardData/OracleManaBinder.cs	15
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/OracleTriggeredAbilityBinder.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/OracleTriggeredAbilityBinder.cs	2
 non-static card lambda	CardData/OracleTriggeredAbilityBinder.cs	42
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Parsing/KeywordRegistry.cs	1
-non-static card lambda	CardData/Parsing/KeywordRegistry.cs	114
+non-static card lambda	CardData/Parsing/KeywordRegistry.cs	113
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SagaBinder.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SagaBinder.cs	1
 non-static card lambda	CardData/SagaBinder.cs	7
@@ -3657,7 +3656,6 @@ GetAwaiter().GetResult()	Game/TurnDriver.cs	1
 new EventBus	Game/TurnDriver.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	Keywords/ExertLinkedEffects.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Keywords/ExertLinkedEffects.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Keywords/ProwessFactory.cs	1
 IPlayerAgent.ChooseAsync(GameContext, ChoiceRequest, CancellationToken)	Players/Agents/BaselineAnswers.cs	18
 IPlayerAgent.ChooseCardNameAsync(GameContext?, IReadOnlyList<string>, string, string, CancellationToken)	Players/Agents/BaselineAnswers.cs	1
 IPlayerAgent.ChooseModeAsync(GameContext, IReadOnlyList<string>, IReadOnlyList<BotIntent>?, CancellationToken)	Players/Agents/BaselineAnswers.cs	1

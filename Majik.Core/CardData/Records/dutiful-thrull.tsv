@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dutiful Thrull	hash	2fcfd08595467b85	
+Dutiful Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Thrull 1/1
+Dutiful Thrull	1	family:regenerate-self({B})	{B}: Regenerate this creature.

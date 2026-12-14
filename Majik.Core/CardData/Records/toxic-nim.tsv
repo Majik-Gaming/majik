@@ -1,0 +1,5 @@
+card	line	proved by	text
+Toxic Nim	hash	41f3cadad007fe3a	
+Toxic Nim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Phyrexian Zombie 4/1
+Toxic Nim	1	family:infect(this)	Infect
+Toxic Nim	2	family:regenerate-self({B})	{B}: Regenerate this creature.

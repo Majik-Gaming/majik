@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drudge Reavers	hash	e294d5c3b5ce9f6d	
+Drudge Reavers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Skeleton 2/1
+Drudge Reavers	1	family:flash(this)	Flash
+Drudge Reavers	2	family:regenerate-self({B})	{B}: Regenerate this creature.

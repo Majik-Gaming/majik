@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selesnya Sentry	hash	7995fbfb2ef28135	
+Selesnya Sentry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Elephant Soldier 3/2
+Selesnya Sentry	1	family:regenerate-self({5}{G})	{5}{G}: Regenerate this creature.
