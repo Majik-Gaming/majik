@@ -1,5 +1,5 @@
 card	line	proved by	text
 Drakuseth, Maw of Flames	hash	4391eaee5cd52213	
-Drakuseth, Maw of Flames	0	-	{4}{R}{R}{R} Legendary Creature — Dragon 7/7
+Drakuseth, Maw of Flames	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R}{R} Legendary Creature — Dragon 7/7
 Drakuseth, Maw of Flames	1	-	Flying
-Drakuseth, Maw of Flames	2	-	Whenever Drakuseth attacks, Drakuseth deals 4 damage to any target and 3 damage to each of up to two other targets.
+Drakuseth, Maw of Flames	2	DrakusethInAGameTests.Rule115_1b_NoneOfTheOtherTargetsMayBeChosen, DrakusethInAGameTests.Rule115_3_AnOtherTargetIsNotTheFirstTarget, DrakusethInAGameTests.Rule115_3_TheSameObjectCannotBeBothOtherTargets, DrakusethInAGameTests.Rule601_2c_FourToTheFirstTarget_AndThreeToEachOfTwoOthers	Whenever Drakuseth attacks, Drakuseth deals 4 damage to any target and 3 damage to each of up to two other targets.

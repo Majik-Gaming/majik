@@ -61,6 +61,7 @@ public class StateBasedActions
         yield return new RoleCheck();
         yield return new BattleDestroyedCheck();
         yield return new SagaSacrificedCheck();
+        yield return new DungeonCompletedCheck();
         yield return new SpellWithNoCardCheck();
         yield return new CreatureDeathCheck();
         yield return new PlaneswalkerDeathCheck();

@@ -41,6 +41,28 @@ internal static class EffectQuestions
         return chosen is { Count: > 0 } ? chosen[0] : 0;
     }
 
+    /// <summary>Which dungeon to venture into (CR 701.49a).</summary>
+    public static Task<int> DungeonAsync(
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> dungeons,
+        CancellationToken ct = default) =>
+        VentureAsync(decisions, player, view, "Choose a dungeon to venture into.", dungeons, ct);
+
+    /// <summary>Which room to move the venture marker into (CR 309.5a).</summary>
+    public static Task<int> RoomAsync(
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<string> rooms,
+        CancellationToken ct = default) =>
+        VentureAsync(decisions, player, view, "Choose the next room.", rooms, ct);
+
+    private static async Task<int> VentureAsync(
+        IDecisions decisions, Player player, GameContext? view, string question, IReadOnlyList<string> options,
+        CancellationToken ct)
+    {
+        var chosen = await decisions.Ask(
+            new ChooseOption(player, new DecisionContext(DecisionReason.Venture, question) { View = view }, options),
+            ct).ConfigureAwait(false);
+        return chosen is { Count: > 0 } ? chosen[0] : 0;
+    }
+
     /// <summary>The X of <paramref name="source"/>, from 0. No upper bound is
     /// put to the seat: the asking effect takes as much of the answer as can
     /// be paid.</summary>
