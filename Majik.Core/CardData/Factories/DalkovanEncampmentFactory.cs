@@ -162,10 +162,8 @@ public static class DalkovanEncampmentFactory
 
     /// <summary>
     /// Install the "whenever a creature you control attacks this turn,
-    /// create two 1/1 red Warrior tokens" triggered ability. The trigger
-    /// is registered with <paramref name="triggers"/> (when supplied) and
-    /// a companion <see cref="DelayedTriggeredAbility"/> fires at the next
-    /// end step to unregister it.
+    /// create two 1/1 red Warrior tokens" delayed triggered ability, which
+    /// lasts until the turn ends (<see cref="RepeatingDelayedTriggeredAbility"/>).
     /// </summary>
     private static void InstallAttackTrigger(
         Permanent land,
@@ -179,8 +177,6 @@ public static class DalkovanEncampmentFactory
         // The per-attack token effect: fires each time one of the
         // controller's creatures attacks while this trigger is live.
         // "Two 1/1 red Warrior creature tokens" (CR 111 / CR 111.4).
-        TriggeredAbility? attackTrigger = null;
-
         var tokenEffect = new Effect(
             $"{CardName}: create {TokenCount} tapped and attacking 1/1 red Warrior tokens",
             async rc =>
@@ -194,36 +190,19 @@ public static class DalkovanEncampmentFactory
                 MobilizeHelper.SacrificeAtNextEndStep(land, ctrl, minted, ResolvingGame.Triggers(rc, triggers));
             });
 
-        // Condition: any CreatureAttacksEvent for a creature controlled
-        // by the Dalkovan Encampment controller. CR 508.1f.
-        attackTrigger = new TriggeredAbility(
+        // CR 603.7a, 603.7c — "this turn" makes it a delayed triggered ability created as the
+        // ability resolves, controlled by its controller (CR 603.7d), that triggers each time
+        // until the turn ends (cleanup, CR 514.2). Condition: a creature that player controls
+        // attacks (CR 508.1f).
+        var attackTrigger = new RepeatingDelayedTriggeredAbility(
             source: land,
             controller: controller,
             condition: new EventTriggerCondition<CreatureAttacksEvent>(
-                (e, _) => ReferenceEquals(e.Attacker.Controller, land.Controller ?? owner)),
-            effects: new IEffect[] { tokenEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        triggers.RegisterTriggeredAbility(attackTrigger);
-
-        // CR 603.7 — DelayedTriggeredAbility to unregister the attack
-        // trigger at the start of the next end step, modelling the
-        // "this turn" duration of the printed effect.
-        var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
-        var cleanupEffect = new Effect(
-            $"{CardName}: unregister attack-token trigger (EOT cleanup)",
-            () => triggers.UnregisterTriggeredAbility(attackTrigger));
-
-        var cleanup = new DelayedTriggeredAbility(
-            source: land,
-            controller: controller,
+                (e, _) => ReferenceEquals(e.Attacker.Controller, controller)),
             about: About.NoObject,
-            condition: new EventTriggerCondition<StepStartedEvent>(
-                (e, _) => e.StepType == Majik.Core.StateMachine.StepStateType.End
-                          && e.Timestamp > resolvedAt),
-            effects: new IEffect[] { cleanupEffect });
+            effects: new IEffect[] { tokenEffect });
 
-        triggers.RegisterDelayed(cleanup);
+        triggers.RegisterDelayed(attackTrigger);
     }
 
     /// <summary>

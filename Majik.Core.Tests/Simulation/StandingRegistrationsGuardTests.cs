@@ -28,7 +28,7 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         ["GameServices.Effects"] = "carried (StandingRegistrations)",
         ["GameServices.Replacements"] = "carried (StandingRegistrations)",
         ["GameServices.EventBus"] = "carried (StandingRegistrations): the typed handlers",
-        ["GameServices.Triggers"] = "not carried: #5823",
+        ["GameServices.Triggers"] = "carried (StandingRegistrations)",
         ["GameServices.AttackRestrictions"] = "not carried: #5824",
         ["GameServices.Registries"] = "the stores below",
         ["GameServices.Stack"] = "copied by GameStateCloner",

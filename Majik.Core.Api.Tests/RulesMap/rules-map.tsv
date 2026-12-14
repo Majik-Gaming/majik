@@ -722,7 +722,7 @@ rule	status	mechanism	owner
 309.4	implemented	DungeonDefinition	
 309.4a	implemented	Dungeon; Game	
 309.4b	not started		
-309.4c	proved in a game	Dungeon; DungeonRoomDefinition; GameBuilder; ...	
+309.4c	proved in a game	Dungeon; DungeonRoomDefinition; VentureMarkerMovedEvent	
 309.5	proved in a game	DungeonDefinition	
 309.5a	implemented	EffectQuestions	
 309.5b	not started		
@@ -889,7 +889,7 @@ rule	status	mechanism	owner
 502.3	proved in a game	UntapStepRestrictions; Fx; MayRemainTappedAbility; ...	
 502.4	not started		
 503.1	cited elsewhere		
-503.1a	implemented	TriggerDef	
+503.1a	proved in a game	TriggerDef	
 503.2	not started		
 504.1	proved in a game	TurnDriver	
 504.2	not started		
@@ -1066,14 +1066,14 @@ rule	status	mechanism	owner
 603.1	proved in a game	OracleTriggeredAbilityBinder; CardDefRuntime; ManlandBinder; ...	
 603.1a	not started		#5338
 603.1b	not started		#5338
-603.2	proved in a game	Triggers; OracleTriggeredAbilityBinder; TriggerManager; ...	
+603.2	proved in a game	Triggers; TriggerManager; OracleTriggeredAbilityBinder; ...	
 603.2a	cited elsewhere		#5319
 603.2b	tested only		#5319
 603.2c	proved in a game	CountersService; StateBasedActions; BatchedTriggerCondition; ...	
 603.2d	not started		#5310; #5319
 603.2e	proved in a game	Game; ZoneService; DesignationRules; ...	
 603.2f	not started		#5319
-603.2g	cited elsewhere		#5319
+603.2g	tested only		#5319
 603.2h	not started		#5319
 603.3	proved in a game	TriggeredAbility; CardDefRuntime; TriggerManager; ...	
 603.3a	proved in a game	ManlandBinder; TriggeredAbility; OracleActivatedAbilityBinder; ...	
@@ -2397,7 +2397,7 @@ rule	status	mechanism	owner
 702.179a	implemented	StartYourEnginesCheck	
 702.179b	not started		
 702.179c	implemented	SpeedRules	
-702.179d	implemented	GameBuilder; SpeedRules	
+702.179d	proved in a game	GameBuilder; SpeedRules	
 702.179e	implemented	ConditionDef; Player; SpeedRules	
 702.179f	implemented	Player; QuantityDef; SpeedRules	
 702.180	proved in a game	LandActivatedAbilityBinder	
