@@ -44,6 +44,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public ImmutableHashSet<(ICard, string)> UsedThisTurn { get; private init; } =
         ImmutableHashSet<(ICard, string)>.Empty;
     public int Damage { get; private init; }
+    /// <summary>#5903 — the part of <see cref="Damage"/> that is dealt after
+    /// every payment <see cref="PaysLifeAhead"/> still to come
+    /// (<see cref="DecidedAhead"/>).</summary>
+    private int Owed { get; init; }
     public bool HasPaidResource { get; private init; }
 
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
@@ -103,6 +107,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     internal static bool HasVariableOutput(IManaAbility ability) =>
         BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice };
 
+    /// <summary>#5903 — whether the search in order can find a source making
+    /// more than it shows now, so that what each shows is no upper bound. A
+    /// graveyard read cannot: the search puts no card into a graveyard, it only
+    /// leaves cards out (<see cref="ManaRead.Graveyard{T}"/>; Majik-Gaming/majik#5931
+    /// is the payment this misses).</summary>
+    internal static bool CanShowMoreLater(IManaAbility ability) => HasVariableOutput(ability)
+        && BaseAbility(ability) is not ManaAbility { OutputRead.From: ManaReadFrom.Graveyard };
+
     public static bool NeedsTracking(IManaAbility ability) => ReasonFor(ability) != OrderedReason.None;
 
     internal static OrderedReason ReasonFor(IManaAbility ability)
@@ -134,6 +146,44 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         ReasonFor(ability) is OrderedReason.PaidLife or OrderedReason.DamageToYou or OrderedReason.PaidEnergy
         && ability.TapsAsCost && !ability.CostSacrificesOrDiscards
         && ability.ExtraCost is { Opaque: false, OnlyTaps: false };
+
+    /// <summary>#5903 — whether this mana ability has a read the search cannot
+    /// make: a condition or an output nobody declared (<see cref="ManaRead"/>),
+    /// so it may not follow a paid resource (<see cref="Advance"/>).</summary>
+    internal static bool HasOpaqueRead(IManaAbility ability) =>
+        BaseAbility(ability) is ManaAbility { HasOpaqueCondition: true } or ManaAbility { HasOpaqueOutput: true };
+
+    /// <summary>#5903, CR 601.2g — an opaque read whose ability only taps: it
+    /// needs no earlier activation, so it can always be activated before
+    /// anything is paid.</summary>
+    internal static bool ReadsTheBoardFirst(IManaAbility ability) =>
+        ability.TapsAsCost && Costs.ManaPaymentResolver.IsFree(ability) && HasOpaqueRead(ability);
+
+    /// <summary>
+    /// #5903 — a life payment that nothing has to come before: its only cost
+    /// besides tapping is life (no mana price, counter, sacrifice or other
+    /// part) and what it makes is declared (Spire of Industry, Channel, Mana
+    /// Confluence). Any payment stays legal with it made before every damage
+    /// (CR 119.4, 120.3): damage has no condition, and life payments only need
+    /// the life total to cover their sum.
+    /// </summary>
+    internal static bool PaysLifeAhead(IManaAbility ability) =>
+        ability.ExtraCost is
+        {
+            Life: > 0, DamageToController: 0, Energy: 0, Mana: null, Component: null,
+            Opaque: false, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false,
+        }
+        && !ability.CostSacrificesOrDiscards && !HasVariableOutput(ability) && !HasOpaqueRead(ability);
+
+    /// <summary>
+    /// #5903 — this state after activations decided ahead of a search: they
+    /// may be ordered after any opaque read the search activates, so no
+    /// resource counts as paid before it, and when
+    /// <paramref name="damageLast"/> their damage is dealt after the search's
+    /// <see cref="PaysLifeAhead"/> payments.
+    /// </summary>
+    internal ManaPaymentState DecidedAhead(bool damageLast) =>
+        this with { HasPaidResource = false, Owed = damageLast ? Damage : 0 };
 
     public bool CanPayLife(int amount, bool keepLastLife) =>
         (amount == 0 || HasLife(amount, keepLastLife: false) && Rules.LifePayment.CanPay(Payer, amount))
@@ -177,7 +227,9 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var energy = price?.Energy ?? 0;
         reservedLife += spend?.ReservedLife ?? 0;
         var damage = price?.DamageToController ?? 0;
-        if (energy > Energy || !CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
+        // #5903 — damage that is dealt later does not stand against this payment.
+        var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { Damage = Damage - Owed } : this;
+        if (energy > Energy || !payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
             yield break;
         if (keepLastLife && damage > 0 && !HasLife(damage + life + reservedLife, keepLastLife: true)) yield break;
 

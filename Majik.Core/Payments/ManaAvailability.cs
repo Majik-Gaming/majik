@@ -176,7 +176,7 @@ internal sealed class ManaAvailability
             .Where(s => !ReferenceEquals(s.Card, _context.Exclude) && !ReferenceEquals(s.Card, excludedSource))
             .Select(s => s.For(spend, cost.MaximumManaPayment)).OfType<Source>().ToList();
         var options = sources.Select(s => s.Abilities).ToList();
-        if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.HasVariableOutput)))
+        if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
         {
             var capacity = pool.Total + sources.Sum(s => s.Abilities.Max(a => a.ManaGenerated.TotalValue));
             if (capacity < cost.CheapestTotal - cost.PhyrexianPips.Count) return false;

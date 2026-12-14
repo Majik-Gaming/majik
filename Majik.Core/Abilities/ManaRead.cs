@@ -7,7 +7,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Abilities;
 
 /// <summary>A CR 605 read shared by live activation and the ordered payment projection.</summary>
-internal enum ManaReadFrom { Battlefield, SourceCounters, FixedChoice }
+internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate)
 {
@@ -34,6 +34,17 @@ internal static class ManaRead
             // play, read the current controller, including after a control change.
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
+            return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
+        }).Live;
+
+    /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
+    /// <paramref name="evaluate"/> must not give more for fewer cards: the
+    /// payment search takes what it gives now as the most it can give
+    /// (<see cref="Payments.ManaPaymentState.CanShowMoreLater"/>).</summary>
+    internal static Func<T> Graveyard<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate) =>
+        new ManaRead<T>(ManaReadFrom.Graveyard, state =>
+        {
+            var cards = (source.Controller ?? source.Owner)?.Zones.Graveyard.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
         }).Live;
 
