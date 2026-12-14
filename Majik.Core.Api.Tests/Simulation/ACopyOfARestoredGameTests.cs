@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.Simulation;
 /// game it was saved from. Three seats, through the facade.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "plays one game; the reflection is in the inventory it compares it by")]
 public sealed partial class ACopyOfARestoredGameTests
 {
     [Fact]

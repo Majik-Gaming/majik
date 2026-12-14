@@ -22,6 +22,7 @@ namespace Majik.Core.Tests.Simulation;
 /// apply: a copy is the same game, so nothing is made again with a new stamp
 /// (CR 613.7). Three seats throughout.
 /// </summary>
+[Trait("NotAGuard", "plays its own games; the reflection is in the inventory it compares them by")]
 public sealed class StandingRegistrationsInACopyInAGameTests
 {
     private readonly TestGame _game = new(
