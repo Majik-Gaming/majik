@@ -7,6 +7,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Combat;
@@ -17,12 +18,8 @@ namespace Majik.Core.Combat;
 ///   1. declare attackers, staged (<see cref="AttackDeclaring"/>, CR 508.1)
 ///   2. begin the declare blockers step; each attacked defending player
 ///      declares, staged (<see cref="BlockDeclaring"/>, CR 509.1, 802.4)
-///   3. damage steps (CR 510.2/.3):
-///       a. first-strike step — only first/double strike creatures deal damage
-///       b. SBA cleanup
-///       c. regular step — non-first-strike + double-strike again
-///       d. SBA cleanup
-///   4. publish <see cref="CombatDamageDealtEvent"/> per damage instance
+///   3. assign and deal combat damage, with a priority round before the second
+///      damage step when first strike or double strike splits it (CR 510.1–4)
 ///
 /// Keywords honored: First strike, Double strike, Deathtouch, Lifelink,
 /// Trample, Indestructible, Vigilance. Deathtouch effect:
@@ -66,20 +63,13 @@ public sealed class CombatFlow
             $"{attacker.Name} is seated in no game, and a combat is a game's (Game.Combat): build the game with GameBuilder.");
 
     /// <param name="grantStepPriority">
-    /// CR 508.4 / 509.4 — invoked at the end of the declare-attackers step
-    /// (after attackers are declared and each <see cref="CreatureAttacksEvent"/>
-    /// has published) and again at the end of the declare-blockers step (after
-    /// blockers are declared and each <see cref="CreatureBlocksEvent"/> has
-    /// published). Players get priority in each of these steps, so the engine
-    /// runs a full priority round here: pending "attacks"/"blocks" triggers
-    /// (CR 508.1f / 509.1h) are put on the stack (CR 603.3), state-based actions
-    /// are checked (CR 704), the stack resolves, and players may respond — all
-    /// BEFORE combat proceeds to the next step. <see cref="TurnDriver"/> supplies
-    /// its real priority round here. Null (direct unit-test callers with no
-    /// priority/stack infrastructure) skips the windows, preserving the legacy
-    /// "declare → declare → damage" shape those tests assert against.
+    /// CR 508.4, 509.4, 510.3–4 — <see cref="TurnDriver"/> runs a full priority
+    /// round after attackers and blockers are declared and after the first
+    /// damage batch in split combat. It settles state-based actions and pending
+    /// triggers (CR 117.5, 704.3, 603.3) and lets players act before the next
+    /// step. Direct callers may omit the callback.
     /// </param>
-    /// <param name="enterStep">CR 509.1 — begins a later combat step, before
+    /// <param name="enterStep">CR 509.1, 510.1 — begins a later combat step, before
     /// its turn-based action. Null (direct unit-test callers) has no steps.</param>
     /// <param name="agents">Who answers for each seat.</param>
     public async Task RunCombatAsync(
@@ -88,8 +78,8 @@ public sealed class CombatFlow
         IReadOnlyList<Permanent> attackers,
         GameContext ctx,
         CancellationToken ct = default,
-        Func<Majik.Core.StateMachine.StepStateType, CancellationToken, Task>? grantStepPriority = null,
-        Action<Majik.Core.StateMachine.StepStateType>? enterStep = null)
+        Func<StepStateType, CancellationToken, Task>? grantStepPriority = null,
+        Action<StepStateType>? enterStep = null)
     {
         ArgumentNullException.ThrowIfNull(agents);
 
@@ -155,7 +145,7 @@ public sealed class CombatFlow
         // pending and only drained after combat damage, far too late.
         if (grantStepPriority != null)
         {
-            await grantStepPriority(Majik.Core.StateMachine.StepStateType.DeclareAttackers, ct);
+            await grantStepPriority(StepStateType.DeclareAttackers, ct);
         }
 
         // CR 508.8 — with no attacking creature left there are no declare
@@ -191,8 +181,8 @@ public sealed class CombatFlow
         IReadOnlyDictionary<Player, IPlayerAgent> agents,
         GameContext ctx,
         CancellationToken ct = default,
-        Func<Majik.Core.StateMachine.StepStateType, CancellationToken, Task>? grantStepPriority = null,
-        Action<Majik.Core.StateMachine.StepStateType>? enterStep = null)
+        Func<StepStateType, CancellationToken, Task>? grantStepPriority = null,
+        Action<StepStateType>? enterStep = null)
     {
         ArgumentNullException.ThrowIfNull(agents);
         if (attacker.Game is not { Combat: { } combat } game) return;
@@ -200,8 +190,8 @@ public sealed class CombatFlow
         // CR 509.1 — declaring blockers is the first thing the declare blockers
         // step does, from the creatures as they are then: the candidates, and
         // with them every restriction and requirement.
-        enterStep?.Invoke(Majik.Core.StateMachine.StepStateType.DeclareBlockers);
-        var step = ctx.AtStep(Majik.Core.StateMachine.StepStateType.DeclareBlockers);
+        enterStep?.Invoke(StepStateType.DeclareBlockers);
+        var step = ctx.AtStep(StepStateType.DeclareBlockers);
 
         // CR 802.4 — each attacked defending player declares, in APNAP order,
         // against the creatures attacking them or theirs. CR 800.4a — one who
@@ -279,7 +269,7 @@ public sealed class CombatFlow
         // BEFORE combat damage is dealt.
         if (grantStepPriority != null)
         {
-            await grantStepPriority(Majik.Core.StateMachine.StepStateType.DeclareBlockers, ct);
+            await grantStepPriority(StepStateType.DeclareBlockers, ct);
         }
 
         // CR 510.1 — the combat damage step begins; its first action is to
@@ -288,7 +278,7 @@ public sealed class CombatFlow
         // attacking or blocking since is in (CR 508.4, 509.4; one that arrived
         // attacking after blockers were declared is unblocked), one that left
         // is out (CR 506.4).
-        enterStep?.Invoke(Majik.Core.StateMachine.StepStateType.CombatDamage);
+        enterStep?.Invoke(StepStateType.CombatDamage);
 
         // CR 510.4 — two combat damage steps when an attacking or blocking
         // creature has first strike or double strike as the first one begins.
@@ -299,8 +289,17 @@ public sealed class CombatFlow
 
         if (firstStrikers is not null)
         {
-            await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct);
+            await AssignAndDealDamage(combat, c => firstStrikers.Contains(c.Ref), agents, ctx, ct, firstStrike: true);
             await CleanupAfterDamageAsync(game);
+
+            // CR 510.3–4, 104.1, 800.4j. Finish this priority round before
+            // entering the next step, even if the active player has left.
+            if (game.Players.Count(p => !p.HasLost) < 2) return;
+            if (grantStepPriority is not null) await grantStepPriority(StepStateType.CombatDamage, ct);
+            ct.ThrowIfCancellationRequested();
+            if (game.Players.Count(p => !p.HasLost) < 2 || game.Combat != combat) return;
+            enterStep?.Invoke(StepStateType.CombatDamage);
+
             // CR 510.4 checks first-step eligibility as that step began, and double strike now.
             await AssignAndDealDamage(combat, c => !firstStrikers.Contains(c.Ref) || CombatAbilities.HasDoubleStrike(c), agents, ctx, ct);
             await CleanupAfterDamageAsync(game);
@@ -343,7 +342,8 @@ public sealed class CombatFlow
         Func<Permanent, bool> dealsDamage,
         IReadOnlyDictionary<Player, IPlayerAgent> agents,
         GameContext ctx,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool firstStrike = false)
     {
         var game = GameOf(combat.AttackingPlayer);
         var choices = new DamageDecisions(agents, ctx);
@@ -384,7 +384,7 @@ public sealed class CombatFlow
         foreach (var damage in assigned!)
         {
             Majik.Core.Effects.DamageFunnel.Deal(damage.Target, damage.Amount, damage.Source,
-                combat: true, bus: _replacements, events: _bus);
+                combat: true, bus: _replacements, events: _bus, firstStrike: firstStrike);
         }
     }
 
@@ -410,7 +410,7 @@ public sealed class CombatFlow
             }
             var player = choice.Source.Controller!;
             var answer = await AgentDecisions.Of(agents[player]).Ask(
-                CombatDamageAssignment.Question(player, choice, view, retryAction: true), ct);
+                CombatDamageAssignment.Question(player, choice, view.AtStep(StepStateType.CombatDamage), retryAction: true), ct);
             if (view.AllPlayers.Count > 2) (_answers ??= [])[source] = new(choice, answer, _generation);
             return answer;
         }
