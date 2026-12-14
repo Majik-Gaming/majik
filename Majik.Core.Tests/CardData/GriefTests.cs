@@ -99,7 +99,7 @@ public class GriefTests
         pitchCard.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(pitchCard);
 
-        // Bob's hand: one land + one nonland. v1 picks the first nonland.
+        // Bob's hand: one land + one nonland, the only card Grief can take.
         var bobLand = NamedCardFactory.Create("Swamp", _bob);
         bobLand.SetZone(ZoneType.Hand);
         _bob.Zones.Hand.AddCard(bobLand);

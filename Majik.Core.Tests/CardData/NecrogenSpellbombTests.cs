@@ -19,8 +19,8 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Mirrors <see cref="AetherSpellbombTests"/> (same sac-spellbomb shape); the
 /// colored mode is a targeted discard instead of a creature bounce. The
-/// discarding player chooses which card (CR 701.7a) — modelled here with the
-/// deterministic first-card pick used by Mind Rot's no-agent fallback.
+/// discarding player chooses which card (CR 701.9a): a real game asking their
+/// seat is ForcedDiscardsInAGameTests (#5866).
 ///
 /// Covers:
 /// - Card identity (Artifact, {1}, owner / controller), loaded from

@@ -405,20 +405,12 @@ public sealed class TormentedThoughtsTemplate : ISpellTemplate
             {
                 var target = resolver(p.Targets[0][0]);
                 var sacrificed = SacrificeCostHelpers.SacrificedCreature(p);
-                return new IEffect[] { new Effect("tormented thoughts", () =>
+                return new IEffect[] { new Effect("tormented thoughts", async rc =>
                 {
                     if (sacrificed == null) return;
                     if (target is not Player victim) return;
-                    var n = sacrificed.Power;
-                    for (var i = 0; i < n; i++)
-                    {
-                        var hand = victim.Zones.Hand.GetCards().ToList();
-                        if (hand.Count == 0) break;
-                        var pick = hand[0];
-                        victim.Zones.Hand.RemoveCard(pick);
-                        victim.Zones.Graveyard.AddCard(pick);
-                        pick.SetZone(ZoneType.Graveyard);
-                    }
+                    // CR 701.9a — the target player chooses them all, then discards them.
+                    await Majik.Core.Primitives.DiscardChoice.DiscardAsync(rc, victim, sacrificed.Power).ConfigureAwait(false);
                 }) };
             },
             AdditionalCosts: new IAdditionalCost[] { new SacrificeACreatureAdditionalCost() });

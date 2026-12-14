@@ -337,7 +337,7 @@ non-static card lambda	CardData/Factories/BonfireOfTheDamnedFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/BonnyPallClearcutterFactory.cs	3
 non-static card lambda	CardData/Factories/BonnyPallClearcutterFactory.cs	4
 Card.HasType(CardType)	CardData/Factories/BontusLastReckoningFactory.cs	1
-non-static card lambda	CardData/Factories/BontusLastReckoningFactory.cs	2
+non-static card lambda	CardData/Factories/BontusLastReckoningFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/BoomBustFactory.cs	3
 non-static card lambda	CardData/Factories/BoomBustFactory.cs	3
 non-static card lambda	CardData/Factories/BoonReflectionFactory.cs	4
@@ -517,7 +517,7 @@ non-static card lambda	CardData/Factories/CharmingPrinceFactory.cs	3
 ICard.HasSubtype(CardSubtype)	CardData/Factories/CheckLandCycleFactory.cs	1
 non-static card lambda	CardData/Factories/CheckLandCycleFactory.cs	1
 class test: Creature	CardData/Factories/ChillingGraspFactory.cs	1
-non-static card lambda	CardData/Factories/ChillingGraspFactory.cs	3
+non-static card lambda	CardData/Factories/ChillingGraspFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ChokedEstuaryFactory.cs	2
 non-static card lambda	CardData/Factories/ChokedEstuaryFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ChordOfCallingFactory.cs	1
@@ -1135,7 +1135,7 @@ class test: Creature	CardData/Factories/FrenziedGoblinFactory.cs	1
 non-static card lambda	CardData/Factories/FrenziedGoblinFactory.cs	1
 non-static card lambda	CardData/Factories/FrilledMysticFactory.cs	1
 non-static card lambda	CardData/Factories/FromUnderTheFloorboardsFactory.cs	2
-non-static card lambda	CardData/Factories/FrostLynxFactory.cs	2
+non-static card lambda	CardData/Factories/FrostLynxFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/FrostboilSnarlFactory.cs	2
 non-static card lambda	CardData/Factories/FrostboilSnarlFactory.cs	2
 class test: Creature	CardData/Factories/FrostwalkBastionFactory.cs	2
@@ -2674,7 +2674,7 @@ AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/F
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SlayersStrongholdFactory.cs	1
 non-static card lambda	CardData/Factories/SlayersStrongholdFactory.cs	1
 non-static card lambda	CardData/Factories/SleepCursedFaerieFactory.cs	1
-non-static card lambda	CardData/Factories/SleepFactory.cs	3
+non-static card lambda	CardData/Factories/SleepFactory.cs	2
 CardDef.Sorcery(string, string)	CardData/Factories/SleightOfHandFactory.cs	1
 non-static card lambda	CardData/Factories/SleightOfHandFactory.cs	1
 non-static card lambda	CardData/Factories/SlickSequenceFactory.cs	2
@@ -3370,7 +3370,7 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/WailOfWarFa
 non-static card lambda	CardData/Factories/WailOfWarFactory.cs	3
 non-static card lambda	CardData/Factories/WakerOfWavesFactory.cs	1
 non-static card lambda	CardData/Factories/WallOfBlossomsFactory.cs	1
-non-static card lambda	CardData/Factories/WallOfFrostFactory.cs	3
+non-static card lambda	CardData/Factories/WallOfFrostFactory.cs	2
 non-static card lambda	CardData/Factories/WallOfRootsFactory.cs	1
 class test: Creature	CardData/Factories/WanderingFumaroleFactory.cs	1
 non-static card lambda	CardData/Factories/WanderingFumaroleFactory.cs	3

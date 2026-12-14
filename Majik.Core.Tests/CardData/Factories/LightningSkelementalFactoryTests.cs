@@ -34,7 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - <see cref="NamedCardFactory"/> dispatch (JSON-backed base shape).
 ///   - Trample + Haste keyword markers (CR 702.19 / CR 702.10).
 ///   - Combat-damage-to-player trigger: damaged player discards two cards
-///     (CR 510 / CR 603.1); fewer-than-two graceful; non-fire on damage to a
+///     (CR 510 / CR 603.1); non-fire on damage to a
 ///     creature and on damage from another source.
 ///   - End-step self-sacrifice trigger (battlefield → graveyard); unscoped —
 ///     fires on any player's end step (CR 603.3d).
@@ -87,64 +87,8 @@ public class LightningSkelementalFactoryTests
                 "the combat-damage discard trigger + the end-step self-sacrifice trigger");
     }
 
-    // ── Combat-damage-to-player discard ─────────────────────────────────
-
-    [Fact]
-    public void CombatDamageToPlayer_DamagedPlayerDiscardsTwoCards()
-    {
-        var card = LightningSkelementalFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
-        // Three cards in Bob's hand — two will be discarded.
-        var junk1 = new Card("Junk1", "");
-        var junk2 = new Card("Junk2", "");
-        var junk3 = new Card("Junk3", "");
-        foreach (var j in new[] { junk1, junk2, junk3 })
-        {
-            j.SetOwner(_bob);
-            _bob.Zones.Hand.AddCard(j);
-        }
-
-        var trigger = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CombatDamageDealtEvent>);
-
-        var dmgEvent = new CombatDamageDealtEvent(card, _bob, 6);
-        trigger.IsTriggered(dmgEvent).Should().BeTrue(
-            "this creature dealing combat damage to a player matches the trigger");
-
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _bob.Zones.Hand.GetCards().Should().ContainSingle()
-            .Which.Should().BeSameAs(junk3,
-                "the damaged player discards two cards (CR 510 / 603.1); v1 first-cards pick");
-        _bob.Zones.Graveyard.GetCards().Should().HaveCount(2)
-            .And.Contain(new[] { junk1, junk2 });
-    }
-
-    [Fact]
-    public void CombatDamageToPlayer_FewerThanTwoCards_DiscardsWhatRemains()
-    {
-        var card = LightningSkelementalFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(card);
-        card.SetZone(ZoneType.Battlefield);
-
-        // Bob holds a single card — discards as much as possible (one).
-        var only = new Card("Only", "");
-        only.SetOwner(_bob);
-        _bob.Zones.Hand.AddCard(only);
-
-        var trigger = card.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CombatDamageDealtEvent>);
-
-        trigger.IsTriggered(new CombatDamageDealtEvent(card, _bob, 6)).Should().BeTrue();
-        var act = () => { foreach (var e in trigger.Effects) e.Execute(); };
-
-        act.Should().NotThrow("discarding fewer than two cards is graceful");
-        _bob.Zones.Hand.GetCards().Should().BeEmpty();
-        _bob.Zones.Graveyard.GetCards().Should().ContainSingle()
-            .Which.Should().BeSameAs(only);
-    }
+    // ── Combat-damage-to-player trigger ─────────────────────────────────
+    // The discard itself is a real game: ForcedDiscardsInAGameTests (#5866).
 
     [Fact]
     public void CombatDamage_ToCreature_DoesNotFire()
