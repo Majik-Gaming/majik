@@ -4,6 +4,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Primitives;
@@ -140,7 +141,7 @@ public static class DiscardChoice
                     chosen.Add(new Answered<ICard>(player, pick));
                 }
             }
-            return Carry(rc, chosen, eventBus, rule.AsCost);
+            return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
         }
 
         // "Unless they discard a [kind] card": first, who takes the way out.
@@ -211,7 +212,23 @@ public static class DiscardChoice
             }
             foreach (var card in picked[player]) chosen.Add(new Answered<ICard>(player, card));
         }
-        return Carry(rc, chosen, eventBus, rule.AsCost);
+        return Carry(chosen, ResolvingGame.EventBus(rc, eventBus), rule.AsCost);
+    }
+
+    /// <summary>
+    /// CR 701.9 — discards with nothing to choose: a whole hand, or every card
+    /// with a chosen name. The cards still in a hand are discarded together,
+    /// each by its owner. Returns how many were discarded.
+    /// </summary>
+    public static int Together(IEnumerable<ICard> cards, bool asCost = false, IEventBus? eventBus = null)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        var held = cards.Where(static c => c.Zone == ZoneType.Hand && c.Owner is not null)
+            .Select(static c => new Answered<ICard>(c.Owner!, c))
+            .ToList();
+        if (held.Count == 0) return 0;
+        using var together = ZoneService.SimultaneouslyIn(held.Select(static h => h.Player));
+        return Carry(held, eventBus, asCost).Count;
     }
 
     /// <summary>
@@ -243,9 +260,8 @@ public static class DiscardChoice
     /// since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
-        ResolutionContext rc, List<Answered<ICard>> chosen, IEventBus? eventBus, bool asCost)
+        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost)
     {
-        var bus = ResolvingGame.EventBus(rc, eventBus);
         var discarded = new List<Answered<ICard>>();
         foreach (var (player, card) in chosen)
         {

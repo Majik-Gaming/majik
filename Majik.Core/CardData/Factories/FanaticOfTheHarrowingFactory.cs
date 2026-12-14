@@ -153,9 +153,7 @@ public static class FanaticOfTheHarrowingFactory
         foreach (var (player, pick) in chosen)
         {
             if (pick is null || pick.Zone != ZoneType.Hand) continue;
-            player.Zones.Hand.RemoveCard(pick);
-            player.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(player, pick, wasCost: false);
             if (ReferenceEquals(player, controller)) controllerDiscarded = true;
         }
 

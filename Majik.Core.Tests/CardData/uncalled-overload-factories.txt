@@ -399,7 +399,6 @@ HissingQuagmireFactory
 HiveOfTheEyeTyrantFactory
 HivespineWolverineFactory
 HollowMarauderFactory
-HollowOneFactory
 HonestRutsteinFactory
 HonoredCropCaptainFactory
 HorizonSpellbombFactory

@@ -174,9 +174,7 @@ public static class TersaLightshatterFactory
                 : hand[^1];
             if (pick == null) break;
 
-            controller.Zones.Hand.RemoveCard(pick);
-            controller.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(controller, pick, wasCost: false);
             discarded++;
         }
 

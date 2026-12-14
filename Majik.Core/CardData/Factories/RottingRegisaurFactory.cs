@@ -124,8 +124,6 @@ public static class RottingRegisaurFactory
                 .ConfigureAwait(false)
             : hand[0];
 
-        controller.Zones.Hand.RemoveCard(pick);
-        controller.Zones.Graveyard.AddCard(pick);
-        pick.SetZone(ZoneType.Graveyard);
+        Majik.Core.Primitives.Fx.DiscardCard(controller, pick, wasCost: false);
     }
 }

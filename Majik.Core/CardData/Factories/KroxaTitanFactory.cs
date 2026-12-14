@@ -261,9 +261,7 @@ public static class KroxaTitanFactory
         foreach (var (opponent, pick) in chosen)
         {
             if (pick is null || pick.Zone != ZoneType.Hand) continue;
-            opponent.Zones.Hand.RemoveCard(pick);
-            opponent.Zones.Graveyard.AddCard(pick);
-            pick.SetZone(ZoneType.Graveyard);
+            Fx.DiscardCard(opponent, pick, wasCost: false);
             discardedNonland[opponent] = !pick.HasType(CardType.Land);
         }
 
