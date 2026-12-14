@@ -38,7 +38,8 @@
 # from the first pass that saw the label on the head commit, or from the last
 # comment written or edited since. When it reaches --quiet-after the pass prints
 # "<number> NEEDS-AGENT needs-agent, no activity for <m> min" and wakes, once for
-# each head commit.
+# each head commit. Only commits and comments count: an agent that is running tests
+# looks quiet, so the wake asks for a check, not for a replacement.
 #
 # One line per pull request on stdout: <number> <STATE> <detail>
 #   MERGING     in the merge queue (read from the queue entry: GitHub clears the
@@ -298,7 +299,8 @@ for pr in prs['nodes']:
         idle = now - max([since] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         if idle >= quiet_after and 'quiet:%d:%s' % (num, sha) not in state:
             reason = 'needs-agent, no activity for %d min' % (idle // 60)
-            out('PR', num, 'NEEDS-AGENT', reason, 'wake:quiet', sha, reason, '1' if auto else '0')
+            out('PR', num, 'NEEDS-AGENT', reason + ' (no new commit or comment: check its agent, which may still be at work)',
+                'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
     if not watched and not probe:
@@ -536,7 +538,7 @@ label_pr() {
     if [[ $auto == 1 ]]; then
         body+=$'\n\nAuto-merge is still on. It does not queue this pull request while it is in this state.'
     fi
-    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when an agent has taken it over."
+    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when its agent has finished; the agent is timed while the label is on."
     $SLEEP 1
     if gh api -X POST "repos/$REPO/issues/$pr/comments" -f "body=$body" </dev/null >/dev/null 2>"$ERR"; then
         NOTE="labelled $NEEDS_LABEL and commented"

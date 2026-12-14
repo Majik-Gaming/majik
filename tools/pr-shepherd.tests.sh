@@ -566,6 +566,7 @@ at 44 "$(labelled 80)"
 check "44 minutes without activity: not yet" last_is "QUIET"
 at 46 "$(labelled 80)"
 check "46 minutes: the line says why" has "80 NEEDS-AGENT needs-agent, no activity for 46 min"
+check "and asks for a check of an agent that may still be at work" has "(no new commit or comment: check its agent, which may still be at work)"
 check "and it wakes, with the reason" last_is "WAKE 80 (needs-agent, no activity for 46 min)"
 check "exit 0" test "$CODE" == 0
 check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
@@ -623,6 +624,7 @@ check "the flag wants a number of minutes" test "$CODE" == 2
 fresh
 at 0 '[{"n":84,"auto":true,"contexts":[]}]'
 check "labelled by this pass" last_is "WAKE 84"
+check "its comment says to keep the label until the agent has finished" called "when its agent has finished"
 at 46 '[{"n":84,"auto":true,"labels":["needs-agent"],"contexts":[],"comments":[["<!-- pr-shepherd:noci:x -->",2760]]}]'
 check "46 minutes after its own label: wake" last_is "WAKE 84 (needs-agent, no activity for 46 min)"
 
