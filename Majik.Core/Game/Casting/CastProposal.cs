@@ -71,6 +71,11 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     public int? X { get; init; }
 
+    /// <summary>The announced hybrid and Phyrexian symbols (CR 601.2b), where
+    /// convoke meets such a cost; null: none announced, and the payment
+    /// decides them.</summary>
+    public AnnouncedSymbols? Announced { get; init; }
+
     // ── CR 601.2c-d ─────────────────────────────────────────────────────
 
     public IReadOnlyList<IReadOnlyList<object>> Targets { get; init; } = Array.Empty<IReadOnlyList<object>>();
