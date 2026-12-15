@@ -42,6 +42,39 @@ internal static class AbilitySource
         return Resolve(card, null, spell, candidates, writer => writer.TryWriteSpell(spell, card));
     }
 
+    /// <summary>The line <paramref name="ability"/> prints as, asked of the one family that prints it (#6145); null when none does.</summary>
+    /// <exception cref="InvalidOperationException">Two families print it.</exception>
+    internal static string? PrintedLine(AbilityDef ability, out bool labelOnly) => PrintedLine(ability, Writers, out labelOnly);
+
+    /// <summary>The same over <paramref name="candidates"/> (a test passes its own): the one line they print, null for none.</summary>
+    /// <exception cref="InvalidOperationException">Two candidates print it.</exception>
+    internal static string? PrintedLine(AbilityDef ability, IReadOnlyList<Candidate> candidates) =>
+        PrintedLine(ability, candidates, out _);
+
+    private static string? PrintedLine(AbilityDef ability, IReadOnlyList<Candidate> candidates, out bool labelOnly)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(candidates);
+        string? found = null;
+        Candidate winner = default;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var candidate = candidates[i];
+            if (candidate.Writer.TryPrintAbility(ability) is not { } line) continue;
+            if (found is null)
+            {
+                found = line;
+                winner = candidate;
+                continue;
+            }
+            var (first, second) = string.CompareOrdinal(winner.FamilyId, candidate.FamilyId) <= 0 ? (winner, candidate) : (candidate, winner);
+            throw new InvalidOperationException(
+                $"The ability is printed by more than one family: {first.FamilyId} ({first.Type.FullName}) and {second.FamilyId} ({second.Type.FullName}). {ability}");
+        }
+        labelOnly = found is not null && winner.Writer.LabelOnly;
+        return found;
+    }
+
     private static AbilitySourceCall Resolve(
         string card, int? index, object record, IReadOnlyList<Candidate> candidates, Func<IAbilitySourceWriter, AbilitySourceCall?> ask)
     {

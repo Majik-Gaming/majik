@@ -83,6 +83,13 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
     internal static ActivatedAbilityDef Frame(string mana, Affected.ThisObject self) =>
         new(Seq.Of<CostDef>(new CostDef.Mana(mana)), default, new EffectDef.Regenerate(self), TimingDef.AnyTime);
 
+    // #6145: the grammar's line of a regeneration of the card itself for one mana cost, at any time and from anywhere.
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef { Effect: EffectDef.Regenerate { Who: Affected.ThisObject }, Costs: [CostDef.Mana],
+            Timing: var timing, ActivatedFrom: null } frame && timing == TimingDef.AnyTime
+            ? Grammar.Engine.Start().Render(NodeKind.Ability, frame)
+            : null;
+
     // One valid mana cost and the whole frame (timing, no targets); the reference is the words the line uses for the card.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
