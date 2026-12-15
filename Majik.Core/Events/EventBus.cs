@@ -59,12 +59,18 @@ public class EventBus : IEventBus
     private void Record(Type type, bool async, int index, Cards.Card? card)
     {
         if (card is null && _building == 0) return;
-        _origins ??= new();
-        if (!_origins.TryGetValue((type, async), out var owners))
-            _origins[(type, async)] = owners = new(index + 1);
+        var owners = Owners(type, async, index + 1);
         while (owners.Count < index) owners.Add(null);
         owners.Add(card);
         if (card is null) (_made ??= []).Add((owners, index));
+    }
+
+    private List<Cards.Card?> Owners(Type type, bool async, int capacity)
+    {
+        _origins ??= new();
+        if (!_origins.TryGetValue((type, async), out var owners))
+            _origins[(type, async)] = owners = new(capacity);
+        return owners;
     }
 
     private void Forget(Type type, bool async, int index)
@@ -178,17 +184,26 @@ public class EventBus : IEventBus
         foreach (var (type, handlers) in source)
         {
             var owners = _origins?.GetValueOrDefault((type, async));
+            List<Cards.Card?>? copiedOwners = null;
             List<Delegate>? list = null;
             for (var i = 0; i < handlers.Count; i++)
             {
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
-                list ??= target.TryGetValue(type, out var have) ? [.. have] : new List<Delegate>(handlers.Count);
-                var made = (Delegate)rebinder.Rebind(handler)!;
-                list.Add(made);
+                if (list is null)
+                {
+                    target.TryGetValue(type, out var have);
+                    list = new List<Delegate>((have?.Count ?? 0) + handlers.Count);
+                    if (have is not null) list.AddRange(have);
+                }
+                list.Add((Delegate)rebinder.Rebind(handler)!);
                 // #6099 — the copy's handler is the copy's card's, as the source's is its card's.
                 if (owners is not null && i < owners.Count && owners[i] is { } card)
-                    copy.Record(type, async, list.Count - 1, (Cards.Card)rebinder.Rebind(card)!);
+                {
+                    copiedOwners ??= copy.Owners(type, async, list.Capacity);
+                    while (copiedOwners.Count < list.Count - 1) copiedOwners.Add(null);
+                    copiedOwners.Add(rebinder.RebindCard(card));
+                }
             }
             if (list is not null) (next ??= new(target))[type] = list;
         }

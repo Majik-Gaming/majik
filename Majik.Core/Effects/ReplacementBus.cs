@@ -205,6 +205,7 @@ public sealed class ReplacementBus
     /// game's own rules, which the copy registers for itself.</summary>
     internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
     {
+        copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
         if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
         for (var i = 0; i < _effects.Count; i++)
         {
@@ -212,10 +213,10 @@ public sealed class ReplacementBus
             if (wiring?.Contains(effect) == true) continue;
             var made = rebinder.Rebind(effect)!;
             copy._effects.Add(made);
-            if (_staticOf.TryGetValue(effect, out var permanent))
+            if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))
                 copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
             else if (_madeFor.TryGetValue(effect, out var card))
-                copy._madeFor[made] = card is null ? null : (Cards.Card)rebinder.Rebind(card)!;
+                copy._madeFor[made] = card is null ? null : rebinder.RebindCard(card);
         }
         foreach (var suppressor in _suppressors)
             copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
