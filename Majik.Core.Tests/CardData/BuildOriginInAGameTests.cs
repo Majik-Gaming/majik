@@ -92,6 +92,15 @@ public sealed class BuildOriginInAGameTests
         faces.Should().BeEquivalentTo([0, 1]);
     }
 
+    [Fact]
+    public void ABackFaceBuiltDirectlyForACopy_OwnsItsEntryReplacement()
+    {
+        using var game = new TestGame();
+        var front = (Card)game.Game.CreateCard(game.Alice, "Bala Ged Recovery // Bala Ged Sanctuary");
+        var land = (Card)front.MdfcState!.CastableBackFace!.BuildCard(game.Alice, game.Services.Replacements);
+        MadeFor(game, land).Should().NotBeEmpty();
+    }
+
     // CR 122.1h: a rule of the game that a card only introduces. The first card built that mentions it does not own it.
     [Fact]
     public void Finality_IsTheGamesNotTheCardThatWasBuiltFirst_AndOutlastsIt()
@@ -144,7 +153,7 @@ public sealed class BuildOriginInAGameTests
             var carried = bus.All.Where(r => !services.Wiring.Contains(r)).ToList();
             carried.Count.Should().Be(from.Replacements.All.Count(r => !from.Wiring.Contains(r)));
             var named = carried.Where(r => bus.MadeFor(r) is not null).ToList();
-            named.Should().NotBeEmpty();
+            named.Should().HaveCount(carried.Count - 1, "only finality has no card");
             foreach (var replacement in named)
             {
                 var card = bus.MadeFor(replacement)!;
@@ -166,6 +175,7 @@ public sealed class BuildOriginInAGameTests
     // CR 707.2, 707.5: what a permanent that becomes a copy registers is the copying permanent's.
     [Theory]
     [InlineData("Star Pupil", true, false)]
+    [InlineData("Dauntless Bodyguard", true, false)]
     [InlineData("Orcish Bowmasters", false, true)]
     public async Task ACloneThatEntersAsACopy_RegistersWhatTheCopiedCardRegisters_AsItsOwn(string copied, bool replacements, bool handlers)
     {
@@ -184,6 +194,44 @@ public sealed class BuildOriginInAGameTests
         var subscribed = bus.HandlersMadeFor().Where(h => !handlersBuilt.Contains(h.Handler)).ToList();
         if (handlers) subscribed.Should().NotBeEmpty($"the Clone copied {copied}, which subscribes as it is built");
         subscribed.Should().OnlyContain(h => ReferenceEquals(h.Card, clone));
+    }
+
+    [Fact]
+    public void SharedHandlers_KeepTheirSubscriptionOrderAcrossNestedBuildsAndRemoval()
+    {
+        using var game = new TestGame();
+        var bus = (EventBus)game.Services.EventBus;
+        var outer = game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
+        var inner = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        Action<StepStartedEvent> same = static _ => { };
+        Func<StepStartedEvent, Task> asyncHandler = static _ => Task.CompletedTask;
+        Card?[] Owners(Delegate handler) => bus.HandlersMadeFor()
+            .Where(h => ReferenceEquals(h.Handler, handler)).Select(h => h.Card).ToArray();
+
+        bus.Subscribe(same);
+        using (var first = BuildOrigin.Begin(null, bus))
+        {
+            bus.Subscribe(same);
+            bus.Subscribe(asyncHandler);
+            using (var second = BuildOrigin.Begin(null, bus))
+            {
+                bus.Subscribe(same);
+                bus.Unsubscribe(asyncHandler);
+                bus.Subscribe(asyncHandler);
+                second.Stamp(inner);
+            }
+            first.Stamp(outer);
+        }
+        Owners(same).Should().Equal(null, outer, inner);
+        Owners(asyncHandler).Should().Equal(inner);
+        bus.Unsubscribe(same);
+        Owners(same).Should().Equal(outer, inner);
+        bus.MadeFor(same).Should().BeSameAs(outer);
+        bus.Unsubscribe(same);
+        Owners(same).Should().Equal(inner);
+        bus.Unsubscribe(asyncHandler);
+        bus.Unsubscribe(same);
+        bus.OriginCount.Should().Be(0);
     }
 
     // A build that throws leaves no open recording: the next build is recorded rightly.
@@ -261,14 +309,24 @@ public sealed class BuildOriginInAGameTests
     {
         using var game = new TestGame();
         var bus = game.Services.Replacements;
-        var card = (Card)game.Game.CreateCard(game.Alice, "Grizzly Bears");
+        var card = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         var once = new LambdaReplacement<ZoneMoveIntent>((_, _) => true, (intent, _) => intent, oneShot: true);
         bus.RegisterFor(card, once);
-        var used = new List<object>();
+        var used = new List<ReplacementBus.Spent>();
         bus.UsedSince = used;
 
         bus.Apply(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Library, game.Alice));
-        used.Should().Contain(once);
+        used.Single().Effect.Should().BeSameAs(once);
+        bus.MadeFor(once).Should().BeNull("the payment alone holds the undo record");
+        var copy = GameStateCloner.Clone(game.Players);
+        var other = copy.Players[0].Game!.Services.Replacements;
+        var spent = other.UsedSince!.Single();
+        spent.Effect.Should().NotBeSameAs(once);
+        spent.Card.Should().BeSameAs(copy.CardMap[card.InstanceId]);
+        other.Resume(spent);
+        other.MadeFor(spent.Effect).Should().BeSameAs(spent.Card);
+        bus.MadeFor(once).Should().BeNull();
+        bus.UsedSince = null;
         foreach (var effect in used) bus.Resume(effect);
 
         bus.All.Should().Contain(once);

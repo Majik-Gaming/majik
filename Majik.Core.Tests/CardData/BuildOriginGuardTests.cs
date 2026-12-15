@@ -97,7 +97,7 @@ public sealed class BuildOriginGuardTests(ITestOutputHelper output)
             failures.Add($"{name}: suppressor {suppressor.GetType().Name} registered as the card is built, which no record names");
 
         var handlers = bus.HandlersMadeFor().Where(h => !handlersBefore.Contains(h.Handler)
-            && !services.Wiring.Contains(h.Handler) && h.Handler.Method.Module.Assembly == typeof(EventBus).Assembly).ToList();
+            && !services.Wiring.Contains(h.Handler)).ToList();
         if (handlers.Count > 0) Note("event handler");
         foreach (var (eventType, handler, whose) in handlers)
             if (!ReferenceEquals(whose, card))
@@ -126,5 +126,9 @@ public sealed class BuildOriginGuardTests(ITestOutputHelper output)
 
     /// <summary>The stores a card's printed rules go into while it is on the battlefield, and nothing else.</summary>
     private static List<string> Rules(GameServices services) =>
-        [.. RegistrationInventory.Registries(services).Concat(RegistrationInventory.TurnFacts(services)).Order(StringComparer.Ordinal)];
+        [
+            $"pending triggers {services.Triggers.PendingCount}, extra turns {services.ExtraTurns.Pending}",
+            $"trigger suppressions {services.Triggers.SourceSuppressionCount} {services.Triggers.CreatureEtbTriggerSuppressionCount}",
+            .. RegistrationInventory.Registries(services).Concat(RegistrationInventory.TurnFacts(services)).Order(StringComparer.Ordinal)
+        ];
 }

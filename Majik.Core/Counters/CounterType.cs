@@ -114,16 +114,9 @@ public sealed record CounterType(string Name)
     public static readonly CounterType Stasis = new("Stasis");
 
     /// <summary>
-    /// CR 122.1h — Finality counters. "If a creature with one or more
-    /// finality counters on it would die, exile it instead." Introduced
-    /// in Ravnica Allegiance (Judith, the Scourge Diva's death-rider
-    /// variants) and reused widely on modern reanimator-with-rider
-    /// effects (Emperor of Bones, General Ferrous Rokiric, Wand of the
-    /// Worldsoul) so a cheated-in creature can't be looped through the
-    /// graveyard. Counter placement is delivered by the printed effect
-    /// that creates / returns the permanent ("with a finality counter
-    /// on it"); the global "if it would die, exile it instead"
-    /// replacement is wired by
+    /// CR 122.1h. One or more finality counters on a permanent redirect
+    /// its move from the battlefield to a graveyard to exile instead.
+    /// The game registers this rule through
     /// <see cref="Majik.Core.Effects.FinalityCounterReplacement"/>.
     /// </summary>
     public static readonly CounterType Finality = new("Finality");

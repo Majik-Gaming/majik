@@ -303,7 +303,20 @@ public sealed class MdfcFace
     /// owned by <paramref name="owner"/>, wired to <paramref name="replacements"/>
     /// (used by a land face's ETB replacement; ignored by spell faces).</summary>
     public ICard BuildCard(Player owner, ReplacementBus? replacements = null) =>
-        _buildCard(owner, replacements);
+        BuildFace(owner, replacements, null);
+
+    // Land plays also bind the front to the land. A spell or a copy can
+    // materialize this same face directly, bypassing the land-play flow.
+    internal ICard BuildFace(Player owner, ReplacementBus? replacements, Permanent? front)
+    {
+        var first = replacements?.Count ?? 0;
+        using var origin = BuildOrigin.Begin(replacements, owner.Game?.Services.EventBus, first);
+        var card = _buildCard(owner, replacements);
+        if (front is not null && card is Permanent back)
+            LegacyPermanentFaces.BindLandPlay(front, back, owner, replacements, first);
+        origin.Stamp(card);
+        return card;
+    }
 
     /// <summary>Build the resolve-time spell definition for a SPELL face.
     /// Throws for a land face (lands have no <see cref="SpellDefinition"/>).</summary>

@@ -219,17 +219,23 @@ public sealed class ReplacementBus
         }
         foreach (var suppressor in _suppressors)
             copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
-        if (UsedSince is { } used) copy.UsedSince = used.Select(effect => rebinder.Rebind(effect)!).ToList();
+        if (UsedSince is { } used)
+            copy.UsedSince = used.Select(item => new Spent(rebinder.Rebind(item.Effect)!,
+                item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
 
     /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
-    internal List<object>? UsedSince { get; set; }
+    internal List<Spent>? UsedSince { get; set; }
+
+    // Keep an origin only for as long as the payment can still be reversed.
+    internal readonly record struct Spent(object Effect, bool Recorded, Cards.Card? Card);
 
     /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
-    internal void Resume(object effect)
+    internal void Resume(Spent effect)
     {
-        if (!_effects.Contains(effect)) _effects.Add(effect);
+        if (!_effects.Contains(effect.Effect)) _effects.Add(effect.Effect);
+        if (effect.Recorded) _madeFor[effect.Effect] = effect.Card;
     }
 
     /// <summary>
@@ -402,8 +408,8 @@ public sealed class ReplacementBus
                     // Used up. A cost being paid may take it back (CR 732.1, Resume), and then it is the same card's.
                     if (bus._effects.Remove(Effect))
                     {
-                        if (bus.UsedSince is { } used) used.Add(Effect);
-                        else bus._madeFor.Remove(Effect);
+                        var recorded = bus._madeFor.Remove(Effect, out var card);
+                        bus.UsedSince?.Add(new Spent(Effect, recorded, card));
                     }
                 }
                 if (prohibited) yield break;
