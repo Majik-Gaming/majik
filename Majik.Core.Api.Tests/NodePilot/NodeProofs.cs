@@ -13,6 +13,8 @@ namespace Majik.Core.Api.Tests.NodePilot;
 public sealed class ActivatedFrameProof : TreeProof<ActivatedAbilityDef>
 {
     public override string FamilyId => "frame.activated";
+    public override IEnumerable<ActivatedAbilityDef> PoolReadings => base.PoolReadings.Where(node => node.Timing == TimingDef.AnyTime);
+    public override string PartitionOf(ActivatedAbilityDef node) => node.Timing == TimingDef.AnyTime ? "unrestricted" : "restricted";
 
     public override ActivatedAbilityDef Wrap(ActivatedAbilityDef node) => node;
 
@@ -25,7 +27,8 @@ public sealed class ActivatedFrameProof : TreeProof<ActivatedAbilityDef>
         if (dropped is not null) yield return new(new Seq<CostDef>(node.Costs.Where(c => !ReferenceEquals(c, dropped))), node.Targets, node.Effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
         yield return new(node.Costs, node.Targets.Count > 0 ? default : new Seq<TargetSpec>([TargetSpec.Target("target creature")]), node.Effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
         foreach (var effect in MutantsOf(node.Effect).Take(1)) yield return new(node.Costs, node.Targets, effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
-        yield return new(node.Costs, node.Targets, node.Effect, TimingDef.Sorcery, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
+        var changedWindow = node.Timing.SorcerySpeed ? ActivationWindow.AnyTime : ActivationWindow.Sorcery;
+        yield return new(node.Costs, node.Targets, node.Effect, TimingDef.Of(changedWindow, node.Timing.Limit), node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
         if (!node.Boast && !node.MaxSpeed)
             yield return new(node.Costs, node.Targets, node.Effect, node.Timing, node.FlavorWord is null ? "Ability word" : null);
         if (node.Boast) yield return node with { Boast = false };

@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -36,10 +38,10 @@ public sealed class PrintedActivationCondition
         onceEachTurn = false;
         condition = null;
         var tests = new List<Func<GameContext, Player, bool>>();
-        foreach (var clause in rider.Split(" and only ", StringSplitOptions.TrimEntries))
+        foreach (var clause in rider.Split(ActivationRestrictionText.AndOnly, StringSplitOptions.TrimEntries))
         {
-            if (clause == "as a sorcery") sorcerySpeed = true;
-            else if (clause == "once each turn") onceEachTurn = true;
+            if (clause == ActivationRestrictionText.AsSorcery) sorcerySpeed = true;
+            else if (clause == ActivationRestrictionText.OnceEachTurn) onceEachTurn = true;
             else if (Clause(clause) is { } test) tests.Add(test);
             else return false;
         }
@@ -58,8 +60,8 @@ public sealed class PrintedActivationCondition
     {
         switch (clause)
         {
-            case "during your turn":
-                return static (game, you) => ReferenceEquals(game.ActivePlayer, you);
+            case ActivationRestrictionText.DuringYourTurn:
+                return static (game, _) => TimingDef.DuringYourTurn(game);
             case "during your upkeep":
                 return static (game, you) => ReferenceEquals(game.ActivePlayer, you) && game.CurrentPhase == StepStateType.Upkeep;
             case "if an opponent lost life this turn":
