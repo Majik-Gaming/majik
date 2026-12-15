@@ -83,9 +83,6 @@ public sealed class TargetSpecInFactoriesGuardTests(ITestOutputHelper output)
             .Should().BeEmpty(
                 "a card declares its targets with a spec: TargetRequest.For(TargetSpec.Target(\"target …\")) (#4602); " +
                 "a filter the phrase reader does not model is a static Selector.Custom, never a hand-written pool");
-        listed.Where(kv => found.GetValueOrDefault(kv.Key) < kv.Value)
-            .Select(kv => $"{kv.Key.Kind} {kv.Key.File} ({found.GetValueOrDefault(kv.Key)} of {kv.Value})")
-            .Should().BeEmpty($"a listed site is gone: lower or remove its entry; {GeneratedTables.HowToRegenerate("targets")}");
     }
 
     [Fact]

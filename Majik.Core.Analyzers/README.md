@@ -136,7 +136,8 @@ definition building only and never for an object in a game.
 
 ## Lowering the baseline
 
-After removing uses:
+The scheduled maintenance PR trims allowances for removed uses. When moving a
+file or introducing a ban requires new allowance keys, update them explicitly:
 
 ```bash
 python scripts/banned-api-baseline.py --update
@@ -150,5 +151,5 @@ Banning a new member needs `--allow-growth` once and the row the failing test pr
 `Majik.TestSupport/ratchet-growth.tsv`.
 
 The baselines merge row by row with the merge driver (`python scripts/merge-rows.py --install`, once per
-clone; `--resolve` after a merge stopped on conflicts): the lower count wins. Where that leaves a count
-wrong for the merged code, run `--update`.
+clone; `--resolve` after a merge stopped on conflicts). A move may need `--update` if the merged code
+uses the banned symbol in a different file.
