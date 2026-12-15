@@ -1,0 +1,73 @@
+name: CI slow legs
+
+# #6111: a green leg of CI that took more than 70% of its timeout-minutes is
+# found here, after a green CI run on main, before it is cancelled at its limit
+# in a merge queue run. It keeps one rolling issue open while a leg is over
+# 70%. A pull request changing the workflow or script gets a read-only preview
+# of the report. scripts/ci-slow-legs.py reads the limits from ci.yml.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/ci-slow-legs.yml
+      - scripts/ci-slow-legs.py
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Read and print only; write no item
+        type: boolean
+        default: false
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Preview the slow-leg report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 scripts/ci-slow-legs.py --self-test
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+
+  slow-legs:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+    concurrency:
+      group: ci-slow-legs
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Legs over 70% of their time limit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 scripts/ci-slow-legs.py --self-test
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue | tee -a "$GITHUB_STEP_SUMMARY"

@@ -52,9 +52,21 @@ jobs:
   # should stay under about 70% of its timeout-minutes; each job's step summary
   # prints its time against the limit (JOB_LIMIT_MIN repeats timeout-minutes, and
   # `ci-shard.py --self-test` fails when they differ).
+  # #6111: the engine shard took up to 99% of 12 minutes (build 2.5-3.5 min, the
+  # tests 3.5-5 min, the script checks below 2-3 min), api-tests (rest) up to
+  # 95% of 15. The engine tests are split in two by top-level namespace
+  # (engine-mechanics, engine) and the script checks, which need no test run of
+  # their own, run in the smallest leg (factories); api-tests (rest) is split in
+  # two (catalog, rest). .github/workflows/ci-slow-legs.yml finds a leg over 70%
+  # on main, and build-test's summary says which leg a time limit ended.
 
   core-tests:
     name: core-tests (${{ matrix.shard }})
+    outputs:
+      factories: ${{ steps.passed.outputs.factories }}
+      card-data: ${{ steps.passed.outputs.card-data }}
+      engine-mechanics: ${{ steps.passed.outputs.engine-mechanics }}
+      engine: ${{ steps.passed.outputs.engine }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -62,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [factories, card-data, engine]
+        shard: [factories, card-data, engine-mechanics, engine]
     permissions:
       contents: read
     steps:
@@ -93,29 +105,29 @@ jobs:
         run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release -p:BannedApiReport=true
 
       - name: Banned-API baseline
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         # #5974 — check the ceiling here. The scheduled job lowers allowances.
         run: python3 scripts/banned-api-baseline.py --check
 
       - name: Row merge of the generated tables
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         # #4869 — the merge driver's own checks (scripts/merge-rows.py).
         run: python3 scripts/merge-rows.py --self-test
 
       - name: Pull request refresh script
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         # #4925 — tools/pr-refresh.sh against a throwaway repository, and that
         # it still knows every generated table and generator test.
         run: tools/pr-refresh.tests.sh
 
       - name: Pull request shepherd script
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         # #5369 — tools/pr-shepherd.sh against canned GraphQL answers, and that it
         # still knows every job of this workflow.
         run: tools/pr-shepherd.tests.sh
 
       - name: Codemod harness self-test
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
         # skips, CRLF and byte order mark, a second run that changes nothing) and
         # the runner's own tests. Builds its own small project; no engine build.
@@ -123,11 +135,14 @@ jobs:
 
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
-        if: matrix.shard == 'engine'
-        run: python3 scripts/ci-shard.py --self-test
+        if: matrix.shard == 'factories'
+        run: |
+          python3 scripts/ci-shard.py --self-test
+          python3 scripts/ci-job-summary.py --self-test
+          python3 scripts/ci-slow-legs.py --self-test
 
       - name: Catalog publication and status page fixtures
-        if: matrix.shard == 'engine'
+        if: matrix.shard == 'factories'
         run: node --test tools/status-page/*.test.mjs
 
       - name: Test Majik.Core.Tests
@@ -174,18 +189,28 @@ jobs:
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Report the passing shard
+        id: passed
+        run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
+
   api-tests:
     name: api-tests (${{ matrix.shard }})
+    outputs:
+      deck-behaviour: ${{ steps.passed.outputs.deck-behaviour }}
+      families: ${{ steps.passed.outputs.families }}
+      catalog: ${{ steps.passed.outputs.catalog }}
+      rest: ${{ steps.passed.outputs.rest }}
     runs-on: ubuntu-latest
     # Unsplit, passing runs reached 9 m 53 s on 2026-12-09 (#5259, #5261); each
-    # shard is a fraction of that.
+    # shard is a fraction of that. "rest" reached 14 m 13 s before #6111 split off
+    # "catalog" (the catalog, node pilot, done-record and deck validation tests).
     timeout-minutes: 15
     env:
       JOB_LIMIT_MIN: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [deck-behaviour, families, rest]
+        shard: [deck-behaviour, families, catalog, rest]
     permissions:
       contents: read
     steps:
@@ -216,7 +241,7 @@ jobs:
       - name: Test Majik.Core.Api.Tests
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
-          if [[ ${{ matrix.shard }} == rest ]]; then
+          if [[ ${{ matrix.shard }} == catalog ]]; then
             export MAJIK_CATALOG_EVIDENCE="$RUNNER_TEMP/catalog-evidence"
           fi
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
@@ -225,7 +250,7 @@ jobs:
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Catalog evidence from the checked build
-        if: matrix.shard == 'rest'
+        if: matrix.shard == 'catalog'
         run: |
           {
             printf '## Catalog at %s\n\n' "$(git rev-parse HEAD)"
@@ -239,7 +264,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Built-in deck coverage
-        if: matrix.shard == 'rest'
+        if: matrix.shard == 'catalog'
         # Every card of every built-in deck (main deck and sideboard) played in
         # a real game through GameFacade, against the checked-in tables in
         # Majik.Core.Api.Tests/DeckCoverage (deck-coverage.tsv, card-lines.tsv).
@@ -274,8 +299,13 @@ jobs:
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Report the passing shard
+        id: passed
+        run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
+
   # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
-  # banned-API check, Server.Tests, Bot.Tests), "gate" (the full-game gate,
+  # banned-API check, Server.Tests), "bot" (Bot.Tests but the gate, split off
+  # "tests" by #6111: it was 73% of its limit), "gate" (the full-game gate,
   # which builds only Majik.Bot.Tests) and the guards-* legs
   # (tools/test-slot.sh --guards). One job took 7 m 20 s of its 9 minute limit;
   # the tests and gate legs are each about half of that.
@@ -294,9 +324,13 @@ jobs:
   # limit and says so in the job summary (a timeout is not a test failure).
   bot-server-gate:
     name: bot-server-gate (${{ matrix.leg }})
-    # One output per guards leg. A missing result must fail build-test even if
+    # One output per leg. A missing result must fail build-test even if
     # GitHub reports success for a matrix with a leg that never got a runner.
     outputs:
+      tests: ${{ steps.passed.outputs.tests }}
+      gate: ${{ steps.passed.outputs.gate }}
+      bot: ${{ steps.passed.outputs.bot }}
+      guards-api-catalog: ${{ steps.guards.outputs.guards-api-catalog }}
       guards-api-deck: ${{ steps.guards.outputs.guards-api-deck }}
       guards-api-families: ${{ steps.guards.outputs.guards-api-families }}
       guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
@@ -319,6 +353,8 @@ jobs:
             limit: 9
           - leg: gate
             limit: 9
+          - leg: bot
+            limit: 9
           - leg: guards-api-deck
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -327,6 +363,10 @@ jobs:
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
             guards: --project Majik.Core.Api.Tests --shard families
+          - leg: guards-api-catalog
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard catalog
           - leg: guards-api-rest
             limit: 20
             build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -363,8 +403,8 @@ jobs:
           key: nuget-${{ github.job }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
           restore-keys: nuget-${{ github.job }}-${{ runner.os }}-
 
-      - name: Build (gate)
-        if: matrix.leg == 'gate'
+      - name: Build (gate, bot)
+        if: matrix.leg == 'gate' || matrix.leg == 'bot'
         run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
 
       - name: Build
@@ -388,7 +428,7 @@ jobs:
             --results-directory "$RUNNER_TEMP/trx"
 
       - name: Test Majik.Bot.Tests
-        if: matrix.leg == 'tests'
+        if: matrix.leg == 'bot'
         run: |
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "Category!=FullGameGate" \
@@ -494,24 +534,55 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Report the passing bot or server leg
+        id: passed
+        if: ${{ !startsWith(matrix.leg, 'guards') }}
+        run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
+
   build-test:
     # The required check: passes only when every test job passed.
     needs: [core-tests, api-tests, bot-server-gate]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    # Read-only: the jobs of this run and their annotations (#6111), which tell a
+    # leg that ran into its time limit from one with a failed test.
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     steps:
       - name: Every test job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          GUARD_RESULTS: ${{ join(needs.bot-server-gate.outputs.*, ' ') }}
+          CORE_RESULTS: ${{ toJSON(needs.core-tests.outputs) }}
+          API_RESULTS: ${{ toJSON(needs.api-tests.outputs) }}
+          BOT_SERVER_RESULTS: ${{ toJSON(needs.bot-server-gate.outputs) }}
         run: |
           echo "core-tests api-tests bot-server-gate: $RESULTS"
           [ "$RESULTS" = 'success success success' ] || exit 1
-          echo "Guards leg results: $GUARD_RESULTS"
-          # Keep the count in sync with the guards legs in bot-server-gate.
-          [ "$GUARD_RESULTS" = 'success success success success success' ]
+          echo "Core leg results: $CORE_RESULTS"
+          echo "API leg results: $API_RESULTS"
+          echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
+          all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
+          all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+
+      - uses: actions/checkout@v7
+        if: failure() || cancelled()
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Jobs that did not succeed
+        # #6111: distinguish time limits from ordinary cancellations and failures.
+        if: failure() || cancelled()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci-job-summary.py legs "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
 
   gate-allow-list-item:
     # #4199: on a main push, one rolling item lists every full-game gate

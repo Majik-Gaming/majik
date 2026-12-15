@@ -122,7 +122,7 @@ internal static class HiddenZoneReveals
         lock (grants)
             foreach (var grant in grants)
                 if (grant.Live(card)
-                    && (grant.Viewers is null || grant.Viewers.Contains(viewer))) return true;
+                    && (grant.Viewers is null || viewer.IsInGame && grant.Viewers.Contains(viewer))) return true;
         return false;
     }
 
@@ -130,6 +130,6 @@ internal static class HiddenZoneReveals
     {
         if (Read(card) is not { } grants) return false;
         lock (grants)
-            return grants.Any(g => g.Live(card) && (g.Viewers is null || g.Viewers.Any(v => v != card.Owner)));
+            return grants.Any(g => g.Live(card) && (g.Viewers is null || g.Viewers.Any(v => v.IsInGame && v != card.Owner)));
     }
 }

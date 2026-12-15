@@ -73,6 +73,10 @@ public sealed class CardDefinitionBuilder
     /// <summary>A keyword line ("Flying"): the next ability in printed order.</summary>
     public CardDefinitionBuilder WithKeyword(string keyword) => WithAbility(new AbilityDef.Keyword(keyword));
 
+    /// <summary>A keyword with a fixed number ("Bushido 2"): the next ability in printed order.</summary>
+    public CardDefinitionBuilder WithKeyword(string keyword, int value) =>
+        WithAbility(new AbilityDef.Keyword(keyword) { Value = value });
+
     /// <summary>The next ability in printed order.</summary>
     public CardDefinitionBuilder WithAbility(AbilityDef ability)
     {

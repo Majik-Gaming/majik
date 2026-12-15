@@ -523,6 +523,10 @@ public sealed class MatchFacadeBridge
             return;
         }
 
+        // CR 800.4a — the buffered offer belongs to a seat still in the game.
+        if (_attachments.TryGetValue(matchId, out var attachment)
+            && attachment.Facade.Seats.Any(seat => seat.Id == prompt.PlayerId && !seat.IsInGame)) return;
+
         try
         {
             _hub.SendToConnection(connectionId, "prompt", prompt);

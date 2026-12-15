@@ -8,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
 /// mana-only team activations, and mana-only self activations limited to one each turn.</summary>
-public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily
+public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "pump-until-end-of-turn";
     internal const string Enters = "enters";
@@ -188,6 +188,38 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily
             return frame == activation.ToFrame() && ManaCostFamily.IsFixedCost(activation.Cost) ? activation : null;
         }
     }
+
+    // The whole frame is compared, never a part of it: the trigger, the target and its slot, and the duration.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is ActivatedAbilityDef activation && Activation.Of(activation) is { } pump)
+            return AbilitySourceCall.Needing(WritePumpActivation(pump, cardName), "Majik.Core.Layers");
+
+        return ability is TriggeredAbilityDef
+        {
+            Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power, Toughness: QuantityDef.Fixed { Value: >= 0 } toughness },
+        } frame && frame == Frame(power.Value, toughness.Value)
+            ? AbilitySourceCall.Needing("WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),\n"
+                + $"            new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed({DefinitionLiterals.Number(power.Value)}), "
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(toughness.Value)}), DurationDef.UntilEndOfTurn),\n"
+                + "            Seq.Of(TargetSpec.CreaturePermanent)))", "Majik.Core.Layers", "Majik.Core.Targeting")
+            : null;
+    }
+
+    private static string WritePumpActivation(Activation pump, string cardName)
+    {
+        var costs = $"static c => c.Mana({DefinitionLiterals.Literal(pump.Cost)}), static t => {{ }}";
+        var amounts = $"{DefinitionLiterals.Number(pump.Power)}, {DefinitionLiterals.Number(pump.Toughness)}";
+        return pump.Self is null
+            ? $"Activated({costs}, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn({amounts}))"
+            : $"Activated({costs}, new EffectDef.ModifyPt({SelfSource(pump.Self, cardName)}, new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Power)}), "
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Toughness)}), DurationDef.UntilEndOfTurn), TimingDef.OncePerTurn)";
+    }
+
+    private static string SelfSource(string? reference, string cardName) =>
+        reference == Affected.ThisObject.ThisCreature.PrintedReference
+            ? "Affected.ThisObject.ThisCreature"
+            : $"new Affected.ThisObject({DefinitionLiterals.SelfReference(reference, cardName)})";
 
     internal static TriggeredAbilityDef? EntersFrame(LineReading reading)
     {
