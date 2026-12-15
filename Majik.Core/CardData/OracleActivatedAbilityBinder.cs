@@ -1523,13 +1523,20 @@ public static class OracleActivatedAbilityBinder
             // CR 721.2: a station symbol starts a conditional block, including subsequent paragraphs.
             if (Regex.IsMatch(line, @"^(STATION \d|\d+\+ \|)")) break;
             if (printed.Section.Kind != CardText.SectionKind.None || printed.IsModal || !line.Contains(':')) continue;
+            // CR 602.2b, 601.2h, 121.1: "{mana}, {T}, Sacrifice this artifact: Draw N cards." pays its costs as it is activated.
+            if (CardText.ArtifactSacrificeDrawFamily.Frame(entity, line) is { } artifactDraw)
+            {
+                permanent.AddAbility(artifactDraw.Bind(permanent, controller, line));
+                continue;
+            }
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
-            var frame = CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
+            var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, line)
+                ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
                 ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(line, entity, out _)
-                : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line);
+                : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line));
             // Restricted timing, additional costs and calculated X may use the older self-pump reading.
             var ability = frame?.Bind(permanent, controller, line)
                 ?? (restricted ? null : TryBuildSelfPump(line, entity.Name, permanent, controller));

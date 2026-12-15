@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Locket	hash	6d5ee43451d29261	
+Rakdos Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Rakdos Locket	1	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Rakdos Locket	2	family:artifact-sacrifice-draw({B/R}{B/R}{B/R}{B/R};2)	{B/R}{B/R}{B/R}{B/R}, {T}, Sacrifice this artifact: Draw two cards.

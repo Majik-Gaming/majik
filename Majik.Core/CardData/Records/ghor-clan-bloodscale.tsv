@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ghor-Clan Bloodscale	hash	e5272ff4da6bfaaa	
+Ghor-Clan Bloodscale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard Warrior 2/1
+Ghor-Clan Bloodscale	1	family:combat-keyword(first strike)	First strike
+Ghor-Clan Bloodscale	2	family:pump-until-end-of-turn(limited-self;2;2;{3}{G})	{3}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

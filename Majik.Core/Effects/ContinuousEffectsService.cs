@@ -1649,9 +1649,14 @@ public sealed partial class ContinuousEffectsService
         if (blocker == null) throw new ArgumentNullException(nameof(blocker));
         foreach (var e in _effects)
         {
-            if (e is not DefinedEffect { Rule.Blockers: { } allowed } r) continue;
-            if (!r.IsLive()) continue;
-            if (!ReferenceEquals(r.Anchor, attacker)) continue;
+            var (allowed, anchor) = e switch
+            {
+                DefinedEffect { Rule.Blockers: { } created } r => (created, r.Anchor),
+                DefinedStaticEffect { Rule.Blockers: { } printed } s => (printed, s.Anchor),
+                _ => (null, null),
+            };
+            if (allowed is null || !e.IsLive()) continue;
+            if (!ReferenceEquals(anchor, attacker)) continue;
             if (!allowed(blocker)) return false;
         }
         return true;

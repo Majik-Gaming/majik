@@ -7,8 +7,9 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
-/// <summary>A rules line of a generated card: its number, what a family read it as and the records it stands for.</summary>
-public sealed record GeneratedLine(int Line, LineReading Reading, string Citation, Seq<AbilityDef> Abilities);
+/// <summary>A rules line of a generated card: its number, what a family read it as and the records it stands for: its
+/// abilities, or its spell ability when it is the one line of an instant or sorcery's spell (#5990), never both.</summary>
+public sealed record GeneratedLine(int Line, LineReading Reading, string Citation, Seq<AbilityDef> Abilities, SpellDef? Spell = null);
 
 /// <summary>What the generator writes for one card.</summary>
 /// <param name="Card">The card's name in the card data.</param>
@@ -84,7 +85,7 @@ public static class DefinitionGenerator
     /// <summary>The definition of a card of the card data, or why the generator writes none.</summary>
     public static GenerationResult Generate(CardEntity row)
     {
-        var result = Generate(row, replacing: null);
+        var result = Generate(row, replacing: null, Families.Value);
         if (result.Card is null && (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace)))
             throw new InvalidOperationException($"{row.Name}: the definition generator refused the card without a reason.");
         return result;
@@ -92,9 +93,14 @@ public static class DefinitionGenerator
 
     /// <summary>Whether generation would succeed after removing the card's hand-written registration.</summary>
     internal static bool CanGenerateReplacing(CardEntity row, Type registration) =>
-        Generate(row, registration).Card is not null;
+        Generate(row, registration, Families.Value).Card is not null;
 
-    private static GenerationResult Generate(CardEntity row, Type? replacing)
+    /// <summary>The definition of a card as the given families read it (a test passes its own); the engine's are
+    /// <see cref="Readers"/>.</summary>
+    internal static GenerationResult Generate(CardEntity row, IReadOnlyList<WholeLineFamily> families) =>
+        Generate(row, replacing: null, families);
+
+    private static GenerationResult Generate(CardEntity row, Type? replacing, IReadOnlyList<WholeLineFamily> families)
     {
         ArgumentNullException.ThrowIfNull(row);
         if (row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
@@ -106,7 +112,13 @@ public static class DefinitionGenerator
         var reasons = new List<string>();
         var lines = new List<GeneratedLine>();
         foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
-            if (Read(row, line, reasons) is { } read) lines.Add(read);
+            if (Read(row, line, reasons, families) is { } read) lines.Add(read);
+
+        // A face has one spell ability: a second is refused, never written over the first, until its composition in
+        // printed order is supported (CR 608.2c).
+        var spells = lines.Where(l => l.Spell is not null).ToList();
+        if (spells.Count > 1)
+            reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
 
         var className = ClassName(row.Name);
         // A factory shared by several cards still needs its type after one registration is removed.
@@ -119,7 +131,11 @@ public static class DefinitionGenerator
         if (builder is null || reasons.Count > 0) return new(null, reasons);
 
         foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
+        if (spells.Count == 1) builder.WithSpell(spells[0].Spell!);
         var definition = builder.Build();
+        // A spell ability is the ability of an instant or a sorcery that is followed as the spell resolves (CR 113.3a).
+        if (spells.Count == 1 && !definition.Faces[0].Printed.Types.Any(t => t is CardType.Instant or CardType.Sorcery))
+            return Refuse($"line {spells[0].Line} is a spell ability, and the card is not an instant or a sorcery");
         // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
         try
         {
@@ -135,9 +151,10 @@ public static class DefinitionGenerator
     private static GenerationResult Refuse(string reason) => new(null, [reason]);
 
     // The one reading of a line and its definition records; null, with the reason added, when there is none.
-    private static GeneratedLine? Read(CardEntity row, PrintedLine line, List<string> reasons)
+    private static GeneratedLine? Read(
+        CardEntity row, PrintedLine line, List<string> reasons, IReadOnlyList<WholeLineFamily> families)
     {
-        var found = Families.Value
+        var found = families
             .Select(f => (Family: f, Reading: f.Read(row, line.RecordText)))
             .Where(r => r.Reading is not null)
             .ToList();
@@ -152,12 +169,18 @@ public static class DefinitionGenerator
             reasons.Add($"line {line.Number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;
         }
-        if (found[0].Family.Define(reading) is not { Count: > 0 } abilities)
+        var family = found[0].Family;
+        var abilities = family.Define(reading);
+        var spell = family.DefineSpell(reading);
+        if (abilities is { Count: > 0 } && spell is not null)
+            throw new InvalidOperationException(
+                $"{row.Name}: line {line.Number}: the family {family.Name} defines both abilities and a spell ability for one reading.");
+        if (abilities is not { Count: > 0 } && spell is null)
         {
-            reasons.Add($"line {line.Number}: the family {found[0].Family.Name} has no definition form");
+            reasons.Add($"line {line.Number}: the family {family.Name} has no definition form");
             return null;
         }
-        return new(line.Number, reading, found[0].Family.Cite(reading), abilities);
+        return new(line.Number, reading, family.Cite(reading), abilities ?? Seq<AbilityDef>.Empty, spell);
     }
 
     // Line 0: the card data's characteristics, read as the game reads them (SeedFaces).

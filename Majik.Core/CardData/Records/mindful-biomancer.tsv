@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mindful Biomancer	hash	1e0989c7be567c2a	
+Mindful Biomancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Dryad Druid 2/2
+Mindful Biomancer	1	family:enters-gain-life(1)	When this creature enters, you gain 1 life.
+Mindful Biomancer	2	family:pump-until-end-of-turn(limited-self;2;2;{2}{G})	{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

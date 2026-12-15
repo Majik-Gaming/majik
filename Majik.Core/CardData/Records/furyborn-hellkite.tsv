@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furyborn Hellkite	hash	64f11b5c57de4c3e	
+Furyborn Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R}{R} Creature — Dragon 6/6
+Furyborn Hellkite	1	family:bloodthirst(6)	Bloodthirst 6
+Furyborn Hellkite	2	family:combat-keyword(flying)	Flying

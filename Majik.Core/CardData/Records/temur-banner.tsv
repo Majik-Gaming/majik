@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temur Banner	hash	9c0dddae3667faad	
+Temur Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Temur Banner	1	family:tap-for-mana(G or U or R)	{T}: Add {G}, {U}, or {R}.
+Temur Banner	2	family:artifact-sacrifice-draw({G}{U}{R};1)	{G}{U}{R}, {T}, Sacrifice this artifact: Draw a card.

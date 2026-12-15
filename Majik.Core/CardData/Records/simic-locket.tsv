@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simic Locket	hash	a449a0dfd6cf9545	
+Simic Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Simic Locket	1	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
+Simic Locket	2	family:artifact-sacrifice-draw({G/U}{G/U}{G/U}{G/U};2)	{G/U}{G/U}{G/U}{G/U}, {T}, Sacrifice this artifact: Draw two cards.

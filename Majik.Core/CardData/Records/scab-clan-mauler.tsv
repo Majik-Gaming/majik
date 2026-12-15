@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scab-Clan Mauler	hash	22ce534cc8ace94c	
+Scab-Clan Mauler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Creature — Human Berserker 1/1
+Scab-Clan Mauler	1	family:bloodthirst(2)	Bloodthirst 2
+Scab-Clan Mauler	2	family:combat-keyword(trample)	Trample

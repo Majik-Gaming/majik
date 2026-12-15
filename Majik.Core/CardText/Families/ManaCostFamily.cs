@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
@@ -25,6 +26,19 @@ public sealed partial class ManaCostFamily : INodeFamily<CostDef.Mana>
 
     /// <summary>Whether the words are a mana cost this family reads.</summary>
     internal static bool IsCost(string text) => Symbols().IsMatch(text);
+
+    internal static bool IsFixedCost(string cost)
+    {
+        if (!IsCost(cost)) return false;
+        try
+        {
+            return !ManaCost.Parse(cost).HasX;
+        }
+        catch (Exception ex) when (ex is OverflowException or FormatException)
+        {
+            return false;
+        }
+    }
 
     public CostDef.Mana? Read(Phrase phrase, IGrammar grammar) =>
         IsCost(phrase.Text) ? new CostDef.Mana(phrase.Text) : null;

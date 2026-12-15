@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pendulum of Patterns	hash	ec114aa056f2b1f1	
+Pendulum of Patterns	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Pendulum of Patterns	1	family:enters-gain-life(3)	When this artifact enters, you gain 3 life.
+Pendulum of Patterns	2	family:artifact-sacrifice-draw({5};1)	{5}, {T}, Sacrifice this artifact: Draw a card.

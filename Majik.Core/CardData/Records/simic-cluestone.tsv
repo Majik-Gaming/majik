@@ -1,0 +1,5 @@
+card	line	proved by	text
+Simic Cluestone	hash	f0cd1fe4f5e1d6a4	
+Simic Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Simic Cluestone	1	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
+Simic Cluestone	2	family:artifact-sacrifice-draw({G}{U};1)	{G}{U}, {T}, Sacrifice this artifact: Draw a card.

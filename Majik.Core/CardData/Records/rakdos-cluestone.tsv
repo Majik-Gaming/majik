@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Cluestone	hash	64b6dba0c11ebca6	
+Rakdos Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Rakdos Cluestone	1	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Rakdos Cluestone	2	family:artifact-sacrifice-draw({B}{R};1)	{B}{R}, {T}, Sacrifice this artifact: Draw a card.

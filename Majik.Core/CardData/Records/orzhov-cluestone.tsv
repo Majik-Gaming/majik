@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orzhov Cluestone	hash	a52d9a8d269385d3	
+Orzhov Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Orzhov Cluestone	1	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.
+Orzhov Cluestone	2	family:artifact-sacrifice-draw({W}{B};1)	{W}{B}, {T}, Sacrifice this artifact: Draw a card.

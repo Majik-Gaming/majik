@@ -48,11 +48,10 @@ namespace Majik.Core.CardData.Factories;
 ///   (hand→graveyard).
 ///
 /// ## v1 gaps
-/// - <b>Lifecycle auto-cleanup</b>: the skip-draw token + the damage shield are
-///   self-gated on this enchantment's zone (no spurious effect once it leaves),
-///   but the skip-draw registry entry isn't proactively removed on LTB — the
-///   predicate just stops matching (mirrors <see cref="NecropotenceFactory"/>'s
-///   documented LTB-cleanup gap). The shroud lifecycle DOES auto-detach via its
+/// - <b>Lifecycle auto-cleanup</b>: the damage shield is self-gated on this
+///   enchantment's zone (no spurious effect once it leaves). The skip-draw entry
+///   is made as it enters the battlefield face up and removed as it leaves or is
+///   turned face down (CR 708.2a). The shroud lifecycle DOES auto-detach via its
 ///   <see cref="CardMovedEvent"/> subscription.
 /// </summary>
 [CardName("Solitary Confinement")]
@@ -110,9 +109,7 @@ public static class SolitaryConfinementFactory
         }
 
         // ── "Skip your draw step." (CR 117.5) ───────────────────────────────
-        var skipToken = new object();
-        SkipDrawRegistry.AddSkip(skipToken, p =>
-            ReferenceEquals(p, abilitySource.Controller) && abilitySource.Zone == ZoneType.Battlefield);
+        SkipDrawRegistry.WhileOnBattlefield(card); // CR 708.2a: only while it is on the battlefield face up
         card.AddAbility(new StaticAbility(
             source: card, controller: owner,
             description: "Skip your draw step.",

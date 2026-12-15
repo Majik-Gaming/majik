@@ -199,7 +199,14 @@ public static class GameBuilder
         if (liveStack is not null)
             services.Stack.RestoreFrom(liveStack, state.CardMap, state.PlayerMap, state.Rebinder,
                 services);
+        // #6048 — what the copy could not carry is read from the copy's own services, so a copy made of
+        // this one keeps it.
+        state.CopyStack = services.Stack;
+        state.CopyTriggers = services.Triggers;
         if (source is not null) CarryTriggers(source, services, state);
+        services.Triggers.ReportResolution(liveStack);
+        if (source is not null && source.Services.Stack != liveStack)
+            services.Triggers.ReportResolution(source.Services.Stack);
         return (game, state);
     }
 
@@ -372,14 +379,23 @@ public static class GameBuilder
     /// into their sideboard, by the same route as the main deck.</summary>
     internal static void AddToSideboard(Game game, Player owner, IReadOnlyList<ICard> shells)
     {
-        foreach (var shell in shells)
+        var originalCount = owner.Zones.Sideboard.Count;
+        try
         {
-            var card = DeckCardBuilder.BuildForGame(shell, owner, game);
-            game.ReplayInstances.Setup(game, owner, card, "Sideboard");
-            card.SetZone(ZoneType.Sideboard);
-            owner.Zones.Sideboard.AddCard(card);
+            foreach (var shell in shells)
+            {
+                var card = DeckCardBuilder.BuildForGame(shell, owner, game);
+                game.ReplayInstances.Setup(game, owner, card, "Sideboard");
+                card.SetZone(ZoneType.Sideboard);
+                owner.Zones.Sideboard.AddCard(card);
+            }
         }
-        if (shells.Count != 0)
-            owner.DealtDeck = owner.DealtDeck.WithSideboard(owner.Zones.Sideboard.CardsView);
+        finally
+        {
+            // Count only cards the zone accepted, even if building a later card failed.
+            var sideboard = owner.Zones.Sideboard;
+            if (sideboard.Count > originalCount)
+                owner.DealtDeck = owner.DealtDeck.WithSideboard(sideboard.CardsView.Skip(originalCount));
+        }
     }
 }

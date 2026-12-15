@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Provisioner	hash	8da8e83feb8a6977	
+Dwarven Provisioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Citizen 2/2
+Dwarven Provisioner	1	family:pump-until-end-of-turn(team;1;1;{3}{W})	{3}{W}: Creatures you control get +1/+1 until end of turn.

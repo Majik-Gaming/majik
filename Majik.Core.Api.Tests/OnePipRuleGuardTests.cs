@@ -21,10 +21,26 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Game/Devotion.cs"] = (1, "a hybrid symbol counts toward devotion (CR 700.5): counted, not paid"),
         ["Majik.Core/Cards/CardColors.cs"] = (1, "a card's colours include its hybrid pips' colours (CR 202.2d)"),
         ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (2, "the halves a player announces (CR 601.2b): replaced by mana before the total is locked, not paid (#3923)"),
-        ["Majik.Core/Costs/ConvokeAssignment.cs"] = (1, "which symbols tapped creatures pay (CR 702.51a); what is left is paid by the one rule (#3923)"),
+        ["Majik.Core/Costs/ConvokeAssignment.cs"] = (6, "which symbols tapped creatures pay (CR 702.51a); what is left is paid by the one rule (#3923); a rest is dropped for another only when its hybrid symbols are the same (#5985)"),
     };
 
     private static readonly Regex Read = new(@"\.HybridPips\b|\bHybridPips\b");
+
+    [Fact]
+    public void OnlyThePaymentSearchAndThePaymentItselfAssignConvokePayers()
+    {
+        var root = RepoRoot();
+        var callers = Directory.EnumerateFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => File.ReadLines(path).Any(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                && line.Contains("ConvokeAssignment.", StringComparison.Ordinal)))
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'));
+        callers.Should().BeEquivalentTo(new[]
+        {
+            "Majik.Core/Costs/PartPaymentSearch.cs",
+            "Majik.Core/Costs/ConvokeAdditionalCost.cs",
+            "Majik.Core/Costs/ConvokeAlternativeCost.cs",
+        }, "the offer and recommendations share one search, and named payments check the same assignment");
+    }
 
     [Fact]
     public void OnlyTheCostItself_ReadsHybridPips()
@@ -68,7 +84,8 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Costs/ExileGreenMVXAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Costs/ManaPaymentOptions.cs"] = (2, "a mana ability's output, not a cost: zero means known only when activated (#3916)"),
         ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (1, "announced mana, which has no hybrid pip, to order the announcements (#3923)"),
-        ["Majik.Core/Costs/TotalCostPayments.cs"] = (1, "how many delve, improvise or convoke objects can each pay one mana: two can pay a {2/W}, so the mana value bounds them (#3923)"),
+        ["Majik.Core/Costs/ConvokeAssignment.cs"] = (2, "one rest is no harder than another only at the same mana value, with the same hybrid symbols (#5985)"),
+        ["Majik.Core/Costs/PartPaymentSearch.cs"] = (1, "how many delve, improvise or convoke objects can each pay one mana: two can pay a {2/W}, so the mana value bounds them (#3923, #5985)"),
         ["Majik.Core/Costs/PayLifeEqualToManaValueAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Game/Casting/BecomeCast.cs"] = (1, "mana spent on the resolved total cost (CR 118.10)"),
         ["Majik.Core/Game/TurnDriver.cs"] = (1, "'is there any mana to pay' (> 0) for suspend"),

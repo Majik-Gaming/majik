@@ -37,15 +37,27 @@ public static class RegistrationInventory
             .Where(entry => !services.Wiring.Contains(entry))
             .Select(entry => $"registry {list.Name} {Describe(entry)}"));
 
-    /// <summary>The stores of <see cref="GameRegistries"/> a copy does not
-    /// carry: lookups of a game's own services, and the casting restrictions the
-    /// cloner copies.</summary>
+    /// <summary>The stores of <see cref="GameRegistries"/> that hold no entries: lookups of a game's
+    /// own services, which a copy fills for itself.</summary>
     private static readonly string[] NotEntries =
-        ["Agents", "Players", "Randoms", "EventBuses", "ZoneServices", "ContinuousEffects", "Triggers", "Casting"];
+        ["Agents", "Players", "Randoms", "EventBuses", "ZoneServices", "ContinuousEffects", "Triggers"];
+
+    /// <summary>The members of the casting store that are facts of the turn (a tally, "this turn",
+    /// "the next spell"), not registrations of a permanent or a resolved effect: <see cref="TurnFacts"/>.</summary>
+    private static readonly string[] CastingTurnFacts =
+    [
+        "UncounterableControllers", "NextSpellUncounterable", "MaxAdditionalSpells",
+        "NonartifactSpellsCastThisTurn", "NoncreatureRestrictedThisTurn", "CannotCastThisTurn", "SpellsCastThisTurn",
+    ];
+
+    /// <summary>The facts of the turn the casting store holds, one line each (CR 500.1).</summary>
+    public static IEnumerable<string> TurnFacts(GameServices services) =>
+        RegistryLists(services.Registries, turnFacts: true).Select(list => $"{list.Name}: {list.Entries.Count}");
 
     /// <summary>Every list a rule registry keeps entries in, found by
     /// reflection, so a new one is covered without being named.</summary>
-    public static IEnumerable<(string Name, IReadOnlyList<object> Entries)> RegistryLists(GameRegistries registries)
+    public static IEnumerable<(string Name, IReadOnlyList<object> Entries)> RegistryLists(
+        GameRegistries registries, bool turnFacts = false)
     {
         const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         foreach (var property in typeof(GameRegistries).GetProperties(Fields))
@@ -54,6 +66,8 @@ public static class RegistrationInventory
             var store = property.GetValue(registries)!;
             foreach (var field in store.GetType().GetFields(Fields))
             {
+                if (property.Name == "Casting" && CastingTurnFacts.Contains(field.Name.TrimStart('_')) != turnFacts) continue;
+                if (property.Name != "Casting" && turnFacts) continue;
                 // Not entries: a lock, a change counter, a refresh callback.
                 if (field.FieldType == typeof(object) || field.FieldType.IsValueType
                     || typeof(Delegate).IsAssignableFrom(field.FieldType)) continue;
@@ -88,7 +102,8 @@ public static class RegistrationInventory
     public static IEnumerable<string> Replacements(GameServices services) =>
         services.Replacements.All
             .Where(r => !services.Wiring.Contains(r))
-            .Select(r => $"replacement {r.GetType().Name} {Bound(r)}");
+            .Select(r => $"replacement {r.GetType().Name} {Bound(r)}")
+            .Concat(services.Replacements.Suppressors.Select(s => $"suppression {s.GetType().Name} {Bound(s)}"));
 
     public static IEnumerable<string> Handlers(GameServices services) =>
         ((EventBus)services.EventBus).TypedHandlers()

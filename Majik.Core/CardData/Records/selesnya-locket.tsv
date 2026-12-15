@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selesnya Locket	hash	386f3d3699c271a3	
+Selesnya Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Selesnya Locket	1	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.
+Selesnya Locket	2	family:artifact-sacrifice-draw({G/W}{G/W}{G/W}{G/W};2)	{G/W}{G/W}{G/W}{G/W}, {T}, Sacrifice this artifact: Draw two cards.

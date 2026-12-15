@@ -24,8 +24,10 @@
       "list": []
     },
     "activated": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "act:ManaCostCost=\u003EBoundEffect"
+      ]
     },
     "triggered": {
       "count": 0,

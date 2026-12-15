@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskhunter Bat	hash	42229574b222b335	
+Duskhunter Bat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Bat 1/1
+Duskhunter Bat	1	family:bloodthirst(1)	Bloodthirst 1
+Duskhunter Bat	2	family:combat-keyword(flying)	Flying
