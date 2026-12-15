@@ -16,7 +16,7 @@ internal static class CatalogPins
     public const string FileName = "pins.tsv";
     public const string Header = "pin\tvalue";
 
-    /// <summary>The path of the file in the repository, as <see cref="Majik.TestSupport.Ratchet.ITree"/> names it.</summary>
+    /// <summary>The path from the repository root.</summary>
     public const string RepositoryPath = "Majik.Core/CardData/Catalog/" + FileName;
 
     /// <summary>The lines of the file for this catalog: a digest and a count of the rows and of the node readings, and
@@ -41,28 +41,23 @@ internal static class CatalogPins
     internal static string Path(string catalogFolder) => System.IO.Path.Combine(catalogFolder, FileName);
 
     internal static void Write(string catalogFolder, AbilityCatalog.Result catalog) =>
-        File.WriteAllText(Path(catalogFolder), string.Concat(Expected(catalog).Select(l => l + "\n")), new UTF8Encoding(false));
+        File.WriteAllText(Path(catalogFolder), Format(catalog), new UTF8Encoding(false));
+
+    private static string Format(AbilityCatalog.Result catalog) => string.Join('\n', Expected(catalog)) + "\n";
 
     /// <summary>What differs between the file and what the catalog reads, one line each.</summary>
     internal static IReadOnlyList<string> Differences(string catalogFolder, AbilityCatalog.Result catalog)
     {
         var path = Path(catalogFolder);
         if (!File.Exists(path)) return [$"{RepositoryPath} does not exist"];
-        var tracked = Parse(File.ReadAllText(path));
-        var expected = Parse(string.Concat(Expected(catalog).Select(l => l + "\n")));
-        var wrong = new List<string>();
-        foreach (var (pin, value) in expected)
-            if (!tracked.TryGetValue(pin, out var was)) wrong.Add($"{pin}: not in the file (the build reads {value})");
-            else if (was != value) wrong.Add($"{pin}: the file has {was}, the build reads {value}");
-        wrong.AddRange(tracked.Keys.Where(pin => !expected.ContainsKey(pin)).Select(pin => $"{pin}: in the file, not read by the build"));
-        return wrong;
+        var tracked = File.ReadAllText(path).Split('\n');
+        var expected = Format(catalog).Split('\n');
+        return Enumerable.Range(0, Math.Max(tracked.Length, expected.Length))
+            .Select(index => (Line: index + 1, Tracked: tracked.ElementAtOrDefault(index), Expected: expected.ElementAtOrDefault(index)))
+            .Where(line => line.Tracked != line.Expected)
+            .Select(line => $"line {line.Line}: the file has [{line.Tracked ?? "no line"}], the build reads [{line.Expected ?? "no line"}]")
+            .ToArray();
     }
-
-    private static Dictionary<string, string> Parse(string text) =>
-        text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Skip(1)
-            .Select(line => line.Split('\t', 2))
-            .GroupBy(parts => parts[0], StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.Last().Length > 1 ? g.Last()[1] : "", StringComparer.Ordinal);
 
     private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
