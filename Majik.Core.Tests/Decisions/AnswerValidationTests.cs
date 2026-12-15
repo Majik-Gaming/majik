@@ -217,7 +217,7 @@ public sealed class AnswerValidationTests : IDisposable
 
         var asking = Channel.Ask(X(), cancel.Token);
         asking.IsCompleted.Should().BeFalse("the seat has not answered and the clock is five minutes off");
-        await cancel.CancelAsync();
+        await cancel.CancelAsync().WaitAsync(HangGuard.Bound);
 
         var ask = () => asking.WaitAsync(HangGuard.Bound);
         await ask.Should().ThrowAsync<OperationCanceledException>();
