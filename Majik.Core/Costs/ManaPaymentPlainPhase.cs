@@ -97,7 +97,7 @@ public sealed partial class ManaPaymentResolver
     /// the board before anything is paid, #5903), and makes mana anything may
     /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
     /// (CR 107.4h).</summary>
-    private static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters) =>
+    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters) =>
         abilities.All(ability => ability.TapsAsCost
             && (IsFree(ability) && ManaPaymentState.ReasonFor(ability) == OrderedReason.None || ManaPaymentState.IsOrderFree(ability)
                 || ManaPaymentState.ReadsTheBoardFirst(ability))
@@ -152,7 +152,7 @@ public sealed partial class ManaPaymentResolver
     /// <summary>Whether a cost may sacrifice a permanent it does not declare:
     /// neither its own source nor one of a choice's eligible permanents. Every
     /// source then may have another role, so none is plain.</summary>
-    private static bool MayRemoveAnyPermanent(IManaAbility ability) =>
+    internal static bool MayRemoveAnyPermanent(IManaAbility ability) =>
         ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
         && ManaPaymentState.SacrificeOf(ability) is null
         && ability.ExtraCost?.Component is not (IChooseCardToDiscardCost or IChooseCardsCost);

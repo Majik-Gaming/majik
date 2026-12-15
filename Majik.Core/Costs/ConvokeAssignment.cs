@@ -28,6 +28,17 @@ internal static class ConvokeAssignment
     /// paid, come first.</summary>
     internal readonly record struct Result(int Paid, IReadOnlyList<ManaCost> Rests);
 
+    /// <summary>One object that pays for one mana: the colours it can pay
+    /// (a bit for each of WUBRG) and whether it may pay for them at all. A
+    /// creature tapped for convoke does (CR 702.51a); a card exiled for delve
+    /// or an artifact tapped for improvise pays only plain generic mana (CR
+    /// 702.66a, 702.126a).</summary>
+    internal readonly record struct Payer(int Colours, bool Convokes)
+    {
+        /// <summary>A payer of generic mana only.</summary>
+        internal static Payer Generic => new(0, false);
+    }
+
     private static readonly ManaColor[] Colours =
         [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
 
@@ -37,20 +48,52 @@ internal static class ConvokeAssignment
     private const int FirstColour = 1;
     private const int FirstHybrid = FirstColour + 5;
 
-    internal static Result For(ManaCost total, IEnumerable<Permanent> creatures)
+    internal static Result For(ManaCost total, IEnumerable<Permanent> creatures) =>
+        For(total, creatures.Where(creature => creature != null).Select(PayerOf));
+
+    /// <summary>What <paramref name="creature"/> pays when it is tapped for convoke.</summary>
+    internal static Payer PayerOf(Permanent creature) => new(MaskOf(creature), true);
+
+    /// <summary>The colours of <paramref name="total"/>'s symbols, as the bits of <see cref="Payer.Colours"/>.</summary>
+    internal static int ColoursIn(ManaCost total)
     {
+        var mask = 0;
+        for (var i = 0; i < Colours.Length; i++)
+        {
+            var colour = Colours[i];
+            var named = colour switch
+            {
+                ManaColor.White => total.White > 0,
+                ManaColor.Blue => total.Blue > 0,
+                ManaColor.Black => total.Black > 0,
+                ManaColor.Red => total.Red > 0,
+                _ => total.Green > 0,
+            };
+            if (named || total.HybridPips.Any(p => p.Color1 == colour || p.Color2 == colour)
+                || total.PhyrexianPips.Select((c, at) => (c, at)).Any(t =>
+                    t.c == colour || (t.at < total.PhyrexianPartners.Count && total.PhyrexianPartners[t.at] == colour)))
+                mask |= 1 << i;
+        }
+        return mask;
+    }
+
+    /// <summary>The same assignment for payers that need not be creatures: a
+    /// payer that does not convoke pays plain generic mana only, of the total as
+    /// it was locked in (a {2/W} paid as {2} by a convoking creature leaves {1}
+    /// that only convoke pays: delve and improvise are paid first, CR 601.2f-h).</summary>
+    internal static Result For(ManaCost total, IEnumerable<Payer> payers)
+    {
+        payers = payers.OrderBy(payer => payer.Convokes ? 1 : 0);
         var hybrids = new List<HybridPip>();
         var phyrexian = new List<(ManaColor Color, ManaColor Partner)>();
         var states = new List<int[]> { Start(total, hybrids, phyrexian) };
         var paid = 0;
         var seen = new HashSet<int[]>(SameCounts.Instance);
-        foreach (var creature in creatures)
+        foreach (var payer in payers)
         {
-            if (creature == null) continue;
-            var colours = MaskOf(creature);
             var next = new List<int[]>();
             seen.Clear();
-            foreach (var state in states) Pay(state, colours, hybrids, phyrexian, seen, next);
+            foreach (var state in states) Pay(state, payer, hybrids, phyrexian, seen, next);
             if (next.Count == 0) continue;
             states = next;
             paid++;
@@ -59,6 +102,54 @@ internal static class ConvokeAssignment
         if (paid == 0) return new(0, [total]);
         states.Sort((a, b) => Compare(a, b, hybrids.Count));
         return new(paid, states.Select(state => CostOf(total, state, hybrids, phyrexian)).ToList());
+    }
+
+    /// <summary>
+    /// The rests of <paramref name="rests"/> worth asking about: of two with the
+    /// same hybrid and Phyrexian symbols and the same mana in all, whatever pays
+    /// the one that asks more of a coloured symbol also pays the other (which
+    /// has more plain generic mana instead), so only the latter is kept (and
+    /// one of two equal ones). The order is kept. Rests that differ in a hybrid
+    /// or Phyrexian symbol are never compared: a {2/W} takes one mana of {W} but
+    /// two of anything else.
+    /// </summary>
+    internal static IReadOnlyList<ManaCost> Undominated(IReadOnlyList<ManaCost> rests)
+    {
+        ArgumentNullException.ThrowIfNull(rests);
+        if (rests.Count < 2) return rests;
+        var keep = new List<ManaCost>();
+        foreach (var rest in rests)
+        {
+            if (keep.Any(kept => Asks(kept, rest))) continue;
+            keep.RemoveAll(kept => Asks(rest, kept));
+            keep.Add(rest);
+        }
+        return keep;
+
+        // Whether paying `easier` takes no more than `harder` asks of every symbol.
+        static bool Asks(ManaCost easier, ManaCost harder) =>
+            easier.TotalValue == harder.TotalValue
+            && easier.White <= harder.White && easier.Blue <= harder.Blue && easier.Black <= harder.Black
+            && easier.Red <= harder.Red && easier.Green <= harder.Green
+            && easier.HybridPips.Count == harder.HybridPips.Count && Within(easier.HybridPips, harder.HybridPips)
+            && easier.PhyrexianPips.Count == harder.PhyrexianPips.Count
+            && Within(easier.PhyrexianPips.Zip(Partners(easier)), harder.PhyrexianPips.Zip(Partners(harder)));
+
+        static IEnumerable<ManaColor> Partners(ManaCost cost) =>
+            cost.PhyrexianPips.Select((_, at) => at < cost.PhyrexianPartners.Count ? cost.PhyrexianPartners[at] : ManaColor.Generic);
+
+        // The same symbols: every one of `easier`'s is one of `harder`'s, each used once.
+        static bool Within<T>(IEnumerable<T> easier, IEnumerable<T> harder)
+        {
+            var left = harder.ToList();
+            foreach (var symbol in easier)
+            {
+                var at = left.IndexOf(symbol);
+                if (at < 0) return false;
+                left.RemoveAt(at);
+            }
+            return true;
+        }
     }
 
     private static int MaskOf(Permanent creature)
@@ -107,10 +198,12 @@ internal static class ConvokeAssignment
     }
 
     // Every state after a creature of these colours pays one mana of `state`.
-    private static void Pay(int[] state, int colours, List<HybridPip> hybrids,
+    private static void Pay(int[] state, Payer payer, List<HybridPip> hybrids,
         List<(ManaColor Color, ManaColor Partner)> phyrexian, HashSet<int[]> seen, List<int[]> next)
     {
         if (state[Generic] > 0) Take(Generic, 0);
+        if (!payer.Convokes) return;
+        var colours = payer.Colours;
         for (var i = 0; i < Colours.Length; i++)
             if (state[FirstColour + i] > 0 && (colours & (1 << i)) != 0) Take(FirstColour + i, 0);
         for (var i = 0; i < hybrids.Count; i++)

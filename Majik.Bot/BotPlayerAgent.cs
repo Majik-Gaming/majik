@@ -355,7 +355,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             var preferred = sources.Count == 0 ? Majik.Core.Payments.PaymentAnswer.Proposed : request.AnswerFrom(sources);
             if (request.Check(preferred) is null) return preferred;
             if (request.Proposal is not null) return Majik.Core.Payments.PaymentAnswer.Proposed;
-            var payable = request.Context.Search.SelectSourcesAllowing(_self, cost, MadeToBeSpent,
+            var payable = request.Context.Search.SelectSourcesAllowing(_self, cost, BotManaPolicy.MadeToBeSpent,
                 spent, spend);
             return payable is null ? Majik.Core.Payments.PaymentAnswer.Cancelled : request.OrBackOut(request.AnswerFrom(payable));
         }, ct);
@@ -392,7 +392,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         // {R/P} beside a Mountain) would spend life for nothing (#3885 review).
         if (picked.Count > 0 && resolver.SourcesPay(_self, cost, picked, spend, phyrexianLife: Array.Empty<ManaColor>())) return picked;
         if (resolver.CanAutoPay(_self, cost, spent, spend)) return Array.Empty<ICard>();
-        return resolver.SelectSourcesAllowing(_self, cost, MadeToBeSpent, spent, spend) ?? picked;
+        return resolver.SelectSourcesAllowing(_self, cost, BotManaPolicy.MadeToBeSpent, spent, spend) ?? picked;
     }
 
     /// <summary>Whether <paramref name="cost"/> can be paid now: the floating
@@ -402,7 +402,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     internal static bool CanPay(Player self, ManaCost cost, Majik.Core.Mana.ManaSpendContext? spend = null) =>
         PoolFor(self, spend).CanPay(cost)
         || Resolver(self).CanAutoPay(self, cost, exclude: null, spend)
-        || Resolver(self).SelectSourcesAllowing(self, cost, MadeToBeSpent, exclude: null, spend) is not null;
+        || Resolver(self).SelectSourcesAllowing(self, cost, BotManaPolicy.MadeToBeSpent, exclude: null, spend) is not null;
 
     private static Majik.Core.Effects.ContinuousEffectsService? Layers(Player self) =>
         self.Zones.Battlefield.GetCards().OfType<Permanent>()
@@ -426,13 +426,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         if (picked.Count > 0 || PoolFor(_self, spend).CanPay(cost)) return picked;
         var resolver = Resolver(_self);
         if (resolver.CanAutoPay(_self, cost, spent, spend)) return picked;
-        return resolver.SelectSourcesAllowing(_self, cost, MadeToBeSpent, spent, spend) ?? picked;
+        return resolver.SelectSourcesAllowing(_self, cost, BotManaPolicy.MadeToBeSpent, spent, spend) ?? picked;
     }
-
-    private static bool MadeToBeSpent(Majik.Core.Abilities.IManaAbility ability) =>
-        ability.CostSacrificesOnlyItsSource
-        && ability.Source is Permanent source
-        && (source.IsToken || source is not Creature);
 
     // Current types, not the object class: a crewed Vehicle attacks and blocks
     // like any creature (CR 301.7). The strategies do not yet swing or block with

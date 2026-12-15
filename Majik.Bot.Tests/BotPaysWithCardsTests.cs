@@ -159,6 +159,24 @@ public sealed class BotPaysWithCardsTests
         g.Card("Conclave Tribunal").Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    /// <summary>#5985 — a creature the bot can convoke with is not given up to an
+    /// Ashnod's Altar: the cast is paid by two Plains and two tapped creatures
+    /// and nothing is sacrificed (CR 702.51a, 601.2g).</summary>
+    [Fact]
+    public async Task Convoke_TheBotSacrificesNothingToAnAltarWhenItsCreaturesAndLandsPay()
+    {
+        var g = await Play(
+            new Side(Hand: new[] { "Conclave Tribunal" },
+                Battlefield: new[] { "Plains", "Plains", "Ashnod's Altar", "Grizzly Bears", "Savannah Lions" }),
+            new Side(Battlefield: new[] { "Craw Wurm" }));
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Conclave Tribunal");
+        g.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain(["Grizzly Bears", "Savannah Lions", "Ashnod's Altar"],
+            "the creatures were tapped to convoke, not sacrificed");
+        g.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().NotContain(["Grizzly Bears", "Savannah Lions"]);
+    }
+
     /// <summary>#3923 — the creatures pay the hybrid pips; with lands of
     /// both colours the bot also answers which halves it announces (CR
     /// 601.2b).</summary>

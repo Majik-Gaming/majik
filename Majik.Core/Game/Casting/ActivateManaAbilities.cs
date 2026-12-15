@@ -45,14 +45,10 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var paymentContext = (payment?.Context ?? PaymentContext.For(caster)) with { Decisions = AgentDecisions.Of(agent) };
 
         // CR 702.51a / 702.66a / 702.126a — what pays part of the locked-in total.
-        var spend = proposal.Total!.Spend;
         var parts = await TotalCostPayments.ChooseAsync(
-            card, caster, agent, ctx, proposal.Total!.Mana, proposal.Additional, alternative,
-            choice => new ManaAvailability(paymentContext)
-                .CanPayWithAnySource(Matched(proposal.Total, choice.Rest), choice.ReserveIn(spend), card),
-            ct).ConfigureAwait(false);
+            card, caster, agent, ctx, proposal.Total!, proposal.Additional, alternative, paymentContext, ct).ConfigureAwait(false);
         var additional = proposal.Additional.AddRange(parts);
-        var total = proposal.Total.PaidWith(parts);
+        var total = proposal.Total!.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
         RequireEachPartPaysOneMana(card, total);
         total = LeavingWhatCanBePaid(total, new ManaAvailability(paymentContext), card);
@@ -138,14 +134,17 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 
         bool CanFinish(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
         {
-            if (Pays(Matched(total, left), spend)) return true;
-            foreach (var plan in TotalCostPayments.Plans(card, caster, left, alternative, already))
-                if (Pays(Matched(total, plan.Rest), plan.ReserveIn(spend))) return true;
-            return false;
+            if (context.Mana.CanPayWithAnySource(Matched(total, left), spend, card)) return true;
+            // CR 601.2g-h — some objects, each paying for one mana, leave what
+            // the mana pays with them set aside: the one search, over every source.
+            var kinds = TotalCostPayments.KindsOn(card);
+            if (kinds.Count == 0) return false;
+            var carried = already ?? [];
+            kinds = kinds.Where(kind => !carried.Any(p => p.GetType() == kind.Build(card, []).GetType())).ToList();
+            return kinds.Count > 0
+                && TotalCostPayments.SearchFor(card, caster, left, total, spend, carried.SelectMany(p => p.PaidWith),
+                    kinds, alternative, context.Mana).Exists();
         }
-
-        bool Pays(ManaCost mana, Mana.ManaSpendContext under) =>
-            context.Mana.CanPayWithAnySource(mana, under, card);
     }
 
     private static ManaCost Matched(TotalCost total, ManaCost rest) =>
