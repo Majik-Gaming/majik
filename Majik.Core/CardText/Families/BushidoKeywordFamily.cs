@@ -2,6 +2,7 @@ using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
@@ -56,13 +57,14 @@ public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
             ? new Seq<AbilityDef>(values.Select(value => (AbilityDef)new AbilityDef.Keyword(Bushido.Keyword) { Value = value }))
             : null;
 
-    // The numbered keywords that build a trigger from their value (KeywordTriggers.RequiresValue: Bushido, and the other
-    // numbered ones a later family reads) are written as WithKeyword("Name", n); this family owns that one shape, so a
-    // family for another numbered keyword has no writer of its own. A keyword with no value, or a negative one, is not it.
+    // A fixed keyword value uses the same builder call for triggered and static abilities.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is AbilityDef.Keyword { Value: >= 0 and int value } keyword && KeywordTriggers.RequiresValue(keyword.Name)
+        ability is AbilityDef.Keyword { Value: >= 0 and int value } keyword && SupportsFixedKeywordValue(keyword.Name)
             ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)}, {DefinitionLiterals.Number(value)})")
             : null;
+
+    private static bool SupportsFixedKeywordValue(string name) =>
+        KeywordTriggers.RequiresValue(name) || BloodthirstReplacement.IsKeyword(name);
 
     private static int[]? Values(LineReading reading)
     {

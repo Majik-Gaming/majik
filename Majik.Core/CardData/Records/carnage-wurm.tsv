@@ -1,0 +1,5 @@
+card	line	proved by	text
+Carnage Wurm	hash	1f127175c85a5796	
+Carnage Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Wurm 6/6
+Carnage Wurm	1	family:bloodthirst(3)	Bloodthirst 3
+Carnage Wurm	2	family:combat-keyword(trample)	Trample

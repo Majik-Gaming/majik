@@ -70,7 +70,8 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>The one writer of the keyword markers (#6076): every family whose line is a list of markers (the combat
     /// keywords, the static ones, "attacks each combat if able", the blocking restrictions, changeling, prowess, exalted)
     /// makes the same <see cref="AbilityDef.Keyword"/>, written as <c>WithKeyword("Name")</c>, so this family writes it
-    /// for all of them and none of them has a writer of its own. A keyword with a value (ward) is not a marker.</summary>
+    /// for all of them and none of them has a writer of its own. Bloodthirst X uses this form: the definition builder
+    /// restores X from Bloodthirst's reserved null value (CR 702.54b).</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is AbilityDef.Keyword { Value: null } keyword
             ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)})")
