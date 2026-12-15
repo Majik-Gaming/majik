@@ -88,7 +88,7 @@ internal abstract class Activatable
             // CR 113.6 / 602.5d — the zone it works from, "activate only if",
             // "activate only as a sorcery".
             if (ActivationLegality.Check(ability, activator, game) is not { IsValid: false } illegal) return null;
-            var brief = !ability.CanActivateNow() || _concrete?.CanActivateNow(game) == false ? "Its condition isn't met"
+            var brief = illegal.Violation?.Description == "activate-only-if-condition" ? "Its condition isn't met"
                 : ability.IsSorcerySpeed && !ActivationLegality.SorceryWindow(game, activator) ? "Only as a sorcery"
                 : "Can't activate now";
             return new(brief, $"Cannot activate {SourceName}: {illegal.ErrorMessage}.");

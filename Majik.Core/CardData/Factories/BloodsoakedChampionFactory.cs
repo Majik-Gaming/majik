@@ -163,7 +163,7 @@ public static class BloodsoakedChampionFactory
             costs: new ICost[] { new ManaCostCost(RaidReturnCost) },
             effects: new IEffect[] { returnEffect },
             // "Activate only if you attacked this turn."
-            canActivateCheck: () => attacked.IsSet)
+            canActivateCheck: _ => attacked.IsSet)
         {
             ActivatedFrom = ZoneType.Graveyard,
         };

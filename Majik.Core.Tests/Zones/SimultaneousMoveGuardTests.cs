@@ -25,8 +25,7 @@ namespace Majik.Core.Tests.Zones;
 /// open <c>ZoneService.SimultaneouslyIn(...)</c> around it, or move the cards
 /// with <c>MoveCardsTo</c>. A loop whose moves really are separate events (a
 /// "reveal until" that stops on a card, one card per resolution) is listed
-/// with the rest until reviewed; a listed file whose count drops must lower its
-/// entry. Regenerate with <c>MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES=1</c>.</para>
+/// with the rest until reviewed. The scheduled ratchet job removes fixed sites. Regenerate with <c>MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES=1</c>.</para>
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class SimultaneousMoveGuardTests
@@ -71,9 +70,6 @@ public sealed class SimultaneousMoveGuardTests
         unlisted.Should().BeEmpty(
             "cards the rules move at the same time move through one simultaneous move: open "
             + "ZoneService.SimultaneouslyIn(...) around the loop or use ZoneService.MoveCardsTo (#5293, CR 704.3, 603.10a)");
-        var stale = listed.Where(kv => found.GetValueOrDefault(kv.Key) < kv.Value)
-            .Select(kv => $"{kv.Key} ({found.GetValueOrDefault(kv.Key)} of {kv.Value})").ToList();
-        stale.Should().BeEmpty($"a listed site is gone: lower or remove its entry; {GeneratedTables.HowToRegenerate("onebyone")}");
     }
 
     /// <summary>The scan finds a loop that moves cards one by one and not one

@@ -94,9 +94,7 @@ jobs:
 
       - name: Banned-API baseline
         if: matrix.shard == 'engine'
-        # #4467 — a use over the baseline already fails the build. This step
-        # warns about rows that now allow more uses than there are, so they get
-        # lowered (python scripts/banned-api-baseline.py --update).
+        # #5974 — check the ceiling here. The scheduled job lowers allowances.
         run: python3 scripts/banned-api-baseline.py --check
 
       - name: Row merge of the generated tables

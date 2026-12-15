@@ -8,6 +8,8 @@
 --check    compare the baselines with the reports of the last build made with
            -p:BannedApiReport=true. Rows that allow more uses than there are
            become warnings; rows that allow fewer fail.
+--lower    use those reports to remove unused allowances. Requires all projects
+           and refuses any rise per symbol and file.
 """
 
 import argparse
@@ -106,11 +108,8 @@ def update(allow_growth):
         sys.exit("The baseline only shrinks; use the replacement named in BannedSymbols.txt:\n  "
                  + "\n  ".join(grown))
 
+    write_baselines(found)
     for project in PROJECTS:
-        with open(path_of(project, "BannedApiBaseline.tsv"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(HEADER)
-            for (symbol, file), n in sorted(found[project].items(), key=lambda r: (r[0][1], r[0][0])):
-                f.write(f"{symbol}\t{file}\t{n}\n")
         print(f"{project}: {sum(found[project].values())} uses in {len(found[project])} rows")
 
     print("\nPer symbol (all projects):")
@@ -121,26 +120,36 @@ def update(allow_growth):
         print(f"{n:6}  {symbol}")
 
 
-def check():
+def write_baselines(found):
+    for project, counts in found.items():
+        with open(path_of(project, "BannedApiBaseline.tsv"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(HEADER)
+            for (symbol, file), n in sorted(counts.items(), key=lambda r: (r[0][1], r[0][0])):
+                f.write(f"{symbol}\t{file}\t{n}\n")
+
+
+def check(lower=False):
     failed = False
-    checked = 0
+    reports = {}
     for project in PROJECTS:
         if not os.path.exists(path_of(project, os.path.join("obj", "banned-api.sarif"))):
+            if lower:
+                sys.exit(f"Missing banned-api.sarif for {project}; build the solution with -p:BannedApiReport=true.")
             continue
-        checked += 1
         allowed, found = baseline(project), reported(project)
+        reports[project] = found
         for key in sorted(set(allowed) | set(found), key=lambda k: (k[1], k[0])):
             symbol, file = key
             have, may = found.get(key, 0), allowed.get(key, 0)
             if have > may:
                 failed = True
                 print(f"::error file={project}/{file}::{symbol}: {have} uses, baseline {may}")
-            elif have < may:
-                print(f"::warning file={project}/{file}::{symbol}: {have} uses, baseline {may}. "
-                      "Lower it: python scripts/banned-api-baseline.py --update")
-    if not checked:
+    if not reports:
         sys.exit("No banned-api.sarif found: build with -p:BannedApiReport=true first.")
-    sys.exit(1 if failed else 0)
+    if failed:
+        sys.exit(1)
+    if lower:
+        write_baselines(reports)
 
 
 if __name__ == "__main__":
@@ -148,9 +157,10 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--update", action="store_true")
     mode.add_argument("--check", action="store_true")
+    mode.add_argument("--lower", action="store_true")
     parser.add_argument("--allow-growth", action="store_true")
     args = parser.parse_args()
     if args.update:
         update(args.allow_growth)
     else:
-        check()
+        check(lower=args.lower)
