@@ -3,6 +3,8 @@ name: Daily full-game gate allow-list
 on:
   schedule:
     - cron: '23 9 * * *'
+  # So the first run needs no wait for 09:23 (it runs only on main, see the job's if).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,7 +29,7 @@ jobs:
 
       - name: Check the allow-list with the full-game gate
         env:
-          MAJIK_GATE_REQUIRE_ISSUE_STATE: '1'
+          MAJIK_GATE_UNREADABLE: fail
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \

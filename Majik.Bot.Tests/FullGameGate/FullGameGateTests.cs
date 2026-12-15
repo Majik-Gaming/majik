@@ -19,7 +19,7 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// an issue. The gate fails on a signature that is NOT listed (a new bug). A
 /// listed signature that no longer occurs is stale, and fails, only when its
 /// item is closed; otherwise it warns, because which seeded games reach an open
-/// defect moves with bot play. Unreadable issues warn except in the daily
+/// defect moves with bot play. Unreadable issues fail only the daily
 /// gate on main (#6206), and main pushes list every vanished entry on
 /// one rolling item (#4199,
 /// <see cref="GateAllowListPolicy"/>). It holds for
@@ -255,12 +255,13 @@ public class FullGameGateTests
                 .Where(r => r.SeenBy == LayerShadowBaseline.Gate
                             && !allGames.Any(g => g.Shadow?.Found.ContainsKey((r.EffectClass, r.Characteristic)) == true))
                 .Select(r => new GoneEntry("layer shadow", $"{r.EffectClass}|{r.Characteristic}", int.Parse(r.Issue[1..]))));
-        var requireIssueState = Environment.GetEnvironmentVariable(GateAllowListPolicy.RequireIssueStateVariable) == "1";
+        var unreadableFails = GateAllowListPolicy.UnreadableFails(
+            Environment.GetEnvironmentVariable(GateAllowListPolicy.UnreadableModeVariable), GitHubIssueState.InCi);
         var verdict = GateAllowListPolicy.Judge(
             unlisted.Select(u => $"signature {u}").Concat(newNoChange.Select(n => $"nochange {n}"))
                 // #4587 — unlisted differences between the two layer systems in the shadowed games.
                 .Concat(FullGameGateRunner.LayerShadowProblems(allGames)),
-            gone, GitHubIssueState.Shared.IsOpen, requireIssueState, GitHubIssueState.Shared.ProblemWith);
+            gone, GitHubIssueState.Shared.IsOpen, unreadableFails, GitHubIssueState.Shared.ProblemWith);
         _out.WriteLine($"GATE allow-list failures={verdict.Failures.Count} warnings={verdict.Warnings.Count}");
         foreach (var w in verdict.Warnings) _out.WriteLine($"GATE warning {w}");
         GateAllowListPolicy.WriteGone(gone, Environment.GetEnvironmentVariable(GateAllowListPolicy.GoneFileVariable));

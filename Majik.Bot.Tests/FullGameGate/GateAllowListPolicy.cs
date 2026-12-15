@@ -19,7 +19,7 @@ public sealed record AllowListVerdict(IReadOnlyList<string> Failures, IReadOnlyL
 /// <item>GONE (listed, not seen): a warning while its item is open, when it has
 /// no item (a legitimate no-op the games no longer reach); a failure when its
 /// item is closed (the entry is stale: remove it). When the item's state cannot
-/// be read, the daily gate on main fails and other runs warn (#6206).
+/// be read, the daily gate on main fails, and a pull request, merge-queue or local run warns (#6206).
 /// Main pushes also keep one rolling item listing every GONE
 /// entry (<see cref="WriteGone"/>, the CI job <c>gate-allow-list-item</c>), so
 /// the lists do not go stale unseen.</item>
@@ -33,11 +33,23 @@ public static class GateAllowListPolicy
     /// <summary>A file the gate writes every GONE entry to (one per line), for the rolling item on main.</summary>
     public const string GoneFileVariable = "MAJIK_GATE_GONE";
 
-    /// <summary>Set to 1 by the daily gate on main to require readable issue states.</summary>
-    public const string RequireIssueStateVariable = "MAJIK_GATE_REQUIRE_ISSUE_STATE";
+    /// <summary>
+    /// How the gate treats an item whose state cannot be read: <c>warn</c> or <c>fail</c>. In CI the
+    /// full-game gate step of <c>ci.yml</c> sets <c>warn</c> and the daily gate sets <c>fail</c>.
+    /// </summary>
+    public const string UnreadableModeVariable = "MAJIK_GATE_UNREADABLE";
+
+    /// <summary>
+    /// Whether an unreadable item fails the gate. Strict unless told otherwise: only an exact
+    /// <c>warn</c> is lenient in CI, so a missing, empty or misspelt value (<c>Warn</c>, <c>1</c>,
+    /// <c>true</c>) can never turn the daily staleness check into a pass. A local run, which may have
+    /// no network, warns unless it is told <c>fail</c> (#5060, #6206).
+    /// </summary>
+    public static bool UnreadableFails(string? mode, bool inCi) =>
+        mode == "fail" || (inCi && mode != "warn");
 
     /// <param name="isOpen">An item's state: true open, false closed, null unknown. Asked only for GONE entries.</param>
-    /// <param name="unreadableFails">True for the daily gate: an unknown state is a failure.</param>
+    /// <param name="unreadableFails">True when an unknown state is a failure (<see cref="UnreadableFails"/>).</param>
     /// <param name="whyUnread">What went wrong reading an item, for the diagnostic message.</param>
     public static AllowListVerdict Judge(IEnumerable<string> newEntries, IEnumerable<GoneEntry> gone, Func<int, bool?> isOpen,
         bool unreadableFails = false, Func<int, string?>? whyUnread = null)
@@ -97,7 +109,7 @@ public static class GateAllowListPolicy
         {
             var sb = new StringBuilder();
             sb.Append("### Full-game gate: allow-list entries not reached (warning)\n\n");
-            sb.Append("These entries did not occur in this run. Main pushes list them on one rolling item until they are removed or reached again (#4199). The daily gate on main requires readable issue states (#6206).\n\n");
+            sb.Append("These entries did not occur in this run. Main pushes list them on one rolling item until they are removed or reached again (#4199). The daily gate on main fails on an unreadable issue state (#6206).\n\n");
             foreach (var w in warnings) sb.Append("- ").Append(w).Append('\n');
             File.AppendAllText(summaryPath, sb.ToString());
         }

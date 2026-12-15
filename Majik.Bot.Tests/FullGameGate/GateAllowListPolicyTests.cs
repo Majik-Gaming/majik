@@ -103,6 +103,20 @@ public sealed class GateAllowListPolicyTests
         verdict.Warnings.Should().ContainSingle().Which.Should().Contain("Pyroclasm").And.Contain("no item");
     }
 
+    [Theory]
+    [InlineData("warn", true, false)]   // the ci.yml gate step: the one way to be lenient in CI
+    [InlineData("fail", true, true)]    // the daily gate says so itself
+    [InlineData(null, true, true)]      // CI with no mode: strict
+    [InlineData("", true, true)]
+    [InlineData("Warn", true, true)]    // a misspelt value is not lenient
+    [InlineData("1", true, true)]
+    [InlineData("true", true, true)]
+    [InlineData(null, false, false)]    // a local run, maybe offline, warns (#5060)
+    [InlineData("warn", false, false)]
+    [InlineData("fail", false, true)]
+    public void TheModeIsStrictInCiUnlessItIsExactlyWarn(string? mode, bool inCi, bool fails) =>
+        GateAllowListPolicy.UnreadableFails(mode, inCi).Should().Be(fails);
+
     /// <summary>GitHub, answering from a script: no test here uses the network.</summary>
     private sealed class FakeGitHub(Func<string, int, HttpResponseMessage> answer) : HttpMessageHandler
     {
