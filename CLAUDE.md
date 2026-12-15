@@ -51,6 +51,9 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 - Nothing sits stuck for hours: a pull request in conflict, green but not queued, or with auto-merge unset is
   refreshed or labelled `needs-agent` within minutes (owner, 2026-12-09). The umbrella's
   `docs/process/merging.md` has the watch; this file does not repeat it.
+- The watch is one `tools/pr-shepherd.sh --loop` per machine that the main session follows: it writes events to a
+  file and does not exit on a wake. Change its list by editing `wake-on-merge`, and restart it with `--restart`,
+  never by killing it. [tools](tools/README.md#pr-shepherdsh)
 - Commits are signed off (`git commit -s`; the `dco` check). A pull request that changes the format of the
   records, the catalog or a generated table says so in its title, and only one such pull request is open at a time.
 - Public repository: no personal details, local paths or card images in files, commits, issues or pull request

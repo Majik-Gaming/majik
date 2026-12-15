@@ -5,19 +5,26 @@
 # tools/pr-refresh.sh, and says nothing else. Git Bash; needs gh and python (and
 # whatever pr-refresh.sh needs, for the refreshes).
 #
-#   tools/pr-shepherd.sh [--once] [--wake-on-merge PR[,PR...]] [--quiet-after MINUTES] [--dry-run] [--repo OWNER/NAME] [PR...]
-#   tools/pr-shepherd.sh --loop [--interval SECONDS] [--wake-on-merge PR[,PR...]] [--quiet-after MINUTES] [--dry-run]
+#   tools/pr-shepherd.sh [--once] [--wake-on-merge PR[,PR...]] [--quiet-after MINUTES] [--dry-run] [--dir DIR]
 #                        [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh --loop|--restart [--interval SECONDS] [--wake-on-merge PR[,PR...]]
+#                        [--quiet-after MINUTES] [--dry-run] [--dir DIR] [--repo OWNER/NAME] [PR...]
+#   tools/pr-shepherd.sh --stop [--dir DIR] [--repo OWNER/NAME]
 #   --once        one pass, then exit (the default)
 #   --loop        a pass every --interval seconds (90 or more; 90 is the default)
-#                 until a pull request newly needs an agent, or a named one
-#                 (--wake-on-merge) is merged or closed
+#                 until it is stopped. A wake does not end it: it is a line
+#                 appended to DIR/events (#5975)
+#   --restart     --loop, after stopping the loop that already runs on DIR
+#   --stop        ask the loop on DIR to stop and wait until it has. It finishes
+#                 the refresh it is running first
+#   --dir DIR     where it keeps its files (below); SHEPHERD_DIR also sets it.
+#                 The default is $TMPDIR/pr-shepherd-<repo>
 #   --wake-on-merge PR[,PR...]
-#                 also end when one of these pull requests is merged or closed
-#                 (the first one ends it). May be repeated. They are watched like
-#                 positional ones, but do not limit the pass, and a queue drop, a
-#                 conflict or a flaky failure on one is refreshed as on any other
-#                 unless it is held.
+#                 report when one of these pull requests is merged or closed.
+#                 May be repeated. They are watched like positional ones, but do
+#                 not limit the pass, and a queue drop, a conflict or a flaky
+#                 failure on one is refreshed as on any other unless it is held.
+#                 A loop also takes them from DIR/wake-on-merge, read every pass.
 #                 This is how a session waits for a merge: it writes no watcher.
 #   --quiet-after MINUTES
 #                 wake for a "needs-agent" or "hold" pull request with no new commit
@@ -86,29 +93,51 @@
 #   MERGED      a --wake-on-merge pull request was merged
 #   CLOSED      a --wake-on-merge pull request was closed without a merge
 #
-# Exit status and the wake line:
-#   --once  prints "WAKE <numbers>" when this pass added the label needs-agent to
-#           at least one pull request, or found one gone quiet, else "QUIET";
-#           exits 0.
-#   --loop  keeps running; exits 0 with a last line "WAKE <numbers>" when a pass
-#           did either. Nothing else but DONE ends it.
-#           A number woken for a quiet agent is followed by the reason:
-#           "WAKE 12 (needs-agent, no activity for 46 min) 15".
-#   Both    "DONE merged=<numbers|-> closed=<numbers|->" and exit 0 when a
-#           --wake-on-merge pull request was merged or closed (numbers separated
-#           by commas). When the same pass also labelled one, WAKE follows DONE.
-#   Both    exit 3 on an error it cannot get past (a query that keeps failing,
-#           a rate limit that does not clear), 2 on a bad command line.
-#   Both    exit 0 with a final DISK line if free space is still below 10 GiB.
-#           Each pass checks the umbrella's volume. Below 30 GiB it runs
-#           tools/prune-worktrees.mjs --apply from the umbrella, except in --dry-run.
-#           A prune takes minutes and reads GitHub, so it runs at most once an hour.
-#           The DISK wake also comes at most once an hour while space stays low,
-#           so that a restarted shepherd goes on watching the pull requests.
-#           Set SHEPHERD_UMBRELLA for a separate engine worktree. For a test,
-#           SHEPHERD_PRUNE_GIB and SHEPHERD_WAKE_GIB override the thresholds.
-# A session starts it as `tools/pr-shepherd.sh --loop` in the background and is
-# woken by its exit alone. Agents never poll GitHub themselves.
+# --once prints "WAKE <numbers>" when this pass added the label needs-agent to
+# at least one pull request, or found one gone quiet, else "QUIET", and exits 0.
+# A number woken for a quiet agent is followed by the reason:
+# "WAKE 12 (needs-agent, no activity for 46 min) 15". When a --wake-on-merge pull
+# request was merged or closed it prints "DONE merged=<numbers|->
+# closed=<numbers|->" (numbers separated by commas) before that. It exits 3 on an
+# error it cannot get past (a query that keeps failing, a rate limit).
+#
+# The loop and its events (#5975). One loop runs on a DIR at a time. Each event is
+# one line, "<UTC time> <KIND> ...", appended to DIR/events as it happens (and
+# printed):
+#   WAKE <number> <reason>   labelled needs-agent now, or its agent went quiet
+#   MERGED <number>          a tracked pull request was merged ...
+#   CLOSED <number>          ... or closed; said once
+#   HELD <number> ...        a held pull request conflicts with main; once per head
+#   GONE <number> ...        a --wake-on-merge number GitHub does not know
+#   ERROR <what>             GitHub cannot be read, or a bad line in the list;
+#                            the loop goes on
+#   OK <what>                it can be read again
+#   DISK <what>              free space is still low after the prune check
+#   STOPPED (exit <n>)       the loop ended: start it again
+# A session starts `tools/pr-shepherd.sh --loop` in the background once and
+# follows the file (`tail -n 0 -F DIR/events`). Agents never poll GitHub.
+#
+# Tracked pull requests: DIR/wake-on-merge (numbers, separated by spaces, commas
+# or lines; "# " starts a comment) and --wake-on-merge, which are also watched as
+# above; and every pull request a pass has seen labelled "hold", which is only
+# reported when it is merged or closed (it stays tracked after the label goes).
+# Edit the file at any time; no restart is needed.
+#
+# Stopping: --stop, --restart, SIGTERM and SIGINT wait for the running
+# pr-refresh.sh (and prune), act on its answer and then end the loop (exit 130). A loop that
+# was killed outright leaves a marker: the next one waits for that refresh if it
+# still runs, and otherwise runs it again at once, the lost try not counted.
+# Exit 2 on a bad command line, 3 when gh or python is missing, 4 when a loop
+# already runs on DIR.
+#
+# Disk space: each pass first checks the umbrella's volume. Below 30 GiB it runs
+# tools/prune-worktrees.mjs --apply from the umbrella, except in --dry-run. A
+# prune takes minutes and reads GitHub, so it runs at most once an hour, never two
+# at once, and a stop waits for it. Still below 10 GiB it reports DISK (an event
+# of a loop, a line of --once), at most once an hour while space stays low and at
+# once on a new fall; the pass goes on. Set SHEPHERD_UMBRELLA for a separate
+# engine worktree. For a test, SHEPHERD_PRUNE_GIB and SHEPHERD_WAKE_GIB override
+# the thresholds.
 #
 # The GraphQL secondary rate limit is shared by every agent on the account: one
 # query a pass for all pull requests (and one more, only when a --wake-on-merge
@@ -120,14 +149,19 @@
 # it conflicts, else when it is still not queued 20 minutes after the last push.
 # Labels and comments go through the REST API, one write a second at most.
 #
+# Files in DIR: events, wake-on-merge, state, pid (the running loop), refreshing/
+# (the marker of a running refresh), pruning (of a running prune) and logs/.
+#
 # It never merges, closes, force-pushes or enqueues a pull request that had no
 # auto-merge; only pr-refresh.sh pushes, enqueues or dequeues, by its own rules. It records
-# what it did in $TMPDIR/pr-shepherd-state-<repo>: a pull request is reported once
+# what it did in DIR/state: a pull request is reported once
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
 # The quiet timer is in the same file: needs:<pr>:<sha> is when either agent label
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
-# the wake was given. These and held conflict reports are kept 30 days.
+# the wake was given. These and held conflict reports are kept 30 days. track:<pr>
+# (seen held), over:<pr> (reported merged or closed) and open:<pr> (seen open
+# again) are kept for good; resume:<kind>:<pr>:<sha> takes back a try.
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
 # and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
 set -uo pipefail
@@ -152,6 +186,7 @@ KEEP_STATE=259200
 DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
 KEEP_QUIET=2592000   # the quiet timer's lines are kept longer: a wake is once for each head commit
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
+RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
 NEEDS_LABEL=needs-agent
 HOLD_LABEL=hold
 WATCH_LABEL=shepherd
@@ -179,15 +214,46 @@ disk_due() {
     (($(now) - last >= DISK_EVERY))
 }
 
+# prune_worktrees — runs the umbrella's prune as a child, so that a signal to stop
+# lets it finish (a prune stopped half way can leave half a worktree). DIR/pruning
+# keeps a second one out, also while one of a killed shepherd still runs.
+prune_worktrees() {
+    local marker=$DIR/pruning logfile=$LOGS/prune-worktrees.log pid='' child summary
+    if ! (set -o noclobber && echo $$ >"$marker") 2>/dev/null; then
+        read -r pid <"$marker" 2>/dev/null || pid=''
+        if alive "$pid" pr-shepherd; then
+            say "a prune is already running (process $pid)"
+            return 0
+        fi
+        rm -f "$marker"   # left by a shepherd that was killed
+        (set -o noclobber && echo $$ >"$marker") 2>/dev/null || return 0
+    fi
+    state_put disk:prune # before the run: one stopped half way is not started again at once
+    bash -c 'cd "$1" && node tools/prune-worktrees.mjs --apply; exit $?' pr-shepherd-prune "$DISK_ROOT" \
+        >"$logfile" 2>&1 </dev/null &
+    child=$!
+    echo "$child" >"$marker"
+    if await "$child"; then
+        summary=$(grep -E '^removed [0-9]+ worktrees,' "$logfile" | tail -1)
+        say "${summary%$'\r'} (log: $logfile)"
+    else
+        say "worktree prune failed (log: $logfile)"
+    fi
+    rm -f "$marker"
+}
+
 check_disk() {
-    local before after summary logfile=$LOGS/prune-worktrees.log
+    local before after='' text
     if ! before=$(disk_free_gib); then
         say "could not measure free disk space on $DISK_ROOT"
         return 0
     fi
     before=${before%$'\r'}
-    # Out of the critical range: the next fall into it wakes at once.
-    ((before < WAKE_GIB)) || disk_due disk:wake || state_put_at disk:wake "$(($(now) - DISK_EVERY))"
+    # Out of the critical range: the next fall into it is reported at once.
+    if ((before >= WAKE_GIB)); then
+        unset 'SENT[disk]'
+        disk_due disk:wake || state_put_at disk:wake "$(($(now) - DISK_EVERY))"
+    fi
     ((before < PRUNE_GIB)) || return 0
     if ! disk_due disk:prune; then
         after=$before
@@ -197,15 +263,9 @@ check_disk() {
         say "$before GiB free; could not find the umbrella prune script (set SHEPHERD_UMBRELLA)"
     else
         say "$before GiB free (below $PRUNE_GIB GiB); pruning finished worktrees"
-        state_put disk:prune # before the run: one stopped half way is not started again at once
-        if (cd "$DISK_ROOT" && node tools/prune-worktrees.mjs --apply) >"$logfile" 2>&1 </dev/null; then
-            summary=$(grep -E '^removed [0-9]+ worktrees,' "$logfile" | tail -1)
-            say "${summary%$'\r'} (log: $logfile)"
-        else
-            say "worktree prune failed (log: $logfile)"
-        fi
+        prune_worktrees
     fi
-    if [[ -z ${after:-} ]]; then
+    if [[ -z $after ]]; then
         if ! after=$(disk_free_gib); then
             say "could not measure free disk space after the prune check"
             return 0
@@ -215,8 +275,14 @@ check_disk() {
     fi
     if ((after < WAKE_GIB)) && disk_due disk:wake; then
         state_put disk:wake
-        echo "DISK $after GiB free (below $WAKE_GIB GiB) after the prune check"
-        return 1
+        text="$after GiB free (below $WAKE_GIB GiB) after the prune check"
+        if [[ $MODE != loop ]]; then
+            echo "DISK $text"
+        elif [[ $DRY_RUN == 1 ]]; then
+            emit_once disk DISK "$text"
+        else
+            emit DISK "$text"
+        fi
     fi
     return 0
 }
@@ -231,7 +297,109 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$2 + 0 >= ($1 ~ /^(needs|cleared|quiet|held):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open):/ || $2 + 0 >= ($1 ~ /^(needs|cleared|quiet|held):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+}
+
+# ---- events, processes --------------------------------------------------------
+
+stamp() { date -u -d "@$(now)" +%Y-%m-%dT%H:%M:%SZ; }
+
+# emit <KIND> <text>... — one event of a loop: printed, and appended to the events
+# file in one write so that a follower reads it whole and at once. A dry run only
+# prints it.
+emit() {
+    local line
+    line="$(stamp) $*"
+    line=${line//[$'\r\n']/ }
+    echo "$line"
+    [[ $DRY_RUN == 1 ]] || printf '%s\n' "$line" >>"$EVENTS"
+}
+
+# emit_once <key> <KIND> <text>... — emit, unless this loop already said it.
+emit_once() {
+    local key=$1
+    shift
+    [[ -z ${SENT[$key]-} ]] || return 0
+    SENT[$key]=1
+    emit "$@"
+}
+
+# alive <pid> <text> — a process with that id runs and its command line holds the
+# text (an id is used again after a reboot).
+alive() {
+    [[ $1 =~ ^[0-9]+$ ]] && kill -0 "$1" 2>/dev/null &&
+        { tr '\0' ' ' <"/proc/$1/cmdline"; } 2>/dev/null | grep -qF -- "$2"
+}
+
+# await <pid> — waits for a child, also when a signal interrupts the wait;
+# returns the child's status.
+await() {
+    local status
+    while :; do
+        wait "$1" 2>/dev/null
+        status=$?
+        kill -0 "$1" 2>/dev/null || return "$status"
+    done
+}
+
+# nap <seconds> — between two passes; a signal to stop ends it.
+nap() {
+    ((STOP == 0)) || return 0
+    $SLEEP "$1" &
+    local sleeper=$!
+    wait "$sleeper" 2>/dev/null
+    ((STOP == 0)) || kill "$sleeper" 2>/dev/null
+}
+
+# stop_loop — asks the loop on DIR to stop and waits until it has.
+stop_loop() {
+    local pid=''
+    [[ ! -f $DIR/pid ]] || read -r pid <"$DIR/pid"
+    if ! alive "$pid" pr-shepherd; then
+        say "no loop is running on $DIR"
+        return 0
+    fi
+    say "asking the loop (process $pid) to stop; it finishes its refresh first"
+    kill -TERM "$pid" 2>/dev/null
+    while alive "$pid" pr-shepherd; do sleep 1; done
+    say "stopped"
+}
+
+# take_dir — one loop for each DIR.
+take_dir() {
+    local pid=''
+    for _ in 1 2; do
+        if (set -o noclobber && echo $$ >"$DIR/pid") 2>/dev/null; then
+            LOCKED=1
+            return 0
+        fi
+        read -r pid <"$DIR/pid" 2>/dev/null || pid=''
+        if alive "$pid" pr-shepherd; then break; fi
+        rm -f "$DIR/pid"   # left by a loop that was killed
+    done
+    say "a loop already runs on $DIR (process $pid): use --restart or --stop"
+    exit 4
+}
+
+# read_wake_file — sets FILE_NAMED from DIR/wake-on-merge.
+read_wake_file() {
+    FILE_NAMED=()
+    [[ -f $DIR/wake-on-merge ]] || return 0
+    local line token tokens
+    while IFS= read -r line || [[ -n $line ]]; do
+        line=${line%$'\r'}
+        line=${line#$'\xef\xbb\xbf'}
+        line=${line%%\#[!0-9]*}   # a "#" that no number follows starts a comment
+        line=${line//,/ }
+        read -r -a tokens <<<"$line"
+        for token in "${tokens[@]}"; do
+            if [[ $token =~ ^#?[0-9]{1,9}$ ]]; then
+                FILE_NAMED+=("$((10#${token#\#}))")
+            elif [[ $token != '#' ]]; then
+                emit_once "bad:$token" ERROR "wake-on-merge: not a pull request number: $token"
+            fi
+        done
+    done <"$DIR/wake-on-merge"
 }
 
 # ---- the decision ---------------------------------------------------------------
@@ -287,6 +455,18 @@ def out(*fields):
 def short(sha):
     return sha[:7]
 
+def latest_of(key):
+    return max(state.get(key, [0]))
+
+# A loop remembers the pull requests it saw held, and the ones it has reported as
+# merged or closed (#5975).
+loop = os.environ.get('SHEPHERD_LOOP') == '1'
+def reported(number):
+    return latest_of('over:%d' % number) > latest_of('open:%d' % number)
+tracked = {int(k.split(':')[1]) for k in state if k.startswith('track:')} if loop else set()
+if explicit:
+    tracked &= explicit | named
+
 try:
     with open(path, encoding='utf-8') as f:
         data = json.load(f)
@@ -311,6 +491,10 @@ for pr in prs['nodes']:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
     held = hold_label in labels
+    if loop and reported(num):
+        out('REC', 'open:%d' % num)
+    if loop and held and 'track:%d' % num not in state:
+        out('REC', 'track:%d' % num)
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
     sha = pr['headRefOid']
@@ -397,8 +581,11 @@ for pr in prs['nodes']:
         return ('<!-- pr-shepherd:%s:%s -->' % (kind, sha)) in comments or ('labelled:%s:%d:%s' % (kind, num, sha)) in state
 
     def tries(kind, extra=''):
-        key = 'try:%s:%d:%s%s' % (kind, num, sha, extra)
-        return len(state.get(key, [])), max(state.get(key, [0]))
+        # A try lost with a killed loop (resume:) is neither counted nor waited for.
+        key = '%s:%d:%s%s' % (kind, num, sha, extra)
+        made, lost = state.get('try:' + key, []), state.get('resume:' + key, [])
+        last = max(made, default=0)
+        return max(len(made) - len(lost), 0), 0 if max(lost, default=-1) >= last else last
 
     def result(state_word, detail, action='none', why=''):
         out('PR', num, state_word, detail, action, sha, why, '1' if auto else '0')
@@ -584,8 +771,10 @@ for pr in prs['nodes']:
     else:
         result('OK', '(green; auto-merge off)')
 
-for num in sorted((explicit | named) - seen_numbers):
-    out('PR', num, 'GONE', '(not open)', 'none', '', '', 'named' if num in named else '0')
+for num in sorted((explicit | named | tracked) - seen_numbers):
+    if loop and reported(num):
+        continue
+    out('PR', num, 'GONE', '(not open)', 'none', '', '', 'named' if num in named or num in tracked else '0')
 PY
 }
 
@@ -607,6 +796,7 @@ label_pr() {
     if [[ $DRY_RUN == 1 ]]; then
         NOTE="would label $NEEDS_LABEL and comment: $why"
         WOKEN+=("$pr")
+        [[ $MODE != loop ]] || emit_once "wake:$pr:$kind:$sha" WAKE "$pr" "$why"
         return 0
     fi
     ensure_label
@@ -615,6 +805,7 @@ label_pr() {
         return 1
     fi
     WOKEN+=("$pr")
+    [[ $MODE != loop ]] || emit WAKE "$pr" "$why"
     state_put "labelled:${kind%%:*}:$pr:$sha"
     state_put "needs:$pr:$sha"   # the quiet timer runs from the label
     # An agent has it now: what happens to it next is no refresh stopped half way.
@@ -639,10 +830,8 @@ label_pr() {
 # as is an UNMERGEABLE queue entry it finds no conflict with main for.
 # Sets STATE_WORD and NOTE.
 refresh_pr() {
-    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key mark=refresh
+    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 key child marker=$DIR/refreshing/$1
     key=${kind%%:*}
-    # A queue entry's label has its own kind: another one must not hide it.
-    [[ $key != unmergeable ]] || mark=unmergeable
     if [[ $DRY_RUN == 1 ]]; then
         NOTE="would run pr-refresh.sh --rerun-flaky $pr"
         return 0
@@ -650,7 +839,32 @@ refresh_pr() {
     # try:<kind>:<pr>:<sha>[:<drop time>]: classify counts these (a drop's kind
     # carries the time of the drop after a colon).
     state_put "try:$key:$pr:$sha${kind#"$key"}"
-    out=$("$REFRESH" --rerun-flaky "$pr" 2>"$LOGS/refresh-$pr.log" </dev/null)
+    # A child that is waited for, with a marker: a signal to stop lets it finish,
+    # and a loop that is killed leaves what the next one needs (resume_refreshes).
+    printf '%s\n' "$kind" "$sha" "$why" "$auto" "$(now)" >"$marker"
+    : >"$LOGS/refresh-$pr.out"
+    "$REFRESH" --rerun-flaky "$pr" >"$LOGS/refresh-$pr.out" 2>"$LOGS/refresh-$pr.log" </dev/null &
+    child=$!
+    echo "$child" >>"$marker"
+    await "$child"
+    if ((STOP)) && [[ ! -s $LOGS/refresh-$pr.out ]]; then
+        # The signal reached pr-refresh.sh too: it did not finish, so no try.
+        state_put "resume:$key:$pr:$sha${kind#"$key"}"
+        NOTE="stopped before pr-refresh.sh answered"
+    else
+        apply_refresh "$pr" "$kind" "$sha" "$why" "$auto"
+    fi
+    rm -f "$marker"
+}
+
+# apply_refresh <PR> <kind> <head sha> <why> <auto> — acts on what pr-refresh.sh
+# answered.
+apply_refresh() {
+    local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 out line word detail key mark=refresh
+    key=${kind%%:*}
+    # A queue entry's label has its own kind: another one must not hide it.
+    [[ $key != unmergeable ]] || mark=unmergeable
+    out=$(<"$LOGS/refresh-$pr.out")
     line=$(grep -E "^(REFRESHED|REGENERATED|RERAN|NEEDS-AGENT|SKIPPED|WORKFLOW-BROKEN|MERGED|CLOSED|QUEUED|DROPPED|WAITING) #?$pr( |\$)" <<<"${out//$'\r'/}" | head -1)
     word=${line%% *}
     detail=${line#"$word $pr"}
@@ -705,6 +919,35 @@ refresh_pr() {
             ;;
         *) ;;  # nothing it could do now: tried again after a while
     esac
+}
+
+# resume_refreshes — the refreshes a killed loop left: one still running is waited
+# for, one that answered is acted on, and one that died without an answer is run
+# again by the next pass, its try not counted.
+resume_refreshes() {
+    local marker pr kind sha why auto started child key STATE_WORD NOTE
+    for marker in "$DIR"/refreshing/*; do
+        [[ -f $marker ]] || continue
+        pr=${marker##*/} kind='' sha='' why='' auto='' started='' child=''
+        { read -r kind; read -r sha; read -r why; read -r auto; read -r started; read -r child; } <"$marker"
+        if alive "$child" "${REFRESH##*/}"; then
+            echo "$pr RESUMING waiting for the refresh a stopped loop left running"
+            while alive "$child" "${REFRESH##*/}"; do
+                ((STOP == 0)) || return 0
+                sleep 2
+            done
+        fi
+        key=${kind%%:*}
+        if [[ -s $LOGS/refresh-$pr.out && $started =~ ^[0-9]+$ ]] && (($(now) - started < RESUME_MAX_AGE)); then
+            STATE_WORD=RESUMED NOTE=''
+            apply_refresh "$pr" "$kind" "$sha" "$why" "$auto"
+            echo "$pr $STATE_WORD (the refresh of a stopped loop); $NOTE"
+        elif [[ -n $key ]]; then
+            state_put "resume:$key:$pr:$sha${kind#"$key"}"
+            echo "$pr RESUMING the refresh a stopped loop did not finish is run again"
+        fi
+        rm -f "$marker"
+    done
 }
 
 # ---- one pass ---------------------------------------------------------------------
@@ -774,8 +1017,13 @@ pass() {
         grep -qiE 'rate limit|abuse|secondary|retry-after' "$ERR" "$JSON" && return 4
         return 1
     }
-    local plan code=0
-    plan=$(SHEPHERD_NAMED="${NAMED[*]}" classify "$JSON" "${TARGETS[@]}" 2>"$ERR") || code=$?
+    local plan code=0 looping=0 named=("${NAMED[@]}")
+    if [[ $MODE == loop ]]; then
+        looping=1
+        read_wake_file
+        named+=("${FILE_NAMED[@]}")
+    fi
+    plan=$(SHEPHERD_LOOP=$looping SHEPHERD_NAMED="${named[*]}" classify "$JSON" "${TARGETS[@]}" 2>"$ERR") || code=$?
     if ((code == 4)); then return 4; elif ((code)); then return 1; fi
     [[ ! -s $ERR ]] || cat "$ERR" >&2
     plan=${plan//$'\r'/}
@@ -797,12 +1045,28 @@ pass() {
         [[ -z $number ]] || looked[$number]=${line%$'\r'}
     done <<<"$found"
 
+    # A loop says these at once: a refresh below can take a long time.
+    if [[ $MODE == loop ]]; then
+        for number in "${absent[@]}"; do
+            case ${looked[$number]-} in
+                MERGED | CLOSED)
+                    emit_once "over:$number" "${looked[$number]}" "$number"
+                    state_put "over:$number"
+                    ;;
+                NOTFOUND) emit_once "notfound:$number" GONE "$number" "not found: check the wake-on-merge list" ;;
+            esac
+        done
+    fi
+
     while IFS=$us read -r tag number STATE_WORD detail action sha why auto; do
         if [[ $tag == REC ]]; then
             state_put "$number"
+            # Open again: a later merge or close is a new event.
+            [[ $number != open:* ]] || unset "SENT[over:${number#open:}]"
             continue
         fi
         [[ $tag == PR ]] || continue
+        ((STOP == 0)) || break
         NOTE=''
         if [[ $auto == named ]]; then
             case ${looked[$number]-} in
@@ -814,14 +1078,20 @@ pass() {
         fi
         kind=${action#*:}
         case $action in
-            wake:*) state_put "quiet:$number:$sha"; WOKEN+=("$number ($why)") ;;
+            wake:*)
+                state_put "quiet:$number:$sha"
+                WOKEN+=("$number ($why)")
+                [[ $MODE != loop ]] || emit_once "quiet:$number:$sha" WAKE "$number" "$why"
+                ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || true ;;
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" ;;
         esac
         if [[ $STATE_WORD == HELD ]]; then
             # Once for each head. classify sees to that through the state file,
             # which a dry run does not write: LAST covers a dry --loop.
-            [[ ${LAST[$number]-} == "HELD $sha" ]] || echo "HELD $number $detail"
+            if [[ ${LAST[$number]-} != "HELD $sha" ]]; then
+                if [[ $MODE == loop ]]; then emit HELD "$number" "$detail"; else echo "HELD $number $detail"; fi
+            fi
             LAST[$number]="HELD $sha"
             continue
         fi
@@ -846,9 +1116,19 @@ usage() {
     exit 2
 }
 
+# one line for each way the script ends
+cleanup() {
+    local code=$?
+    rm -f "$JSON" "$ERR"
+    [[ $LOCKED == 1 ]] || return 0
+    emit STOPPED "(exit $code)"
+    rm -f "$DIR/pid"
+}
+
 main() {
     MODE=once DRY_RUN=0 REPO=$DEFAULT_REPO
-    local interval=$MIN_INTERVAL argument
+    local interval=$MIN_INTERVAL argument stop_first=0 stop_only=0
+    DIR=${SHEPHERD_DIR:-} LOCKED=0 STOP=0
     TARGETS=() NAMED=()
     while (($#)); do
         argument=$1
@@ -856,6 +1136,16 @@ main() {
         case $argument in
             --once) MODE=once ;;
             --loop) MODE=loop ;;
+            --restart) MODE=loop stop_first=1 ;;
+            --stop) stop_only=1 ;;
+            --dir)
+                if ! (($#)) || [[ -z $1 ]]; then
+                    echo "pr-shepherd: --dir wants a directory" >&2
+                    exit 2
+                fi
+                DIR=$1
+                shift
+                ;;
             --dry-run) DRY_RUN=1 ;;
             --wake-on-merge)
                 if ! (($#)) || ! [[ $1 =~ ^#?[0-9]+(,#?[0-9]+)*$ ]]; then
@@ -894,6 +1184,16 @@ main() {
         esac
     done
 
+    local default_dir=0
+    if [[ -z $DIR ]]; then
+        DIR=${TMPDIR:-/tmp}/pr-shepherd-${REPO//\//-}
+        default_dir=1
+    fi
+    if ((stop_only)); then
+        stop_loop
+        exit 0
+    fi
+
     PYTHON=$(command -v python || command -v python3) || { echo "pr-shepherd: python is not on PATH" >&2; exit 3; }
     command -v gh >/dev/null || { echo "pr-shepherd: gh is not on PATH" >&2; exit 3; }
     PRUNE_GIB=${SHEPHERD_PRUNE_GIB:-30} WAKE_GIB=${SHEPHERD_WAKE_GIB:-10}
@@ -907,34 +1207,53 @@ main() {
         DISK_ROOT=$SCRIPT_DIR
         [[ ! -f $PWD/tools/prune-worktrees.mjs ]] || DISK_ROOT=$PWD
     fi
-    LOGS=${TMPDIR:-/tmp}/pr-shepherd-logs
-    mkdir -p "$LOGS"
-    STATE=${SHEPHERD_STATE:-${TMPDIR:-/tmp}/pr-shepherd-state-${REPO//\//-}}
-    JSON=$(mktemp "${TMPDIR:-/tmp}/pr-shepherd.XXXXXX") ERR=$(mktemp "${TMPDIR:-/tmp}/pr-shepherd.XXXXXX")
-    trap 'rm -f "$JSON" "$ERR"' EXIT
-    trap 'exit 130' INT TERM
-    declare -gA LAST=()
-    state_prune
+    LOGS=$DIR/logs
+    mkdir -p "$LOGS" "$DIR/refreshing" || { echo "pr-shepherd: cannot write $DIR" >&2; exit 3; }
+    EVENTS=$DIR/events
+    STATE=${SHEPHERD_STATE:-$DIR/state}
+    # The state file of the loop that exited on each wake: carried over once.
+    local old=${TMPDIR:-/tmp}/pr-shepherd-state-${REPO//\//-}
+    if ((default_dir && !DRY_RUN)) && [[ -z ${SHEPHERD_STATE:-} && ! -e $STATE && -f $old ]]; then
+        cp "$old" "$STATE"
+    fi
+    JSON=$(mktemp "$DIR/answer.XXXXXX") ERR=$(mktemp "$DIR/errors.XXXXXX")
+    declare -gA LAST=() SENT=()
+    trap cleanup EXIT
+    trap 'STOP=1' INT TERM
+    if [[ $MODE == loop && $DRY_RUN == 0 ]]; then
+        ((!stop_first)) || stop_loop
+        take_dir
+        say "events: $EVENTS ; pull requests to report: $DIR/wake-on-merge"
+        state_prune
+        resume_refreshes
+    fi
 
-    local code failures=0 limited=0 wait extra
-    while :; do
-        check_disk || exit 0
+    local code failures=0 limited=0 wait extra outage=0
+    while ((STOP == 0)); do
+        state_prune
+        check_disk
+        ((STOP == 0)) || break
         pass
         code=$?
         if ((code == 0)); then
             failures=0 limited=0
+            if ((outage)); then
+                emit OK "the pull requests are read again"
+                outage=0
+            fi
+            if [[ $MODE == loop ]]; then
+                nap "$interval"
+                continue
+            fi
             if ((${#MERGED_LIST[@]} + ${#CLOSED_LIST[@]})); then
                 echo "DONE merged=$(numbers "${MERGED_LIST[@]}") closed=$(numbers "${CLOSED_LIST[@]}")"
                 ((${#WOKEN[@]} == 0)) || echo "WAKE ${WOKEN[*]}"
-                exit 0
-            fi
-            if ((${#WOKEN[@]})); then
+            elif ((${#WOKEN[@]})); then
                 echo "WAKE ${WOKEN[*]}"
-                exit 0
+            else
+                echo QUIET
             fi
-            [[ $MODE == loop ]] || { echo QUIET; exit 0; }
-            $SLEEP "$interval"
-            continue
+            exit 0
         fi
         if ((code == 4)); then
             limited=$((limited + 1))
@@ -942,20 +1261,27 @@ main() {
             wait=$((60 * (1 << (limited > 4 ? 4 : limited - 1))))
             ((${extra:-0} <= wait)) || wait=$extra
             say "rate limited; waiting $wait s"
-            if [[ $MODE == once || $limited -gt 8 ]]; then
+            if [[ $MODE == once ]]; then
                 echo "pr-shepherd: GitHub's rate limit does not clear" >&2
                 exit 3
             fi
-            $SLEEP "$wait"
+            if ((limited > 8 && !outage)); then
+                emit ERROR "GitHub's rate limit does not clear; still waiting"
+                outage=1
+            fi
+            nap "$wait"
             continue
         fi
         failures=$((failures + 1))
         say "could not read the pull requests ($failures): $(head -c 300 "$ERR" | tr '\n' ' ')"
-        if [[ $MODE == once || $failures -ge 3 ]]; then
-            exit 3
+        [[ $MODE == loop ]] || exit 3
+        if ((failures >= 3 && !outage)); then
+            emit ERROR "could not read the pull requests $failures times; still trying: $(head -c 200 "$ERR" | tr '\n' ' ')"
+            outage=1
         fi
-        $SLEEP "$interval"
+        nap "$interval"
     done
+    exit 130
 }
 
 # Sourced (to try one function), it only defines.
