@@ -59,5 +59,5 @@ public static class PrintedLines
         return new PrintedLine(number, body, LineSection.None, [new LinePart(body, LineSection.None)], face);
     }
 
-    private static bool IsClass(string? typeLine) => typeLine?.Contains("Class", StringComparison.Ordinal) == true;
+    internal static bool IsClass(string? typeLine) => typeLine?.Contains("Class", StringComparison.Ordinal) == true;
 }

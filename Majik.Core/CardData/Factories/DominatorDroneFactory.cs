@@ -37,16 +37,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardColors.GetColors"/> returns empty regardless of the {B}
 ///   pip, plus a <see cref="KeywordAbility"/> marker for ability-scan
 ///   discoverability. Same shape as <see cref="RuinationGuideFactory"/>.
-/// - <b>Ingest (CR 701.34 / CR 510 / CR 603.1)</b> — "Whenever this creature
-///   deals combat damage to a player, that player exiles the top card of
-///   their library." A <see cref="TriggeredAbility"/> over
-///   <see cref="CombatDamageDealtEvent"/> filtered to this card's instance AND
-///   a non-null <see cref="DamageDealtEvent.TargetPlayer"/> (combat damage to
-///   a player, not a creature/planeswalker). On resolution the damaged player
-///   exiles the top card of their library. The damaged player is captured off
-///   the event in the trigger predicate (CR 603.3) then read in the effect —
-///   same shape as <see cref="RuinationGuideFactory"/>'s Ingest. Empty library
-///   = no-op (CR 120.3).
+/// - <b>Ingest (CR 702.115a)</b> — the keyword's one trigger,
+///   <see cref="Ingest"/>, built through <see cref="KeywordTriggers"/>.
 /// - <b>ETB intervening-if drain (CR 603.1 / CR 603.4 / CR 119.3)</b> — "When
 ///   this creature enters, if you control another colorless creature, each
 ///   opponent loses 2 life." A <see cref="TriggeredAbility"/> keyed on
@@ -143,49 +135,12 @@ public static class DominatorDroneFactory
         card.SetDevoid(true);
         card.AddAbility(new KeywordAbility(DevoidKeyword, card, owner));
 
-        // CR 701.34 — Ingest marker for ability-scan discoverability. The
-        // behaviour itself is the plain combat-damage trigger wired below.
+        // CR 702.115 — Ingest marker for ability-scan discoverability. The
+        // trigger it stands for is added below.
         card.AddAbility(new KeywordAbility(IngestKeyword, card, owner));
 
-        // ----------------------------------------------------------------
-        // Ingest — "Whenever this creature deals combat damage to a player,
-        // that player exiles the top card of their library." CR 510 /
-        // CR 603.1. The damaged player is captured off the event in the
-        // predicate (CR 603.3 — the condition is evaluated as the ability
-        // would trigger, before it hits the stack) so the resolved effect
-        // exiles from the correct library. Empty library = no-op (CR 120.3 —
-        // failing to exile from an empty library is not itself a loss).
-        // ----------------------------------------------------------------
-        Player? capturedDamaged = null;
-
-        var ingestEffect = new Effect(
-            $"{CardName}: damaged player exiles the top card of their library (Ingest)",
-            () =>
-            {
-                var victim = capturedDamaged;
-                if (victim == null) return;
-
-                var top = victim.Zones.Library.GetCards().FirstOrDefault();
-                if (top == null) return;
-
-                victim.Zones.Library.RemoveCard(top);
-                victim.Zones.Exile.AddCard(top);
-                top.SetZone(ZoneType.Exile);
-            });
-
-        var ingestTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
-            {
-                if (!ReferenceEquals(e.Source, abilitySource)) return false;
-                if (e.TargetPlayer == null) return false; // "to a player" only
-                capturedDamaged = e.TargetPlayer;
-                return true;
-            }),
-            effects: new IEffect[] { ingestEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
+        // CR 702.115a — ingest, the one trigger the keyword stands for (#5983).
+        var ingestTrigger = KeywordTriggers.Build(IngestKeyword, card, owner);
         card.AddAbility(ingestTrigger);
         triggers?.RegisterTriggeredAbility(ingestTrigger);
 
