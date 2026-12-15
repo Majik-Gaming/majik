@@ -1,0 +1,19 @@
+pin	value
+rows	d0eca0e2391b73e370ff41e03da2d8537f440ab17bdfaaea0ed324a289940c6d
+row count	33077
+nodes	d00bc3c763b6941de74bab2df924131f32d8911a61cb7d0c059690cfb5e0b83e
+node count	26786
+coverage: cards wholly covered by rows on 2 or more cards	9262/32699
+coverage: cards wholly covered by node readings on 2 or more cards	19604/32699
+coverage: cards wholly covered by rows on 3 or more cards	7056/32699
+coverage: cards wholly covered by node readings on 3 or more cards	17129/32699
+coverage: cards wholly covered by rows on 5 or more cards	5382/32699
+coverage: cards wholly covered by node readings on 5 or more cards	14621/32699
+coverage: cards wholly covered by rows on 10 or more cards	3695/32699
+coverage: cards wholly covered by node readings on 10 or more cards	11531/32699
+coverage: node readings on 2 or more cards	7330/26786
+coverage: node readings on 3 or more cards	4745/26786
+coverage: node readings on 5 or more cards	3036/26786
+coverage: node readings on 10 or more cards	1682/26786
+coverage: node readings on one card	19456/26786
+coverage: cards holding a node reading on one card only	12724/32699

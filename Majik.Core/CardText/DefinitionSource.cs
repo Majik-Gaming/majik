@@ -1,4 +1,5 @@
 using System.Text;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
@@ -39,6 +40,8 @@ public static class DefinitionSource
         calls.AddRange(face.Abilities.Select(ability => ability switch
         {
             AbilityDef.Keyword { Value: null } keyword => $"WithKeyword({Literal(keyword.Name)})",
+            AbilityDef.Keyword { Value: >= 0 and int value } keyword when KeywordTriggers.RequiresValue(keyword.Name) =>
+                $"WithKeyword({Literal(keyword.Name)}, {Number(value)})",
             TriggeredAbilityDef
             {
                 When: TriggerDef.EntersSelf,

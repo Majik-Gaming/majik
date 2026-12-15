@@ -96,6 +96,24 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
             .And.NotContain("When this creature dies");
     }
 
+    [Theory]
+    [InlineData("Devoted Retainer", "DevotedRetainer.cs", 1)]
+    [InlineData("Jade Avenger", "JadeAvenger.cs", 2)]
+    public void ABushidoCard_WritesItsNumberAndTheSameBytesOnASecondRun(string card, string file, int value)
+    {
+        var first = Run("--card", card);
+        first.Exit.Should().Be(0, first.Output);
+        first.Output.Should().Contain("1 written");
+        var path = Path.Combine(_folder, file);
+        var bytes = File.ReadAllBytes(path);
+        Read(file).Should().Contain($".WithKeyword(\"Bushido\", {value})").And.NotContain($"Bushido {value}");
+
+        var again = Run("--card", card);
+        again.Exit.Should().Be(0, again.Output);
+        again.Output.Should().Contain("1 unchanged");
+        File.ReadAllBytes(path).Should().Equal(bytes);
+    }
+
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {

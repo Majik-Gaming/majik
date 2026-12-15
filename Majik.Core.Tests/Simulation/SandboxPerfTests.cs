@@ -110,6 +110,61 @@ public sealed class SandboxPerfTests
                 sandbox.Game.Players, stack, sandbox.Game.Services.Triggers.PendingCount, includeStackIdentity: true))))[..16];
     }
 
+    /// <summary>
+    /// #6048 — what carrying triggered abilities that have triggered costs a fork: N melee firings, waiting or on the
+    /// stack, forked with the stack supplied and with the one the game is seated with. Time and bytes per fork are
+    /// reported by firing, so the slope is read from the 1, 5 and 32 rows (0 is the matched workload of
+    /// <see cref="SeededForks_ReportProcessCpuAndAllocations"/>). On a revision that drops the firings the same
+    /// workload costs less and does less: the first divergence, not a like-for-like benchmark.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task SeededForks_WithTriggeredAbilities_ReportProcessCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var location in new[] { "waiting", "stacked" })
+        foreach (var firings in new[] { 0, 1, 5, 32 })
+        foreach (int seed in new[] { 103, 271 })
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var deck = Enumerable.Repeat("Forest", 20).ToArray();
+            using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: new(Deck: deck), seed: seed);
+            for (int i = 0; i < firings; i++)
+            {
+                var wings = (Majik.Core.Cards.Permanent)game.Place(game.Alice, "Wings of the Guard");
+                game.Services.Triggers.EnqueuePending(wings.Abilities.OfType<Majik.Core.Abilities.TriggeredAbility>()
+                    .Single(t => t.KeywordName == "Melee"));
+            }
+            if (location == "stacked") game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            game.Services.Triggers.PendingCount.Should().Be(location == "waiting" ? firings : 0);
+            game.Services.Stack.Count.Should().Be(location == "stacked" ? firings : 0);
+
+            foreach (var supplied in new[] { true, false })
+            {
+                SandboxGame Fork() => SandboxGame.From(game.Players, new GameRandom(seed), _ => new DeterministicBotAgent(),
+                    supplied ? game.Services.Stack : null, game.Services.TurnState, game.Services.Cards);
+
+                for (int i = 0; i < 20; i++) _ = Fork();
+                var sample = Fork();
+                var carried = sample.Game.Services.Triggers.PendingCount + sample.Game.Services.Stack.Count;
+                var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StateFingerprint.Of(
+                    sample.Game.Players, sample.Game.Services.Stack, sample.Game.Services.Triggers.PendingCount,
+                    includeStackIdentity: true))))[..16];
+                const int forks = 150;
+                var allocations = GC.GetTotalAllocatedBytes(precise: true);
+                var cpu = process.TotalProcessorTime;
+                for (int i = 0; i < forks; i++) _ = Fork();
+                double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / forks;
+                long bytes = (GC.GetTotalAllocatedBytes(precise: true) - allocations) / forks;
+                _out.WriteLine(FormattableString.Invariant(
+                    $"[FORK-PERF] triggers-{location} supplied={supplied} firings={firings} carried={carried} seed={seed} n={forks} cpuMs={cpuMs:F4} bytes={bytes} fingerprint={fingerprint}"));
+            }
+        }
+
+        await Task.CompletedTask;
+    }
+
     [Fact]
     [Trait("Category", "Measurement")]
     public async Task SeededLiveCasts_ReportProcessCpuAndAllocations()

@@ -56,11 +56,40 @@ public sealed record TotalCostPaymentKind(
     Func<ICard, bool> IsFree,
     Func<ICard, IReadOnlyList<ICard>, IPaysPartOfTotal> Build);
 
-/// <summary>What a bot reads to answer a <see cref="TotalCostPayments"/> prompt:
-/// the candidates are in the order to give them up, the first
-/// <paramref name="Free"/> cost nothing, and the first <paramref name="Needed"/>
-/// are the fewest that leave a rest the player's mana can pay.</summary>
-public sealed record TotalCostPaymentHint(int Needed, int Free);
+/// <summary>
+/// What a <see cref="TotalCostPayments"/> prompt carries beyond its list: the
+/// answer a bot gives, and the judgement of every answer (CR 601.2h).
+/// </summary>
+/// <param name="Recommended">What a bot answers, in the order to give them up:
+/// everything that costs it nothing, and beyond that only what its mana cannot
+/// pay. Every one of them can pay for one mana of <paramref name="Rest"/>
+/// together with the others.</param>
+/// <param name="Kind">The keyword asked for.</param>
+/// <param name="Spell">The spell being cast.</param>
+/// <param name="Rest">The mana of the total this kind has to pay part of.</param>
+public sealed record TotalCostPaymentHint(
+    IReadOnlyList<ICard> Recommended, TotalCostPaymentKind Kind, ICard Spell, ManaCost Rest)
+{
+    /// <summary>
+    /// Why <paramref name="picks"/> cannot be paid with, or null when each
+    /// pays for one mana of <see cref="Rest"/> (CR 601.2h; for convoke, CR
+    /// 702.51a: one creature can pay a colour it has, and another that has
+    /// none of what is left of the cost pays for nothing). A pick that pays for
+    /// nothing is refused and the prompt asked again, never left out of the
+    /// payment unseen.
+    /// </summary>
+    public string? Refusal(IReadOnlyList<object> picks)
+    {
+        ArgumentNullException.ThrowIfNull(picks);
+        var chosen = picks.OfType<ICard>().ToList();
+        if (chosen.Count == 0) return null;
+        var paid = Kind.Build(Spell, chosen).ManaPaid(Rest);
+        return paid >= chosen.Count
+            ? null
+            : $"{Kind.Keyword} ({Kind.Rule}): only {paid} of the {chosen.Count} chosen can pay for one mana of "
+                + $"{(Rest.ToBraceString() is { Length: > 0 } braced ? braced : "{0}")}; each chosen one must";
+    }
+}
 
 /// <summary>What is left of a total after the first objects of a
 /// <see cref="TotalCostPayments.Plans"/> order pay their part, and the
@@ -235,30 +264,43 @@ public static class TotalCostPayments
             var built = kind.Build(spell, []).GetType();
             if (carried.Any(p => p.GetType() == built)) continue;
 
-            var offered = Offered(kind, spell, caster, rest, alternative, used);
-            if (offered.Count == 0) continue;
+            // CR 601.2h — every object that alone can pay for one mana of the
+            // rest is offered, and as many may be chosen as can pay together
+            // (the most is not the length of the list: five 1/1 white
+            // creatures each pay a {W}, but a cost with one {W} takes one).
+            var candidates = kind.Candidates(spell, caster).Where(c => !used.Contains(c)).ToList();
+            var eligible = candidates.Where(c => kind.Build(spell, [c]).ManaPaid(rest) >= 1).ToList();
+            // CR 702.138a — escape exiles other cards of the same graveyard:
+            // the player keeps that many back, whichever they choose.
+            var keptBack = kind.FromGraveyard && alternative is IChooseCardsCost exiles ? exiles.CardCount : 0;
+            var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), Math.Max(0, candidates.Count - keptBack));
+            if (eligible.Count == 0 || most <= 0) continue;
 
+            var offered = Offered(kind, spell, caster, rest, alternative, used);
             var free = offered.TakeWhile(kind.IsFree).Count();
+            var recommended = offered.Take(Math.Max(Needed(kind, spell, offered, rest, used, canPayRest), free)).ToList();
             var request = new ChoiceRequest(
                 ChoiceKind.PickN,
-                $"{kind.Keyword}: choose up to {offered.Count} {kind.Objects} to {kind.Action}. "
+                $"{kind.Keyword}: choose up to {most} {kind.Objects} to {kind.Action}. "
                     + $"Each pays for one mana of {Braces(rest)} ({kind.Rule}).",
                 Min: 0,
-                Max: offered.Count,
-                Candidates: offered.Cast<object>().ToList(),
+                Max: most,
+                Candidates: eligible.Cast<object>().ToList(),
                 Intent: BotIntent.TotalCostPayment,
                 Optional: true)
             {
                 Chooser = caster,
                 Cancellable = true,
-                PaysPartOfTotal = new TotalCostPaymentHint(Needed(kind, spell, offered, rest, used, canPayRest), free),
+                PaysPartOfTotal = new TotalCostPaymentHint(recommended, kind, spell, rest),
             };
 
             var picks = await Majik.Core.Decisions.AgentDecisions.Of(agent)
                 .Ask(Majik.Core.Decisions.DeclarativeChoice.Of(caster, ctx, request), ct).ConfigureAwait(false);
 
             // In the offered order, so the same answer always pays the same way.
-            var chosen = Useful(kind, spell, offered.Where(o => picks.Contains(o, ReferenceEqualityComparer.Instance)).ToList(), rest);
+            // Each one pays for one mana: an answer where one does not is refused
+            // by the prompt's judgement (TotalCostPaymentHint.Refusal), not trimmed.
+            var chosen = eligible.Where(o => picks.Contains(o, ReferenceEqualityComparer.Instance)).ToList();
             if (chosen.Count == 0) continue;
             var cost = kind.Build(spell, chosen);
             result.Add(cost);
@@ -269,13 +311,10 @@ public static class TotalCostPayments
     }
 
     /// <summary>
-    /// The ways <paramref name="spell"/>'s kinds could pay part of
-    /// <paramref name="total"/>: for 1, 2, ... objects in the order
-    /// <see cref="ChooseAsync"/> offers them, what is left and what is tapped.
-    /// The largest first. The offer asks whether the player's mana pays any
-    /// rest; a bot's answer is sized by the same order
-    /// (<see cref="TotalCostPaymentHint.Needed"/>), so a spell offered because
-    /// of a plan is one the bot then pays that way.
+    /// The cast offer checks prefixes of the same ordered subset used for
+    /// <see cref="TotalCostPaymentHint.Recommended"/>, largest first. Each
+    /// plan gives the mana left to pay and the objects reserved for payment.
+    /// The player's prompt can also list objects outside that subset.
     /// </summary>
     public static IEnumerable<TotalCostPaymentPlan> Plans(ICard spell, Player caster, ManaCost total, IAlternativeCost? alternative,
         IReadOnlyList<IPaysPartOfTotal>? already = null)
@@ -317,8 +356,8 @@ public static class TotalCostPayments
         }
     }
 
-    // What the prompt offers: the kind's candidates that could each pay for
-    // one mana of the rest, less what another cost of this cast uses.
+    // The subset used by Plans and the bot. Every member can pay one mana
+    // together with the others, leaving enough cards for escape.
     private static IReadOnlyList<ICard> Offered(
         TotalCostPaymentKind kind, ICard spell, Player caster, ManaCost rest, IAlternativeCost? alternative, HashSet<ICard> used)
     {

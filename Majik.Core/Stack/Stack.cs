@@ -179,7 +179,12 @@ public class Stack
     private Guid NextEntryId(IStackObject stackObject)
     {
         var copies = 0;
-        foreach (var o in _objects) if (ReferenceEquals(o, stackObject)) copies++;
+        // Repeated waiting occurrences of one object are separate shells in a fork. They
+        // retain that object's id, so use the same repeat sequence as the original stack.
+        foreach (var o in _objects)
+            if (ReferenceEquals(o, stackObject)
+                || (stackObject is TriggeredAbility { IsRestoredOccurrence: true } && o.Id == stackObject.Id))
+                copies++;
         if (copies == 0) return stackObject.Id;
         var used = new HashSet<Guid>(_entryIds);
         var id = stackObject.Id;
@@ -312,13 +317,24 @@ public class Stack
         }
     }
 
-    /// <summary>Restore inherent rules triggers to an implicit copy without announcing them again.</summary>
-    internal void CarryRulesTriggersFrom(Stack live, Func<TriggeredAbility, TriggeredAbility> rebind)
+    /// <summary>Restore the triggers on the seated stack to a copy made with no supplied stack,
+    /// without announcing them again.</summary>
+    internal void CarryTriggersFrom(Stack live, TriggerBinder binder, Func<TriggeredAbility, TriggeredAbility> rebind)
     {
         if (live.IsEmpty) return;
         foreach (var (entry, id) in live.GetAll().Zip(live.GetEntryIds()))
-            if (entry is TriggeredAbility { Condition: ICopiableRulesTrigger } trigger)
-                Install(rebind(trigger), id);
+        {
+            if (entry is not TriggeredAbility trigger) continue;
+            switch (TriggerProgram.Select(trigger, TriggerSite.StackSeated))
+            {
+                case TriggerCarry.Rebind:
+                    Install(rebind(trigger), id);
+                    break;
+                case TriggerCarry.Build:
+                    if (binder.Bind(trigger, id) is { } shell) Install(shell, id);
+                    break;
+            }
+        }
     }
 
     /// <summary>Restore the selected stack into this game's stack, without any live actions.</summary>
@@ -336,6 +352,7 @@ public class Stack
         IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder,
         GameServices services)
     {
+        var binder = new TriggerBinder(cards, players, rebinder);
         var objects = source._objects.ToArray(); // top first
         var ids = source._entryIds.ToArray();
         var byObject = new Dictionary<IStackObject, IStackObject?>(objects.Length, ReferenceEqualityComparer.Instance);
@@ -343,16 +360,22 @@ public class Stack
         for (int i = objects.Length - 1; i >= 0; i--)
         {
             var original = objects[i];
-            if (!byObject.TryGetValue(original, out var shell))
+            IStackObject? shell;
+            if (original is TriggeredAbility built && TriggerProgram.Select(built, TriggerSite.StackSupplied) == TriggerCarry.Build)
+            {
+                // Each entry is a firing of its own, though the engine can push one object for several (CR 603.3).
+                shell = binder.Bind(built, ids[i]);
+                // Only an entry id distinguishes two shells of the same original. A bare
+                // reference to both is ambiguous and Remap must report it.
+                if (!byObject.TryAdd(original, shell)) byObject[original] = null;
+            }
+            else if (!byObject.TryGetValue(original, out shell))
             {
                 shell = original switch
                 {
                     Spell spell when players.TryGetValue(spell.Controller, out var controller)
                         && CopyCard(spell.Card) is { } card => RestoreSpell(spell, card, controller, players, rebinder),
-                    TriggeredAbility { CanRestoreStackEntry: true } trigger
-                        when players.ContainsKey(trigger.Controller)
-                        && (trigger.Source is not Card sourceCard || CopyCard(sourceCard) is not null)
-                        => (TriggeredAbility)rebinder.Rebind(trigger)!,
+                    TriggeredAbility trigger => RestoreTrigger(trigger, ids[i]),
                     _ => null,
                 };
                 byObject.Add(original, shell);
@@ -423,11 +446,18 @@ public class Stack
 
         // CR 400.7, 707.10: an operand can still name a card held in no zone.
         // Reuse the rebinder's own copy when it belongs to one of the selected seats.
-        ICard? CopyCard(ICard card) => cards.TryGetValue(card.InstanceId, out var mapped) ? mapped
-            : card is Card concrete
-                && (concrete.Owner is null || players.ContainsKey(concrete.Owner))
-                && (concrete.Controller is null || players.ContainsKey(concrete.Controller))
-                ? rebinder.CopyOfACardInNoZone(concrete) : null;
+        ICard? CopyCard(ICard card) => binder.CopyCard(card);
+
+        // The one decision (TriggerProgram.Select) says whether the firing is restored and how.
+        TriggeredAbility? RestoreTrigger(TriggeredAbility trigger, Guid entryId) =>
+            TriggerProgram.Select(trigger, TriggerSite.StackSupplied) switch
+            {
+                TriggerCarry.Build => binder.Bind(trigger, entryId),
+                TriggerCarry.Rebind when players.ContainsKey(trigger.Controller)
+                    && (trigger.Source is not Card sourceCard || CopyCard(sourceCard) is not null)
+                    => (TriggeredAbility)rebinder.Rebind(trigger)!,
+                _ => null,
+            };
     }
 
     private static (StackCopyKind Kind, StackCopyReason Reasons) ClassifyCopy(IStackObject original, IStackObject? shell) =>
@@ -436,8 +466,8 @@ public class Stack
             Spell spell => (StackCopyKind.Spell, StackCopyReason.MissingSpellProgram
                 | (shell is null || spell.PermanentCopy?.CreateAbilities is not null
                     ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
-            TriggeredAbility { CanRestoreStackEntry: true } => (StackCopyKind.Trigger,
-                shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
+            TriggeredAbility trigger when TriggerProgram.Select(trigger, TriggerSite.StackSupplied) != TriggerCarry.Unsupported =>
+                (StackCopyKind.Trigger, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
             ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
             ISpell => (StackCopyKind.Spell, StackCopyReason.UnsupportedType),

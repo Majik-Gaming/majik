@@ -113,8 +113,17 @@ public sealed class CardBuildContextGuardTests
     public void DeckBinderReconcilesNumberedInstancesWithoutCountingLayerSixGrants()
     {
         using var game = new TestGame();
-        var bearer = (Permanent)game.Place(game.Alice, "Devoted Retainer");
         var context = game.Services;
+        var printed = new CardEntity
+        {
+            Name = "Numbered keyword fixture",
+            TypeLine = "Creature",
+            Power = "1",
+            Toughness = "1",
+            OracleText = "Bushido 1",
+        };
+        var bearer = game.Place(game.Alice, (Permanent)DeckCardShellBuilder.Build(printed));
+        KeywordBinder.Bind(bearer, printed, game.Alice, context.Effects);
         var entity = new CardEntity { OracleText = "Bushido 1\nBushido 2, Bushido 2", Keywords = "[\"Bushido\"]" };
         var grant = AbilityEffects.Gains(bearer, GrantedAbility.Keyword("Bushido", 2));
         context.Effects.Register(grant);

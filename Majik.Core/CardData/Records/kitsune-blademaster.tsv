@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kitsune Blademaster	hash	28dabff5d846805b	
+Kitsune Blademaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Fox Samurai 2/2
+Kitsune Blademaster	1	family:combat-keyword(first strike)	First strike
+Kitsune Blademaster	2	family:bushido(1)	Bushido 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mothrider Samurai	hash	005f42b98c8049f0	
+Mothrider Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Samurai 2/2
+Mothrider Samurai	1	family:combat-keyword(flying)	Flying
+Mothrider Samurai	2	family:bushido(1)	Bushido 1

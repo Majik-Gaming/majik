@@ -25,6 +25,8 @@ For an example where a proved line belongs to a card that still fails the deck c
 
 `changeling` (#5994) reads the line that makes a one-face card every creature type (CR 702.73a): the keyword Changeling, or "[this] is every creature type". Its games read the types in library, graveyard, exile and hand, then on the battlefield or the stack; a characteristic is not an event, so it has no replacement scenario.
 
+`bushido` (#5993) reads fixed printed Bushido on one-face creatures and keeps repeated instances in order (CR 702.45). Its games check each firing and its bonus through cleanup, including changed control, three seats, a token copy, a source that leaves, and regeneration. Generated definitions use `WithKeyword(name, value)` for fixed values supported by the keyword trigger registry. Every other line on a card still needs its own proof.
+
 `pump-until-end-of-turn` (#5991) reads a creature's own entry with one unrestricted creature target and fixed nonnegative power and toughness changes. Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes on the stack, and the shared P/T effect applies only if that target is still legal (CR 603.3d, 608.2b, 613.4c). The proof plays each claimed card as printed, under changed control, at three seats, and as a copy. Other printed lines require their own evidence.
 
 ### Printed text is cut into lines in one place (L7, #5377)
