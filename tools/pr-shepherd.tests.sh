@@ -1220,6 +1220,39 @@ check "a dry run reports the prune" grep -qF "would prune finished worktrees" "$
 check "a dry run leaves worktrees alone" uncalled pruned
 check "and performs the PR pass" last_is QUIET
 
+# A prune takes minutes and reads GitHub: once an hour, however low the disk stays.
+pruned_times() { [[ $(count_calls pruned) == "$1" ]]; }
+disk_at() { SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=${2:-0} NOW=$1 shep --once; }
+fresh
+world '[]'
+disk_at 1800000000
+disk_at 1800000090
+check "a second pass does not prune again" pruned_times 1
+check "and still reads the pull requests" last_is QUIET
+disk_at 1800003599
+check "nor just before the hour" pruned_times 1
+disk_at 1800003600
+check "an hour later it prunes again" pruned_times 2
+
+# A DISK wake too: the session restarts the shepherd, which must go on watching.
+fresh
+world '[]'
+disk_at 1800000000 999999999
+check "the first pass below the wake threshold wakes" has "DISK "
+disk_at 1800000090 999999999
+check "a restart straight after does not wake again" lacks "DISK "
+check "and watches the pull requests" last_is QUIET
+check "without another prune" pruned_times 1
+disk_at 1800003600 999999999
+check "still critical an hour later it wakes again" has "DISK "
+
+fresh
+world '[]'
+disk_at 1800000000 999999999
+disk_at 1800000090 0
+disk_at 1800000180 999999999
+check "after space recovers, the next fall wakes at once" has "DISK "
+
 fresh
 SHEPHERD_WAKE_GIB=1 shep --once
 check "a wake threshold above the prune threshold is refused" test "$CODE" == 2
