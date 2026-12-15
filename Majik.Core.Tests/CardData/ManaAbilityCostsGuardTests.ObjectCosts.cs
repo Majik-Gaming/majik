@@ -26,34 +26,34 @@ public sealed partial class ManaAbilityCostsGuardTests
             if (!EmbeddedCardRepository.HasFactory(entity.Name)) continue;
             for (var index = 0; ; index++)
             {
+                // Owner's direction: no fodder under the controller, so the owner's
+                // and the third seat's permanents must not change legality.
+                using (var ownerSide = new TestGame(carol: new()))
+                {
+                    if (Stolen(ownerSide, entity.Name, index) is not { } owned) break;
+                    var ownerAbility = owned.Ability;
+                    var withoutFodder = ownerAbility.CanActivate();
+                    _ = Fodder(ownerSide, ownerSide.Alice).Concat(Fodder(ownerSide, ownerSide.Carol)).ToArray();
+                    if (ownerAbility.CanActivate() != withoutFodder)
+                        failures.Add($"{entity.Name} ({ownerAbility.ManaGenerated.ToBraceString()}): the owner's or third seat's permanents changed activation legality");
+                }
+
                 using var game = new TestGame(carol: new());
-                ICard card;
-                try { card = game.Game.CreateCard(game.Alice, entity.Name); }
-                catch { break; }
-                if (card is not Permanent source) break;
-                var abilities = source.Abilities.OfType<ManaAbility>().Where(a =>
-                    a.ExtraCost?.Component is ISacrificeChoiceCost or ITapChoiceCost || a.SacrificeChoiceCost is not null).ToList();
-                if (index >= abilities.Count) break;
+                var (source, ability) = Stolen(game, entity.Name, index)!.Value;
                 cards.Add(entity.Name);
                 count++;
-
-                game.Place(game.Alice, source);
-                source.ChangeController(game.Bob);
-                source.ClearSummoningSickness();
-                var ability = abilities[index];
                 var label = $"{entity.Name} ({ability.ManaGenerated.ToBraceString()})";
-                var withoutFodder = ability.CanActivate();
-                var bystanders = Fodder(game, game.Alice).Concat(Fodder(game, game.Carol)).ToArray();
-                var before = bystanders.Select(p => (p.Zone, p.IsTapped)).ToArray();
-                if (ability.CanActivate() != withoutFodder)
-                    failures.Add($"{label}: the owner's or third seat's permanents changed activation legality");
 
+                // Controller's direction: only the controller has fodder, so a check
+                // that still reads the owner's permanents refuses here.
                 var controlled = Fodder(game, game.Bob);
                 if (!ability.CanActivate())
                 {
-                    failures.Add($"{label}: cannot activate with enough permanents under its controller");
+                    failures.Add($"{label}: cannot activate with enough permanents under its controller only");
                     continue;
                 }
+                var bystanders = Fodder(game, game.Alice).Concat(Fodder(game, game.Carol)).ToArray();
+                var before = bystanders.Select(p => (p.Zone, p.IsTapped)).ToArray();
 
                 var sacrifice = ability.ExtraCost?.Component as ISacrificeChoiceCost ?? ability.SacrificeChoiceCost;
                 if (sacrifice is not null)
@@ -82,6 +82,21 @@ public sealed partial class ManaAbilityCostsGuardTests
         output.WriteLine($"{count} object-cost mana abilities across {cards.Count} cards: {string.Join(", ", cards)}");
         Assert.True(cards.Count >= 9, "all nine cards with object-cost mana sources are exercised");
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private static (Permanent Source, ManaAbility Ability)? Stolen(TestGame game, string name, int index)
+    {
+        ICard card;
+        try { card = game.Game.CreateCard(game.Alice, name); }
+        catch { return null; }
+        if (card is not Permanent source) return null;
+        var abilities = source.Abilities.OfType<ManaAbility>().Where(a =>
+            a.ExtraCost?.Component is ISacrificeChoiceCost or ITapChoiceCost || a.SacrificeChoiceCost is not null).ToList();
+        if (index >= abilities.Count) return null;
+        game.Place(game.Alice, source);
+        source.ChangeController(game.Bob);
+        source.ClearSummoningSickness();
+        return (source, abilities[index]);
     }
 
     private static Permanent[] Fodder(TestGame game, Player player) =>
