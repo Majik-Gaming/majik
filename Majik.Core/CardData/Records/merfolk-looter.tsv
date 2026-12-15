@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merfolk Looter	hash	798fcdc56225baca	
+Merfolk Looter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 1/1
+Merfolk Looter	1	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.

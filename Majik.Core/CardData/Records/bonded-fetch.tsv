@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bonded Fetch	hash	1c046cf2b32dc9e0	
+Bonded Fetch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Homunculus 0/2
+Bonded Fetch	1	family:combat-keyword(defender;haste)	Defender, haste
+Bonded Fetch	2	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.

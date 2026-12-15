@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pilfering Hawk	hash	6197a575e0150d31	
+Pilfering Hawk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Snow Creature — Bird 1/2
+Pilfering Hawk	1	family:combat-keyword(flying)	Flying
+Pilfering Hawk	2	family:activated-loot({S};1;1)	{S}, {T}: Draw a card, then discard a card.

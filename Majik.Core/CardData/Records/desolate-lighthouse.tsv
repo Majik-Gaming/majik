@@ -1,0 +1,5 @@
+card	line	proved by	text
+Desolate Lighthouse	hash	792d469cd08ac229	
+Desolate Lighthouse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Desolate Lighthouse	1	family:tap-for-mana(C)	{T}: Add {C}.
+Desolate Lighthouse	2	family:activated-loot({1}{U}{R};1;1)	{1}{U}{R}, {T}: Draw a card, then discard a card.
