@@ -37,7 +37,6 @@ Maul of the Skyclaves	effect:DefinedStaticEffectx3
 Mox Diamond	replacement:LambdaReplacement`1
 Muxus, Goblin Grandee	effect:DefinedStaticEffect
 Nadu, Winged Wisdom	handler:TurnStartedEvent
-Narset, Parter of Veils	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:NarsetDrawRestrictionReplacementx2
 Nettle Sentinel	handler:CardMovedEvent
 Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
@@ -55,7 +54,6 @@ Skullclamp	effect:DefinedStaticEffect
 Sliver Legion	effect:SliverLegionAnthemEffect
 Smoke	handler:CardMovedEvent
 Soaring Thought-Thief	effect:DefinedStaticEffect
-Spirit of the Labyrinth	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spiteful Prankster	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Stasis	handler:CardMovedEvent
 Static Orb	handler:CardMovedEvent

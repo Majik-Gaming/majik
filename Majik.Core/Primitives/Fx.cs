@@ -269,17 +269,10 @@ public static class Fx
     /// card of <paramref name="player"/>'s library) moves to their hand, and
     /// a <see cref="CardDrawnEvent"/> is published for it, so "whenever a
     /// player draws a card" triggers, miracle (CR 702.94) and the per-turn
-    /// draw tally see it. Private (#5298): the one draw primitive,
-    /// <see cref="DrawCards(Player,int)"/> or <see cref="DrawCardsAsync"/>, is
-    /// the only caller, after the draw replacements (CR 614.1a, 702.52a) and
-    /// the empty-library flag (CR 704.5b); <c>CardDrawScanTests</c> fails on
-    /// any other call. A replaced draw (Dredge) never reaches it, so it
-    /// publishes nothing.
+    /// draw tally see it. The draw loop calls this only after replacements
+    /// and only when a card is available (CR 614.1a, 704.5b).
     /// </summary>
-    /// <param name="eventBus">Optional explicit bus; otherwise the player's
-    /// registered bus (<see cref="EventBusRegistry.Get(Player?)"/>), and no
-    /// publish when none is registered.</param>
-    private static void CompleteDraw(Player player, ICard card, IEventBus? eventBus = null)
+    private static ICard? CompleteDraw(Player player, ICard card)
     {
         if (player is null) throw new ArgumentNullException(nameof(player));
         if (card is null) throw new ArgumentNullException(nameof(card));
@@ -288,139 +281,71 @@ public static class Fx
         card.SetZone(ZoneType.Hand);
         // CR 614.6 / 903.9b — a commander its owner put into the command zone
         // instead was not put into a hand: no card was drawn.
-        if (card.Zone != ZoneType.Hand) return;
-        (eventBus ?? EventBusRegistry.Get(player))?.Publish(new CardDrawnEvent(card, player));
+        if (card.Zone != ZoneType.Hand) return null;
+        player.RecordCardDrawn();
+        EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player));
+        return card;
     }
 
     /// <summary>
-    /// CR 121.1, 704.5b — the last step of one draw, after the replacement
-    /// effects have had their say (<see cref="DrawCards(Player,int)"/> and
-    /// <see cref="DrawCardsAsync"/> are the only callers): the top card of the
-    /// library is drawn, or, with no card to draw, the player is flagged for
-    /// the state-based loss. This is the one place that sets the flag. Returns
-    /// the card drawn, or null for an empty library.
-    /// </summary>
-    private static ICard? DrawTopCard(Player player)
-    {
-        var top = player.Zones.Library.GetCards().FirstOrDefault();
-        if (top is null)
-        {
-            player.MarkTriedToDrawFromEmptyLibrary();
-            return null;
-        }
-        CompleteDraw(player, top);
-        return top;
-    }
-
-    /// <summary>
-    /// CR 120 — <paramref name="player"/> draws <paramref name="count"/>
-    /// cards (top of library → hand, one at a time). Empty-library
-    /// stops the loop and stamps the loss condition via
-    /// <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> (CR 120.3 /
-    /// 704.5b). Returns the cards actually drawn in draw order.
-    /// Returns empty for <paramref name="count"/> ≤ 0 (no-op).
-    ///
-    /// <para>
-    /// CR 614 — when <paramref name="player"/> has a
-    /// <see cref="Majik.Core.Effects.ReplacementBus"/> attached, each
-    /// individual draw is routed through it via a
-    /// <see cref="Majik.Core.Effects.DrawCardIntent"/>. Replacement
-    /// effects (Dredge — CR 702.52, future "instead reveal" replacements)
-    /// can cancel the draw outright by returning null; cancelled draws
-    /// are NOT included in the returned list. The remaining draws in the
-    /// loop continue to fire — a Dredge return that consumes draw #1
-    /// does not short-circuit a "draw 3" effect.
-    /// </para>
+    /// Draws the cards in order after replacements. Use <see cref="DrawCardsAsync"/>
+    /// when a live resolution context can supply answers to replacement choices.
     /// </summary>
     public static IReadOnlyList<ICard> DrawCards(Player player, int count)
     {
-        if (player is null) throw new ArgumentNullException(nameof(player));
+        ArgumentNullException.ThrowIfNull(player);
         if (count <= 0) return Array.Empty<ICard>();
+        // CR 121.2a — settle the quantity once before the individual attempts.
+        if (player.Replacements is { } quantityBus)
+            count = quantityBus.Apply(new DrawCountIntent(player, count))?.Count ?? 0;
 
-        // CR 614.12 / CR 121.1 — quantity tier. Route the whole "draw N"
-        // instruction through the bus ONCE so count-modifying replacements
-        // (Quantum Riddler "draw that many plus one", Necrodominance "skip
-        // additional draws") can adjust the requested number before the
-        // per-card loop runs. A null result cancels the instruction (0
-        // draws). Distinct intent type from the per-card DrawCardIntent —
-        // the bus dispatches each tier only to its own subscribers.
-        if (player.Replacements != null)
-        {
-            var countIntent = new Majik.Core.Effects.DrawCountIntent(player, count);
-            var settled = player.Replacements.Apply(countIntent);
-            if (settled is null) return Array.Empty<ICard>();
-            count = settled.Count <= 0 ? 0 : settled.Count;
-            if (count <= 0) return Array.Empty<ICard>();
-        }
-
-        var drawn = new List<ICard>(count);
+        List<ICard>? drawn = null;
         for (var i = 0; i < count; i++)
         {
-            // CR 614 — route the would-draw through the replacement bus
-            // when one is attached. A null result means a replacement
-            // (e.g. Dredge) consumed the draw; skip the library→hand
-            // move for THIS draw only — the loop continues for the next.
-            if (player.Replacements != null)
-            {
-                var intent = new Majik.Core.Effects.DrawCardIntent(player);
-                var replaced = player.Replacements.Apply(intent);
-                if (replaced is null)
-                {
-                    continue;
-                }
-            }
-
-            var top = DrawTopCard(player);
-            if (top is null) break;
-            drawn.Add(top);
+            if (player.Replacements is { } bus && bus.Apply(new DrawCardIntent(player)) is null) continue;
+            if (!CompleteDrawAttempt(player, ref drawn)) break;
         }
-        return drawn;
+        return drawn is null ? Array.Empty<ICard>() : drawn;
     }
 
-    /// <summary>
-    /// PLAN 08 — async twin of <see cref="DrawCards(Player,int)"/>. Routes each
-    /// would-draw through <see cref="Majik.Core.Effects.ReplacementBus.ApplyAsync"/>
-    /// off the live <paramref name="ctx"/> so a prompting draw-replacement
-    /// (Dredge — CR 702.52) <c>await</c>s the player's agent instead of blocking
-    /// a thread-pool thread on a sync-over-async bridge. Behaviour is otherwise
-    /// identical to the synchronous overload (cancelled draws skip the
-    /// library → hand move for that draw only; the loop continues).
-    /// </summary>
-    public static async System.Threading.Tasks.ValueTask<IReadOnlyList<ICard>> DrawCardsAsync(
-        Player player, int count, ResolutionContext ctx)
+    /// <summary>Draws in order and awaits each replacement choice before continuing (CR 121.6b).</summary>
+    public static async ValueTask<IReadOnlyList<ICard>> DrawCardsAsync(Player player, int count, ResolutionContext ctx)
     {
-        if (player is null) throw new ArgumentNullException(nameof(player));
+        ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(ctx);
         if (count <= 0) return Array.Empty<ICard>();
-
-        // CR 614.12 / CR 121.1 — quantity tier (see the sync overload).
-        if (player.Replacements != null)
+        if (player.Replacements is { } quantityBus)
         {
-            var countIntent = new Majik.Core.Effects.DrawCountIntent(player, count);
-            var settled = await player.Replacements.ApplyAsync(countIntent, ctx).ConfigureAwait(false);
-            if (settled is null) return Array.Empty<ICard>();
-            count = settled.Count <= 0 ? 0 : settled.Count;
-            if (count <= 0) return Array.Empty<ICard>();
+            var settled = await quantityBus.ApplyAsync(new DrawCountIntent(player, count), ctx).ConfigureAwait(false);
+            count = settled?.Count ?? 0;
         }
 
-        var drawn = new List<ICard>(count);
+        List<ICard>? drawn = null;
         for (var i = 0; i < count; i++)
         {
-            if (player.Replacements != null)
-            {
-                var intent = new Majik.Core.Effects.DrawCardIntent(player);
-                var replaced = await player.Replacements.ApplyAsync(intent, ctx).ConfigureAwait(false);
-                if (replaced is null)
-                {
-                    continue;
-                }
-            }
-
-            var top = DrawTopCard(player);
-            if (top is null) break;
-            drawn.Add(top);
+            if (player.Replacements is { } bus &&
+                await bus.ApplyAsync(new DrawCardIntent(player), ctx).ConfigureAwait(false) is null)
+                continue;
+            if (!CompleteDrawAttempt(player, ref drawn)) break;
         }
-        return drawn;
+        return drawn is null ? Array.Empty<ICard>() : drawn;
+    }
+
+    // False when the remaining attempts cannot change anything.
+    private static bool CompleteDrawAttempt(Player player, ref List<ICard>? drawn)
+    {
+        var library = player.Zones.Library.CardsView;
+        if (library.Count == 0)
+        {
+            player.MarkTriedToDrawFromEmptyLibrary();
+            // CR 121.6a, 704.5b — a later draw can still be replaced on an empty library.
+            // Without an individual replacement, further empty attempts only set the same flag.
+            return player.Replacements?.Has<DrawCardIntent>() == true;
+        }
+
+        if (CompleteDraw(player, library[0]) is { } card)
+            (drawn ??= []).Add(card);
+        return true;
     }
 
     /// <summary>

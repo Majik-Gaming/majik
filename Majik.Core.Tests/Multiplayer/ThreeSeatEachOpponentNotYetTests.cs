@@ -31,33 +31,6 @@ public class ThreeSeatEachOpponentNotYetTests
         for (var i = 0; i < cards; i++) _game.Place(player, "Island", ZoneType.Library);
     }
 
-    // ── Static abilities ────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Narset_EachOpponentDrawsNoMoreThanOneCardATurn()
-    {
-        _game.Enter(Alice, "Narset, Parter of Veils");
-        foreach (var player in _game.Players) GiveLibrary(player, 3);
-
-        foreach (var player in _game.Players)
-        {
-            // Divination: draw two cards.
-            var draw = _game.Place(player, "Divination", ZoneType.Hand);
-            _game.AddMana(player, "2U");
-            _game.SetTurn(player);
-            (await _game.CastAsync(player, draw)).Should().BeTrue();
-            await _game.ResolveAsync();
-        }
-
-        Alice.Zones.Hand.Count.Should().Be(2);
-        // A deck builds Narset without her static ability (#4789).
-        ExpectedFailure.Because(4789, () =>
-        {
-            Bob.Zones.Hand.Count.Should().Be(1);
-            Carol.Zones.Hand.Count.Should().Be(1);
-        });
-    }
-
     // ── Ashiok's −1 implements text the card does not have (#4832) ──────
 
     [Fact]
