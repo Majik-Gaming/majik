@@ -36,6 +36,10 @@ cat >"$T/bin/gh" <<'EOF'
 # from $FAKE_GH/lookup.json, or the n-th of $FAKE_GH/lookup-seq/<n>, the same way;
 # with $FAKE_GH/lookup-exit it also fails with that status, as gh does when the
 # answer holds errors beside its data.
+# A graphql answer file may have a sidecar: <file>.err is printed to stderr and
+# <file>.exit is the status, as gh does when a refused response is printed with -i
+# (headers, then the body). A write may be refused $FAKE_GH/limit-times times
+# (always when that file is absent) with the response in $FAKE_GH/limit-response.
 case "$1 $2" in
     "api graphql")
         if [[ $* == *"pullRequest(number:"* ]]; then
@@ -55,24 +59,37 @@ case "$1 $2" in
         [[ ! -f $FAKE_GH/seq/$n ]] || file=$FAKE_GH/seq/$n
         if [[ $(head -c 6 "$file") == ERROR\  ]]; then tail -c +7 "$file" >&2; exit 1; fi
         cat "$file"
+        [[ ! -f $file.err ]] || cat "$file.err" >&2
+        exit "$(cat "$file.exit" 2>/dev/null || echo 0)"
         ;;
     "api -X")
         method=$3
         shift 3
+        asked_i=0
+        [[ ${1-} != -i ]] || { shift; asked_i=1; }   # the headers are asked for; the stand-in answers without them
         path=$1
         shift
+        [[ $asked_i == 0 ]] || echo "$method $path" >>"$FAKE_GH/with-headers"
         args="$*"
         echo "$method $path ${args//$'\n'/ }" >>"$FAKE_GH/calls"
         if [[ -f $FAKE_GH/limit-path && $path == "$(cat "$FAKE_GH/limit-path")" ]]; then
-            echo 'HTTP 429: secondary rate limit' >&2
-            exit 1
+            left=$(cat "$FAKE_GH/limit-times" 2>/dev/null || echo 1000)
+            if ((left > 0)); then
+                echo $((left - 1)) >"$FAKE_GH/limit-times"
+                [[ ! -f $FAKE_GH/limit-response ]] || cat "$FAKE_GH/limit-response"
+                if [[ -f $FAKE_GH/limit-response ]]; then echo 'gh: refused' >&2; else echo 'HTTP 429: secondary rate limit' >&2; fi
+                exit 1
+            fi
         fi
         if [[ -f $FAKE_GH/fail-path && $path == "$(cat "$FAKE_GH/fail-path")" ]]; then
             cat "$FAKE_GH/fail-message" >&2
             exit 1
         fi
         ;;
-    "label create") echo "label create $*" >>"$FAKE_GH/calls" ;;
+    "label create")
+        echo "label create $*" >>"$FAKE_GH/calls"
+        if [[ -f $FAKE_GH/create-limit ]]; then echo 'HTTP 403: API rate limit exceeded' >&2; exit 1; fi
+        ;;
     "pr merge")
         # $FAKE_GH/merge-fail holds the message of a failed merge; $FAKE_GH/merge-limit a rate limit.
         shift 2
@@ -142,7 +159,7 @@ for p in json.load(sys.stdin):
             body, posted, edited, assoc = c['body'], c.get('posted', 100000), c.get('posted', 100000), c.get('assoc', 'MEMBER')
         else:
             body, posted, edited = (c, 100000, 100000) if isinstance(c, str) else (c[0], c[1], c[-1])
-        comments.append({'body': body, 'createdAt': iso(posted), 'updatedAt': iso(edited), 'authorAssociation': assoc,
+        comments.append({'id': p.get('review_id', 'c'), 'body': body, 'createdAt': iso(posted), 'updatedAt': iso(edited), 'authorAssociation': assoc,
                          'author': {'login': 'reviewer'}, 'lastEditedAt': iso(edited) if posted != edited else None,
                          'isMinimized': False})
     event = p.get('event')
@@ -155,7 +172,7 @@ for p in json.load(sys.stdin):
         'number': p['n'], 'title': 't', 'headRefOid': p.get('sha', '%040d' % p['n']),
         'baseRefName': p.get('base', 'main'), 'isMergeQueueEnabled': p.get('enabled', True),
         'isCrossRepository': p.get('fork', False),
-        'labelled': {'nodes': [{'createdAt': iso(ago), 'label': {'name': name}} for name, ago in p.get('labelled', [['hold', 150000]])]},
+        'labelled': {'nodes': [{'id': p.get('label_id', 'l'), 'createdAt': iso(ago), 'label': {'name': name}} for name, ago in p.get('labelled', [['hold', 150000]])]},
         'changes': {'nodes': [{'__typename':'HeadRefForcePushedEvent', 'createdAt':iso(p['force'])}] if 'force' in p else events if event and event[0] == 'REMOVED' else []},
         'isDraft': p.get('draft', False), 'mergeable': p.get('mergeable', 'MERGEABLE'),
         'mergeStateStatus': p.get('mss', 'BLOCKED'), 'updatedAt': iso(p.get('updated', 100000)),
@@ -659,7 +676,7 @@ check "exit 0" test "$CODE" == 0
 check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
 check "one read a pass, no other call" test "$(cat "$FAKE_GH/graphql-count")" == 3
 check "which asks if older comments were omitted" grep -qE 'comments\(last: [0-9]+\) \{ pageInfo \{ hasPreviousPage \}' "$FAKE_GH/queries"
-check "and when each comment was last written" grep -qF 'nodes { body createdAt updatedAt authorAssociation lastEditedAt isMinimized author { login } }' "$FAKE_GH/queries"
+check "and when each comment was last written" grep -qF 'nodes { id body createdAt updatedAt authorAssociation lastEditedAt isMinimized author { login } }' "$FAKE_GH/queries"
 at 47 "$(labelled 80)"
 check "once for each head commit" last_is "QUIET"
 check "the line is the plain one again" has "80 NEEDS-AGENT (labelled needs-agent, an agent has it)"
@@ -1120,17 +1137,17 @@ check "call budget: one read a pass" test "$(cat "$FAKE_GH/graphql-count")" == 3
 check "no lookup while the named one is open" test "$(lookups)" == 0
 check "90 s between passes" test "$(waits)" == "90 90 90"
 
-# A rate limit on the lookup stops the shepherd like one on the read; nothing is
+# A refusal on the lookup pauses the shepherd like one on the read; nothing is
 # written by the pass that hit it: a label there would never reach WAKE.
 fresh
 world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/1"
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/2"
 looked 42 MERGED
-loop 3 --wake-on-merge 42
-check "a rate limit on the lookup stops the loop" test "$CODE" == 3
-check "only one lookup and no wait" test "$(lookups) $(waits)" == "1 "
-check "it reports the rate limit" events_are "ERROR GitHub rate limit; stopping the shepherd"
+loop 1 --wake-on-merge 42
+check "a refusal on the lookup pauses the loop (stopped during the wait)" test "$CODE" == 130
+check "only one lookup, and the wait respects the poll interval" test "$(lookups) $(waits)" == "1 90"
+check "it says it paused" events_are "PAUSED GitHub refused graphql (short refusal); next read at $(date -u -d "@$((NOW + 90))" +%Y-%m-%dT%H:%M:%SZ)"
 check "nothing was labelled" uncalled "issues/43/"
 fresh
 world '[]'
@@ -1232,13 +1249,10 @@ fresh
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/1"
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/2"
 world '[{"n":26,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
-loop 3
-check "a rate limit stops the loop without another poll" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "3 1"
-check "no attempt to handle a PR after the rate limit" lacks "26 NO-CI"
-check "it is one ERROR event" test "$(event_count ERROR)" == 1
-echo '{"errors":[{"message":"API rate limit exceeded"}]}' >"$FAKE_GH/seq/2"
-loop 2
-check "restarting while limited keeps the original error" test "$CODE $(event_count ERROR)" == "3 1"
+loop 1
+check "a refusal pauses the loop (stopped during the wait) without another poll" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "130 1"
+check "no attempt to handle a PR after the refusal" lacks "26 NO-CI"
+check "it is one PAUSED event and no ERROR" test "$(event_count PAUSED) $(event_count ERROR)" == "1 0"
 
 fresh
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/1"
@@ -1442,15 +1456,15 @@ check "a try is" test "$(grep -c '^try:' "$T/state")" == 0
 fresh
 world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]},{"n":44,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 echo 'repos/Majik-Gaming/majik/issues/43/labels' >"$FAKE_GH/limit-path"
-loop 2
-check "rate-limited label write stops the pass" test "$CODE" == 3
-check "rate limit prevents further writes on the pass" uncalled "issues/44/"
+loop 1
+check "a refused label write pauses the loop" test "$CODE $(event_count PAUSED)" == "130 1"
+check "the refusal prevents further writes on the pass" uncalled "issues/44/"
 
 fresh
 world "$CONFLICTED"
-printf '%s\n' 'GitHub API rate limit exceeded' >"$FAKE_GH/refresh-error"
-loop 2
-check "a refresh rate limit stops the watcher" test "$CODE $(count_calls 'refresh --rerun-flaky 40')" == "3 1"
+printf '%s\n' 'gh: API rate limit exceeded for user ID 1. (HTTP 403)' >"$FAKE_GH/refresh-error"
+loop 1
+check "a refresh refusal pauses the watcher" test "$CODE $(count_calls 'refresh --rerun-flaky 40') $(event_count PAUSED)" == "130 1 1"
 check "the refresh rate limit does not label the PR" uncalled "issues/40/labels"
 
 # ---- one loop for a directory, stop and restart (#5975) --------------------------------------------
@@ -1637,7 +1651,7 @@ cat >"$T/bin/node" <<'EOF'
 [[ $PWD == "$SHEPHERD_UMBRELLA" && $# == 2 && $1 == tools/prune-worktrees.mjs && $2 == --apply ]] || exit 2
 echo pruned >>"$FAKE_GH/calls"
 [[ ! -f $FAKE_GH/prune-delay ]] || { sleep "$(cat "$FAKE_GH/prune-delay")"; echo "prune finished" >>"$FAKE_GH/calls"; }
-[[ ! -f $FAKE_GH/prune-fails ]] || exit 1
+[[ ! -f $FAKE_GH/prune-fails ]] || { cat "$FAKE_GH/prune-fails" >&2; exit 1; }
 echo "removed 2 worktrees, 1.25 GB"
 EOF
 chmod +x "$T/bin/node"
@@ -1720,6 +1734,12 @@ touch "$FAKE_GH/prune-fails"
 SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 shep --once
 check "a prune failure is logged" grep -qF "worktree prune failed" "$T/stderr"
 check "and still wakes if space is critical" has "DISK "
+
+fresh
+world '[]'
+echo 'gh: You have exceeded a secondary rate limit (HTTP 403)' >"$FAKE_GH/prune-fails"
+SHEPHERD_PRUNE_GIB=999999999 loop 2
+check "a refused prune pauses before the first read and then resumes" test "$(event_count PAUSED) $(event_count RESUMED) $(cat "$FAKE_GH/graphql-count")" == "1 1 1"
 
 fresh
 world '[]'
@@ -2316,6 +2336,7 @@ check "exactly one merge call" test "$(merged_calls)" == 1
 check "no label, no comment" uncalled "issues/301/comments"
 check "one GraphQL call and the same 90 s rule" test "$(cat "$FAKE_GH/graphql-count")" == 1
 check "the poll reads the comment's author association and time" grep -q 'authorAssociation' "$FAKE_GH/queries"
+check "the poll distinguishes same-second label changes" grep -qF 'on LabeledEvent { id createdAt label { name } }' "$FAKE_GH/queries"
 check "the events that cancel an approval" grep -q 'REOPENED_EVENT' "$FAKE_GH/queries"
 check "and when labels were put on" grep -qF 'labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT])' "$FAKE_GH/queries"
 check "approved, green and enqueued is QUIET (no agent to wake)" test "${OUT##*$'\n'}" == QUIET
@@ -2719,6 +2740,590 @@ check "and only the approved one is" called "pr merge 320"
 # Never a hold removed otherwise, and never another way to merge.
 check "no pass of this section merged any other way" uncalled "--admin"
 check "or by squash without the queue flag" uncalled "--squash --match"
+
+# ---- a refusal is a pause, not a stop (majik#6170, #6162) -----------------------------------------
+# @@refusals-begin
+# What gh api -i prints of a refused response, with the headers (GitHub's own clock is $NOW
+# when the file is made), and the sidecars the stand-in turns into gh's stderr and exit.
+NOW0=$NOW
+utc() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
+refused_response() { # refused_response <file> <status> <body> [<header line>...]
+    local file=$1 status=$2 body=$3
+    shift 3
+    {
+        printf '[HTTP/2.0 %s Status\n' "$status"
+        printf 'Date: %s\r\n' "$(date -u -d "@$NOW" '+%a, %d %b %Y %H:%M:%S GMT')"
+        printf '%s\r\n' "$@"
+        printf '\r\n%s]' "$body"
+    } >"$file"
+    printf '%s\n' "gh: refused (HTTP $status)" >"$file.err"
+    echo 1 >"$file.exit"
+}
+PRIMARY='{"errors":[{"type":"RATE_LIMIT","code":"graphql_rate_limit","message":"API rate limit already exceeded for user ID 4242."}]}'
+SECONDARY='{"message":"You have exceeded a secondary rate limit. Please wait a few minutes before you try again.","documentation_url":"x"}'
+# quota_read <n> <seconds from GitHub's Date to the reset> — the hourly quota is used up
+quota_read() {
+    refused_response "$FAKE_GH/seq/$1" 200 "$PRIMARY" "x-ratelimit-limit: 5000" "x-ratelimit-used: 5000" \
+        "x-ratelimit-remaining: 0" "x-ratelimit-reset: $((NOW + $2))" "x-ratelimit-resource: graphql" "x-github-request-id: ABCD:1234"
+}
+# plain_refusals <first> <last> — answers with no headers, as an older gh or a proxy gives them
+plain_refusals() {
+    local n
+    for ((n = $1; n <= $2; n++)); do echo "ERROR gh: API rate limit exceeded for user ID 4242 (HTTP 403)" >"$FAKE_GH/seq/$n"; done
+}
+EMPTY_WORLD='[]'
+LABEL_WORLD_FOR_LOOKUP='[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+RATE_LOG=$T/dir/logs/rate-limit.log
+no_refusal_said() { ! grep -qi 'refused' "$T/stderr"; }
+# the records of writes still owed, one a line
+owed() { local f; for f in "$T/dir/owed"/[0-9]*-*; do [[ ! -e $f ]] || echo "${f##*/}"; done; }
+
+# One refusal that says when the hour ends: one PAUSED, a wait of the reset minus GitHub's Date plus 5 s,
+# one RESUMED once a read works, and the loop goes on.
+fresh
+world '[{"n":26,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+quota_read 1 600
+loop 2
+check "a refusal does not stop the loop (it is stopped by the test: exit 130)" test "$CODE" == 130
+check "the wait is the reset minus the response's Date, plus 5 s, then the interval" test "$(waits)" == "605 90"
+check "two reads: the refused one and the one after the wait" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "PAUSED is said once, names the resource and that the hourly quota is used up, and when the next read is" \
+    grep -qxF "$(utc "$NOW") PAUSED GitHub refused graphql (hourly quota used up); next read at $(utc $((NOW + 605)))" "$T/dir/events"
+check "RESUMED follows the first read that works, before anything is written" \
+    test "$(events | sed -E 's/\|WAKE.*//')" == "PAUSED GitHub refused graphql (hourly quota used up); next read at $(utc $((NOW + 605)))|RESUMED reads work again after 0 min"
+check "one PAUSED and one RESUMED" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 1"
+check "the pull request is handled after the pause" test "$(count_calls 'issues/26/labels')" == 1
+check "the open list is read with its headers" grep -qE -- ' -i ' "$FAKE_GH/queries"
+check "and so is each write (label and comment)" test "$(grep -c '^POST repos/Majik-Gaming/majik/issues/26/' "$FAKE_GH/with-headers")" == 2
+check "the refused response's headers are kept in one line of the log" test "$(wc -l <"$RATE_LOG")" == 1
+check "with the counter, the reset, the resource and the request id" \
+    grep -qxF "$(utc "$NOW") open-list http=200 limit=5000 used=5000 remaining=0 reset=$((NOW + 600)) resource=graphql retry-after=- request-id=ABCD:1234 type=RATE_LIMIT message=\"API rate limit already exceeded\"" "$RATE_LOG"
+check "but not the account's id" test "$(grep -c 4242 "$RATE_LOG" "$T/dir/events" | grep -vc ':0$')" == 0
+check "the state file records the pause" test "$(grep -cE '^watch:limit-(since|until|over) ' "$T/state")" == 3
+
+# A secondary refusal: retry-after cannot shorten the poll interval (and it is a short refusal, not the hourly quota).
+fresh
+world "$EMPTY_WORLD"
+refused_response "$FAKE_GH/seq/1" 403 "$SECONDARY" "retry-after: 42" "x-github-request-id: SEC:1"
+loop 2
+check "retry-after cannot shorten the poll interval" test "$(waits)" == "90 90"
+check "it is said to be a short refusal" grep -qF "PAUSED GitHub refused graphql (short refusal); next read at $(utc $((NOW + 90)))" "$T/dir/events"
+check "the 403 is logged with its retry-after" grep -qE 'http=403 .* retry-after=42 ' "$RATE_LOG"
+
+# Inspect the server delay separately from the minimum time between polls.
+server_delay() (
+    # shellcheck disable=SC1091
+    source "$here/pr-shepherd.sh"
+    export PYTHON=$PY LOGS=$T/dir/logs
+    mkdir -p "$LOGS"
+    refused open-list graphql 1 - "$FAKE_GH/seq/1" && [[ $REFUSAL_WAIT == "$1" ]]
+)
+check "GitHub's stated delay is 42 s" server_delay 42
+fresh
+world "$EMPTY_WORLD"
+refused_response "$FAKE_GH/seq/1" 429 "$SECONDARY" "retry-after: 142"
+loop 2
+check "a longer retry-after is honoured" test "$(waits)" == "142 90"
+
+# No stated time (a refusal without headers): 60 s, doubling; still one PAUSED and one RESUMED.
+fresh
+world "$EMPTY_WORLD"
+plain_refusals 1 3
+loop 4
+check "waits of 90 (floor), 120 and 240 s, then the interval" test "$(waits)" == "90 120 240 90"
+check "four reads" test "$(cat "$FAKE_GH/graphql-count")" == 4
+check "three refusals are one PAUSED and one RESUMED" test "$(event_count PAUSED) $(event_count RESUMED) $(event_count ERROR)" == "1 1 0"
+check "the next read named in PAUSED is the first wait's" grep -qF "PAUSED GitHub refused graphql (short refusal); next read at $(utc $((NOW + 90)))" "$T/dir/events"
+
+# Refusals that go on after the reset GitHub stated end the loop (3 after full stated waits).
+fresh
+world "$EMPTY_WORLD"
+for n in 1 2 3 4 5; do quota_read "$n" 600; done
+loop 9
+check "four refusals, three full waits: the loop stops with exit 3" test "$CODE $(cat "$FAKE_GH/graphql-count") $(waits)" == "3 4 605 605 605"
+check "it says so once, after the one PAUSED" events_are "PAUSED GitHub refused graphql (hourly quota used up); next read at $(utc $((NOW + 605)))|ERROR GitHub still refuses (graphql) after the waits; stopping the shepherd"
+# 6 in a row with no stated time
+fresh
+world "$EMPTY_WORLD"
+plain_refusals 1 7
+loop 9
+check "six refusals with no stated time stop the loop" test "$CODE $(cat "$FAKE_GH/graphql-count") $(waits)" == "3 6 90 120 240 480 900"
+check "after one PAUSED and one ERROR" test "$(event_count PAUSED) $(event_count ERROR) $(event_count RESUMED)" == "1 1 0"
+# a read that works in between starts the count again
+fresh
+world "$EMPTY_WORLD"
+for n in 1 2 3; do quota_read "$n" 600; done
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/4"
+for n in 5 6 7; do quota_read "$n" 600; done
+loop 9
+check "refusals counted again after a read that worked do not stop it early" test "$CODE $(event_count PAUSED) $(event_count RESUMED)" == "130 2 2"
+
+# GitHub's clock, not the local one, and limits on the wait.
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 600
+now_is $((NOW0 + 7200))
+loop 1
+check "a local clock two hours fast: the same wait" test "$(waits)" == "605"
+now_is "$NOW0"
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 600
+now_is $((NOW0 - 7200))
+loop 1
+check "and two hours slow" test "$(waits)" == "605"
+now_is "$NOW0"
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 -100
+loop 1
+check "a past reset is clamped to 5 seconds" server_delay 5
+check "a reset in the past still respects the poll interval" test "$(waits)" == "90"
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 86400
+loop 1
+check "a reset a day ahead waits an hour at most (3660 s)" test "$(waits)" == "3660"
+fresh
+world "$EMPTY_WORLD"
+refused_response "$FAKE_GH/seq/1" 403 "$SECONDARY" "retry-after: $(printf '%05000d' 1 | tr 0 9)"
+loop 1
+check "so does a huge retry-after" test "$(waits)" == "3660"
+
+# A stop signal in the pause ends the loop at once; a restart waits out the rest and says no second PAUSED.
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 600
+loop 1
+check "a stop during the pause ends the loop (exit 130) without another read" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "130 1"
+check "and PAUSED was said" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 0"
+rm -f "$FAKE_GH/sleeps"
+loop 2
+check "the restarted loop waits out the rest of the pause first, then the interval" test "$(waits)" == "605 90"
+check "without a second PAUSED, and RESUMED once the read works" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 1"
+
+# A state file left by a loop that was killed in a pause.
+fresh
+world "$EMPTY_WORLD"
+printf 'watch:limit-since %d\nwatch:limit-until %d\n' $((NOW - 7200)) $((NOW - 3600)) >"$T/state"
+loop 1
+check "a pause that ended long ago is no wait" test "$(waits)" == 90
+check "the first read that works says RESUMED, from the old PAUSED" events_are "RESUMED reads work again after 120 min"
+check "and the pause is closed in the state" test "$(grep -c '^watch:limit-over ' "$T/state")" == 1
+fresh
+world "$EMPTY_WORLD"
+printf 'watch:limit-since %d\nwatch:limit-until %d\n' $((NOW - 10)) $((NOW + 86400)) >"$T/state"
+loop 1
+check "a stored wait of a day is cut to an hour" test "$(waits)" == 3660
+check "and nothing is read before it is over" test ! -e "$FAKE_GH/graphql-count"
+fresh
+world "$EMPTY_WORLD"
+printf 'watch:limit-since %d\nwatch:limit-until abc\n' $((NOW - 10)) >"$T/state"
+loop 1
+check "a damaged time is no wait" test "$(waits)" == 90
+fresh
+world "$EMPTY_WORLD"
+printf 'watch:limit-since %d\nwatch:limit-until %d\nwatch:limit-over %d\n' $((NOW - 100)) $((NOW + 500)) $((NOW - 50)) >"$T/state"
+loop 1
+check "a pause that was closed is no pause: no wait, no RESUMED" test "$(waits) $(event_count RESUMED)" == "90 0"
+fresh
+world "$EMPTY_WORLD"
+printf 'watch:limit-over 1\n' >"$T/state"
+shep --once
+check "the pause records are not pruned with the old ones" grep -q '^watch:limit-over 1$' "$T/state"
+
+# --once does not wait.
+fresh
+world "$EMPTY_WORLD"
+quota_read 1 600
+shep --once
+check "--once exits 3 on a refusal, without a wait" test "$CODE $(waits)" == "3 "
+check "it says when the next read is allowed" grep -qF "the next read is allowed at $(utc $((NOW + 605)))" "$T/stderr"
+check "and writes no event" test ! -e "$T/dir/events" -o ! -s "$T/dir/events"
+
+# What counts as a refusal is read from the response (#6162), never searched for in pull request text.
+fresh
+# shellcheck disable=SC2016  # the text is meant to stay unexpanded
+TEXTS='"title":"Docs: HTTP 403 API rate limit exceeded","comments":{"nodes":[{"body":"gh: API rate limit exceeded (HTTP 403)"}]},"body":"API rate limit exceeded; a secondary rate limit; abuse detection; $(touch '"$T"'/owned)"'
+printf '%s' '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false},"nodes":[{"number":9,'"$TEXTS"'}]}}},"errors":[{"type":"RESOURCE_LIMITS_EXCEEDED","message":"Resource limits for this query exceeded."},{"type":"NOT_FOUND","message":"Could not resolve to a PullRequest titled \"API rate limit exceeded\"."}]}' >"$FAKE_GH/graphql.json"
+echo 'gh: Resource limits for this query exceeded. (rate limit notes)' >"$FAKE_GH/graphql.json.err"
+echo 1 >"$FAKE_GH/graphql.json.exit"
+loop 2
+check "a failed poll whose pull request text says rate limit is not a refusal" test "$(event_count PAUSED) $(event_count ERROR)" == "0 0"
+check "it is read again at the next poll, 90 s later" test "$(waits) $(cat "$FAKE_GH/graphql-count")" == "90 90 2"
+check "nothing is written to the rate limit log" test ! -e "$RATE_LOG"
+check "the text is data: nothing ran" test ! -e "$T/owned"
+shep --once
+check "--once says the read failed (exit 3), not that GitHub refused" grep -q 'could not read the pull requests' "$T/stderr"
+fresh
+printf '%s' '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false},"nodes":[{"number":9,'"$TEXTS"'}]}}},"errors":[{"type":"RESOURCE_LIMITS_EXCEEDED","message":"Resource limits"}]}' >"$FAKE_GH/graphql.json"
+echo 1 >"$FAKE_GH/graphql.json.exit"
+shep --once
+check "an error that is no refusal beside that text: the read failed, exit 3" test "$CODE" == 3
+check "and nobody says GitHub refused" no_refusal_said
+# the same for the lookup
+fresh
+world "$EMPTY_WORLD"
+echo '{"data":{"repository":{"p42":null}},"errors":[{"type":"FORBIDDEN","message":"The title says: API rate limit exceeded, a secondary rate limit"}]}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+loop 2 --wake-on-merge 42
+check "a failed lookup with that text is no refusal" test "$(event_count PAUSED) $(lookups)" == "0 2"
+check "the lookup is read with its headers" grep -qE -- ' -i ' "$FAKE_GH/lookup-queries"
+# a refusal on the lookup is one too: the loop pauses and nothing is written by that pass
+fresh
+world "$LABEL_WORLD_FOR_LOOKUP"
+echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/1"
+looked 42 MERGED
+loop 1 --wake-on-merge 42
+check "a refusal on the lookup pauses the loop" test "$(event_count PAUSED) $(lookups)" == "1 1"
+check "and nothing was labelled by that pass" uncalled "issues/43/"
+# words of a refusal on the stderr of a call that worked are nothing
+fresh
+world "$EMPTY_WORLD"
+echo 'gh: API rate limit exceeded for user ID 4242 (HTTP 403)' >"$FAKE_GH/graphql.json.err"
+loop 1
+check "stderr words do not count when the call succeeded" test "$(event_count PAUSED) $(waits)" == "0 90"
+# a refusal beside partial data is one, with exit status 1 or 0
+fresh
+printf '%s' '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false},"nodes":[]}}},"errors":[{"type":"RATE_LIMIT","message":"x"}]}' >"$FAKE_GH/graphql.json"
+loop 1
+check "a RATE_LIMIT error beside data is a refusal (status 0)" test "$(event_count PAUSED)" == 1
+fresh
+printf '%s' '{"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":false},"nodes":[]}}},"errors":[{"code":"graphql_rate_limit","message":"x"}]}' >"$FAKE_GH/graphql.json"
+echo 1 >"$FAKE_GH/graphql.json.exit"
+loop 1
+check "so is an error with the code graphql_rate_limit (status 1)" test "$(event_count PAUSED)" == 1
+# 403 and 429 are refusals only with retry-after or an exhausted counter
+fresh
+refused_response "$FAKE_GH/seq/1" 403 '{"message":"Resource not accessible by integration"}' "x-ratelimit-remaining: 4000"
+world "$EMPTY_WORLD"
+loop 2
+check "a 403 with quota left and no retry-after is not a refusal" test "$(event_count PAUSED) $(waits)" == "0 90 90"
+fresh
+refused_response "$FAKE_GH/seq/1" 429 '{"message":"Slow down"}' "x-ratelimit-remaining: 0" "x-ratelimit-reset: $((NOW + 30))"
+world "$EMPTY_WORLD"
+loop 2
+check "a 429 with an exhausted counter is" test "$(event_count PAUSED) $(waits)" == "1 90 90"
+# a log of a refresh: only gh's own lines count, a commit subject does not
+fresh
+world "$CONFLICTED"
+printf '%s\n' '3f2a1b6 gh: API rate limit exceeded (HTTP 403)' '  gh: API rate limit exceeded (quoted, indented)' >"$FAKE_GH/refresh-error"
+loop 1
+check "a refresh log with the words in a commit subject is not a refusal" test "$(event_count PAUSED) $(count_calls 'refresh --rerun-flaky 40')" == "0 1"
+fresh
+world "$CONFLICTED"
+printf '%s\n' 'gh: You have exceeded a secondary rate limit (HTTP 403)' >"$FAKE_GH/refresh-error"
+loop 1
+check "but a line of gh's own is" test "$(event_count PAUSED)" == 1
+
+# Two pages with headers are one list; --dry-run says what a pass costs.
+fresh
+world '[{"n":24,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'}]'
+sed 's/^{"data": {/{"data": {"rateLimit": {"cost": 2}, /' "$FAKE_GH/graphql.json" >"$T/page1.json"
+world '[{"n":25,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'}]'
+sed 's/^{"data": {/{"data": {"rateLimit": {"cost": 2}, /' "$FAKE_GH/graphql.json" >"$T/page2.json"
+{
+    printf '[HTTP/2.0 200 OK\nDate: Fri, 15 Jan 2027 08:00:00 GMT\r\nx-ratelimit-remaining: 4900\r\n\r\n'
+    cat "$T/page1.json"
+    printf ',HTTP/2.0 200 OK\nDate: Fri, 15 Jan 2027 08:00:00 GMT\r\nx-ratelimit-remaining: 4898\r\n\r\n'
+    cat "$T/page2.json"
+    printf ']'
+} >"$FAKE_GH/seq/1"
+shep --once --dry-run
+check "the pull requests of both pages are read (headers and all)" test "$(grep -c -E '^2[45] WAITING' <<<"$OUT")" == 2
+check "--dry-run prints what the read costs" grep -qF 'points: open list 4 (2 pages), lookup 0; 4 a pass, about 160 an hour at 90 s' "$T/stderr"
+check "and the query asks for it, 25 to a page" grep -qF 'rateLimit { cost }' "$FAKE_GH/queries"
+check "(25 pull requests to a page)" grep -qF 'first: 25' "$FAKE_GH/queries"
+
+# A refusal in the middle of a two-write action: nothing is repeated, and what is owed is written after the pause.
+fresh
+world "$(apr 301)"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+printf 'HTTP/2.0 403 Forbidden\nDate: %s\r\nretry-after: 30\r\n\r\n{"message":"You have exceeded a secondary rate limit."}' "$(date -u -d "@$NOW" '+%a, %d %b %Y %H:%M:%S GMT')" >"$FAKE_GH/limit-response"
+loop 2
+check "the merge was made once" test "$(merged_calls)" == 1
+check "the hold was asked off twice: refused, then written after the pause" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold')" == 2
+check "the pause respects the poll interval after a write" test "$(waits)" == "90 90"
+check "ENQUEUED says the hold waits for the pause" grep -qF 'ENQUEUED 301 approved head 0000000 is green: enqueued, hold removal refused (rate limited): will recheck after the pause' "$T/dir/events"
+check "then PAUSED and RESUMED" test "$(event_count PAUSED) $(event_count RESUMED)" == "1 1"
+check "nothing is owed any more" test -z "$(owed)"
+check "no second merge call, and nothing but the merge and the hold" test "$(grep -vc '^pr merge\|^DELETE' "$FAKE_GH/calls")" == 0
+# the same, but the hold was put on again meanwhile, the head moved, it merged, or the hold went
+for variant in 'changed|"labelled":[["hold",-5]]' 'head|"sha":"'"$(other_sha 301)"'"' 'gone|"labels":[]'; do
+    reason=${variant%%|*}
+    fresh
+    world "$(apr 301)"
+    cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+    world "$(apr 301 "${variant#*|}")"
+    cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+    echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+    echo 1 >"$FAKE_GH/limit-times"
+    loop 2
+    check "owed hold dropped unwritten when it is $reason: one DELETE, one merge" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold') $(merged_calls)" == "1 1"
+    check "and it says so ($reason)" grep -qF "dropped the owed hold of #301 unwritten ($reason)" "$T/stderr"
+    check "nothing is owed after ($reason)" test -z "$(owed)"
+done
+fresh
+world "$(apr 301)"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+looked 301 MERGED
+echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+loop 2
+check "owed hold dropped when the pull request merged meanwhile" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold')" == 1
+check "a merge during the first pause still reaches the follower" test "$(event_count 'MERGED 301')" == 1
+check "(closed)" grep -qF "dropped the owed hold of #301 unwritten (closed)" "$T/stderr"
+# nothing refused: the hold is removed once, nothing stays owed, and a later pass does not remove it again
+fresh
+world "$(apr 301)"
+shep --once
+check "an enqueue whose hold removal works leaves nothing owed" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold') $(owed | wc -l)" == "1 0"
+shep --once
+check "and a later pass neither merges nor removes the hold again" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold') $(merged_calls)" == "1 1"
+# --once: left owed, written by the next pass
+fresh
+world "$(apr 301)"
+echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+shep --once
+check "--once refused on the hold: exit 3, the hold owed" test "$CODE $(owed)" == "3 301-hold"
+shep --once
+check "the next pass writes it, with no second merge" test "$(count_calls 'DELETE repos/Majik-Gaming/majik/issues/301/labels/hold') $(merged_calls) $(owed | wc -l)" == "2 1 0"
+
+# Label written, comment refused: the comment is written once after the pause.
+LABEL_WORLD='[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+fresh
+world "$LABEL_WORLD"
+echo "repos/Majik-Gaming/majik/issues/43/comments" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":43,"auto":true,"labels":["needs-agent"],"labelled":[["hold",150000],["needs-agent",0]],"committed":900,"updated":900,"contexts":[]}]'
+loop 2
+check "the label was written once" test "$(count_calls 'issues/43/labels')" == 1
+check "the comment was tried twice: refused, then written" test "$(count_calls 'POST repos/Majik-Gaming/majik/issues/43/comments')" == 2
+check "PAUSED and RESUMED once each, the WAKE once" test "$(event_count PAUSED) $(event_count RESUMED) $(event_count WAKE)" == "1 1 1"
+check "the comment is no longer owed" test -z "$(owed)"
+# the comment is there already (written by the first try, which GitHub refused only on the way back)
+fresh
+world "$LABEL_WORLD"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[],"comments":["<!-- pr-shepherd:noci:'"$(sha_of 43)"' -->\\nneeds-agent"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+echo "repos/Majik-Gaming/majik/issues/43/comments" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+loop 2
+check "an owed comment that is already there is dropped unwritten" test "$(count_calls 'POST repos/Majik-Gaming/majik/issues/43/comments')" == 1
+check "(done)" grep -qF "dropped the owed comment of #43 unwritten (done)" "$T/stderr"
+# Leave a real record behind and restart with only its comment text changed.
+fresh
+world "$LABEL_WORLD"
+echo "repos/Majik-Gaming/majik/issues/43/comments" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+shep --once
+: >"$FAKE_GH/calls"
+world '[{"n":43,"auto":true,"labels":["needs-agent"],"labelled":[["hold",150000],["needs-agent",0]],"committed":900,"updated":900,"contexts":[]}]'
+# shellcheck disable=SC2016  # the text is meant to stay unexpanded
+sed -i '4cCI never started for $(touch '"$T"'/owned2) `touch '"$T"'/owned2`' "$T/dir/owed/43-comment"
+loop 2
+check "a comment owed across restart is written once" test "$(count_calls 'POST repos/Majik-Gaming/majik/issues/43/comments')" == 1
+check "the text it had was not run" test ! -e "$T/owned2"
+# shellcheck disable=SC2016
+check "and was written as it was" called 'CI never started for $(touch'
+check "and the auto-merge note" called 'Auto-merge is still on'
+check "nothing is owed after" test -z "$(owed)"
+# a damaged or foreign record is dropped, not run
+fresh
+mkdir -p "$T/dir/owed"
+world "$EMPTY_WORLD"
+printf 'garbage\n' >"$T/dir/owed/43-comment"
+printf '%s\n' noci "$(sha_of 44)" "$NOW" why 0 >"$T/dir/owed/44-comment"
+printf 'x\n' >"$T/dir/owed/not-a-record"
+shep --once
+check "a damaged owed record is dropped without a call" uncalled POST
+check "the pull request that is no longer open too" test -z "$(owed)"
+# Review regressions. No write based on an old snapshot, even across a stop/restart.
+hold_refused() {
+    fresh
+    world "$(apr 301)"
+    echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+    echo 1 >"$FAKE_GH/limit-times"
+    shep --once
+}
+for change in '"comments":[]' '"started":false' '"review_id":"replacement"' '"label_id":"replacement"' '"force":60' '"draft":true' '"labels":["hold","needs-agent"]' \
+              '"labels":["hold","other"]' '"more_labels":true' '"labelled":[["hold",0]]' \
+              '"comments":["'"$(approved_body "$(sha_of 301)")"'","<!-- review:start -->"]'; do
+    hold_refused
+    world "$(apr 301 "$change")"
+    shep --once
+    check "no stale hold removal after $change" test "$(count_calls DELETE) $(merged_calls) $(owed | wc -l)" == "1 1 0"
+done
+hold_refused
+shep --once 302
+check "a targeted pass leaves unrelated work alone" test "$(count_calls DELETE) $(owed)" == "1 301-hold"
+: >"$T/state"
+world "$(apr 301 '"queue":true')"
+shep --once
+check "no hold removal without the successful enqueue record" test "$(count_calls DELETE) $(owed | wc -l)" == "1 0"
+hold_refused
+now_is $((NOW0 + 86400))
+loop 1
+check "an abandoned write expires even at the same head" test "$(count_calls DELETE) $(owed | wc -l)" == "1 0"
+now_is "$NOW0"
+hold_refused
+echo "ERROR gh: API rate limit exceeded" >"$FAKE_GH/lookup-seq/1"
+loop 1 --wake-on-merge 42
+check "a refused lookup prevents replay on a partial pass" test "$(count_calls DELETE) $(owed)" == "1 301-hold"
+world '[]'
+looked 301 CLOSED
+loop 2
+check "a closed PR cancels the write on restart" test "$(count_calls DELETE) $(owed | wc -l)" == "1 0"
+fresh
+world "$LABEL_WORLD"
+echo "repos/Majik-Gaming/majik/issues/43/comments" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+loop 2
+check "a removed needs-agent label cancels its comment" test "$(count_calls issues/43/comments) $(owed | wc -l)" == "1 0"
+
+fresh
+world "$(apr 301)"
+echo "repos/Majik-Gaming/majik/issues/301/labels/hold" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+start_loop "$T/paused" --loop
+first=$LOOP_PID
+check "the loop pauses with a removal outstanding" until_ok grep -q ' PAUSED ' "$T/dir/events"
+shep --loop
+check "the paused owner still excludes a second loop" test "$CODE" == 4
+shep --stop
+reap "$first"
+check "stop during the wait does not replay the write" test "$CODE $(count_calls DELETE)" == "130 1"
+shep --once
+check "--once cannot bypass a stopped loop's pause" test "$CODE $(cat "$FAKE_GH/graphql-count") $(count_calls DELETE)" == "3 1 1"
+world "$(apr 301 '"comments":[]')"
+loop 2
+check "restart after withdrawal neither merges nor deletes again" test "$(count_calls DELETE) $(merged_calls) $(owed | wc -l)" == "1 1 0"
+check "the only enqueue pins the approved commit" called "--match-head-commit $(sha_of 301)"
+
+fresh
+world "$EMPTY_WORLD"
+echo 'ERROR gh: Could not resolve "API rate limit exceeded" (HTTP 404)' >"$FAKE_GH/seq/1"
+echo 'ERROR gh: Bad credentials (HTTP 401)' >"$FAKE_GH/seq/2"
+echo 'ERROR dial tcp: network down' >"$FAKE_GH/seq/3"
+echo 'ERROR gh: HTTP 503 Service Unavailable' >"$FAKE_GH/seq/4"
+loop 5
+check "ordinary failures surface and recover without a pause" test "$(event_count PAUSED) $(event_count ERROR) $(event_count OK)" == "0 1 1"
+
+fresh
+world "$EMPTY_WORLD"
+mkdir -p "$T/dir/logs"
+head -c 1048576 /dev/zero >"$RATE_LOG"
+refused_response "$FAKE_GH/seq/1" 200 '{"errors":[{"type":"RATE_LIMIT","message":"API rate limit exceeded for 4242. ghp_PRIVATE user@example.invalid"}]}' \
+    "retry-after: 0" "x-ratelimit-resource: private" "x-github-request-id: ghp_PRIVATE"
+loop 2
+check "the refusal log rotates at 1 MiB" test -f "$RATE_LOG.1"
+check "the new log has one short line" test "$(wc -c <"$RATE_LOG")" -lt 512
+check "no free-form details from messages or headers" test "$(grep -acE '4242|PRIVATE|@|private' "$RATE_LOG")" == 0
+check "zero is clamped to 5 seconds" server_delay 5
+check "retry-after zero cannot cause a rapid poll" test "$(waits)" == "90 90"
+
+fresh
+world "$(apr 301)"
+: >"$FAKE_GH/merge-limit"
+loop 8
+check "successful reads cannot hide a persistently refused write" test "$CODE $(merged_calls) $(count_calls DELETE)" == "3 6 0"
+check "no label removal on failed enqueue" uncalled DELETE
+
+# On REST writes gh does not slurp. No rate-limit words on stderr needed.
+for status in 403 429; do
+    for reason in quota secondary; do
+        fresh
+        world "$LABEL_WORLD"
+        echo 'repos/Majik-Gaming/majik/issues/43/labels' >"$FAKE_GH/limit-path"
+        echo 1 >"$FAKE_GH/limit-times"
+        if [[ $reason == quota ]]; then
+            header='x-ratelimit-remaining: 0'
+            message='API rate limit exceeded for user ID 4242.'
+        else
+            header='Retry-After: 121'
+            message='You have exceeded a secondary rate limit.'
+        fi
+        printf 'HTTP/2.0 %s Status\n%s\r\n\r\n{"message":"%s"}' "$status" "$header" "$message" >"$FAKE_GH/limit-response"
+        loop 1
+        check "REST $status $reason pauses before the comment" test "$(event_count PAUSED) $(count_calls issues/43/comments)" == "1 0"
+        check "REST $status $reason logs the status" grep -qF "label http=$status " "$RATE_LOG"
+    done
+done
+
+hold_refused
+echo 'repos/Majik-Gaming/majik/issues/301/labels/hold' >"$FAKE_GH/fail-path"
+echo 'gh: Bad credentials (HTTP 401)' >"$FAKE_GH/fail-message"
+loop 2
+check "a failed replay is visible to the follower and not repeated" test "$(event_count ERROR) $(count_calls DELETE) $(owed | wc -l)" == "1 2 0"
+hold_refused
+echo 1 >"$FAKE_GH/limit-times"
+loop 2
+check "a second refusal keeps the same obligation until success" test "$(count_calls DELETE) $(merged_calls) $(owed | wc -l)" == "3 1 0"
+hold_refused
+echo 'repos/Majik-Gaming/majik/issues/301/labels/hold' >"$FAKE_GH/fail-path"
+echo 'gh: Label does not exist (HTTP 404)' >"$FAKE_GH/fail-message"
+loop 2
+check "an already removed label ends the replay" test "$(event_count ERROR) $(count_calls DELETE) $(owed | wc -l)" == "0 2 0"
+
+fresh
+world "$(apr 301)"
+sed 's/"hasNextPage": false/"hasNextPage": true/' "$FAKE_GH/graphql.json" >"$FAKE_GH/seq/1"
+shep --once
+check "an incomplete open list cannot authorize an enqueue" test "$CODE $(merged_calls)" == "3 0"
+fresh
+world "$EMPTY_WORLD"
+looked 42 CLOSED
+sed -i 's/"data": {/"data": {"rateLimit": {"cost": 1}, /' "$FAKE_GH/graphql.json"
+sed -i 's/"data":{/"data":{"rateLimit":{"cost":1},/' "$FAKE_GH/lookup.json"
+shep --once --dry-run --wake-on-merge 42
+check "the lookup contributes its points" grep -qF 'points: open list 1 (1 pages), lookup 1; 2 a pass' "$T/stderr"
+looked 42 CLOSED
+shep --once --dry-run --wake-on-merge 42
+check "a missing lookup cost leaves the total unknown" grep -qF 'did not report the cost' "$T/stderr"
+fresh
+world "$LABEL_WORLD"
+touch "$FAKE_GH/create-limit"
+loop 1
+check "a refusal creating the label pauses before any PR writes" test "$(event_count PAUSED) $(count_calls issues/43/)" == "1 0"
+
+fresh
+world "$EMPTY_WORLD"
+refused_response "$FAKE_GH/seq/1" 200 '{"data":null,"errors":[{"type":"RATE_LIMIT","message":"API rate limit exceeded for user ID 4242."}]}' \
+    'X-RateLimit-Remaining: 0' "X-RateLimit-Reset: $((NOW + 400))"
+echo 'gh: API rate limit exceeded for user ID 4242.' >"$FAKE_GH/seq/1.err"
+loop 2
+check "HTTP 200 with null data and gh diagnostic waits for reset" test "$(waits)" == "405 90"
+fresh
+world "$EMPTY_WORLD"
+refused_response "$FAKE_GH/seq/1" 200 '{"errors":[{"message":"You have exceeded a secondary rate limit."}]}' 'Retry-After: 123'
+loop 2
+check "GraphQL secondary limits can also be HTTP 200" test "$(waits)" == "123 90"
+
+fresh
+world "$(apr 301)"
+: >"$FAKE_GH/merge-limit"
+echo "rm -f '$FAKE_GH/merge-limit'" >"$FAKE_GH/on-sleep/1"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world "$(apr 301 '"sha":"'"$(other_sha 301)"'"')"
+loop 2
+check "a refused enqueue never follows a push to an unapproved head" test "$(merged_calls) $(count_calls DELETE) $(event_count NOT-ENQUEUED)" == "1 0 1"
+
+fresh
+world "$LABEL_WORLD"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":43,"auto":true,"labels":["needs-agent"],"labelled":[["hold",150000],["needs-agent",20],["needs-agent",1]]}]'
+echo "repos/Majik-Gaming/majik/issues/43/comments" >"$FAKE_GH/limit-path"
+echo 1 >"$FAKE_GH/limit-times"
+loop 2
+check "removing and replacing needs-agent cancels a pending comment" test "$(count_calls issues/43/comments) $(owed | wc -l)" == "1 0"
+# @@refusals-end
 
 # Every row of the routes matches a file of the engine, so a moved folder is seen.
 routes_match() ( # routes_match <routes file>
