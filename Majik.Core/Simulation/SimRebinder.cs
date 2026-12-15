@@ -345,6 +345,9 @@ internal sealed class SimRebinder
         if (o is null) return null;
         if (_substitutes is not null && _substitutes.TryGetValue(o, out var substitute)) return substitute;
         if (_seat is not null && o is Game.Game) return _seat.Game;
+        // Who answers in the copy is whoever the copy is given. A copied agent would bring along what it knows.
+        if (_seat is not null && o is Majik.Core.Players.Agents.IPlayerAgent or Majik.Core.Decisions.IDecider)
+            throw new SeatForkRefusedException(SeatForkRefusal.PlayerAgent, $"{o.GetType().Name} reached a seat copy.");
         var t = o.GetType();
         var kind = Classify(t);
         switch (kind)

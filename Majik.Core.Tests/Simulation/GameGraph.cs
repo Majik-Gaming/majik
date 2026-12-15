@@ -42,8 +42,9 @@ internal sealed class GameGraph
         {
             var (o, path, inside) = queue.Dequeue();
             var t = o.GetType();
-            // An empty array cannot change.
-            if (IsPlainValue(t) || o is ICardRepository or Array { Length: 0 } || IsComparer(t)) continue;
+            // An empty array cannot change, nor can the targets of an ability that has none.
+            if (IsPlainValue(t) || o is ICardRepository or Array { Length: 0 } || IsComparer(t)
+                || ReferenceEquals(o, Majik.Core.Targeting.HeldTargets.None)) continue;
 
             if (SimRebinder.Classify(t) == SimRebinder.Kind.Leaf)
             {

@@ -151,6 +151,11 @@ public static class GameBuilder
             refusal = SeatForkRefusal.ReferenceType;
             return false;
         }
+        catch (SeatForkRefusedException refused)
+        {
+            refusal = refused.Refusal;
+            return false;
+        }
     }
 
     private static (Game Game, ClonedGame State) BuildCopy(

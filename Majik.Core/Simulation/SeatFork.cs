@@ -20,6 +20,14 @@ public enum SeatForkRefusal
     StackEntry = 1,
     CopyEffect = 2,
     ReferenceType = 4,
+    /// <summary>Something in the game holds a player's agent, which may remember what only that player has seen.</summary>
+    PlayerAgent = 8,
+}
+
+/// <summary>Something met while the copy was made that no seat may have: the copy is refused.</summary>
+internal sealed class SeatForkRefusedException(SeatForkRefusal refusal, string message) : InvalidOperationException(message)
+{
+    internal SeatForkRefusal Refusal { get; } = refusal;
 }
 
 /// <summary>The source operands of a seat copy. Kept only while the copy is assembled.</summary>
@@ -86,6 +94,9 @@ internal sealed class SeatFork
 
     /// <summary>The id the copy's card for <paramref name="card"/> is found by.</summary>
     internal Guid HandleOf(Card card) => _handles.GetValueOrDefault(card, card.InstanceId);
+
+    /// <summary>Whether <paramref name="card"/> is one of a hidden hand or library, of which nothing may tell which it is.</summary>
+    internal bool HidesWhich(Card card) => _handles.ContainsKey(card);
 
     /// <summary>Whether a record of the object's public past is kept out of the copy.</summary>
     internal bool Forgets(ObjectSnapshot past) => Conceals(past.Ref.CardId)
