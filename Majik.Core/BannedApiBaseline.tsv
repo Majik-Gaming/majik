@@ -277,7 +277,6 @@ Card.HasType(CardType)	CardData/Factories/BlastZoneFactory.cs	1
 non-static card lambda	CardData/Factories/BlastZoneFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/BlazingRootwallaFactory.cs	1
 non-static card lambda	CardData/Factories/BlazingRootwallaFactory.cs	1
-non-static card lambda	CardData/Factories/BlightMambaFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/BlinkmothNexusFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/BlinkmothNexusFactory.cs	1
 non-static card lambda	CardData/Factories/BlinkmothNexusFactory.cs	2
@@ -1734,7 +1733,7 @@ ICard.HasType(CardType)	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 non-static card lambda	CardData/Factories/LordSkitterSewerKingFactory.cs	3
 ICard.HasSubtype(CardSubtype)	CardData/Factories/LorienRevealedFactory.cs	1
 non-static card lambda	CardData/Factories/LorienRevealedFactory.cs	2
-non-static card lambda	CardData/Factories/LotlethTrollFactory.cs	2
+non-static card lambda	CardData/Factories/LotlethTrollFactory.cs	1
 non-static card lambda	CardData/Factories/LotusBloomFactory.cs	2
 non-static card lambda	CardData/Factories/LotusCobraFactory.cs	1
 non-static card lambda	CardData/Factories/LotusPetalFactory.cs	2
@@ -1917,7 +1916,7 @@ Card.HasType(CardType)	CardData/Factories/MortifyFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/MortifyFactory.cs	2
 non-static card lambda	CardData/Factories/MortifyFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/MortivoreFactory.cs	1
-non-static card lambda	CardData/Factories/MortivoreFactory.cs	2
+non-static card lambda	CardData/Factories/MortivoreFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/MortuaryMireFactory.cs	1
 non-static card lambda	CardData/Factories/MortuaryMireFactory.cs	1
 non-static card lambda	CardData/Factories/MossbornHydraFactory.cs	1
@@ -2382,7 +2381,7 @@ non-static card lambda	CardData/Factories/RestlessApparitionFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/RestlessBivouacFactory.cs	1
 non-static card lambda	CardData/Factories/RestlessBivouacFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/RestlessBonesFactory.cs	1
-non-static card lambda	CardData/Factories/RestlessBonesFactory.cs	2
+non-static card lambda	CardData/Factories/RestlessBonesFactory.cs	1
 non-static card lambda	CardData/Factories/RestlessCottageFactory.cs	2
 non-static card lambda	CardData/Factories/RestlessFortressFactory.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/RestlessPrairieFactory.cs	1
@@ -2414,7 +2413,6 @@ CardDef.Sorcery(string, string)	CardData/Factories/RiteOfFlameFactory.cs	1
 non-static card lambda	CardData/Factories/RiteOfFlameFactory.cs	1
 class test: Creature	CardData/Factories/RiteOfReplicationFactory.cs	1
 non-static card lambda	CardData/Factories/RiteOfReplicationFactory.cs	2
-non-static card lambda	CardData/Factories/RiverBoaFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/RiveteersOverlookFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/RiveteersOverlookFactory.cs	1
 non-static card lambda	CardData/Factories/RiveteersOverlookFactory.cs	4
@@ -2631,7 +2629,7 @@ Card.HasSubtype(CardSubtype)	CardData/Factories/SkirkProspectorFactory.cs	1
 non-static card lambda	CardData/Factories/SkirkProspectorFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	1
 class test: Creature	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	1
-non-static card lambda	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	2
+non-static card lambda	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/SkredFactory.cs	1
 non-static card lambda	CardData/Factories/SkredFactory.cs	2
 non-static card lambda	CardData/Factories/SkullcapSnailFactory.cs	1
@@ -3492,7 +3490,7 @@ non-static card lambda	CardData/ManlandBinder.cs	25
 non-static card lambda	CardData/NamedSpellDefinitions.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/OracleActivatedAbilityBinder.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/OracleActivatedAbilityBinder.cs	2
-non-static card lambda	CardData/OracleActivatedAbilityBinder.cs	55
+non-static card lambda	CardData/OracleActivatedAbilityBinder.cs	54
 non-static card lambda	CardData/OracleLandActivatedAbilityBinder.cs	3
 non-static card lambda	CardData/OracleLoyaltyAbilityBinder.cs	8
 non-static card lambda	CardData/OracleManaBinder.cs	15
@@ -3579,8 +3577,8 @@ non-static card lambda	CardData/SpellTemplates/Templates/Counter/CounterAndDrawT
 ICard.HasType(CardType)	CardData/SpellTemplates/Templates/Counter/CounterSpellFactory.cs	4
 non-static card lambda	CardData/SpellTemplates/Templates/Counter/CounterSpellFactory.cs	10
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	3
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	4
-non-static card lambda	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	19
+PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	3
+non-static card lambda	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	17
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/Templates/Counters/MultiKeywordGrantTilEotTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Counters/MultiKeywordGrantTilEotTemplate.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/SameNamePumpTemplate.cs	1

@@ -204,8 +204,8 @@ namespace Majik.Core.CardData;
 ///   <item><b>Regenerate-self</b> —
 ///     <c>"{cost}: Regenerate this creature."</c> Rebuilt as a no-target
 ///     <see cref="ActivatedAbility"/> whose resolution creates a regeneration
-///     shield on the BEARER via <see cref="Permanent.AddRegenerationShield"/>
-///     (CR 701.18 / 701.15a) — the SAME shield primitive River Boa / Drudge
+///     shield on the BEARER via <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/>
+///     (CR 701.19a) — the SAME effect River Boa / Drudge
 ///     Skeletons / Mortivore / Lotleth Troll use. Sound to re-home onto any
 ///     permanent bearer (the shield is a <see cref="Permanent"/>-level
 ///     replacement, not creature-only). Trailing reminder text is stripped
@@ -1007,7 +1007,7 @@ public static class OracleActivatedAbilityBinder
     // A self-source regeneration ability — one of the most common activated
     // abilities on real creature cards (River Boa, Drudge Skeletons, Wall of
     // Bone, Twisted Abomination, Lotleth Troll, Mortivore, …). Sound to re-home:
-    // a regeneration shield protects the BEARER (Permanent.AddRegenerationShield),
+    // a regeneration shield protects the BEARER (EffectDef.Regenerate),
     // never the exiled card. Reminder text in parentheses ("(The next time this
     // creature would be destroyed …)") is stripped before matching so both the
     // bare and the reminder-bearing oracle spellings are recognised. The
@@ -1989,11 +1989,11 @@ public static class OracleActivatedAbilityBinder
 
     /// <summary>
     /// Build a regenerate-self ability: "{cost}: Regenerate this creature."
-    /// Re-homed so the regeneration shield is created on the BEARER's own
-    /// <see cref="Permanent.AddRegenerationShield"/> (CR 701.18 / 701.15a) — the
+    /// Re-homed so the regeneration shield is created on the BEARER
+    /// (<see cref="Majik.Core.Definitions.EffectDef.Regenerate"/>, CR 701.19a) — the
     /// next destroy of the BEARER this turn is replaced (tap, remove from combat,
-    /// heal damage), never the exiled imprinted card. This is the SAME shield
-    /// primitive the Mortivore / Lotleth Troll / River Boa factories use. Sound
+    /// heal damage), never the exiled imprinted card. This is the SAME effect the
+    /// Mortivore / Lotleth Troll / River Boa factories use. Sound
     /// to re-home onto ANY permanent bearer (the shield is a
     /// <see cref="Permanent"/>-level replacement, not creature-only), so unlike
     /// the pump / keyword / counter shapes this one does not gate on
@@ -2005,18 +2005,13 @@ public static class OracleActivatedAbilityBinder
         var costs = TryBuildCostList(match.Groups[1].Value, bearer, controller);
         if (costs == null) return null; // unsound cost token — skip
 
-        var regenerateEffect = new Effect(
-            "Granted: regenerate this creature (CR 701.18)",
-            // CR 701.15a — create a regeneration shield on the BEARER. No
-            // effects-service dependency: the shield is a self-contained
-            // replacement counter on the permanent.
-            () => bearer.AddRegenerationShield());
-
+        // The effect of the line's definition: it shields the bearer while that is still the same
+        // object (CR 400.7).
         return new ActivatedAbility(
             source: bearer,
             controller: controller,
             costs: costs,
-            effects: new IEffect[] { regenerateEffect });
+            effects: [new Majik.Core.Definitions.ActivatedAbilityDef.BoundEffect(RegenerateSelfAbility.Effect, bearer, match.Value)]);
     }
 
     /// <summary>

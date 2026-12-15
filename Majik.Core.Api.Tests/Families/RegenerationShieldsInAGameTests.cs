@@ -53,6 +53,15 @@ public sealed class RegenerationShieldsInAGameTests
         await game.ResolveAsync();
     }
 
+    private static void Flicker(TestGame game, Permanent creature)
+    {
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.MoveCard(creature, ZoneType.Battlefield, ZoneType.Exile);
+            game.Services.Zones.MoveCard(creature, ZoneType.Exile, ZoneType.Battlefield);
+        }
+    }
+
     private static void Survives(Permanent creature, int shields = 0)
     {
         creature.Zone.Should().Be(ZoneType.Battlefield, $"{creature.Name} is regenerated (CR 701.19a)");
@@ -461,31 +470,94 @@ public sealed class RegenerationShieldsInAGameTests
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
-    // 25 — CR 400.7, the factory cards: their own abilities hold the object, not the new one. Step 2 of the plan fixes them.
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5911")]
+    // 25 — CR 400.7, the factory cards: their own abilities shield the object they were activated on, not a new one.
+    [Theory]
+    [InlineData("Blight Mamba", "1G")]
+    [InlineData("Lotleth Troll", "B")]
+    [InlineData("Mortivore", "B")]
+    [InlineData("Restless Bones", "1B")]
     [InlineData("River Boa", "G")]
+    [InlineData("Skithiryx, the Blight Dragon", "BB")]
     [InlineData("Twisted Abomination", "B")]
     public async Task AFactoryCardsAbility_FollowsTheRegenerationRules(string card, string mana)
     {
         using var game = Game();
+        // Mortivore is as large as the graveyards' creature cards.
+        game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
         var creature = Put(game, game.Alice, card);
         game.AddMana(game.Alice, mana);
-        // Twisted Abomination prints a second activated ability (Swampcycling): take the one that costs only mana.
         var regenerate = creature.Abilities.OfType<ActivatedAbility>()
-            .Where(a => a.Costs.All(c => c is Majik.Core.Costs.ManaCostCost))
+            .Where(a => a.Effects.Any(e => e.Description.Contains("egenerate", StringComparison.Ordinal)))
             .Should().ContainSingle($"{card} prints a regeneration ability").Which;
         (await game.ActivateAsync(game.Alice, regenerate)).Should().BeTrue();
 
-        using (game.Game.EnterScope())
-        {
-            game.Services.Zones.MoveCard(creature, ZoneType.Battlefield, ZoneType.Exile);
-            game.Services.Zones.MoveCard(creature, ZoneType.Exile, ZoneType.Battlefield);
-        }
-
+        Flicker(game, creature);
         await game.ResolveAsync();
 
         creature.Zone.Should().Be(ZoneType.Battlefield);
         creature.RegenerationShieldCount.Should().Be(0, "it is a new object (CR 400.7)");
+    }
+
+    // CR 701.19a — Twisted Abomination's "{B}: Regenerate this creature.": damaged and then destroyed, it stays.
+    [Fact]
+    public async Task TwistedAbomination_Regenerates_TappedAndWithNoDamage()
+    {
+        using var game = Game();
+        var abomination = Put(game, game.Alice, "Twisted Abomination");
+        await Destroy(game, game.Bob, abomination, "Shock", "R");
+        ((Creature)abomination).Damage.Should().Be(2);
+        game.AddMana(game.Alice, "B");
+        var regenerate = abomination.Abilities.OfType<ActivatedAbility>()
+            .Where(a => a.Label == "{B}: Regenerate this creature.").Should().ContainSingle().Which;
+        (await game.ActivateAsync(game.Alice, regenerate)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        await Destroy(game, game.Bob, abomination);
+
+        Survives(abomination);
+    }
+
+    // CR 400.7, 613.1f — the ability Agatha's Soul Cauldron grants: re-sourced from a card read from its text (Drudge
+    // Skeletons) or built by a factory (River Boa), and rebuilt from the text of a line the engine reads no other way
+    // (Dimir House Guard). It shields the bearer, and not the object the bearer is after it left and came back.
+    [Theory]
+    [InlineData("Drudge Skeletons", "B")]
+    [InlineData("River Boa", "G")]
+    [InlineData("Dimir House Guard", "")]
+    public async Task ACauldronsBearer_FlickeredInResponse_HasNoShield(string card, string mana)
+    {
+        using var game = Game();
+        var cauldron = Put(game, game.Alice, "Agatha's Soul Cauldron");
+        var bearer = Put(game, game.Alice, "Grizzly Bears");
+        var exiled = game.Place(game.Alice, card, ZoneType.Graveyard);
+        var exile = cauldron.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
+        (await game.ActivateAsync(game.Alice, exile, exiled, bearer)).Should().BeTrue();
+        await game.ResolveAsync();
+        var granted = bearer.Abilities.OfType<ActivatedAbility>().Where(a => a.GrantedFrom is not null)
+            .Should().ContainSingle($"the bearer has {card}'s ability").Which;
+        await Activate();
+        await game.ResolveAsync();
+        bearer.RegenerationShieldCount.Should().Be(1, "the granted ability shields the bearer");
+
+        await Activate();
+        Flicker(game, bearer);
+        await game.ResolveAsync();
+
+        bearer.Zone.Should().Be(ZoneType.Battlefield);
+        bearer.RegenerationShieldCount.Should().Be(0, "it is a new object (CR 400.7)");
+
+        // The cost: the mana, or for Dimir House Guard's "Sacrifice a creature" one of the others.
+        async Task Activate()
+        {
+            if (mana.Length > 0) game.AddMana(game.Alice, mana);
+            else
+            {
+                var fodder = Put(game, game.Alice, "Memnite");
+                game.Script(game.Alice).QueueFromBattlefield(fodder);
+            }
+
+            (await game.ActivateAsync(game.Alice, granted)).Should().BeTrue();
+        }
     }
 
     // 19 — CR 102.3: at three seats the third's shield works and the second is not touched.

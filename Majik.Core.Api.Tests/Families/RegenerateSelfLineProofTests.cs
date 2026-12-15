@@ -73,7 +73,7 @@ internal static partial class RegenerationCosts
 /// </summary>
 public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 {
-    // Prefer a card that can stay on the battlefield on its own, then one that builds its ability from text (#5911).
+    // Prefer a card that can stay on the battlefield on its own, then one that builds its ability from text.
     private static readonly Lazy<IReadOnlyDictionary<LineReading, string>> Exemplars = new(() =>
     {
         var family = new RegenerateSelfFamily();
@@ -190,24 +190,20 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     private const string Plain = RegenerateSelfFamily.Plain;
     private const string Special = RegenerateSelfFamily.Special;
 
-    private const string Factory = "#5911 the card's factory gives the shield to a new object after a flicker (CR 400.7)";
-
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item. They
     /// are not claimed.</summary>
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Blight Mamba"] = Factory,
-        ["Lotleth Troll"] = Factory,
-        ["Mortivore"] = Factory,
-        ["Restless Bones"] = Factory,
-        ["River Boa"] = Factory,
-        ["Skithiryx, the Blight Dragon"] = Factory,
-        ["Twisted Abomination"] = "#5911 the card's factory never gives it the ability",
-    };
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("regenerate-self");
 
     private static RegenerateSelfLineProof Proof() => new();
+
+    // CR 704.5f — a card with no printed toughness (Mortivore counts the creature cards in graveyards) would die as a 0/0
+    // with no creature card to count.
+    private static void FillGraveyard(TestGame game, Player you, string name)
+    {
+        if (!int.TryParse(Card(name).Toughness, out _)) game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+    }
 
     /// <summary>The per-card game: the card comes to you as the scenario says, each of its lines is paid for and resolves, and it
     /// is destroyed once. It stays, tapped, with one shield fewer.</summary>
@@ -216,6 +212,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var (you, lines) = (table.You, Family.LinesOf(name));
+        FillGraveyard(game, you, name);
         var card = table.Put(name);
         var before = Snapshot.Of(game);
         card.Controller.Should().BeSameAs(you);
@@ -247,6 +244,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var (you, line) = (table.You, Family.LinesOf(name)[0]);
+        FillGraveyard(game, you, name);
         var card = table.Put(name);
         var paid = RegenerationCosts.Ways(line.Parameters)[0].Select(land => (Permanent)game.Place(you, land)).ToList();
         (await game.ActivateAsync(you, card.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text))).Should().BeTrue(name);
