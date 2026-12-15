@@ -93,6 +93,11 @@ Use `Shown<T>.Of(parts)` for an observable part and `Nothing("why")` when the fr
 
 The build sweep compares the full ability list in order, with intrinsic land mana abilities last (CR 305.6). The copy sweep reads the values named by the card's frame cases in printed order on a token, a renamed token and a permanent that becomes a copy (CR 707.2). Both sweeps require each applicable case to be reached. The independence guard checks case source and calls through test helpers. Keep runtime building and binding in the sweeps.
 
+<a id="departure-cases"></a>
+**Departure cases (#6085, PR C).** Put each new declaration in its own file under `Majik.Core.Tests/Definitions/Cases/`. A `DepartureCase.Named` supplies the whole face's expected trigger counts for graveyard, sacrifice and exile, in that order. Supply a graveyard timing only for a watcher that functions there. Use `NamedDeparture.NotBuilt` for an unproved printed departure trigger with no built watcher. The guard fails when that watcher appears so the entry can be replaced with a firing expectation.
+
+A `DepartureCase.LineRule` contributes the firings of each matching printed line. Match the line independently of the engine family reader and runtime. The resolver adds contributions in printed order. Duplicate names, two rules on one line, and mixing a named case and a rule on one face fail with the origins. The factory inventory is independent of the cases. A firing or printed self-departure with no declaration fails the sweep. `Cases/EarlierDepartures.cs` holds the migrated names.
+
 ## Suites outside the deck and proof tables
 - `Majik.Core.Api.Tests/IndependentReprove/`: probes that replay the decks' lines through wire commands only.
 - `Majik.Bot.Tests/FullGameGate/`: bot-vs-bot full-game gate over every archetype pair (no fault, zone desync or no-change action; known failures allow-listed by signature) and the opt-in deck soak (`MAJIK_DECK_SOAK=1`, `Category=DeckSoak`).

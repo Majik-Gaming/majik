@@ -1,0 +1,4 @@
+class EarlierDepartures
+{
+    private static readonly HashSet<string> LeavesBattlefield = ["One", OtherName];
+}
