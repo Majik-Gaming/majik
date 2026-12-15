@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -12,6 +13,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -136,6 +138,46 @@ public sealed class DrawCardsAdversarialTests
     }
 
     // ── The limits on drawing ───────────────────────────────────────────
+
+    [Fact]
+    public async Task RiddlerAddsOneToTheInstructionBeforeTheIndividualDraws()
+    {
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library));
+        game.Place(game.Alice, "Quantum Riddler");
+        var top = game.Alice.Zones.Library.GetCards().Take(3).ToArray();
+        var drawn = game.Record<CardDrawnEvent>();
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "2U");
+
+        await game.ResolveAsync();
+
+        drawn.Select(e => (e.Player, e.Card)).Should().Equal(top.Select(c => (game.Alice, c)), "the count increases once (CR 121.2a)");
+        game.Alice.CardsDrawnThisTurn.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData("Reach Through Mists", "U", false)]
+    [InlineData("Divination", "2U", true)]
+    public async Task AnEmptyLibraryWithAOneShotReplacementLosesOnlyOnTheNextAttempt(string name, string mana, bool loses)
+    {
+        using var game = new TestGame(alice: new(Deck: []), bob: new(Deck: Library));
+        var drawn = game.Record<CardDrawnEvent>();
+        var replacements = 0;
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (intent, _) => intent.Player == game.Alice,
+            (_, _) =>
+            {
+                replacements++;
+                return null;
+            }, oneShot: true));
+        await ScenarioKit.Cast(game, game.Alice, name, mana);
+
+        await game.ResolveAsync();
+
+        replacements.Should().Be(1, "an empty library still offers the first draw for replacement (CR 121.6a)");
+        drawn.Should().BeEmpty();
+        game.Alice.HasLost.Should().Be(loses);
+        game.Bob.HasLost.Should().BeFalse();
+    }
 
     // CR 101.2, 121.2b, 614.17: Spirit of the Labyrinth limits each player to one draw each turn: a draw of two draws one, and
     // after a draw this turn it draws none. Without it nothing is limited.
@@ -287,7 +329,42 @@ public sealed class DrawCardsAdversarialTests
         game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
-    // CR 702.29, 601.2f: Affinity for artifacts reduces what is paid, and the spell then draws as it always does.
+    [Theory]
+    [InlineData("Defiant Strike", "W", 1, true)]
+    [InlineData("Divination", "2U", 2, false)]
+    public async Task ACopyResolvesAfterTheOriginalIsCountered(string name, string mana, int count, bool targeted)
+    {
+        using var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library), carol: new(Deck: Library));
+        var originalTarget = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var newTarget = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var casts = game.Record<SpellCastEvent>();
+        var drawn = game.Record<CardDrawnEvent>();
+        var top = game.Bob.Zones.Library.GetCards().Take(count).ToArray();
+        var card = await ScenarioKit.Cast(game, game.Alice, name, mana, targeted ? [originalTarget] : []);
+        var original = game.Services.Stack.Top!;
+        await ScenarioKit.Cast(game, game.Bob, ScenarioKit.SpellCopier, "RR", original);
+        if (targeted) game.Script(game.Bob).QueueTargets([newTarget]);
+        using (game.Game.EnterScope())
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context());
+
+        var copy = game.Services.Stack.Top.Should().BeOfType<Spell>().Which;
+        copy.IsCopy.Should().BeTrue();
+        drawn.Should().BeEmpty();
+        await ScenarioKit.Cast(game, game.Carol, "Counterspell", "UU", original);
+        await game.ResolveAsync();
+
+        casts.Select(e => e.Spell.Card.Name).Should().Equal([name, ScenarioKit.SpellCopier, "Counterspell"],
+            "the copy was never cast (CR 707.10)");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        drawn.Select(e => (e.Player, e.Card)).Should().Equal(top.Select(c => (game.Bob, c)));
+        game.Bob.Zones.Hand.GetCards().Should().Equal(top);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
+        game.Carol.Zones.Hand.GetCards().Should().BeEmpty();
+        originalTarget.GetEffectivePower().Should().Be(2);
+        newTarget.GetEffectivePower().Should().Be(targeted ? 3 : 2, "the copy uses the new target (CR 707.10c)");
+    }
+
+    // CR 702.41a, 601.2f: Affinity for artifacts reduces what is paid, and the spell then draws as it always does.
     [Theory]
     [InlineData(0, "4U")]
     [InlineData(2, "2U")]

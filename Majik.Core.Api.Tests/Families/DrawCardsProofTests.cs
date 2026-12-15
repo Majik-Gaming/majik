@@ -37,7 +37,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     private const string OneCard = "Reach Through Mists"; // draw a card
     private const string MoreCard = "Divination"; // draw two cards
 
-    /// <summary>The five lines of the family, as the pool prints them with no reminder text.</summary>
+    /// <summary>The four pool spellings and the synthetic five-card boundary.</summary>
     private static readonly string[] Printed = ["Draw a card.", "Draw two cards.", "Draw three cards.", "Draw four cards.", "Draw five cards."];
 
     // ── The readings ────────────────────────────────────────────────────
@@ -45,14 +45,15 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     [Fact]
     public void EveryPoolReading_RendersBackAsTheLineItWasReadFrom_AndDefinesTheTargetlessSpell()
     {
-        var lines = FamilyCards.PoolLines()
-            .SelectMany(c => c.Lines.Select(l => (c.Card, l.RecordText, Reading: Family.Read(c.Card, l.RecordText))))
+        var pool = FamilyCards.PoolLines();
+        var expected = pool.Where(c => LineText.HasOneFace(c.Card) && (LineText.IsA(c.Card, "Instant") || LineText.IsA(c.Card, "Sorcery")))
+            .SelectMany(c => c.Lines.Where(l => Printed.Contains(l.RecordText)).Select(l => (c.Card.Name, l.Number, Array.IndexOf(Printed, l.RecordText) + 1)));
+        var lines = pool.SelectMany(c => c.Lines.Select(l => (c.Card, l.Number, l.RecordText, Reading: Family.Read(c.Card, l.RecordText))))
             .Where(x => x.Reading is not null).ToList();
 
         output.WriteLine($"{lines.Count} printed paragraphs on {lines.Select(l => l.Card.Name).Distinct().Count()} cards");
-        lines.GroupBy(l => l.Reading!.Parameters).ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(
-            new Dictionary<string, int> { ["1"] = Count(1), ["2"] = Count(2), ["3"] = Count(3), ["4"] = Count(4) });
-        foreach (var (card, text, reading) in lines)
+        lines.Select(l => (l.Card.Name, l.Number, DrawCardsProof.CountOf(l.Reading!))).Should().BeEquivalentTo(expected);
+        foreach (var (card, _, text, reading) in lines)
         {
             Family.TryRender(reading!).Should().Be(text, card.Name);
             Family.Read(card, Family.TryRender(reading!)!).Should().Be(reading, card.Name);
@@ -102,9 +103,27 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
         played.Should().HaveCount(Unlocked.Length + Standalone.Length + IndependentlyProved.Length);
         foreach (var partition in new[] { One, More })
             Proof().CardsIn(partition).Should().NotBeEmpty(partition);
+        CardPlayability.RefusedIn(played, EmbeddedCardRepository.Shared).Should().BeEmpty();
         foreach (var card in played)
-            CardRecords.All[card].Lines.Count(l => l.ProvedBy.Any(p => p.StartsWith("family:draw-cards(", StringComparison.Ordinal)))
-                .Should().Be(1, $"{card}'s record cites the family for its one line");
+        {
+            var record = CardRecords.All[card];
+            record.Lines.Should().OnlyContain(l => l.IsProved, $"{card} is playable only with every printed line proved");
+            record.Lines.Count(l => l.ProvedBy.Any(p => p.StartsWith("family:draw-cards(", StringComparison.Ordinal)))
+                .Should().Be(1, $"{card}'s record cites the family for its one draw line");
+        }
+    }
+
+    [Theory]
+    [InlineData("Charge Through")]
+    [InlineData("Shelter")]
+    public void AReadableDrawDoesNotProveAnUnsupportedSibling(string name)
+    {
+        var repo = EmbeddedCardRepository.Shared;
+        var card = repo.GetByName(name)!;
+        var draw = PrintedLines.Of(card).Single(l => Family.Read(card, l.RecordText) is not null);
+
+        Family.WouldClaim(card, draw).Should().BeFalse();
+        CardPlayability.RefusedIn([name], repo).Should().ContainSingle();
     }
 
     /// <summary>The cards that the family's claims make playable: each prints the draw beside a paragraph of one other proved
@@ -129,9 +148,6 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     [
         "Consider", "Curate", "False Dawn", "Of One Mind", "Opt", "Pearl of Wisdom", "Thought Scour", "Treasure Cruise",
     ];
-
-    private static int Count(int cards) => FamilyCards.PoolLines()
-        .SelectMany(c => c.Lines.Where(l => Family.Read(c.Card, l.RecordText) is { } r && r.Parameters == cards.ToString(System.Globalization.CultureInfo.InvariantCulture))).Count();
 
     // ── Baseline and mutations ──────────────────────────────────────────
 

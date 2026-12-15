@@ -52,11 +52,11 @@ public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
     public void TheGamesPlayTheCardsOfTheirFrames_AndLeaveTheRestUnclaimedByTheirUnprovedLine()
     {
         var played = Family.PlayedCards();
-        var unclaimed = Family.All().Select(l => l.Card).Distinct().Except(played).ToList();
-        var refused = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Family.Reads(c.Card, l.RecordText)))
+        var unclaimed = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Family.Reads(c.Card, l.RecordText)))
             .Select(c => c.Card).Where(c => !played.Contains(c.Name)).ToList();
-        output.WriteLine($"{played.Count} cards played, {unclaimed.Count} implemented cards unclaimed, {refused.Count} cards read and not claimed");
-        foreach (var card in refused.OrderBy(c => c.Name, StringComparer.Ordinal))
+        var implemented = unclaimed.Count(c => CardImplementation.IsImplementedInFull(c.Name, out _));
+        output.WriteLine($"{played.Count} cards played, {unclaimed.Count} cards read and not claimed ({implemented} implemented in full)");
+        foreach (var card in unclaimed.OrderBy(c => c.Name, StringComparer.Ordinal))
         {
             var why = PrintedLines.Of(card).Where(l => l.Number > 0 && Family.Read(card, l.RecordText) is null)
                 .Where(l => !DrawSpellGame.Drives(card, l)).Select(l => $"{l.Number}: {l.RecordText}").FirstOrDefault()
