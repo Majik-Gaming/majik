@@ -6,7 +6,7 @@
       time against its limit (from .github/workflows/ci.yml) and prints a
       Markdown table. With --issue it keeps ONE rolling item: created or
       reopened and updated while a leg is over 70%, closed when none is.
-      --dry-run reads and prints, and writes nothing to GitHub.
+      The report exits 1 when a leg is over 70%. --dry-run only prints the report.
   ci-slow-legs.py --self-test
       the limits read from ci.yml, the table and the item's life, on canned data.
 
@@ -21,10 +21,12 @@ import pathlib
 import re
 import subprocess
 import sys
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THRESHOLD = 0.70
 TITLE = "CI: legs over 70% of their time limit on main"
+ISSUE_LABEL = "ci-slow-legs"
 
 
 def leg_limits(ci_text):
@@ -90,17 +92,19 @@ def table(worst, repo, runs_read):
 
 def issue_action(existing, over):
     """What to do with the rolling item: (action, number). `existing` is None or
-    (number, state) of the item with the exact title, open or closed."""
+    (number, state) of the item with the dedicated label, open or closed."""
     if over:
         if existing is None:
             return "create", None
-        return ("reopen" if existing[1] == "CLOSED" else "update"), existing[0]
-    if existing is not None and existing[1] == "OPEN":
+        return ("reopen" if existing[1] == "closed" else "update"), existing[0]
+    if existing is not None and existing[1] == "open":
         return "close", existing[0]
     return "none", None
 
 
 def issue_body(markdown, over):
+    if not over:
+        return f"All reported CI legs on main are within 70% of their time limits.\n\n{markdown}"
     return (f"{len(over)} leg(s) of CI on main took more than 70% of their `timeout-minutes` on a green run: "
             "a leg that near its limit is cancelled when runners are busy, with no test failed, and drops a "
             "pull request from the merge queue (#6111). Split the leg in `scripts/ci-shards.json` "
@@ -117,6 +121,29 @@ def gh(*args):
     return done.stdout
 
 
+def sync_issue(repo, markdown, over, dry_run):
+    path = f"repos/{repo}/issues"
+    # The repository issue list can see a newly created issue immediately. The
+    # search index can lag behind a write even when workflow jobs are serialized.
+    found = json.loads(gh("api", f"{path}?state=all&labels={ISSUE_LABEL}&per_page=100"))
+    existing = min((i for i in found if "pull_request" not in i), key=lambda i: i["number"], default=None)
+    action, number = issue_action((existing["number"], existing["state"]) if existing else None, over)
+    print(f"Rolling item: {action}{'' if number is None else f' #{number}'}{' (dry run: nothing written)' if dry_run else ''}.")
+    if dry_run or action == "none":
+        return
+
+    body = issue_body(markdown, over)
+    if action == "create":
+        gh("label", "create", ISSUE_LABEL, "-R", repo, "--force", "--color", "ededed",
+           "--description", "Tracks the CI slow-leg report")
+        print(json.loads(gh("api", "--method", "POST", path, "-f", f"title={TITLE}", "-f", f"body={body}",
+                            "-f", f"labels[]={ISSUE_LABEL}"))["html_url"])
+    else:
+        # Reopen or close with the corresponding report in the same write.
+        state = "closed" if action == "close" else "open"
+        gh("api", "--method", "PATCH", f"{path}/{number}", "-f", f"state={state}", "-f", f"body={body}")
+
+
 def report(repo, runs_wanted, issue, dry_run):
     limits = leg_limits((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     listing = json.loads(gh("api", f"repos/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page={runs_wanted}"))
@@ -130,26 +157,9 @@ def report(repo, runs_wanted, issue, dry_run):
     print(markdown)
     print()
     print(f"Legs over 70% of their limit: {', '.join(over) if over else 'none'}.")
-    if not issue:
-        return 0
-    found = json.loads(gh("issue", "list", "-R", repo, "--state", "all", "--limit", "100", "--search", f'in:title "{TITLE}"',
-                          "--json", "number,title,state"))
-    found = sorted((i for i in found if i["title"] == TITLE), key=lambda i: i["number"])
-    existing = (found[0]["number"], found[0]["state"]) if found else None
-    action, number = issue_action(existing, over)
-    print(f"Rolling item: {action}{'' if number is None else f' #{number}'}{' (dry run: nothing written)' if dry_run else ''}.")
-    if dry_run or action == "none":
-        return 0
-    body = issue_body(markdown, over)
-    if action == "create":
-        print(gh("issue", "create", "-R", repo, "--title", TITLE, "--body", body).strip())
-    elif action == "close":
-        gh("issue", "close", "-R", repo, str(number), "--comment", "No leg of CI on main is over 70% of its time limit any more.")
-    else:
-        if action == "reopen":
-            gh("issue", "reopen", "-R", repo, str(number))
-        gh("issue", "edit", "-R", repo, str(number), "--body", body)
-    return 0
+    if issue:
+        sync_issue(repo, markdown, over, dry_run)
+    return int(bool(over) and not dry_run)
 
 
 def self_test():
@@ -188,11 +198,25 @@ def self_test():
     if not table(slowest([(3, [job("a (s)", 7, 0)])], small), "o/r", 1)[1] == []:
         errors.append("exactly 70% is not over")
 
-    for existing, flagged, wanted in ((None, ["a"], ("create", None)), ((7, "OPEN"), ["a"], ("update", 7)),
-                                      ((7, "CLOSED"), ["a"], ("reopen", 7)), ((7, "OPEN"), [], ("close", 7)),
-                                      ((7, "CLOSED"), [], ("none", None)), (None, [], ("none", None))):
+    for existing, flagged, wanted in ((None, ["a"], ("create", None)), ((7, "open"), ["a"], ("update", 7)),
+                                      ((7, "closed"), ["a"], ("reopen", 7)), ((7, "open"), [], ("close", 7)),
+                                      ((7, "closed"), [], ("none", None)), (None, [], ("none", None))):
         if issue_action(existing, flagged) != wanted:
             errors.append(f"issue_action({existing}, {flagged}) = {issue_action(existing, flagged)}, wanted {wanted}")
+        found = [] if existing is None else [{"number": existing[0], "state": existing[1]}]
+        with patch(__name__ + ".gh", side_effect=[json.dumps(found), "", '{"html_url":"https://example.com/7"}']) as mock_gh, patch("builtins.print"):
+            sync_issue("o/r", markdown, flagged, dry_run=False)
+            calls = [call.args for call in mock_gh.call_args_list[1:]]
+        action, number = wanted
+        if action == "none" and calls:
+            errors.append(f"the report wrote an issue when action was {action}")
+        if action == "create" and (len(calls) != 2 or calls[1][:4] != ("api", "--method", "POST", "repos/o/r/issues")
+                                   or f"labels[]={ISSUE_LABEL}" not in calls[1]):
+            errors.append("the report did not create a labeled issue")
+        if action in ("update", "reopen", "close"):
+            state = "closed" if action == "close" else "open"
+            if len(calls) != 1 or calls[0][:6] != ("api", "--method", "PATCH", f"repos/o/r/issues/{number}", "-f", f"state={state}"):
+                errors.append(f"the report did not {action} the existing issue")
     print("\n".join(errors) if errors else "ci-slow-legs: limits, table and rolling item ok")
     return 1 if errors else 0
 
@@ -210,7 +234,7 @@ if __name__ == "__main__":
                 runs_wanted = int(args[i + 1])
             i += 2
         flags = set(args[i:])
-        if flags - {"--issue", "--dry-run"}:
+        if not 1 <= runs_wanted <= 100 or flags - {"--issue", "--dry-run"}:
             print(__doc__)
             sys.exit(2)
         sys.exit(report(repo, runs_wanted, "--issue" in flags, "--dry-run" in flags))

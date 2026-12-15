@@ -477,43 +477,49 @@ job_log() {
         sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//'
 }
 
-# timed_out_job <job id> — success when the job ran out of time: GitHub ended it
-# at its timeout-minutes (the job is "cancelled", no step failed) or a guards leg
-# stopped its own run before that limit. Either way the check run carries an
-# annotation saying so; a job cancelled by a newer push or by hand has none. One
-# call, made only for such a job of a failed run (Majik-Gaming/majik#6111).
+# timed_out_job <job id> <annotation pattern> — GitHub and the guards wrapper
+# emit distinct annotations when they end a job at its time limit (#6111).
 timed_out_job() {
     local messages
-    messages=$(gh api "repos/$SLUG/check-runs/$1/annotations" -q '.[].message' </dev/null 2>>"$LOG") || return 1
-    grep -q -e 'exceeded the maximum execution time' -e 'exceeded the build and test deadline' <<<"$messages"
+    messages=$(gh api "repos/$SLUG/check-runs/$1/annotations?per_page=100" -q '.[].message' </dev/null 2>>"$LOG") || return 1
+    grep -qE "$2" <<<"$messages"
 }
 
-# classify_run <run id> — "flaky <what>" when every failure of the run is a known
-# flaky test or a job that ran into its time limit (a re-run is the fix: the
-# limit is a property of a loaded runner, not of the change), else
-# "real <what failed>".
+# classify_run <run id> <run conclusion> — "flaky <what>" for known flaky tests
+# and timeouts, "cancelled" for an ordinary run cancellation, or "real <what>".
 classify_run() {
-    local jobs job name conclusion log tests test counted read_count only=1 failed=()
+    local jobs job name conclusion step_failed log tests test counted read_count
+    local only=1 timeouts=0 cancelled_jobs=() failed=()
     jobs=$(gh api "repos/$SLUG/actions/runs/$1/jobs?per_page=100" \
-        -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | [.id, .name, .conclusion] | @tsv') ||
+        -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | [.id, .name, .conclusion, (any(.steps[]?; .conclusion == "failure"))] | @tsv') ||
         { echo "real run $1 could not be read"; return; }
     log=$(mktemp "${TMPDIR:-/tmp}/pr-refresh-job.XXXXXX")
-    while IFS=$'\t' read -r job name conclusion; do
+    while IFS=$'\t' read -r job name conclusion step_failed; do
         # build-test only repeats the result of the test jobs.
         [[ -n $job && $name != build-test ]] || continue
-        # A leg that ran into its time limit has no failed test to read: it is a
-        # re-run, as a flaky test is (counted by the same attempts).
-        if [[ $conclusion == cancelled ]] && timed_out_job "$job"; then
-            failed+=("$name (time limit)")
-            continue
+        local limit=0 readable=1
+        if [[ $conclusion == cancelled ]]; then
+            if [[ $step_failed == true ]]; then
+                only=0
+            elif timed_out_job "$job" '^The job has exceeded the maximum execution time'; then
+                limit=1
+            else
+                cancelled_jobs+=("$name")
+                continue
+            fi
         fi
-        job_log "$job" >"$log"
+        job_log "$job" >"$log" || readable=0
         # The failed tests, without theory arguments, and how many there are by
         # the log's own summary.
         tests=$(sed -nE 's/^.*Z +Failed ([A-Za-z_][A-Za-z0-9_.+]*)(\(.*\))? \[[^]]*\]$/\1/p' "$log")
-        # A guards leg that stopped its own run at its deadline fails with no test named.
-        if [[ $conclusion == failure && -z $tests ]] && timed_out_job "$job"; then
+        # Tests can fail before a later guard project or cleanup hits the limit.
+        if [[ $readable == 1 && -z $tests ]] &&
+            ! grep -qE 'Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted' "$log" &&
+            { [[ $limit == 1 ]] ||
+              { [[ $conclusion == failure && $name == 'bot-server-gate (guards-'* ]] &&
+                timed_out_job "$job" '^guards-[[:alnum:]-]+ exceeded the build and test deadline'; }; }; then
             failed+=("$name (time limit)")
+            timeouts=$((timeouts + 1))
             continue
         fi
         read_count=$(grep -c . <<<"$tests")
@@ -533,9 +539,15 @@ classify_run() {
     done <<<"$jobs"
     rm -f "$log"
 
+    if ((${#cancelled_jobs[@]})) && [[ ${2:-} != cancelled || $only == 0 || $timeouts != 0 ]]; then
+        only=0
+        failed+=("${cancelled_jobs[@]}")
+    fi
     local what
     what=$(printf '%s\n' "${failed[@]-}" | sort -u | head -8 | paste -sd' ' -)
-    if [[ $only == 1 && ${#failed[@]} -gt 0 ]]; then
+    if [[ ${2:-} == cancelled && $only == 1 && $timeouts == 0 ]]; then
+        echo cancelled
+    elif [[ $only == 1 && ${#failed[@]} -gt 0 ]]; then
         echo "flaky $what"
     else
         echo "real ${what:-run $1}"
@@ -590,11 +602,13 @@ head_checks() {
         seen+="$name "
         if [[ $status != completed ]]; then
             pending=1
-        elif [[ $conclusion == cancelled ]]; then
+        elif [[ $name != CI && $conclusion == cancelled ]]; then
             cancelled=1
         elif [[ $conclusion != success && $conclusion != skipped && $conclusion != neutral ]]; then
-            verdict=$(classify_run "$id" </dev/null)
-            if [[ $verdict != flaky* ]]; then
+            verdict=$(classify_run "$id" "$conclusion" </dev/null)
+            if [[ $verdict == cancelled ]]; then
+                cancelled=1
+            elif [[ $verdict != flaky* ]]; then
                 real+=" ${verdict#real }"
             elif ((attempt >= MAX_ATTEMPTS)); then
                 real+=" ${verdict#flaky } (failed $attempt times)"
@@ -617,12 +631,22 @@ head_checks() {
 # from before the head was committed says nothing about it. The queue starts a
 # new run each time, so the failed runs are counted, not a run's attempts.
 queue_failure() {
-    local ids count verdict
-    ids=$(gh api "repos/$SLUG/actions/runs?event=merge_group&per_page=100" \
-        -q "[.workflow_runs[] | select((.head_branch | startswith(\"gh-readonly-queue/main/pr-$1-\")) and (.conclusion == \"failure\" or .conclusion == \"timed_out\") and (.created_at | fromdateiso8601) > $2)] | sort_by(.created_at) | .[].id")
-    [[ -n $ids ]] || return 0
-    count=$(grep -c . <<<"$ids")
-    verdict=$(classify_run "$(tail -n 1 <<<"$ids")" </dev/null)
+    local runs count=0 verdict='' id conclusion older
+    runs=$(gh api "repos/$SLUG/actions/runs?event=merge_group&per_page=100" \
+        -q "[.workflow_runs[] | select((.head_branch | startswith(\"gh-readonly-queue/main/pr-$1-\")) and (.conclusion == \"failure\" or .conclusion == \"timed_out\" or (.name == \"CI\" and .conclusion == \"cancelled\")) and (.created_at | fromdateiso8601) > $2)] | sort_by(.created_at) | reverse | .[] | [.id, .conclusion] | @tsv")
+    while IFS=$'\t' read -r id conclusion; do
+        [[ -n $id ]] || continue
+        if [[ -z $verdict ]]; then
+            verdict=$(classify_run "$id" "$conclusion" </dev/null)
+            [[ $verdict != cancelled ]] || break
+        elif [[ $conclusion == cancelled ]]; then
+            older=$(classify_run "$id" "$conclusion" </dev/null)
+            [[ $older != cancelled ]] || continue
+        fi
+        count=$((count + 1))
+        ((count < MAX_ATTEMPTS)) || break
+    done <<<"$runs"
+    [[ -n $verdict ]] || return 0
     if [[ $verdict == flaky* ]] && ((count >= MAX_ATTEMPTS)); then
         echo "real ${verdict#flaky } (failed $count times)"
     elif [[ $verdict == real* ]] && only_drift "${verdict#real }"; then
@@ -1098,6 +1122,8 @@ refresh_pr() {
                         report NEEDS-AGENT "failed in the merge queue: ${verdict#real }"
                     elif [[ $verdict == flaky* ]]; then
                         report RERAN "(merge queue: ${verdict#flaky }; $(enqueue "$pr"))"
+                    elif [[ $verdict == cancelled ]]; then
+                        report SKIPPED "(merge queue CI was cancelled)"
                     elif [[ $verdict == drift* ]]; then
                         # Only generated-table guards failed in the queue run: rebuild
                         # every table from the tree (main's side is merged in when it

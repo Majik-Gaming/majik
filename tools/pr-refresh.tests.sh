@@ -203,11 +203,18 @@ case "$1 $2" in
         esac ;;
     "api "*"runs?head_sha="*) answer head-runs ;;
     "api "*"runs?event=merge_group"*) answer queue-run ;;
-    "api "*"/check-runs/"*"/annotations") answer annotations ;;
+    "api "*"/check-runs/"*"/annotations?per_page=100")
+        echo "$*" >>"$FAKE_GH/reads"
+        check=${2%/annotations*}
+        if [[ -f $FAKE_GH/annotations-${check##*/} ]]; then answer "annotations-${check##*/}"; else answer annotations; fi ;;
     "api "*"/check-runs?"*) answer check-runs ;;
     "api "*"/jobs?per_page=1") cat "$FAKE_GH/job-count" ;;  # no file: the read fails
-    "api "*"/jobs?"*) answer jobs ;;
-    "api "*"/logs") answer log ;;
+    "api "*"/jobs?"*)
+        run=${2%/jobs*}
+        if [[ -f $FAKE_GH/jobs-${run##*/} ]]; then answer "jobs-${run##*/}"; else answer jobs; fi ;;
+    "api "*"/logs")
+        job=${2%/logs}
+        if [[ -f $FAKE_GH/log-${job##*/} ]]; then answer "log-${job##*/}"; else answer log; fi ;;
     "pr merge" | "run rerun") echo "$*" >>"$FAKE_GH/calls" ;;
     *) echo "unexpected: gh $*" >&2; exit 1 ;;
 esac
@@ -487,8 +494,14 @@ check "main is never pushed to" line "SKIPPED main *"
 
 # pr <state> <branch> <mergeable> <merge queue entry or -> <auto-merge> <last removal reason>
 pr() {
-    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,annotations,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    rm -f "$FAKE_GH"/{calls,reads,head-runs,queue-run,jobs,log,annotations,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    rm -f "$FAKE_GH"/{annotations,jobs,log}-*
     printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\tPR_node\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
+}
+queue_runs() { # queue_runs <conclusion> <latest id> [earlier id ...]
+    local conclusion=$1 id
+    shift
+    for id; do printf '%s\t%s\n' "$id" "$conclusion"; done >"$FAKE_GH/queue-run"
 }
 failed_run() { # failed_run <test name>...: the head's CI failed on these tests
     printf '111\tCI\tcompleted\tfailure\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
@@ -547,7 +560,7 @@ run --rerun-flaky 7
 check "more failures than names read is not flaky" line "NEEDS-AGENT 7 *"
 
 pr OPEN pr-auto MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs failure 111
 printf '222\tapi-tests\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [1 ms]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
 run 7
@@ -555,14 +568,14 @@ check "dropped by the queue on a real failure needs an agent" line "NEEDS-AGENT 
 check "and is not enqueued again" not_called
 
 pr OPEN pr-auto MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs failure 111
 printf '222\tbot-server-gate\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed %s [3 s]\n2026-01-01T00:00:00.0Z      Failed: 1\n' "$FLAKY" >"$FAKE_GH/log"
 run 7
 check "dropped by the queue on a flaky test is enqueued again" line "RERAN 7 (merge queue:*re-enqueued)"
 
 rm -f "$FAKE_GH/calls"
-printf '%s\n' 109 110 111 >"$FAKE_GH/queue-run"
+queue_runs failure 111 110 109
 run 7
 check "a flaky test that failed in the queue 3 times needs an agent" line "NEEDS-AGENT 7 failed in the merge queue:*failed 3 times*"
 check "and is not enqueued again" not_called
@@ -582,7 +595,13 @@ limit_run "$LIMIT_NOTE"
 run --rerun-flaky 7
 check "a leg cancelled at its time limit is run again" line "RERAN 7 (core-tests (engine) (time limit)*"
 check "only the failed jobs" called '^run rerun 111 --failed'
-check "its annotations were read once" test "$(grep -c . "$FAKE_GH/annotations")" == 1
+check "its annotations were read once" test "$(grep -c '/check-runs/222/annotations' "$FAKE_GH/reads")" == 1
+
+pr OPEN pr-auto MERGEABLE - true -
+limit_run "$LIMIT_NOTE"
+printf '111\tCI\tcompleted\tcancelled\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
+run --rerun-flaky 7
+check "a timed-out leg is retried when GitHub cancels the entire workflow" line "RERAN 7 (core-tests (engine) (time limit)*"
 
 pr OPEN pr-auto MERGEABLE - false -
 limit_run "The run was canceled by @someone."
@@ -591,11 +610,25 @@ check "a leg cancelled for another reason is a failure" line "NEEDS-AGENT 7 fail
 check "and nothing is re-run or enqueued" not_called
 
 pr OPEN pr-auto MERGEABLE - false -
+limit_run 'The operation was canceled.'
+printf '111\tCI\tcompleted\tcancelled\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
+run --rerun-flaky 7
+check "an ordinary workflow cancellation keeps the cancelled verdict" line "SKIPPED 7 (up to date; its CI run was cancelled)"
+check "and the cancelled workflow is left alone" not_called
+
+pr OPEN pr-auto MERGEABLE - false -
 limit_run "$LIMIT_NOTE"
 printf '222\tcore-tests (engine)\tcancelled\n223\tapi-tests\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
-printf '2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [3 s]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
+printf '2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [3 s]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log-223"
 run --rerun-flaky 7
 check "a time limit beside a real failure needs an agent" line "NEEDS-AGENT 7 failed:*RealTests.Breaks*"
+
+pr OPEN pr-auto MERGEABLE - false -
+limit_run "$LIMIT_NOTE"
+printf '2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [3 s]\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a failure in the timed-out job itself needs an agent" line "NEEDS-AGENT 7 failed:*RealTests.Breaks*"
+check "the job with the failed test is left alone" not_called
 
 pr OPEN pr-auto MERGEABLE - true -
 limit_run "$LIMIT_NOTE"
@@ -612,6 +645,14 @@ printf '2026-01-01T00:00:00.0Z   Build succeeded.\n' >"$FAKE_GH/log"
 run --rerun-flaky 7
 check "a guards leg that stopped at its own deadline is run again" line "RERAN 7 (bot-server-gate (guards-core) (time limit)*"
 pr OPEN pr-auto MERGEABLE - false -
+limit_run 'guards-other exceeded the build and test deadline. This is a timeout, not a test failure.'
+printf '222\tbot-server-gate (guards-other)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '2026-01-01T00:00:00.0Z Failed!  - Failed:   1, Passed:   3\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a failed guard project before the deadline needs an agent" line "NEEDS-AGENT 7 failed:*bot-server-gate (guards-other)*"
+check "the guard failure is left alone" not_called
+
+pr OPEN pr-auto MERGEABLE - false -
 limit_run 'error CS1002: ; expected'
 printf '222\tbot-server-gate (tests)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   error CS1002\n' >"$FAKE_GH/log"
@@ -619,18 +660,35 @@ run --rerun-flaky 7
 check "a failed leg with no test and no time note is a failure" line "NEEDS-AGENT 7 failed:*bot-server-gate (tests)*"
 
 pr OPEN pr-auto MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs cancelled 111
 printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
 printf '%s\n' "$LIMIT_NOTE" >"$FAKE_GH/annotations"
 run 7
 check "dropped by the queue on a time limit is enqueued again" line "RERAN 7 (merge queue: core-tests (engine) (time limit); re-enqueued)"
 
 pr OPEN pr-auto MERGEABLE - false failed_checks
-printf '%s\n' 109 110 111 >"$FAKE_GH/queue-run"
+queue_runs cancelled 111 110 109
 printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
 printf '%s\n' "$LIMIT_NOTE" >"$FAKE_GH/annotations"
 run 7
 check "a time limit in the queue 3 times needs an agent" line "NEEDS-AGENT 7 failed in the merge queue:*failed 3 times*"
+check "and is not enqueued again" not_called
+
+pr OPEN pr-auto MERGEABLE - false failed_checks
+queue_runs cancelled 111 110 109
+printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '224\tcore-tests (engine)\tcancelled\n' >"$FAKE_GH/jobs-110"
+printf 'The run was canceled by @someone.\n' >"$FAKE_GH/annotations-224"
+printf '%s\n' "$LIMIT_NOTE" >"$FAKE_GH/annotations"
+run 7
+check "an earlier manual cancellation is not one of the three tries" line "RERAN 7 (merge queue: core-tests (engine) (time limit); re-enqueued)"
+
+pr OPEN pr-auto MERGEABLE - false failed_checks
+queue_runs cancelled 111
+printf '222\tcore-tests (engine)\tcancelled\n' >"$FAKE_GH/jobs"
+printf 'The run was canceled by @someone.\n' >"$FAKE_GH/annotations"
+run 7
+check "a manual queue cancellation is left alone" line "SKIPPED 7 (merge queue CI was cancelled)"
 check "and is not enqueued again" not_called
 
 pr OPEN pr-auto MERGEABLE - false manual
@@ -655,7 +713,7 @@ no_drift
 # regenerate and enqueue again; any other failure beside it is the agent's.
 no_drift
 pr OPEN pr-current MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs failure 111
 printf '222\tcore-tests\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed Majik.Core.Tests.CardData.UncalledOverloadGuardTests.NoCardGetsLess [1 ms]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
 drift MAJIK_UPDATE_UNCALLED_OVERLOADS Majik.Core/CardData/uncalled-overload-losses.tsv 'Some Card\n'
@@ -664,20 +722,20 @@ check "a merge queue failure on a generated table alone is regenerated" line "RE
 check "and enqueued again" called '^pr merge 7 '
 no_drift
 pr OPEN pr-current MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs failure 111
 printf '222\tcore-tests\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed Majik.Core.Tests.CardData.UncalledOverloadGuardTests.NoCardGetsLess [1 ms]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
 run 7
 check "when the rebuilt table is the same the neighbours drifted it: enqueued again" line "RERAN 7 (merge queue: generated tables*re-enqueued)"
 pr OPEN pr-current MERGEABLE - false failed_checks
-printf '%s\n' 109 110 111 >"$FAKE_GH/queue-run"
+queue_runs failure 111 110 109
 printf '222\tcore-tests\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed Majik.Core.Tests.CardData.UncalledOverloadGuardTests.NoCardGetsLess [1 ms]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
 run 7
 check "a table that fails in the queue 3 times needs an agent" line "NEEDS-AGENT 7 failed in the merge queue:*UncalledOverloadGuardTests*"
 check "and is not enqueued again" not_called
 pr OPEN pr-current MERGEABLE - false failed_checks
-printf '111' >"$FAKE_GH/queue-run"
+queue_runs failure 111
 printf '222\tcore-tests\tfailure\n' >"$FAKE_GH/jobs"
 printf '2026-01-01T00:00:00.0Z   Failed Majik.Core.Tests.CardData.UncalledOverloadGuardTests.NoCardGetsLess [1 ms]\n2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [1 ms]\n2026-01-01T00:00:00.0Z      Failed: 2\n' >"$FAKE_GH/log"
 run 7

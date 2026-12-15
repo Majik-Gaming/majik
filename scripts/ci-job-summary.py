@@ -62,24 +62,38 @@ def outcome(status, pct, limit_min):
 # job is "cancelled", no step is marked failed); a guards leg writes the second
 # itself when it stops its own run 2 minutes before the limit (#6058; the job
 # then fails). A job cancelled by a newer push or by hand has neither.
-TIME_LIMIT_NOTES = ("exceeded the maximum execution time", "exceeded the build and test deadline")
+JOB_LIMIT_NOTE = re.compile(r"^The job has exceeded the maximum execution time\b")
+GUARDS_LIMIT_NOTE = re.compile(r"^guards-[\w-]+ exceeded the build and test deadline\b")
+TEST_FAILURE = re.compile(r"\bFailed:\s*[1-9]\d*|\bFailed [\w.+]+(?:\([^\n]*\))? \[|\[FAIL\]|Test Run Aborted")
 
 
-def leg_verdicts(jobs, annotations_of):
+def leg_verdicts(jobs, annotations_of, log_of):
     """[(name, kind, detail)] for each job that did not succeed; kind is
     "time-limit", "cancelled" or "failed". `jobs` is the run's job list as the
     API gives it; `annotations_of(job id)` the messages of its check run.
+    `log_of(job id)` returns the log text or None if it could not be read.
     build-test, which repeats the others, is left out."""
     verdicts = []
     for job in jobs:
         name, conclusion = job.get("name", "?"), job.get("conclusion")
         if conclusion in (None, "success", "skipped", "neutral") or name == "build-test":
             continue
-        limit = [m for m in annotations_of(job["id"]) if any(note in m for note in TIME_LIMIT_NOTES)]
+        note = None
+        if conclusion == "cancelled" and all(step["conclusion"] != "failure" for step in job.get("steps", [])):
+            note = JOB_LIMIT_NOTE
+        elif conclusion == "failure" and name.startswith("bot-server-gate (guards-"):
+            note = GUARDS_LIMIT_NOTE
+        limit = [m for m in annotations_of(job["id"]) if note.match(m)] if note else []
         if limit:
-            verdicts.append((name, "time-limit", "; ".join(limit)))
+            log = log_of(job["id"])
+            if log is None:
+                verdicts.append((name, "failed", "time-limit annotation present, but job log unavailable"))
+            elif TEST_FAILURE.search(log):
+                verdicts.append((name, "failed", "test failure recorded before the time limit"))
+            else:
+                verdicts.append((name, "time-limit", "; ".join(limit)))
         elif conclusion == "cancelled":
-            verdicts.append((name, "cancelled", "before its time limit"))
+            verdicts.append((name, "cancelled", "no time limit confirmed"))
         else:
             verdicts.append((name, "failed", conclusion))
     return verdicts
@@ -90,10 +104,9 @@ def leg_lines(verdicts):
     lines = []
     for name, kind, detail in verdicts:
         if kind == "time-limit":
-            lines.append(f"- **TIME LIMIT: `{name}`**: {detail}. No test failed; it was ended, not failed. "
-                         "Run the failed jobs again (tools/pr-refresh.sh --rerun-flaky does, #6111).")
+            lines.append(f"- **TIME LIMIT: `{name}`**: {detail}. See `tools/pr-refresh.sh --rerun-flaky` (#6111).")
         elif kind == "cancelled":
-            lines.append(f"- **CANCELLED: `{name}`** {detail} (a newer push to the pull request, or a person). Not a failed test.")
+            lines.append(f"- **CANCELLED: `{name}`** ({detail}): see its log.")
         else:
             lines.append(f"- **FAILED: `{name}`** ({detail}): see its log.")
     return lines
@@ -105,14 +118,22 @@ def gh_api(path):
 
 def legs(repo, run_id):
     jobs = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
-    cache = {}
-
     def annotations_of(job_id):
-        if job_id not in cache:
-            cache[job_id] = [a.get("message", "") for a in gh_api(f"repos/{repo}/check-runs/{job_id}/annotations")]
-        return cache[job_id]
+        try:
+            return [a.get("message", "") for a in gh_api(f"repos/{repo}/check-runs/{job_id}/annotations?per_page=100")]
+        except subprocess.CalledProcessError as error:
+            print(error.stderr.strip(), file=sys.stderr)
+            return []
 
-    lines = leg_lines(leg_verdicts(jobs, annotations_of))
+    def log_of(job_id):
+        path = f"repos/{repo}/actions/jobs/{job_id}/logs"
+        done = subprocess.run(["gh", "api", "--allow-escape-sequences", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if done.returncode:
+            print(done.stderr.strip(), file=sys.stderr)
+            return None
+        return re.sub(r"\x1b\[[0-9;]*m", "", done.stdout)
+
+    lines = leg_lines(leg_verdicts(jobs, annotations_of, log_of))
     if lines:
         print("### Jobs that did not succeed\n")
         print("\n".join(lines))
@@ -124,21 +145,28 @@ def self_test():
         {"id": 2, "name": "api-tests (rest)", "conclusion": "cancelled"},
         {"id": 3, "name": "api-tests (families)", "conclusion": "failure"},
         {"id": 7, "name": "bot-server-gate (guards-core)", "conclusion": "failure"},
+        {"id": 8, "name": "bot-server-gate (guards-other)", "conclusion": "failure"},
+        {"id": 10, "name": "core-tests (engine-mechanics)", "conclusion": "cancelled"},
         {"id": 4, "name": "core-tests (factories)", "conclusion": "success"},
         {"id": 5, "name": "build-test", "conclusion": "failure"},
         {"id": 6, "name": "gate-allow-list-item", "conclusion": "skipped"},
     ]
     guards = "guards-core exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."
-    notes = {1: ["The job has exceeded the maximum execution time of 12m0s"], 2: ["The run was canceled by @someone."], 7: [guards]}
+    hosted = "The job has exceeded the maximum execution time of 12m0s"
+    notes = {1: [hosted], 2: ["The run was canceled by @someone."], 7: [guards],
+             8: [guards.replace("guards-core", "guards-other")], 10: [hosted]}
+    logs = {8: "Failed!  - Failed:     1, Passed: 10\n", 10: "2026-12-15T09:00:00.000Z   Failed Engine.Tests.Activates [3 s]"}
     def annotations_of(job_id):
         return notes.get(job_id, [])
 
-    verdicts = leg_verdicts(jobs, annotations_of)
+    verdicts = leg_verdicts(jobs, annotations_of, lambda job_id: logs.get(job_id, ""))
     expected = [
         ("core-tests (engine)", "time-limit", "The job has exceeded the maximum execution time of 12m0s"),
-        ("api-tests (rest)", "cancelled", "before its time limit"),
+        ("api-tests (rest)", "cancelled", "no time limit confirmed"),
         ("api-tests (families)", "failed", "failure"),
         ("bot-server-gate (guards-core)", "time-limit", guards),
+        ("bot-server-gate (guards-other)", "failed", "test failure recorded before the time limit"),
+        ("core-tests (engine-mechanics)", "failed", "test failure recorded before the time limit"),
     ]
     errors = []
     if verdicts != expected:
@@ -147,7 +175,7 @@ def self_test():
     for wanted in ("TIME LIMIT: `core-tests (engine)`", "CANCELLED: `api-tests (rest)`", "FAILED: `api-tests (families)`", "TIME LIMIT: `bot-server-gate (guards-core)`"):
         if wanted not in text:
             errors.append(f"summary lacks {wanted}")
-    if leg_lines(leg_verdicts([{"id": 9, "name": "x", "conclusion": "success"}], annotations_of)):
+    if leg_lines(leg_verdicts([{"id": 9, "name": "x", "conclusion": "success"}], annotations_of, lambda _: None)):
         errors.append("a green run has summary lines")
     print("\n".join(errors) if errors else "ci-job-summary: leg verdicts ok")
     return 1 if errors else 0
