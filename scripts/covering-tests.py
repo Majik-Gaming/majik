@@ -16,6 +16,7 @@ quotes around characters from [A-Za-z0-9_.~|].
 A green selection never certifies a head: CI runs the full suite.
 """
 import collections
+import os
 import pathlib
 import re
 import subprocess
@@ -53,8 +54,9 @@ SCAN_NAME = re.compile(
     r"(Scan|Inventory|Tripwire|Parity|Audit|Ceiling|Ratchet|Baseline|Drift)(Unit|Policy|Shape)?Tests?$|^GuardTraitTests$")
 # What makes a class "have a game in it": it builds one.
 GAME_START = re.compile(
-    r"new (?:Majik\.TestSupport\.)?TestGame\(|\bTestGame\.|GameFacade\.Create|new GameDriver|GameBuilder\.\w+\(|"
-    r"ProvingGames\.\w+\(|BotSeat\.\w+\(|new GameFacade")
+    r"\bnew\s+(?:Majik\.TestSupport\.)?(?:TestGame|GameDriver|GameFacade|BotTestScenario)\s*\(|"
+    r"\b(?:TestGame|BotTestScenario)\??\s+\w+\s*=\s*new\s*\(|"
+    r"\b(?:TestGame|GameFacade\.Create\w*|GameBuilder|ProvingGames|BotSeat|LiveTable\.Create)\s*(?:\.\w+)?\s*\(")
 CLASS_RE = re.compile(
     rf"^(?:(?:public|internal|sealed|static|abstract|partial|unsafe|file)\s+)*class\s+({IDENT})", re.M)
 NAMESPACE_RE = re.compile(rf"^namespace\s+({IDENT}(?:\.{IDENT})*)\s*;", re.M)
@@ -328,6 +330,8 @@ def touched_classes(read, touched, notes):
             notes.append(f"{show(path)}: {problem}; name its classes yourself")
         elif not has_tests:
             notes.append(f"{show(path)}: no test in it (a helper): run the classes that use it")
+        elif not classes:
+            notes.append(f"{show(path)}: could not read its test classes; run them by name")
         elif namespace == "":
             notes.append(f"{show(path)}: its classes are in the global namespace: run them by name")
         else:
@@ -393,17 +397,24 @@ def estimate(selection, rows):
 
 
 def unmatched_notes(unmatched, projects):
-    """Production paths no row covers, by directory, as stderr lines."""
+    """Paths that need manual test selection, as stderr lines."""
     groups = collections.Counter()
+    unrouted_tests = set()
     for path in unmatched:
         top = path.split("/", 1)[0]
-        if top.startswith("Majik.") and top not in projects and "/" in path:
+        if "/" not in path or not top.startswith("Majik."):
+            continue
+        if top in projects:
+            unrouted_tests.add(top)
+        else:
             groups["/".join(path.split("/")[:3])] += 1
     notes = [f"no row covers {n} changed file(s) under {show(g)}/" for g, n in sorted(groups.items())[:12]]
     if len(groups) > 12:
         notes.append(f"... and {len(groups) - 12} more directories")
     if notes:
         notes.append("add a row to tools/covering-tests.tsv for narrow coverage, or run the tests you know cover it")
+    for project in sorted(unrouted_tests):
+        notes.append(f"{project}: changed test project files without a row; run the affected tests and map their coverage")
     return notes
 
 
@@ -424,7 +435,8 @@ def selection_of(read, paths, rows, projects, notes):
 
 
 def git(root, *args, check=True):
-    process = subprocess.run(["git", "-C", str(root), *args], capture_output=True, stdin=subprocess.DEVNULL)
+    process = subprocess.run(["git", "-C", str(root), *args], capture_output=True, stdin=subprocess.DEVNULL,
+                             env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
     if check and process.returncode != 0:
         detail = process.stderr.decode("utf-8", "replace").strip().splitlines()
         raise Problem(f"git {args[0]} failed: {show(detail[0]) if detail else process.returncode}", 2)
@@ -446,7 +458,9 @@ def changed_paths(root, base):
     merge_base = git(root, "merge-base", base_sha, "HEAD", check=False)
     mb = merge_base.stdout.decode().strip()
     if merge_base.returncode != 0 or not mb:
-        raise Problem(f"base '{show(base)}' and HEAD have no common ancestor", 2)
+        shallow = git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == b"true"
+        hint = "; deepen this shallow clone or name a base in its available history" if shallow else ""
+        raise Problem(f"base '{show(base)}' and HEAD have no common ancestor here{hint}", 2)
     changed = git(root, "diff", "--name-only", "-z", "--no-renames", mb, "--").stdout
     new = git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout
     return sorted({p.decode("utf-8", "surrogateescape") for p in (changed + b"\0" + new).split(b"\0") if p}), mb

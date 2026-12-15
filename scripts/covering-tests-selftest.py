@@ -75,12 +75,7 @@ def table_checks(rows, projects):
     check(not errors, "the always-run bounds:\n  " + "\n  ".join(errors))
     for r in always:
         starts = sorted({m for path in index.classes.get((r.project, r.target), []) for m in ct.GAME_START.findall(index.texts[path])})
-        if starts:
-            mixed = r.evidence.startswith("mixed:") and r.seconds < 1.0
-            check(mixed, f"{ct.TABLE}:{r.line}: @always {r.target} builds a game ({starts[0]}); "
-                         "a class with a game in it is selected by path, unless it records under 1 s and its evidence starts 'mixed:'")
-        else:
-            check(not r.evidence.startswith("mixed:"), f"{ct.TABLE}:{r.line}: {r.target} has no game in it; its evidence says 'mixed:'")
+        check(not starts, f"{ct.TABLE}:{r.line}: @always {r.target} builds a game ({', '.join(starts)}); select it by path")
     print(f"table: {len(rows)} rows; @always {len(always)} classes, {total:.1f} s recorded "
           f"(limit {ct.ALWAYS_TOTAL_LIMIT:.0f}); largest {max(r.seconds for r in always):.1f} s")
 
@@ -419,7 +414,7 @@ def repo_checks(real_rows):
 
         # Tooling only: the always rows, and the closing line.
         write(root, "tools/x.sh", "echo\n")
-        write(root, "docs/b.md", "y\n")
+        write(root, ".github/workflows/b.yml", "name: example\n")
         status, out, err = repo.run()
         check(status == 0 and lines_of(out) == [
             "tools/test-slot.sh -- dotnet test Majik.Core.Tests --no-build --filter 'FullyQualifiedName~Majik.Core.Tests.Zones.ZoneScanTests.'"],
@@ -492,6 +487,17 @@ def repo_checks(real_rows):
         check(status == 2 and out == "" and "no common ancestor" in err, f"no merge base is an error ({status}, {err!r})")
         repo.git("checkout", "-q", "-f", "work")
 
+        with tempfile.TemporaryDirectory(prefix="covering-tests-shallow-") as shallow:
+            clone = Repo(shallow)
+            clone.git("clone", "-q", "--depth=1", "--no-single-branch", "--branch", "work", root.as_uri(), ".")
+            check(clone.git("rev-parse", "--is-shallow-repository").strip() == "true", "the clone is shallow")
+            status, out, err = clone.run()
+            check(status == 2 and out == "" and "deepen this shallow clone" in err,
+                  f"a missing shallow merge base is diagnosed ({status}, {err!r})")
+            write(clone.root, "tools/new.sh", "# change\n")
+            status, out, err = clone.run("HEAD")
+            check(status == 0 and "ZoneScanTests." in out, "a shallow clone can use an available base")
+
         # Deletions and moves count on both sides.
         repo.git("rm", "-q", "Majik.Core/Zones/Zone.cs")
         status, out, err = repo.run()
@@ -518,6 +524,12 @@ def repo_checks(real_rows):
         write(root, "Majik.Core.Tests/Costs/Outside.cs", csfile("Elsewhere.Costs", "OutsideTests"))
         status, out, err = repo.run()
         check("OutsideTests" not in out and "outside Majik.Core.Tests" in err, "a namespace outside the project's is named on stderr")
+        new_project = "Majik.Example.Tests"
+        write(root, f"{new_project}/{new_project}.csproj", "<Project/>")
+        write(root, f"{new_project}/ExampleTests.cs", csfile(new_project, "ExampleTests"))
+        status, out, err = repo.run()
+        check(status == 0 and f"{new_project}: changed test project files without a row" in err,
+              f"a new, unmapped test project is reported ({status}, {err!r})")
         repo.git("clean", "-fdq")
         repo.git("reset", "-q", "--hard")
         write(root, "Majik.Core.Tests/Misc/GoneTests.cs", csfile("Majik.Core.Tests.Misc", "GoneTests"))
@@ -615,7 +627,7 @@ def launcher_checks(repo):
     shutil.copy(ROOT / "tools" / "covering-tests.sh", write(root, "tools/covering-tests.sh"))
     calls = root.parent / (root.name + "-calls.txt")
     for fake in ("bin/dotnet", "tools/test-slot.sh"):
-        write(root, fake, f"#!/bin/sh\necho \"$0 $*\" >> '{calls.as_posix()}'\n")
+        write(root, fake, f"#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" >> '{calls.as_posix()}'\n")
         os.chmod(root / fake, 0o755)
     bash = shutil.which("bash")
     if not bash:
@@ -640,9 +652,12 @@ def launcher_checks(repo):
         check(got.returncode == 2 and got.stdout == "" and got.stderr, f"the launcher refuses {why} on stderr only ({got.returncode}, {got.stderr[:80]!r})")
     check(not calls.exists(), "nothing was run on the refusals either")
     # The emitted lines would run under the wrapper if pasted: check one through a fake, to see the quoting hold.
-    line = lines_of(done.stdout)[0]
+    line = next(line for line in lines_of(done.stdout) if "|" in line)
     run = subprocess.run([bash, "-c", line], capture_output=True, text=True, cwd=str(root), env=env, stdin=subprocess.DEVNULL)
-    check(run.returncode == 0 and calls.exists() and "--filter FullyQualifiedName~Majik.Core." in calls.read_text(), f"a pasted line reaches the wrapper as one --filter argument ({run.stderr!r})")
+    args = calls.read_text().splitlines()[1:] if calls.exists() else []
+    check(run.returncode == 0 and args == ["--", "dotnet", "test", "Majik.Core.Tests", "--no-build", "--filter",
+                                           line.split("'")[1]],
+          f"a pasted line reaches the wrapper unchanged with one --filter argument ({run.stderr!r})")
 
 
 # ---- the whole -------------------------------------------------------------------------

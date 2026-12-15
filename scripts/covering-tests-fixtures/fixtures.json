@@ -845,7 +845,7 @@
      "methods": [
       "EveryRecordOfADefinitionIsCovered_ByAMakerHere"
      ],
-     "via": "always"
+     "via": "path"
     }
    ],
    "paths": [

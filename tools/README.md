@@ -42,6 +42,11 @@ it is a cheap scan with no game in it, else a path row naming the code it guards
 `tools/test-slot.sh -- dotnet test <project> --no-build --filter "FullyQualifiedName~<ns>.<Class>." --logger trx`, the
 test times of the class summed.
 
+The row key is the first four columns. Install the merge driver once per clone with
+`python3 scripts/merge-rows.py --install` so independent row additions merge automatically.
+If a changed test project has files without a matching row, the printer reports it on stderr.
+Run the affected tests and add the corresponding rows before pushing.
+
 **A miss** (a head red in CI on a test the selection did not name): record it as a fixture
 (`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row with the pull request as evidence, and run
 `python3 scripts/covering-tests.py --self-test`. A test no path reaches is recorded in the fixture as out of reach.

@@ -98,4 +98,4 @@ exceptions	Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv	1	count	M
 exceptions	Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv	1	ratchet	MAJIK_UPDATE_ONE_PLAYER_WALKS	Majik.Core.Tests	SweepSelectorGuardTests.SpellTemplates_WalkOnePlayersBattlefield_OnlyWhereTheTextNamesThatPlayer	SweepSelectorGuardTests	-	2	permanent
 exceptions	Majik.Bot.Tests/Invariants/invariant-allow-list.tsv	2	-	-	Majik.Bot.Tests	-	LeavingTheGameInvariantTests	-	2	permanent
 exceptions	Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv	1	manual	MAJIK_UPDATE_NOCHANGE_ALLOWLIST	Majik.Bot.Tests	-	NoChangeAllowListShapeTests	-	2	permanent
-covering-tests	tools/covering-tests.tsv	0	-	-	-	-	-	-	2	permanent
+covering-tests	tools/covering-tests.tsv	4	manual	-	-	-	-	-	2	permanent
