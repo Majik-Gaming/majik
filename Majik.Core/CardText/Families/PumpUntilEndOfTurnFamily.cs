@@ -57,11 +57,9 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
 
     private LineReading? ReadPrinted(PrintedLine line, CardEntity card)
     {
-        if (line.IsModal || line.Section.Kind != SectionKind.None) return null;
-        if (line.Face is null)
-            return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadBody(line.Text, card) : null;
-        if (card.Faces.Where(f => f.Name == line.Face).Take(2).ToArray() is not [var face]) return null;
-        return ReadBody(line.Text, new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "" }, face.Name);
+        return LineText.IsUnconditional(line) && LineText.FaceEntity(card, line.Face) is { } face
+            ? ReadBody(line.Text, face, line.Face)
+            : null;
     }
 
     private LineReading? ReadBody(string text, CardEntity face, string? label = null)

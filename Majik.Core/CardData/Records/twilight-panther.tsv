@@ -1,0 +1,4 @@
+card	line	proved by	text
+Twilight Panther	hash	cd9fa8713bb17148	
+Twilight Panther	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat Spirit 1/2
+Twilight Panther	1	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.
