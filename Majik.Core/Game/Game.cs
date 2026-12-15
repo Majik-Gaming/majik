@@ -72,7 +72,7 @@ public sealed partial class Game
 
     /// <summary>CR 903 — the game's commanders and what is counted for each.
     /// Empty in a game without commanders.</summary>
-    public CommanderState Commanders { get; internal init; } = new();
+    public CommanderState Commanders { get; internal set; } = new();
 
     /// <summary>
     /// CR 506 to 511 — the combat being fought: what each attacking creature

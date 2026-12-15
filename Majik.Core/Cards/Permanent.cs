@@ -360,6 +360,11 @@ public class Permanent : Card
     /// <summary><see cref="Card.Abilities"/>, which leaves out what a face-down permanent does not have.</summary>
     public IReadOnlyList<Majik.Core.Abilities.IAbility> EffectiveAbilities => Abilities;
 
+    // Inspect the face-down object's own public grants without materializing its print or
+    // synchronizing the live layer caches. Layered grants are carried with their effects.
+    internal IReadOnlyCollection<Majik.Core.Abilities.IAbility> AbilitiesPublicWhileFaceDown =>
+        _faceDownIntrinsicAbilities;
+
     /// <summary>What it has lost of its abilities now (CR 613.1f, 305.7, 708.2); null for nothing.</summary>
     internal Effects.AbilityLoss? CurrentAbilityLoss()
     {
@@ -577,8 +582,12 @@ public class Permanent : Card
         IReadOnlyDictionary<Player, Player> players)
     {
         base.RelinkReferences(src, cards, players);
-        var sp = (Permanent)src;
+        RelinkAttachments((Permanent)src, cards, players);
+    }
 
+    internal void RelinkAttachments(Permanent sp, IReadOnlyDictionary<Guid, ICard> cards,
+        IReadOnlyDictionary<Player, Player> players)
+    {
         // Re-link AttachedTo: if the source permanent was attached to something,
         // point this clone at the cloned host.
         State.EnchantOnly = sp.State.EnchantOnly?.CopyFor(c => (Card)cards[c.InstanceId]);

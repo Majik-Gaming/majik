@@ -170,15 +170,15 @@ public class EventBus : IEventBus
     /// <paramref name="wiring"/>, observers, and every handler whose code is not
     /// the engine's: a host's, a bot's or a test's watcher watches one game.
     /// </summary>
-    internal void CarryInto(EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
+    internal void CarryInto(EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, Simulation.SeatFork? seat = null)
     {
-        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, copy, rebinder, wiring, false);
-        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, copy, rebinder, wiring, true);
+        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, copy, rebinder, wiring, false, seat);
+        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, copy, rebinder, wiring, true, seat);
     }
 
     private Dictionary<Type, IReadOnlyList<Delegate>> Carried(
         Dictionary<Type, IReadOnlyList<Delegate>> source, Dictionary<Type, IReadOnlyList<Delegate>> target,
-        EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, bool async)
+        EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, bool async, Simulation.SeatFork? seat)
     {
         Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
         foreach (var (type, handlers) in source)
@@ -190,6 +190,8 @@ public class EventBus : IEventBus
             {
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
+                var owner = owners is not null && i < owners.Count ? owners[i] : null;
+                if (seat?.Conceals(owner) == true) continue;
                 if (list is null)
                 {
                     target.TryGetValue(type, out var have);
@@ -198,7 +200,7 @@ public class EventBus : IEventBus
                 }
                 list.Add((Delegate)rebinder.Rebind(handler)!);
                 // #6099 — the copy's handler is the copy's card's, as the source's is its card's.
-                if (owners is not null && i < owners.Count && owners[i] is { } card)
+                if (owner is { } card)
                 {
                     copiedOwners ??= copy.Owners(type, async, list.Capacity);
                     while (copiedOwners.Count < list.Count - 1) copiedOwners.Add(null);

@@ -79,18 +79,26 @@ public static class ReturnAsAuraOnDeathEffect
         {
             foreach (var ability in grantedAbilities)
             {
-                aura.AddBattlefieldRegistration(() =>
-                {
-                    var grant = AbilityEffects.AttachedHas(aura, ability);
-                    grant.Given = true;
-                    continuousEffects.Register(grant);
-                    grant.Sync();
-                    return () => continuousEffects.Unregister(grant);
-                }, given: true); // CR 611.2: the effect gave the Aura these abilities, it does not print them
+                RegisterGivenAbility(aura, ability, continuousEffects);
             }
         }
 
         ZoneService.PutNewObjectOntoBattlefield(aura, controller, zones);
         return aura.Zone == ZoneType.Battlefield ? aura : null;
+    }
+
+    // CR 611.2e, 613.1f. The resolved grant follows the permanent, including a
+    // seat copy whose face-down permanent is represented by a creature wrapper.
+    private static void RegisterGivenAbility(Permanent aura, GrantedAbility ability,
+        ContinuousEffectsService effects)
+    {
+        aura.AddBattlefieldRegistration(() =>
+        {
+            var grant = AbilityEffects.AttachedHas(aura, ability);
+            grant.Given = true;
+            effects.Register(grant);
+            grant.Sync();
+            return () => effects.Unregister(grant);
+        }, given: true);
     }
 }

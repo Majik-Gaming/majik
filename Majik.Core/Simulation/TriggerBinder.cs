@@ -71,7 +71,12 @@ internal struct TriggerBinder(
     internal TriggeredAbility? Bind(TriggeredAbility original, Guid? entryId)
     {
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
-        if (original.Source is not Permanent source || CopyCard(source) is not Permanent bearer) return null;
+        if (original.Source is not Permanent source) return null;
+        if (CopyCard(source) is not Permanent bearer)
+        {
+            rebinder.RequireCompatibleSource(source);
+            return null;
+        }
         if (Seat(original.BuiltFor) is not { } builtFor) return null;
 
         var occurrence = original.ExportOccurrence(entryId, ref _remaining);
@@ -83,7 +88,7 @@ internal struct TriggerBinder(
 
         // A firing the registration of its ability made, or the registered object itself: either way
         // the copy's registration is the one the copy carried. A source that has left has none.
-        var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
+        var registered = rebinder.HeldRegistration(original.RegisteredOriginal);
         shell.ImportOccurrence(occurrence, controller, firing, registered);
         return shell;
     }

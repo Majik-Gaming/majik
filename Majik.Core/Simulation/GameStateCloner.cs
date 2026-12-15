@@ -20,6 +20,8 @@ public static class GameStateCloner
     // ZoneType.None is no zone (#3933): a player has no list for it.
     private static readonly ZoneType[] AllZoneTypes = Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).ToArray();
 
+    internal static ReadOnlySpan<ZoneType> ZoneTypes => AllZoneTypes;
+
     /// <summary>
     /// A copy of the players only: <see cref="Clone(IReadOnlyList{Player}, Majik.Core.Stack.Stack?, TurnState?)"/>
     /// with no stack and no turn-state.
@@ -58,7 +60,8 @@ public static class GameStateCloner
         Majik.Core.Stack.Stack? liveStack,
         TurnState? liveTurnState,
         SimServices services,
-        Majik.Core.Rules.CastingRestrictions.Store? running = null)
+        Majik.Core.Rules.CastingRestrictions.Store? running = null,
+        SeatFork? seat = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -80,11 +83,8 @@ public static class GameStateCloner
         var originalById = new Dictionary<Guid, Card>(totalCards);   // InstanceId → original Card (for Pass 2c)
 
         // Pass 1: empty player shells (life/name copied; zones empty).
-        foreach (var p in players)
-        {
-            var clone = p.CloneEmpty();
-            playerMap[p] = clone;
-        }
+        for (var i = 0; i < players.Count; i++)
+            playerMap[players[i]] = seat?.Game.Players[i] ?? players[i].CloneEmpty();
 
         // Pass 2a: clone cards into zones, preserving InstanceId and order.
         // Build originalById in parallel so Pass 2c can look up originals cheaply.
@@ -100,6 +100,13 @@ public static class GameStateCloner
                 for (var i = 0; i < zoneCards.Count; i++)
                 {
                     var src = (Card)zoneCards[i];
+                    if (seat?.Build(src, playerMap.GetValueOrDefault(src.Owner ?? p, clonePlayer), cardMap) is { } assigned)
+                    {
+                        originalById[src.InstanceId] = src;
+                        cardMap[src.InstanceId] = assigned;
+                        ((Zone)clonePlayer.Zones.GetZone(zoneType)).Place(assigned, index: null);
+                        continue;
+                    }
                     // A copy's library card that was never needed is bound
                     // before it is copied again, so the new copy is made from
                     // the copy's objects, not the live ones (#4148).
@@ -107,7 +114,7 @@ public static class GameStateCloner
                     originalById[src.InstanceId] = src;
                     var cc = src.CloneForSim();
                     cardMap[cc.InstanceId] = cc;
-                    clonePlayer.Zones.GetZone(zoneType).AddCard(cc);
+                    ((Zone)clonePlayer.Zones.GetZone(zoneType)).Place(cc, index: null);
                     // CR 708.9 / 712.8a — the card a face-down or back-face
                     // object stands for is in no zone list; it is copied too,
                     // so a move in the copy moves the copy's card.
@@ -127,16 +134,23 @@ public static class GameStateCloner
         List<(Card Card, Cards.BattlefieldRegistrations.Entry Entry)> registrations = [];
         foreach (var (instanceId, clonedCard) in cardMap)
         {
-            var src = originalById[instanceId];
+            if (!originalById.TryGetValue(instanceId, out var src)) continue;
             var card = (Card)clonedCard;
-            card.RelinkReferences(src, cardMap, playerMap);
+            var replaced = seat?.Replaces(src) == true;
+            if (!replaced) card.RelinkReferences(src, cardMap, playerMap);
+            else
+            {
+                card.RelinkPublicReferences(src, playerMap);
+                if (card is ManifestedCreature wrapper)
+                    wrapper.RelinkAttachments((Permanent)src, cardMap, playerMap);
+            }
             // #5822 — every registration it makes while on the battlefield. A copy
             // effect gives its own again (CopyGifts).
             var entries = src.BattlefieldRegistrationsMade;
             for (var i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
-                if (entry.FromCopy is not null) continue;
+                if (entry.FromCopy is not null || replaced && !entry.Given) continue;
                 // The library card's deferred binding owns its inactive registrations.
                 // Every other card's are bound once the services' registrations are
                 // carried (StandingRegistrations), so the undo refers to those.
@@ -150,15 +164,17 @@ public static class GameStateCloner
         // bound to the copy's cards and players. One rebinder for the whole
         // copy so objects shared between cards stay shared within the copy.
         // Services reached become the copy's own.
-        var rebinder = new SimRebinder(cardMap, playerMap, services);
+        var rebinder = new SimRebinder(cardMap, playerMap, services, seat: seat);
         // A card in a library is bound when first needed (see
         // Card.RebindBehaviourWhenNeeded): most of a copy's cards are in
         // libraries, and a simulation draws few of them.
-        foreach (var clonedCard in cardMap.Values)
+        foreach (var (id, clonedCard) in cardMap)
         {
             var card = (Card)clonedCard;
-            if (card.Zone == ZoneType.Library) card.RebindBehaviourWhenNeeded(rebinder);
-            else card.RebindBehaviour(rebinder);
+            if (seat is null && card.Zone == ZoneType.Library) card.RebindBehaviourWhenNeeded(rebinder);
+            else if (seat?.Conceals(id) != true) card.RebindBehaviour(rebinder);
+            else if (card is ManifestedCreature wrapper && originalById.TryGetValue(id, out var original))
+                seat.RestorePublicState(wrapper, (Permanent)original, rebinder);
         }
         foreach (var p in players)
             playerMap[p].RebindBehaviour(rebinder);

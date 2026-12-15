@@ -155,7 +155,27 @@ public sealed class SandboxGame
         IReadOnlyDictionary<Guid, int>? landDropsUsed = null)
     {
         var (game, cloned) = GameBuilder.BuildCopy(livePlayers, liveStack, liveTurnState, cardRepo);
+        return RunCopy(game, cloned, rng, agentFactory, landDropsUsed);
+    }
 
+    public static bool TryFromSeat(
+        IReadOnlyList<Player> livePlayers, SeatForkPlan plan, GameRandom rng, Func<Player, IPlayerAgent> agentFactory,
+        out SandboxGame? sandbox, out SeatForkRefusal refusal,
+        Majik.Core.Stack.Stack? liveStack = null, TurnState? liveTurnState = null,
+        Majik.Core.CardData.ICardRepository? cardRepo = null,
+        IReadOnlyDictionary<Guid, int>? landDropsUsed = null)
+    {
+        sandbox = null;
+        if (!GameBuilder.TryBuildSeatCopy(livePlayers, plan, out var copy, out refusal, liveStack, liveTurnState, cardRepo))
+            return false;
+        var (game, cloned) = copy!.Value;
+        sandbox = RunCopy(game, cloned, rng, agentFactory, landDropsUsed);
+        return true;
+    }
+
+    private static SandboxGame RunCopy(Majik.Core.Game.Game game, ClonedGame cloned, GameRandom rng,
+        Func<Player, IPlayerAgent> agentFactory, IReadOnlyDictionary<Guid, int>? landDropsUsed)
+    {
         // Build agent map keyed on the CLONED players.
         var agents = new Dictionary<Player, IPlayerAgent>(cloned.Players.Count);
         foreach (var clonePlayer in cloned.Players)

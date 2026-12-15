@@ -13,7 +13,12 @@ namespace Majik.Core.Simulation;
 public sealed class ClonedGame
 {
     public required IReadOnlyList<Player> Players { get; init; }
-    public required IReadOnlyDictionary<Player, Player> PlayerMap { get; init; }   // original -> clone
+    private IReadOnlyDictionary<Player, Player> _playerMap = null!;
+    public required IReadOnlyDictionary<Player, Player> PlayerMap
+    {
+        get => _playerMap;
+        init => _playerMap = value;
+    }
     public required IReadOnlyDictionary<Guid, ICard> CardMap { get; init; }        // InstanceId -> cloned card
 
     /// <summary>
@@ -74,7 +79,7 @@ public sealed class ClonedGame
 
     /// <summary>The copied cards' entries while on the battlefield, still the
     /// live ones, for <see cref="StandingRegistrations"/> to bind.</summary>
-    internal IReadOnlyList<(Card Card, Cards.BattlefieldRegistrations.Entry Entry)> PendingRegistrations { get; init; } = [];
+    internal IReadOnlyList<(Card Card, Cards.BattlefieldRegistrations.Entry Entry)> PendingRegistrations { get; set; } = [];
 
     public Player PlayerFor(Player original) => PlayerMap[original];
 
@@ -84,7 +89,17 @@ public sealed class ClonedGame
     /// in no zone (a face-down permanent that has left the battlefield, a
     /// token that has ceased to exist). Never the live card.
     /// </summary>
-    internal Card CopyOf(Card live) => Rebinder.CopyOf(live);
+    internal Card CopyOf(Card live) => Rebinder is { } rebinder ? rebinder.CopyOf(live) : (Card)CardMap[live.InstanceId];
+
+    // Lookup still accepts the source seat. Keeping the source chair as a
+    // dictionary key would give a seat copy a reference back into the game.
+    internal void DropSeatCopyInputs()
+    {
+        var byId = EqualityComparer<Player>.Create((left, right) => left!.Id == right!.Id, player => player.Id.GetHashCode());
+        _playerMap = Players.ToDictionary(player => player, byId);
+        PendingRegistrations = [];
+        Rebinder = null!;
+    }
 
     /// <summary>
     /// #4757 — what gave this copy its own objects: anything of the copied
@@ -93,7 +108,7 @@ public sealed class ClonedGame
     /// the copy holds its own object for it, bound to the copy's cards, players
     /// and services.
     /// </summary>
-    internal SimRebinder Rebinder { get; init; } = null!;
+    internal SimRebinder Rebinder { get; set; } = null!;
 }
 
 public enum StackCopyKind { Spell, Activation, Trigger, Other }

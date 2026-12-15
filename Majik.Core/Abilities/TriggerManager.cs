@@ -124,7 +124,7 @@ public class TriggerManager
     /// (<paramref name="wiring"/>).
     /// </summary>
     internal void CarryInto(TriggerManager copy, SimRebinder rebinder,
-        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring)
+        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring, SeatFork? seat = null)
     {
         copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
         foreach (var (token, suppressed) in _sourceSuppressions)
@@ -143,7 +143,9 @@ public class TriggerManager
         foreach (var ability in _abilities)
         {
             if (wiring.Contains(ability)
-                || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
+                || (seat is null && ability is DelayedTriggeredAbility) || ability is TriggeredManaAbility { ExpiresAtCleanup: true }
+                || seat is not null && ability is not DelayedTriggeredAbility && seat.Conceals(ability.Source as ICard)
+                    && (ability is not IAbility grant || !seat.Keeps(grant)))
                 continue;
             var registered = (ITriggeredAbility)rebinder.Rebind(ability)!;
             copy.AddAbility(registered);
@@ -158,11 +160,13 @@ public class TriggerManager
         // One that has triggered and is not carried that way leaves no stamp of its source on the
         // copy's ability for a later firing to take.
         foreach (var waiting in _pending)
-            if (waiting is TriggeredAbility firing && !CarriedAsRegistered(firing) && _abilities.Contains(firing))
-                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+            if (waiting is TriggeredAbility firing && !CarriedAsRegistered(firing) && _abilities.Contains(firing)
+                && (seat is null ? rebinder.Rebind(firing) : rebinder.Held(firing)) is TriggeredAbility standing)
+                standing.ForgetQueuedFirings();
         foreach (var waiting in _announcing)
-            if (waiting is TriggeredAbility firing && _abilities.Contains(firing))
-                ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
+            if (waiting is TriggeredAbility firing && _abilities.Contains(firing)
+                && (seat is null ? rebinder.Rebind(firing) : rebinder.Held(firing)) is TriggeredAbility standing)
+                standing.ForgetQueuedFirings();
     }
 
     // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.

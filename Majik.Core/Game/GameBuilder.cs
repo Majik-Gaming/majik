@@ -123,6 +123,39 @@ public static class GameBuilder
         Majik.Core.Stack.Stack? liveStack = null,
         TurnState? liveTurnState = null,
         ICardRepository? cards = null)
+        => BuildCopy(players, liveStack, liveTurnState, cards, seat: null);
+
+    internal static bool TryBuildSeatCopy(
+        IReadOnlyList<Player> players, SeatForkPlan plan,
+        out (Game Game, ClonedGame State)? copy, out SeatForkRefusal refusal,
+        Majik.Core.Stack.Stack? liveStack = null, TurnState? liveTurnState = null,
+        ICardRepository? cards = null)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var seat = new SeatFork(players, plan);
+        refusal = seat.Refusal(plan.Viewer, liveStack);
+        copy = null;
+        if (refusal != SeatForkRefusal.None) return false;
+        try
+        {
+            var built = BuildCopy(players, liveStack, liveTurnState, cards, seat);
+            using var scope = built.Game.EnterRegistryScope();
+            seat.Redeal(built.State.PlayerFor(plan.Viewer));
+            built.State.DropSeatCopyInputs();
+            copy = built;
+            return true;
+        }
+        catch (InvalidCastException)
+        {
+            // A public operand may need a narrower runtime type than the assignment supplies.
+            refusal = SeatForkRefusal.ReferenceType;
+            return false;
+        }
+    }
+
+    private static (Game Game, ClonedGame State) BuildCopy(
+        IReadOnlyList<Player> players, Majik.Core.Stack.Stack? liveStack, TurnState? liveTurnState,
+        ICardRepository? cards, SeatFork? seat)
     {
         ArgumentNullException.ThrowIfNull(players);
 
@@ -145,14 +178,21 @@ public static class GameBuilder
         // Composed BEFORE the players are copied: every service the copied
         // behaviour captured becomes the copy's own.
         IReadOnlyList<Player> copies = [];
-        var services = ComposeServices(() => copies, cards, source?.Services.SpellProgramCards);
+        var services = ComposeServices(() => copies, cards ?? (seat is null ? null : source?.Services.Cards
+            ?? EmbeddedCardRepository.Shared), source?.Services.SpellProgramCards);
         // Everything ambient is the copy's while it is made: a copied card
         // that is given an id, a timestamp or "the game's" service as it is
         // built or placed takes the copy's, and the source game's id sequence,
         // clock and layer caches are not touched.
         using var scope = new CompositeScope(
             services.Registries.Install(), LogicalClockScope.Push(clock), DeterministicIdScope.Push(ids));
-        var state = GameStateCloner.Clone(players, liveStack, liveTurnState, new SimServices(services), casting);
+        if (seat is not null)
+        {
+            copies = players.Select(player => player.CloneEmpty()).ToArray();
+            foreach (var player in copies) player.DealtDeck = DealtDeck.None;
+            seat.Game = Game.ForACopy(copies, services, OptionsForACopy(source), clock, ids, new CommanderState(), source);
+        }
+        var state = GameStateCloner.Clone(players, liveStack, liveTurnState, new SimServices(services), casting, seat);
         copies = state.Players;
         // #4001 — seated, so an effect resolving in the copy reads the copy's
         // services (ResolvingGame), never the live game's.
@@ -160,7 +200,8 @@ public static class GameBuilder
         // the same cards are its commanders; the record and its counts are
         // the copy's own, made by the rebinder like everything else (#4757).
         var commanders = source is null ? new CommanderState() : (CommanderState)state.Rebinder.Rebind(source.Commanders)!;
-        var game = Game.ForACopy(state.Players, services, OptionsForACopy(source), clock, ids, commanders, source);
+        var game = seat?.Game ?? Game.ForACopy(state.Players, services, OptionsForACopy(source), clock, ids, commanders, source);
+        if (seat is not null) game.Commanders = commanders;
         // What an object did this turn is read against the turn (CR 602.5b).
         if (source is not null)
         {
@@ -178,14 +219,14 @@ public static class GameBuilder
         }
         // CR 608.2h — what the source game remembers of objects that are gone.
         foreach (var memory in players.Select(p => p.Memory).Distinct())
-            game.Memory.CopyFrom(memory, state.CopyOf, state.PlayerMap, state.Rebinder);
+            game.Memory.CopyFrom(memory, state.CopyOf, state.PlayerMap, state.Rebinder, seat);
         // CR 607.2a — and what each object has exiled.
         foreach (var links in players.Select(p => p.ExileLinks).Distinct())
             game.ExileLinks.CopyFrom(links, state.CardMap);
         // #5822 — what is in force in the game is in force in the copy, its
         // players seated: effects, replacements, handlers and the cards' own
         // registrations while on the battlefield.
-        StandingRegistrations.Carry(players, source?.Services, services, state);
+        StandingRegistrations.Carry(players, source?.Services, services, state, seat);
         // The copy effects share the game's rebinder; restore their registrations on its own services
         // once the players are seated and their existing registrations have been carried.
         foreach (var effect in services.Effects.RegisteredEffects.OfType<DefinedEffect>().Where(e => e.Copy is not null).ToArray())

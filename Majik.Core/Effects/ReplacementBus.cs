@@ -203,14 +203,16 @@ public sealed class ReplacementBus
     /// <paramref name="copy"/>, a simulated copy's bus, in the same order
     /// (CR 614): each bound to the copy. <paramref name="wiring"/> are the
     /// game's own rules, which the copy registers for itself.</summary>
-    internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
+    internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring,
+        Simulation.SeatFork? seat = null)
     {
         copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
         if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
         for (var i = 0; i < _effects.Count; i++)
         {
             var effect = _effects[i];
-            if (wiring?.Contains(effect) == true) continue;
+            if (wiring?.Contains(effect) == true
+                || seat is not null && seat.Conceals(_madeFor.GetValueOrDefault(effect))) continue;
             var made = rebinder.Rebind(effect)!;
             copy._effects.Add(made);
             if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))
@@ -221,7 +223,8 @@ public sealed class ReplacementBus
         foreach (var suppressor in _suppressors)
             copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
         if (UsedSince is { } used)
-            copy.UsedSince = used.Select(item => new Spent(rebinder.Rebind(item.Effect)!,
+            copy.UsedSince = (seat is null ? used : used.Where(item => !seat.Conceals(item.Card)))
+                .Select(item => new Spent(rebinder.Rebind(item.Effect)!,
                 item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
 

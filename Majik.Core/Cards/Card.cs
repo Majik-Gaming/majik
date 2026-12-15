@@ -184,7 +184,7 @@ public partial class Card : ICard
     // PLAN 08 — per-game deterministic id (portal's `cardId`). Reseeded from
     // the ambient DeterministicIdSource when a game scope is installed; falls
     // back to Guid.NewGuid() for scope-less direct construction (unit tests).
-    public Guid InstanceId { get; } = Majik.Core.Game.DeterministicIdScope.NewId();
+    public Guid InstanceId { get; private set; } = Majik.Core.Game.DeterministicIdScope.NewId();
     /// <summary>The card's name. While the card is a spell cast as one of
     /// its faces (a split card's half, a fused split card, an adventure), the
     /// face's name (CR 709.3a, 715.3b); a transforming card has the name of
@@ -448,6 +448,30 @@ public partial class Card : ICard
         if (_pendingBehaviour is { } r) RebindBehaviour(r);
     }
 
+    // CR 400.7. Installing the object already in this position is no move.
+    internal void TakeForkIdentity(Card source, ZoneType zone)
+    {
+        InstanceId = source.InstanceId;
+        ZoneChangeCount = source.ZoneChangeCount;
+        Timestamp = source.Timestamp;
+        _zone = zone;
+    }
+
+    internal void UseForkAlias(Guid alias) => InstanceId = alias;
+
+    internal void TakeForkState(Card source, ZoneType zone)
+    {
+        TakeForkIdentity(source, zone);
+        _object = new ObjectState
+        {
+            Permanent = this is Permanent permanent && source._object?.Permanent is { } status
+                && zone == ZoneType.Battlefield ? status.CopyPublicFor(permanent) : null,
+            Permissions = source._object?.Permissions?.Copy(),
+            Exile = source._object?.Exile?.Copy(),
+            AttackedOnTurn = source._object?.AttackedOnTurn,
+        };
+    }
+
     /// <summary>
     /// Simulation pass-2c: re-link reference fields (Owner, Controller, and
     /// runtime cast-grant caster pointers) through the remap tables produced by
@@ -459,6 +483,14 @@ public partial class Card : ICard
         Card src,
         IReadOnlyDictionary<Guid, ICard> cards,
         IReadOnlyDictionary<Player, Player> players)
+    {
+        RelinkPublicReferences(src, players);
+        // CR 614.12 — a chosen player, as the cloned player.
+        if (src.ChoicesMade?.Player is { } chosen && players.TryGetValue(chosen, out var cloned))
+            ChoicesToWrite.Player = cloned;
+    }
+
+    internal void RelinkPublicReferences(Card src, IReadOnlyDictionary<Player, Player> players)
     {
         if (src.Owner is { } o && players.TryGetValue(o, out var co))
             Owner = co;
@@ -475,10 +507,6 @@ public partial class Card : ICard
         if (src.Lookers.Length > 0)
             ExileWrite.FaceDownLookers = System.Array.ConvertAll(src.Lookers,
                 p => players.TryGetValue(p, out var cp) ? cp : p);
-
-        // CR 614.12 — a chosen player, as the cloned player.
-        if (src.ChoicesMade?.Player is { } chosen && players.TryGetValue(chosen, out var cloned))
-            ChoicesToWrite.Player = cloned;
 
         // Relink the exile-cast, land-play and non-owner graveyard-cast grants:
         // the copy-ctor copies each whole grant, naming the original player, so

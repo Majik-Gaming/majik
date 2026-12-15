@@ -13,7 +13,8 @@ public sealed partial class ContinuousEffectsService
     /// registered: nothing starts again, is announced or takes a new stamp. An
     /// effect that cannot be bound to the copy throws; none is left out.
     /// </summary>
-    internal void CarryInto(ContinuousEffectsService copy, SimRebinder rebinder, Func<IReadOnlyList<Player>> players)
+    internal void CarryInto(ContinuousEffectsService copy, SimRebinder rebinder, Func<IReadOnlyList<Player>> players,
+        SeatFork? seat = null)
     {
         copy._currentTurnNumber = _currentTurnNumber;
         if (_effects.Count == 0) return;
@@ -30,7 +31,10 @@ public sealed partial class ContinuousEffectsService
         {
             // An effect that is over for good is not in force (the same test
             // Prune uses, #3805). One that only does not apply now is carried.
-            if (ownedByCopies?.Contains(effect) == true || effect.HasEnded()) continue;
+            if (ownedByCopies?.Contains(effect) == true
+                || seat is not null && effect is StaticAbilityEffect own && seat.Conceals(own.StaticSource)
+                    && !effect.Given && (effect.RequiredAbility is not { } required || !seat.Keeps(required.Ability))
+                || effect.HasEnded()) continue;
             var made = BoundFor(effect, rebinder, players);
             if (effect is DefinedEffect { Copy: { } gifts } && made is DefinedEffect copied)
                 (copiesToBind ??= []).Add((copied, gifts));

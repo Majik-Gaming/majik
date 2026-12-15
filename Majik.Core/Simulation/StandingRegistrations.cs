@@ -23,7 +23,7 @@ internal static class StandingRegistrations
     /// for a hand-made position, whose effects and replacements are found on its
     /// permanents and players.</param>
     /// <param name="copy">The copy's services, its players seated.</param>
-    internal static void Carry(IReadOnlyList<Player> players, GameServices? source, GameServices copy, ClonedGame state)
+    internal static void Carry(IReadOnlyList<Player> players, GameServices? source, GameServices copy, ClonedGame state, SeatFork? seat)
     {
         var rebinder = state.Rebinder;
         var wiring = source?.Wiring;
@@ -33,7 +33,7 @@ internal static class StandingRegistrations
             // The seats only: an effect keeps this lambda, and one that reached
             // the ClonedGame would hold the copy's own rebinder.
             var seats = state.Players;
-            effects.CarryInto(copy.Effects, rebinder, () => seats);
+            effects.CarryInto(copy.Effects, rebinder, () => seats, seat);
             state.Effects = copy.Effects;
             // Every permanent of the copy asks its one service, the ones that
             // only receive an effect too.
@@ -45,13 +45,13 @@ internal static class StandingRegistrations
             }
         }
 
-        Replacements(players, source)?.CarryInto(copy.Replacements, rebinder, wiring);
+        Replacements(players, source)?.CarryInto(copy.Replacements, rebinder, wiring, seat);
 
         if (source?.EventBus is EventBus bus && copy.EventBus is EventBus copied)
-            bus.CarryInto(copied, rebinder, wiring!);
+            bus.CarryInto(copied, rebinder, wiring!, seat);
 
         // CR 603.2, 603.6 — the triggered abilities in force (#5823).
-        source?.Triggers.CarryInto(copy.Triggers, rebinder, state.CardMap, wiring!);
+        source?.Triggers.CarryInto(copy.Triggers, rebinder, state.CardMap, wiring!, seat);
 
         // #5824 — the rule registries: locks, taxes, grants, permissions, skips.
         source?.Registries.CarryInto(copy.Registries, rebinder, wiring);

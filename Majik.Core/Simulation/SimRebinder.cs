@@ -40,6 +40,7 @@ internal sealed class SimRebinder
     private readonly IReadOnlyDictionary<Guid, ICard> _cards;
     private readonly IReadOnlyDictionary<Player, Player> _players;
     private readonly SimServices? _services;
+    private readonly SeatFork? _seat;
     private readonly Dictionary<object, object> _memo = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Objects that stand for others in the copy (a copy effect's own game for the template's); null for a simulated game.</summary>
@@ -68,8 +69,10 @@ internal sealed class SimRebinder
     /// run, only copied again): services are left as they are, and the copy
     /// that runs maps them.</param>
     internal SimRebinder(IReadOnlyDictionary<Guid, ICard> cards, IReadOnlyDictionary<Player, Player> players,
-        SimServices? services = null, IReadOnlyDictionary<object, object>? substitutes = null, bool keepsOtherCards = false)
+        SimServices? services = null, IReadOnlyDictionary<object, object>? substitutes = null,
+        bool keepsOtherCards = false, SeatFork? seat = null)
     {
+        _seat = seat;
         _substitutes = substitutes;
         _keepsOtherCards = keepsOtherCards;
         _cards = cards;
@@ -306,8 +309,23 @@ internal sealed class SimRebinder
     internal Card RebindCard(Card card) =>
         _substitutes is null ? (Card)MappedCard(card) : (Card)Rebind(card)!;
 
+    internal void RequireCompatibleSource(Card source)
+    {
+        if (_seat?.Conceals(source) == true)
+            throw new InvalidCastException("The assigned print cannot be the source of a public firing.");
+    }
+
+    internal Abilities.TriggeredAbility? HeldRegistration(Abilities.TriggeredAbility original)
+    {
+        var carried = Held(original) as Abilities.TriggeredAbility;
+        return _seat is null || carried is not null && _services!.Services.Triggers.IsRegistered(carried)
+            ? carried : null;
+    }
+
     private ICard MappedCard(Card card) =>
-        _cards.TryGetValue(card.InstanceId, out var copy) ? copy : _keepsOtherCards ? card : CopyOfACardInNoZone(card);
+        _cards.TryGetValue(card.InstanceId, out var copy) ? copy
+        : _keepsOtherCards || _seat is not null && card.Owner?.Game == _seat.Game ? card
+        : CopyOfACardInNoZone(card);
 
     /// <summary>
     /// The copy's version of <paramref name="o"/>: the copy's card or player,
@@ -317,6 +335,7 @@ internal sealed class SimRebinder
     {
         if (o is null) return null;
         if (_substitutes is not null && _substitutes.TryGetValue(o, out var substitute)) return substitute;
+        if (_seat is not null && o is Game.Game) return _seat.Game;
         var t = o.GetType();
         var kind = Classify(t);
         switch (kind)
@@ -380,6 +399,8 @@ internal sealed class SimRebinder
     /// </summary>
     internal Card CopyOfACardInNoZone(Card live)
     {
+        if (_seat?.Conceals(live) == true || _seat?.Conceals(live.Ref.CardId) == true)
+            throw new InvalidOperationException("A concealed card reached the no-zone copy path.");
         if (_madeHere.Contains(live)) return live;
         if (_inNoZone.TryGetValue(live, out var made)) return made;
         live.MaterializeBehaviour();

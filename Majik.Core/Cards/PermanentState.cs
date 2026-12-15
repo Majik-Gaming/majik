@@ -209,6 +209,32 @@ public sealed class PermanentState
     public int? Toughness { get; internal set; }
 
 
+    // CR 708.2a. Status and publicly given effects remain on the same permanent.
+    internal PermanentState CopyPublicFor(Permanent owner)
+    {
+        var copy = new PermanentState(owner)
+        {
+            Counters = Counters.Copy(),
+            IsTapped = IsTapped,
+            UntapCount = UntapCount,
+            ControlChangeCount = ControlChangeCount,
+            IsFaceDown = true,
+            FaceDownId = FaceDownId,
+            MarkedDamage = MarkedDamage,
+            DealtDeathtouchDamage = DealtDeathtouchDamage,
+            WasDealtDamageThisTurn = WasDealtDamageThisTurn,
+            HasSummoningSickness = HasSummoningSickness,
+            RegenerationShields = RegenerationShields,
+            ExertedThisTurn = ExertedThisTurn,
+            CanAttackAsThoughItDidntHaveDefenderThisTurn = CanAttackAsThoughItDidntHaveDefenderThisTurn,
+            IsMonstrous = IsMonstrous,
+            ReturnsOnDeparture = ReturnsOnDeparture,
+            _goads = _goads,
+        };
+        copy.BelongsTo(owner);
+        return copy;
+    }
+
     /// <summary>A copy for a simulated game. The attachment links are re-made
     /// against the copied cards (<see cref="Permanent.RelinkReferences"/>).</summary>
     internal PermanentState CopyFor(Permanent? owner)
