@@ -80,9 +80,11 @@ internal struct TriggerBinder(
         if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
         if (!TryMap(occurrence.Firing, out var firing)) return null;
 
-        // CR 603.3d, 115.1: the targets chosen as it went on the stack, each still the object it was.
+        // CR 603.3d, 115.1: only a stacked firing has chosen targets. A registration reused after
+        // a counter can still hold the earlier firing's choices while the next firing waits.
         HeldTargets? targets = null;
-        if (original.HeldTargetsForChange.Slots.Count > 0 && !TryMapTargets(original.HeldTargetsForChange, out targets))
+        if (entryId is not null && original.HeldTargetsForChange.Slots.Count > 0
+            && !TryMapTargets(original.HeldTargetsForChange, out targets))
             return null;
 
         var shell = program.Build(bearer, builtFor, new TriggerIdentity(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot));

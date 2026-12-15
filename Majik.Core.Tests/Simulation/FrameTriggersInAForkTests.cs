@@ -416,6 +416,112 @@ public sealed class FrameTriggersInAForkTests
                 TriggerOccurrenceLocation.Waiting, 0, firing.Id, null, StackCopyReason.UnsupportedTrigger));
     }
 
+    [Theory]
+    [InlineData("prompt")]
+    [InlineData("limit")]
+    [InlineData("mode")]
+    [InlineData("division")]
+    [InlineData("if")]
+    [InlineData("extra slot")]
+    [InlineData("grant")]
+    public void AFrameWithUnsupportedChoices_CannotFallBackToAnOlderMarker(string change)
+    {
+        using var live = Game();
+        var card = live.Place(live.Alice, "Grizzly Bears");
+        var frame = new TriggeredAbilityDef(change == "grant" ? new TriggerDef.AttacksSelf() : new TriggerDef.DiesSelf(),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        var ability = frame.Build(card, live.Alice);
+        if (change is "limit" or "if")
+            ability = new TriggeredAbility(card, live.Alice, ability.Condition, effects: ability.Effects,
+                interveningIf: change == "if" ? () => true : null)
+            {
+                Program = ability.Program,
+                OnceEachTurnLine = change == "limit" ? "Once per turn" : null,
+            };
+        if (change == "grant") ability.GrantedByConditionalSelfGrant = true;
+        if (change is "prompt" or "grant") ability.MakeOptional(new OptionalTriggerPrompt("Draw?", BotIntent.None));
+        if (change == "mode") ability.SetChosenModes([1]);
+        if (change == "division") ability.SetChosenDamageDivision([new(live.Bob, 0, 1)]);
+        if (change == "extra slot") ability.SetChosenTargets([[live.Bob]]);
+
+        live.Services.Triggers.EnqueuePending(ability);
+        foreach (var supplied in new[] { false, true })
+            Copy(live.Game, supplied).State.OccurrenceIssues.Should().ContainSingle().Which.Reasons
+                .Should().Be(StackCopyReason.UnsupportedTrigger);
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        foreach (var supplied in new[] { false, true })
+            Copy(live.Game, supplied).State.StackCopyIssues.Should().ContainSingle().Which.Reasons
+                .Should().Be(StackCopyReason.UnsupportedTrigger);
+    }
+
+    [Theory]
+    [InlineData("missing slot")]
+    [InlineData("empty required slot")]
+    [InlineData("too many")]
+    [InlineData("stack")]
+    public void AStackedFrame_ReportsTargetsItCannotCarry(string choice)
+    {
+        using var live = Game();
+        var card = TargetedBearer(live.Alice);
+        live.Place(live.Alice, card);
+        var ability = card.Abilities.OfType<TriggeredAbility>().Single();
+        if (choice == "empty required slot") ability.SetChosenTargets([[]]);
+        if (choice == "too many") ability.SetChosenTargets([[card, live.Place(live.Bob, "Grizzly Bears")]]);
+        if (choice == "stack") ability.SetChosenTargets([[new Majik.Core.Stack.StackEntry(ability, Guid.NewGuid())]]);
+        live.Services.Stack.Push(ability);
+        foreach (var supplied in new[] { false, true })
+        {
+            var copy = Copy(live.Game, supplied);
+            copy.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(
+                choice == "stack" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
+            copy.Game.Services.Stack.Count.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public void AFrameCarriesItsOwnSeatsAndSlotsInOrder()
+    {
+        using var live = Game();
+        var card = live.Place(live.Alice, "Grizzly Bears");
+        var frame = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), Pump(1, 1),
+            Seq.Of(TargetSpec.Target("up to one target creature", 0), TargetSpec.Target("target player", 1, 2)));
+        var ability = frame.Build(card, live.Alice);
+        ability.SetChosenTargets([[], [live.Carol, live.Bob]]);
+        live.Services.Stack.Push(ability);
+        var copy = Copy(live.Game, supplied: false);
+        var carried = (TriggeredAbility)copy.Game.Services.Stack.Top!;
+        carried.ChosenTargets[0].Should().BeEmpty();
+        carried.ChosenTargets[1][0].Should().BeSameAs(copy.State.PlayerFor(live.Carol));
+        carried.ChosenTargets[1][1].Should().BeSameAs(copy.State.PlayerFor(live.Bob));
+        var (_, partial) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        partial.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnmappedOperand);
+        ability.SetChosenTargets([[card], [live.Alice]]);
+        carried.ChosenTargets[0].Should().BeEmpty();
+        carried.ChosenTargets[1].Should().HaveCount(2);
+        carried.SetChosenTargets([[], [copy.State.PlayerFor(live.Bob)]]);
+        ability.ChosenTargets[0].Single().Should().BeSameAs(card);
+        ability.ChosenTargets[1].Single().Should().BeSameAs(live.Alice);
+    }
+
+    [Fact]
+    public async Task AWaitingFiringDoesNotInheritTheCounteredFiringsTarget()
+    {
+        using var live = Game();
+        var card = Bearer(live.Alice, new TriggerDef.AttacksSelf(), Pump(1, 1), Seq.Of(TargetSpec.Creature()));
+        live.Place(live.Alice, card);
+        var victim = live.Place(live.Carol, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([victim]);
+        await Evaluate(live, new CreatureAttacksEvent(card, live.Bob));
+        await StackAsync(live);
+        var first = (TriggeredAbility)live.Services.Stack.Top!;
+        first.ChosenTargets.Single().Single().Should().BeSameAs(victim);
+        live.Services.Stack.Remove(first).Should().BeTrue();
+        await Evaluate(live, new CreatureAttacksEvent(card, live.Bob));
+        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        state.IsComplete.Should().BeTrue("the next firing has yet to choose a target");
+        ((TriggeredAbility)copy.Services.Triggers.WaitingOrDelayed.Single()).ChosenTargets.Should().BeEmpty();
+    }
+
     [Fact] // The program is shared, and it is data.
     public void AFrameProgramIsTheFrame_ThatEveryCopyShares()
     {

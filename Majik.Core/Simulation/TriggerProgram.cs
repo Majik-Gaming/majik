@@ -98,11 +98,24 @@ internal abstract record TriggerProgram
 
     /// <summary>
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
-    /// What each marker allowed before is unchanged; a program adds to it, never a marker.
+    /// A marker can carry a legacy ability. It cannot vouch for additions to a known program.
     /// </summary>
     internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site)
     {
-        if (firing.Program is { CanBuild: true } && firing.CarriesOnlyItsProgram) return TriggerCarry.Build;
+        if (firing.Program is { CanBuild: true } program)
+        {
+            if (!firing.CarriesOnlyItsProgram) return TriggerCarry.Unsupported;
+            var slots = firing.HeldTargetsForChange.Slots;
+            if (site != TriggerSite.Waiting && slots.Count != program.Targets) return TriggerCarry.Unsupported;
+            // Check only the number chosen, never current legality. A target may have left since announcement.
+            for (var i = 0; i < slots.Count; i++)
+            {
+                var request = firing.TargetRequests[i];
+                if (slots[i].Count < request.MinTargets || slots[i].Count > request.MaxTargets)
+                    return TriggerCarry.Unsupported;
+            }
+            return TriggerCarry.Build;
+        }
         var rebinds = site switch
         {
             // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.

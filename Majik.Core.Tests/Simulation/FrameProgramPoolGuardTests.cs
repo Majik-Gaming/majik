@@ -50,14 +50,18 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
                 if (ability.Program is not TriggerProgram.FrameProgram program) continue;
                 frames[program.Frame.When.GetType().Name] = frames.GetValueOrDefault(program.Frame.When.GetType().Name) + 1;
                 var because = $"{name}: {program.Frame.When.Words}";
-                foreach (var site in Enum.GetValues<TriggerSite>())
-                    TriggerProgram.Select(ability, site).Should().Be(TriggerCarry.Build, because);
+                TriggerProgram.Select(ability, TriggerSite.Waiting).Should().Be(TriggerCarry.Build, because);
 
                 var stamp = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
                 var again = program.Build((Permanent)card, game.Alice, new TriggerIdentity(Guid.NewGuid(), stamp, 5));
                 again.Program.Should().Be(program, because);
                 (again.Timestamp, again.ReplayTriggerSlot).Should().Be((stamp, 5), because);
                 Describe(again).Should().Be(Describe(ability), because);
+                // Selection checks the shape of an announcement. The game cases exercise legality.
+                again.SetChosenTargets(again.TargetRequests.Select(request =>
+                    (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
+                TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
+                TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
             }
         }
 
