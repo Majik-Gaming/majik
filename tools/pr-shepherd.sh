@@ -34,38 +34,36 @@
 #                 always act on the repository pr-refresh.sh is checked out in.
 #   PR...         limit the pass to these pull requests (drafts included)
 #
-# A draft is its builder's (majik.project#203): never refreshed, red or not, and
-# commented on only by the one comment that records its "hold-auto" (below). A green one (every check on the head concluded as success, neutral or
-# skipped, build-test and dco among them, no conflict) is reported as READY, once
-# for each head commit, unless it has the label "needs-agent"; "hold" does not hide
-# a draft. When only client-contract is red the session is woken to read its log.
-# Every open draft is read; none has to be named. The shepherd never marks one
-# ready.
+# A draft is its builder's (majik.project#203): never refreshed, labelled or
+# commented on, red or not. A green one (every check on the head concluded as
+# success, neutral or skipped, build-test and dco among them, no conflict) is
+# reported as READY, once for each head commit, unless it has the label
+# "needs-agent" (an agent has it) or a review has started; the label "hold" does
+# not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# When only client-contract is red the session is woken to read its log. Every open
+# draft is read; none has to be named. The shepherd never marks one ready.
 #
-# Reviewers (majik.project#204). The shepherd puts its own label "hold-auto" on a pull
-# request the first time it sees it, once: a draft, or one that nobody has queued or
-# asked to merge (no auto-merge, no queue event, no label "hold", "shepherd" or
-# "needs-agent", no review started). "hold" is a person's or an agent's and the
-# shepherd never adds or removes it; "hold-auto" is the shepherd's and nobody else
-# should use it. Both pause refreshes and triage. Ownership is on GitHub, not only in
-# the state file: before the label the shepherd writes a comment that begins with
-# "<!-- pr-shepherd:hold-auto -->". That comment records the decision (a label
-# somebody removed is not put back, state file or none) and proves the label is the
-# shepherd's. It takes "hold-auto" off when a pull request out of draft is asked to
-# merge (auto-merge, or the queue), whoever did that may not know of the label, but
-# only when it has the comment or its own record of the label; else it leaves the
-# label and says so (ERROR). A comment history longer than the poll reads, with no
-# marker in it, is unknown: nothing is labelled. Removing a label is by name, so it
-# is never done to "hold": that is how a reviewer's replacement of it stays safe.
-# An open pull request that is not a draft, is green and has had no READY for its head
-# and no review is reported READY too. A manual hold may already have a reviewer, so
-# it does not trigger READY. The reviewer posts a comment beginning with
-# "<!-- review:start -->". READY also names the route,
-# "route architect (...)" when a changed file matches tools/review-routes.txt and "route
-# reviewer" when all changed paths are known and none does, and the builder's
-# provider (the body line "Built by:",
-# else the commits' Co-Authored-By trailers), so that the session starts the other
-# provider's reviewer. The open-list query includes the inputs for READY.
+# Reviewers (majik.project#204). The shepherd writes no label and no comment of its
+# own and removes none: holding a pull request is the session's and the reviewer's
+# act. The session labels "hold" when it marks a pull request ready and starts a
+# reviewer; the reviewer removes it when it enqueues. A reviewer's first comment
+# begins with "<!-- review:start -->". An open pull request out of draft that is
+# green, past the grace period, has no review started, no "hold", no auto-merge,
+# no queue entry and no queue event, is reported READY too, once for each head
+# commit. READY names the route, "route architect (...)" when a changed file matches
+# tools/review-routes.txt or the routing information is missing or incomplete (no
+# file list, a truncated one, a rename, unreadable rules: it fails safe), else "route
+# reviewer"; and the builder's provider (the body line "Built by:", else the
+# commits' Co-Authored-By trailers), so that the session starts the other
+# provider's reviewer. The open-list query carries the inputs for READY, so
+# there is no extra query. If the comment history is longer than the poll reads
+# and holds no review start, the answer is WAITING (an event WAKE): check the older
+# comments for a review start before assigning a reviewer.
+# "Once for each head" lives in the state file. A lost state file can repeat one
+# READY for a head the session has not answered yet (a draft; a pull request out
+# of draft that has neither "hold" nor a review start); it never makes the shepherd
+# write to GitHub, and a head with a review start, or a pull request out of draft
+# with "hold", is never repeated.
 #
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
@@ -160,9 +158,8 @@
 #
 # Tracked pull requests: DIR/wake-on-merge (numbers, separated by spaces, commas
 # or lines; "# " starts a comment) and --wake-on-merge, which are also watched as
-# above; and every pull request a pass has seen labelled "hold" or "hold-auto",
-# which is only reported when it is merged or closed (it stays tracked after the
-# label goes).
+# above; and every pull request a pass has seen labelled "hold", which is only
+# reported when it is merged or closed (it stays tracked after the label goes).
 # Edit the file at any time; no restart is needed.
 #
 # Stopping: --stop, --restart, SIGTERM and SIGINT wait for the running
@@ -201,10 +198,10 @@
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
-# again), ready:<pr>:<sha> and contract:<pr>:<sha> (reported), first:<pr> (seen
-# once, so never labelled "hold-auto" again), holding:<pr> (the shepherd put the
-# label on) and reviewed:<pr> (a review started) are kept for good; a lost state
-# file loses none of what matters, the comments on GitHub say it again; resume:<kind>:<pr>:<sha> takes back a try.
+# again), ready:<pr>:<sha> and contract:<pr>:<sha> (reported) and reviewed:<pr> (a
+# review start comment was seen, which stays true when it leaves the page read) are
+# kept for good; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
+# at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
 # SHEPHERD_SLEEP and SHEPHERD_ROUTES stand in for the clock, the state file,
 # pr-refresh.sh, sleep and the routes).
@@ -233,11 +230,9 @@ EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
 RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
 NEEDS_LABEL=needs-agent
-HOLD_LABEL=hold            # a person's or agent's: the shepherd never writes it
-AUTO_HOLD_LABEL=hold-auto  # the shepherd's own: it puts it on and takes it off, and nothing else does
+HOLD_LABEL=hold   # a person's or agent's: the shepherd never writes or removes it
 WATCH_LABEL=shepherd
 REVIEW_MARKER='<!-- review:start -->'   # the first comment of a reviewer
-FIRST_MARKER='<!-- pr-shepherd:hold-auto -->'   # the first comment of the shepherd's own hold
 # The checks that decide whether CI ran: the jobs of ci.yml (the sharded ones
 # carry a suffix) and the aggregate build-test. dco is the other required check.
 # tools/pr-shepherd.tests.sh checks this against ci.yml.
@@ -382,7 +377,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|first|holding|reviewed):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|reviewed):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -540,9 +535,6 @@ read_wake_file() {
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
 #   REC key            a fact to put in the state file (when this is no dry run)
-#   HOLD number        seen for the first time: comment, then label it "hold-auto"
-#   RELEASE number     take the shepherd's own "hold-auto" off (it proved the label is its own)
-#   UNPROVEN number    "hold-auto" that nothing shows is its own: leave it, say so
 # action: none | wake:<kind> | label:<kind> | refresh:<kind>, kind red, conflict, drop,
 # noci, giveup.
 classify() {
@@ -550,7 +542,7 @@ classify() {
     shift
     local routes=$ROUTES
     [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
-    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$REVIEW_MARKER|$AUTO_HOLD_LABEL|$FIRST_MARKER" "$routes" "$@" <<'PY'
+    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$REVIEW_MARKER" "$routes" "$@" <<'PY'
 import json, os, re, sys
 from datetime import datetime, timezone
 
@@ -561,7 +553,7 @@ named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
  needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after,
- review_marker, auto_hold_label, first_marker) = knobs.split('|')
+ review_marker) = knobs.split('|')
 unqueued_after, unmergeable_after, ahead_max, quiet_after = map(int, (unqueued_after, unmergeable_after, ahead_max, quiet_after))
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
@@ -714,15 +706,12 @@ for pr in (node for page in prs for node in page['nodes']):
     if explicit and num not in explicit and num not in named:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
-    # On a draft "hold" changes nothing (#204): it is the builder's either way.
-    # "hold" is a person's or an agent's; "hold-auto" is the shepherd's own. Both
-    # pause the shepherd, but only the second is ever written or removed by it.
-    manual_hold = hold_label in labels
-    own_hold = auto_hold_label in labels
-    held = (manual_hold or own_hold) and not pr['isDraft']
+    # "hold" is a person's or an agent's: the shepherd never writes or removes it.
+    # On a draft it changes nothing (#204): a draft is its builder's either way.
+    held = hold_label in labels and not pr['isDraft']
     if loop and reported(num):
         out('REC', 'open:%d' % num)
-    if loop and (manual_hold or own_hold) and 'track:%d' % num not in state:
+    if loop and hold_label in labels and 'track:%d' % num not in state:
         out('REC', 'track:%d' % num)
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
@@ -736,37 +725,7 @@ for pr in (node for page in prs for node in page['nodes']):
         out('REC', 'reviewed:%d' % num)
         reviewed = True
     review_unknown = not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
-    # Put under "hold-auto" the first time it is seen (#204), so that nothing
-    # refreshes or labels it while it waits for its reviewer. A pull request that
-    # is out of draft waits for the grace period: auto-merge may still be on its way.
-    # The shepherd's comment that starts with first_marker is written before the
-    # label and stays on GitHub: it is how a later loop with no state file knows
-    # that this decision was taken, and that the label is the shepherd's own.
-    marked = any(c['body'].lstrip().startswith(first_marker) for c in pr['comments']['nodes'])
-    history_unknown = pr['comments']['pageInfo']['hasPreviousPage'] and not marked
-    if marked and 'first:%d' % num not in state:
-        out('REC', 'first:%d' % num)
-    seen = marked or 'first:%d' % num in state
-    placing_hold = False
-    if not seen and not history_unknown and (pr['isDraft'] or not commit
-                                             or now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
-        if (not auto and queue is None and not pr['timelineItems']['nodes'] and not reviewed and not review_unknown
-                and not labels & {hold_label, auto_hold_label, needs_label, watch_label}):
-            out('HOLD', num)
-            placing_hold = True
-        else:
-            out('REC', 'first:%d' % num)
-    # Its own "hold-auto" comes off once the pull request is asked to merge: whoever
-    # did that may not know of the label. Only the label that bears the shepherd's
-    # name is ever removed, and only when it can show it put it there (its comment
-    # or its own record); otherwise the label stays and the session is told.
-    if own_hold and not pr['isDraft'] and (auto or queue is not None or pr['timelineItems']['nodes']):
-        if marked or 'holding:%d' % num in state:
-            out('RELEASE', num)
-        else:
-            out('UNPROVEN', num)
-
-    if loop and not held and not placing_hold and needs_label not in labels and not pr['isDraft'] and (
+    if loop and not held and needs_label not in labels and not pr['isDraft'] and (
             queue is None or queue['state'] == 'UNMERGEABLE'):
         out('LIVE', num, sha)
 
@@ -812,7 +771,7 @@ for pr in (node for page in prs for node in page['nodes']):
 
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
-    agent_label = needs_label if needs_label in labels else hold_label if held else None  # either hold reads as "hold"
+    agent_label = needs_label if needs_label in labels else hold_label if held else None
     red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
     verdict = green_verdict(commit, sha) if pr['isDraft'] and agent_label is None and not conflicting else ''
     if red_draft and verdict != 'contract':
@@ -835,8 +794,10 @@ for pr in (node for page in prs for node in page['nodes']):
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
-    # A manual hold from before rollout may be all that records an active review.
-    if (not pr['isDraft'] and not manual_hold and not reviewed
+    # A green pull request out of draft that nobody has started a review on, once per
+    # head (#204). A "hold" (put on when it was marked ready) or a review start
+    # comment says a reviewer is on it.
+    if (not pr['isDraft'] and not held and not reviewed
             and not auto and queue is None and not events
             and not labels & {needs_label, watch_label} and not conflicting
             and 'ready:%d:%s' % (num, sha) not in state
@@ -849,9 +810,6 @@ for pr in (node for page in prs for node in page['nodes']):
         else:
             why = 'green, out of draft, no reviewer: start one (%s)' % short(sha)
             ready(pr, num, sha, why, auto)
-        continue
-
-    if placing_hold and not pr['isDraft']:
         continue
 
     if held:
@@ -1088,79 +1046,15 @@ rate_limited() {
     grep -qiE 'rate[ _-]?limit|abuse detection|retry-after|HTTP 429' "$@"
 }
 
-# ensure_label <name> <color> <description> — creates it once in this run.
-declare -A LABEL_READY=()
+LABEL_READY=0
 ensure_label() {
-    [[ -z ${LABEL_READY[$1]-} ]] || return 0
-    gh label create "$1" -R "$REPO" --color "$2" --description "$3" </dev/null >/dev/null 2>"$ERR" || {
+    [[ $LABEL_READY == 1 ]] && return 0
+    gh label create "$NEEDS_LABEL" -R "$REPO" --color D93F0B \
+        --description "An agent must look at this pull request (red check, unresolved conflict or CI that never started)" \
+        </dev/null >/dev/null 2>"$ERR" || {
         rate_limited "$ERR" && return 4
     }
-    LABEL_READY[$1]=1
-}
-
-# hold_pr <PR> — the shepherd's own label on a pull request seen for the first time.
-# Two writes, in this order: the comment that starts with FIRST_MARKER, then the
-# label. The comment is what a later loop with no state file reads to know that this
-# was decided and that the label is ours, so a failed comment writes nothing and is
-# tried again, while a failed label leaves the pull request unheld and is not (a
-# label that is missing next time looks the same as one somebody removed). The
-# label is only ever added, and only this label is ever removed: "hold" is
-# somebody else's, so nobody's replacement of it can be taken away by a late write.
-hold_pr() {
-    local pr=$1 body
-    if [[ $DRY_RUN == 1 ]]; then
-        say "would label #$pr $AUTO_HOLD_LABEL (first sight)"
-        return 0
-    fi
-    ensure_label "$AUTO_HOLD_LABEL" FBCA04 "Put on by pr-shepherd while a new pull request waits for its reviewer; it takes the label off once the pull request is asked to merge. Do not use it by hand: use hold" ||
-        return $?
-    body="$FIRST_MARKER
-**pr-shepherd** saw this pull request for the first time and put the label \`$AUTO_HOLD_LABEL\` on it, so that nothing refreshes it while it waits for its reviewer. It takes the label off once the pull request is asked to merge. This comment is the record of that decision: if the label is removed by hand it is not put back. To hold a pull request yourself use the label \`$HOLD_LABEL\`, which the shepherd never removes."
-    if ! gh api -X POST "repos/$REPO/issues/$pr/comments" -f "body=$body" </dev/null >/dev/null 2>"$ERR"; then
-        say "could not comment on #$pr to record its hold: $(head -c 200 "$ERR" | tr '\n' ' ')"
-        rate_limited "$ERR" && return 4
-        return 0
-    fi
-    state_put "first:$pr"
-    state_put "track:$pr"
-    $SLEEP 1
-    if ! gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=$AUTO_HOLD_LABEL" </dev/null >/dev/null 2>"$ERR"; then
-        say "could not label #$pr $AUTO_HOLD_LABEL after recording it; it stays unheld: $(head -c 200 "$ERR" | tr '\n' ' ')"
-        rate_limited "$ERR" && return 4
-        [[ $MODE != loop ]] || emit_once "unheld:$pr" ERROR "could not put $AUTO_HOLD_LABEL on #$pr; it is not held, and the shepherd will not try again"
-        return 0
-    fi
-    state_put "holding:$pr"
-    say "labelled #$pr $AUTO_HOLD_LABEL (first sight)"
-    $SLEEP 1
-}
-
-# release_pr <PR> — takes the shepherd's own label off a pull request that was asked
-# to merge. classify only asks for it when the pull request carries the comment (or
-# the state file the record) that shows the shepherd put the label there. A failed
-# write is tried again by the next pass.
-release_pr() {
-    local pr=$1
-    if [[ $DRY_RUN == 1 ]]; then
-        say "would remove $AUTO_HOLD_LABEL from #$pr (it was asked to merge)"
-        return 0
-    fi
-    if ! gh api -X DELETE "repos/$REPO/issues/$pr/labels/$AUTO_HOLD_LABEL" </dev/null >/dev/null 2>"$ERR"; then
-        say "could not remove $AUTO_HOLD_LABEL from #$pr: $(head -c 200 "$ERR" | tr '\n' ' ')"
-        rate_limited "$ERR" && return 4
-        return 0
-    fi
-    say "removed $AUTO_HOLD_LABEL from #$pr (it was asked to merge)"
-    $SLEEP 1
-}
-
-# unproven_pr <PR> — the label that bears the shepherd's name is on a pull request
-# that was asked to merge, but nothing shows the shepherd put it there (no comment
-# in the poll, no record). It is left alone, and said once.
-unproven_pr() {
-    local pr=$1
-    say "left $AUTO_HOLD_LABEL on #$pr: no comment of the shepherd's shows it put the label there"
-    [[ $MODE != loop ]] || emit_once "unproven:$pr" ERROR "$AUTO_HOLD_LABEL on #$pr is not provably the shepherd's own: left on; remove it by hand if it is yours"
+    LABEL_READY=1
 }
 
 # label_pr <PR> <kind> <head sha> <why> <auto> — the label, then one comment with
@@ -1177,8 +1071,7 @@ label_pr() {
         NOTE="already labelled $NEEDS_LABEL on this head"
         return 0
     fi
-    ensure_label "$NEEDS_LABEL" D93F0B "An agent must look at this pull request (red check, unresolved conflict or CI that never started)" ||
-        return $?
+    ensure_label || return $?
     if ! gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=$NEEDS_LABEL" </dev/null >/dev/null 2>"$ERR"; then
         NOTE="could not label: $(head -c 200 "$ERR" | tr '\n' ' ')"
         rate_limited "$ERR" && return 4
@@ -1478,20 +1371,6 @@ pass() {
             state_put "$number"
             # Open again: a later merge or close is a new event.
             [[ $number != open:* ]] || unset "SENT[over:${number#open:}]"
-            continue
-        fi
-        if [[ $tag == HOLD ]]; then
-            ((STOP == 0)) || break
-            hold_pr "$number" || { [[ $? != 4 ]] || return 4; }
-            continue
-        fi
-        if [[ $tag == RELEASE ]]; then
-            ((STOP == 0)) || break
-            release_pr "$number" || { [[ $? != 4 ]] || return 4; }
-            continue
-        fi
-        if [[ $tag == UNPROVEN ]]; then
-            unproven_pr "$number"
             continue
         fi
         [[ $tag == PR ]] || continue
