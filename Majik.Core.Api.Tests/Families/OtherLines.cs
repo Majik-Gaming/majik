@@ -16,13 +16,14 @@ namespace Majik.Core.Api.Tests.Families;
 internal static class OtherLines
 {
     private static readonly PumpUntilEndOfTurnFamily EntryPump = new();
+    private static readonly PutCountersOnTargetFamily EntryCounters = new();
 
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);
 
     /// <summary>Queues <paramref name="you"/>'s answers for the prompts of <paramref name="row"/>'s
     /// other lines: the opponent for a line that targets a player, and a
     /// creature card in your graveyard for one that targets such a card, and
-    /// a creature outside the test's combat for a targeted entry pump.</summary>
+    /// a creature outside the test's combat for a targeted entry pump or a counter put on a target creature.</summary>
     public static void Answer(TestGame game, CardEntity row, Player you, Player opponent)
     {
         var text = row.OracleText ?? "";
@@ -37,8 +38,15 @@ internal static class OtherLines
             game.Script(you).QueueTargets([bears]);
         }
 
-        if (!PumpUntilEndOfTurnFamily.MayRead(text)) return;
-        foreach (var line in PrintedLines.Of(row).Where(line => EntryPump.Read(row, line.RecordText) is not null))
+        if (PumpUntilEndOfTurnFamily.MayRead(text))
+            foreach (var line in PrintedLines.Of(row).Where(line => EntryPump.Read(row, line.RecordText) is not null))
+            {
+                var bystander = game.Place(opponent, "Grizzly Bears");
+                game.Script(you).QueueTargets([bystander]);
+            }
+
+        if (!PutCountersOnTargetFamily.MayRead(text)) return;
+        foreach (var line in PrintedLines.Of(row).Where(line => EntryCounters.Read(row, line.RecordText) is not null))
         {
             var bystander = game.Place(opponent, "Grizzly Bears");
             game.Script(you).QueueTargets([bystander]);

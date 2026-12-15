@@ -1,0 +1,5 @@
+card	line	proved by	text
+Supply-Line Cranes	hash	77d6ccf0c5ec2c4f	
+Supply-Line Cranes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Bird 2/4
+Supply-Line Cranes	1	family:combat-keyword(flying)	Flying
+Supply-Line Cranes	2	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
