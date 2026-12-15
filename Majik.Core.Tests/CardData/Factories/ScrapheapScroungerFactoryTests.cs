@@ -75,9 +75,6 @@ public class ScrapheapScroungerFactoryTests
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
     }
-    // -----------------------------------------------------------------------
-    // Can't-block static (CR 509.1c)
-    // -----------------------------------------------------------------------
 
     // -----------------------------------------------------------------------
     // Activated ability shape (CR 602)

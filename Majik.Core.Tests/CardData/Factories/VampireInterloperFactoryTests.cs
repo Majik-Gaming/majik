@@ -76,9 +76,4 @@ public class VampireInterloperFactoryTests
         CombatAbilities.HasFlying(c).Should().BeTrue(
             "CR 702.9 — the combat validator reads the Flying keyword for evasion");
     }
-
-    // -----------------------------------------------------------------------
-    // Can't block — CR 509.1c
-    // -----------------------------------------------------------------------
-
 }
