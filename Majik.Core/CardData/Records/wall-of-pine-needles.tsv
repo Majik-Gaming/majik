@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Pine Needles	hash	71ea19eb9cd723a6	
+Wall of Pine Needles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Plant Wall 3/3
+Wall of Pine Needles	1	family:combat-keyword(defender)	Defender
+Wall of Pine Needles	2	family:regenerate-self({G})	{G}: Regenerate this creature.

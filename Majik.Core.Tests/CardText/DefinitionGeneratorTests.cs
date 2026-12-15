@@ -60,6 +60,23 @@ public sealed class DefinitionGeneratorTests
     private static IEnumerable<string> KeywordsOf(GeneratedCard card) =>
         card.Definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name);
 
+    [Theory]
+    [InlineData("this creature", "")]
+    [InlineData("Fixture", "CardName[..7]")]
+    [InlineData("Fixture the Guardian", "CardName")]
+    [InlineData("this permanent", "\"this permanent\"")]
+    public void RegenerateSelf_WritesTheTypedActivationWithoutItsRulesLine(string subject, string referenceSource)
+    {
+        var line = $"{{1}}{{B/G}}: Regenerate {subject}.";
+        var row = Row("Fixture the Guardian", "Legendary Creature — Bird", text: line);
+        var card = Written(row);
+
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which
+            .Should().Be(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _));
+        DefinitionSource.Write(card).Should().NotContain(line).And.Contain(
+            $".Activated(static c => c.Mana(\"{{1}}{{B/G}}\"), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({referenceSource})))");
+    }
+
     // ── what a line must be ─────────────────────────────────────────────
 
     [Fact]

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ranger en-Vec	hash	e7cb53c96664895c	
+Ranger en-Vec	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Human Soldier Archer Ranger 2/2
+Ranger en-Vec	1	family:combat-keyword(first strike)	First strike
+Ranger en-Vec	2	family:regenerate-self({G})	{G}: Regenerate this creature.

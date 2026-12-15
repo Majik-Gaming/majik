@@ -6,8 +6,10 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -90,12 +92,21 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
     public override string PartitionOf(LineReading node) =>
         RegenerationCosts.IsSpecial(node.Parameters) ? RegenerateSelfFamily.Special : RegenerateSelfFamily.Plain;
 
-    protected override CardEntity Host(LineReading node) => new() { Name = "Fixture Skeleton", TypeLine = "Creature — Skeleton" };
+    protected override CardEntity Host(LineReading node) =>
+        new() { Name = node.Rest ?? "Fixture Skeleton", TypeLine = "Creature — Skeleton" };
 
     public override void Arrange(LineReading node, Scene scene)
     {
         var (game, you) = (scene.Game, scene.You);
-        scene.Facts["creature"] = game.Place(you, CardThatPrints(node));
+        var creature = (Creature)game.Place(you, CardThatPrints(node));
+        // Arrange a creature that survives the first state-based check (CR 704.5f).
+        // Variable printed toughness is separate proof work (#3846).
+        if (creature.Toughness < 1)
+        {
+            using var scope = game.Game.EnterScope();
+            CountersService.Add(creature, CounterType.PlusOnePlusOne, 1 - creature.Toughness);
+        }
+        scene.Facts["creature"] = creature;
         scene.Facts["near"] = RegenerationCosts.NearMiss(node.Parameters).Select(land => (Permanent)game.Place(you, land)).ToList();
         scene.Facts["ways"] = RegenerationCosts.Ways(node.Parameters);
     }
@@ -109,8 +120,9 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         var near = (List<Permanent>)scene.Facts["near"]!;
         var line = Family.TryRender(node)!;
         // The card's own ability where it prints this very line; a mutant's is bound from its line, as a text card binds it.
-        var ability = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line)
-            ?? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!.Bind(creature, you, line);
+        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!;
+        var ability = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Definition == frame)
+            ?? frame.Bind(creature, you, line);
 
         scene.Facts["near refused"] = !await game.ActivateAsync(you, ability);
         await game.ResolveAsync();
@@ -203,6 +215,16 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 
     private static RegenerateSelfLineProof Proof() => new();
 
+    private static ActivatedAbility Ability(Permanent card, string name, string text)
+    {
+        var line = LineText.Bare(text);
+        var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Card(name), out _);
+        frame.Should().NotBeNull($"{name}: {text} is read by the activated frame");
+        var ability = card.Abilities.OfType<ActivatedAbility>().Single(a => a.Definition == frame);
+        ability.Label.Should().Be(line, $"{name}'s activation shows its cost and effect");
+        return ability;
+    }
+
     /// <summary>The per-card game: the card comes to you as the scenario says, each of its lines is paid for and resolves, and it
     /// is destroyed once. It stays, tapped, with one shield fewer.</summary>
     private static async Task Plays(string name, Variant variant)
@@ -216,7 +238,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 
         foreach (var line in lines)
         {
-            var ability = card.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text);
+            var ability = Ability(card, name, line.Text);
             var paid = RegenerationCosts.Ways(line.Parameters)[0].Select(land => (Permanent)game.Place(you, land)).ToList();
             (await game.ActivateAsync(you, ability)).Should().BeTrue($"{name}: {line.Text}");
             await game.ResolveAsync();
@@ -243,7 +265,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         var (you, line) = (table.You, Family.LinesOf(name)[0]);
         var card = table.Put(name);
         var paid = RegenerationCosts.Ways(line.Parameters)[0].Select(land => (Permanent)game.Place(you, land)).ToList();
-        (await game.ActivateAsync(you, card.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text))).Should().BeTrue(name);
+        (await game.ActivateAsync(you, Ability(card, name, line.Text))).Should().BeTrue(name);
 
         var triggers = game.Services.Triggers;
         var mark = triggers.PendingCount;
@@ -264,10 +286,11 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
-    public static TheoryData<string, string> Readings()
+    public static TheoryData<string, string, string?> Readings()
     {
-        var data = new TheoryData<string, string>();
-        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self!);
+        var data = new TheoryData<string, string, string?>();
+        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>())
+            data.Add(reading.Parameters, reading.Self!, reading.Rest);
         return data;
     }
 
@@ -275,8 +298,8 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Plain)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Special)]
-    public async Task Baseline_EveryReadingMakesAShield_PaidForByExactlyItsCost(string cost, string self) =>
-        await ProofRunner.For(Proof()).Baseline(new LineReading("regenerate-self", cost, self));
+    public async Task Baseline_EveryReadingMakesAShield_PaidForByExactlyItsCost(string cost, string self, string? name) =>
+        await ProofRunner.For(Proof()).Baseline(new LineReading("regenerate-self", cost, self, name));
 
     [Fact]
     public void ExemplarLookups_AfterTheFirst_DoNotAllocate()
@@ -338,7 +361,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         var card = (Permanent)game.Place(game.Alice, name);
         var line = Family.LinesOf(name).Should().ContainSingle().Which;
         foreach (var land in RegenerationCosts.Ways(line.Parameters)[0]) game.Place(game.Alice, land);
-        (await game.ActivateAsync(game.Alice, card.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text))).Should().BeTrue();
+        (await game.ActivateAsync(game.Alice, Ability(card, name, line.Text))).Should().BeTrue();
         await game.ResolveAsync();
 
         RegenerateSelfLineProof.Destroy(game, game.Alice, card);
@@ -368,12 +391,12 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     [InlineData("Drudge Skeletons", "{B}: Regenerate this creature.", "{B}", "this creature")]
     [InlineData("Drudge Skeletons", "{B}: Regenerate this creature. (The next time this creature would be destroyed this turn, instead tap it.)",
         "{B}", "this creature")]
-    [InlineData("Eron the Relentless", "{R}{R}{R}: Regenerate Eron.", "{R}{R}{R}", "~")]
-    [InlineData("Ink-Eyes, Servant of Oni", "{1}{B}: Regenerate Ink-Eyes.", "{1}{B}", "~")]
-    [InlineData("Cromat", "{B}{G}: Regenerate Cromat.", "{B}{G}", "~")]
+    [InlineData("Eron the Relentless", "{R}{R}{R}: Regenerate Eron.", "{R}{R}{R}", "~", "Eron")]
+    [InlineData("Ink-Eyes, Servant of Oni", "{1}{B}: Regenerate Ink-Eyes.", "{1}{B}", "~", "Ink-Eyes")]
+    [InlineData("Cromat", "{B}{G}: Regenerate Cromat.", "{B}{G}", "~", "Cromat")]
     [InlineData("Odious Trow", "{1}{B/G}: Regenerate this creature.", "{1}{B/G}", "this creature")]
-    public void TheFamily_ReadsTheCostAsPrinted(string card, string line, string cost, string self) =>
-        Family.Read(Card(card), line).Should().Be(new LineReading("regenerate-self", cost, self));
+    public void TheFamily_ReadsTheCostAsPrinted(string card, string line, string cost, string self, string? name = null) =>
+        Family.Read(Card(card), line).Should().Be(new LineReading("regenerate-self", cost, self, name));
 
     [Fact]
     public void EveryPoolReading_RendersBackAsTheLineItWasReadFrom()
@@ -384,5 +407,24 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 
         lines.Should().HaveCountGreaterThan(100);
         lines.Should().AllSatisfy(x => LineText.Prints(Family.TryRender(x.Reading!)!, x.RecordText, x.Card).Should().BeTrue(x.Card.Name));
+    }
+
+    [Fact]
+    public void EveryPoolReading_DefinesTheSameAbilityAsTheActivatedFrame()
+    {
+        var lines = FamilyCards.PoolLines()
+            .SelectMany(c => c.Lines.Select(l => (c.Card, l.Text, Reading: Family.Read(c.Card, l.RecordText))))
+            .Where(line => line.Reading is not null).ToList();
+
+        lines.Should().HaveCountGreaterThan(100);
+        foreach (var (card, text, reading) in lines)
+        {
+            var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(LineText.Bare(text), card, out _);
+            frame.Should().NotBeNull($"{card.Name}: {text} is read by the activated frame");
+            var abilities = Family.Define(reading!);
+            abilities.Should().NotBeNull($"{card.Name}: {text} has a definition form");
+            abilities!.Value.Should().ContainSingle($"{card.Name}: {text} is an activated ability")
+                .Which.Should().Be(frame, $"{card.Name}: {text} defines the same costs, targets, effect and timing");
+        }
     }
 }

@@ -1,6 +1,7 @@
 extern alias Commands;
 
 using System.Runtime.CompilerServices;
+using System.Text;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
@@ -41,9 +42,9 @@ public sealed class GeneratedDefinitionGuardTests
     /// <summary>What is wrong with one card's committed definition and file.</summary>
     /// <param name="row">The card's row in the card data today.</param>
     /// <param name="committed">The definition its class declares.</param>
-    /// <param name="file">The text of its file.</param>
+    /// <param name="file">The bytes of its file.</param>
     /// <param name="claimed">Whether a family claims a rules line of the card.</param>
-    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, string file, Func<GeneratedLine, bool> claimed)
+    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, byte[] file, Func<GeneratedLine, bool> claimed)
     {
         var result = DefinitionGenerator.Generate(row);
         if (result.Card is not { } card)
@@ -54,7 +55,7 @@ public sealed class GeneratedDefinitionGuardTests
 
         if (committed != card.Definition)
             yield return $"check 2: {row.Name}: its definition is not what the generator writes today: {Command}";
-        if (file.ReplaceLineEndings("\n") != DefinitionSource.Write(card))
+        if (!file.AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(DefinitionSource.Write(card))))
             yield return $"check 2: {row.Name}: its file is not what the generator writes today: {Command}";
 
         foreach (var line in card.Lines.Where(l => !claimed(l)))
@@ -109,7 +110,7 @@ public sealed class GeneratedDefinitionGuardTests
                 continue;
             }
             var committed = (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!;
-            problems.AddRange(Problems(row, committed, File.ReadAllText(path),
+            problems.AddRange(Problems(row, committed, File.ReadAllBytes(path),
                 line => claims.Value.Contains(((name, line.Line), line.Citation))));
         }
 
@@ -142,7 +143,7 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     private static IReadOnlyList<string> Check(string printed, CardDefinition committed, string file, params int[] claimed) =>
-        [.. Problems(Row(printed), committed, file, line => claimed.Contains(line.Line))];
+        [.. Problems(Row(printed), committed, Encoding.UTF8.GetBytes(file), line => claimed.Contains(line.Line))];
 
     [Fact]
     public void ACardAsGenerated_HasNoProblem()
@@ -176,12 +177,15 @@ public sealed class GeneratedDefinitionGuardTests
         problems[1].Should().StartWith("check 5").And.Contain("line 1 is missing");
     }
 
-    [Fact]
-    public void AnEditedFile_FailsCheck2()
+    [Theory]
+    [InlineData("// by hand\n", "\n")]
+    [InlineData("", "\r\n")]
+    [InlineData("\ufeff", "\n")]
+    public void AnEditedFile_FailsCheck2(string prefix, string lineEnding)
     {
         var card = Generated("Flying");
 
-        Check("Flying", card.Definition, DefinitionSource.Write(card) + "// by hand\n", 1)
+        Check("Flying", card.Definition, prefix + DefinitionSource.Write(card).ReplaceLineEndings(lineEnding), 1)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
     }
 
@@ -200,7 +204,7 @@ public sealed class GeneratedDefinitionGuardTests
         var card = Generated("Flying");
         var other = Generated("Haste").Lines.Single();
 
-        Problems(Row("Flying"), card.Definition, DefinitionSource.Write(card),
+        Problems(Row("Flying"), card.Definition, Encoding.UTF8.GetBytes(DefinitionSource.Write(card)),
             line => (line.Line, line.Citation) == (other.Line, other.Citation))
             .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain(card.Lines.Single().Citation);
     }

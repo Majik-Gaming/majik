@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	179	181	4306.998	10263	18793	#4625	needs a definition
+1	definition	definition	155	157	4282.998	10239	18755	#4625	needs a definition
 2	node:1a769027d925	candidate node	21	8	27.731	94	96		keyword: Prowess
 3	row:7374e95bc121	candidate row	20	18	40.910	78	79	unowned	Hexproof
 4	row:f49be9588792	candidate row	19	10	18.000	27	27	#4890	Landfall — Whenever a land you control enters, this creature gets +N/+N until end of turn.
@@ -792,7 +792,7 @@ rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
 791	row:9a4c169563a7	candidate row	2	0	0.667	2	2	unowned	When this land enters, target creature gets +N/+N until end of turn.
 792	row:e010bf071586	candidate row	2	0	0.667	2	2	unowned	When you cast or cycle ~, create a N/N colorless Eldrazi Spawn creature token with "Sacrifice this token: Add {C}."
 793	row:fe50cd0806b7	candidate row	2	0	0.583	2	2	unowned	At the beginning of the end step, this creature's owner shuffles it into their library.
-794	family:combat-keyword	family	1	693	3416.968	6693	7945	#5882	combat-keyword
+794	family:combat-keyword	family	1	694	3417.468	6693	7945	#5882	combat-keyword
 795	family:tap-for-mana	family	1	119	617.929	1304	1319	unowned	tap-for-mana
 796	node:b74c6404bd87	candidate node	1	31	162.633	740	747		keyword: Vigilance
 797	family:zone-ability	family	1	32	59.117	93	93	unowned	zone-ability

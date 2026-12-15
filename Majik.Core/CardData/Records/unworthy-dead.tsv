@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unworthy Dead	hash	c91f120093e3cdcc	
+Unworthy Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Skeleton 1/1
+Unworthy Dead	1	family:regenerate-self({B})	{B}: Regenerate this creature.

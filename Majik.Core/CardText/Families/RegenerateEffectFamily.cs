@@ -9,6 +9,7 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class RegenerateEffectFamily : INodeFamily<EffectDef.Regenerate>
 {
     private const string Verb = "Regenerate ";
+    private const string Creature = "this creature";
 
     [GeneratedRegex(@"^Regenerate (?<subject>.+)$")]
     private static partial Regex Printed();
@@ -29,8 +30,13 @@ public sealed partial class RegenerateEffectFamily : INodeFamily<EffectDef.Regen
     public EffectDef.Regenerate? Read(Phrase phrase, IGrammar grammar) =>
         Printed().Match(phrase.Text) is { Success: true } m
         && EffectPhrases.Subject(grammar, phrase, m.Groups["subject"].Value) is { } who
-            ? new EffectDef.Regenerate(who)
+            ? new EffectDef.Regenerate(who is Affected.ThisObject { PrintedReference: { } reference } ? Self(reference) : who)
             : null;
 
-    public string Render(EffectDef.Regenerate node, IRenderer renderer) => Verb + renderer.Render(NodeKind.Filter, node.Who);
+    // The default self subject of regeneration has no spelling to store in a definition.
+    internal static Affected.ThisObject Self(string reference) =>
+        reference == Creature ? new Affected.ThisObject() : new Affected.ThisObject(reference);
+
+    public string Render(EffectDef.Regenerate node, IRenderer renderer) =>
+        Verb + (node.Who is Affected.ThisObject { PrintedReference: null } ? Creature : renderer.Render(NodeKind.Filter, node.Who));
 }
