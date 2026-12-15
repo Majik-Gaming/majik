@@ -229,4 +229,97 @@ public sealed class AbilitySourceTests
         write.Should().Throw<InvalidOperationException>().Which.Message
             .Should().Contain("line.dies-draw (" + typeof(DiesDrawFamily).FullName).And.Contain("line.zz-fixture (");
     }
+
+    // ── the spell ability (#5990): one writer, as for an ability ───────────
+
+    private sealed class SpellClaimant(Func<SpellDef, AbilitySourceCall?> write) : IAbilitySourceWriter
+    {
+        public AbilitySourceCall? TryWriteSpell(SpellDef spell, string cardName) => write(spell);
+    }
+
+    private static readonly SpellDef DrawOne = new(Seq<Majik.Core.Targeting.TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(1)));
+
+    private static AbilitySource.Candidate WritesSpell(string id, Type type, string call = "Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)))") =>
+        new(id, type, new SpellClaimant(_ => new AbilitySourceCall(call)));
+
+    [Fact]
+    public void TheOneWriterThatClaimsTheSpell_IsTheOneThatWrites_WhateverTheDecoysAroundIt()
+    {
+        var decoyA = Decoy("line.a", typeof(FixtureFamilyA));
+        var winner = WritesSpell("line.b", typeof(FixtureFamilyB));
+        var decoyC = Decoy("line.c", typeof(FixtureFamilyC));
+
+        foreach (var order in new[] { new[] { decoyA, winner, decoyC }, [winner, decoyA, decoyC], [decoyA, decoyC, winner] })
+            AbilitySource.WriteSpell("Zz Fixture", DrawOne, order).Call.Should().StartWith("Spell(static _ => { }");
+    }
+
+    [Theory]
+    [InlineData("Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)))")]
+    [InlineData("Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(2)))")]
+    public void TwoWritersOfTheSpell_AreAnError_NamingBoth_InAStableOrder_EvenIfTheyWriteTheSameBytes(string second)
+    {
+        var a = WritesSpell("line.a", typeof(FixtureFamilyA));
+        var b = WritesSpell("line.b", typeof(FixtureFamilyB), second);
+
+        var forward = () => AbilitySource.WriteSpell("Zz Fixture", DrawOne, [a, b]);
+        var backward = () => AbilitySource.WriteSpell("Zz Fixture", DrawOne, [b, a]);
+
+        var message = forward.Should().Throw<InvalidOperationException>().Which.Message;
+        message.Should().Contain("Zz Fixture").And.Contain("the spell").And.Contain("written by more than one family")
+            .And.Contain("line.a (" + typeof(FixtureFamilyA).FullName + ") and line.b (" + typeof(FixtureFamilyB).FullName + ")");
+        backward.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(message);
+    }
+
+    [Fact]
+    public void ASpellNoWriterClaims_IsAnError_NamingTheCardAndTheSpell()
+    {
+        var write = () => AbilitySource.WriteSpell("Zz Fixture", DrawOne, [Decoy("line.a", typeof(FixtureFamilyA)), WritesMarker("line.b", typeof(FixtureFamilyB))]);
+
+        write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("Zz Fixture").And.Contain("no family writes the spell").And.Contain("Draw");
+    }
+
+    [Fact]
+    public void AWriterOfAbilitiesAlone_NeverClaimsASpell_AndAWriterOfASpellAlone_NeverClaimsAnAbility()
+    {
+        var abilityWriter = WritesMarker("line.a", typeof(FixtureFamilyA));
+        var spellWriter = WritesSpell("line.b", typeof(FixtureFamilyB));
+
+        AbilitySource.WriteSpell("Zz Fixture", DrawOne, [abilityWriter, spellWriter]).Call.Should().StartWith("Spell(");
+        Write(Marker, abilityWriter, spellWriter).Call.Should().Be("WithKeyword(\"Flying\")");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)))")]
+    public void AnEmptyOrMalformedSpellCall_IsAnError_NamingTheWriter(string call)
+    {
+        var write = () => AbilitySource.WriteSpell("Zz Fixture", DrawOne, [WritesSpell("line.a", typeof(FixtureFamilyA), call)]);
+
+        write.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("line.a").And.Contain("the spell");
+    }
+
+    [Fact]
+    public void ASpellOnTheFace_IsWrittenAfterItsAbilities_AndItsNamespacesAreImportedOnce()
+    {
+        var card = Hand(Marker);
+        var spell = new SpellClaimant(_ => AbilitySourceCall.Needing("Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)))", "Majik.Core.Targeting", "Majik.Core.Targeting"));
+        var withSpell = card with { Definition = CardDefinition.Sorcery("Zz Fixture Hand", "{1}").WithAbility(Marker).WithSpell(DrawOne).Build() };
+
+        var text = DefinitionSource.Write(withSpell, [WritesMarker("line.c", typeof(FixtureFamilyC)), new("line.s", typeof(FixtureFamilyB), spell)]);
+
+        text.Should().Contain("CardDefinition.Sorcery(CardName, \"{1}\")\n        .WithKeyword(\"Flying\")\n        .Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(1)));\n")
+            .And.Contain("using Majik.Core.Definitions;\nusing Majik.Core.Targeting;\n\n");
+        text.Split("using Majik.Core.Targeting;").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void AFaceWithNoSpell_IsAskedNoSpellWriter()
+    {
+        var asked = 0;
+        var counting = new SpellClaimant(_ => { asked++; return null; });
+
+        _ = DefinitionSource.Write(Hand(Marker), [WritesMarker("line.c", typeof(FixtureFamilyC)), new("line.s", typeof(FixtureFamilyB), counting)]);
+
+        asked.Should().Be(0);
+    }
 }

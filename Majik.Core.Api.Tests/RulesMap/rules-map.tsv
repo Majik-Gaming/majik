@@ -264,7 +264,7 @@ rule	status	mechanism	owner
 113.2c	proved in a game	ExaltedKeywordFamily; GrantedActivatedAbilities	
 113.2d	not started		
 113.3	proved in a game	ChoiceRequest; LineSplitter; OracleManaBinder; ...	
-113.3a	implemented	FaceDef; SpellDef; SpellDefinitionResolverFactory	
+113.3a	proved in a game	DefinitionGenerator; DefinitionSource; DrawCardsFamily; ...	
 113.3b	proved in a game	OracleActivatedAbilityBinder	
 113.3c	implemented	FlashGrantRegistry	
 113.3d	implemented	LibraryActionReplacement	
@@ -442,8 +442,8 @@ rule	status	mechanism	owner
 120.8	implemented	DamageIncreaseReplacement; Triggers	
 120.9	not started		
 120.10	cited elsewhere		
-121.1	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; DiesDrawFamily; ...	
-121.2	proved in a game	EffectDef; Fx; LibraryKeywordAction; ...	
+121.1	proved in a game	DrawCardsFamily; OracleActivatedAbilityBinder; CardDefRuntime; ...	
+121.2	proved in a game	DrawCardsFamily; EffectDef; Fx; ...	
 121.2a	proved in a game	Fx; LibraryKeywordAction	
 121.2b	proved in a game	DrawLimitReplacement	
 121.2c	tested only		
