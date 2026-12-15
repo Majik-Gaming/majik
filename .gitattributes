@@ -36,7 +36,6 @@ Majik.Core/CardData/Records/*.tsv                              merge=majik-rows
 # read source files see the bytes Linux CI sees.
 *                                                              text=auto eol=lf
 Majik.Core/CardData/Catalog/Facts/*.tsv                      text eol=lf
-Majik.Core.Api.Tests/RulesMap/rules-map.tsv                  merge=majik-rows
 Majik.Core.Api.Tests/RulesMap/rule-owners.tsv                merge=majik-rows
 Majik.Core.Tests/Definitions/copied-registrations-other-kind.tsv merge=majik-rows
 Majik.Core.Api.Tests/NodePilot/part1-lines.tsv                 merge=majik-rows

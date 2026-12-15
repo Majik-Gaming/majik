@@ -334,14 +334,14 @@ legacy_catalog_owner_changed() {
 
 LEGACY_OWNER_MESSAGE='migrate hand-written catalog owners to CatalogOwner declarations before refreshing'
 
-retired_catalog_paths() {
-    table_rows | awk -F'|' '$1 == "catalog" && $4 == "old" { print $2 }'
+retired_paths() {
+    table_rows | awk -F'|' '($1 == "catalog" || $1 == "rulesmap") && $4 == "old" { print $2 }'
 }
 
-# Retired catalog views must stay deleted even across a conflict-free merge.
-tracked_catalog_views() {
+# Retired tables must stay deleted even across a conflict-free merge.
+tracked_retired_paths() {
     local repo=$1 tree=${2:-} paths=()
-    mapfile -t paths < <(retired_catalog_paths)
+    mapfile -t paths < <(retired_paths)
     (("${#paths[@]}")) || return 0
     if [[ -n $tree ]]; then
         git -C "$repo" ls-tree -r --name-only "$tree" -- "${paths[@]}"
@@ -748,6 +748,15 @@ merge_main() {
 
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || behind=0
     if [[ $behind == 0 && $mode != force ]]; then
+        if ! load_tables; then
+            MERGE=conflict MERGE_WHAT=$TABLES_PROBLEM
+            return
+        fi
+        views=$(tracked_retired_paths "$ROOT" "$head") || return
+        if [[ -n $views ]]; then
+            MERGE=conflict MERGE_WHAT="retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"
+            return
+        fi
         MERGE=current
         return
     fi
@@ -776,7 +785,7 @@ merge_main() {
     fi
 
     local generators=() source=0 retired_views unresolved
-    retired_views=$(retired_catalog_paths)
+    retired_views=$(retired_paths)
     if [[ $clean == 0 ]]; then
         while IFS= read -r path; do
             classify_path "$path"
@@ -804,13 +813,12 @@ merge_main() {
         while IFS= read -r path; do
             [[ -n $path ]] || continue
             classify_path "$path"
-            if [[ $KIND == rows ]]; then
+            if [[ $'\n'$retired_views$'\n' == *$'\n'"$path"$'\n'* ]]; then
+                git -C "$wt" rm -q --force -- "$path" >>"$LOG" 2>&1
+            elif [[ $KIND == rows ]]; then
                 git -C "$wt" merge --abort >>"$LOG" 2>&1
                 MERGE=conflict
                 return
-            fi
-            if [[ $'\n'$retired_views$'\n' == *$'\n'"$path"$'\n'* ]]; then
-                git -C "$wt" rm -q --force -- "$path" >>"$LOG" 2>&1
             elif git -C "$wt" cat-file -e ":3:$path" 2>/dev/null; then
                 git -C "$wt" checkout --theirs -- "$path" >>"$LOG" 2>&1
                 git -C "$wt" add -- "$path" >>"$LOG" 2>&1
@@ -820,9 +828,9 @@ merge_main() {
         done <<<"$unresolved"
     fi
 
-    views=$(tracked_catalog_views "$wt") || return
+    views=$(tracked_retired_paths "$wt") || return
     if [[ -n $views ]]; then
-        MERGE=conflict MERGE_WHAT="retired catalog views are tracked: $(paste -sd' ' - <<<"$views")"
+        MERGE=conflict MERGE_WHAT="retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"
         return
     fi
 
@@ -843,9 +851,9 @@ merge_main() {
         MERGE_FILES=$REGEN_FILES
     fi
     [[ -z $(git -C "$wt" ls-files -u) ]] || { MERGE=conflict; return; }
-    views=$(tracked_catalog_views "$wt") || return
+    views=$(tracked_retired_paths "$wt") || return
     if [[ -n $views ]]; then
-        MERGE=conflict MERGE_WHAT="regeneration restored retired catalog views: $(paste -sd' ' - <<<"$views")"
+        MERGE=conflict MERGE_WHAT="regeneration restored retired generated tables: $(paste -sd' ' - <<<"$views")"
         return
     fi
     if [[ $behind == 0 && -z $MERGE_FILES ]]; then
@@ -921,8 +929,8 @@ refresh_rows() {
     tree=$(MAJIK_PYTHON=$PYTHON MAJIK_ROWS=$ROOT/scripts/merge-rows.py git -C "$ROOT"         -c merge.majik-rows.driver='"$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P'         merge-tree --write-tree --no-messages "$head" "$main" 2>>"$LOG") ||
         { report SKIPPED "(both sides changed a row, run tools/pr-refresh.sh locally: $files)"; return; }
     load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
-    views=$(tracked_catalog_views "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged catalog paths"; return; }
-    [[ -z $views ]] || { report NEEDS-AGENT "retired catalog views are tracked: $(paste -sd' ' - <<<"$views")"; return; }
+    views=$(tracked_retired_paths "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged retired paths"; return; }
+    [[ -z $views ]] || { report NEEDS-AGENT "retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"; return; }
 
     who=$(git -C "$ROOT" var GIT_COMMITTER_IDENT) &&
         commit=$(git -C "$ROOT" commit-tree "$tree" -p "$head" -p "$main" -m "Merge branch 'main' into $branch"             -m "Generated tables merged row by row: $files" -m "Signed-off-by: ${who%>*}>" 2>>"$LOG") ||
@@ -1196,7 +1204,7 @@ main() {
     # A switch left in the caller's shell would make a guard write, not check.
     local left
     for left in $(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_'); do unset "$left"; done
-    unset MAJIK_CATALOG_OUT MAJIK_CATALOG_EVIDENCE
+    unset MAJIK_CATALOG_OUT MAJIK_CATALOG_EVIDENCE MAJIK_RULES_MAP_EVIDENCE MAJIK_RULES_MAP_INVENTORY
 
     local logs=${TMPDIR:-/tmp}/pr-refresh-logs
     mkdir -p "$logs"
