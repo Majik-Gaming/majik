@@ -818,6 +818,7 @@
    "base": "1246bc3aafdfb42a4a24facbc6f7f8e44fb43528",
    "head": "51bc2245bfbe2328ba1ca7f51932342895adb45f",
    "digest": "02c58d390db29f9e821ac311b28dbdcffa595db32cd051a8a5133fcf35f28fd3",
+   "run": 49554176797,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -867,6 +868,7 @@
    "base": "68d66ec2ae669fecf416c060a4603a5967a92cd0",
    "head": "eee1ac866f084f88cc9e7a8cb6cc67b1bcfb95f1",
    "digest": "73fcc5b5a4ec9ff8904c8fc9f353d1493059f0ce86ba6ff447c5790918d5db8f",
+   "run": 49510087015,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -916,6 +918,7 @@
    "base": "709f0ab3b0cddc40673b9b8573f69ecc02d9235e",
    "head": "455e722a4b63c8951bf2c010bfca37138c1af12b",
    "digest": "b7c34ec1b41ca76580762cc167ac98fe035c636ab4c2352d13858371aaef1444",
+   "run": 49476716530,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -940,7 +943,9 @@
     {
      "project": "Majik.Core.Tests",
      "class": "Multiplayer.DesignationWriterGuardTests",
-     "methods": [],
+     "methods": [
+      "AllChangesUseTheOneDesignationWriter"
+     ],
      "via": "path"
     }
    ],
@@ -1014,6 +1019,7 @@
    "base": "28601f93f1e0328ce70212548fdc8da619a5556a",
    "head": "ef9787e86a85c62b39e7a38f43a50ffcb7c3beca",
    "digest": "52c546e4221907bea124579ae7c1c2217fe0d9863af457ad45e21e35afe9fa2f",
+   "run": 49496949524,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -1123,6 +1129,7 @@
    "base": "3e8d8c9b70b25d57dcb80e2fdb0e4c9a5554b813",
    "head": "882f56fed0fd5ebcfc2d10117f2d5bef391fff1f",
    "digest": "b5b00133deb47ec5a9e2def968ef1235ede1014f5ed056b9ce33b45c506d9bad",
+   "run": 49538733921,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -1241,6 +1248,7 @@
    "base": "1421d4b5fd8b6e44643c656200865de50a2ea7da",
    "head": "27258271046c2faa20d05e40e41c053ed9000093",
    "digest": "efd483a0debcd1be83011336004d998a8052091c9ad7b05893a550d4f3fdf531",
+   "run": 49459464057,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -1313,6 +1321,7 @@
    "base": "d54ea2ff206ec1277e4f536f4a6397a1ff9e4ec8",
    "head": "49a849baba4e5389a800ca8775aca41b272fd2f9",
    "digest": "0f308cf84740762ec613779a33db2ee7b93f4b4c1cdc0c5fe8a3b1ca63b6c860",
+   "run": 49185436244,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -1375,6 +1384,7 @@
    "base": "6a501d8d193de4829b05e315d0f5c1f7d1aaec58",
    "head": "63c997859f14fef3e3903709629cabee6bda6029",
    "digest": "dad84ba1629eeba34c3879490d1b6909be36bc2afd79901a72f9c00947797d99",
+   "run": 49003015374,
    "logged": false,
    "candidate": true,
    "touched": [
@@ -1387,7 +1397,9 @@
     {
      "project": "Majik.Core.Api.Tests",
      "class": "RejectedAnswerKeepsPromptTests",
-     "methods": [],
+     "methods": [
+      "DeclareAttackers_NonCreatureOrBadDefender_Rejected_ThenValid"
+     ],
      "via": "path"
     }
    ],
@@ -1404,6 +1416,7 @@
    "base": "36854dc9538019e2abea31607fb1addbc6eba726",
    "head": "01ac987411e06c360ed7e54a33937600a755d9b3",
    "digest": "b04a8f9732f3494bb00669f800bd700f2fc6b754b23b5f4eeee75de7ddb675cb",
+   "run": 49013667142,
    "logged": false,
    "candidate": true,
    "note": "A newly playable card was a refusal fixture in a distant suite: no path reaches it, CI is the net.",
@@ -1449,7 +1462,9 @@
     {
      "project": "Majik.Server.Tests",
      "class": "Decks.DeckValidationServiceTests",
-     "methods": [],
+     "methods": [
+      "Validate_ACardTheGameRefuses_IsAnError_WithTheReason"
+     ],
      "via": "none"
     }
    ],
@@ -1493,6 +1508,7 @@
    "base": "68d66ec2ae669fecf416c060a4603a5967a92cd0",
    "head": "1f929c6427725f5f4f3feb009c456ff91d12eb4a",
    "digest": "a23b357309cac1cccc7f5c76c8fa6c4ab4460ca6f5c84b5efcce3ce3fa24d34e",
+   "run": 49506403148,
    "logged": false,
    "candidate": true,
    "note": "A raw Stopwatch in a new test; the scan reads every test source and costs 62 s: CI is the net.",
@@ -1525,8 +1541,10 @@
    "expect": [
     {
      "project": "Majik.Core.Tests",
-     "class": "Guards.WallClockInTestsGuardTests",
-     "methods": [],
+     "class": "TestSupportGuards.WallClockInTestsGuardTests",
+     "methods": [
+      "NoNewSiteWaitsOnTheWallClock"
+     ],
      "via": "none"
     }
    ],

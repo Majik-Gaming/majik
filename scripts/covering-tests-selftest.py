@@ -267,6 +267,11 @@ def replay(fx, rows, objects):
     """Problems with one fixture against a table: [] when every expectation holds."""
     problems = []
     picks, selection = fixture_selection(fx, rows, objects)
+    filters = {}
+    for command in ct.render(selection):
+        prefix, expression, _ = command.split("'")
+        project = prefix.split()[4]
+        filters.setdefault(project, []).extend(expression.split("|"))
     for want in fx["expect"]:
         key = ("class", want["class"])
         via = "none"
@@ -275,6 +280,12 @@ def replay(fx, rows, objects):
             via = "touched" if not rows_for else "always" if any(r.path == ct.ALWAYS for r in rows_for) else "path"
         if via != want["via"]:
             problems.append(f"{fx['name']}: {want['project']} {want['class']} is selected by '{via}', the fixture says '{want['via']}'")
+        for method in want.get("methods") or [""]:
+            name = f"{want['project']}.{want['class']}.{method}"
+            selected = any(f"FullyQualifiedName~{name}".startswith(clause)
+                           for clause in filters.get(want["project"], []))
+            if selected != (want["via"] != "none"):
+                problems.append(f"{fx['name']}: the printed filter gives the wrong selection for {name}")
     return problems, selection
 
 
@@ -286,6 +297,10 @@ def fixture_checks(rows):
     missing_objects = 0
     for fx in data["fixtures"]:
         check(digest(fx["paths"]) == fx["digest"], f"fixture {fx['name']}: the stored paths match their digest")
+        if not fx.get("budget"):
+            run = fx.get("run")
+            check(isinstance(run, int) and run > 0 and all(want.get("methods") for want in fx["expect"]),
+                  f"fixture {fx['name']}: record the CI run and its failing methods")
         objects = have(fx["base"]) and have(fx["head"])
         if objects:
             raw = git_ok("diff", "--no-renames", "--name-only", "-z", fx["base"], fx["head"], "--").stdout
