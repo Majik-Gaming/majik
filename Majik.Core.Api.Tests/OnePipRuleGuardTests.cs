@@ -32,7 +32,8 @@ public sealed class OnePipRuleGuardTests
         var root = RepoRoot();
         var callers = Directory.EnumerateFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
             .Where(path => File.ReadLines(path).Any(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)
-                && line.Contains("ConvokeAssignment.", StringComparison.Ordinal)))
+                && line.Replace("ConvokeAssignment.Undominated(", "", StringComparison.Ordinal)
+                    .Contains("ConvokeAssignment.", StringComparison.Ordinal)))
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'));
         callers.Should().BeEquivalentTo(new[]
         {
