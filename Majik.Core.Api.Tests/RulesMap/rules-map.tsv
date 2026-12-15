@@ -594,7 +594,7 @@ rule	status	mechanism	owner
 206.4	not started		
 206.5	not started		
 207.1	not started		
-207.2	proved in a game	CombatKeywordFamily; OracleActivatedAbilityBinder; AttackEachCombatFamily; ...	
+207.2	proved in a game	CombatKeywordFamily; OracleActivatedAbilityBinder; ProwessKeywordFamily; ...	
 207.2a	implemented	EntersAsCopyBinder	
 207.2b	not started		
 207.2c	proved in a game	Domain; LandActivatedAbilityBinder; ActivatedAbilityDef; ...	
@@ -2127,8 +2127,8 @@ rule	status	mechanism	owner
 702.107	not started		
 702.107a	not started		
 702.108	proved in a game	MechanicPrimitiveRegistry; KeywordBinder; KeywordEnforcement; ...	
-702.108a	proved in a game	KeywordTriggers; Triggers	
-702.108b	proved in a game	KeywordBinder	
+702.108a	proved in a game	ProwessKeywordFamily; KeywordTriggers; Triggers	
+702.108b	proved in a game	KeywordBinder; ProwessKeywordFamily	
 702.109	implemented	UnimplementedCards	
 702.109a	not started		
 702.110	cited elsewhere		

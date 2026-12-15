@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Windscout	hash	870e332ab5b12b86	
+Jeskai Windscout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Scout 2/1
+Jeskai Windscout	1	family:combat-keyword(flying)	Flying
+Jeskai Windscout	2	family:prowess(prowess)	Prowess

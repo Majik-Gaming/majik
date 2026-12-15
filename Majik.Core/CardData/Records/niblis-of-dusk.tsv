@@ -1,0 +1,5 @@
+card	line	proved by	text
+Niblis of Dusk	hash	7f54410434dea135	
+Niblis of Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 2/1
+Niblis of Dusk	1	family:combat-keyword(flying)	Flying
+Niblis of Dusk	2	family:prowess(prowess)	Prowess
