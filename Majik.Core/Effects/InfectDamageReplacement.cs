@@ -65,13 +65,16 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
     public string? Instead(DamageIntent intent) =>
         intent.Amount <= 0 ? null
         : intent.TargetPlayer is not null ? "as poison counters instead"
-        : intent.TargetCreature is not null ? "as -1/-1 counters instead"
+        : intent.TargetCreature is not null && !AlsoLosesOtherThings(intent) ? "as -1/-1 counters instead"
         : null;
 
     /// <summary>The keyword marker scanned on the damage source. Matches
     /// the literal stamped by <see cref="KeywordAbility"/> and the
     /// continuous-effect layer (<c>chars.Keywords.Add("Infect")</c>).</summary>
     public const string InfectKeyword = "Infect";
+
+    private static bool AlsoLosesOtherThings(DamageIntent intent) =>
+        intent.TargetPlayer is null && (intent.TargetPlaneswalker is not null || intent.TargetBattle is not null);
 
     public bool OneShot => false;
     public object? Tag => this;
@@ -95,6 +98,9 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
         if (intent.Amount <= 0) return false;
         // Planeswalker damage falls through — CR 702.90 doesn't cover it.
         if (intent.TargetPlayer == null && intent.TargetCreature == null) return false;
+        // A creature that is also a planeswalker or a battle loses its loyalty or defense as well (CR 120.3c, 120.3h):
+        // the damage is dealt, and the funnel gives the creature part its counters (CR 120.3d).
+        if (AlsoLosesOtherThings(intent)) return false;
         return SourceHasInfect(intent.Source);
     }
 

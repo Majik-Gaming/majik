@@ -425,12 +425,12 @@ rule	status	mechanism	owner
 120.3	proved in a game	DamageFunnel; Permanent; ManaPaymentResolver; ...	
 120.3a	proved in a game	DamageFunnel; Fx; LifeLossIntent; ...	
 120.3b	proved in a game	InfectDamageReplacement; PlayerCounterAddIntent	
-120.3c	proved in a game	DamageFunnel; Permanent; Planeswalker	
-120.3d	proved in a game	CounterAddIntent; CountersService	
-120.3e	proved in a game	DamageFunnel; DamageIntent; Planeswalker	
+120.3c	proved in a game	DamageFunnel; InfectDamageReplacement; Permanent	
+120.3d	proved in a game	CounterAddIntent; CountersService; DamageFunnel; ...	
+120.3e	proved in a game	DamageFunnel; DamageIntent	
 120.3f	tested only		
 120.3g	not started		
-120.3h	proved in a game	DamageFunnel	
+120.3h	proved in a game	DamageFunnel; InfectDamageReplacement	
 120.4	proved in a game	DamageFunnel	
 120.4a	not started		
 120.4b	implemented	MonarchTriggers	
@@ -2057,7 +2057,7 @@ rule	status	mechanism	owner
 702.89b	not started		
 702.90	proved in a game	InfectDamageReplacement; InfectFamily; CardDefRuntime	
 702.90a	implemented	CombatAbilities	
-702.90b	proved in a game	DamageFunnel; CombatAbilities; InfectDamageReplacement; ...	
+702.90b	proved in a game	CombatAbilities; DamageFunnel; InfectDamageReplacement; ...	
 702.90c	proved in a game	CombatAbilities; InfectDamageReplacement; CountersService; ...	
 702.90d	cited elsewhere		
 702.90e	not started		

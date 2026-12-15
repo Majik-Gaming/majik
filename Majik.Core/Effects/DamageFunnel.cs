@@ -328,17 +328,16 @@ public static class DamageFunnel
         info ??= DamageSourceInfo.Of(source);
         DamageIntent? intent = target switch
         {
-            // CR 120.3c — a planeswalker, a planeswalker card that is also a
-            // creature included (Apply marks the damage on it as well).
-            Planeswalker pw => new DamageIntent(source, amount, TargetPlaneswalker: pw),
-            // CR 712.8e — a card with its planeswalker back face up, which is
-            // not a creature while that face is up.
-            Permanent p when p.IsEffectivePlaneswalker() && !p.IsEffectivelyCreature()
-                => new DamageIntent(source, amount, TargetPlaneswalker: p),
-            // CR 120.3e — whatever is a creature now (CR 613.1d): a creature
-            // card, or a land animated into one (#4352).
-            Permanent p when p.IsEffectivelyCreature() => new DamageIntent(source, amount, TargetCreature: p),
-            Permanent { IsBattle: true } => new DamageIntent(source, amount),
+            // CR 120.3 — a permanent is a recipient of each kind it is now (CR 613.1d, 711), whatever class the
+            // engine built it as: a creature that is also a planeswalker (Kaito, or a transformed card made a
+            // creature) is one recipient of both, in this one intent. A permanent that is none of them
+            // (a plain artifact) is no recipient the bus keys on.
+            Permanent p when RecipientKindsOf(p) is var kinds && kinds != RecipientKinds.None
+                => new DamageIntent(
+                    source, amount,
+                    TargetCreature: kinds.HasFlag(RecipientKinds.Creature) ? p : null,
+                    TargetPlaneswalker: kinds.HasFlag(RecipientKinds.Planeswalker) ? p : null)
+                { TargetBattle = kinds.HasFlag(RecipientKinds.Battle) ? p : null },
             Player pl => new DamageIntent(source, amount, TargetPlayer: pl),
             _ => null,
         };
@@ -346,8 +345,34 @@ public static class DamageFunnel
         {
             IsCombatDamage = combat,
             SourceInfo = info,
-            TargetBattle = target is Permanent { IsBattle: true } battle ? battle : null,
         };
+    }
+
+    /// <summary>What damage is to a permanent (CR 120.3c, 120.3e, 120.3h): each of these it is as the damage is dealt.</summary>
+    [Flags]
+    private enum RecipientKinds
+    {
+        None = 0,
+        /// <summary>Marked damage, or -1/-1 counters from a wither or infect source (CR 120.3d, 120.3e).</summary>
+        Creature = 1,
+        /// <summary>Loyalty counters removed (CR 120.3c).</summary>
+        Planeswalker = 2,
+        /// <summary>Defense counters removed (CR 120.3h).</summary>
+        Battle = 4,
+    }
+
+    /// <summary>
+    /// The one reading of what a permanent is, as a recipient of damage: from its current types (CR 613.1d), the
+    /// planeswalker class and a loyalty body (CR 711) alike, never from the C# class alone. A creature front face
+    /// that has transformed into its planeswalker face is not a creature (CR 712.8e) unless an effect makes it one.
+    /// </summary>
+    private static RecipientKinds RecipientKindsOf(Permanent p)
+    {
+        var kinds = RecipientKinds.None;
+        if (p.IsEffectivelyCreature()) kinds |= RecipientKinds.Creature;
+        if (p.IsEffectivePlaneswalker()) kinds |= RecipientKinds.Planeswalker;
+        if (p.IsBattle) kinds |= RecipientKinds.Battle;
+        return kinds;
     }
 
     private static int Apply(object target, int amount, object? source, bool combat, DamageSourceInfo? info, List<LifeChangedEvent> lifeChanges)
@@ -371,44 +396,8 @@ public static class DamageFunnel
                 if (combat) poison += info?.Toxic ?? 0;
                 if (poison > 0) p.AddPoisonCounters(poison, putBy: info?.Controller, byEffect: false);
                 break;
-            // CR 120.3c / 120.3e — a planeswalker that is also a creature has
-            // the damage marked as well (MarkDamage removes the loyalty too).
-            case Planeswalker pw when pw.IsEffectivelyCreature():
-                pw.MarkDamage(amount);
-                MarkDeathtouch(pw, info);
-                break;
-            // CR 120.3c — damage to a planeswalker removes loyalty. Stamp "was
-            // dealt damage this turn" here: RemoveLoyalty is also a cost.
-            case Planeswalker pw:
-                pw.RecordDamageDealt(amount);
-                pw.RemoveLoyalty(amount);
-                break;
-            // CR 711 / 306.7 — a creature-front DFC flipped to its planeswalker
-            // back carries a transient loyalty body.
-            case Permanent p when p.IsEffectivePlaneswalker():
-                p.RecordDamageDealt(amount);
-                p.RemoveTransientLoyalty(amount);
-                break;
-            case Permanent { IsBattle: true } p when !p.IsEffectivelyCreature():
-                p.RecordDamageDealt(amount);
-                break;
             case Permanent p:
-                // CR 702.80a / 702.90b — wither and infect deal damage to a
-                // creature as -1/-1 counters; it was still dealt damage (120.3).
-                if (info?.MinusCountersToCreatures == true)
-                {
-                    p.RecordDamageDealt(amount);
-                    // The counters are put on it, so they can be replaced
-                    // (CR 614.1a); the damage was dealt either way.
-                    Services.CountersService.Add(
-                        p, Counters.CounterType.MinusOneMinusOne, amount, replacements: null, byEffect: false,
-                        putBy: info?.Controller);
-                }
-                else
-                {
-                    p.MarkDamage(amount);
-                }
-                MarkDeathtouch(p, info);
+                ApplyToPermanent(p, amount, info);
                 break;
             default:
                 return 0;
@@ -425,6 +414,34 @@ public static class DamageFunnel
                 lifeChanges.Add(gained);
         }
         return amount;
+    }
+
+    /// <summary>
+    /// CR 120.3 — the results of damage to a permanent, one for each kind of recipient it is now
+    /// (<see cref="RecipientKindsOf"/>), so a permanent that is several takes all of them from the one event:
+    /// a planeswalker loses that much loyalty (120.3c); a creature has -1/-1 counters put on it by a wither or
+    /// infect source (120.3d, 702.80a, 702.90c) and otherwise the damage is marked on it (120.3e), and a source with
+    /// deathtouch has it destroyed (702.2b, 704.5h). The defense a battle loses (120.3h) is taken off before.
+    /// A permanent that is none of them keeps the damage marked, as before.
+    /// </summary>
+    private static void ApplyToPermanent(Permanent p, int amount, DamageSourceInfo? info)
+    {
+        var kinds = RecipientKindsOf(p);
+        // It was dealt damage whatever it is (CR 120.3, "was dealt damage this turn").
+        p.RecordDamageDealt(amount);
+        if (kinds.HasFlag(RecipientKinds.Planeswalker))
+            p.RemoveTransientLoyalty(amount);
+        if (kinds.HasFlag(RecipientKinds.Creature) || (kinds & (RecipientKinds.Planeswalker | RecipientKinds.Battle)) == 0)
+        {
+            if (info?.MinusCountersToCreatures == true)
+                // The counters are put on it, so they can be replaced (CR 614.1a); the damage was dealt either way.
+                Services.CountersService.Add(
+                    p, Counters.CounterType.MinusOneMinusOne, amount, replacements: null, byEffect: false,
+                    putBy: info?.Controller);
+            else
+                p.MarkDamage(amount);
+            MarkDeathtouch(p, info);
+        }
     }
 
     // CR 702.2b / 704.5h — any nonzero damage from a deathtouch source.
