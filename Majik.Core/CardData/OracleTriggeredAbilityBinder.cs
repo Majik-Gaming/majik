@@ -335,13 +335,16 @@ public static class OracleTriggeredAbilityBinder
         @"(?:(?:that\s+player|they)\s+exiles?\s+the\s+top\s+card\s+of\s+(?:their|that\s+player'?s)\s+library|exile\s+the\s+top\s+card\s+of\s+that\s+player'?s\s+library)",
         RegexOptions.IgnoreCase);
 
-    private static readonly PumpUntilEndOfTurnFamily EntryPump = new();
-    private static readonly PutCountersOnTargetFamily EntryCounters = new();
-
-    private static Majik.Core.Definitions.TriggeredAbilityDef? EntryFrame(CardEntity entity, string paragraph) =>
-        EntryPump.Read(entity, paragraph) is { } pump ? PumpUntilEndOfTurnFamily.EntersFrame(pump)
-        : EntryCounters.Read(entity, paragraph) is { } counters ? PutCountersOnTargetFamily.EntersFrame(counters)
-        : null;
+    private static Majik.Core.Definitions.TriggeredAbilityDef? EntryFrame(CardEntity entity, string paragraph)
+    {
+        if (PumpUntilEndOfTurnFamily.MayRead(paragraph)
+            && new PumpUntilEndOfTurnFamily().Read(entity, paragraph) is { } pump)
+            return PumpUntilEndOfTurnFamily.EntersFrame(pump);
+        if (PutCountersOnTargetFamily.MayRead(paragraph)
+            && new PutCountersOnTargetFamily().Read(entity, paragraph) is { } counters)
+            return PutCountersOnTargetFamily.EntersFrame(counters);
+        return null;
+    }
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
