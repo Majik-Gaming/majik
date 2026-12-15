@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riveteers Initiate	hash	b878182613648c76	
+Riveteers Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Citizen 2/2
+Riveteers Initiate	1	family:self-keyword-grant({1}{B/G};Deathtouch)	{1}{B/G}: This creature gains deathtouch until end of turn.

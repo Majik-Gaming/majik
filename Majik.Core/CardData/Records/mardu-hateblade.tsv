@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Hateblade	hash	cc6325b5afff21b3	
+Mardu Hateblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Warrior 1/1
+Mardu Hateblade	1	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.

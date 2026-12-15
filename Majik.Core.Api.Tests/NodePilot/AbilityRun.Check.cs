@@ -64,10 +64,9 @@ public sealed partial class AbilityRun
             ability.TargetRequests.Select(request => (request.Description, request.MinTargets, request.MaxTargets)).Should()
                 .Equal(_tree.Targets.Select(spec => (spec.Description, spec.Min, spec.Max)),
                     "the target choice carries the printed target and count bounds (CR 601.2c)");
-            var label = CardText.Families.PumpUntilEndOfTurnFamily.Activation.Of(_tree)?.Render()
-                ?? (CardText.Families.SelfPtTradeFamily.Of(_tree) is not null
-                    ? CardText.Grammar.Engine.Start().Render(CardText.NodeKind.Ability, _tree)
-                    : _tree.FlavorWord);
+            // The line-family round trips check the rendered text against the printing.
+            // Here a frame fixture checks that the label chosen for its definition made it to the ability.
+            var label = CardText.AbilitySource.PrintedLine(_tree, out _) ?? _tree.FlavorWord;
             if (_occurrence is { Section.Kind: CardText.SectionKind.None } occurrence)
             {
                 label = occurrence.Printed;
