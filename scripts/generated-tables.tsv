@@ -66,6 +66,7 @@ growth	Majik.TestSupport/ratchet-growth.tsv	2	ratchet	-	-	-	-	-	2	permanent
 layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	ratchet	MAJIK_UPDATE_LAYER_SHADOW	Majik.Core.Api.Tests	LayerShadowTests.RemoveResolvedMatrixDifferences	LayerShadowTests	-	2	zero by #4479,#5019
 definitions	Majik.Core/CardData/Defined/Generated/*.cs	-	files	MAJIK_UPDATE_DEFINITIONS	Majik.Core.Api.Tests	GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass	GeneratedDefinitionGuardTests	-	1	permanent
 catalog	Majik.Core/CardData/Catalog/Facts/*.tsv	-	files	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	CatalogFactGuardTests.TheCatalog_IsCurrent	CatalogFactGuardTests	-	2	permanent
+catalog	Majik.Core/CardData/Catalog/pins.tsv	-	files	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	CatalogFactGuardTests.TheCatalog_IsCurrent	CatalogFactGuardTests,CatalogCalculationTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/rows.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
 catalog	Majik.Core/CardData/Catalog/families.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
 catalog	Majik.Core/CardData/Catalog/nodes.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
