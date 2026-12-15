@@ -9282,7 +9282,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 482b8b3bd6c7	[mode] Create a N/N red Officer creature token and draw N cards.	unique	spell		1	1	0	0	Make It So	not started		
 482c141aafcb	Exile up to N target artifact or creature. Return it to the battlefield under its owner's control at the beginning of the next end step.	unique	spell		1	1	0	0	Explosive Getaway	not started		
 4831141c9695	Converge — Creatures your opponents control get -X/-N until end of turn, where X is the number of colors of mana spent to cast this spell.	unique	spell		1	1	0	0	Roilmage's Trick	not started		
-4831adcfcde1	{T}, Tap an untapped creature you control: Add N mana of any color.	candidate:4831adcfcde1	mana		8	8	3	0	Dragonbroods' Relic | Holdout Settlement | Jaspera Sentinel	implemented	unowned	
+4831adcfcde1	{T}, Tap an untapped creature you control: Add N mana of any color.	candidate:4831adcfcde1	mana		8	8	3	2	Dragonbroods' Relic | Holdout Settlement | Jaspera Sentinel	proved (own test)	unowned	
 48320ac08544	Enchanted permanent can't attack, block, or crew Vehicles, and its activated abilities can't be activated unless they're mana abilities.	unique	static		1	1	1	1	Bound in Gold	proved (own test)		
 483520bfc6fb	When you cast a spell, sacrifice this creature.	unique	triggered		1	1	0	0	Illusory Demon	not started		
 4836d2dcb670	Create X N/N green Forest Dryad land creature tokens.	unique	spell		1	1	0	0	Awaken the Woods	not started		
@@ -11960,7 +11960,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 5cb0076ff1fb	When this artifact enters, search your library for N cards, exile them in a face-down pile, and shuffle that pile. Then shuffle your library.	unique	triggered		1	1	0	0	Mangara's Tome	not started		
 5cb31d2e16b0	Boars you control can't be blocked by more than N creature.	unique	static		1	1	1	0	Rocksteady, Crash Courser	implemented		
 5cb5c62aeff7	Each player skips their untap step.	unique	static		1	1	0	0	Sands of Time	not started		
-5cb6c100ec89	Sacrifice a Goblin: Add {R}.	unique	mana		1	1	1	0	Skirk Prospector	implemented		
+5cb6c100ec89	Sacrifice a Goblin: Add {R}.	unique	mana		1	1	1	1	Skirk Prospector	proved (own test)		
 5cb76737506f	Whenever you cast a Spirit or Arcane spell, you may search your library for an Aura card with enchant creature, reveal it, put it into your hand, then shuffle.	unique	triggered		1	1	0	0	Tallowisp	not started		
 5cb7736bb6fb	When Ginger enters, you become the monarch.	unique	triggered		1	1	0	0	Ginger, Queen of Sweets	not started		
 5cb88c4dfae2	−N: Mill N cards. You may put a permanent card from among them into your hand.	unique	activated		1	1	0	0	Oko, Lorwyn Liege // Oko, Shadowmoor Scion	not started		
@@ -13769,7 +13769,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 6b0f47ebd6c0	You may look at cards exiled with this creature, and you may play lands and cast spells from among those cards.	unique	static		1	1	0	0	Kheru Mind-Eater	not started		
 6b0fc74945d1	Until end of turn, creatures you control get +N/+N and gain menace and "Whenever this creature attacks, you gain N life."	unique	spell		1	1	0	0	Root Manipulation	not started		
 6b1199153087	Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.	unique	spell		1	1	1	1	Path to Exile	proved (own test)		
-6b13e2144762	{T}, Sacrifice a creature: Add {B}{B}.	unique	mana		1	1	1	0	Phyrexian Tower	implemented		
+6b13e2144762	{T}, Sacrifice a creature: Add {B}{B}.	unique	mana		1	1	1	1	Phyrexian Tower	proved (own test)		
 6b1442275c55	This creature can't be blocked by black and/or red creatures.	unique	static		1	1	0	0	Sacred Knight	not started		
 6b1b1e303114	As long as this enchantment has N or more quest counters on it, creatures you control get +N/+N.	candidate:6b1b1e303114	static		2	2	0	0	Beastmaster Ascension | Quest for the Goblin Lord	not started	unowned	
 6b1b8d32bc4b	At the beginning of combat on your turn, you may move a counter from target creature you control onto a second target creature you control.	unique	triggered		1	1	0	0	Tidus, Yuna's Guardian	not started		
@@ -23997,7 +23997,7 @@ ba112d2c7296	{M}: Target creature that's attacking alone gets +N/+N until end of
 ba137611f60e	[mode] Each opponent loses N life and you gain N life.	candidate:ba137611f60e	static		7	7	0	0	Gollum, Riddle Master | Let's Play a Game | Lobelia, Defender of Bag End	not started	unowned	
 ba1567b3e078	When this Vehicle enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.	unique	triggered		1	1	0	0	Strixhaven Skycoach	not started		
 ba1e29608c5a	When you sacrifice this creature while casting a spell with emerge, create a N/N colorless Eldrazi Horror creature token.	unique	triggered		1	1	0	0	Foul Emissary	not started		
-ba22fcce01ea	Tap an untapped artifact you control: Add {U}.	unique	mana		1	1	1	0	Urza, Lord High Artificer	implemented		
+ba22fcce01ea	Tap an untapped artifact you control: Add {U}.	unique	mana		1	1	1	1	Urza, Lord High Artificer	proved (own test)		
 ba24eae3431f	Artifact creatures you control have flying, double strike, vigilance, menace, lifelink, and ward {M}.	unique	static		1	1	0	0	One, Borg Evolved	not started		
 ba28b8edee5e	Whenever this creature attacks, defending player mills half their library, rounded up.	unique	triggered		1	1	1	0	Terisian Mindbreaker	implemented		
 ba29b7329355	{M}: Create a token that's a copy of target artifact. That token gains haste. Exile it at the beginning of the next end step.	unique	activated		1	1	0	0	Cogwork Assembler	not started		
@@ -30147,7 +30147,7 @@ e9d0ca97971c	As long as this creature has N or more +N/+N counters on it, it has
 e9d165226a6f	[mode] Destroy enchanted permanent.	unique	static		1	1	0	0	Quiet Disrepair	not started		
 e9d1a4b08aac	Enchanted creature is a Citizen with base power and toughness N/N. It has defender and loses all other abilities.	unique	static		1	1	0	0	Spider-Man No More	not started		
 e9d5d70c13e0	{M}, Remove a +N/+N counter from a creature you control: Draw a card.	candidate:e9d5d70c13e0	activated		4	4	0	0	Ray Fillet, Man Ray | Sage of Fables | Shapers of Nature	not started	unowned	
-e9d695e743eb	Tap N untapped Elves you control: Add {G}{G}{G}.	unique	mana		1	1	1	0	Heritage Druid	implemented		
+e9d695e743eb	Tap N untapped Elves you control: Add {G}{G}{G}.	unique	mana		1	1	1	1	Heritage Druid	proved (own test)		
 e9d74193e4ed	When ~ enters or leaves the battlefield, each opponent may investigate. Each opponent who doesn't loses N life. You investigate X times, where X is N plus the number of opponents who investigated this way.	unique	triggered		1	1	0	0	Wernog, Rider's Chaplain	not started		
 e9d763589289	When this creature enters, exile target player's graveyard.	candidate:e9d763589289	triggered		2	2	1	0	Angel of Finality | Boggart Trawler // Boggart Bog	implemented	unowned	
 e9da8f8e89bd	As long as there are no cards in your library, this creature has base power and toughness N/N and has flying and vigilance.	unique	static		1	1	0	0	Living Conundrum	not started		

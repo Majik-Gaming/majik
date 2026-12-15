@@ -160,15 +160,15 @@ public static class UrzaLordHighArtificerFactory
         // Mana ability — CR 605.1.
         //   "Tap an untapped artifact you control: Add {U}."
         // No {T} on Urza himself — the whole activation cost is the
-        // tap-another-artifact (tapsAsCost: false). Gated on an eligible
-        // untapped artifact existing; the cost taps it on activation.
+        // tap-artifact cost (tapsAsCost: false). ManaAbility checks and pays
+        // the declared cost for the current controller.
         // ----------------------------------------------------------------
         var tapArtifact = new TapAnotherUntappedArtifactCost(card);
         var manaAbility = new ManaAbility(
             source: card,
             controller: owner,
             manaGenerated: ManaCost.Parse("U"),
-            canActivateCheck: ManaRead.Cost(() => tapArtifact.CanPay(abilitySource.Controller ?? owner)),
+            canActivateCheck: ManaRead.Cost(static () => true),
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Other: "Taps an untapped artifact you control"), ManaAbilityCosts.Pays(tapArtifact)),
             tapsAsCost: false);
         card.AddAbility(manaAbility);

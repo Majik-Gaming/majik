@@ -843,9 +843,7 @@ public static class CardDefRuntime
             case ResolveEffectKind.DrawCards:
                 // CR 121.1, 614.1a, 704.5b — one draw primitive: replacements
                 // apply and an empty library flags the loss.
-                return new Effect(
-                    $"{def.Name}: draw {step.IntArg} card(s)",
-                    async rc => await Fx.DrawCardsAsync(rc.YouOf(controller), step.IntArg, rc).ConfigureAwait(false));
+                return Fx.ControllerDraws(step.IntArg, $"{def.Name}: draw {step.IntArg} card(s)", controller);
 
             case ResolveEffectKind.GainLife:
                 return Effect.WithContext(
@@ -3132,7 +3130,7 @@ public static class CardDefRuntime
     }
 
     private static IEffect BuildDrawCardEffect(DrawCardEffectDef def, ICard card, Player controller) =>
-        // CR 121.1 — through Fx.DrawCards, so a draw replacement (CR 614) gets
+        // CR 121.1 — through Fx.DrawCardsAsync, so a draw replacement (CR 614) gets
         // each draw and a draw from an empty library is flagged (CR 704.5b);
         // drawn by the controller as it resolves.
         Fx.ControllerDraws(card, def.Amount, $"{card.Name}: draw {def.Amount} card(s)", controller);

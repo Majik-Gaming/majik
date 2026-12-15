@@ -45,12 +45,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BoomerangFactory"/>). On resolution the live target is tapped
 ///   via <see cref="Fx.Tap"/> when it is still a permanent on the battlefield
 ///   (CR 608.2b illegal-target re-check); an illegal tap target is skipped.
-/// - <b>Draw</b> — the CASTER then draws one card (CR 121.1) via
-///   <see cref="Fx.DrawCards"/>. CR 608.2c — "Draw a card." is a separate,
-///   untargeted instruction, so it resolves regardless of whether the tap
-///   target is still legal. Empty-library draw flags the SBA loss
-///   (CR 704.5b) via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>
-///   rather than throwing.
+/// - <b>Draw</b> — the resolving controller then draws one card (CR 121.1,
+///   608.2c) via <see cref="Fx.DrawCardsAsync"/>. The resolver skips the spell
+///   if its sole target is illegal (CR 608.2b).
 /// </summary>
 [CardName("Ice")]
 public static class IceFactory
@@ -95,8 +92,8 @@ public static class IceFactory
     /// 1..1 "target permanent" request, no X. On resolution:
     ///   1. Tap the chosen permanent if it is still a legal target
     ///      (CR 701.27 / CR 608.2b).
-    ///   2. The caster draws one card (CR 121.1) — an untargeted instruction
-    ///      that resolves regardless of the tap target's legality (CR 608.2c).
+    ///   2. The spell's controller draws one card (CR 121.1, 608.2c).
+    /// If the only target is illegal, the spell does not resolve (CR 608.2b).
     /// </summary>
     /// <param name="caster">The player casting Ice; receives the draw.</param>
     /// <param name="resolver">Target resolver supplied by the caller's
@@ -120,19 +117,18 @@ public static class IceFactory
                 var raw = chosen.Targets[0][0];
                 return new IEffect[]
                 {
-                    Fx.Inline("Ice: tap target permanent, then draw a card", () =>
+                    new Effect("Ice: tap target permanent, then draw a card", async rc =>
                     {
                         // CR 701.27 / CR 608.2b — tap the target if it is
                         // still a permanent on the battlefield.
                         var live = resolver(raw);
+                        var controller = rc.YouOf(caster);
                         if (live is Permanent perm && perm.Zone == ZoneType.Battlefield)
                         {
-                            Fx.Tap(perm, caster);
+                            Fx.Tap(perm, controller);
                         }
 
-                        // CR 121.1 / CR 608.2c — the untargeted draw resolves
-                        // regardless of the tap target's legality.
-                        Fx.DrawCards(caster, 1);
+                        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                     }),
                 };
             });

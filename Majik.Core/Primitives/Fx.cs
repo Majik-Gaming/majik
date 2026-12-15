@@ -1116,13 +1116,18 @@ public static class Fx
     public static IEffect ControllerDraws(ICard source, int count, string description, Player? whenNoneIsKnown = null)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return new Effect(description, async ctx =>
+        return ControllerDraws(count, description, whenNoneIsKnown, source);
+    }
+
+    // Rule 109.5: spell templates without a source card draw for the resolving
+    // controller. The fallback is for callers executing an effect by itself.
+    internal static IEffect ControllerDraws(int count, string description, Player? legacyController, ICard? source = null) =>
+        new Effect(description, async ctx =>
         {
-            var you = (Player?)ctx.Controller ?? source.Controller ?? source.Owner ?? whenNoneIsKnown
-                ?? throw new InvalidOperationException($"{source.Name} has no controller or owner");
+            var you = (Player?)ctx.Controller ?? source?.Controller ?? source?.Owner ?? legacyController
+                ?? throw new InvalidOperationException($"{source?.Name ?? description} has no controller or owner");
             await DrawCardsAsync(you, count, ctx).ConfigureAwait(false);
         });
-    }
 
     /// <summary>
     /// Build a one-shot <see cref="IEffect"/> wrapping
