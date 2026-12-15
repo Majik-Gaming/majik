@@ -1604,7 +1604,7 @@ prep job-bad 70 j-old abc "$B2"
 check "a head that is not a full commit id is refused" line "SKIPPED 70 (the head and the main are full commit ids)"
 prep job-bad x j-old "$(tip_now j-old)" "$B2"
 check "so is a pull request that is no number" line "SKIPPED job-bad (not a pull request number)"
-check "none of those made a job" test -z "$(ls "$JOBS" | grep -E 'job-bad|^\.\.|^-x')"
+check "none of those made a job" test ! -e "$JOBS/job-bad" -a ! -e "$T/x"
 for argv in "--prepare job j-old $B2 $B2" "--prepare --dry-run job 1 j-old $B2 $B2" "--prepare --regenerate job 1 j-old $B2 $B2" "--publish job 1 j-old" \
     "--discard" "--discard a b" "--prepare --publish job 1 j-old $B2 $B2" "--merge-only --branch j-old" "--publish --dry-run job 1 j-old $B2"; do
     # shellcheck disable=SC2086  # the words are the point
