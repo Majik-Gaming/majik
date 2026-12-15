@@ -38,6 +38,8 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     private const string Cleric = "Lone Missionary";
     private const string GeneratedCreature = "Amateur Hero";
     private const string Land = "Radiant Fountain";
+    // Built from its text by the Oracle binder, where the two above are built from a definition (#6048).
+    private const string TextLand = "Adventurer's Inn";
     private static EntersGainLifeProof Proof() => new();
 
     [Fact]
@@ -343,18 +345,21 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Land)]
     [InlineData(GeneratedCreature)]
+    [InlineData(TextLand)]
     public Task AStackedGain_SurvivesSaveAndReplay(string name) => CheckStackedGain(name, compareBot: false);
 
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5533")]
-    [InlineData(Land)]
+    [Theory]
+    // Its definition is a card-definition file read by CardDefRuntime, whose origin is the later pull request of #6048.
+    [InlineData(Land, Skip = "Blocked by Majik-Gaming/majik#6048")]
     [InlineData(GeneratedCreature)]
+    [InlineData(TextLand)]
     public Task AStackedGain_ResolvesInTheBotsCopy(string name) => CheckStackedGain(name, compareBot: true);
 
     private static async Task CheckStackedGain(string name, bool compareBot)
     {
         const int seed = 591;
         GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [name], Battlefield: name == Land ? null : ["Plains", "Plains", "Plains"]),
+            new Seat(Hand: [name], Battlefield: name is Land or TextLand ? null : ["Plains", "Plains", "Plains"]),
             new Seat(), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();

@@ -130,7 +130,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>Where this ability's behaviour came from, as data, for a copy of the game to build
     /// again (#6048, <see cref="Simulation.TriggerProgram"/>). Set by the builder that makes the
     /// ability, and kept by every firing and copy of it. Null for an ability no program restores.</summary>
-    internal Simulation.TriggerProgram? Program { get; init; }
+    internal Simulation.TriggerProgram? Program { get; set; }
 
     /// <summary>The player this ability was built for, before it triggers (CR 603.3a).</summary>
     internal Player BuiltFor => _builtFor;
@@ -153,7 +153,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool CarriesOnlyItsProgram =>
         GetType() == typeof(TriggeredAbility) && Program is { } program
         && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
-        && OptionalPrompt is null && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
+        && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
         && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && InterveningIf is null && ActiveWhen is null && _targetRequestsFor is null && _interveningIfFor is null;
@@ -269,7 +269,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>#4141 — make this trigger a "you may" (CR 603.5) when its
     /// factory did not: <see cref="Majik.Core.CardData.OptionalTriggerBinder"/>.
     /// A prompt the factory declared is kept.</summary>
-    internal void MakeOptional(OptionalTriggerPrompt prompt) => OptionalPrompt ??= prompt;
+    internal void MakeOptional(OptionalTriggerPrompt prompt)
+    {
+        if (OptionalPrompt is not null) return;
+        OptionalPrompt = prompt;
+        // A line of text that asks is still that line: a copy of the game builds it again with the question (#6048,
+        // CR 603.5). Any other program is no longer the whole of the ability, which the question makes more than it.
+        if (Program is Simulation.TriggerProgram.TextProgram text) Program = text with { Prompt = prompt };
+    }
 
     /// <summary>
     /// CR 603.12 — a reflexive trigger, fired by an action taken while another
@@ -1069,7 +1076,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     private void ForgetChoices()
     {
-        _held = HeldTargets.None;
+        // Targets already empty stay the object they are: an ability of a game copy holds its own, which the
+        // shared HeldTargets.None would replace with the one every game's abilities hold (#6048).
+        _held = _held.Slots.Count == 0 ? _held : HeldTargets.None;
         _chosenModes = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.

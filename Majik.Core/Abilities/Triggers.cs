@@ -329,6 +329,17 @@ public static class Triggers
     }
 
     /// <summary>
+    /// CR 510.2, 603.2 — "Whenever ~ deals combat damage to a player, …". Fires on
+    /// <see cref="Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent"/> dealt by <paramref name="source"/> to a
+    /// player.
+    /// </summary>
+    public static ITriggerCondition OnCombatDamageToAPlayerSelf(Majik.Core.Cards.ICard source)
+    {
+        return new EventTriggerCondition<Majik.Core.Domain.DomainEvents.CombatDamageDealtEvent>(
+            (e, _) => ReferenceEquals(e.Source, source) && e.TargetPlayer != null);
+    }
+
+    /// <summary>
     /// CR 509.1h — "Whenever ~ blocks a creature, …" per-blocker trigger. Fires
     /// on <see cref="Majik.Core.Domain.DomainEvents.CreatureBlocksEvent"/> whose
     /// <c>Blocker</c> IS <paramref name="source"/> (reference match). The
