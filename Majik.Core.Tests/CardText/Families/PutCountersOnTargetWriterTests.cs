@@ -73,7 +73,7 @@ public sealed class PutCountersOnTargetWriterTests
     [Fact]
     public void AnotherKind_HasNoWriter()
     {
-        var write = () => DefinitionSource.Write(Hand(Put(1, kind: CounterType.MinusOneMinusOne)));
+        var write = () => DefinitionSource.Write(Hand(Put(1, kind: CounterType.Charge)));
 
         write.Should().Throw<NotSupportedException>();
     }
@@ -120,33 +120,20 @@ public sealed class PutCountersOnTargetWriterTests
         write.Should().Throw<NotSupportedException>();
     }
 
-    [Fact]
-    public void ADifferentTarget_HasNoWriter()
+    [Theory]
+    [InlineData("target artifact", "CardType.Artifact", "1, 1")]
+    [InlineData("up to one target creature", "CardType.Creature", "0, 1")]
+    [InlineData("each of up to two other target creatures you control", "ObjectFilter.YouControl", "0, 2")]
+    public void FilteredEntryWritesTheTypedTarget(string target, string filter, string count)
     {
-        var artifact = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)), 1, 1, new()) { Description = "target artifact" };
-
-        var write = () => DefinitionSource.Write(Hand(Put(1, targets: artifact)));
-
-        write.Should().Throw<NotSupportedException>();
-    }
-
-    [Fact]
-    public void AnOptionalTarget_HasNoWriter()
-    {
-        var upToOne = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, 1, new()) { Description = "up to one target creature" };
-
-        var write = () => DefinitionSource.Write(Hand(Put(1, targets: upToOne)));
-
-        write.Should().Throw<NotSupportedException>();
+        var line = $"When this creature enters, put a -1/-1 counter on {target}.";
+        FileOf(Row("Zz Fixture Counter", text: line)).Should().Contain("CounterType.MinusOneMinusOne")
+            .And.Contain(filter).And.Contain(count).And.NotContain(line);
     }
 
     // The frame's own reading and the pool's lines: the whole line is the family's, or no family's.
     [Theory]
     [InlineData("When this creature enters, put a +1/+1 counter on target creature. You gain 1 life.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on up to one target creature.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on another target creature.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on target creature you control.")]
-    [InlineData("When this creature enters, put a -1/-1 counter on target creature.")]
     [InlineData("When this creature enters, put X +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put six +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counters on target creature.")]

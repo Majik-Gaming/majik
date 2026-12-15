@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fiery Finish	hash	19e4e6886a64425c	
+Fiery Finish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Fiery Finish	1	family:targeted-damage(spell;7;creature)	Fiery Finish deals 7 damage to target creature.

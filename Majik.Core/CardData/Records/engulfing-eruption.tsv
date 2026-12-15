@@ -1,0 +1,4 @@
+card	line	proved by	text
+Engulfing Eruption	hash	fbab37e4b1ac6d7f	
+Engulfing Eruption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Engulfing Eruption	1	family:targeted-damage(spell;5;creature)	Engulfing Eruption deals 5 damage to target creature.

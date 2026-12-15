@@ -5,6 +5,8 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -126,11 +128,19 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static async Task<(bool Cast, string Before, string After, string Problems)> Play(string name, bool leaveAtOnce)
     {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var counters = new PutCountersOnTargetFamily();
+        var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
+            .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
+                PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
+        string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
         var t = LiveTable.Create(
-            new Seat(Hand: [name, Bounce, .. Hand], Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library),
+            new Seat(Hand: [name, Bounce, .. Hand], Battlefield: board, Graveyard: Graveyard, Library: Library),
             new Seat(Hand: Hand, Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library));
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
+        if (needsExtraTarget)
+            t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
         string? before = null, after = null;
         var moved = false;
 

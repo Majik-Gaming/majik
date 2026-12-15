@@ -1,0 +1,173 @@
+using System.Collections.Immutable;
+using FluentAssertions;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Decisions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The standalone fixed creature-damage spells. Each is cast by name for its printed cost at two and three
+/// seats. The selected creature takes the spell's damage once (CR 115.1a, 120.1, 120.3e). The other 36 cards carry a
+/// sibling paragraph or another face, which these games do not drive.</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(TargetedDamageFamily), "family:targeted-damage", "row:d45bd08ad973")]
+[PlaysFamily(TargetedDamageFamily.FamilyName)]
+public sealed class TargetedDamageLinesInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
+
+    private static WholeLineFamily Family => FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
+
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        card.Layout == "normal" && card.Faces.Count == 0
+        && PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number);
+
+    public static TheoryData<string, int, string, bool> Standalones() => new()
+    {
+        { "Bathe in Dragonfire", 4, "{2}{R}", false },
+        { "Bombard", 4, "{2}{R}", true },
+        { "Breath of Fire", 2, "{1}{R}", true },
+        { "Command the Storm", 5, "{4}{R}", true },
+        { "Concentrated Fire", 5, "{3}{R}", true },
+        { "Direct Hit", 5, "{2}{R}", false },
+        { "Electrify", 4, "{3}{R}", true },
+        { "Engulfing Eruption", 5, "{2}{R}{R}", false },
+        { "Explosive Shot", 4, "{1}{R}", false },
+        { "Fiery Finish", 7, "{4}{R}{R}", false },
+        { "Flame Slash", 4, "{R}", false },
+        { "Ragefire", 3, "{1}{R}", false },
+        { "Repulsor Rays", 3, "{R}", false },
+        { "Scorching Shot", 5, "{R}{R}", false },
+    };
+
+    [Fact]
+    public void TheClaimedCardsAreExactlyTheStandalonesWithGames() =>
+        Family.PlayedCards().Should().BeEquivalentTo(Standalones().Select(row => (string)row[0]));
+
+    [Theory]
+    [MemberData(nameof(Standalones))]
+    public async Task TheSpellPaysItsPrintedCostAndDamagesOnlyItsCreature(string name, int amount, string cost, bool instant)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        Family.LinesOf(name).Should().ContainSingle();
+        row.ManaCost.Should().Be(cost);
+        LineText.IsA(row, "Instant").Should().Be(instant);
+
+        foreach (var threeSeats in new[] { false, true })
+        {
+            using var game = new TestGame(alice: new(Deck: [name]), carol: threeSeats ? new() : null);
+            var opponent = threeSeats ? game.Carol : game.Bob;
+            var target = (Permanent)game.Place(opponent, threeSeats ? "Grizzly Bears" : "Wall of Stone");
+            var bystander = (Permanent)game.Place(game.Alice, "Wall of Stone");
+            var targetRef = target.Ref;
+            var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
+            game.Place(game.Alice, card, ZoneType.Hand);
+            game.SetTurn(opponent);
+            var hits = game.Record<DamageDealtEvent>();
+            game.AddMana(game.Alice, SpellLines.Mana(cost));
+
+            if (!instant)
+            {
+                SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card), "a sorcery waits for its controller's main phase (CR 307.1)");
+                game.Alice.ManaPool.IsEmpty.Should().BeFalse();
+                game.SetTurn(game.Alice);
+            }
+
+            (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{name} is cast on a creature (CR 115.1a)");
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue("the cast paid the whole printed cost");
+            hits.Should().BeEmpty("the spell has not resolved");
+            var source = card.Ref;
+            var history = game.Services.TurnState;
+            var previous = history.DamageCount;
+            await game.ResolveAsync();
+
+            var hit = hits.Should().ContainSingle().Subject;
+            (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));
+            history.DamageCount.Should().Be(previous + 1);
+            history.WasDealtDamageBy(targetRef, source, combat: false).Should().BeTrue();
+            target.Zone.Should().Be(threeSeats ? ZoneType.Graveyard : ZoneType.Battlefield);
+            if (!threeSeats) target.MarkedDamage.Should().Be(amount);
+            bystander.MarkedDamage.Should().Be(0);
+            game.Players.Should().OnlyContain(seat => seat.LifeTotal == 20);
+            SpellLines.HasResolved(game, card, row);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [ExpectsRefusedAnswer(typeof(ChooseTargets))]
+    public async Task BatheRefusesAPlayerOrAPlaneswalker_AndCanTargetItsCastersCreature(bool planeswalker)
+    {
+        using var game = new TestGame();
+        var row = EmbeddedCardRepository.Shared.GetByName("Bathe in Dragonfire")!;
+        var card = SpellLines.InHandWithItsMana(game, row);
+        var own = (Permanent)game.Place(game.Alice, "Wall of Stone");
+        object illegal = planeswalker ? await game.EnterAsync(game.Bob, "Karn Liberated") : game.Bob;
+
+        SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, illegal), "the target must be a creature (CR 115.1a)");
+        game.Alice.ManaPool.Total.Should().Be(3);
+        (await game.CastAsync(game.Alice, card, own)).Should().BeTrue();
+        await game.ResolveAsync();
+        own.MarkedDamage.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task BathesOnlyTargetLeavesAndReturns_AndTheSpellDoesNotResolve()
+    {
+        using var game = new TestGame();
+        var row = EmbeddedCardRepository.Shared.GetByName("Bathe in Dragonfire")!;
+        var card = SpellLines.InHandWithItsMana(game, row);
+        var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+        var original = wall.Ref;
+        var hits = game.Record<DamageDealtEvent>();
+
+        (await game.CastAsync(game.Alice, card, wall)).Should().BeTrue();
+        game.Leave(wall, ZoneType.Hand);
+        game.Enter(game.Bob, wall);
+        await game.ResolveAsync();
+
+        wall.Ref.Should().NotBe(original, "the returning creature is a new object (CR 400.7)");
+        wall.MarkedDamage.Should().Be(0);
+        hits.Should().BeEmpty("the spell's only target is illegal (CR 608.2b)");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task BathesDamageIsModifiedByPreventionAndReplacementInTheChosenOrder()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Bathe in Dragonfire")!;
+        var marks = new List<int>();
+        foreach (var pick in new[] { 0, 1 })
+        {
+            using var game = new TestGame();
+            game.Place(game.Alice, "Furnace of Rath");
+            var shield = new PreventNextNDamageToAnyTargetShield(2);
+            game.Services.Replacements.Register(shield);
+            var card = SpellLines.InHandWithItsMana(game, row);
+            var wall = (Permanent)game.Place(game.Bob, "Wall of Stone");
+            var hits = game.Record<DamageDealtEvent>();
+            game.Script(game.Bob).QueueReplacementOrder(pick);
+
+            (await game.CastAsync(game.Alice, card, wall)).Should().BeTrue();
+            shield.RemainingPool.Should().Be(2);
+            await game.ResolveAsync();
+
+            game.Script(game.Bob).ReplacementOrdersAsked.Should().ContainSingle();
+            game.Script(game.Alice).ReplacementOrdersAsked.Should().BeEmpty();
+            shield.RemainingPool.Should().Be(0);
+            hits.Should().ContainSingle().Which.Amount.Should().Be(wall.MarkedDamage);
+            marks.Add(wall.MarkedDamage);
+            SpellLines.HasResolved(game, card, row);
+        }
+        marks.Should().BeEquivalentTo([4, 6], "the chooser applies prevention and doubling in either order (CR 120.4b, 616.1)");
+    }
+}

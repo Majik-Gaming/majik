@@ -49,6 +49,19 @@ public sealed class PutCountersEffectFamilyTests
     }
 
     [Theory]
+    [InlineData("put a -1/-1 counter on target creature", false, 1)]
+    [InlineData("put three -1/-1 counters on each of up to two target creatures", true, 3)]
+    public void NegativeCountersRoundTrip(string phrase, bool distributive, int count)
+    {
+        var (node, targets, written) = Read(phrase);
+
+        node.Should().Be(new EffectDef.PutCounters(new Affected.Target(0, distributive), CounterType.MinusOneMinusOne, count));
+        node!.Intent.Should().Be(Majik.Core.Cards.BotIntent.Removal);
+        targets.Should().ContainSingle().Which.Max.Should().Be(distributive ? 2 : 1);
+        written.Should().Be(phrase);
+    }
+
+    [Theory]
     [InlineData("put a +1/+1 counters on target creature")]
     [InlineData("put two +1/+1 counter on target creature")]
     [InlineData("put an +1/+1 counter on target creature")]
@@ -57,14 +70,16 @@ public sealed class PutCountersEffectFamilyTests
     [InlineData("put zero +1/+1 counters on target creature")]
     [InlineData("put six +1/+1 counters on target creature")]
     [InlineData("put X +1/+1 counters on target creature")]
-    [InlineData("put a -1/-1 counter on target creature")]
     [InlineData("put a shield counter on target creature")]
     [InlineData("put on target creature")]
     [InlineData("put a +1/+1 counter")]
     [InlineData("put a +1/+1 counter on")]
     [InlineData("put a +1/+1 counter on this creature")]
     [InlineData("put a +1/+1 counter on each creature you control")]
-    [InlineData("put a +1/+1 counter on each of up to two target creatures")]
+    [InlineData("put a +1/+1 counter on up to two target creatures")]
+    [InlineData("put a +1/+1 counter on each of up to two  target creatures")]
+    [InlineData("put a +1/+1 counter on each of target creature")]
+    [InlineData("put a +1/+1 counter on up to two target creatures each")]
     [InlineData("put a +1/+1 counter on target creature and you gain 1 life")]
     [InlineData("Put a +1/+1 counter on target creature")]
     [InlineData("remove a +1/+1 counter from target creature")]
@@ -93,7 +108,7 @@ public sealed class PutCountersEffectFamilyTests
     {
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([TargetSpec.CreaturePermanent]);
-        var other = new EffectDef.PutCounters(new Affected.Target(0), CounterType.MinusOneMinusOne, 1);
+        var other = new EffectDef.PutCounters(new Affected.Target(0), CounterType.Charge, 1);
         var distributive = new EffectDef.PutCounters(new Affected.Target(0, Distributive: true), CounterType.PlusOnePlusOne, 1);
         var self = new EffectDef.PutCounters(new Affected.ThisObject(), CounterType.PlusOnePlusOne, 1);
 

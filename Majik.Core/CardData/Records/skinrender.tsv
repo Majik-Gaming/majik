@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skinrender	hash	5b896a0e235088ec	
+Skinrender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Zombie 3/3
+Skinrender	1	family:put-counters-on-target(enters-filtered;-1/-1;3;target creature)	When this creature enters, put three -1/-1 counters on target creature.

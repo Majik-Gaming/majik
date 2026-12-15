@@ -83,7 +83,12 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     private static string WritePlural(string body) => CreatureNoun.Replace(body, "creatures", 1);
 
-    public string Render(TargetSpec node, IRenderer renderer)
+    public string Render(TargetSpec node, IRenderer renderer) => Print(node);
+
+    /// <summary>Derive a generated definition's prompt label from its typed target terms.</summary>
+    internal static TargetSpec Describe(TargetSpec node) => node with { Description = Print(node) };
+
+    internal static string Print(TargetSpec node)
     {
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector
             || node.Rules.DistinctFromRequest is not null || node.Rules.ControlledByRequest is not null)
