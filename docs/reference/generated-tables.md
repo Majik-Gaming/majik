@@ -87,6 +87,12 @@ pool and proof records when the reports are made.
 and prune obsolete ones, build the updated records and run `tools/catalog.sh --update-facts`. Run `tools/catalog.sh`
 to read the reports under `artifacts/catalog/`.
 
+The reports are not tracked, so `CatalogCalculationTests` guards the calculation in the same CI jobs. It pins what is read
+from the printed pool (row and node text, kind, cards, lines, examples and coverage) as two digests, and works out the
+figures that follow from records, readers and proofs a second time. Proving a card changes neither. The digests change
+only with a pool refresh or a change to how a printed line is cut; the pull request that updates them says what changed,
+from the reports of `tools/catalog.sh` on both revisions.
+
 ### Exception lists as data files (#5828)
 
 A list of exceptions that card pull requests edit is a data file, not a C# dictionary: one entry per line,

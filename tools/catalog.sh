@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Generate the seven ability catalog reports from the pool, records and readers, and print the summary.
+# Generate the seven ability catalog reports from the pool, records and readers, and print the summary and the
+# first 20 units of the work list (next.tsv). Needs no network once the packages are restored.
 #
 #   tools/catalog.sh [--out DIR] [--history FILE]
 #   tools/catalog.sh --update-facts
@@ -120,6 +121,10 @@ awk -F'\t' '
         printf "\nD0 gate: node coverage at 3+ cards is %.2f times row coverage (%d / %d): %s\n", ratio, nodes, rows,
             (ratio >= 1.5 ? "PASS (at least 1.5)" : "FAIL (under 1.5; D0 goes back to the owner, L11 does not start)")
     }' "$summary"
+
+echo
+echo "Work list, first 20 of $(($(wc -l <"$output/next.tsv") - 1)) units ($output/next.tsv)"
+awk -F'\t' 'NR <= 21 { printf "  %4s  %-28s %7s  %7s  %-9s %s\n", $1, $2, $4, $7, $9, substr($10, 1, 90) }' "$output/next.tsv"
 
 if [[ -n $history ]]; then
     today=$(date -u +%F)

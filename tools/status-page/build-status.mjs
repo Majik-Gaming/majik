@@ -51,7 +51,7 @@ const shared = rows.filter(r => +r.cards >= 2)
     r.examples.split(' | ').slice(0, 3).join(', ')]);
 const famData = families.filter(f => f.family !== 'candidate' && f.family !== 'unique')
   .map(f => [f.family, f.kind, +f.rows, +f['rows done'], +f.cards, f.status, f.owner]);
-const commit = process.env.GITHUB_SHA || execFileSync('git', ['-C', here, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const commit = process.env.GITHUB_SHA || execFileSync('git', ['-C', import.meta.dirname, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const data = { summary, kinds, shared, famData, commit, built: new Date().toISOString().slice(0, 16).replace('T', ' ') };
 
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Majik ability status</title>

@@ -110,6 +110,9 @@ public static class AbilityCatalog
         IReadOnlyList<Pair> Pairs, Index Index, Owners Owners)
     {
         internal IReadOnlyDictionary<string, Standing> Standings { get; init; } = new Dictionary<string, Standing>();
+
+        /// <summary>What each refused card still needs, from which <see cref="Unit.Unlocks"/> is counted.</summary>
+        internal IReadOnlyList<CatalogUnlocks.Card> Refused { get; init; } = [];
     }
 
     /// <summary>The card count a unit needs to be shared, for the <c>completes</c> column of nodes.tsv.</summary>
@@ -403,7 +406,7 @@ public static class AbilityCatalog
         owners.ThrowIfStale(built, ranked);
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
-        return new Result(built, families, summary, nodes, ranked, pairs, index, owners) { Standings = standings };
+        return new Result(built, families, summary, nodes, ranked, pairs, index, owners) { Standings = standings, Refused = needs };
     }
 
     private static HashSet<string> KeywordFamilies(CardEntity card, PrintedLine line, string? claim, IReadOnlyList<string> proofs)
