@@ -90,13 +90,28 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         await PayAndActivate(game, table.You, source, reading);
         Stats(affected).Should().Be((p, t));
         game.Services.Stack.Count.Should().Be(1);
+        // CR 602.5b: spent as it is activated, so also in response to itself, and still after it resolves.
+        if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
         await game.ResolveAsync();
         Stats(affected).Should().Be((p + power, t + toughness));
+        if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
         Stats((Permanent)opponent).Should().Be((2, 2));
         if (limited) Stats((Permanent)ally).Should().Be((3, 3));
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
         await game.RunTurnAsync(table.Active);
         Stats(affected).Should().Be((p, t));
+    }
+
+    private static async Task RefusesAnotherUse(TestGame game, Player player, ActivatedAbility ability, LineReading reading)
+    {
+        var stack = game.Services.Stack.Count;
+        var units = ManaPayment.Pay(reading.Parameters.Split(';')[3], 0, 0).Units;
+        ManaPayment.Add(game, player, units);
+        var mana = player.ManaPool.Total;
+        (await game.ActivateAsync(player, ability)).Should().BeFalse();
+        player.ManaPool.Total.Should().Be(mana).And.BePositive();
+        game.Services.Stack.Count.Should().Be(stack);
+        player.EmptyManaPool();
     }
 
     // CR 602.5b: once belongs to the object and the successful activation, including one later countered.
