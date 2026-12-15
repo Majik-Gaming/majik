@@ -1004,7 +1004,7 @@ public sealed partial class ContinuousEffectsService
     /// </summary>
     private static CreatureCharacteristics SeedFaceDown(Permanent permanent, HashSet<IAbility>? granted)
     {
-        var chars = new CreatureCharacteristics { Power = 2, Toughness = 2, Name = "", ManaCost = "" };
+        var chars = new CreatureCharacteristics { Power = FaceDownSize, Toughness = FaceDownSize, Name = "", ManaCost = "" };
         chars.Types.Add(Majik.Core.Cards.Types.CardType.Creature);
         var own = permanent.FaceDownAbilitiesKept(removed: false);
         foreach (var kw in permanent.AbilitiesOnUpFace.OfType<KeywordAbility>())
@@ -1015,6 +1015,8 @@ public sealed partial class ContinuousEffectsService
         }
         return chars;
     }
+
+    internal const int FaceDownSize = 2;
 
     /// <summary>CR 205.3d — layer 4 has applied, so the card types are final: an
     /// object that is no creature and not kindred has no creature types.</summary>

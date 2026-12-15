@@ -61,7 +61,7 @@ public static class OracleLines
         "Cleave", "Squad", "Offspring", "Bargain", "Casualty", "Craft", "Living weapon", "Battle cry", "Afflict",
         "Mentor", "Training", "Myriad", "Melee", "Dethrone", "Evolve", "Extort", "Fabricate", "Modular", "Sunburst",
         "Bloodthirst", "Devour", "Enlist", "Backup", "Read ahead", "Daybound", "Nightbound", "Decayed", "Echo",
-        "Fading", "Vanishing", "Cumulative upkeep", "Phasing", "Flanking", "Soulbond", "Hideaway", "Champion", "Bushido",
+        "Fading", "Vanishing", "Cumulative upkeep", "Phasing", "Flanking", "Soulbond", "Hideaway", "Champion", "Bushido", "Soulshift",
         "Partner", "Companion", "Ingest", "Awaken", "Prototype", "Freerunning", "Gift", "Impending", "Saddle",
         "Enchant", "Landwalk", "Islandwalk", "Swampwalk", "Forestwalk", "Mountainwalk", "Plainswalk", "Scavenge",
         "Exploit", "Outlast", "Renown", "Prowl", "Miracle", "Forecast", "Aftermath", "Fuse", "Hexproof from",

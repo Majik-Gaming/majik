@@ -26,6 +26,7 @@ Blood Servitor	kept
 Bloodhall Priest	unmeasured
 Bloodthirsty Adversary	no-effect
 Boggart Harbinger	no-effect
+Bone Pit Brute	no-effect
 Bonny Pall, Clearcutter	kept
 Borderland Ranger	kept
 Borrowed Time	duration
@@ -57,6 +58,8 @@ Craterhoof Behemoth	no-effect
 Cultivator Colossus	kept
 Cursed Courtier	lost
 Daring Waverider	no-effect
+Daybreak Charger	no-effect
+Daybreak Combatants	no-effect
 Deadshot Minotaur	unmeasured
 Deathcap Marionette	kept
 Deep-Cavern Bat	duration
@@ -96,6 +99,7 @@ Flickerwisp	kept
 Floodpits Drowner	kept
 Forecasting Fortune Teller	kept
 Foundation Breaker	kept
+Friendly Ghost	no-effect
 Frilled Mystic	no-effect
 Frost Lynx	no-effect
 Fury	kept
@@ -119,6 +123,7 @@ Grave Titan	kept
 Gravedigger	kept
 Gray Merchant of Asphodel	lost
 Grief	kept
+Guardian of Pilgrims	no-effect
 Harbinger of the Tides	no-effect
 Healer of the Glade	kept
 Heaped Harvest	kept
@@ -135,12 +140,14 @@ Ichor Wellspring	kept
 Imperial Recruiter	kept
 Inferno Titan	kept
 Ingot Chewer	kept
+Jadecraft Artisan	no-effect
 Jadelight Ranger	kept
 Jewel Thief	kept
 Journey to Nowhere	kept
 Keldon Marauders	differs
 Kessig Malcontents	lost
 Khalni Gem	kept
+Kinsbaile Skirmisher	no-effect
 Kitchen Finks	kept
 Kitesail Freebooter	duration
 Knight of Autumn	no-effect
@@ -224,6 +231,7 @@ Revolutionist	kept
 Riftwing Cloudskate	kept
 Roiling Dragonstorm	kept
 Roxanne, Starfall Savant	kept
+Rubblebelt Boar	no-effect
 Rumbling Sentry	no-effect
 Rune-Scarred Demon	kept
 Sailor of Means	kept
@@ -288,6 +296,7 @@ Sungold Sentinel	kept
 Sunpearl Kirin	kept
 Sunspine Lynx	no-effect
 Temple Acolyte	kept
+Tenth District Guard	no-effect
 Teroh's Faithful	kept
 Tersa Lightshatter	kept
 Thalia's Lancers	no-effect
@@ -321,6 +330,7 @@ Vinereap Mentor	kept
 Voldaren Epicure	kept
 Voltaic Brawler	no-effect
 Voracious Greatshark	unmeasured
+Vulshok Heartstoker	no-effect
 Wall of Blossoms	kept
 Wall of Omens	kept
 Wary Thespian	no-effect
@@ -337,5 +347,6 @@ Wispmare	kept
 Wistfulness	kept
 Witching Well	no-effect
 Wood Elves	no-effect
+Yeva's Forcemage	no-effect
 Zealous Conscripts	no-effect
 Zoraline, Cosmos Caller	kept

@@ -64,7 +64,7 @@ judged again.
 
 **A quiet agent** (#5851). An agent can stop without a word, so every open pull request
 with the label `needs-agent` or `hold` is timed, except a draft and one the merge queue can still
-merge. The time runs from the first pass that saw the label on the head commit, or from the
+merge (a red or conflicted draft without `needs-agent` is timed too, below). The time runs from the first pass that saw the label on the head commit, or from the
 last comment written or edited since. After 45 minutes (`--quiet-after MINUTES`) the pass
 prints `<number> NEEDS-AGENT <label>, no activity for <m> min` and wakes, once for each
 head commit. It costs no extra GitHub call. Only
@@ -75,7 +75,8 @@ this, check the agent on the pull request and replace it only if it has stopped.
 on, is in the merge queue, or has the label `shepherd` (the way a pull request with
 auto-merge off opts in); also one the queue dropped in the last 6 hours. Pull request
 numbers on the command line limit the pass to them. The holder handles refreshes and
-triage on a pull request labelled `hold`, even when it is named on the command line.
+triage on a pull request labelled `hold`, even when it is named on the command line (on a draft the
+label changes nothing).
 The shepherd reports `HELD <number> conflicts with main; the holder refreshes` once per head
 commit. A loop tracks every pull request it has seen with `hold` and reports when it is merged or
 closed, also after the label is gone; this alone never refreshes or labels it.
@@ -98,7 +99,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
 | `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft is green but client-contract is red`: read that log |
-| `READY <number> draft is green ...` | Mark it ready (`gh pr ready <number>`) and start its reviewer |
+| `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
 | `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
@@ -110,8 +111,43 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
 Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
 and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
-`hold` or `needs-agent`. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
+`needs-agent` or a reviewer has started (a comment beginning `<!-- review:start -->`). `hold` does not hide it: a draft is never refreshed, so on a draft `hold` changes nothing. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
 wakes once per head (`red draft, no activity`) unless its failing client contract has its own wake. The shepherd never marks a draft ready.
+
+**Reviewers** (`Majik-Gaming/majik.project#204`).
+
+- **The shepherd holds nothing.** It writes no label of its own and no comment, and removes none. `hold`
+  stays a person's or an agent's act: the main session labels a pull request `hold` when it marks it ready
+  and starts a reviewer, and the reviewer removes it when it enqueues. While `hold` is on a pull request
+  out of draft, the shepherd leaves its refreshes and triage to the holder, reports its conflicts
+  (`HELD`), times it (`hold, no activity for <m> min`), and tracks it to its merge or closure.
+- **`READY`** is said for a green draft (above) and for a green pull request out of draft with no
+  reviewer, once for each head commit. The second needs: no `hold`, no `needs-agent`, no `shepherd`
+  label, no review start comment (`<!-- review:start -->`, which the reviewer posts first), no auto-merge
+  request, no queue entry or queue event, no conflict, and 90 s since the later of the commit time and the
+  last pull request update (giving auto-merge time to settle). On a draft only a review start or `needs-agent`
+  hides it, not `hold`. A pull request
+  whose older comments the poll cannot all read (it reads the last 100) and that has no recorded review
+  start is not called `READY`: it wakes the session once for each head (`WAKE <n> green; check older comments
+  for a review start before assigning a reviewer`). The review handoff stays in effect while the pull
+  request meets these conditions. Ordinary `UNQUEUED` triage still applies after a review has started.
+- **Once for each head after a lost state directory.** "Once" is kept in the state file (`ready:<n>:<sha>`).
+  If that file is lost, a head GitHub still shows as taken is not said again: a review start comment, or
+  (out of draft) a `hold`. Otherwise one `READY` repeats for that head: a draft, and a pull request out of draft
+  that nobody has held or started a review on. The repeat is one event, never a write to GitHub. A review
+  that was already running when the new watcher first started, with neither `hold` nor a review start
+  comment, is such a case: at rollout label each one `hold`, or note it in the state file as
+  `reviewed:<number> <epoch>`; a running review on a draft needs the review start recorded, as `hold` does
+  not hide a draft.
+- **Route.** `route architect (<what>: <file>)` when a changed file matches a row of
+  [`review-routes.txt`](review-routes.txt) (the umbrella `CLAUDE.md` list of crucial or complex changes, as path
+  regexes), else `route reviewer`. Missing routes, incomplete file lists and renames whose source path
+  GitHub does not return go to the architect. A row that matches no tracked file fails the tests.
+- **Provider.** `built by claude|codex, review with <the other>`, from the body line `Built by:`, the
+  commits' `Co-Authored-By` trailers, or the legacy Claude Code footer, in that order. With no match it
+  reports `built by unknown`.
+- The open-list poll reads readiness, the first 100 changed files and the latest 50 commit messages together.
+  It does not make another read to emit `READY`. On a rate limit the shepherd exits without retrying.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
 `tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
@@ -126,7 +162,8 @@ echo 5975 >>"${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik/wake-on-merge"
 ```
 
 It is read every pass, so add and remove numbers without a restart. These numbers (and `--wake-on-merge`)
-are also watched and refreshed like any other. Pull requests labelled `hold` need no entry. A new watch skips merges and closures from before the watch began.
+are also watched and refreshed like any other. Pull requests labelled `hold` need no entry, so every pull
+request that was held is reported when it merges or closes. A new watch skips merges and closures from before the watch began.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
 `wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
@@ -152,7 +189,7 @@ request comes from this script's lines and events.
 
 It never merges, closes or force-pushes, and never enqueues a pull request that was not
 already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
-Labels and comments go through the REST API, a second apart.
+It puts one label on, `needs-agent`, and writes one comment with it. Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
 `engine` shard.

@@ -119,18 +119,41 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         NumberedInstancesMatch(printed, abilities).Should().Be(matches);
     }
 
+    [Fact]
+    public void GaramiHasExactlyTwoPrintedSoulshiftFours()
+    {
+        using var game = new TestGame();
+        const string name = "Forked-Branch Garami";
+        var garami = game.Place(game.Alice, name);
+        var printed = KeywordBinder.PrintedKeywords(Repo.GetByName(name)!);
+        printed.Select(k => (k.Name, k.Arg)).Should().Equal(("Soulshift", (int?)4), ("Soulshift", (int?)4));
+        NumberedInstancesMatch(printed, garami.Abilities).Should().BeTrue();
+
+        var marker = garami.Abilities.OfType<KeywordAbility>().First(k => k.Keyword == "Soulshift");
+        var trigger = garami.Abilities.OfType<TriggeredAbility>().First(t => t.KeywordName == "Soulshift");
+        NumberedInstancesMatch(printed, garami.Abilities.Append(marker)).Should().BeFalse();
+        NumberedInstancesMatch(printed, garami.Abilities.Append(trigger)).Should().BeFalse();
+        NumberedInstancesMatch(printed, garami.Abilities.Where(a => !ReferenceEquals(a, marker))).Should().BeFalse();
+        NumberedInstancesMatch(printed, garami.Abilities.Where(a => !ReferenceEquals(a, trigger))).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData("Bushido")]
     [InlineData("Bushido X")]
     [InlineData("Bushido -1")]
     [InlineData("Bushido 2—{W}")]
     [InlineData("Bushido 2147483648")]
+    [InlineData("Soulshift")]
+    [InlineData("Soulshift X")]
+    [InlineData("Soulshift -1")]
+    [InlineData("Soulshift 4—{W}")]
+    [InlineData("Soulshift 2147483648")]
     public void UnsupportedPrintedValuesDoNotCreateAFixedTrigger(string text)
     {
         using var game = new TestGame();
         var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         KeywordBinder.Bind(bearer, new CardEntity { OracleText = text }, game.Alice, game.Services.Effects);
-        bearer.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");
+        bearer.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == text.Split(' ')[0]);
     }
 
     // CR 702.45a — bushido is a creature's: another permanent that prints it has the keyword and no trigger.

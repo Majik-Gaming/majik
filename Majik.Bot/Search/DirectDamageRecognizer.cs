@@ -38,8 +38,11 @@ internal static class DirectDamageRecognizer
     /// </summary>
     // SharedCardData.Repo: the bot-wide shared EmbeddedCardRepository — safe
     // under concurrent DamageToPlayer calls (read-only immutable dictionary).
-    public static int DamageToPlayer(ICard card) =>
-        Cache.GetOrAdd(card.Name, static name => Scan(SharedCardData.Repo.GetByName(name)?.OracleText));
+    public static int DamageToPlayer(ICard card) => DamageToPlayer(card.Name);
+
+    /// <summary><see cref="DamageToPlayer(ICard)"/> by card name.</summary>
+    public static int DamageToPlayer(string cardName) =>
+        Cache.GetOrAdd(cardName, static name => Scan(SharedCardData.Repo.GetByName(name)?.OracleText));
 
     /// <summary>
     /// Scan oracle text for the burn-reach patterns; modal cards (multiple matches)

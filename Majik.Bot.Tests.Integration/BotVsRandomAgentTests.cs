@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Bot.Tests.Integration.Helpers;
@@ -5,12 +8,14 @@ using Majik.Core.Api;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Random;
+using Majik.Core.Zones;
 using Xunit;
+using Xunit.Abstractions;
 using Majik.Core.Payments;
 
 namespace Majik.Bot.Tests.Integration;
 
-public class BotVsRandomAgentTests
+public class BotVsRandomAgentTests(ITestOutputHelper output)
 {
     /// <summary>
     /// Fixed seeds for each match. A deterministic seed drives the game RNG
@@ -62,16 +67,32 @@ public class BotVsRandomAgentTests
     [Fact]
     public async Task SeededBot_BeatsRandomAgent_AtLeast70Pct()
     {
-        int wins = 0;
-        for (int i = 0; i < Seeds.Length; i++)
-        {
-            int seed = Seeds[i];
+        var measure = Environment.GetEnvironmentVariable("MAJIK_SOULSHIFT_MEASURE") == "1";
+        if (measure)
+            foreach (var seed in Seeds.Take(5)) await Play(seed, fingerprint: false);
 
-            var facade = GameFacade.Create(
+        using var process = Process.GetCurrentProcess();
+        var cpu = process.TotalProcessorTime;
+        var bytes = GC.GetTotalAllocatedBytes(precise: true);
+        int wins = 0;
+        foreach (var seed in Seeds)
+        {
+            if (await Play(seed, fingerprint: measure)) wins++;
+        }
+        if (measure)
+            output.WriteLine(FormattableString.Invariant($"SOULSHIFT n={Seeds.Length} cpu_ms/game={(process.TotalProcessorTime - cpu).TotalMilliseconds / Seeds.Length:F2} bytes/game={(GC.GetTotalAllocatedBytes(precise: true) - bytes) / Seeds.Length}"));
+        wins.Should().BeGreaterThanOrEqualTo(14,
+            $"bot should win ≥70 %% of 20 fixed-seed matches; won {wins}/20");
+
+        async Task<bool> Play(int seed, bool fingerprint)
+        {
+            using var facade = GameFacade.Create(
                 aliceName: "Burn-Bot",
                 bobName: "Random",
                 aliceDeck: BuildTestDeck(),
                 bobDeck:   BuildTestDeck());
+            var events = new List<string>();
+            if (fingerprint) facade.EventBus.SubscribeObserver(e => events.Add(e.GetType().Name));
 
             // Seed the game RNG so library shuffle (CR 103.1) is deterministic.
             // BotConfig.RandomSeed seeds the agent's internal tie-break RNG.
@@ -81,10 +102,16 @@ public class BotVsRandomAgentTests
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             await facade.StartFullGameAsync(maxTurns: 30, ct: cts.Token, rng: new GameRandom(seed));
             var result = await facade.FullGameTask!;
-
-            if (ReferenceEquals(result.Winner, facade.Alice)) wins++;
+            if (fingerprint)
+            {
+                var zones = facade.Seats.SelectMany(seat => new[] { $"{seat.Name} {seat.LifeTotal}" }
+                    .Concat(Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).Select(z =>
+                        $"{z}: {string.Join(",", seat.Zones.GetZone(z).CardsView.Select(c => c.Name))}")));
+                var signature = string.Join('\n', zones.Concat(events));
+                var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signature)));
+                output.WriteLine($"SOULSHIFT seed={seed} winner={result.Winner?.Name} turns={result.TurnsPlayed} events={events.Count} fingerprint={digest}");
+            }
+            return ReferenceEquals(result.Winner, facade.Alice);
         }
-        wins.Should().BeGreaterThanOrEqualTo(14,
-            $"bot should win ≥70 %% of 20 fixed-seed matches; won {wins}/20");
     }
 }
