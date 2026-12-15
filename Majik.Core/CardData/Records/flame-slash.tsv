@@ -1,4 +1,4 @@
 card	line	proved by	text
 Flame Slash	hash	075bd86b3bda7fd2	
-Flame Slash	0	-	{R} Sorcery
-Flame Slash	1	-	Flame Slash deals 4 damage to target creature.
+Flame Slash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Flame Slash	1	family:targeted-damage(spell;4;creature)	Flame Slash deals 4 damage to target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Direct Hit	hash	9ffe3a63b573f2a0	
+Direct Hit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Direct Hit	1	family:targeted-damage(spell;5;creature)	Direct Hit deals 5 damage to target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ragefire	hash	a707acaaf7f51fc1	
+Ragefire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Ragefire	1	family:targeted-damage(spell;3;creature)	Ragefire deals 3 damage to target creature.

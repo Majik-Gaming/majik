@@ -1,0 +1,4 @@
+card	line	proved by	text
+Electrify	hash	a656e5887662c7fc	
+Electrify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Electrify	1	family:targeted-damage(spell;4;creature)	Electrify deals 4 damage to target creature.
