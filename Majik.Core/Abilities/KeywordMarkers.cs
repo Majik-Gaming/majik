@@ -46,10 +46,6 @@ public static class KeywordMarkers
         "Prowess", "Undying", "Evoke",
     };
 
-    /// <summary>Keywords whose characteristic-defining ability the card has as it is built
-    /// (CR 604.3; changeling CR 702.73a).</summary>
-    private static readonly HashSet<string> DefinedAsBuilt = new(StringComparer.OrdinalIgnoreCase) { Changeling.Keyword };
-
     /// <summary>True when an engine reader enforces <paramref name="keyword"/>
     /// from its marker on any card. "Hexproof from [quality]" counts
     /// (CR 702.11d-e).</summary>
@@ -77,7 +73,8 @@ public static class KeywordMarkers
         ArgumentNullException.ThrowIfNull(marker);
         if (!marker.FromCardData) return false;
         if (IsReadFromMarker(marker.Keyword)) return false;
-        if (DefinedAsBuilt.Contains(marker.Keyword) && Changeling.IsEveryCreatureType(card)) return false;
+        // CR 604.3, 702.73a: changeling is the card's characteristic as it is built, not a label.
+        if (string.Equals(marker.Keyword, Changeling.Keyword, StringComparison.OrdinalIgnoreCase) && Changeling.IsEveryCreatureType(card)) return false;
         return !card.Abilities.Any(a => IsBuiltFor(a, marker.Keyword));
     }
 
