@@ -955,6 +955,62 @@ check "PR creation targets main from the maintenance branch" grep -q '^pr create
 check "the maintenance branch holds the reduction" test "$(file automation/lower-ratchets/42-1 "$BASELINE" | grep '^S.a.cs.')" == $'S\ta.cs\t3'
 check "scheduled maintenance never pushes main" test "$(tip main)" == "$main_before"
 
+# ---- independent whole-line families (#5954) -----------------------------------
+
+git switch -q main
+CATALOG=Majik.Core/CardData/Catalog
+READERS=Majik.Core/CardText/Families
+PROOFS=Majik.Core.Api.Tests/Families
+mkdir -p "$CATALOG"
+printf 'metric\tdone\ttotal\nfamilies\t0\t10\n' >"$CATALOG/summary.tsv"
+printf 'key\towner\n' >"$CATALOG/catalog-owners.tsv"
+printf '%s merge=majik-rows\n' "$CATALOG/summary.tsv" "$CATALOG/catalog-owners.tsv" >>.gitattributes
+git add -A && git commit -qm 'catalog fixture' && git push -q origin main
+
+family_branch() { # family_branch <name> <issue> <families proved>
+    mkdir -p "$READERS" "$PROOFS"
+    printf 'public sealed class %sFamily;\n' "${1//-/}" >"$READERS/$1.cs"
+    printf '[PlaysFamily("%s")]\n[CatalogOwner(%s, "family:%s")]\npublic sealed class %sProof;\n' \
+        "$1" "$2" "$1" "${1//-/}" >"$PROOFS/$1.cs"
+    printf 'family:%s\t#%s\n' "$1" "$2" >>"$CATALOG/catalog-owners.tsv"
+    printf 'metric\tdone\ttotal\nfamilies\t%s\t10\n' "$3" >"$CATALOG/summary.tsv"
+}
+family_pair() {
+    local first=$1 second=$2 before=$3 name conflicts expected
+    branch "$first" "family_branch $first 11 $((before + 1))"
+    branch "$second" "family_branch $second 12 $((before + 2))"
+    git merge -q --ff-only "$first" && git push -q origin main
+    main_before=$(git rev-parse main)
+    conflicts=$(git merge-tree --write-tree --name-only main "$second" | sed -n '2,/^$/p' | sed '/^$/d')
+    check "two family branches conflict only in their generated catalog files ($first first)" test "$conflicts" == \
+        "$(printf '%s\n' "$CATALOG/catalog-owners.tsv" "$CATALOG/summary.tsv")"
+    no_drift
+    expected="$(file "$first" "$CATALOG/catalog-owners.tsv")"$'\n'"$(printf 'family:%s\t#12' "$second")"
+    expected="$(printf '%s\n' "$expected" | { IFS= read -r header; printf '%s\n' "$header"; LC_ALL=C sort; })"
+    drift MAJIK_UPDATE_CATALOG "$CATALOG/catalog-owners.tsv" "$expected"$'\n'
+    drift MAJIK_UPDATE_CATALOG "$CATALOG/summary.tsv" "metric\tdone\ttotal\nfamilies\t$((before + 3))\t10\n"
+    run --branch "$second"
+    check "catalog conflicts are regenerated ($first first)" line "REGENERATED $second*"
+    check "catalog writer and check mode both ran" grep -q '^MAJIK_UPDATE_CATALOG .*AbilityCatalogGuardTests.TheCatalog_IsCurrent' "$FAKE_GH/dotnet-calls"
+    check "catalog checks ran after the writer" grep -q '^check .*AbilityCatalogGuardTests' "$FAKE_GH/dotnet-calls"
+    for name in "$first" "$second"; do
+        check "the merged reader $name is present" grep -Fxq "public sealed class ${name//-/}Family;" \
+            <<<"$(file "$second" "$READERS/$name.cs")"
+        check "the merged proof $name is present" grep -Fxq "[PlaysFamily(\"$name\")]" \
+            <<<"$(file "$second" "$PROOFS/$name.cs")"
+    done
+    check "both owners survive regeneration" test "$(file "$second" "$CATALOG/catalog-owners.tsv")" == "$expected"
+    check "the merged catalog has the combined total" grep -qx "$(printf 'families\t%s\t10' "$((before + 3))")" \
+        <<<"$(file "$second" "$CATALOG/summary.tsv")"
+    run --branch "$second"
+    check "the second refresh is current" line "SKIPPED $second (up to date with main)"
+    git fetch -q origin "$second" && git merge -q --ff-only FETCH_HEAD && git push -q origin main
+}
+
+family_pair alpha-forward beta-forward 0
+family_pair beta-reverse alpha-reverse 3
+check "the family refresh leaves no worktree or ref" no_leftovers
+
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"
     exit 1

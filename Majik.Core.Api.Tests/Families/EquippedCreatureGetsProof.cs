@@ -36,11 +36,12 @@ public sealed class EquippedCreatureGetsProof : WholeLineProof<EquippedCreatureG
         scene.Facts[Theirs] = game.Place(game.Bob, EquippedCreatureGetsLinesInAGameTests.Host);
     }
 
-    protected override Task PlayReading(LineReading node, Scene scene)
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
         var definition = CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment);
-        foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
+        if (!omitLine)
+            foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
         var blade = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
         blade.AttachTo((Permanent)scene.Facts[Equipped]!);

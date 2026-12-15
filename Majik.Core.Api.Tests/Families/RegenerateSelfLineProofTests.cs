@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Catalog;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -72,7 +73,7 @@ internal static partial class RegenerationCosts
 /// </summary>
 public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 {
-    // Prefer a card that can stay on the battlefield on its own, then one that builds its ability from text (#5911).
+    // Prefer a card that can stay on the battlefield on its own, then one that builds its ability from text.
     private static readonly Lazy<IReadOnlyDictionary<LineReading, string>> Exemplars = new(() =>
     {
         var family = new RegenerateSelfFamily();
@@ -102,17 +103,19 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 
     internal static string CardThatPrints(LineReading node) => Exemplars.Value[node];
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
         var creature = (Permanent)scene.Facts["creature"]!;
         var near = (List<Permanent>)scene.Facts["near"]!;
         var line = Family.TryRender(node)!;
         // The card's own ability where it prints this very line; a mutant's is bound from its line, as a text card binds it.
-        var ability = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line)
+        var printed = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line);
+        if (omitLine && printed is not null) creature.RemoveAbility(printed);
+        var ability = omitLine ? null : printed
             ?? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!.Bind(creature, you, line);
 
-        scene.Facts["near refused"] = !await game.ActivateAsync(you, ability);
+        scene.Facts["near refused"] = ability is null || !await game.ActivateAsync(you, ability);
         await game.ResolveAsync();
         foreach (var land in near.Where(l => !l.IsTapped)) land.Tap();
 
@@ -121,7 +124,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         foreach (var way in (IReadOnlyList<IReadOnlyList<string>>)scene.Facts["ways"]!)
         {
             paid.AddRange(way.Select(land => (Permanent)game.Place(you, land)));
-            activations.Add(await game.ActivateAsync(you, ability));
+            activations.Add(ability is not null && await game.ActivateAsync(you, ability));
             await game.ResolveAsync();
         }
 
@@ -177,6 +180,9 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(RegenerateSelfFamily),
+    "row:101348383e7b", "row:f4bbe66dee6c", "row:81ae17281c14", "row:c48c5432c51e", "row:b385e6ea76e4",
+    "row:d7ef087c8da2", "row:dcceb440d723", "row:ac7d1186ebe5", "row:df5946763e0a")]
 [PlaysFamily("regenerate-self")]
 public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 {
@@ -184,24 +190,20 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     private const string Plain = RegenerateSelfFamily.Plain;
     private const string Special = RegenerateSelfFamily.Special;
 
-    private const string Factory = "#5911 the card's factory gives the shield to a new object after a flicker (CR 400.7)";
-
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item. They
     /// are not claimed.</summary>
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Blight Mamba"] = Factory,
-        ["Lotleth Troll"] = Factory,
-        ["Mortivore"] = Factory,
-        ["Restless Bones"] = Factory,
-        ["River Boa"] = Factory,
-        ["Skithiryx, the Blight Dragon"] = Factory,
-        ["Twisted Abomination"] = "#5911 the card's factory never gives it the ability",
-    };
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("regenerate-self");
 
     private static RegenerateSelfLineProof Proof() => new();
+
+    // CR 704.5f — a card with no printed toughness (Mortivore counts the creature cards in graveyards) would die as a 0/0
+    // with no creature card to count.
+    private static void FillGraveyard(TestGame game, Player you, string name)
+    {
+        if (!int.TryParse(Card(name).Toughness, out _)) game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+    }
 
     /// <summary>The per-card game: the card comes to you as the scenario says, each of its lines is paid for and resolves, and it
     /// is destroyed once. It stays, tapped, with one shield fewer.</summary>
@@ -210,6 +212,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var (you, lines) = (table.You, Family.LinesOf(name));
+        FillGraveyard(game, you, name);
         var card = table.Put(name);
         var before = Snapshot.Of(game);
         card.Controller.Should().BeSameAs(you);
@@ -241,6 +244,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var (you, line) = (table.You, Family.LinesOf(name)[0]);
+        FillGraveyard(game, you, name);
         var card = table.Put(name);
         var paid = RegenerationCosts.Ways(line.Parameters)[0].Select(land => (Permanent)game.Place(you, land)).ToList();
         (await game.ActivateAsync(you, card.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == line.Text))).Should().BeTrue(name);

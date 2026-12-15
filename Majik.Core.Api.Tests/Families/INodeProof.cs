@@ -40,6 +40,9 @@ public interface INodeProof<TNode>
     /// <summary>The node applied in the smallest frame that holds it.</summary>
     Task Play(TNode node, Scene scene);
 
+    /// <summary>Play the same frame with the printed line absent, when this proof has such a frame.</summary>
+    Func<TNode, Scene, Task>? PlayWithoutLine => null;
+
     /// <summary>What must be true once it has happened. Throws when it is not.</summary>
     void Check(TNode node, Scene scene, Snapshot before, Snapshot after);
 

@@ -2095,7 +2095,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 100cd946df63	{M}: Target attacking Rat you control gains deathtouch until end of turn.	unique	activated		1	1	0	0	Totentanz, Swarm Piper	not started		
 100f1e2f78ae	At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to N target land you control. It has enchant land and "Enchanted land has '{T}: Add N mana of any color.'"	unique	triggered		1	1	0	0	Preston Garvey, Minuteman	not started		
 1010c20772dd	Plainswalk	candidate:1010c20772dd	keyword		4	4	0	0	Boggart Arsonists | Graceful Antelope | Righteous Avengers	not started	#4891	
-101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	35	29	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
+101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	35	35	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
 101476d61381	Whenever a player casts a spell from a graveyard, draw a card.	unique	triggered		1	1	0	0	River Kelpie	not started		
 101568a52cbf	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, add {G}{G}.	unique	triggered		1	1	0	0	Hidden Herbalists	not started		
 10159ff08b61	If a source would deal damage to enchanted player, it deals double that damage to that player instead.	unique	replacement		1	1	0	0	Curse of Bloodletting	not started		
@@ -17235,7 +17235,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 862681d9f97b	Exile the top card of your library. During your next turn, you may play that card.	unique	spell		1	1	1	0	Galvanic Relay	implemented		
 8626eb247278	Whenever you draw a card, put a foreshadow counter on this enchantment.	unique	triggered		1	1	1	0	Ominous Seas	implemented		
 8627e839d89a	Cast this spell only if you control fewer creatures than each opponent.	unique	spell		1	1	0	0	Even the Odds	not started		
-8629aaae2de8	Draw N cards.	draw-cards	spell		63	63	23	11	Altar's Reap | Arcane Epiphany | Bankrupt in Blood	per-card games	unowned	
+8629aaae2de8	Draw N cards.	draw-cards	spell		63	63	24	11	Altar's Reap | Arcane Epiphany | Bankrupt in Blood	per-card games	unowned	
 862aa78f325e	When this creature enters, if it was kicked, it deals N damage to any target.	unique	triggered		1	1	0	0	Archangel of Wrath	not started		
 862b96ea7c5d	~ deals X damage to each creature with flying.	candidate:862b96ea7c5d	spell		3	3	0	0	Corrosive Gale | Heaven // Earth | Windstorm	not started	unowned	
 862bc72e0096	Whenever you gain or lose life during your turn, this creature gets +N/+N until end of turn.	unique	triggered		1	1	0	0	Wax-Wane Witness	not started		
@@ -19287,7 +19287,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 95ef835fd1fe	−N: Ral deals damage to target creature equal to the total number of instant and sorcery cards you own in exile and in your graveyard.	unique	activated		1	1	0	0	Ral, Izzet Viceroy	not started		
 95f49092db9f	Vivid — Create a number of N/N red and green Elemental creature tokens equal to the number of colors among permanents you control. Then you gain life equal to the number of creatures you control.	unique	spell		1	1	0	0	Elemental Spectacle	not started		
 95f662dde446	Strange new worlds — This spell costs {X} less to cast, where X is the number of differently named lands you control.	unique	static		1	1	0	0	Cloak and Phaser	not started		
-95f71bcea007	Basic landcycling {M}	typecycling	keyword		41	41	6	6	A.I.M. Scientists | Absorb Vis | Ancient Excavation	per-card games	#5337	
+95f71bcea007	Basic landcycling {M}	typecycling	keyword		41	41	7	7	A.I.M. Scientists | Absorb Vis | Ancient Excavation	per-card games	#5337	
 95fab85545ba	Whenever you cast a colorless spell, you gain N life.	unique	triggered		1	1	0	0	Forsaken Monument	not started		
 95fbd699c431	{M}: This creature loses defender and gains "This creature can't be blocked."	unique	activated		1	1	0	0	Surge Engine	not started		
 95fdcdc8baf3	The next X damage that a source of your choice would deal to you and/or creatures you control this turn is dealt to any target instead.	unique	replacement		1	1	0	0	Shining Shoal	not started		
@@ -27911,7 +27911,7 @@ d7ea088eb841	Whenever day becomes night or night becomes day, put a +N/+N counte
 d7ebdb0eb420	Sacrifice a Saproling: Target creature gets +N/+N until end of turn.	unique	activated		1	1	0	0	Thallid Germinator	not started		
 d7ecb5182fc4	At the beginning of combat on your turn, you may clash with an opponent. If you win, this creature gets +N/+N and loses defender until end of turn.	unique	triggered		1	1	0	0	Sentry Oak	not started		
 d7ee8bbbd46d	Whenever ~ attacks, for each creature you control with power greater than that creature's base power, put a number of +N/+N counters on that creature equal to the difference.	unique	triggered		1	1	0	0	Sovereign Okinec Ahau	not started		
-d7ef087c8da2	{M}: Regenerate Skithiryx.	regenerate-self	activated		1	1	1	0	Skithiryx, the Blight Dragon	reader exists	#5906	
+d7ef087c8da2	{M}: Regenerate Skithiryx.	regenerate-self	activated		1	1	1	1	Skithiryx, the Blight Dragon	family proved	#5906	
 d7ef48a07242	I — Destroy all lands.	unique	triggered		1	1	0	0	Fall of the Thran	not started		
 d7f302afe992	Enchanted permanent has "{T}: Target player adds N mana of any N color. The next spell they cast this turn has cascade."	unique	static		1	1	0	0	Bigger on the Inside	not started		
 d7f6cda63931	When this creature enters, target artifact you control gains "{T}: This artifact deals N damage to any target" for as long as you control this creature.	unique	triggered		1	1	0	0	Quicksmith Rebel	not started		

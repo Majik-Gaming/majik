@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Catalog;
 using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -21,6 +22,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>CR 603.6a, 603.3a, 119.3. Play each claimed printed line through the card's normal build path.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(EntersGainLifeFamily))]
 [PlaysFamily("enters-gain-life")]
 public sealed class EntersGainLifeLinesInAGameTests
 {

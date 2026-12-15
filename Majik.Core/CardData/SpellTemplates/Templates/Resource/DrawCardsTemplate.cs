@@ -11,8 +11,17 @@ public sealed class DrawCardsTemplate : ISpellTemplate
         @"draw\s+(?<n>\d+|a|one|two|three|four|five|six|seven)\s+cards?",
         RegexOptions.IgnoreCase);
 
+    internal const string TemplateName = "DrawCards";
+
+    internal static bool IsWholeInstruction(string paragraph)
+    {
+        var line = CardText.LineText.Bare(paragraph);
+        var match = Pattern.Match(line);
+        return line.EndsWith('.') && match.Success && match.Index == 0 && match.Length == line.Length - 1;
+    }
+
     public int Priority => 50;
-    public string Name => "DrawCards";
+    public string Name => TemplateName;
     public BotIntent Intent => BotIntent.Draw;
 
     public SpellDefinition? TryBind(SpellBindContext ctx) =>

@@ -62,10 +62,11 @@ public class EntersGainLifeFixtureProof : WholeLineProof<EntersGainLifeFixtureFa
         // Nothing beyond the slots: the instruction needs no object and no resource.
     }
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
-        game.PushSpell(scene.You, game.Game.CreateCard(scene.You, "Shock"), new GainLifeNode(Amount(node)).Effect(scene.You));
+        if (!omitLine)
+            game.PushSpell(scene.You, game.Game.CreateCard(scene.You, "Shock"), new GainLifeNode(Amount(node)).Effect(scene.You));
         await game.ResolveAsync();
     }
 

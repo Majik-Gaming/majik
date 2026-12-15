@@ -1,5 +1,7 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -11,6 +13,12 @@ public abstract partial record EffectDef
     /// (CR 514.2).</summary>
     public sealed record ModifyPt : EffectDef, IChangesAGroup
     {
+        private static readonly Affected.Each CreaturesYouControl =
+            new(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+
+        internal static ModifyPt CreaturesYouControlUntilEndOfTurn(int power, int toughness) =>
+            new(CreaturesYouControl, new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
+
         public ModifyPt(Affected who, QuantityDef power, QuantityDef toughness, DurationDef duration)
         {
             ArgumentNullException.ThrowIfNull(who);
@@ -36,6 +44,7 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick;
 
+        // CR 611.2c: resolve the group once before any registration changes the battlefield.
         internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));
 
         ValueTask IChangesAGroup.Change(EffectContext context, IReadOnlyList<object> group) => Change(context, group);

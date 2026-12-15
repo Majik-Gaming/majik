@@ -11,6 +11,7 @@ namespace Majik.Core.CardText;
 public static class LineSplitter
 {
     private static readonly Regex Reminder = new(@"\([^()]*\)", RegexOptions.Compiled);
+    private static readonly Regex Quoted = new("\"[^\"]*\"", RegexOptions.Compiled);
     private static readonly Regex Band = new(@"^LEVEL (?<band>\d+(?:-\d+|\+))$", RegexOptions.Compiled);
     private static readonly Regex ClassLevelUp = new(@"^(?<cost>.*): Level (?<level>\d+)$", RegexOptions.Compiled);
     private static readonly Regex ChapterMark = new(@"^(?<n>[IVX]+(?:, [IVX]+)*) — ", RegexOptions.Compiled);
@@ -25,6 +26,17 @@ public static class LineSplitter
         ClassLevelUp.Match(paragraph) is { Success: true } bar ? bar.Groups["cost"].Value : null;
 
     internal static string WithoutReminderText(string paragraph) => Reminder.Replace(paragraph, "").Trim();
+
+    /// <summary>
+    /// The text of the abilities a card has of its own from the start (CR 113.1-113.3), for a binder that reads the whole
+    /// text: reminder text removed (CR 207.2), every quoted ability emptied, because it is the ability of the object it
+    /// is given to and not of the card that prints it, and no line of a section (a later Class level, a level band, a
+    /// Saga chapter, a Case part, a mode cost), which holds only in its state (#5983). A removed quotation keeps its
+    /// quotation marks and the period it ended with, so no two sentences are read as one.
+    /// </summary>
+    internal static string OwnAbilityText(string? oracle, bool isClass = false) => string.Join('\n', Lines(oracle, isClass)
+        .Where(static line => line.Section.Kind == SectionKind.None || line.Section is { Kind: SectionKind.ClassLevel, Label: "1" })
+        .Select(static line => Quoted.Replace(line.Text, static quoted => quoted.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"\"." : "\"\"")));
 
     /// <summary>The paragraphs of rules text, reminder text removed, empty ones dropped.</summary>
     public static IReadOnlyList<string> Paragraphs(string? oracle)

@@ -51,6 +51,23 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
     private static ISpellTemplate Template(string name) =>
         OracleSpellBinder.Registry.OrderedTemplates.Single(t => t.Name == name);
 
+    [Theory]
+    [InlineData("Proliferate twice.\nDraw a card.")]
+    [InlineData("Proliferate.\nDraw a card.\nYou may draw a card.")]
+    [InlineData("Draw three cards.\nBasic landcycling {1}{U} and discard a card.")]
+    [InlineData("Draw three cards.\nBasic landcycling {1}{U}\nYou may draw a card.")]
+    [InlineData("Draw three cards.\nImaginary landcycling {1}{U}")]
+    [InlineData("Draw three cards.\nBasic landcycling {T}")]
+    [InlineData("Draw three cards. Basic landcycling {1}{U}")]
+    public void DrawDoesNotAccountForUnsupportedSiblingText(string text)
+    {
+        using var game = new TestGame();
+        var entity = new CardEntity { Name = "Test Spell", TypeLine = "Instant", OracleText = text };
+        var context = SpellBindContext.For(entity, game.Alice, _ => null!, game.Services);
+
+        OracleSpellBinder.Registry.TryBind(context, allowPartial: false).Should().BeNull();
+    }
+
     private const string BlossomingDefense =
         "Target creature you control gets +2/+2 and gains hexproof until end of turn.";
 
