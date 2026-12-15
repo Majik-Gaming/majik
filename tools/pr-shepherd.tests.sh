@@ -1899,6 +1899,13 @@ world '[{"n":202,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
 loop 1
 check "a READY draft that left draft is not READY again" test "$(event_count READY)" == 1
 
+# A manual hold from before rollout may be the only indication of an active review.
+fresh
+world "$(green_pr 202 '"labels":["hold"],"comments":["I am reviewing this change."]')"
+shep --once
+check "an existing manual hold is left with its reviewer" lacks "202 READY"
+check "an existing manual hold is not mutated" test ! -s "$FAKE_GH/calls"
+
 # Somebody has it, or asked for it to merge: no hold, no READY.
 for more in '"auto":true' '"queue":true' '"labels":["shepherd"]' '"labels":["needs-agent"]' \
     '"event":["REMOVED","manual",90000]' '"comments":["<!-- review:start --> Review started."]'; do
@@ -2062,7 +2069,10 @@ check "the engine API: the architect" ready_has 221 "route architect (the engine
 for path in Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.cs Majik.Core/Rules/StateBasedActions.cs \
     Majik.Core/Effects/ReplacementBus.cs Majik.Core/Layers/LayerEngine.cs Majik.Core/Targeting/Target.cs \
     Majik.Core/Payments/Payment.cs Majik.Server/Matches/Match.cs Majik.Core/Zones/Zone.cs Majik.Core/StateMachine/GameStateType.cs \
-    Majik.Core/CardData/Definitions/CardDefinition.cs Majik.Server/appsettings.json; do
+    Majik.Core/CardData/Definitions/CardDefinition.cs Majik.Server/appsettings.json \
+    Majik.Core/Players/Agents/PriorityAction.cs Majik.Core/Players/ControlPlayerRegistry.cs \
+    Majik.Core/Abilities/ResolvingGame.cs Majik.Core/Events/GameEvent.cs \
+    Majik.Core/CardData/PrintedCastCostParser.cs Majik.Core/CardText/NodeFamilyRegistry.cs; do
     route_of 222 "$path"
     check "architect: $path" ready_has 222 "route architect ("
 done

@@ -118,7 +118,8 @@ wakes once per head (`red draft, no activity`) unless its failing client contrac
   a hold replaced between polls and is lost if the state directory is deleted.
 - **`READY`** is said for a green draft (above) and for a green pull request out of draft with no reviewer,
   once per head. For an open pull request out of draft, the shepherd also checks that it has never queued
-  and has no auto-merge request. The reviewer posts a comment beginning with `<!-- review:start -->`.
+  and has no auto-merge request. An existing manual hold stays with its holder, including at rollout.
+  The reviewer posts a comment beginning with `<!-- review:start -->`.
   If the poll cannot see all the comments and has no record of a review start, it wakes the session to
   check the older comments.
 - **Route.** `route architect (<what>: <file>)` when a changed file matches a row of

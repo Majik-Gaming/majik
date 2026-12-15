@@ -24,3 +24,5 @@
 ^Majik\.Core/Simulation/.*\.cs$	game copies
 ^Majik\.Core/Primitives/.*\.cs$	shared resolution primitives
 ^Majik\.Core/(Definitions|CardData/Definitions|Saves?|Serialization|Persistence)/.*\.(cs|json|proto)$	the definition model and serialized formats
+^Majik\.Core/(?!(CardData|CardText)/).*\.(cs|json|proto)$	shared engine code and formats
+^Majik\.Core/(CardData/(?!Cards/|Catalog/|Defined/|Embedded/|Factories/|Records/)|CardText/(?!Families/)).*\.cs$	shared rules-text routing and card construction

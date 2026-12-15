@@ -50,9 +50,10 @@
 # queue): whoever did that may not know of the label, and it would stop the
 # refreshes. Ownership is checked against the local state file. An open pull
 # request that is not a draft, is green and has had no READY for its head and no
-# review is reported READY too. A review begins with a "<!-- review:start -->"
-# (the reviewer briefs post it). READY also names the route, "route architect
-# (...)" when a changed file matches a row of tools/review-routes.txt and "route
+# review is reported READY too. An existing manual hold may already have a
+# reviewer, so it does not trigger READY out of draft. The reviewer posts a
+# comment beginning with "<!-- review:start -->". READY also names the route,
+# "route architect (...)" when a changed file matches tools/review-routes.txt and "route
 # reviewer" when all changed paths are known and none does, and the builder's
 # provider (the body line "Built by:",
 # else the commits' Co-Authored-By trailers), so that the session starts the other
@@ -734,7 +735,8 @@ for pr in (node for page in prs for node in page['nodes']):
             out('REC', 'first:%d' % num)
     # The shepherd's own "hold" comes off once the pull request is asked to merge.
     # Once it is gone, a later one is somebody else's.
-    if 'holding:%d' % num in state and 'released:%d' % num not in state:
+    held_by_shepherd = 'holding:%d' % num in state and 'released:%d' % num not in state
+    if held_by_shepherd:
         if hold_label not in labels:
             out('REC', 'released:%d' % num)
         elif not pr['isDraft'] and (auto or queue is not None or pr['timelineItems']['nodes']):
@@ -809,8 +811,9 @@ for pr in (node for page in prs for node in page['nodes']):
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
-    # Green, out of draft and nobody is on this head (#204).
-    if (not pr['isDraft'] and not reviewed and not auto and queue is None and not events
+    # A manual hold from before rollout may be all that records an active review.
+    if (not pr['isDraft'] and (not held or held_by_shepherd) and not reviewed
+            and not auto and queue is None and not events
             and not labels & {needs_label, watch_label} and not conflicting
             and 'ready:%d:%s' % (num, sha) not in state
             and green_verdict(commit, sha) == 'ready'
