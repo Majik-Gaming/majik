@@ -1,0 +1,5 @@
+card	line	proved by	text
+Waveskimmer Aven	hash	e35af9317acdd5a8	
+Waveskimmer Aven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W}{U} Creature — Bird Soldier 2/4
+Waveskimmer Aven	1	family:combat-keyword(flying)	Flying
+Waveskimmer Aven	2	family:exalted(1)	Exalted

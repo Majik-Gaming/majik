@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Squire	hash	9d9bc1b74f2ecdbf	
+Aven Squire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird Soldier 1/1
+Aven Squire	1	family:combat-keyword(flying)	Flying
+Aven Squire	2	family:exalted(1)	Exalted

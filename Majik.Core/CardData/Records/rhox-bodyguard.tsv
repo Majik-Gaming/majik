@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Bodyguard	hash	acf1ecc7062613ac	
+Rhox Bodyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Creature — Rhino Monk Soldier 2/3
+Rhox Bodyguard	1	family:exalted(1)	Exalted
+Rhox Bodyguard	2	family:enters-gain-life(3)	When this creature enters, you gain 3 life.
