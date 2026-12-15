@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests;
 [Collection(FuzzCollection.Name)] // serial: shares the full-game driver model
 public sealed class GameFacadeLeavingTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan Timeout = Majik.TestSupport.HangGuard.Bound;
 
     private sealed class Table
     {
