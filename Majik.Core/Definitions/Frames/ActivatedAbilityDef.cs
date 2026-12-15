@@ -71,6 +71,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             costs: Costs.Select(part => part.Bind(cost)).ToList(),
             effects: [new BoundEffect(effect, card, (labelOnly ? null : printedLine) ?? $"{card.Name}: ability")],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
+            canActivateCheckCtx: Timing.Gate,
             sorcerySpeed: Timing.SorcerySpeed,
             rebindSafe: true)
         {

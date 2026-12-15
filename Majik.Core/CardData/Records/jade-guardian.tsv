@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jade Guardian	hash	6f324deed337b42f	
+Jade Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Merfolk Shaman 2/2
+Jade Guardian	1	family:static-keyword(hexproof)	Hexproof
+Jade Guardian	2	family:put-counters-on-target(enters-filtered;+1/+1;1;target Merfolk you control)	When this creature enters, put a +1/+1 counter on target Merfolk you control.

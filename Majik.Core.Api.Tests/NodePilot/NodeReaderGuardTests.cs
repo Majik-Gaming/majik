@@ -221,7 +221,13 @@ public sealed class NodeReaderGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("{R}: ~ gets +1/+0 until end of turn")]                        // no full stop: not the whole line
-    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only once each turn.")] // a second sentence is not read
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only once.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only once each turn and only during your turn.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only during your upkeep.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only if you control a Swamp.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only as an instant.")]
+    [InlineData("Boast — {R}: ~ gets +1/+0 until end of turn. Activate only once each turn.")]
+    [InlineData("{R}: ~ gets +1/+0 until end of turn. Activate only during your turn. Activate only once each turn.")]
     [InlineData("{R}: ~ gets +1/+0 until end of turn and can't block this turn.")]
     [InlineData("{R}: ~ gets +1/+0 until your next turn.")]
     [InlineData("{R}: ~ gets +1 until end of turn.")]

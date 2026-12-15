@@ -25,6 +25,7 @@ using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -34,17 +35,20 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// "When this creature enters, put a +1/+1 counter on target creature." (#6120, PR 1 of 3): the target is chosen as the
-/// ability goes on the stack, checked again as it resolves, and the counters are placed together through the one
+/// Entry triggers that put +1/+1 or -1/-1 counters on targets (#6120). Each target is chosen as the ability goes on
+/// the stack and checked again as it resolves. The counters for each target are placed together through the one
 /// placement path (CR 603.6a, 603.3d, 608.2b, 122.1a, 122.6, 614.16).
 /// </summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(PutCountersOnTargetFamily.FamilyName)]
-[CatalogOwner(typeof(PutCountersOnTargetFamily), "family:put-counters-on-target", "row:c3599ff0a4c1", "row:06ca92064958", "row:bd9ee4ca4ad4")]
-public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
+[CatalogOwner(typeof(PutCountersOnTargetFamily), "family:put-counters-on-target", "row:c3599ff0a4c1", "row:06ca92064958", "row:bd9ee4ca4ad4", "row:4f328aa24d87",
+    "row:2ac79bbdb254", "row:4555b66bf84c", "row:461fd1dce73c", "row:8e76914592a7",
+    "row:1ddf2069ee98", "row:fb12eea29fc2", "row:55c0a416c9d2")]
+public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + PutCountersOnTargetFamily.FamilyName;
     private const string Enters = PutCountersOnTargetFamily.Enters;
+    private const string Filtered = PutCountersOnTargetFamily.EntersFiltered;
     private const string Beetle = "Bond Beetle";
     private const string Bully = "Iron Bully";
     private const string Moogle = "Cloudbound Moogle";
@@ -68,6 +72,28 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         "Tenured Inkcaster", "Urdnan, Dromoka Warrior", "Vinelasher Adept",
     ];
 
+    private static readonly string[] ExpectedFiltered =
+    [
+        "Aeronaut Cavalry", "Angelic Quartermaster", "Baleful Ammit", "Basri's Acolyte",
+        "Crocodile of the Crossing", "Cultbrand Cinder", "Earth Kingdom Soldier", "Felidar Savior",
+        "Gavony Silversmith", "Jade Bearer", "Jade Guardian", "Keen-Eyed Raven", "Kujar Seedsculptor",
+        "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Sanguine Glorifier", "Simian Simulacrum",
+        "Skinrender", "Sterling Supplier", "Stromkirk Mentor", "Teyo's Lightshield", "Virtuous Variant",
+        "Will Riker, Assuming Command",
+    ];
+
+    // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
+    private static readonly string[] RefusedFiltered =
+    [
+        "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
+        "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
+        "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
+        "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
+        "Pridemalkin", "Rayblade Trooper", "Rishkar, Peema Renegade", "Roalesk, Apex Hybrid",
+        "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
+        "Weftblade Enhancer",
+    ];
+
     private static readonly PutCountersOnTargetFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();
 
@@ -78,15 +104,19 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
             .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
             .Where(c => c.Reading is not null).ToArray();
         output.WriteLine($"{readings.Length} lines on {readings.Select(r => r.Card.Name).Distinct().Count()} cards");
-        readings.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
+        var plain = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) == Enters).ToArray();
+        plain.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
+        var filtered = readings.Except(plain).Select(c => c.Card.Name).ToArray();
+        filtered.Should().BeEquivalentTo(ExpectedFiltered.Concat(RefusedFiltered));
         foreach (var (card, line, reading) in readings)
         {
             Reader.TryRender(reading!).Should().Be(line.RecordText);
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
-        Reader.PlayedCards().Should().BeEquivalentTo(Expected);
-        Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(Expected);
-        readings.Select(c => c.Reading!.Parameters).Distinct().Should().BeEquivalentTo(
+        var expected = Expected.Concat(ExpectedFiltered);
+        Reader.PlayedCards().Should().BeEquivalentTo(expected);
+        Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(expected);
+        plain.Select(c => c.Reading!.Parameters).Distinct().Should().BeEquivalentTo(
             "enters;+1/+1;1;target creature", "enters;+1/+1;2;target creature", "enters;+1/+1;3;target creature");
     }
 
@@ -103,8 +133,9 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         }
         foreach (var seats in new[] { 2, 3 })
         {
-            var refused = CardPlayability.RefusedIn(Expected.Concat(Refused), EmbeddedCardRepository.Shared, seats);
-            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused);
+            var refused = CardPlayability.RefusedIn(Expected.Concat(ExpectedFiltered).Concat(Refused).Concat(RefusedFiltered),
+                EmbeddedCardRepository.Shared, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused.Concat(RefusedFiltered));
             foreach (var card in refused)
             {
                 card.Reason.Should().NotBeNullOrWhiteSpace();
@@ -115,11 +146,7 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
 
     // Plan test 2: the words that make another line, none read by this frame.
     [Theory]
-    [InlineData("When this creature enters, put a +1/+1 counter on another target creature.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on up to one target creature.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on target creature you control.")]
     [InlineData("When this creature enters, put a +1/+1 counter on target creature an opponent controls.")]
-    [InlineData("When this creature enters, put a -1/-1 counter on target creature.")]
     [InlineData("When this creature enters, put X +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put six +1/+1 counters on target creature.")]
     [InlineData("When this creature enters, put zero +1/+1 counters on target creature.")]
@@ -132,7 +159,6 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
     [InlineData("Whenever another creature enters, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature enters, you may put a +1/+1 counter on target creature.")]
-    [InlineData("When this creature enters, put a +1/+1 counter on each of up to two target creatures.")]
     [InlineData("When this creature enters, put a +1/+1 counter on this creature.")]
     [InlineData("LEVEL 2-3\nWhen this creature enters, put a +1/+1 counter on target creature.")]
     public void OtherFramesAreRefused(string text)
@@ -189,6 +215,7 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Filtered)]
     public async Task EveryPrintedReadingAndItsMutants()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -201,19 +228,28 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         }, elapsed => output.WriteLine($"{family.Proof!.PoolReadings.Count} readings and their mutants in {elapsed.TotalMilliseconds:F0} ms"));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Filtered)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Enters)]
-    public Task EntersUnderAnotherControllersControl() => Sweep(Variant.ControlChange);
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Filtered)]
+    public Task EntersUnderAnotherControllersControl(string partition) => Sweep(partition, Variant.ControlChange);
 
-    [Fact]
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Filtered)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Enters)]
-    public Task ThirdSeatChoosesItsOwnTarget() => Sweep(Variant.ThreeSeats);
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Filtered)]
+    public Task ThirdSeatChoosesItsOwnTarget(string partition) => Sweep(partition, Variant.ThreeSeats);
 
-    [Fact]
+    [Theory]
+    [InlineData(Enters)]
+    [InlineData(Filtered)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Enters)]
-    public Task TokenCopiesGetTheirOwnEntryTrigger() => Sweep(Variant.Copy);
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Filtered)]
+    public Task TokenCopiesGetTheirOwnEntryTrigger(string partition) => Sweep(partition, Variant.Copy);
 
-    private Task Sweep(Variant variant) => new PutCountersOnTargetProof().Sweep(Enters, variant, PlayCard, output,
+    private Task Sweep(string partition, Variant variant) => new PutCountersOnTargetProof().Sweep(partition, variant, PlayCard, output,
         (name, v) => PlayCard(name, v, omitLine: true));
 
     private static Task PlayCard(string name, Variant variant) => PlayCard(name, variant, omitLine: false);
@@ -726,10 +762,12 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var bystander = (Creature)game.Place(table.Foe, "Grizzly Bears");
-        var target = (Creature)game.Place(table.You, "Hill Giant");
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var n = PutCountersOnTargetProof.Amount(Reader.LinesOf(name).Single().Reading);
-        game.Script(table.You).QueueTargets([target]);
+        var reading = Reader.LinesOf(name).Single().Reading;
+        var frame = PutCountersOnTargetFamily.EntersFrame(reading)!;
+        var put = (EffectDef.PutCounters)frame.Effect;
+        var targets = PutCountersOnTargetProof.ArrangeTargets(game, table.You, frame.Targets[0]);
+        game.Script(table.You).QueueTargets(targets);
         var firings = game.Record<StackObjectAddedEvent>();
         var before = Snapshot.Of(game);
         var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
@@ -755,21 +793,20 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
             game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, table.You);
         }
 
-        Count(target).Should().Be(0);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == 0);
         await game.ResolveAsync();
         var firing = firings.Select(e => e.StackObject).OfType<TriggeredAbility>().Should().ContainSingle().Which;
         firing.Source.Should().BeSameAs(entered);
-        game.Script(table.You).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Contain(target);
+        game.Script(table.You).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Contain(targets);
         entered.Controller.Should().BeSameAs(table.You);
         entered.Zone.Should().Be(ZoneType.Battlefield);
-        Count(target).Should().Be(n);
-        (target.Power, target.Toughness).Should().Be((3 + n, 3 + n));
-        Count(bystander).Should().Be(0);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
+        bystander.Counters.Count(put.Counter).Should().Be(0);
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
         // Counters stay: nothing in the turn takes them off.
         await game.RunTurnAsync(table.Active);
-        Count(target).Should().Be(n);
-        Count(bystander).Should().Be(0);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
+        bystander.Counters.Count(put.Counter).Should().Be(0);
     }
 }
 
@@ -789,19 +826,35 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest).Value
         ?? new CardEntity { Name = "Fixture", TypeLine = "Creature — Bear" };
 
-    public override string PartitionOf(LineReading node) => PutCountersOnTargetFamily.Enters;
+    public override string PartitionOf(LineReading node) => Partition(node);
+
+    internal static string Partition(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
 
     public override void Arrange(LineReading node, Scene scene) =>
-        scene.Facts["target"] = scene.Game.Place(scene.Game.Bob, "Grizzly Bears");
+        scene.Facts["targets"] = ArrangeTargets(scene.Game, scene.You, PutCountersOnTargetFamily.EntersFrame(node)!.Targets[0]);
+
+    internal static Permanent[] ArrangeTargets(TestGame game, Player you, TargetSpec spec)
+    {
+        // Changeling supplies every supported creature subtype. The ordinary creature also exercises
+        // a negative subtype restriction and survives the largest negative placement printed in this partition.
+        var target = (Permanent)game.Place(you, "Craw Wurm");
+        var name = TargetEvaluator.Candidates(spec, game.Context(you), new TargetChooser(you)).Contains(target)
+            ? target.Name : "Universal Automaton";
+        var targets = new List<Permanent>();
+        if (name == target.Name) targets.Add(target);
+        var count = spec.Max == int.MaxValue ? Math.Max(1, spec.Min) : spec.Max;
+        while (targets.Count < count) targets.Add((Permanent)game.Place(you, name));
+        return [.. targets];
+    }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
-        game.Script(you).QueueTargets([scene.Facts["target"]!]);
+        game.Script(you).QueueTargets((Permanent[])scene.Facts["targets"]!);
         scene.Facts["firings"] = game.Record<StackObjectAddedEvent>();
         scene.Facts["events"] = game.Record<CounterAddedEvent>();
         if (Exemplars.Value.TryGetValue(node, out var row)
-            && !PutCountersOnTargetProofTests.Refused.Contains(row.Name, StringComparer.Ordinal))
+            && Reader.PlayedCards().Contains(row.Name, StringComparer.Ordinal))
         {
             var source = (Permanent)game.Game.CreateCard(you, row.Name);
             if (omitLine)
@@ -812,7 +865,7 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         {
             // For a valid changed reading or a card with an unproved sibling, build just this frame.
             var builder = CardDefinition.Creature("Fixture", "", 2, 2);
-            if (!omitLine) builder.WithAbility(Family.Define(node)!.Value.Single());
+            if (!omitLine) builder.WithAbility(PutCountersOnTargetFamily.EntersFrame(node)!);
             await game.EnterAsync(you, (Card)DefinitionBuild.Build(builder.Build(), you));
         }
         await game.ResolveAsync();
@@ -820,14 +873,14 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        var target = (Creature)scene.Facts["target"]!;
-        var n = Amount(node);
+        var targets = (Permanent[])scene.Facts["targets"]!;
+        var put = (EffectDef.PutCounters)PutCountersOnTargetFamily.EntersFrame(node)!.Effect;
         ((List<StackObjectAddedEvent>)scene.Facts["firings"]!).Select(e => e.StackObject)
             .OfType<TriggeredAbility>().Should().ContainSingle();
-        target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(n);
-        (target.Power, target.Toughness).Should().Be((2 + n, 2 + n));
-        // CR 122.6, 603.2c: the counters are one placement, so one event, whatever their number.
-        ((List<CounterAddedEvent>)scene.Facts["events"]!).Should().ContainSingle().Which.Amount.Should().Be(n);
+        var placements = (List<CounterAddedEvent>)scene.Facts["events"]!;
+        placements.Select(e => e.Target).Should().BeEquivalentTo(targets);
+        placements.Should().OnlyContain(e => e.Amount == put.Count && e.CounterType == put.Counter);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
         ScenarioKit.Unchanged(before, after, 1);
     }
 
@@ -835,15 +888,13 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        var parts = node.Parameters.Split(';');
         var n = Amount(node);
-        yield return node with { Parameters = $"enters;+1/+1;{n + 1};target creature" };
-        yield return node with { Parameters = $"enters;+1/+1;{(n == 1 ? 2 : n - 1)};target creature" };
-        yield return node with { Parameters = $"enters;-1/-1;{n};target creature" };
-        yield return node with { Parameters = $"enters;+1/+1;{n};target creature you control" };
-        yield return node with { Parameters = $"enters;+1/+1;{n};another target creature" };
-        yield return node with { Parameters = $"spell;+1/+1;{n};target creature" };
-        yield return node with { Parameters = $"enters;+1/+1;{n};target creature;trample" };
-        yield return node with { Parameters = $"enters;{n};target creature" };
+        yield return node with { Parameters = $"{parts[0]};{parts[1]};{(n == 1 ? 2 : n - 1)};{parts[3]}" };
+        yield return node with { Parameters = $"{parts[0]};unsupported;{n};{parts[3]}" };
+        yield return node with { Parameters = $"{parts[0]};{parts[1]};{n};target nonsense" };
+        yield return node with { Parameters = $"spell;{parts[1]};{n};{parts[3]}" };
+        yield return node with { Parameters = $"{node.Parameters};trample" };
         yield return node with { Self = "another creature" };
     }
 }

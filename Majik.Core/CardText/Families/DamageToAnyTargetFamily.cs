@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 
 namespace Majik.Core.CardText;
@@ -9,15 +7,15 @@ namespace Majik.Core.CardText;
 /// </summary>
 public sealed class DamageToAnyTargetFamily() : WholeLineFamily("damage-to-any-target", "CR 120.3", "CR 115.4")
 {
-    private static readonly Regex Number = new(@"^[0-9]+$", RegexOptions.CultureInvariant);
+    private const string Target = "any target";
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is not null && LineText.IsInstantOrSorcery(card)
-        && Regex.Match(Normalised(text, card), "^" + Regex.Escape(OwnName) + @" deals (\d+) damage to any target\.$", RegexOptions.CultureInvariant)
-            is { Success: true } m
-            ? new LineReading(Name, m.Groups[1].Value)
+        card is not null && text.EndsWith(" damage to any target.", StringComparison.Ordinal)
+        && LineText.IsInstantOrSorcery(card)
+        && FixedDamagePhrase.Read(Normalised(text, card), Target) is { Source: OwnName } phrase
+            ? new LineReading(Name, phrase.Amount)
             : null;
 
     protected override string? PrintLine(LineReading reading) =>
-        Number.IsMatch(reading.Parameters) ? string.Create(CultureInfo.InvariantCulture, $"{OwnName} deals {reading.Parameters} damage to any target.") : null;
+        FixedDamagePhrase.IsDigits(reading.Parameters) ? FixedDamagePhrase.Print(OwnName, reading.Parameters, Target) : null;
 }

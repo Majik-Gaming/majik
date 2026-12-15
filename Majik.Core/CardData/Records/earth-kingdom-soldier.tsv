@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earth Kingdom Soldier	hash	a6f410fa177b21e9	
+Earth Kingdom Soldier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G/W} Creature — Human Soldier 3/4
+Earth Kingdom Soldier	1	family:combat-keyword(vigilance)	Vigilance
+Earth Kingdom Soldier	2	family:put-counters-on-target(enters-filtered;+1/+1;1;up to two target creatures you control)	When this creature enters, put a +1/+1 counter on each of up to two target creatures you control.

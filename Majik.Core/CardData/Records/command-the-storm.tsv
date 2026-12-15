@@ -1,0 +1,4 @@
+card	line	proved by	text
+Command the Storm	hash	a6f0a57e3fd7fa4a	
+Command the Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Command the Storm	1	family:targeted-damage(spell;5;creature)	Command the Storm deals 5 damage to target creature.

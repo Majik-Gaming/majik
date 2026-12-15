@@ -1,0 +1,5 @@
+card	line	proved by	text
+Basri's Acolyte	hash	bd1075603658c9fe	
+Basri's Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Cat Cleric 2/3
+Basri's Acolyte	1	family:combat-keyword(lifelink)	Lifelink
+Basri's Acolyte	2	family:put-counters-on-target(enters-filtered;+1/+1;1;up to two other target creatures you control)	When this creature enters, put a +1/+1 counter on each of up to two other target creatures you control.

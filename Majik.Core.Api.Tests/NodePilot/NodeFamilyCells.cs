@@ -18,15 +18,15 @@ public sealed class ActivatedFrameCells
     private static readonly ActivatedFrameProof Proof = new();
 
     [Fact]
-    [ProvesFamily(F, Scenario.Baseline)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = "unrestricted")]
     public Task Baseline_EveryReadingDoesWhatItSays() => NodeCells.Baseline(Proof);
 
     [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = "unrestricted")]
     public Task ControlChange_YouIsTheControllerOfTheAbility_NotTheOwner() => NodeCells.Under(Proof, Variant.ControlChange);
 
     [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = "unrestricted")]
     public async Task LastKnownInformation_TheSourceAndTheTargetsLeaveBeforeItResolves()
     {
         await NodeCells.Under(Proof, Variant.SourceLeaves);
@@ -34,15 +34,15 @@ public sealed class ActivatedFrameCells
     }
 
     [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = "unrestricted")]
     public Task ThreeSeats_TheControllerSitsThird_AndNoOtherSeatChanges() => NodeCells.Under(Proof, Variant.ThreeSeats);
 
     [Fact]
-    [ProvesFamily(F, Scenario.Replacement)]
+    [ProvesFamily(F, Scenario.Replacement, Partition = "unrestricted")]
     public Task Replacement_RestInPeaceExilesWhatWouldGoToTheGraveyard() => NodeCells.Under(Proof, Variant.Replaced);
 
     [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
+    [ProvesFamily(F, Scenario.Copy, Partition = "unrestricted")]
     public Task Copy_ACopyOfThePermanentDoesItForItsController() => NodeCells.Copied(Proof);
 }
 

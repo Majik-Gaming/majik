@@ -33,7 +33,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
         {
             if (card.Faces.Count == 0) return null;
             var printed = PrintedLines.Of(card).FirstOrDefault(l => l.Face is not null && l.RecordText == line);
-            if (printed is not { Section.Kind: SectionKind.None, IsModal: false }) return null;
+            if (printed is null || !LineText.IsUnconditional(printed)) return null;
             face = printed.Face;
             line = printed.Text;
         }
@@ -49,7 +49,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
         var conditional = false;
         foreach (var printed in PrintedLines.Of(card))
         {
-            if (printed.Text == line && !printed.IsModal && printed.Section.Kind == SectionKind.None) return false;
+            if (printed.Text == line && LineText.IsUnconditional(printed)) return false;
             if (printed.Parts.Any(part => part.Text == line || (part.Section.Kind == SectionKind.Mode
                     && part.Text.StartsWith("• ", StringComparison.Ordinal) && part.Text.AsSpan(2).SequenceEqual(line))))
                 conditional = true;

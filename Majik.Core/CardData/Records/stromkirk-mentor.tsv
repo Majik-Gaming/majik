@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stromkirk Mentor	hash	14785ea027eec0de	
+Stromkirk Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Vampire Soldier 4/2
+Stromkirk Mentor	1	family:put-counters-on-target(enters-filtered;+1/+1;1;another target Vampire you control)	When this creature enters, put a +1/+1 counter on another target Vampire you control.

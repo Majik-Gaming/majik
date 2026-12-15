@@ -38,6 +38,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("var line = \"Flying\";", "string")]
     [InlineData("definition.WithKeyword(\"When this creature enters, draw a card.\");", "string")]
     [InlineData("definition.WithKeyword(\"Hexproof from a whole sentence.\");", "string")]
+    [InlineData("EffectDef.Grant(who, \"This creature gains flying until end of turn.\");", "string")]
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
     [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
@@ -49,6 +50,13 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData(CombatAbilities.CanBlockOnlyFlying)]
     public void IntrinsicBlockingMarkersAreBuilderData(string marker) =>
         Assert.Empty(UnexpectedText($"definition.WithKeyword(\"{marker}\");"));
+
+    [Fact]
+    public void AGrantTakesKeywordData()
+    {
+        Assert.Empty(UnexpectedText("EffectDef.Grant(who, \"Flying\", \"Deathtouch\");"));
+        Assert.Contains(UnexpectedText("AnotherClass.Grant(who, \"Deathtouch\");"), issue => issue.Contains("string", StringComparison.Ordinal));
+    }
 
     private static IEnumerable<string> UnexpectedText(string source)
     {
@@ -93,6 +101,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
         {
             ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
+            ("Grant", > 0) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "EffectDef" }
+                => KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Target", 0) => value == "target creature",
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
                 => value.Length == 0,
