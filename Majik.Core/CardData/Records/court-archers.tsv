@@ -1,0 +1,5 @@
+card	line	proved by	text
+Court Archers	hash	e195e98560dcac65	
+Court Archers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Archer 1/3
+Court Archers	1	family:combat-keyword(reach)	Reach
+Court Archers	2	family:exalted(1)	Exalted

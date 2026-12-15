@@ -4,7 +4,7 @@ amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scena
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attack-each-combat	1	1	56	56	family proved	#5927	static	1	5/5	1	definition-built	
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3374	184	19416	19570	-		keyword		-	-	-	
+candidate	3373	183	19382	19536	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -27,6 +27,7 @@ equip	1	0	574	577	per-card games	#5337	keyword		0/6	0	per-card games	the six sce
 equipment-count-blocking-grant	1	0	1	1	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 equipped-creature-gets	2	2	178	178	family proved	unowned	static	24	10/10	1	definition-built	
 eternalize	2	0	12	12	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
+exalted	1	1	34	34	family proved	#5963	keyword	1	6/6	0	definition-built	
 exert	1	0	5	5	per-card games	unowned	static		4/5	1	per-card games	the six scenarios are not written (per-card games only, L16)
 explore	1	0	15	15	per-card games	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 fetch-land	10	0	10	10	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
