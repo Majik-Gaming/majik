@@ -144,6 +144,39 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task PaysFirstThenMayDiscardTheOldOrNewestCard(string name, string mana, int count, bool newest) =>
         Play(name, mana, tap: true, count, newest);
 
+    [Fact]
+    public async Task ManaOnlyLootCanResolveTwiceFromATappedSource()
+    {
+        // Harrier Strix's entry line needs its own proof. Isolate its printed activation here.
+        var card = EmbeddedCardRepository.Shared.GetByName("Harrier Strix")!;
+        var reading = PrintedLines.Of(card).Select(l => Family.Read(card, l.RecordText)).OfType<LineReading>()
+            .Should().ContainSingle().Which;
+        var (mana, tap, count) = ActivatedLootProof.Parameters(reading);
+        tap.Should().BeFalse();
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var definition = CardDefinition.Artifact("Loot Fixture", "{0}").WithAbility(Family.Define(reading)!.Value.Single());
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        Majik.Core.Primitives.Fx.Tap(source, game.Alice);
+        var old = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var drawn = game.Alice.Zones.Library.GetCards().Take(2).ToArray();
+        var discarded = game.Record<DiscardedEvent>();
+        count.Should().Be(1);
+        foreach (var cardToDiscard in drawn)
+        {
+            Pay(game, game.Alice, mana);
+            (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+            game.Script(game.Alice).QueueFromHand(cardToDiscard);
+        }
+        game.Services.Stack.Count.Should().Be(2);
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        source.IsTapped.Should().BeTrue();
+        game.Alice.Zones.Hand.GetCards().Should().Equal(old);
+        discarded.Select(e => e.Card).Should().Equal(drawn);
+        discarded[0].Together.Should().NotBeSameAs(discarded[1].Together);
+    }
+
     private static async Task Play(string name, string mana, bool tap, int count, bool newest)
     {
         using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
