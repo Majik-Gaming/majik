@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cultist's Staff	hash	66d32889825cbb51	
+Cultist's Staff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Cultist's Staff	1	family:equipped-creature-gets(+2/+2)	Equipped creature gets +2/+2.
+Cultist's Staff	2	family:equip({3})	Equip {3}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Greatsword	hash	c7035801e44af072	
+Greatsword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Greatsword	1	family:equipped-creature-gets(+3/+0)	Equipped creature gets +3/+0.
+Greatsword	2	family:equip({3})	Equip {3}
