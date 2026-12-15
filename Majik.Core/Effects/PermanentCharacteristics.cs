@@ -58,6 +58,7 @@ public class PermanentCharacteristics
     /// <see cref="ClearKeywords"/>. Read through <see cref="ValuesOf"/>.
     /// </summary>
     public List<(string Keyword, int Value)> KeywordValues { get; } = new();
+    internal List<int?>? PrintedBloodthirst { get; set; }
 
     /// <summary>CR 613.1a, 613.1f — no keyword ability, numbered or not.</summary>
     public void ClearKeywords()

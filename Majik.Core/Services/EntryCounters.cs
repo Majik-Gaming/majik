@@ -175,7 +175,7 @@ public static class EntryCounters
             permanent.Counters.Add(CounterType.Defense, defense);
     }
 
-    private static Player? EnteringController(ZoneMoveIntent intent, Permanent permanent) =>
+    internal static Player? EnteringController(ZoneMoveIntent intent, Permanent permanent) =>
         intent.Controller ?? permanent.Controller ?? permanent.Owner;
 
     /// <summary>Each kind of counter the permanent would enter with, +1/+1

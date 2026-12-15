@@ -29,6 +29,15 @@
       },
       "type": "array"
     },
+    "turnFaceUpOptions": {
+      "items": {
+        "$ref": "#/components/schemas/TurnFaceUpOptionDto"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    },
     "unavailableAbilities": {
       "items": {
         "$ref": "#/components/schemas/UnavailableAbilityDto"

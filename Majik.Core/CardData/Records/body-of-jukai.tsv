@@ -1,0 +1,5 @@
+card	line	proved by	text
+Body of Jukai	hash	51a39a69e11414c9	
+Body of Jukai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G}{G} Creature — Spirit 8/5
+Body of Jukai	1	family:combat-keyword(trample)	Trample
+Body of Jukai	2	family:soulshift(8)	Soulshift 8

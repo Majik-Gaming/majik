@@ -240,6 +240,8 @@ public sealed partial class GameFacade
             "SelectedInstanceIds" => prompt.Candidates?.Select(c => c.InstanceId),
             "PermanentInstanceId" when action.Command is UnlockDoorCommand =>
                 prompt.LegalActions?.UnlockDoorOptions?.Select(o => o.PermanentInstanceId),
+            "PermanentInstanceId" when action.Command is TurnFaceUpCommand =>
+                prompt.LegalActions?.TurnFaceUpOptions?.Select(o => o.PermanentInstanceId),
             "PermanentInstanceId" => prompt.LegalActions?.ActivatableAbilities.Select(a => a.PermanentInstanceId),
             "SourceInstanceIds" => prompt.ManaPayment?.PayableSources?.Select(s => s.PermanentId),
             "Plan.Activations" => prompt.ManaPayment?.Abilities?.Select(a => a.PermanentId),
@@ -280,6 +282,9 @@ public sealed partial class GameFacade
             UnlockDoorCommand u => (prompt.LegalActions?.UnlockDoorOptions ?? [])
                 .Where(o => choice.Kind == "UnlockDoor" && o.PermanentInstanceId == u.PermanentInstanceId
                     && o.DoorOrdinal == choice.Ordinal && o.ManaCost == choice.Cost).Select(o => o.Id).ToArray(),
+            TurnFaceUpCommand t => (prompt.LegalActions?.TurnFaceUpOptions ?? [])
+                .Where(o => choice.Kind == "TurnFaceUp" && o.PermanentInstanceId == t.PermanentInstanceId
+                    && o.ManaCost == choice.Cost).Select(o => o.Id).ToArray(),
             CastSpellCommand c => (prompt.LegalActions?.CastOptions ?? [])
                 .Where(o => o.CardInstanceId == c.CardInstanceId && o.Kind == choice.Kind && o.Zone == choice.Zone
                     && o.ManaCost == choice.Cost && (o.FaceSelection is [var ordinal] ? (int?)ordinal : null) == choice.Ordinal)
@@ -292,6 +297,7 @@ public sealed partial class GameFacade
         return rebound switch
         {
             UnlockDoorCommand u => u with { OptionId = offers[0] },
+            TurnFaceUpCommand t => t with { OptionId = offers[0] },
             CastSpellCommand c => c with { CastOptionId = offers[0] },
             _ => throw new InvalidOperationException("Unknown recovery offer."),
         };
@@ -329,6 +335,7 @@ public sealed partial class GameFacade
         return command switch
         {
             UnlockDoorCommand c => c with { PermanentInstanceId = One(c.PermanentInstanceId, nameof(c.PermanentInstanceId)) },
+            TurnFaceUpCommand c => c with { PermanentInstanceId = One(c.PermanentInstanceId, nameof(c.PermanentInstanceId)) },
             PlayLandCommand c => c with { LandInstanceId = One(c.LandInstanceId, nameof(c.LandInstanceId)) },
             CastSpellCommand c => c with { CardInstanceId = One(c.CardInstanceId, nameof(c.CardInstanceId)),
                 TargetInstanceIds = Many(c.TargetInstanceIds, nameof(c.TargetInstanceIds)), CastOptionId = Option(c.CastOptionId) },

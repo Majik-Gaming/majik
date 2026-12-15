@@ -1806,6 +1806,34 @@ check "a new conflicting head gets its own wake" test "$(event_count 'WAKE 113 '
 check "neither recovery nor the new conflict writes to GitHub" test ! -s "$FAKE_GH/calls"
 now_is 1800000000
 
+# main moved and GitHub is recomputing mergeability for these same heads.
+fresh
+for status in CONFLICTING UNKNOWN; do
+    world '[{"n":116,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"'"$status"'","mss":"UNKNOWN"},
+            {"n":117,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"'"$status"'","mss":"UNKNOWN"}]'
+    loop 1
+done
+check "unknown mergeability keeps both drafts waiting" events_are \
+    "WAKE 116 $conflict_reason|WAKE 117 $conflict_reason"
+world '[{"n":116,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"CONFLICTING","mss":"DIRTY"},
+        {"n":117,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"MERGEABLE","mss":"UNKNOWN"}]'
+loop 2
+check "conflicting, unknown, conflicting gives no READY" test "$(event_count 'READY 116 ')" == 0
+check "the second conflict reading does not wake the same builder again" test "$(event_count 'WAKE 116 ')" == 1
+check "conflicting, unknown, mergeable gives one READY on the same head" test "$(event_count 'READY 117 ')" == 1
+check "four draft passes make four open-list reads" test "$(cat "$FAKE_GH/graphql-count")" == 4
+check "mergeability recovery does not run another GitHub query" test ! -f "$FAKE_GH/lookup-count"
+check "mergeability recovery does not write or refresh" test ! -s "$FAKE_GH/calls"
+
+fresh
+world "$(draft 118 '[]' '"mergeable":"CONFLICTING"')"
+loop 1
+world "$(draft 118 '[]' '"mergeable":"UNKNOWN","mss":"UNKNOWN"')"
+loop 1
+check "the conflicted draft started its quiet timer" grep -q '^needs:118:' "$T/state"
+check "unknown mergeability does not clear a conflicted draft's quiet timer" \
+    test "$(grep -c '^cleared:118:' "$T/state" || true)" == 0
+
 fresh
 CI_REQUIRED_RERUN=${CI_GREEN%]}',["build-test","IN_PROGRESS",""]]'
 world '[{"n":114,"draft":true,"contexts":'"$CI_NO_BUILD_TEST"',"mergeable":"CONFLICTING"},
@@ -1888,6 +1916,45 @@ NOW=1800000000
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
 check "no CR in the script" test "$(tr -cd '\r' <"$here/pr-shepherd.sh" | wc -c)" -eq 0
+# A single poll sees unknown mergeability across the review and triage paths.
+fresh
+PENDING_MERGEABILITY='[
+    {"n":231,"contexts":'"$CI_GREEN"'},
+    {"n":232,"contexts":'"$CI_GREEN"',"labels":["hold"]},
+    {"n":233,"contexts":'"$CI_GREEN"',"comments":["<!-- review:start --> Reviewing."]},
+    {"n":234,"contexts":'"$CI_GREEN"',"comments":["<!-- review:start --> Reviewing."]},
+    {"n":235,"contexts":'"$CI_GREEN"',"auto":true},
+    {"n":236,"contexts":'"$CI_GREEN"',"labels":["shepherd"]},
+    {"n":237,"contexts":'"$CI_GREEN"',"queue":true,"queue_state":"UNMERGEABLE","position":2},
+    {"n":238,"contexts":'"$CI_GREEN"',"queue":true}
+]'
+number_field='"n":'
+unknown_fields='"mergeable":"UNKNOWN","mss":"UNKNOWN",'
+world "${PENDING_MERGEABILITY//"$number_field"/"$unknown_fields$number_field"}"
+echo "SKIPPED 235 (up to date with main; re-enqueued)" >"$FAKE_GH/refresh-235"
+shep --once --wake-on-merge 234
+check "unknown mergeability gives no READY out of draft" lacks "231 READY"
+now_is $((NOW + 200))
+shep --once --wake-on-merge 234
+check "unknown mergeability does not claim a held conflict" lacks "HELD 232"
+check "unknown mergeability defers unqueued labels for ordinary and named pull requests" lacks "UNQUEUED"
+check "unknown mergeability does not assume an unmergeable entry can merge with main" lacks "no conflict with main"
+check "a normal queue status is still reported with unknown mergeability" has "238 MERGING"
+check "unknown mergeability causes no refresh or labels" test ! -s "$FAKE_GH/calls"
+check "two passes make two reads with no tracked number lookup" test "$(cat "$FAKE_GH/graphql-count") $(lookups)" == "2 0"
+held_field='"n":232'
+dirty_fields='"mergeable":"UNKNOWN","mss":"DIRTY",'
+world "${PENDING_MERGEABILITY/"$held_field"/"$dirty_fields$held_field"}"
+shep --once --wake-on-merge 234
+check "known mergeable out of draft gives READY" has "231 READY"
+check "a known dirty status triggers HELD even while mergeable is unknown" has "HELD 232"
+check "known mergeability resumes ordinary unqueued triage" has "233 UNQUEUED"
+check "known mergeability resumes named unqueued triage" has "234 UNQUEUED"
+check "known mergeability resumes stalled auto-merge handling" called "refresh --rerun-flaky 235"
+check "known mergeability resumes opted-in idle triage" has "236 IDLE"
+check "known mergeable queue entry waits for entries ahead" has "237 UNMERGEABLE (no conflict with main:"
+now_is 1800000000
+
 # ---- reviewers: READY, the route and the builder; the shepherd holds nothing (#204) ---------
 
 # The shepherd writes no label of its own and no comment, and removes none: whatever
@@ -2177,14 +2244,17 @@ built() { # built <body> <commit message> — the READY line of a draft said tha
     described 230 "$1" "$2" README.md
     shep --once
 }
-built "" $'Fix a thing\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>'
-check "a Claude trailer: review with codex" ready_has 230 "built by claude, review with codex"
-built "" $'Fix\n\nCo-authored-by: Codex <codex@openai.com>'
-check "a Codex trailer: review with claude" ready_has 230 "built by codex, review with claude"
-built $'Closes x#1\n\nBuilt by: Codex' $'Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
-check "the body's Built by line comes first" ready_has 230 "built by codex, review with claude"
+built $'Closes x#1\r\n\r\nBuilt by: Codex\r\n\r\nGenerated with [Claude Code](https://claude.com/claude-code)' \
+    $'Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+check "a plain Codex attribution takes precedence over a Claude footer and trailer" ready_has 230 "built by codex, review with claude"
+built $'**Built by:** Codex\n\nGenerated with [Claude Code](https://claude.com/claude-code)' "Fix"
+check "a bold Codex attribution takes precedence over a Claude footer" ready_has 230 "built by codex, review with claude"
+built $'Built by: Claude\n\nGenerated with [Claude Code](https://claude.com/claude-code)' "Fix"
+check "a Claude attribution names a Codex reviewer" ready_has 230 "built by claude, review with codex"
 built "Generated with [Claude Code](https://claude.com/claude-code)" "Fix"
-check "the Claude Code footer" ready_has 230 "built by claude, review with codex"
+check "a Claude footer alone does not name the builder" ready_has 230 "built by unknown"
+built "" $'Fix\n\nCo-authored-by: Codex <codex@openai.com>'
+check "a commit co-author does not name the builder" ready_has 230 "built by unknown"
 built "This was built by hand, like codex pages." $'Fix\n\nSigned-off-by: someone'
 check "nothing that says: unknown, no reviewer named" ready_has 230 "built by unknown"
 check "no provider is guessed" lacks "review with"

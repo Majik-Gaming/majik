@@ -36,8 +36,8 @@
 #
 # A draft is its builder's (majik.project#203): never refreshed, labelled or
 # commented on, red or not. A green one (every check on the head concluded as
-# success, neutral or skipped, build-test and dco among them, no conflict) is
-# reported as READY, once for each head commit, unless it has the label
+# success, neutral or skipped, build-test and dco among them) that GitHub reports
+# as mergeable with main gets READY once per head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review has started; the label "hold" does
 # not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
 # When required checks passed on the current head but it conflicts with main,
@@ -50,14 +50,13 @@
 # act. The session labels "hold" when it marks a pull request ready and starts a
 # reviewer; the reviewer removes it when it enqueues. A reviewer's first comment
 # begins with "<!-- review:start -->". An open pull request out of draft that is
-# green, past the grace period, has no review started, no "hold", no auto-merge,
-# no queue entry and no queue event, is reported READY too, once for each head
+# green and mergeable with main, past the grace period, has no review started,
+# no "hold", no auto-merge, no queue entry and no queue event, gets READY once per head
 # commit. READY names the route, "route architect (...)" when a changed file matches
 # tools/review-routes.txt or the routing information is missing or incomplete (no
 # file list, a truncated one, a rename, unreadable rules: it fails safe), else "route
-# reviewer"; and the builder's provider (the body line "Built by:", else the
-# commits' Co-Authored-By trailers), so that the session starts the other
-# provider's reviewer. The open-list query carries the inputs for READY, so
+# reviewer"; and the builder's provider (the body's "Built by:" line, or unknown),
+# so that the session starts the other provider's reviewer. The open-list query carries the inputs for READY, so
 # there is no extra query. If the comment history is longer than the poll reads
 # and holds no review start, the answer is WAITING (an event WAKE): check the older
 # comments for a review start before assigning a reviewer.
@@ -600,16 +599,8 @@ def route_for(pr):
 
 def built_by(pr):
     body = pr.get('body') or ''
-    said = re.search(r'(?im)^[ \t]*built[ -]by:[ \t]*(claude|codex)\b', body)
-    if said:
-        return said.group(1).lower()
-    for node in reversed(pr.get('builderCommits', {}).get('nodes', [])):
-        for line in re.findall(r'(?im)^co-authored-by:.*$', node['commit']['message']):
-            if re.search(r'claude|anthropic', line, re.I):
-                return 'claude'
-            if re.search(r'codex|openai', line, re.I):
-                return 'codex'
-    return 'claude' if 'Generated with [Claude Code]' in body else 'unknown'
+    said = re.search(r'(?im)^[ \t]*(?:built[ -]by:|\*\*built[ -]by:\*\*)[ \t]*(claude|codex)\b', body)
+    return said.group(1).lower() if said else 'unknown'
 
 def ready(pr, number, sha, why, auto):
     builder = built_by(pr)
@@ -723,7 +714,11 @@ for pr in (node for page in prs for node in page['nodes']):
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
     sha = pr['headRefOid']
-    conflicting = pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
+    mergeability = pr['mergeable']
+    conflicting = mergeability == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
+    mergeable = mergeability == 'MERGEABLE' and not conflicting
+    # GitHub can return UNKNOWN while it recomputes the result after main moves.
+    mergeability_unknown = not (mergeable or conflicting)
     commit = pr['commits']['nodes'][0]['commit'] if pr['commits']['nodes'] else None
     comments = '\n'.join(c['body'] for c in pr['comments']['nodes'])
     # A review has started: seen once, remembered when the comment leaves the page.
@@ -787,14 +782,15 @@ for pr in (node for page in prs for node in page['nodes']):
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
     red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
-    verdict = draft_verdict if agent_label is None and not conflicting else ''
+    verdict = draft_verdict if agent_label is None and mergeable else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
     needs_key = 'needs:%d:%s' % (num, sha)
     since = max(state.get(needs_key, [0]))
     timing = since > max(state.get('cleared:%d:%s' % (num, sha), [0]))
     if agent_label is None:
-        if timing:
+        # A draft's conflict may still be there when GitHub has no answer yet.
+        if timing and not (pr['isDraft'] and mergeability_unknown):
             out('REC', 'cleared:%d:%s' % (num, sha))
     elif (red_draft or not pr['isDraft']) and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
         if not timing:
@@ -813,7 +809,7 @@ for pr in (node for page in prs for node in page['nodes']):
     # comment says a reviewer is on it.
     if (not pr['isDraft'] and not held and not reviewed
             and not auto and queue is None and not events
-            and not labels & {needs_label, watch_label} and not conflicting
+            and not labels & {needs_label, watch_label} and mergeable
             and head_verdict(commit, sha) == 'ready'
             and now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
         # Subsequent passes still leave the pull request to the review handoff.
@@ -885,13 +881,15 @@ for pr in (node for page in prs for node in page['nodes']):
                 out('REC', key)
             waited = now - first
             n, last = tries('unmergeable')
-            ahead = (queue.get('position') or 1) > 1 and pr['mergeable'] != 'CONFLICTING'
+            ahead = (queue.get('position') or 1) > 1 and mergeable
             if needs_label in labels:
                 result('NEEDS-AGENT', '(labelled %s, an agent has it)' % needs_label)
             elif done('unmergeable'):
                 result('UNMERGEABLE', '(reported for %s)' % short(sha))
             elif waited < unmergeable_after:
                 result('UNMERGEABLE', '(queue entry UNMERGEABLE, first seen %d s ago)' % waited)
+            elif mergeability_unknown:
+                result('UNMERGEABLE', '(waiting for GitHub to compute mergeability with main)')
             elif ahead and waited < ahead_max:
                 result('UNMERGEABLE', '(no conflict with main: waiting for the entries ahead of it)')
             elif n >= max_tries:
@@ -915,6 +913,10 @@ for pr in (node for page in prs for node in page['nodes']):
             continue
         result('DROPPED', 'left the merge queue during a refresh and was not queued again', 'label:refresh', 'it left the merge queue while pr-refresh.sh was refreshing it and was not queued again')
         continue
+    if mergeability_unknown:
+        if watched:
+            result('WAITING', '(waiting for GitHub to compute mergeability with main)')
+        continue
 
     contexts = {}
     for node in check_nodes(commit):
@@ -935,9 +937,9 @@ for pr in (node for page in prs for node in page['nodes']):
     green = (not failed and not running and not queue and not auto
              and required.get('build-test', ('', '', ''))[2] == 'SUCCESS'
              and required.get('dco', ('', '', ''))[2] in ('SUCCESS', 'SKIPPED', 'NEUTRAL'))
-    unqueued = green and age >= unqueued_after
+    unqueued = mergeable and green and age >= unqueued_after
 
-    if probe or (probe_named and unqueued and not conflicting):
+    if probe or (probe_named and unqueued):
         if unqueued:
             if done('unqueued'):
                 result('UNQUEUED', '(reported for %s)' % short(sha))
@@ -1306,7 +1308,6 @@ pass() {
               nodes {
                 number title body headRefOid isDraft mergeable mergeStateStatus updatedAt
                 files(first: 100) { pageInfo { hasNextPage } nodes { path changeType } }
-                builderCommits: commits(last: 50) { nodes { commit { message } } }
                 labels(first: 30) { nodes { name } }
                 autoMergeRequest { enabledAt }
                 mergeQueueEntry { state position }

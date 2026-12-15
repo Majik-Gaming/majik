@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hundred-Talon Kami	hash	f3f72b65d3272b73	
+Hundred-Talon Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 2/3
+Hundred-Talon Kami	1	family:combat-keyword(flying)	Flying
+Hundred-Talon Kami	2	family:soulshift(4)	Soulshift 4

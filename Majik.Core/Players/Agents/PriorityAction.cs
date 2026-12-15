@@ -69,6 +69,13 @@ public abstract record PriorityAction
     /// <summary>Rule 709.5e. Pay to unlock a locked half of a Room you control.</summary>
     public sealed record UnlockDoor(Permanent Room, int DoorOrdinal) : PriorityAction;
 
+    /// <summary>
+    /// Rules 116.2b, 708.7. Turn a face-down permanent you control face up: a special action, taken any time
+    /// you have priority, that uses no stack (<see cref="Majik.Core.Game.TurnFaceUp"/>). <paramref name="Cost"/>
+    /// names the way, as the offer lists it; null is the only one.
+    /// </summary>
+    public sealed record TurnFaceUp(Permanent Permanent, string? Cost = null) : PriorityAction;
+
     /// <summary>Shared "pass" singleton — cheap, no allocation per pump.</summary>
     public static readonly PriorityAction Pass = new PassAction();
 }

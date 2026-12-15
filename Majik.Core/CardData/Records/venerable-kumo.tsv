@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venerable Kumo	hash	206f247e8e8d9a12	
+Venerable Kumo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spirit 2/3
+Venerable Kumo	1	family:combat-keyword(reach)	Reach
+Venerable Kumo	2	family:soulshift(4)	Soulshift 4
