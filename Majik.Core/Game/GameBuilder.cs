@@ -173,7 +173,8 @@ public static class GameBuilder
         // CR 601.3 — the casting restrictions the copy starts from are those of
         // the game running here, read before the copy's own stores are the
         // ambient ones (#4441).
-        var casting = Majik.Core.Rules.CastingRestrictions.Running;
+        var casting = (seat is null ? null : source?.Services.Registries.Casting)
+            ?? Majik.Core.Rules.CastingRestrictions.Running;
 
         // Composed BEFORE the players are copied: every service the copied
         // behaviour captured becomes the copy's own.
