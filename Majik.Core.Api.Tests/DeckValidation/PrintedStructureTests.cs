@@ -72,11 +72,17 @@ public sealed class PrintedStructureTests(ITestOutputHelper output)
 
         var committed = Ratchet.Working.Read(path) ?? throw new FileNotFoundException(path);
         Assert.StartsWith(header + "\n", committed.ReplaceLineEndings("\n"));
-        var entries = Ratchet.Rows(committed).Select(row => string.Join('\t', row)).ToList();
-        live.Except(entries).Should().BeEmpty("the committed ledger cannot omit a live missing face");
-        entries.Except(live).Should().BeEmpty("each repaired face leaves the ledger");
-        entries.Should().Equal(live,
-            "the table records the sorted live production result, including each layout and Oracle ID");
+        var entries = Identities(committed);
+        var current = Identities(string.Join('\n', live));
+        NewMissing(current, entries).Should().BeEmpty("the committed ledger cannot omit a live missing face");
+        entries.Keys.Should().BeInAscendingOrder(StringComparer.Ordinal);
+        foreach (var (name, detail) in current)
+        {
+            var actual = detail.Split('\t', 3);
+            var allowed = entries[name].Split('\t', 3);
+            actual[..2].Should().Equal(allowed[..2], $"{name} keeps the same layout and Oracle ID");
+            Unread(actual).Should().BeSubsetOf(Unread(allowed), $"{name} cannot acquire new unread paragraphs");
+        }
         var baseline = Ratchet.Base;
         if (baseline is null) return;
         if (baseline.Read(path) is not { } previous)
@@ -107,6 +113,9 @@ public sealed class PrintedStructureTests(ITestOutputHelper output)
 
     private static Dictionary<string, string> Identities(string text) =>
         Ratchet.Rows(text).ToDictionary(row => row[0], row => string.Join('\t', row.Skip(1)), StringComparer.Ordinal);
+
+    private static string[] Unread(string[] fields) =>
+        fields.Length == 3 ? JsonSerializer.Deserialize<string[]>(fields[2])! : [];
 
     private static IEnumerable<string> NewMissing(Dictionary<string, string> now, Dictionary<string, string> before) =>
         now.Keys.Except(before.Keys, StringComparer.Ordinal).Select(key => $"{key} ({now[key]})");

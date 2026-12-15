@@ -230,6 +230,21 @@ public sealed class CombatState
     /// what it attacked, also once it has left combat (CR 508.5).</summary>
     public IReadOnlyCollection<Attack> AttackedThisCombat => _data.EverAttacking.Values.ToList();
 
+    /// <summary>CR 506.5, 508.4 — the only declared attacker in this combat.
+    /// Declaration history survives removal from combat and excludes creatures put attacking.</summary>
+    internal bool WasDeclaredAlone(Permanent creature)
+    {
+        var reference = creature.Ref;
+        var found = false;
+        foreach (var (_, attack) in _data.EverAttacking)
+        {
+            if (!attack.Declared) continue;
+            if (found || attack.Attacker != reference) return false;
+            found = true;
+        }
+        return found;
+    }
+
     /// <summary>
     /// CR 508.6, 702.121a — the ids of <paramref name="you"/>'s opponents that
     /// a creature was declared attacking in this combat; none when

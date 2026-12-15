@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///    in a random order.)"
 ///
 /// Ardent Plea pairs the two analogue shapes already in the engine:
-/// - <b>Exalted (CR 702.90)</b> — same source-closure trigger pattern as
+/// - <b>Exalted (CR 702.83)</b> — the same shared trigger as
 ///   <see cref="IgnobleHierarchFactory"/> / <see cref="NobleHierarchFactory"/>.
 /// - <b>Cascade (CR 702.85)</b> — same <see cref="SpellCastEvent"/> trigger +
 ///   <see cref="CascadeAction.Cascade"/> routing as
@@ -39,12 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Enchantment shape</b> at printed cost {1}{W}{U} (mana value 3 — a
 ///   cascade source whose hit pool is nonland MV ≤ 2).
-/// - <b>Exalted keyword marker</b> (CR 702.90) as a <see cref="KeywordAbility"/>.
-/// - <b>Exalted trigger (CR 702.90b)</b>: fires on every
-///   <see cref="CreatureAttacksEvent"/> for a creature this card's controller
-///   controls, while Ardent Plea is on the battlefield. The "attacks alone"
-///   check + +1/+1 EOT pump read from the injected
-///   <c>attackingCreaturesSource</c> closure (identical to Ignoble Hierarch).
+/// - <b>Exalted keyword marker</b> (CR 702.83) as a <see cref="KeywordAbility"/>.
 /// - <b>Cascade trigger (CR 702.85)</b>: <see cref="TriggeredAbility"/> over
 ///   <see cref="SpellCastEvent"/> for this card,
 ///   <see cref="TriggeredAbility.ActiveZones"/> = { Stack } so it fires while
@@ -77,40 +72,16 @@ public static class ArdentPleaFactory
     /// <summary>Cascade source mana value — Ardent Plea is MV 3 ({1}{W}{U}).</summary>
     public const int CascadeSourceManaValue = 3;
 
-    /// <summary>
-    /// Single-arg dispatcher path (used by <see cref="NamedCardFactory"/>).
-    /// Attaches both triggers structurally so the card shape is correct; the
-    /// Exalted pump body is a no-op (no attackers source) and the Cascade
-    /// effect has no result callback. No TriggerManager wiring.
-    /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, triggers: null, attackingCreaturesSource: null,
-            willCast: null, onCascadeResolved: null);
+        Create(owner, triggers: null);
 
-    /// <summary>
-    /// Fully-wired construction.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="triggers">TriggerManager to register both triggers against.
-    /// May be null — the triggers are still attached to the card shape.</param>
-    /// <param name="attackingCreaturesSource">Closure returning the current
-    /// attacker list, read at Exalted-trigger resolution. May be null — pump
-    /// body is a no-op.</param>
-    /// <param name="willCast">Controller's "you may" decision on the cascaded
-    /// card (default = always cast).</param>
-    /// <param name="onCascadeResolved">Receives the
-    /// <see cref="CascadeAction.CascadeResult"/> for caller-driven free-cast.</param>
     public static Enchantment Create(
         Player owner,
         TriggerManager? triggers,
-        Func<IReadOnlyList<Permanent>>? attackingCreaturesSource,
         Func<ICard, bool>? willCast = null,
         Action<CascadeAction.CascadeResult>? onCascadeResolved = null)
     {
-        // #4218 — attackers are read from the game's combat as the trigger
-        // resolves (CR 508.1); the dispatcher builds the card with no source.
         ArgumentNullException.ThrowIfNull(owner);
-        attackingCreaturesSource ??= Majik.Core.Combat.CombatStatus.AttackingCreaturesOf(owner);
 
         // Base shape (name / Enchantment / {1}{W}{U}) from the embedded JSON.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
@@ -123,14 +94,14 @@ public static class ArdentPleaFactory
         }
         Permanent abilitySource = card;
 
-        // CR 702.90 — Exalted keyword marker so data-side tools see it.
+        // CR 702.83 — Exalted keyword marker so data-side tools see it.
         card.AddAbility(new KeywordAbility("Exalted", card, owner));
 
         // ----------------------------------------------------------------
         // CR 702.83a — Exalted, built by the one shared builder (#4218):
         // it triggers only when exactly one creature you control is
         // declared as an attacker, and pumps that creature.
-        var exaltedTrigger = Exalted.Build(card, owner, attackingCreaturesSource);
+        var exaltedTrigger = Exalted.Build(card, owner);
 
         card.AddAbility(exaltedTrigger);
         triggers?.RegisterTriggeredAbility(exaltedTrigger);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ringwarden Owl	hash	05200a1d4fffa462	
+Ringwarden Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Bird 3/3
+Ringwarden Owl	1	family:combat-keyword(flying)	Flying
+Ringwarden Owl	2	family:prowess(prowess)	Prowess

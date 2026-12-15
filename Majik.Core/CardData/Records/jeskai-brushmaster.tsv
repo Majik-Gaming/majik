@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Brushmaster	hash	918c5782bd44d76c	
+Jeskai Brushmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Creature — Orc Monk 2/4
+Jeskai Brushmaster	1	family:combat-keyword(double strike)	Double strike
+Jeskai Brushmaster	2	family:prowess(prowess)	Prowess
