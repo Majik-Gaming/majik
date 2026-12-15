@@ -45,5 +45,13 @@ public static class LineText
     /// <paramref name="line"/> of <paramref name="card"/>: the name is the whole name or what stands before its comma.</summary>
     public static bool Prints(string rendered, string line, CardEntity? card) =>
         rendered == line
-        || (card is not null && rendered.Contains(SelfReference.Mark, StringComparison.Ordinal) && SelfReference.Normalise(line, card) == rendered);
+        || (card is not null && rendered.Contains(SelfReference.Mark, StringComparison.Ordinal)
+            && (SelfReference.Normalise(line, card) == rendered || PrintsAfterItsFace(rendered, line, card)));
+
+    /// <summary>A line of one face of a card with several, as the card's lines carry it ("Face: text"): the face's name
+    /// stays as printed (it labels the line, it does not refer to the source) and the text after it is read as any line.</summary>
+    private static bool PrintsAfterItsFace(string rendered, string line, CardEntity card) =>
+        card.Faces.Select(f => f.Name + ": ").FirstOrDefault(prefix => line.StartsWith(prefix, StringComparison.Ordinal)) is { } face
+        && rendered.StartsWith(face, StringComparison.Ordinal)
+        && SelfReference.Normalise(line[face.Length..], card) == rendered[face.Length..];
 }

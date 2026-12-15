@@ -70,7 +70,7 @@ public static class KeywordMarkers
     /// <summary>
     /// True when <paramref name="marker"/> on <paramref name="card"/> is only a
     /// label: the binder added it from the card data, no reader enforces the
-    /// keyword from a marker, and the card has no triggered ability built for
+    /// keyword from a marker, the card was not built with what it defines, and the card has no triggered ability built for
     /// that keyword. A factory's own marker is never a label: the factory
     /// that typed it is taken to wire the keyword.
     /// </summary>
@@ -80,6 +80,8 @@ public static class KeywordMarkers
         ArgumentNullException.ThrowIfNull(marker);
         if (!marker.FromCardData) return false;
         if (IsReadFromMarker(marker.Keyword)) return false;
+        // CR 604.3, 702.73a: changeling is the card's characteristic as it is built, not a label.
+        if (string.Equals(marker.Keyword, Changeling.Keyword, StringComparison.OrdinalIgnoreCase) && Changeling.IsEveryCreatureType(card)) return false;
         return !card.Abilities.Any(a => IsBuiltFor(a, marker.Keyword));
     }
 

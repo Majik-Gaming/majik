@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Xunit;
 
@@ -25,6 +27,16 @@ namespace Majik.Core.Tests.CardData;
 public class CardIdentitySeedParityTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
+
+    /// <summary>The subtypes a card built from the row has: the type line's, and for a card whose text makes it every
+    /// creature type, all of them besides (CR 702.73a, 604.3, 613.3). The type line stays as printed; the changeling
+    /// types come from the characteristic-defining ability, which the build writes as the card's own subtypes.</summary>
+    private static List<CardSubtype> ExpectedSubtypes(CardEntity entity, TypeLineParser.ParsedTypeLine parsed)
+    {
+        IEnumerable<CardSubtype> printed = parsed.Subtypes;
+        if (ChangelingFamily.Matches(entity)) printed = printed.Union(CreatureTypes.AllSubtypes);
+        return printed.Distinct().OrderBy(s => s).ToList();
+    }
 
     // Every card corrected by the semantic-audit parity fix (Bucket A — wrong
     // base P/T; Bucket B — wrong/missing creature subtypes, incl. dropped
@@ -71,6 +83,8 @@ public class CardIdentitySeedParityTests
         "Rattlechains", "Boreal Druid", "Ocelot Pride",
         "Harbinger of the Seas", "Matter Reshaper", "Munitions Expert",
         "Sojourner's Companion", "Street Wraith",
+        // Changeling (CR 702.73a): the printed type line, and every creature type besides.
+        "Taurean Mauler",
     };
 
     [Theory]
@@ -100,10 +114,10 @@ public class CardIdentitySeedParityTests
         // --- Creature subtypes (order-insensitive set equality vs the parser's
         // enum-backed subtypes; subtypes with no CardSubtype enum value are
         // dropped by the parser and must likewise be absent on the built card). ---
-        var expected = parsed.Subtypes.Distinct().OrderBy(s => s).ToList();
+        var expected = ExpectedSubtypes(entity, parsed);
         var actual = creature.Subtypes.Distinct().OrderBy(s => s).ToList();
         actual.Should().Equal(expected,
-            $"'{name}' printed creature subtypes must match the seed type line");
+            $"'{name}' creature subtypes must match the seed type line, and every creature type for a changeling");
 
         // --- Supertypes (Snow / Legendary). Boreal Druid is Snow; Ocelot
         // Pride is NOT Legendary — both must match the seed exactly. ---
@@ -152,9 +166,9 @@ public class CardIdentitySeedParityTests
         actualSupers.Should().Equal(expectedSupers,
             $"'{name}' printed supertypes must match the seed type line");
 
-        var expectedSubs = parsed.Subtypes.Distinct().OrderBy(s => s).ToList();
+        var expectedSubs = ExpectedSubtypes(entity, parsed);
         var actualSubs = built.Subtypes.Distinct().OrderBy(s => s).ToList();
         actualSubs.Should().Equal(expectedSubs,
-            $"'{name}' printed subtypes must match the seed type line");
+            $"'{name}' subtypes must match the seed type line, and every creature type for a changeling");
     }
 }

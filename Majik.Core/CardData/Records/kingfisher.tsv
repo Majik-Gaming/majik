@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kingfisher	hash	6b259aa30e913005	
+Kingfisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird 2/2
+Kingfisher	1	family:combat-keyword(flying)	Flying
+Kingfisher	2	family:dies-draw(1)	When this creature dies, draw a card.

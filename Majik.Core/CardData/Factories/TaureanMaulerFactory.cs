@@ -28,19 +28,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory.Build"/>; the Changeling subtype
 ///   stamping + the cast trigger are layered on here.
 ///
-/// - <b>Changeling (CR 702.73)</b> — the card is every creature type in
-///   every zone. Same v1 modelling as <see cref="UnsettledMarinerFactory"/>:
-///   the printed <see cref="Card.Subtypes"/> set is stamped with the
-///   engine's currently-enumerated creature subtypes (sourced from
-///   <see cref="MutavaultAnimateEffect.EveryCreatureType"/> so the changeling
-///   list stays in lockstep with Mutavault's animate list — when the enum
-///   grows, both pick up the new subtype with no per-card edits) plus the
-///   printed <see cref="CardSubtype.Shapeshifter"/> base type, and a
-///   <see cref="KeywordAbility"/>("Changeling") marker for UI / future
-///   Changeling-aware enumerations. CR 702.73a: "Each object with the
-///   changeling ability is each creature type. This ability works everywhere,
-///   even outside the game." — stamping the printed list models that
-///   static-everywhere posture (no Layer 4 registration needed).
+/// - <b>Changeling (CR 702.73a, 604.3)</b> — every creature type in every zone
+///   (<see cref="Changeling"/>), with the "Changeling" keyword marker.
 ///
 /// - <b>Opponent-cast growth trigger (CR 603.6a / 109.5 / 603.7)</b>:
 ///   "Whenever an opponent casts a spell, you may put a +1/+1 counter on this
@@ -103,18 +92,8 @@ public static class TaureanMaulerFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        // CR 702.73a — Changeling: this card is every creature type. Stamp the
-        // engine's currently-modelled creature subtype set on the printed body
-        // so HasSubtype(Goblin), HasSubtype(Elf), etc. all return true
-        // everywhere. Sourced from MutavaultAnimateEffect.EveryCreatureType so
-        // the changeling list stays in lockstep (same posture as
-        // UnsettledMarinerFactory). Shapeshifter (printed) is already present
-        // from the JSON; dedupe against it.
-        foreach (var st in MutavaultAnimateEffect.EveryCreatureType)
-        {
-            if (card.HasSubtype(st)) continue; // dedupe (incl. Shapeshifter)
-            card.AddSubtype(st);
-        }
+        // CR 702.73a — changeling: every creature type, in every zone.
+        Changeling.Define(card);
 
         // Changeling keyword marker (CR 702.73) — observational; the subtype
         // stamping above drives tribal-lord interactions.

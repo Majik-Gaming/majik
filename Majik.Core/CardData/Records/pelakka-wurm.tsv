@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pelakka Wurm	hash	61a59ee8db8705ed	
+Pelakka Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Wurm 7/7
+Pelakka Wurm	1	family:combat-keyword(trample)	Trample
+Pelakka Wurm	2	family:enters-gain-life(7)	When this creature enters, you gain 7 life.
+Pelakka Wurm	3	family:dies-draw(1)	When this creature dies, draw a card.

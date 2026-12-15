@@ -62,7 +62,7 @@ public sealed record ZoneMoveIntent(
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Types)?.Types.Contains(type) ?? EntryFace?.Types.Contains(type)
             ?? CurrentTypes.HasType(Card, type);
     internal bool EntersWithSubtype(Cards.Types.CardSubtype type) =>
-        Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Subtypes)?.Subtypes.Contains(type) ?? EntryFace?.Subtypes.Contains(type)
+        Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Subtypes)?.Subtypes.Contains(type) ?? EntryFace?.HasSubtype(type)
             ?? CurrentTypes.HasSubtype(Card, type);
 
     internal bool EntersWithSupertype(Cards.Types.CardSupertype supertype) =>

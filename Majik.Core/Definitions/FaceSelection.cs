@@ -67,7 +67,9 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
         var faces = Definition.Faces.Select(f =>
         {
             var p = f.Printed;
-            var v = except.ApplyTo(new CopySpec(p.ToCharacteristics())).Values;
+            // The captured face shows the printed type line with the copy's changes. The copy's
+            // effective values already carry all the creature types defined by its ability.
+            var v = except.ApplyTo(new CopySpec(p.ToCharacteristics(includeDefinedSubtypes: false))).Values;
             var changed = p with
             {
                 Name = v.Name, ManaCost = v.ManaCost, Power = v.Power, Toughness = v.Toughness,

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ithilien Kingfisher	hash	e6c0064a6b41ed91	
+Ithilien Kingfisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird 2/1
+Ithilien Kingfisher	1	family:combat-keyword(flying)	Flying
+Ithilien Kingfisher	2	family:dies-draw(1)	When this creature dies, draw a card.
