@@ -10,7 +10,7 @@ namespace Majik.Core.CardText;
 /// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card. Reminder text is not rules
 /// text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
 /// </summary>
-public sealed class CombatKeywordFamily : WholeLineFamily
+public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public CombatKeywordFamily() : base("combat-keyword", "CR 702", "CR 207.2")
     {
@@ -66,4 +66,13 @@ public sealed class CombatKeywordFamily : WholeLineFamily
             reading.Parameters.Split(';').Select(k => (AbilityDef)new AbilityDef.Keyword(Capitalised(k))));
 
     private static string Capitalised(string keyword) => char.ToUpperInvariant(keyword[0]) + keyword[1..];
+
+    /// <summary>The one writer of the keyword markers (#6076): every family whose line is a list of markers (the combat
+    /// keywords, the static ones, "attacks each combat if able", the blocking restrictions, changeling, prowess, exalted)
+    /// makes the same <see cref="AbilityDef.Keyword"/>, written as <c>WithKeyword("Name")</c>, so this family writes it
+    /// for all of them and none of them has a writer of its own. A keyword with a value (ward) is not a marker.</summary>
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is AbilityDef.Keyword { Value: null } keyword
+            ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)})")
+            : null;
 }

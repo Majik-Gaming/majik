@@ -12,7 +12,7 @@ namespace Majik.Core.CardText;
 /// whose controller, as it triggers, draws (CR 603.3a, 109.5). The parameter is the number of cards, 1, 2 or 3. A line on a
 /// creature face of a card with several faces keeps its face in <see cref="LineReading.Rest"/>, as it is printed.
 /// </summary>
-public sealed class DiesDrawFamily : WholeLineFamily
+public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private static readonly Regex Shape = new(@"^When ~ dies, draw (a card|two cards|three cards)\.$", RegexOptions.CultureInvariant);
     private static readonly string[] Wordings = ["", "a card", "two cards", "three cards"];
@@ -68,6 +68,13 @@ public sealed class DiesDrawFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
+
+    // Draws of one to three cards, as the line is worded (CR 603.6c, 700.4): any other count has no line to read.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is TriggeredAbilityDef { When: TriggerDef.DiesSelf, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count }, Targets.Count: 0 }
+            ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw("
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(count.Value)}))))")
+            : null;
 
     /// <summary>The existing triggered frame, on the stateless dies condition, with the fixed draw.</summary>
     public static TriggeredAbilityDef Ability(LineReading reading) => new(new TriggerDef.DiesSelf(),

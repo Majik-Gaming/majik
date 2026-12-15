@@ -1,0 +1,77 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>#5996, #6076 — the writer of "{mana}, {T}, Sacrifice this artifact: Draw N cards." (CR 602.2b, 601.2h,
+/// 121.1).</summary>
+[Trait("NotAGuard", "unit tests of one family's writer, the command over a folder of its own")]
+public sealed class ArtifactSacrificeDrawWriterTests
+{
+    private static CardEntity Rock(string text) => Row("Zz Fixture Rock", "Artifact", text, cost: "{2}", power: null, toughness: null);
+
+    private static ActivatedAbilityDef Frame(CostDef sacrifice, int count) =>
+        new(Seq.Of<CostDef>(new CostDef.Mana("{1}{U}"), new CostDef.TapSelf(), sacrifice), default,
+            new EffectDef.Draw(new QuantityDef.Fixed(count)), TimingDef.AnyTime);
+
+    [Theory]
+    [InlineData("{1}{U}, {T}, Sacrifice this artifact: Draw a card.", "{1}{U}", 1)]
+    [InlineData("{1}{U}, {T}, Sacrifice this artifact: Draw two cards.", "{1}{U}", 2)]
+    [InlineData("{W/U}{W/U}, {T}, Sacrifice this artifact: Draw five cards.", "{W/U}{W/U}", 5)]
+    public void TheLine_IsWrittenAsTheFrame_AndTheFileHoldsNoRulesText(string line, string mana, int count)
+    {
+        var card = Written(Rock(line));
+
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
+            ArtifactSacrificeDraw.Definition(new CostDef.Mana(mana), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, count));
+        DefinitionSource.Write(card).Should().Contain(
+                $"ArtifactSacrificeDraw.Definition(new CostDef.Mana(\"{mana}\"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, {count})")
+            .And.NotContain("Sacrifice this artifact: Draw");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    [InlineData(-1)]
+    public void ADrawTheFamilyDoesNotRead_HasNoWriter(int count)
+    {
+        var write = () => DefinitionSource.Write(Hand(Frame(CostDef.SacrificeSelf.ThisArtifact, count)));
+
+        write.Should().Throw<NotSupportedException>().Which.Message.Should().Contain("ability 0");
+    }
+
+    [Fact]
+    public void AnotherSpellingOfTheSource_HasNoWriter()
+    {
+        var write = () => DefinitionSource.Write(Hand(Frame(new CostDef.SacrificeSelf(), 2)));
+
+        write.Should().Throw<NotSupportedException>();
+    }
+
+    [Fact]
+    public void ACommandRun_WritesCouriersCapsuleAsTheFrame()
+    {
+        using var folder = new GeneratedFolder();
+
+        var run = folder.Run("--card", "Courier's Capsule");
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        folder.Read("CouriersCapsule.cs").Should().Contain(
+                "ArtifactSacrificeDraw.Definition(new CostDef.Mana(\"{1}{U}\"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, 2)")
+            .And.NotContain("Sacrifice this artifact: Draw");
+    }
+
+    // The Locket's other line is the family tap-for-mana, which has no definition form yet (#5894): the card is refused whole.
+    [Fact]
+    public void ACardWithAnotherLineNoFormWritesYet_IsRefused()
+    {
+        var plan = Majik.Console.Commands.GenerateDefinitionsCommand.Generate([Pool("Azorius Locket")]);
+
+        plan.Written.Should().BeEmpty();
+    }
+}

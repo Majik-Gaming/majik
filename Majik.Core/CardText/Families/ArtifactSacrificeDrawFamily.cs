@@ -17,7 +17,7 @@ namespace Majik.Core.CardText;
 /// "this artifact" (<see cref="LineReading.Self"/>); the card's own name, another noun, a further cost, a timing restriction or
 /// a second sentence is another family's.
 /// </summary>
-public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily
+public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a line that draws one card.</summary>
     public const string One = "one card";
@@ -114,6 +114,15 @@ public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Carried(reading) is { } carried ? Seq.Of<AbilityDef>(Frame(carried.Mana, carried.Cards)) : null;
+
+    // #6076: the call that writes the frame, only for exactly this family's frame (CR 602.2b): the mana as printed, the
+    // named "this artifact" sacrifice, and a draw of one to five cards.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef frame && Of(frame) is { } draw
+            ? new AbilitySourceCall("WithAbility(ArtifactSacrificeDraw.Definition(new CostDef.Mana("
+                + $"{DefinitionLiterals.Literal(draw.Mana)}), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, "
+                + $"{DefinitionLiterals.Number(draw.Cards)}))")
+            : null;
 
     /// <summary>The partition of a reading of this family.</summary>
     public static string PartitionOf(LineReading reading) =>

@@ -21,7 +21,7 @@ public sealed class ArtifactSacrificeDrawFamilyTests
         $"{mana}, {{T}}, Sacrifice {self}: Draw {cards}.";
 
     private static CardEntity Rock(string typeLine = "Artifact", string? text = null, string name = "Fixture Rock") =>
-        DefinitionGeneratorTests.Row(name, typeLine, text ?? Line(), cost: "{2}", power: null, toughness: null);
+        WriterTestKit.Row(name, typeLine, text ?? Line(), cost: "{2}", power: null, toughness: null);
 
     // ── What it reads ───────────────────────────────────────────────────
 
@@ -135,7 +135,7 @@ public sealed class ArtifactSacrificeDrawFamilyTests
     [Fact]
     public void ALineOfAnotherFace_IsNotRead()
     {
-        var card = DefinitionGeneratorTests.Row("Fixture Rock // Fixture Hall", "Artifact // Land", layout: "transform",
+        var card = WriterTestKit.Row("Fixture Rock // Fixture Hall", "Artifact // Land", layout: "transform",
             power: null, toughness: null);
         card.Faces =
         [
