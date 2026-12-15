@@ -181,6 +181,29 @@ public sealed class CommanderState
         _commanders.Add(info);
     }
 
+    /// <summary>For a seat's copy of the game (<see cref="Simulation.SeatFork"/>): each commander is
+    /// the card <paramref name="cardOf"/> gives for it, with every count kept for it.</summary>
+    internal void Redesignate(Func<CommanderInfo, Guid> cardOf)
+    {
+        var cards = _commanders.ToDictionary(info => info.Card, cardOf);
+        if (cards.All(pair => pair.Key == pair.Value)) return;
+        for (var i = 0; i < _commanders.Count; i++)
+            _commanders[i] = _commanders[i] with { Card = cards[_commanders[i].Card] };
+        _byCard.Clear();
+        foreach (var info in _commanders) _byCard.Add(info.Card, info);
+        foreach (var (was, now) in cards)
+            if (was != now) _leftWhereItIs.Remove(was);
+        Rekey(_castsFromCommandZone);
+        Rekey(_combatDamage);
+
+        void Rekey(Dictionary<(Guid Commander, Guid Player), int> counts)
+        {
+            var kept = counts.ToArray();
+            counts.Clear();
+            foreach (var (key, count) in kept) counts.Add((cards[key.Commander], key.Player), count);
+        }
+    }
+
     /// <summary>CR 903.8 — <paramref name="player"/> has cast
     /// <paramref name="commander"/> from the command zone.</summary>
     internal void NoteCastFromCommandZone(ICard commander, Player player) =>

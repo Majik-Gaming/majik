@@ -29,6 +29,12 @@ internal sealed class SeatFork
     private readonly HashSet<Guid> _concealed = [];
     private readonly Dictionary<Permanent, List<IAbility>> _layerGrants = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IAbility> _publicGrants = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Card, Guid> _handles = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<Guid> _pastUntold = [];
+    private readonly List<Card> _substitutes = [];
+
+    // Given to each card of a hidden hand or library: no fewer moves than any of them has made.
+    private readonly int _movesOfAHiddenCard;
 
     internal Game.Game Game { get; set; } = null!;
 
@@ -36,10 +42,13 @@ internal sealed class SeatFork
     {
         if (!players.Contains(plan.Viewer)) throw new ArgumentException("The viewer must be seated.", nameof(plan));
         using var scope = plan.Viewer.Game?.EnterRegistryScope();
+        // How often the cards of the game have moved, together: everyone sees every move.
+        var moves = 0L;
         foreach (var player in players)
         foreach (var zone in GameStateCloner.ZoneTypes)
         foreach (Card card in player.Zones.GetZone(zone).CardsView)
         {
+            moves += card.Ref.Incarnation;
             if (SeatCardView.Of(plan.Viewer, card).MayKnowFace) continue;
             if (!plan.Assigned.TryGetValue(card, out var print))
                 throw new ArgumentException("A concealed card has no assigned print.", nameof(plan));
@@ -51,7 +60,44 @@ internal sealed class SeatFork
         }
         if (_assignments.Count != plan.Assigned.Count)
             throw new ArgumentException("Only concealed cards can have assigned prints.", nameof(plan));
+        foreach (var player in players) HideWhichCardIsWhich(player);
+        _movesOfAHiddenCard = (int)Math.Min(moves, int.MaxValue / 2);
     }
+
+    // CR 400.2, 401.2, 402.3: a seat sees that cards are in a hand or a library, not which one is
+    // where. A card's id, how often it has moved and its timestamp say so: the stamps of a deck are
+    // in the order of its list, and the last known information of a card all have seen names its id.
+    // The substitutes there take their owner's hidden ids in the order of the ids themselves.
+    private void HideWhichCardIsWhich(Player player)
+    {
+        var unordered = _assignments.Keys
+            .Where(card => card.Zone is ZoneType.Hand or ZoneType.Library && card.HeldBy is { } zone
+                && (zone == player.Zones.Hand || zone == player.Zones.Library)).ToArray();
+        var handles = unordered.Select(card => card.InstanceId).Order().ToArray();
+        for (var i = 0; i < unordered.Length; i++) _handles.Add(unordered[i], handles[i]);
+
+        // An object face down on the battlefield or in exile keeps its id, which public references
+        // name. Whether it is a card all have seen is hidden, so while its owner has one, none of
+        // their hidden cards is tied to its past.
+        if (_assignments.Keys.Any(card => card.Owner == player && card.Zone is ZoneType.Battlefield or ZoneType.Exile))
+            foreach (var card in _assignments.Keys.Where(card => card.Owner == player))
+                _pastUntold.Add(card.Ref.CardId);
+    }
+
+    /// <summary>The id the copy's card for <paramref name="card"/> is found by.</summary>
+    internal Guid HandleOf(Card card) => _handles.GetValueOrDefault(card, card.InstanceId);
+
+    /// <summary>Whether a record of the object's public past is kept out of the copy.</summary>
+    internal bool Forgets(ObjectSnapshot past) => Conceals(past.Ref.CardId)
+        && (past.Status.IsFaceDown || past.Zone is ZoneType.Hand or ZoneType.Library or ZoneType.Exile
+            || _pastUntold.Contains(past.Ref.CardId));
+
+    /// <summary>CR 903.3 — where a commander no one can see is, is hidden. In the copy it is the card
+    /// assigned that commander's name, if any.</summary>
+    internal void Redesignate(CommanderState commanders, IReadOnlyDictionary<Guid, ICard> cards) =>
+        commanders.Redesignate(info => cards.ContainsKey(info.Card) && !Conceals(info.Card) ? info.Card
+            : _substitutes.Find(card => card.Owner?.Id == info.Owner && card.Name == info.Name)?.InstanceId
+                ?? DeterministicIdScope.NewId());
 
     internal SeatForkRefusal Refusal(Player viewer, Stack.Stack? stack)
     {
@@ -97,9 +143,11 @@ internal sealed class SeatFork
     {
         if (!_assignments.TryGetValue(source, out var print)) return null;
         var assigned = (Card)Game.CreateCard(owner, print);
+        _substitutes.Add(assigned);
         if (source is not Permanent { Zone: ZoneType.Battlefield } permanent)
         {
             assigned.TakeForkState(source, source.Zone);
+            if (_handles.TryGetValue(source, out var handle)) assigned.TakeHiddenIdentity(handle, _movesOfAHiddenCard);
             return assigned;
         }
 

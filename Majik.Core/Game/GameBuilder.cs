@@ -202,7 +202,11 @@ public static class GameBuilder
         // the copy's own, made by the rebinder like everything else (#4757).
         var commanders = source is null ? new CommanderState() : (CommanderState)state.Rebinder.Rebind(source.Commanders)!;
         var game = seat?.Game ?? Game.ForACopy(state.Players, services, OptionsForACopy(source), clock, ids, commanders, source);
-        if (seat is not null) game.Commanders = commanders;
+        if (seat is not null)
+        {
+            seat.Redesignate(commanders, state.CardMap);
+            game.Commanders = commanders;
+        }
         // What an object did this turn is read against the turn (CR 602.5b).
         if (source is not null)
         {
@@ -210,7 +214,7 @@ public static class GameBuilder
             // A fork can quote a cast before its turn driver resumes (CR 601.2f).
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
-            game.ReplayInstances.CopyFrom(source.ReplayInstances);
+            game.ReplayInstances.CopyFrom(source.ReplayInstances, seat);
             // CR 601.2f — a copy prices with the turn's history: the seated game's tally, when the
             // caller handed over none.
             if (liveTurnState is null)

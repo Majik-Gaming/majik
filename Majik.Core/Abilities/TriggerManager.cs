@@ -136,8 +136,10 @@ public class TriggerManager
             copy._boundCards.EnsureCapacity(_boundCards.Count);
             // Not BindCard: reading a library card's abilities binds it now, and most are never
             // needed (Card.RebindBehaviourWhenNeeded). What is registered for it is carried below.
+            // That a concealed card has a trigger is its own print's: its substitute was bound as it
+            // was built, if the assigned print has one (CR 400.2, 708.2a).
             foreach (var card in _boundCards)
-                if (cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
+                if (seat?.Conceals(card) != true && cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
         }
 
         foreach (var ability in _abilities)

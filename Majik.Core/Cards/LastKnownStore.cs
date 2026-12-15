@@ -92,9 +92,7 @@ internal sealed class LastKnownStore
         var copies = new Dictionary<ObjectSnapshot, ObjectSnapshot>(ReferenceEqualityComparer.Instance);
         foreach (var snapshot in source._snapshots.Values)
         {
-            if (seat?.Conceals(snapshot.Ref.CardId) == true &&
-                (snapshot.Status.IsFaceDown || snapshot.Zone is ZoneType.Hand or ZoneType.Library or ZoneType.Exile))
-                continue;
+            if (seat?.Forgets(snapshot) == true) continue;
             var copy = snapshot.CopyFor(copyOf, players, rebinder);
             copies[snapshot] = copy;
             _snapshots[copy.Ref] = copy;

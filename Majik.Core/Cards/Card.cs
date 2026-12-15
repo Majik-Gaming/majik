@@ -459,6 +459,14 @@ public partial class Card : ICard
 
     internal void UseForkAlias(Guid alias) => InstanceId = alias;
 
+    // CR 400.2. One of the cards of a hidden zone, with nothing that tells which.
+    internal void TakeHiddenIdentity(Guid handle, int moves)
+    {
+        InstanceId = handle;
+        ZoneChangeCount = moves;
+        Timestamp = default;
+    }
+
     internal void TakeForkState(Card source, ZoneType zone)
     {
         TakeForkIdentity(source, zone);

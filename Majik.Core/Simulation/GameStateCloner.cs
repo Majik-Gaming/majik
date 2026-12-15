@@ -103,8 +103,9 @@ public static class GameStateCloner
                     var src = (Card)zoneCards[i];
                     if (seat?.Build(src, playerMap.GetValueOrDefault(src.Owner ?? p, clonePlayer), cardMap) is { } assigned)
                     {
-                        originalById[src.InstanceId] = src;
-                        cardMap[src.InstanceId] = assigned;
+                        var handle = seat.HandleOf(src);
+                        originalById[handle] = src;
+                        cardMap[handle] = assigned;
                         ZoneService.InstallCopiedCard(assigned, (Zone)clonePlayer.Zones.GetZone(zoneType));
                         continue;
                     }
