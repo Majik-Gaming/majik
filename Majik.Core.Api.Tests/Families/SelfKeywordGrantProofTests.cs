@@ -18,6 +18,10 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// A fixed mana activation gives deathtouch to the same battlefield object when it resolves. The effect applies in layer 6
+/// and lasts through cleanup (CR 602.2, 400.7, 611.2c, 613.1f, 514.2, 702.2).
+/// </summary>
 public sealed class SelfKeywordGrantProof : WholeLineProof<SelfKeywordGrantFamily>
 {
     internal static string Cost(LineReading reading) => reading.Parameters.Split(';')[0];

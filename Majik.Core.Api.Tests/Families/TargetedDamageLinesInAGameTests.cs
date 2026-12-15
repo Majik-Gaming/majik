@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The standalone fixed creature-damage spells. Each is cast by name for its printed cost at two and three
+/// <summary>The 14 standalone fixed creature-damage spells. Each is cast by name for its printed cost at two and three
 /// seats. The selected creature takes the spell's damage once (CR 115.1a, 120.1, 120.3e). The other 36 cards carry a
 /// sibling paragraph or another face, which these games do not drive.</summary>
 [Trait("Category", "DeckCardBehaviour")]

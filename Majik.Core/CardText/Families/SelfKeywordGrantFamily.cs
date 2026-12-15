@@ -7,6 +7,10 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>A fixed mana activation that gives its source a keyword until cleanup
 /// (CR 602.2, 400.7, 611.2c, 613.1f, 514.2).</summary>
+/// <remarks>
+/// The family reads a single unconditional creature paragraph on its own face. It currently reads deathtouch (CR 702.2).
+/// The definition uses <c>EffectDef.Grant</c> on <c>Affected.ThisObject</c>. The writer prints the activation label from that frame.
+/// </remarks>
 public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string Marker = "keyword-marker";

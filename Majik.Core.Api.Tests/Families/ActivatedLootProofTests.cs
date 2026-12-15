@@ -19,6 +19,18 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The games play each claimed card under its controller, at three seats, as a token copy and after the source has left
+/// (CR 109.5, 113.7a, 707.2). The baseline plays every distinct cost and count. Each sibling line of a card needs its own proof
+/// before the card is playable.
+/// </summary>
+/// <remarks>
+/// The boundary games cover competing dredges, simultaneous removal of the source, and when the draw and discard triggers
+/// go on the stack (CR 121.6, 113.7a, 400.7, 603.2, 603.3). The replay games compare the saved choice and subsequent event
+/// identities. The fork taken before payment and the live game choose opposite discards. At three seats, the games trace a
+/// bystander's deferred concession during dredge (#5009) and the retiring and rebuilding of the discard offer at its own
+/// checkpoint (CR 104.3a, 800.4a).
+/// </remarks>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [CatalogOwner(typeof(ActivatedLootFamily), "family:activated-loot", "row:041a11aff117", "row:8637575a3fa5",
