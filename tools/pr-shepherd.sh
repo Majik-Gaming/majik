@@ -46,9 +46,10 @@
 # draft is read; none has to be named. The shepherd never marks one ready.
 #
 # Reviewers (majik.project#204). The shepherd writes no label and no comment of its
-# own and removes none: holding a pull request is the session's and the reviewer's
-# act. The session labels "hold" when it marks a pull request ready and starts a
-# reviewer; the reviewer removes it when it enqueues. A reviewer's first comment
+# own: holding a pull request is the session's and the reviewer's act. The session
+# labels "hold" when it marks a pull request ready and starts a reviewer; the
+# reviewer removes it when it enqueues, or the shepherd does, in the one case of an
+# approved head below. A reviewer's first comment
 # begins with "<!-- review:start -->". An open pull request out of draft that is
 # green and mergeable with main, past the grace period, has no review started,
 # no "hold", no auto-merge, no queue entry and no queue event, gets READY once per head
@@ -65,6 +66,25 @@
 # of draft that has neither "hold" nor a review start); it never makes the shepherd
 # write to GitHub, and a head with a review start, or a pull request out of draft
 # with "hold", is never repeated.
+#
+# Approved heads (majik.project#220). A reviewer who cannot wait for CI on the head it
+# pushed records its approval as a comment that starts
+#   <!-- review:approved <the full 40-hex sha of the head> -->
+# posted by an OWNER, MEMBER or COLLABORATOR (the repository is public). The poll
+# already reads the last 100 comments; it adds their createdAt and authorAssociation
+# to the same query, so there is no extra call. A pull request out of draft that has
+# no auto-merge, no queue entry and no needs-agent, whose approval names exactly
+# its current head (a later push makes the comment name another head and cancels it),
+# newer than any queue removal, whose checks are all green and that GitHub reports
+# MERGEABLE, gets ENQUEUED: "gh pr merge <N> --squash --auto --match-head-commit
+# <sha>", the queue's own call and the engine's only merge path, then the label
+# "hold" is removed if it is on (never in any other case). Once per head ("enqueued:"
+# in the state file); a failed call is tried again after 5 minutes, 3 times in all,
+# then said once. Running checks and unknown mergeability are waits, not decisions.
+# NOT-ENQUEUED says why not, once per head and reason, and leaves "hold" as it is: a
+# draft; the approval names another head (a push followed it); checks failed (named);
+# conflicts with main; labelled needs-agent; the approval predates a queue removal;
+# or three failed calls. A dry run decides and prints and writes nothing.
 #
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
@@ -125,6 +145,9 @@
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier; or its agent went quiet)
 #   READY       a draft went green: mark it ready and start its reviewer; or a
 #               green pull request out of draft has no reviewer: start one
+#   ENQUEUED    an approved head went green and mergeable: gh pr merge --squash
+#               --auto --match-head-commit, then "hold" removed if it was on
+#   NOT-ENQUEUED an approval exists but the head was not enqueued (reason in the line)
 #   DRAFT-CONFLICT  draft conflicts with main after required checks passed
 #   DRAFT-RED   a draft is green but for client-contract
 #   GONE        a PR named on the command line that is not open; with
@@ -148,6 +171,9 @@
 #                            has a red client contract with other checks green
 #   READY <number> <detail>  green and waiting for a reviewer; the detail names the
 #                            route and the builder's provider
+#   ENQUEUED <number> ...    the approved head was enqueued (and "hold" removed)
+#   NOT-ENQUEUED <number> .. an approved pull request was not enqueued, and why;
+#                            once for each head and reason
 #   MERGED <number>          a tracked pull request was merged ...
 #   CLOSED <number>          ... or closed; said once
 #   HELD <number> ...        a held pull request conflicts with main; once per head
@@ -193,8 +219,9 @@
 # Files in DIR: events, wake-on-merge, state, pid (the running loop), refreshing/
 # (the marker of a running refresh), pruning (of a running prune) and logs/.
 #
-# It never merges, closes, force-pushes or enqueues a pull request that had no
-# auto-merge; only pr-refresh.sh pushes, enqueues or dequeues, by its own rules. It records
+# It never merges around the queue, closes or force-pushes a pull request, and never enqueues one
+# that has no recorded approval of its current head (above); only pr-refresh.sh
+# pushes, enqueues or dequeues otherwise, by its own rules. It records
 # what it did in DIR/state: a pull request is reported once
 # for each head commit, and a comment carries a hidden marker
 # <!-- pr-shepherd:<kind>:<head sha> --> that is looked for in the comments read.
@@ -203,8 +230,9 @@
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
-# (reported) and reviewed:<pr> (a review start comment was seen) are
-# kept for good; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
+# (reported) and reviewed:<pr> (a review start comment was seen), enqueued:<pr>:<sha>
+# and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
+# are kept for good; try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
 # SHEPHERD_SLEEP and SHEPHERD_ROUTES stand in for the clock, the state file,
@@ -381,7 +409,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|reviewed|review-unknown):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|reviewed|review-unknown|enqueued|approval-note):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -597,6 +625,19 @@ def route_for(pr):
         return 'route architect (GitHub lists only the new path of renamed files)'
     return 'route reviewer'
 
+# The approval of an exact head (#220): a comment of a repository member that starts
+# with <!-- review:approved <40 hex> -->. A head that moved since names another one.
+APPROVAL = re.compile(r'\A\s*<!--\s*review:approved\s+([0-9a-fA-F]{40})\s*-->')
+APPROVERS = ('OWNER', 'MEMBER', 'COLLABORATOR')
+
+def approvals_of(pr):
+    found = []
+    for c in pr['comments']['nodes']:
+        said = APPROVAL.match(c['body'] or '')
+        if said and c.get('authorAssociation') in APPROVERS:
+            found.append((said.group(1).lower(), epoch(c['createdAt']) if c.get('createdAt') else 0))
+    return found
+
 def built_by(pr):
     body = pr.get('body') or ''
     said = re.search(r'(?im)^[ \t]*(?:built[ -]by:|\*\*built[ -]by:\*\*)[ \t]*(claude|codex)\b', body)
@@ -770,6 +811,42 @@ for pr in (node for page in prs for node in page['nodes']):
     # A --wake-on-merge pull request keeps this look too (naming it takes nothing
     # away): a session would otherwise wait for a merge nobody asked for.
     probe_named = num in named and not watched_anyway and may_be_unqueued
+
+    # An approved head that went green is enqueued (#220). Never a draft, never on
+    # red or unknown checks or unknown mergeability, never a head the approval does
+    # not name. A reason not to is said once for each head; a wait (checks running,
+    # mergeability being computed) is no decision and says nothing.
+    approvals = approvals_of(pr)
+    if approvals and not auto and queue is None and 'enqueued:%d:%s' % (num, sha) not in state:
+        def note(slug, text):
+            if 'approval-note:%s:%d:%s' % (slug, num, sha) not in state:
+                out('PR', num, 'NOT-ENQUEUED', text, 'note:' + slug, sha, text, '0')
+        approved_at = [when for head, when in approvals if head == sha.lower()]
+        removal = epoch(events[0]['createdAt']) if drop_at is None and removed_before and events[0].get('createdAt') else drop_at
+        if pr['isDraft']:
+            note('draft', 'a draft is never enqueued (approved head %s)' % short(sha))
+        elif not approved_at:
+            note('stale', 'the approval names %s, the head is %s: a push followed it; it needs a new review' % (short(approvals[-1][0]), short(sha)))
+        elif needs_label in labels:
+            note('needs-agent', 'labelled needs-agent: an agent has it (approved head %s)' % short(sha))
+        elif conflicting:
+            note('conflict', 'conflicts with main: refresh it, then a reviewer approves the new head (%s)' % short(sha))
+        elif removal is not None and max(approved_at) <= removal:
+            note('removed', "the approval is older than the merge queue's removal of it: approve the head again (%s)" % short(sha))
+        elif head_verdict(commit, sha) == 'ready' and mergeable:
+            made = state.get('try:approve:%d:%s' % (num, sha), [])
+            if len(made) >= max_tries:
+                out('PR', num, 'WAITING', '(gh pr merge failed %d times; reported)' % len(made), 'none', sha, '', '0')
+            elif made and now - max(made) < retry_after:
+                out('PR', num, 'WAITING', '(gh pr merge failed %d s ago; trying again later)' % (now - max(made)), 'none', sha, '', '0')
+            else:
+                out('PR', num, 'ENQUEUED', 'approved head %s is green and mergeable' % short(sha),
+                    'approve:' + ('hold' if held else 'free'), sha, short(sha), '0')
+            continue
+        elif commit and commit['oid'] == sha:
+            red = sorted(judge(n)[0] for n in check_nodes(commit) if judge(n)[2])
+            if red:
+                note('red', 'checks failed on the approved head: ' + ', '.join(red))
 
     draft_verdict = head_verdict(commit, sha) if pr['isDraft'] else ''
     if conflicting and draft_verdict:
@@ -1255,6 +1332,53 @@ resume_refreshes() {
 
 # ---- one pass ---------------------------------------------------------------------
 
+# enqueue_pr <PR> <head sha> <hold|free> — an approved, green, mergeable head (#220):
+# the queue's own call (`gh pr merge --squash --auto`), pinned to that head so that a
+# push since the poll is refused, and then the hold the reviewer left is removed.
+# Nothing else is written. Sets STATE_WORD and NOTE; 4 on a rate limit.
+enqueue_pr() {
+    local pr=$1 sha=$2 held=$3 head=${2:0:7} text failures why code=0
+    text="approved head $head is green: enqueued"
+    if [[ $DRY_RUN == 1 ]]; then
+        NOTE="would run gh pr merge $pr --squash --auto --match-head-commit $head"
+        [[ $held != hold ]] || NOTE+=" and remove the label $HOLD_LABEL"
+        [[ $MODE != loop ]] || emit_once "enqueued:$pr:$sha" ENQUEUED "$pr" "approved head $head is green: would enqueue"
+        return 0
+    fi
+    if ! gh pr merge "$pr" -R "$REPO" --squash --auto --match-head-commit "$sha" </dev/null >/dev/null 2>"$ERR"; then
+        rate_limited "$ERR" && return 4
+        state_put "try:approve:$pr:$sha"
+        failures=$(grep -c "^try:approve:$pr:$sha " "$STATE" 2>/dev/null || true)
+        STATE_WORD=WAITING
+        why=$(head -c 200 "$ERR" | tr '\r\n' '  ')
+        why=${why%"${why##*[! ]}"}
+        NOTE="gh pr merge failed: $why"
+        if ((failures >= MAX_TRIES)); then
+            [[ $MODE != loop ]] || emit_once "approve-failed:$pr:$sha" NOT-ENQUEUED "$pr" "gh pr merge failed $failures times for $head: $why"
+        fi
+        return 0
+    fi
+    state_put "enqueued:$pr:$sha"
+    NOTE=enqueued
+    if [[ $held == hold ]]; then
+        $SLEEP 1
+        if gh api -X DELETE "repos/$REPO/issues/$pr/labels/$HOLD_LABEL" </dev/null >/dev/null 2>"$ERR"; then
+            NOTE+="; $HOLD_LABEL removed"
+            text+=", $HOLD_LABEL removed"
+        elif rate_limited "$ERR"; then
+            code=4
+        elif grep -qiE 'not found|does not exist|HTTP 404' "$ERR"; then
+            NOTE+="; $HOLD_LABEL was already gone"
+        else
+            NOTE+="; could not remove $HOLD_LABEL"
+            text+=", $HOLD_LABEL could not be removed"
+        fi
+    fi
+    [[ $MODE != loop ]] || emit_once "enqueued:$pr:$sha" ENQUEUED "$pr" "$text"
+    $SLEEP 1
+    return "$code"
+}
+
 # lookup <PR>... — one query for the --wake-on-merge pull requests that are not in
 # the open list. Prints "<number> <MERGED|CLOSED|OPEN|NOTFOUND>" lines; returns
 # like pass. A number GitHub does not know comes as null with a NOT_FOUND error
@@ -1311,7 +1435,7 @@ pass() {
                 labels(first: 30) { nodes { name } }
                 autoMergeRequest { enabledAt }
                 mergeQueueEntry { state position }
-                comments(last: 100) { pageInfo { hasPreviousPage } nodes { body updatedAt } }
+                comments(last: 100) { pageInfo { hasPreviousPage } nodes { body createdAt updatedAt authorAssociation } }
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
                 }
@@ -1413,6 +1537,12 @@ pass() {
                 [[ $MODE != loop ]] || emit_once "$kind:$number:$sha" "$event" "$number" "$why"
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
+            approve:*) enqueue_pr "$number" "$sha" "$kind" || { [[ $? != 4 ]] || return 4; } ;;
+            note:*)
+                # A reason an approved head was not enqueued: said once for each head and reason.
+                state_put "approval-note:$kind:$number:$sha"
+                [[ $MODE != loop ]] || emit_once "approval-note:$kind:$number:$sha" NOT-ENQUEUED "$number" "$detail"
+                ;;
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" || { [[ $? != 4 ]] || return 4; } ;;
         esac
         if [[ $STATE_WORD == HELD ]]; then

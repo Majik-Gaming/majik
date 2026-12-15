@@ -54,6 +54,10 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 - Nothing sits stuck for hours: a pull request in conflict, green but not queued, or with auto-merge unset is
   refreshed or labelled `needs-agent` within minutes (owner, 2026-12-09). The umbrella's
   `docs/process/merging.md` has the watch; this file does not repeat it.
+- A reviewer who cannot wait for CI on a head it pushed records its approval as a comment starting
+  `<!-- review:approved <full head sha> -->`; the watcher enqueues exactly that head (`gh pr merge <N> --squash
+  --auto`) when it is green and mergeable, and a later push cancels the approval (`majik.project#220`).
+  [tools](tools/README.md#approved-heads)
 - The watch is one `tools/pr-shepherd.sh --loop` per machine that the main session follows: it writes events to a
   file and does not exit on a wake. Change its list by editing `wake-on-merge`, and restart it with `--restart`,
   never by killing it. [tools](tools/README.md#pr-shepherdsh)
