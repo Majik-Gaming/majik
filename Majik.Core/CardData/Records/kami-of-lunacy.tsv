@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kami of Lunacy	hash	e28935c17ed5f497	
+Kami of Lunacy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Spirit 4/1
+Kami of Lunacy	1	family:combat-keyword(flying)	Flying
+Kami of Lunacy	2	family:soulshift(5)	Soulshift 5

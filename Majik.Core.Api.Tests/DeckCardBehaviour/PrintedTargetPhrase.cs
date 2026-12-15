@@ -105,7 +105,7 @@ public sealed class PrintedTargetPhrase
         // CR 702.46a–b. A repeated instance supplies a separate graveyard target with a mana value rider.
         (@"(?:^|,[ \t]*)[ \t]*Soulshift [0-9]+[ \t\r]*(?=,|$)", "return target Spirit card from your graveyard with a mana value limit"),
         (@"^Mentor\s*$", "put a +1/+1 counter on target attacking creature with lesser power"),
-        (@"^Support [0-9X]+", "put a +1/+1 counter on each of up to two other target creatures"),
+        (@"\bSupport (?<limit>[0-9]+|X)(?=[ \t]*(?:\.|\r?$))", "put a +1/+1 counter on each of up to ${limit} other target creatures"),
         (@"^Fortify\b", "attach to target land you control"),
         (@"^Reinforce (?:[0-9]+|X)\s?—", "put +1/+1 counters on target creature"),
         (@"^Scavenge\b", "put +1/+1 counters on target creature"),
@@ -135,12 +135,7 @@ public sealed class PrintedTargetPhrase
     public static List<PrintedTargetPhrase> AllIn(string oracle)
     {
         var found = new List<PrintedTargetPhrase>();
-        // Reminder text names no target of this card ("(... target creature ...)").
-        var text = Regex.Replace(oracle ?? string.Empty, @"\([^)]*\)", " ");
-        // A keyword's target is in its rule, not on the card.
-        foreach (var (keyword, means) in KeywordTargets)
-            foreach (Match _ in Regex.Matches(text, keyword, RegexOptions.Multiline | RegexOptions.IgnoreCase))
-                text += "\n" + means + ".";
+        var text = RulesWithKeywordTargets(oracle);
         foreach (Match m in TargetWord.Matches(text))
         {
             var before = text[..m.Index].TrimEnd();
@@ -152,6 +147,16 @@ public sealed class PrintedTargetPhrase
             if (phrase is not null) found.Add(phrase);
         }
         return found;
+    }
+
+    // CR 207.2, 702.1. Read explicit requirements from the rules text and implied ones from keyword rules.
+    internal static string RulesWithKeywordTargets(string? oracle)
+    {
+        var text = Regex.Replace(oracle ?? string.Empty, @"\([^)]*\)", " ");
+        foreach (var (keyword, means) in KeywordTargets)
+            foreach (Match match in Regex.Matches(text, keyword, RegexOptions.Multiline | RegexOptions.IgnoreCase))
+                text += "\n" + match.Result(means) + ".";
+        return text;
     }
 
     /// <summary>The phrase that starts at the "target" word <paramref name="at"/>, or

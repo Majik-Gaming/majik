@@ -76,6 +76,7 @@ public sealed class SoulshiftInAGameTests
         using var replay = await GameFacade.FromSnapshot(saved, Position).WaitAsync(HangGuard.Bound);
         Assert.Equal(Firings(live).Select(Signature), Firings(replay).Select(Signature));
         Assert.All(Firings(replay), t => Assert.Same(replay.Bob, t.Controller));
+        Assert.Equal(CommandKinds(saved), CommandKinds(replay.SaveSnapshot()));
 
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
         using var replaySub = replay.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p));
@@ -84,6 +85,7 @@ public sealed class SoulshiftInAGameTests
 
         Assert.All(graveyardChoices, c => Assert.Equal(ZoneType.Hand, c.Zone));
         Assert.Equal(Zones(live), Zones(replay));
+        Assert.Equal(CommandKinds(live.SaveSnapshot()), CommandKinds(replay.SaveSnapshot()));
     }
 
     private static async Task ResolveSoulshift(GameFacade game, ChannelReader<PromptDto> prompts, Guid seat)
@@ -116,8 +118,13 @@ public sealed class SoulshiftInAGameTests
     private static TriggeredAbility[] Firings(GameFacade game) => game.LiveStack.GetAll()
         .OfType<TriggeredAbility>().Where(t => t.KeywordName == "Soulshift").ToArray();
 
-    private static (int? N, string Controller, string Target) Signature(TriggeredAbility t) =>
-        (t.KeywordValue, t.Controller.Name, Assert.IsAssignableFrom<ICard>(Assert.Single(Assert.Single(t.ChosenTargets))).Name);
+    private static (int? N, string Controller, string Target, int Incarnation) Signature(TriggeredAbility t)
+    {
+        var target = Assert.IsAssignableFrom<ICard>(Assert.Single(Assert.Single(t.ChosenTargets)));
+        return (t.KeywordValue, t.Controller.Name, target.Name, Assert.Single(t.HeldTargetsForChange.Objects).Incarnation);
+    }
+
+    private static IEnumerable<Type> CommandKinds(GameSnapshot snapshot) => snapshot.Log.Select(entry => entry.Command.GetType());
 
     private static string Zones(GameFacade game) => JsonSerializer.Serialize(game.Seats.Select(p => new
     {
