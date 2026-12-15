@@ -48,7 +48,9 @@ public sealed class ActivatedLootLandTests
         var selected = accept ? imp : library[0];
         game.Script(game.Alice).QueueFromHand(options => options.Single(card => ReferenceEquals(card, selected)));
 
-        (await game.ActivateAsync(game.Alice, land.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        var ability = land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
+        ability.Label.Should().Be($"{mana}, {{T}}: Draw a card, then discard a card.");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
         land.IsTapped.Should().BeTrue();
         game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(ManaCost.Parse("")));
         drawn.Should().BeEmpty();

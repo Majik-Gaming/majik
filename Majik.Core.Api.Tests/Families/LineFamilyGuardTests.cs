@@ -42,6 +42,31 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Agna Qel'a", 3, "{2}{U};1;1")]
+    [InlineData("Merfolk Looter", 1, ";1;1")]
+    [InlineData("Pilfering Hawk", 2, "{S};1;1")]
+    [InlineData("Emmessi Tome", 1, "{5};1;2")]
+    [InlineData("Harrier Strix", 3, "{2}{U};0;1")]
+    public void TheLootReaderTakesOnlyTheWholeActivation(string name, int number, string parameters)
+    {
+        var card = Card(name);
+        var text = PrintedLines.Of(card).Single(line => line.Number == number).RecordText;
+        FamilyRegistry.LineFamily("activated-loot").ParametersOf(card, text).Should().Be(parameters);
+    }
+
+    [Theory]
+    [InlineData("Bazaar of Baghdad", 1)]
+    [InlineData("Collector's Vault", 1)]
+    [InlineData("Seeker of Insight", 1)]
+    [InlineData("Rummaging Goblin", 1)]
+    public void TheLootReaderLeavesDifferentCostsAndInstructions(string name, int number)
+    {
+        var card = Card(name);
+        var text = PrintedLines.Of(card).Single(line => line.Number == number).RecordText;
+        FamilyRegistry.LineFamily("activated-loot").Read(card, text).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData("Serra Angel", "Flying", "flying")]
     [InlineData("Serra Angel", "Flying, vigilance", "flying;vigilance")]
     [InlineData("Serra Angel", "First strike", "first strike")]

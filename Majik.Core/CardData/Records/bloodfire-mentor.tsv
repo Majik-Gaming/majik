@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodfire Mentor	hash	a137842c6e498516	
+Bloodfire Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Efreet Shaman 0/5
+Bloodfire Mentor	1	family:activated-loot({2}{U};1;1)	{2}{U}, {T}: Draw a card, then discard a card.

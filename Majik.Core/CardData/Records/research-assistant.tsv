@@ -1,0 +1,4 @@
+card	line	proved by	text
+Research Assistant	hash	058c9654bc0891e2	
+Research Assistant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/3
+Research Assistant	1	family:activated-loot({3}{U};1;1)	{3}{U}, {T}: Draw a card, then discard a card.
