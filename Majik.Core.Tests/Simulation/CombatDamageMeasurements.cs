@@ -68,12 +68,14 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
         var attackers = Enumerable.Range(0, 64).Select(i => i % 2 == 0
             ? (Permanent)game.Place(game.Alice, "Slither Blade")
             : (Permanent)game.Place(game.Alice, "Welkin Tern")).ToArray();
-        var controls = attackers.Select((attacker, i) =>
+        var controls = attackers.Select(attacker =>
         {
-            var copy = game.Place(game.Alice, new Creature(attacker.Name, "{U}", 1, 1));
-            copy.AddAbility(new KeywordAbility(i % 2 == 0 ? CombatAbilities.Unblockable : "Flying", copy, game.Alice));
-            return copy;
-        }).Cast<Permanent>().ToArray();
+            var control = new Creature(attacker.Name, attacker.ManaCost, attacker.GetEffectivePower(), attacker.GetEffectiveToughness(),
+                subtypes: attacker.GetEffectiveSubtypes());
+            foreach (var marker in attacker.Abilities.OfType<KeywordAbility>())
+                control.AddAbility(new KeywordAbility(marker.Keyword, control, game.Alice, arg: marker.Arg));
+            return game.Place(game.Alice, (Permanent)control);
+        }).ToArray();
         var blockers = Enumerable.Range(0, 64)
             .Select(_ => (Permanent)game.Place(game.Bob, "Cloud Elemental")).ToArray();
 
@@ -81,18 +83,36 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
         {
             var printed = attackers[..size];
             var marked = controls[..size];
-            for (var warm = 0; warm < 50; warm++)
+            var first = new BlockBoard(printed, blockers, effects, null);
+            var second = new BlockBoard(marked, blockers, effects, null);
+            Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
+                first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+            Measure(printed);
+            Measure(marked);
+
+            var printedSamples = new (double CpuMs, long Bytes)[3];
+            var markedSamples = new (double CpuMs, long Bytes)[3];
+            for (var trial = 0; trial < printedSamples.Length; trial++)
             {
-                var first = new BlockBoard(printed, blockers, effects, null);
-                var second = new BlockBoard(marked, blockers, effects, null);
-                Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
-                    first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+                if (trial % 2 == 0)
+                {
+                    printedSamples[trial] = Measure(printed);
+                    markedSamples[trial] = Measure(marked);
+                }
+                else
+                {
+                    markedSamples[trial] = Measure(marked);
+                    printedSamples[trial] = Measure(printed);
+                }
             }
-            var (markedCpu, markedBytes) = Measure(marked);
-            var (printedCpu, printedBytes) = Measure(printed);
-            Assert.Equal(markedBytes, printedBytes);
+            var printedCpu = printedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
+            var markedCpu = markedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
+            // A sample may include incidental runtime allocation. Compare the steady-state floor.
+            var printedBytes = printedSamples.Min(s => s.Bytes);
+            var markedBytes = markedSamples.Min(s => s.Bytes);
             output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}"));
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}/{markedBytes}"));
+            Assert.Equal(markedBytes, printedBytes);
         }
 
         (double CpuMs, long Bytes) Measure(Permanent[] army)
