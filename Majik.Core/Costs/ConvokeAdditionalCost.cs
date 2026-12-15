@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -37,6 +38,10 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
     /// </summary>
     public int ReductionAmount => Chosen.Count;
 
+    // CR 400.7 — a mana ability activated after the choice (CR 601.2g) can make
+    // a chosen permanent leave and return as an object nobody chose.
+    private readonly ObjectPayment.Nomination _chosenObjects;
+
     public IReadOnlyList<ICard> PaidWith => Chosen;
 
     /// <summary>CR 702.51a — each tapped creature pays for {1} or one mana of its colour.</summary>
@@ -53,6 +58,7 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
         if (chosen == null) throw new ArgumentNullException(nameof(chosen));
         // Defensive copy — value object semantics; mirrors ImproviseAdditionalCost.
         Chosen = chosen.ToList();
+        _chosenObjects = new(Chosen);
     }
 
     /// <summary>
@@ -64,7 +70,7 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
     /// </summary>
     public bool CanPay(Player caster)
     {
-        if (caster == null) return false;
+        if (caster == null || !_chosenObjects.IsCurrent) return false;
 
         var seen = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         foreach (var c in Chosen)

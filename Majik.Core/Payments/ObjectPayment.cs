@@ -31,10 +31,15 @@ internal static class ObjectPayment
         }
     }
 
+    /// <summary>CR 400.7 — the objects chosen to pay with, as the incarnations
+    /// they were when they were chosen: one that left its zone and came back is
+    /// another object, which nobody chose.</summary>
     internal sealed record Nomination(IReadOnlyList<ICard> Objects, bool Complete = false)
     {
-        private readonly ObjectRef[] _references = Objects.Select(card => ((Card)card).Ref).ToArray();
-        internal bool IsCurrent => Objects.Select((card, index) => ((Card)card).Ref == _references[index]).All(current => current);
+        private readonly ObjectRef[] _references = Objects.Select(RefOf).ToArray();
+        internal bool IsCurrent => Objects.Select((card, index) => RefOf(card) == _references[index]).All(current => current);
+
+        private static ObjectRef RefOf(ICard card) => card is Card known ? known.Ref : default;
     }
 
     internal sealed record Part(object Cost, IReadOnlyList<ICard> Eligible, int Count, string Text,
