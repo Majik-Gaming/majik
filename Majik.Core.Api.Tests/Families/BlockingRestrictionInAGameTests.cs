@@ -19,6 +19,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [CatalogOwner(typeof(BlockingRestrictionFamily))]
 [PlaysFamily(BlockingRestrictionFamily.FamilyName)]
 public sealed class BlockingRestrictionInAGameTests
