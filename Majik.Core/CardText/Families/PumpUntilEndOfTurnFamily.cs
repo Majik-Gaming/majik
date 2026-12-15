@@ -15,7 +15,6 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
     internal const string Team = "team";
     internal const string LimitedSelf = "limited-self";
     private const string TeamEffect = ": Creatures you control get +";
-    private const string Once = " Activate only once each turn.";
     private const string When = "When ";
     private const string Join = " enters, ";
     private const string Target = "target creature";
@@ -32,7 +31,7 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
         && text.Contains(End, StringComparison.Ordinal);
 
     private static bool MayActivate(string text) => text.Contains(':') && text.Contains(End, StringComparison.Ordinal)
-        && (text.Contains(TeamEffect, StringComparison.Ordinal) || text.Contains(Once, StringComparison.Ordinal));
+        && (text.Contains(TeamEffect, StringComparison.Ordinal) || ActivationRestrictionText.IsRestricted(text));
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -74,22 +73,18 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
     private static Activation? ReadActivation(CardEntity face, string line)
     {
         if (!line.StartsWith('{') || !MayActivate(line) || line.Contains('\n')) return null;
-        var limited = line.EndsWith(End + Once, StringComparison.Ordinal);
-        if (limited && !LineText.IsA(face, "Creature")) return null;
         if (LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return null;
         var colon = line.IndexOf(':');
         if (!ManaCostFamily.IsFixedCost(line[..colon])) return null;
-        var baseLine = limited ? line[..^Once.Length] : line;
-        if (!baseLine.EndsWith(End, StringComparison.Ordinal)
-            || Grammar.Engine.Start().Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(baseLine, face)) is not
+        if (Grammar.Engine.Start().Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(line, face)) is not
             { Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power,
                 Toughness: QuantityDef.Fixed { Value: >= 0 } toughness } pump } frame)
             return null;
 
         var self = (pump.Who as Affected.ThisObject)?.PrintedReference;
-        if (limited ? self is null or OwnName : self is not null) return null;
+        if (self is not null && (self == OwnName || !LineText.IsA(face, "Creature"))) return null;
         var activation = new Activation(line[..colon], self, power.Value, toughness.Value);
-        return frame == activation.ToUnrestrictedFrame() && activation.Render() == line ? activation : null;
+        return frame == activation.ToFrame() && activation.Render() == line ? activation : null;
     }
 
     private LineReading? ReadEnters(string text, CardEntity face, string? label = null)
@@ -166,17 +161,12 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
     {
         internal string Partition => Self is null ? Team : LimitedSelf;
 
-        internal ActivatedAbilityDef ToUnrestrictedFrame() => FrameAt(TimingDef.AnyTime);
-
-        internal ActivatedAbilityDef ToFrame() => FrameAt(Self is null ? TimingDef.AnyTime : TimingDef.OncePerTurn);
-
-        private ActivatedAbilityDef FrameAt(TimingDef timing) => new(Seq.Of<CostDef>(new CostDef.Mana(Cost)), default,
+        internal ActivatedAbilityDef ToFrame() => new(Seq.Of<CostDef>(new CostDef.Mana(Cost)), default,
             Self is null ? EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(Power, Toughness)
                 : new EffectDef.ModifyPt(new Affected.ThisObject(Self), new QuantityDef.Fixed(Power),
-                    new QuantityDef.Fixed(Toughness), DurationDef.UntilEndOfTurn), timing);
+                    new QuantityDef.Fixed(Toughness), DurationDef.UntilEndOfTurn), Self is null ? TimingDef.AnyTime : TimingDef.OncePerTurn);
 
-        internal string Render() => Grammar.Engine.Start().Render(NodeKind.Ability, ToUnrestrictedFrame())
-            + (Self is null ? "" : Once);
+        internal string Render() => Grammar.Engine.Start().Render(NodeKind.Ability, ToFrame());
 
         internal static Activation? Of(ActivatedAbilityDef frame)
         {
