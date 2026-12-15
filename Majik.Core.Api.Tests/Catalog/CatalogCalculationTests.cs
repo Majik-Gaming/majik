@@ -1,12 +1,10 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
@@ -19,14 +17,14 @@ namespace Majik.Core.Api.Tests.Catalog;
 [Trait("Category", "Guard")]
 public sealed class CatalogCalculationTests
 {
-    // Changed only by a refresh of the pool or a change to how a printed line is cut (PrintedLines, RowNormaliser, NodeSplitter,
-    // AbilityCatalog.KindOf, the keyword list of OracleLines). When it is meant, copy the actual values of the failure here and
-    // say in the pull request what changed: compare the reports of tools/catalog.sh on both revisions.
-    private const string RowsOfThePool = "e9c4a63b40e1106e73a9f80296918be6ba905156fe0973c933457fd88ef8dcbc";
-    private const string NodesOfThePool = "50c5238281efa49aec6b60a990bc8612b8ca091ba74be43c124cf114f5d7a757";
-    private const string CoverageOfThePool =
-        "9261/32699 19603/32699 7055/32699 17128/32699 5381/32699 14620/32699 3694/32699 11530/32699 "
-        + "7330/26787 4745/26787 3036/26787 1682/26787 19457/26787 12725/32699";
+    // What the catalog reads from the printed pool is pinned in Majik.Core/CardData/Catalog/pins.tsv (CatalogPins, #6063), a
+    // generated file: a refresh of the pool or a change to how a printed line is cut rewrites it with the rest of the catalog.
+    // The files that cut a printed line or hold the pool; a pull request that changes the pins changes at least one of them.
+    private static readonly string[] CutFolders =
+        ["Majik.Core/CardText", "Majik.Core/CardData/Parsing", "Majik.Core/CardData/Embedded"];
+
+    private static readonly string[] CutFiles =
+        ["Majik.Core/CardData/EmbeddedCardRepository.cs", "Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs"];
 
     private static readonly Lazy<AbilityCatalog.Result> Built = new(AbilityCatalog.Build);
 
@@ -35,14 +33,39 @@ public sealed class CatalogCalculationTests
     [Fact]
     public void WhatTheCatalogReadsFromThePrintedPool_IsPinned()
     {
-        using var all = new FluentAssertions.Execution.AssertionScope();
-        Digest(Catalog.Rows.Select(r => Inv($"{r.Id}\t{r.Text}\t{r.Kind}\t{r.Cards}\t{r.Lines}\t{r.Examples}")))
-            .Should().Be(RowsOfThePool, "the rows cut from the printed pool are the same until the pool or the cut changes on purpose");
-        Digest(Catalog.Nodes.Select(n => Inv($"{n.Id}\t{n.Kind}\t{n.Reading}\t{n.Family}\t{n.Cards}\t{n.Completes}\t{n.Examples}")))
-            .Should().Be(NodesOfThePool, "the node readings cut from the printed pool are the same until the pool or the cut changes on purpose");
-        string.Join(' ', Catalog.Summary.Where(m => m.Metric.Contains("node reading", StringComparison.Ordinal)
-                || m.Metric.StartsWith("cards wholly covered", StringComparison.Ordinal)).Select(m => Inv($"{m.Done}/{m.Total}")))
-            .Should().Be(CoverageOfThePool, "the coverage measures count the printed pool only");
+        // The writer of the catalog (MAJIK_UPDATE_CATALOG) rewrites the pins; the run that does so judges nothing.
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_CATALOG") == "1") return;
+        CatalogPins.Differences(AbilityCatalog.Folder(), Catalog).Should().BeEmpty(
+            "the rows and node readings cut from the printed pool, and the coverage measures that count the pool only, are the same "
+            + $"until the pool or the cut changes on purpose; {GeneratedTables.HowToRegenerate("catalog")}, and say in the pull request "
+            + "what changed in the cut (tools/catalog.sh on both revisions)");
+    }
+
+    [Fact]
+    public void ThePins_ChangeOnlyWithAFileThatCutsAPrintedLineOrHoldsThePool()
+    {
+        var onMain = Ratchet.Base;
+        var before = onMain?.Read(CatalogPins.RepositoryPath);
+        // No history (a source archive), or the pull request that adds the file: nothing to compare with.
+        if (onMain is null || before is null) return;
+        var working = Ratchet.Working;
+        if (working.Read(CatalogPins.RepositoryPath) == before) return;
+
+        var changed = CutFolders.SelectMany(f => working.Files(f).Concat(onMain.Files(f))).Concat(CutFiles).Distinct(StringComparer.Ordinal)
+            .Where(path => !Same(Bytes(working, path), Bytes(onMain, path))).Order(StringComparer.Ordinal).ToList();
+        changed.Should().NotBeEmpty(
+            $"{CatalogPins.RepositoryPath} changed against the revision this one is merged onto, and no file that cuts a printed line or "
+            + $"holds the pool did ({string.Join(", ", CutFolders.Concat(CutFiles))}). The pins change only with a pool refresh or a "
+            + "change to how a printed line is cut; a pull request that proves a card or reads a line leaves them as they are. If this "
+            + "cut is made in a file not listed, add it to CutFolders or CutFiles in CatalogCalculationTests");
+    }
+
+    private static bool Same(byte[]? a, byte[]? b) => a is null ? b is null : b is not null && a.AsSpan().SequenceEqual(b);
+
+    private static byte[]? Bytes(Ratchet.ITree tree, string path)
+    {
+        try { return tree.ReadBytes(path); }
+        catch (IOException) { return null; }
     }
 
     [Fact]
@@ -156,9 +179,4 @@ public sealed class CatalogCalculationTests
 
     private static bool Real(string family) =>
         family != AbilityCatalog.Unique && !family.StartsWith("candidate:", StringComparison.Ordinal);
-
-    private static string Inv(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
-
-    private static string Digest(IEnumerable<string> lines) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
 }

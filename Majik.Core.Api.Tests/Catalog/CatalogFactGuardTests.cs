@@ -16,6 +16,7 @@ public sealed class CatalogFactGuardTests
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_CATALOG") == "1")
         {
             CatalogFacts.Write(folder, facts);
+            CatalogPins.Write(AbilityCatalog.Folder(), catalog);
             return;
         }
 
