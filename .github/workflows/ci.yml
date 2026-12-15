@@ -189,7 +189,7 @@ jobs:
     runs-on: ubuntu-latest
     # Unsplit, passing runs reached 9 m 53 s on 2026-12-09 (#5259, #5261); each
     # shard is a fraction of that. "rest" reached 14 m 13 s before #6111 split off
-    # "catalog" (the catalog, node pilot and done-record tests).
+    # "catalog" (the catalog, node pilot, done-record and deck validation tests).
     timeout-minutes: 15
     env:
       JOB_LIMIT_MIN: 15

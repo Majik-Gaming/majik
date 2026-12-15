@@ -9,7 +9,7 @@
   "Majik.Core.Api.Tests": {
     "deck-behaviour": ["DeckCardBehaviour"],
     "families": ["Families", "LayerMatrix", "Simulation", "IndependentReprove", "BotReplay"],
-    "catalog": ["Catalog", "NodePilot", "DoneRecords"],
+    "catalog": ["Catalog", "NodePilot", "DoneRecords", "DeckValidation"],
     "rest": []
   }
 }
