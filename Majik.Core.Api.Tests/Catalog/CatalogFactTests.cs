@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
 
+[Trait("Category", "Guard")]
 public sealed class CatalogFactTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("majik-catalog-");

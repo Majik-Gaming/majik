@@ -2,6 +2,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
 
+[Trait("NotAGuard", "Opt-in catalog report invoked by tools/catalog.sh")]
 public sealed class CatalogReportExport
 {
     [Fact]
