@@ -560,7 +560,7 @@ public sealed class ConditionalDurationsInAGameTests
             AddBoost(player.Game, player, source, all: true);
             source.AddAbility(new ActivatedAbility(source, player,
                 effects: [new Effect("Untap this creature", () => Fx.Untap(source))],
-                canActivateCheck: () => source.IsTapped));
+                canActivateCheck: _ => source.IsTapped));
             return facade;
         }
 

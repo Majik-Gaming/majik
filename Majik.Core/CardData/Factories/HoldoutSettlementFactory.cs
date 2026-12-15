@@ -38,12 +38,11 @@ namespace Majik.Core.CardData.Factories;
 ///     - <c>{T}</c> on the Settlement itself is the implicit self-tap baked
 ///       into <see cref="ManaAbility"/>.
 ///     - The "tap an untapped creature you control" component is a
-///       <see cref="TapAnotherUntappedCreatureCost"/> consulted by
-///       <c>canActivateCheck</c> (CR 119.4 — can't pay a cost you can't
-///       afford) and executed by <c>additionalCostPayer</c> (CR 118.12 /
+///       <see cref="TapAnotherUntappedCreatureCost"/> checked and paid by
+///       <see cref="ManaAbility"/> for the current controller (CR 602.2,
 ///       605.1 — the second tap is paid concurrently with the land's own
-///       self-tap; mana abilities don't use the stack). Summoning sickness
-///       on the would-be-tapped creature is honoured (CR 302.6) by the cost.
+///       self-tap). A summoning-sick creature can pay the second tap
+///       because that part of the cost has no {T} symbol (CR 302.6).
 ///
 /// The "any color" picker is expressed structurally: one coloured ability
 /// slot per WUBRG, so the activator picks the colour by picking the
@@ -130,9 +129,7 @@ public sealed class HoldoutSettlementManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(colorPip),
-            canActivateCheck: ManaRead.Cost(() => source is Permanent p
-                && !p.IsTapped
-                && tapCost.CanPay(controller)),
+            canActivateCheck: ManaRead.Cost(() => source is Permanent p && !p.IsTapped),
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Other: "Taps an untapped creature you control", OnlyTaps: true), ManaAbilityCosts.Pays(tapCost)))
     {
         ColorPip = colorPip;

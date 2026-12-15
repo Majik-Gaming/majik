@@ -15,8 +15,9 @@
 # The tables and their generators are listed in scripts/generated-tables.tsv. A
 # conflicted table is first merged by row, so a ban the branch adds keeps its
 # baseline rows (#5184), and two branches that drop different entries of a test's
-# exception list (name "exceptions", #5828) both keep their removal. A regeneration is committed only when no row got worse
-# (for the banned-API baselines: no member above both sides' totals) and the
+# exception list (name "exceptions", #5828) both keep their removal. Ratchets
+# merge by row only, with their writers reserved for the scheduled run.
+# A regeneration is committed only when no row got worse and the
 # guard tests of the tables pass. It costs less when nothing drifted: the guards run first and the
 # generators only when one fails (not for a conflicted table or --regenerate),
 # and nothing is built when one side of a clean merge changed only documents,
@@ -136,7 +137,7 @@ load_tables() {
     fi
     TABLES_PROBLEM=''
     # Split once: classify_path runs for thousands of files.
-    PATHS=() KINDS=()
+    PATHS=() KINDS=() RATCHET_PATHS=()
     local path key judge switch
     for line in "${ROWS[@]}"; do
         IFS='|' read -r name path key judge switch _ <<<"$line"
@@ -145,12 +146,18 @@ load_tables() {
             [[ $key != - ]] || continue
             switch=-
         fi
+        if ratchet_table "$judge"; then
+            RATCHET_PATHS+=("$path")
+            switch=-
+        fi
         [[ $switch != - ]] || name=rows
         PATHS+=("$path") KINDS+=("$name")
     done
 }
 
 table_rows() { printf '%s\n' "${ROWS[@]}"; }
+
+ratchet_table() { [[ $1 == count || $1 == total || $1 == ratchet ]]; }
 
 # classify_path <path> — sets KIND: the name of its generator, "rows" for a table
 # kept by hand (merged by row), or "source".
@@ -170,6 +177,11 @@ kind_of() { classify_path "$1"; echo "$KIND"; }
 # Whether a generator may stage the path: a table, or a hand-kept listing that
 # one removes stale entries from.
 writable() {
+    local pattern
+    for pattern in "${RATCHET_PATHS[@]}"; do
+        # shellcheck disable=SC2053  # registry glob
+        [[ $1 == $pattern ]] && return 1
+    done
     classify_path "$1"
     [[ $KIND == source ]] || return 0
     local row also
@@ -185,7 +197,9 @@ all_generators() {
     local row name judge switch check
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ check _ <<<"$row"
-        [[ $judge == manual || ($switch == - && $check == -) ]] || echo "$name"
+        if ! ratchet_table "$judge" && [[ $judge != manual && ($switch != - || $check != -) ]]; then
+            echo "$name"
+        fi
     done | sort -u
 }
 
@@ -199,7 +213,7 @@ only_drift() {
         found=0
         for row in "${ROWS[@]}"; do
             IFS='|' read -r _ _ _ judge switch _ _ check _ <<<"$row"
-            [[ $judge != manual && $switch == MAJIK_* && ",$check," == *",$class,"* ]] || continue
+            ! ratchet_table "$judge" && [[ $judge != manual && $switch == MAJIK_* && ",$check," == *",$class,"* ]] || continue
             found=1
         done
         [[ $found == 1 ]] || return 1
@@ -233,7 +247,7 @@ writers_at() {
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch _ _ _ _ at _ <<<"$row"
         # Definitions run first in their own build, before the records that depend on them.
-        if [[ $at == "$stage" && $judge != manual && $switch != - && $name != banned && $name != definitions &&
+        if ! ratchet_table "$judge" && [[ $at == "$stage" && $judge != manual && $switch != - && $name != definitions &&
             $wanted == *" $name "* ]]; then
             printf '%s\n' "$name"
         fi
@@ -247,7 +261,7 @@ write_tables() {
     local missing=$wanted matching=()
     for row in "${ROWS[@]}"; do
         IFS='|' read -r name _ _ judge switch p write _ _ at _ <<<"$row"
-        [[ $at == "$stage" && $judge != manual && $switch != - && $p != - && $write != - && $wanted == *" $name "* ]] || continue
+        ! ratchet_table "$judge" && [[ $at == "$stage" && $judge != manual && $switch != - && $p != - && $write != - && $wanted == *" $name "* ]] || continue
         missing=${missing/" $name "/ }
         matching+=("$row")
     done
@@ -335,11 +349,6 @@ regenerate() {
         printf -- '-m:1\n-nodeReuse:false\n' >"$rsp"
     fi
 
-    if [[ $wanted == *" banned "* && -f $wt/scripts/banned-api-baseline.py ]]; then
-        say "lowering the banned-API baselines"
-        (cd "$wt" && "$PYTHON" scripts/banned-api-baseline.py --update) </dev/null >>"$LOG" 2>&1 ||
-            { status=1; REGEN_PROBLEM="regeneration failed: the banned-API baseline would grow, or the build broke"; }
-    fi
     # The guards compare each table with what the tree gives, so when they pass
     # there is nothing to write: half the test runs of a refresh without drift.
     local current=0

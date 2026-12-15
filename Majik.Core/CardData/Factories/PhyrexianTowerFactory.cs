@@ -105,7 +105,7 @@ public sealed class PhyrexianTowerManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse("BB"),
-            canActivateCheck: ManaRead.Cost(() => !source.IsTapped && sacrificeCost.CanPay(controller)),
+            canActivateCheck: ManaRead.Cost(() => !source.IsTapped),
             additionalCostPayer: ManaAbilityCosts.Pays(sacrificeCost))
     {
         SacrificeChoice = sacrificeCost;

@@ -135,12 +135,12 @@ public static class PrintedZoneAbilities
         {
             if (Rider.IsMatch(effect)) return null;
             PrintedActivationCondition.TryRead(
-                card, "during your upkeep and only once each turn", out sorcerySpeed, out onceEachTurn, out condition);
+                "during your upkeep and only once each turn", out sorcerySpeed, out onceEachTurn, out condition);
         }
         else if (Rider.Match(effect) is { Success: true } rider)
         {
             if (!PrintedActivationCondition.TryRead(
-                    card, rider.Groups["rider"].Value, out sorcerySpeed, out onceEachTurn, out condition))
+                    rider.Groups["rider"].Value, out sorcerySpeed, out onceEachTurn, out condition))
                 return null;
             effect = effect[..rider.Index].Trim();
         }

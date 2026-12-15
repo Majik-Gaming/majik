@@ -349,6 +349,10 @@ public static class LandActivatedAbilityBinder
         @"Activate\s+only\s+if\s+an\s+opponent\s+controls\s+(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+or\s+more\s+lands",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex ControlsCreatureOfMinimumPower = new(
+        @"Activate only if you control a creature with power (?<n>\d+) or greater\.",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     // "Creatures you control gain <keyword>[ and <keyword>] until end of turn."
     // The mass until-EOT keyword-grant family (Vault of the Archangel). The
     // <kw> capture is the keyword list ("deathtouch and lifelink", "trample",
@@ -980,7 +984,7 @@ public static class LandActivatedAbilityBinder
             var searchRider = ParseDestroyRider(effectText);
             // Tectonic Edge's CR 602.5b gate ("Activate only if an opponent
             // controls four or more lands") — context-aware (reads ctx.AllPlayers).
-            var gate = BuildOpponentControlsNLandsGate(effectText, land, controller);
+            var gate = BuildOpponentControlsNLandsGate(effectText);
             BindDestroyTargetLand(
                 land, controller, cost, nonbasicOnly, opponentOnly, searchRider, eventBus, gate);
             return true;
@@ -1030,11 +1034,28 @@ public static class LandActivatedAbilityBinder
         // Agna Qel'a: "Draw a card, then discard a card."
         var thenDiscard = Regex.IsMatch(effectText, @"then discard a card", RegexOptions.IgnoreCase);
 
-        // Hand-empty restriction (Sea Gate Wreckage).
-        Func<bool>? canActivate = null;
+        // CR 602.5b / 109.5 — these restrictions read the activator's current state.
+        Func<Player, bool>? canActivate = null;
         if (effectText.Contains("Activate only if you have no cards in hand", StringComparison.OrdinalIgnoreCase))
         {
-            canActivate = () => !(land.Controller ?? controller).Zones.Hand.GetCards().Any();
+            canActivate = static activator => activator.Zones.Hand.Count == 0;
+        }
+        else if (ControlsCreatureOfMinimumPower.Match(effectText) is { Success: true } power
+                 && int.TryParse(power.Groups["n"].Value, out var minimumPower))
+        {
+            // Asked at every offer: read in place, no copy of the battlefield.
+            canActivate = activator =>
+            {
+                var battlefield = activator.Zones.Battlefield.CardsView;
+                for (var i = 0; i < battlefield.Count; i++)
+                {
+                    if (battlefield[i] is Permanent permanent
+                        && CurrentTypes.HasType(permanent, CardType.Creature)
+                        && permanent.GetEffectivePower() >= minimumPower)
+                        return true;
+                }
+                return false;
+            };
         }
 
         var effect = new Effect(
@@ -1759,8 +1780,7 @@ public static class LandActivatedAbilityBinder
     /// the effect text carries no such gate (the common Ghost Quarter / Field of
     /// Ruin / Demolition Field shapes are ungated).
     /// </summary>
-    private static Func<GameContext, bool>? BuildOpponentControlsNLandsGate(
-        string effectText, Permanent land, Player controller)
+    private static Func<GameContext, bool>? BuildOpponentControlsNLandsGate(string effectText)
     {
         var m = OpponentControlsNLandsGate.Match(effectText);
         if (!m.Success) return null;
@@ -1769,11 +1789,9 @@ public static class LandActivatedAbilityBinder
 
         return ctx =>
         {
-            var you = land.Controller ?? controller;
-            foreach (var p in ctx.AllPlayers)
+            foreach (var opponent in ctx.Opponents)
             {
-                if (p == null || ReferenceEquals(p, you)) continue;
-                var lands = p.Zones.Battlefield.GetCards()
+                var lands = opponent.Zones.Battlefield.GetCards()
                     .Count(c => CurrentTypes.HasType(c, CardType.Land));
                 if (lands >= threshold) return true;
             }

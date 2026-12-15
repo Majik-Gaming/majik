@@ -76,11 +76,13 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
         // Nothing becomes uncastable without the owner's decision: the spells
         // with no definition are the committed list (taken against the commit
         // before #3889, whose losses PR 1 restored), and it only shrinks.
-        var known = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "CardData", "SpellTemplates", "NotCastableSpells.txt"))
+        const string path = "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt";
+        var known = File.ReadAllLines(Path.Combine(Ratchet.RepoRoot(), path))
             .Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
         foreach (var n in notCastable.Except(known)) output.WriteLine($"newly not castable: {n}");
         notCastable.Except(known).Should().BeEmpty("no spell castable before may become uncastable");
-        known.Except(notCastable).Should().BeEmpty("a spell that became castable leaves NotCastableSpells.txt (shrink-only)");
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_NOT_CASTABLE") == "1")
+            Ratchet.Prune(path, row => !notCastable.Contains(row[0]));
 
         var listed = PartialTemplateBinds.UnimplementedNames
             .Concat(PartialTemplateBinds.ImplementedCards.Keys)

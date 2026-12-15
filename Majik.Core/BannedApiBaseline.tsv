@@ -83,8 +83,6 @@ class test: Creature	CardData/Factories/AjaniCallerOfThePrideFactory.cs	2
 non-static card lambda	CardData/Factories/AjaniCallerOfThePrideFactory.cs	5
 non-static card lambda	CardData/Factories/AjaniNacatlPariahFactory.cs	7
 class test: Creature	CardData/Factories/AjaniPridemateFactory.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/AkoumHellhoundFactory.cs	1
-non-static card lambda	CardData/Factories/AkoumHellhoundFactory.cs	1
 non-static card lambda	CardData/Factories/AkoumWarriorFactory.cs	1
 non-static card lambda	CardData/Factories/AkroanCrusaderFactory.cs	2
 non-static card lambda	CardData/Factories/AlchemistsGreetingFactory.cs	2
@@ -215,7 +213,7 @@ Card.HasType(CardType)	CardData/Factories/BantCharmFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/BantCharmFactory.cs	3
 non-static card lambda	CardData/Factories/BantCharmFactory.cs	4
 non-static card lambda	CardData/Factories/BaralChiefOfComplianceFactory.cs	2
-non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	3
+non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	2
 non-static card lambda	CardData/Factories/BaskingBroodscaleFactory.cs	2
 non-static card lambda	CardData/Factories/BastionOfRemembranceFactory.cs	3
 non-static card lambda	CardData/Factories/BatterskullFactory.cs	3
@@ -1399,7 +1397,6 @@ non-static card lambda	CardData/Factories/HellsparkElementalFactory.cs	2
 non-static card lambda	CardData/Factories/HelpfulHunterFactory.cs	1
 non-static card lambda	CardData/Factories/HelpingHandFactory.cs	2
 non-static card lambda	CardData/Factories/HeraldicBannerFactory.cs	4
-non-static card lambda	CardData/Factories/HeritageDruidFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/HeritageReclamationFactory.cs	1
 non-static card lambda	CardData/Factories/HeritageReclamationFactory.cs	3
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/HeroOfBladeholdFactory.cs	1
@@ -1556,8 +1553,7 @@ non-static card lambda	CardData/Factories/KarnsBastionFactory.cs	1
 non-static card lambda	CardData/Factories/KatakiWarsWageFactory.cs	3
 non-static card lambda	CardData/Factories/KavuPredatorFactory.cs	1
 non-static card lambda	CardData/Factories/KayasGuileFactory.cs	5
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/KazanduMammothFactory.cs	1
-non-static card lambda	CardData/Factories/KazanduMammothFactory.cs	2
+non-static card lambda	CardData/Factories/KazanduMammothFactory.cs	1
 non-static card lambda	CardData/Factories/KazuulsFuryFactory.cs	3
 non-static card lambda	CardData/Factories/KeldonMaraudersFactory.cs	3
 Card.HasSubtype(CardSubtype)	CardData/Factories/KembaKhaRegentFactory.cs	1
@@ -2158,7 +2154,6 @@ non-static card lambda	CardData/Factories/PhlageFactory.cs	2
 new ContinuousEffectsService	CardData/Factories/PhoenixChickFactory.cs	1
 non-static card lambda	CardData/Factories/PhoenixChickFactory.cs	2
 CardDef.Creature(string, string, int, int)	CardData/Factories/PhoenixOfAshFactory.cs	1
-non-static card lambda	CardData/Factories/PhyrexianAltarFactory.cs	1
 non-static card lambda	CardData/Factories/PhyrexianArenaFactory.cs	1
 non-static card lambda	CardData/Factories/PhyrexianObliteratorFactory.cs	1
 non-static card lambda	CardData/Factories/PhyrexianRevokerFactory.cs	4
@@ -2191,8 +2186,6 @@ non-static card lambda	CardData/Factories/PithingNeedleFactory.cs	3
 non-static card lambda	CardData/Factories/PlagueEngineerFactory.cs	3
 non-static card lambda	CardData/Factories/PlagueMyrFactory.cs	1
 non-static card lambda	CardData/Factories/PlaguecrafterFactory.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/PlatedGeopedeFactory.cs	1
-non-static card lambda	CardData/Factories/PlatedGeopedeFactory.cs	1
 non-static card lambda	CardData/Factories/PlayWithFireFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/PlazaOfHeroesFactory.cs	2
 class test: Creature	CardData/Factories/PlazaOfHeroesFactory.cs	1
@@ -2583,7 +2576,7 @@ non-static card lambda	CardData/Factories/SheoldredWhisperingOneFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/SheoldredsEdictFactory.cs	1
 non-static card lambda	CardData/Factories/SheoldredsEdictFactory.cs	6
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ShiftingWoodlandFactory.cs	1
-non-static card lambda	CardData/Factories/ShiftingWoodlandFactory.cs	3
+non-static card lambda	CardData/Factories/ShiftingWoodlandFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ShineshadowSnarlFactory.cs	2
 non-static card lambda	CardData/Factories/ShineshadowSnarlFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ShipwreckMarshFactory.cs	1
@@ -2635,7 +2628,7 @@ non-static card lambda	CardData/Factories/SizzleFactory.cs	1
 non-static card lambda	CardData/Factories/SkateboardFactory.cs	1
 non-static card lambda	CardData/Factories/SkewerTheCriticsFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/SkirkProspectorFactory.cs	1
-non-static card lambda	CardData/Factories/SkirkProspectorFactory.cs	2
+non-static card lambda	CardData/Factories/SkirkProspectorFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	1
 class test: Creature	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	1
 non-static card lambda	CardData/Factories/SkithiryxTheBlightDragonFactory.cs	2
@@ -2700,8 +2693,6 @@ CardDef.Instant(string, string)	CardData/Factories/SnapbackFactory.cs	1
 non-static card lambda	CardData/Factories/SnapbackFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/SnapcasterMageFactory.cs	2
 non-static card lambda	CardData/Factories/SnapcasterMageFactory.cs	3
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SnappingGnarlidFactory.cs	1
-non-static card lambda	CardData/Factories/SnappingGnarlidFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SneakAttackFactory.cs	1
 class test: Creature	CardData/Factories/SneakAttackFactory.cs	2
 non-static card lambda	CardData/Factories/SneakAttackFactory.cs	3
@@ -2842,8 +2833,6 @@ non-static card lambda	CardData/Factories/SteelshapersGiftFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/StensiaMasqueradeFactory.cs	1
 class test: Creature	CardData/Factories/StensiaMasqueradeFactory.cs	1
 non-static card lambda	CardData/Factories/StensiaMasqueradeFactory.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/SteppeLynxFactory.cs	1
-non-static card lambda	CardData/Factories/SteppeLynxFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/SterlingGroveFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/SterlingGroveFactory.cs	1
 non-static card lambda	CardData/Factories/SterlingGroveFactory.cs	1
@@ -2909,7 +2898,7 @@ non-static card lambda	CardData/Factories/SunderingTitanFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/SundownPassFactory.cs	1
 non-static card lambda	CardData/Factories/SundownPassFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SungoldSentinelFactory.cs	1
-non-static card lambda	CardData/Factories/SungoldSentinelFactory.cs	4
+non-static card lambda	CardData/Factories/SungoldSentinelFactory.cs	3
 non-static card lambda	CardData/Factories/SunkenCitadelFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SunkenHollowFactory.cs	1
 non-static card lambda	CardData/Factories/SunkenHollowFactory.cs	2
@@ -3232,7 +3221,7 @@ non-static card lambda	CardData/Factories/UnsubstantiateFactory.cs	2
 non-static card lambda	CardData/Factories/UpTheBeanstalkFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/UroTitanFactory.cs	1
 non-static card lambda	CardData/Factories/UroTitanFactory.cs	2
-non-static card lambda	CardData/Factories/UrzaLordHighArtificerFactory.cs	4
+non-static card lambda	CardData/Factories/UrzaLordHighArtificerFactory.cs	3
 non-static card lambda	CardData/Factories/UrzasBaubleFactory.cs	3
 non-static card lambda	CardData/Factories/UrzasMineFactory.cs	1
 non-static card lambda	CardData/Factories/UrzasPowerPlantFactory.cs	1
