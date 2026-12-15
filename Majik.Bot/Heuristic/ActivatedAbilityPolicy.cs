@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Bot.Evaluation;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -480,8 +481,7 @@ public static class ActivatedAbilityPolicy
 
         if (Mentions(combined, "draw"))
         {
-            var amount = ExtractInt(combined, fallback: 1);
-            return weights.HandSize * amount;
+            return weights.HandSize * CardsDrawn(combined);
         }
 
         if (Mentions(combined, "gain") && Mentions(combined, "life"))
@@ -574,6 +574,27 @@ public static class ActivatedAbilityPolicy
         }
         return false;
     }
+
+    private static readonly Regex DrawnCards = new(
+        @"\bdraws? (?<n>an?|one|two|three|four|five|six|seven|\d+)\b(?= (?:\w+ )?card)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>How many cards the text draws. A description can be the printed line, whose first number is in
+    /// its cost ("{2}{U}, {T}: Draw a card, then discard a card.", CR 602.1a), so the number is read where the
+    /// draw is. A draw of no stated number is read as before: the first number, else one.</summary>
+    private static int CardsDrawn(string text) => DrawnCards.Match(text) is { Success: true } draw
+        ? draw.Groups["n"].Value.ToLowerInvariant() switch
+        {
+            "a" or "an" or "one" => 1,
+            "two" => 2,
+            "three" => 3,
+            "four" => 4,
+            "five" => 5,
+            "six" => 6,
+            "seven" => 7,
+            var digits => int.TryParse(digits, out var n) ? n : 1,
+        }
+        : ExtractInt(text, fallback: 1);
 
     /// <summary>Pull the first integer out of a description like
     /// "Pay 3 life" or "deals 2 damage". Returns <paramref name="fallback"/>
