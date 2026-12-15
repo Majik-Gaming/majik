@@ -213,10 +213,13 @@ public sealed class AnswerValidationTests : IDisposable
             Remote = DecisionPolicy.Default.Remote with { Timeout = TimeSpan.FromMinutes(5) },
         };
         Channel.Seat(Alice, new Waiting(), SeatKind.Remote);
-        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(20));
+        using var cancel = new CancellationTokenSource();
 
-        var ask = () => Channel.Ask(X(), cancel.Token);
+        var asking = Channel.Ask(X(), cancel.Token);
+        asking.IsCompleted.Should().BeFalse("the seat has not answered and the clock is five minutes off");
+        await cancel.CancelAsync();
 
+        var ask = () => asking.WaitAsync(HangGuard.Bound);
         await ask.Should().ThrowAsync<OperationCanceledException>();
         _decided.Should().BeEmpty();
         Channel.FallbacksTaken.Should().Be(0);

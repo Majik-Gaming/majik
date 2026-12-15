@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Random;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 using Majik.Core.Payments;
@@ -99,7 +100,7 @@ public class BotVsRandomAgentTests(ITestOutputHelper output)
             facade.ReplaceAliceAgent(new BotPlayerAgent(facade.Alice, new BotConfig("Burn", RandomSeed: seed)));
             facade.ReplaceBobAgent(new RandomAgent(seed: seed + 1000));
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var cts = new CancellationTokenSource(HangGuard.Bound);
             await facade.StartFullGameAsync(maxTurns: 30, ct: cts.Token, rng: new GameRandom(seed));
             var result = await facade.FullGameTask!;
             if (fingerprint)

@@ -81,6 +81,22 @@ public sealed class WallClockInTestsGuardTests
     [InlineData("deadline", "while (true) { var now = DateTimeOffset.UtcNow; if (now > deadline) break; }")]
     [InlineData("deadline", "var start = DateTime.UtcNow; for (;;) { if (DateTime.UtcNow - start > Brief) throw new Exception(); }")]
     [InlineData("deadline", "while (TimeProvider.System.GetUtcNow() < deadline) { }")]
+    // #5190 — a source that cancels after a length (a length nobody can read counts).
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(5000);")]
+    [InlineData("cancel", "CancellationTokenSource cts = new(TimeSpan.FromSeconds(30));")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(Short);")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(Brief);")]
+    [InlineData("cancel", "var cts = new CancellationTokenSource(); cts.CancelAfter(TimeSpan.FromSeconds(10));")]
+    [InlineData("cancel", "var cts = new CancellationTokenSource(); cts.CancelAfter(Short);")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(length);")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(Hang / 100);")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(Brief, TimeProvider.System);")]
+    [InlineData("cancel", "using var cts = TimeProvider.System.CreateCancellationTokenSource(Brief);")]
+    [InlineData("cancel", "using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(0.5));")]
+    // An xunit limit under a minute.
+    [InlineData("limit", "[Fact(Timeout = 10_000)] void Check() { }")]
+    [InlineData("limit", "[Theory(Timeout = Short)] void Check() { }")]
     [InlineData("stopwatch", "var run = System.Diagnostics.Stopwatch.StartNew();")]
     [InlineData("stopwatch", "var run = new Stopwatch();")]
     [InlineData("stopwatch", "Stopwatch run = new();")]
@@ -101,7 +117,111 @@ public sealed class WallClockInTestsGuardTests
     [InlineData("await pending.WaitAsync(Brief, time);")]
     [InlineData("var made = new System.Text.StringBuilder(DateTime.UtcNow.ToString()); for (var i = 0; i < made.Length; i++) { }")]
     [InlineData("// Thread.Sleep(5) and Task.Delay(5)\nvar text = \"Task.Delay(5)\";")]
+    // A source on a clock the test moves, or that ends only a hang (#5190).
+    [InlineData("using var cts = new CancellationTokenSource(Brief, time);")]
+    [InlineData("using var cts = new CancellationTokenSource(Brief, new FakeTimeProvider());")]
+    [InlineData("using var cts = time.CreateCancellationTokenSource(Brief);")]
+    [InlineData("using var cts = new CancellationTokenSource(Hang);")]
+    [InlineData("using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));")]
+    [InlineData("using var cts = new CancellationTokenSource(Long);")]
+    [InlineData("using var cts = new CancellationTokenSource();")]
+    [InlineData("using var cts = new CancellationTokenSource(TimeSpan.Zero);")]
+    [InlineData("using var cts = new CancellationTokenSource(Timeout.InfiniteTimeSpan);")]
+    [InlineData("var cts = new CancellationTokenSource(); cts.CancelAfter(Timeout.Infinite);")]
+    [InlineData("var cts = new CancellationTokenSource(); cts.CancelAfter(Hang); cts.Cancel();")]
+    [InlineData("using var cts = new CancellationTokenSource((Hang));")]
+    [InlineData("[Fact(Timeout = 60_000)] void Check() { }")]
+    [InlineData("[Fact(Timeout = Long * 5)] void Check() { }")]
+    [InlineData("[Fact] void Check() { }")]
+    [InlineData("var options = new Options { Timeout = 5 };")]
     public void TheScan_LeavesAWaitForTheThingItself(string code) => KindsIn(code).Should().BeEmpty();
+
+    /// <summary>Whole classes: what a helper is given and what a loop names.</summary>
+    public static TheoryData<string, string[], string> Classes => new()
+    {
+        // A helper's length is the shortest its calls give.
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(TimeSpan.FromSeconds(20)); Play(Hang); }"),
+            ["cancel"], "the shortest call gives a short length" },
+        { Class("static CancellationTokenSource After(int s) => new(TimeSpan.FromSeconds(s)); void A() { After(20); }"),
+            ["cancel"], "a factory given seconds, through the unit" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); }"),
+            ["cancel"], "no call: the length is unknown" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A(int n) { Play(TimeSpan.FromSeconds(n)); }"),
+            ["cancel"], "a call whose length cannot be read" },
+        { Class("static void Play(TimeSpan limit = default) { using var c = new CancellationTokenSource(limit); } void A() { Play(); }"),
+            ["cancel"], "a default nobody can read" },
+        { Class("static void Play(int ms) { using var c = new CancellationTokenSource(ms); } static void Via(int ms) => Play(ms); void A() { Via(20); }"),
+            ["cancel"], "through two helpers" },
+        { Class("void A() { using var c = new CancellationTokenSource(Brief); }", "class Base { protected static readonly TimeSpan Brief = TimeSpan.FromSeconds(5); }", ": Base"),
+            ["cancel"], "a short static field of a base class" },
+        { Class("protected virtual TimeSpan Limit => TimeSpan.FromMinutes(5); void A() { using var c = new CancellationTokenSource(Limit); }"),
+            ["cancel"], "a virtual property: its length cannot be known" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(Hang); Play(limit: TimeSpan.FromSeconds(1)); }"),
+            ["cancel"], "a short length given by argument name" },
+        // A loop that names a method, local function or property that compares the clock.
+        { Class("static bool Late(DateTime end) => DateTime.UtcNow > end; void A(DateTime end) { while (!Late(end)) { } }"),
+            ["deadline"], "a method that compares the clock" },
+        { Class("static void ThrowIfPast(DateTime end) { if (DateTime.UtcNow > end) throw new Exception(); } void A(DateTime end) { while (true) { ThrowIfPast(end); } }"),
+            ["deadline"], "a method that throws past a time" },
+        { Class("static bool Expired => Environment.TickCount64 > 5; void A() { while (!Expired) { } }"),
+            ["deadline"], "a property that reads the tick count" },
+        { Class("static bool Late(DateTime e) => DateTime.UtcNow > e; static bool Over(DateTime e) => Late(e); static bool Done(DateTime e) => Over(e); "
+                + "void A(DateTime e) { while (!Done(e)) { } }"),
+            ["deadline"], "a helper that calls a helper that calls a helper" },
+        { Class("void A(DateTime e) { bool Late() => DateTime.UtcNow > e; while (!Late()) { } }"),
+            ["deadline"], "a local function" },
+        { Class("static bool Late(DateTime e) => DateTime.UtcNow > e; void A(DateTime e, DateTime f) { while (!Late(e) && !Late(f)) { Late(e); } }"),
+            ["deadline"], "a loop counts once" },
+        { Class("static bool Late(DateTime e) => DateTime.UtcNow > e; void A(DateTime e) { while (true) { for (;;) { if (Late(e)) break; } } }"),
+            ["deadline"], "the nearest loop counts" },
+        // Not the wall clock.
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(Hang); Play(limit: TimeSpan.FromMinutes(2)); }"),
+            [], "every call gives a minute or more, one by name" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(Other.Long); }"),
+            [], "a bound in another class" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } static void Via(TimeSpan l) => Play(l); void A() { Via(Hang); }"),
+            [], "a bound through two helpers" },
+        { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(limit: Play2(Hang)); } static TimeSpan Play2(TimeSpan t) => t;"),
+            ["cancel"], "a length a method returns cannot be read" },
+        { Class("static bool Late(TimeProvider t, DateTimeOffset e) => t.GetUtcNow() > e; void A(TimeProvider t, DateTimeOffset e) { while (!Late(t, e)) { } }"),
+            [], "a helper that compares a clock the test moves" },
+        { Class("static bool Late(int i, int n) => i > n; void A() { while (!Late(1, 2)) { } }"),
+            [], "a helper that compares plain numbers" },
+        { Class("static bool Late(DateTime e) => DateTime.UtcNow > e; void A(DateTime e) { Late(e); while (e == DateTime.MinValue) { } }"),
+            [], "a call outside a loop" },
+        { Class("void A(DateTime e) { while (!Benchmark.Within(e)) { } }",
+            "static class Benchmark { public static bool Within(DateTime e) => DateTime.UtcNow > e; }"),
+            [], "Benchmark.Within holds its limit only when benchmarks are on" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Classes))]
+    public void TheScan_ReadsAHelperAndWhatCallsGive(string source, string[] kinds, string why) =>
+        SitesIn(source).Should().Equal(kinds, why);
+
+    [Fact]
+    public void TheScan_FollowsAHelperInASharedFile()
+    {
+        var shared = new[] { ("Shared.cs", "static class Clocks { public static bool Late(DateTime e) => DateTime.UtcNow > e; }") };
+
+        WallClockScan.Scan([("Snippet.cs", Class("void A(DateTime e) { while (!Clocks.Late(e)) { } }"))], shared)
+            .Select(kv => kv.Key.Kind).Should().Equal("deadline");
+        WallClockScan.Scan(shared).Should().BeEmpty("the shared file is not scanned");
+    }
+
+    private static string Class(string members, string types = "", string bases = "") => $$"""
+        using System.Diagnostics;
+        class Other { public static readonly TimeSpan Long = TimeSpan.FromMinutes(2); }
+        {{types}}
+        class Snippet {{bases}}
+        {
+            static readonly TimeSpan Hang = TimeSpan.FromMinutes(5);
+            {{members}}
+        }
+        """;
+
+    private static IEnumerable<string> SitesIn(string source) =>
+        WallClockScan.Scan([("Snippet.cs", source)]).SelectMany(kv => Enumerable.Repeat(kv.Key.Kind, kv.Value));
 
     private static IEnumerable<string> KindsIn(string body) =>
         WallClockScan.Scan([("Snippet.cs", $$"""

@@ -6,6 +6,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Random;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -153,17 +154,26 @@ public sealed class FaceRecoveryGameTests
     {
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var timeout = new CancellationTokenSource(HangGuard.Bound);
+        var answered = 0;
         try
         {
-            await facade.StartFullGameAsync(firstPlayerSlot: startingSeat, rng: new GameRandom(12), ct: timeout.Token);
+            // SubmitAsync does not watch its token while the game runs: bound each wait.
+            await facade.StartFullGameAsync(firstPlayerSlot: startingSeat, rng: new GameRandom(12), ct: timeout.Token)
+                .WaitAsync(timeout.Token);
             for (int i = 0; i < 250; i++)
             {
                 var p = await prompts.Reader.ReadAsync(timeout.Token);
                 if (done(p)) return facade.SaveSnapshot();
-                await facade.SubmitAsync(answer(p) with { PlayerId = p.PlayerId }, timeout.Token);
+                await facade.SubmitAsync(answer(p) with { PlayerId = p.PlayerId }, timeout.Token)
+                    .WaitAsync(timeout.Token);
+                answered++;
             }
             throw new InvalidOperationException("Expected checkpoint was never reached.");
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            throw HangGuard.Hung($"the checkpoint, {answered} prompts answered");
         }
         finally { await timeout.CancelAsync(); }
     }

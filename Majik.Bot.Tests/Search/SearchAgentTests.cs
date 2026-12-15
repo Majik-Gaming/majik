@@ -99,7 +99,7 @@ public class SearchAgentTests
                 : (IPlayerAgent)new DeterministicBotAgent());
         var agent = captured!;
 
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var cts = new CancellationTokenSource(HangGuard.Bound);
 
         // CRITICAL ORDERING: capture the first decision TCS BEFORE starting the
         // engine. ResumeAsync runs synchronously on this thread until the engine

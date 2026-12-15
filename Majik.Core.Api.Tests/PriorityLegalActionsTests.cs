@@ -121,7 +121,7 @@ public class PriorityLegalActionsTests
             Benchmark.Within(TimeSpan.FromMilliseconds(100), () => result = PriorityLegalActions.Build(ctx));
             return result!;
         });
-        var finished = await Task.WhenAny(build, Task.Delay(TimeSpan.FromSeconds(30))) == build;
+        var finished = await Task.WhenAny(build, Task.Delay(HangGuard.Bound)) == build;
         finished.Should().BeTrue("the legal actions must not search without bound");
         var legal = await build;
 

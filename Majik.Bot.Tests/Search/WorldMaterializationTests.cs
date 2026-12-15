@@ -150,7 +150,7 @@ public sealed class WorldMaterializationTests
     /// life drops by 3. Mirrors SandboxCastabilityTests' drive pattern, but the
     /// bolt was never in the real game: the sampler invented it.
     /// </summary>
-    [Fact(Timeout = 60_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public async Task SampledCard_IsCastableInSim()
     {
         var game = new TestGame();
@@ -226,7 +226,7 @@ public sealed class WorldMaterializationTests
     private static async Task DriveTurnWithBoltCastAsync(
         SandboxGame sandbox, SearchAgent agent, Player worldActive)
     {
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var cts = new CancellationTokenSource(HangGuard.Bound);
 
         var nextDecision = agent.NextDecisionAsync();
         var run = sandbox.ResumeAsync(
