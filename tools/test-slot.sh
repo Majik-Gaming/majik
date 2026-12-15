@@ -80,6 +80,27 @@ for name in ${projects[@]+"${projects[@]}"}; do selection+=(--project "$name"); 
 
 cd "$dir/.."
 SECONDS=0
+shopt -s nullglob
+test_projects=(*.Tests*/*.csproj)
+if ((${#projects[@]})); then
+    test_projects=()
+    for name in "${projects[@]}"; do
+        matches=()
+        if [[ $name == *.Tests* && $name != */* && $name != .* ]]; then
+            matches=("$name"/*.csproj)
+        fi
+        if ((${#matches[@]} == 0)); then
+            echo "test-slot: no test project named '$name'" >&2
+            exit 2
+        fi
+        test_projects+=("${matches[@]}")
+    done
+fi
+if ((${#test_projects[@]} == 0)); then
+    echo "test-slot: no test projects found" >&2
+    exit 2
+fi
+
 python=
 for candidate in python python3; do
     if "$candidate" -E -c 'import sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1; then
@@ -97,8 +118,8 @@ if [[ $guards == --guards ]]; then
     "$python" -E scripts/merge-rows.py --self-test
     if [[ $build ]]; then
         if ((${#projects[@]})); then
-            for project in "${projects[@]}"; do
-                dotnet build "$project/$project.csproj" --nologo -v quiet ${extra[@]+"${extra[@]}"}
+            for project in "${test_projects[@]}"; do
+                dotnet build "$project" --nologo -v quiet ${extra[@]+"${extra[@]}"}
             done
         else
             dotnet build Majik.sln --nologo -v quiet ${extra[@]+"${extra[@]}"}
@@ -112,13 +133,8 @@ if [[ $guards == --guards ]]; then
 fi
 
 failed=()
-for project in *.Tests*/*.csproj; do
+for project in "${test_projects[@]}"; do
     name=${project%%/*}
-    if ((${#projects[@]})); then
-        wanted=
-        for candidate in "${projects[@]}"; do [[ $candidate == "$name" ]] && wanted=1; done
-        [[ $wanted ]] || continue
-    fi
     filter=Category=Guard
     if [[ $shard ]]; then
         shard_filter=$("$python" -E scripts/ci-shard.py filter "$name" "$shard")
@@ -129,11 +145,11 @@ for project in *.Tests*/*.csproj; do
         --filter "$filter" ${extra[@]+"${extra[@]}"} && status=0 || status=$?
     # Stopped by Ctrl+C: the wrapper exits 130 itself, so bash would carry on.
     if ((status == 130)); then
-        echo "test-slot: guards interrupted in ${project%%/*}" >&2
+        echo "test-slot: guards interrupted in $name" >&2
         exit 130
     fi
-    ((status == 0)) || failed+=("${project%%/*}")
-    echo "test-slot: ${project%%/*} guards took $((SECONDS - started))s"
+    ((status == 0)) || failed+=("$name")
+    echo "test-slot: $name guards took $((SECONDS - started))s"
 done
 
 if ((${#failed[@]})); then

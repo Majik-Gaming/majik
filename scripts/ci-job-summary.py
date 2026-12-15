@@ -4,8 +4,8 @@
   ci-job-summary.py duration <name> <start-epoch> <limit-minutes> [<job-status>]
       one line: the job's elapsed time against its timeout-minutes, with a
       warning above 70% (the share a passing run should stay under). With the
-      job's status (job.status), a cancelled job is called a timeout when it
-      ran to its limit, so it is not mistaken for a test failure (#6058).
+      job's status (job.status), a cancelled job near its limit is flagged
+      as a possible timeout (#6058).
   ci-job-summary.py classes <trx-dir> [top-n]
       the slowest test classes of the TRX files in a directory, and the totals.
   ci-job-summary.py blame <results-dir>
@@ -42,11 +42,9 @@ def outcome(status, pct, limit_min):
     """The sentence that tells a cancelled job from a failed one (#6058), or ""."""
     if status == "cancelled":
         if pct >= 95:
-            return (f"**CANCELLED at the {limit_min:g} minute time limit. This is a timeout, not a test failure:** "
-                    "the run was cut off with tests still running. Re-run the job; if it recurs on a quiet runner, "
-                    "the job has outgrown its limit (#6058).")
-        return ("**CANCELLED before its time limit** (a newer push to the pull request, or a person). "
-                "No test failed because of it.")
+            return (f"**CANCELLED near its {limit_min:g} minute time limit. A job timeout is possible.** "
+                    "Check the cancellation reason in the job log.")
+        return "**CANCELLED before its time limit.** Check the cancellation reason in the job log."
     if status == "failure":
         return "**FAILED:** a step failed. If a TIMED OUT note is above, it ran out of its budget; otherwise the failing tests or the step's error are in the log."
     return ""

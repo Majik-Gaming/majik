@@ -55,7 +55,7 @@ def shard_of(project, namespace, cfg=None):
 
 
 def guard_legs(ci_text):
-    """The `guards:` field of every leg of ci.yml: [(leg, {project: shard or None})]."""
+    """The `guards:` field of every leg of ci.yml: [(leg, projects, shard)]."""
     legs = []
     for leg, fields in re.findall(r"^ +- leg: (guards[\w-]*)\n((?: {12}.*\n)+)", ci_text, re.M):
         m = re.search(r"^ +guards: (.+)$", fields, re.M)
@@ -120,6 +120,9 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
     if errors:
         return errors
     legs = guard_legs(ci_text)
+    outputs = re.findall(r"^      (guards[\w-]+): \$\{\{ steps\.guards\.outputs\.\1 \}\}$", ci_text, re.M)
+    if sorted(outputs) != sorted(leg for leg, _, _ in legs):
+        errors.append("ci.yml: each guards leg needs its own success output in bot-server-gate")
     # Each mutation takes one leg's `guards:` field away or doubles it; each must be caught.
     for leg, projects, shard in legs:
         field = "guards: " + " ".join(
@@ -131,8 +134,8 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
         if not dropped:
             errors.append(f"coverage check missed leg {leg} being emptied")
         doubled = guard_coverage_errors(ci_text.replace(field, field + " " + field.split(": ", 1)[1]), test_projects, cfg_all)
-        if shard and not doubled:
-            errors.append(f"coverage check missed leg {leg} running a shard twice")
+        if not doubled:
+            errors.append(f"coverage check missed leg {leg} running its selection twice")
     return errors
 
 
@@ -172,7 +175,11 @@ def self_test():
                 errors.append(f"{name} job {job}: no JOB_LIMIT_MIN")
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     # The projects tools/test-slot.sh --guards visits: its glob `*.Tests*/*.csproj` (case-sensitive).
-    test_projects = sorted(d.name for d in ROOT.iterdir() if ".Tests" in d.name and (d / f"{d.name}.csproj").exists())
+    test_projects = {
+        path.parent.name for path in ROOT.glob("*.Tests*/*.csproj")
+        if ".Tests" in path.parent.name and path.suffix == ".csproj"
+        and not path.parent.name.startswith(".") and not path.name.startswith(".")
+    }
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
     print("guards legs: " + ", ".join(f"{leg}={'+'.join(p)}{':' + sh if sh else ''}" for leg, p, sh in guard_legs(ci)))
     if errors:
