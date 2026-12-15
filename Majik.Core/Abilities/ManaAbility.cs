@@ -90,7 +90,9 @@ public class ManaAbility : IManaAbility
     internal void RestrictSpending(SpendRestriction restriction) =>
         SpendRestriction = restriction ?? throw new ArgumentNullException(nameof(restriction));
 
-    /// <inheritdoc/>
+    /// <summary>The declared extra cost. <see cref="CanActivate"/> checks
+    /// object costs for the current controller before activation pays them
+    /// (CR 602.2, 605.3a, 601.2h).</summary>
     public ManaAbilityCost? ExtraCost { get; init; }
 
     /// <inheritdoc/>
@@ -400,6 +402,11 @@ public class ManaAbility : IManaAbility
         {
             return false;
         }
+
+        // CR 602.2, 605.3a, 601.2h — the controller who pays the object cost
+        // must be able to pay it now.
+        if (ExtraCost?.Component is { } component && !component.CanPay(controller))
+            return false;
 
         if (IsUsedUpThisTurn)
         {

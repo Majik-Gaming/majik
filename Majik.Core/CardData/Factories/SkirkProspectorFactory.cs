@@ -19,8 +19,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 1/1 Creature — Goblin, mana cost {R}, owner/controller wired.
 /// - <b>Mana ability (CR 605.1)</b>: "Sacrifice a Goblin: Add {R}." Wired
 ///   as a <see cref="ManaAbility"/> with <c>tapsAsCost: false</c> (the
-///   printed cost is a single sacrifice — no {T}). The activation gate
-///   (<c>canActivate</c>) checks that the controller has at least one
+///   printed cost is a single sacrifice — no {T}). The declared cost
+///   requires that the current controller has at least one
 ///   Goblin on their battlefield (including Skirk Prospector itself —
 ///   "Sacrifice a Goblin" has no "other" qualifier per oracle). The
 ///   additional-cost payer picks the first available Goblin
@@ -78,7 +78,6 @@ public static class SkirkProspectorFactory
             power: Power,
             toughness: Toughness,
             subtypes: new[] { CardSubtype.Goblin });
-        Permanent abilitySource = card;
 
         card.SetOwner(owner);
         card.SetController(owner);
@@ -100,7 +99,7 @@ public static class SkirkProspectorFactory
             source: card,
             controller: owner,
             manaGenerated: ManaCost.Parse(ManaProduced),
-            canActivateCheck: ManaRead.Cost(() => sacrificeAGoblin.CanPay(abilitySource.Controller ?? owner)),
+            canActivateCheck: ManaRead.Cost(static () => true),
             additionalCostPayer: ManaAbilityCosts.Pays(sacrificeAGoblin),
             tapsAsCost: false) { CostSacrificesOrDiscards = true, SacrificeChoiceCost = sacrificeAGoblin };
 
