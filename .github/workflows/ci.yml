@@ -169,7 +169,7 @@ jobs:
         if: always()
         run: |
           {
-            python3 scripts/ci-job-summary.py duration "core-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN"
+            python3 scripts/ci-job-summary.py duration "core-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}"
             echo
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
           } >> "$GITHUB_STEP_SUMMARY"
@@ -269,23 +269,39 @@ jobs:
         if: always()
         run: |
           {
-            python3 scripts/ci-job-summary.py duration "api-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN"
+            python3 scripts/ci-job-summary.py duration "api-tests (${{ matrix.shard }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}"
             echo
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # #5270: bot-server-gate runs as three legs, "tests" (whole-solution build and
+  # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
   # banned-API check, Server.Tests, Bot.Tests), "gate" (the full-game gate,
-  # which builds only Majik.Bot.Tests) and "guards" (tools/test-slot.sh --guards).
-  # One job took 7 m 20 s of its 9 minute limit; the tests and gate legs are each
-  # about half of that. Guards took 14 minutes on the first PR run.
+  # which builds only Majik.Bot.Tests) and the guards-* legs
+  # (tools/test-slot.sh --guards). One job took 7 m 20 s of its 9 minute limit;
+  # the tests and gate legs are each about half of that.
   # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
-  # run, so the guards leg runs exactly what a local --guards runs: every *.Tests*
-  # project, Category=Guard, in the Debug configuration. The other legs test in
-  # Release, where an event handler's exception with no sink is not rethrown
-  # (GameFacade), and they do not run Majik.Bot.Tests.Integration.
+  # run, so the guards legs together run exactly what a local --guards runs:
+  # every *.Tests* project, Category=Guard, in the Debug configuration. The other
+  # legs test in Release, where an event handler's exception with no sink is not
+  # rethrown (GameFacade), and they do not run Majik.Bot.Tests.Integration.
+  # #6058: one guards leg took 14 minutes of its 20 and was cancelled at the
+  # limit when runners were busy, with nothing failed. The guards run as five
+  # legs, each with its `guards` field (the --project and --shard options of
+  # test-slot.sh; the shards are those of scripts/ci-shards.json) and the
+  # `build` it needs. `python3 scripts/ci-shard.py --self-test` fails when a
+  # test project, or a shard of one, is in no leg or in two, so no test falls
+  # out of every leg. A guards leg stops its own run 2 minutes before the job
+  # limit and says so in the job summary (a timeout is not a test failure).
   bot-server-gate:
     name: bot-server-gate (${{ matrix.leg }})
+    # One output per guards leg. A missing result must fail build-test even if
+    # GitHub reports success for a matrix with a leg that never got a runner.
+    outputs:
+      guards-api-deck: ${{ steps.guards.outputs.guards-api-deck }}
+      guards-api-families: ${{ steps.guards.outputs.guards-api-families }}
+      guards-api-rest: ${{ steps.guards.outputs.guards-api-rest }}
+      guards-core: ${{ steps.guards.outputs.guards-core }}
+      guards-other: ${{ steps.guards.outputs.guards-other }}
     # Read-only token: it is in the environment of the step that runs the
     # pull request's test code (the gate reads item states with it, #4199).
     permissions:
@@ -303,8 +319,28 @@ jobs:
             limit: 9
           - leg: gate
             limit: 9
-          - leg: guards
+          - leg: guards-api-deck
             limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard deck-behaviour
+          - leg: guards-api-families
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard families
+          - leg: guards-api-rest
+            limit: 20
+            build: Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+            guards: --project Majik.Core.Api.Tests --shard rest
+          - leg: guards-core
+            limit: 20
+            build: Majik.Core.Tests/Majik.Core.Tests.csproj
+            guards: --project Majik.Core.Tests
+          # The small projects, and the whole solution built in Debug (the
+          # other guards legs build their own project only).
+          - leg: guards-other
+            limit: 20
+            build: Majik.sln
+            guards: --project Majik.Bot.Tests --project Majik.Bot.Tests.Integration --project Majik.Server.Tests
     steps:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -387,18 +423,37 @@ jobs:
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
             --results-directory "$RUNNER_TEMP/trx"
 
-      - name: Build (guards)
-        if: matrix.leg == 'guards'
-        run: dotnet build Majik.sln --nologo -v quiet
-
-      - name: Guards
-        if: matrix.leg == 'guards'
+      - name: Build and run guards
+        id: guards
+        if: startsWith(matrix.leg, 'guards')
         env:
           GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate, for guards that read item states
         run: |
-          tools/test-slot.sh --guards --no-build \
-            --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
-            --logger trx --results-directory "$RUNNER_TEMP/trx"
+          # #6058: share the remaining budget between the Debug build and tests.
+          # Leave two minutes for the summary, blame files and runner cleanup.
+          left=$(( JOB_LIMIT_MIN * 60 - ($(date +%s) - JOB_START) - 120 ))
+          status=0
+          if (( left <= 0 )); then
+            status=124
+          else
+            timeout --kill-after=20s "${left}s" bash -c '
+              env -u GITHUB_TOKEN dotnet build "$1" --configuration Debug --nologo -v quiet || exit 1
+              shift
+              tools/test-slot.sh --guards --no-build "$@" --configuration Debug \
+                --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
+                --logger trx --results-directory "$RUNNER_TEMP/trx" || exit 1
+            ' bash "${{ matrix.build }}" ${{ matrix.guards }} || status=$?
+          fi
+          if [ "$status" = 124 ] || [ "$status" = 137 ]; then
+            echo "::error title=guards timed out::${{ matrix.leg }} exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."
+            {
+              echo "### ${{ matrix.leg }}: TIMED OUT, not a test failure"
+              echo
+              echo "The deadline for building and testing is 2 minutes before the ${JOB_LIMIT_MIN} minute job limit. Re-run the job; if it times out again on a quiet runner, the leg has outgrown its limit (#6058)."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if (( status != 0 )); then exit "$status"; fi
+          echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
       - name: Summarize unfinished tests
         if: failure()
@@ -415,7 +470,7 @@ jobs:
 
       - name: Job time
         if: always()
-        run: python3 scripts/ci-job-summary.py duration "bot-server-gate (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" >> "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/ci-job-summary.py duration "bot-server-gate (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Full-game gate warnings
         # Turn the gate's warnings (allow-list entries not reached on a pull
@@ -450,9 +505,13 @@ jobs:
       - name: Every test job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          GUARD_RESULTS: ${{ join(needs.bot-server-gate.outputs.*, ' ') }}
         run: |
           echo "core-tests api-tests bot-server-gate: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          [ "$RESULTS" = 'success success success' ] || exit 1
+          echo "Guards leg results: $GUARD_RESULTS"
+          # Keep the count in sync with the guards legs in bot-server-gate.
+          [ "$GUARD_RESULTS" = 'success success success success success' ]
 
   gate-allow-list-item:
     # #4199: on a main push, one rolling item lists every full-game gate
