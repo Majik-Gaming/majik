@@ -50,9 +50,8 @@ namespace Majik.Core.CardData.Factories;
 ///     controller), so an opponent's Mouse does not enable the pump.</item>
 ///   </list>
 /// - <b>Cantrip tail</b> — "Draw a card." The caster draws one card on
-///   resolution (CR 121.1) via <see cref="Fx.DrawCards"/>. This is an
-///   independent printed sentence, so it fires even when the buff half fizzles
-///   on an illegal target (CR 608.2b).
+///   resolution (CR 121.1) via <see cref="Fx.DrawCardsAsync"/> after the buff.
+///   If the only target is illegal, the spell does not resolve (CR 608.2b).
 ///
 /// ## Named-factory vs production binder
 /// As with the other bespoke single-target tricks, production card LOAD goes
@@ -71,8 +70,7 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 613.1g — Layer 7c +P/+T (+1/+0).
 /// - CR 514.2 — until-end-of-turn effects expire in the cleanup step.
 /// - CR 121.1 — draw a card.
-/// - CR 608.2b — illegal target at resolution → that part of the effect does
-///   nothing (here: the buff clause no-ops; the independent draw clause fires).
+/// - CR 608.2c — finish the buff instruction before the draw.
 /// </summary>
 [CardName("Might of the Meek")]
 public static class MightOfTheMeekFactory
@@ -129,18 +127,18 @@ public static class MightOfTheMeekFactory
                     new Effect(
                         $"{CardName}: target creature gains trample (and +1/+0 if you " +
                         "control a Mouse) until end of turn; draw a card",
-                        () => Resolve(raw, caster)),
+                        async rc =>
+                        {
+                            var controller = rc.YouOf(caster);
+                            GrantBuff(raw, controller);
+                            await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
+                        }),
                 };
             });
     }
 
-    private static void Resolve(object raw, Player caster)
+    private static void GrantBuff(object raw, Player caster)
     {
-        // CR 121.1 — "Draw a card." Independent printed sentence: fires before
-        // the (possibly-fizzled) buff clause is even reached, so the cantrip is
-        // never lost to an illegal target (CR 608.2b).
-        Fx.DrawCards(caster, 1);
-
         // CR 608.2b — the target must still be a creature on the battlefield.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
         if (target.Zone != ZoneType.Battlefield) return;

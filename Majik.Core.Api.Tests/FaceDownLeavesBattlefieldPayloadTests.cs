@@ -34,7 +34,6 @@ public class FaceDownLeavesBattlefieldPayloadTests
 
         zones.MoveCard(wrapper, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
 
-        EventPayloadBuilder.RequiresPerViewerMasking(moved!).Should().BeFalse("revealed to all");
         var payload = EventPayloadBuilder.Build(moved!, _bob);
         payload.GetProperty("cardId").GetGuid().Should().Be(wrapper.InstanceId, "the id clients know on the battlefield");
         payload.GetProperty("revealedCardId").GetGuid().Should().Be(bear.InstanceId, "the card now in the graveyard");

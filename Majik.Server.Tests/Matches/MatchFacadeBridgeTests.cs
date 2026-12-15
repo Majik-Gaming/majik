@@ -802,6 +802,30 @@ public class MatchFacadeBridgeTests
     }
 
     [Fact]
+    public void SeatReplayKeepsTheOriginalProjectionAfterAReveal()
+    {
+        var bridge = BuildBridgeWithReplay(new CaptureHub(), out var replay);
+        var match = Guid.NewGuid();
+        var alice = Guid.NewGuid();
+        var bob = Guid.NewGuid();
+        var routing = DefaultRouting(alice, bob);
+        var full = FakeEvent("CardMovedEvent") with { Payload = JsonSerializer.SerializeToElement(new { cardName = "Air Elemental" }) };
+        var hidden = full with { Payload = JsonSerializer.SerializeToElement(new { hidden = true }) };
+        bridge.ForwardEvent(match, new EventEnvelope(full, new Dictionary<Guid, EventDto>
+        {
+            [alice] = full,
+            [bob] = hidden,
+        }), routing);
+        var reveal = FakeEvent("CardRevealedEvent") with { Payload = full.Payload };
+        bridge.ForwardEvent(match, new EventEnvelope(reveal, PerPlayer: null), routing);
+        replay.Seal(match);
+
+        replay.GetSeatReplay(match, asCreator: false)!.Entries.Select(e => e.Event).Should().Equal(hidden, reveal);
+        replay.GetSeatReplay(match, asCreator: true)!.Entries.Select(e => e.Event).Should().Equal(full, reveal);
+        replay.GetReplay(match)!.Entries.Select(e => e.Event).Should().Equal(full, reveal);
+    }
+
+    [Fact]
     public void Detach_SealsReplayBuffer()
     {
         var hub = new CaptureHub();

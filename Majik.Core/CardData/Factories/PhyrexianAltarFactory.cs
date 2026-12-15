@@ -60,11 +60,8 @@ public static class PhyrexianAltarFactory
 
         // ----------------------------------------------------------------
         // Sacrifice a creature: Add one mana of any color.
-        // CR 605.1 — five tapless ManaAbility instances, each gated on the
-        // controller having another creature available to sacrifice. The
-        // SacrificeAnotherCreatureCost instance is shared across all five
-        // abilities (one sacrifice produces one mana of the chosen colour
-        // — only one of the five can be activated per payment).
+        // CR 605.1 — all five tapless abilities use the same declared sacrifice
+        // cost. One sacrifice produces one mana of the chosen colour.
         // ----------------------------------------------------------------
         var sacrificeCost = SacrificeFilteredCost.ACreature(altar);
 
@@ -107,7 +104,7 @@ public sealed class PhyrexianAltarManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(color),
-            canActivateCheck: ManaRead.Cost(() => sacrificeCost.CanPay(controller)),
+            canActivateCheck: ManaRead.Cost(static () => true),
             additionalCostPayer: ManaAbilityCosts.Pays(sacrificeCost),
             tapsAsCost: false)
     {

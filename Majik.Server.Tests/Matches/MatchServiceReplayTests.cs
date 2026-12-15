@@ -35,6 +35,9 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
         At: DateTime.UtcNow,
         Payload: JsonDocument.Parse("""{"x":1}""").RootElement.Clone());
 
+    private static void RecordPublic(MatchReplayBuffer buffer, Guid match, string type) =>
+        buffer.RecordEnvelope(match, new EventEnvelope(FakeEvent(type), PerPlayer: null), Guid.Empty, Guid.Empty);
+
     /// <summary>Build a service backed by a real (test) Mongo + replay
     /// buffer, then create + join a match so we have a real document
     /// referencing two real subs. Returns the match id and the buffer
@@ -82,7 +85,7 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
     {
         var (svc, buf, matchId) = await NewMatchAsync();
         // Populate so the lookup wouldn't be cut short by an empty buffer.
-        buf.RecordEvent(matchId, FakeEvent("TurnStartedEvent"));
+        RecordPublic(buf, matchId, "TurnStartedEvent");
 
         var result = await svc.GetReplayAsync("stub-stranger", matchId, CancellationToken.None);
         result.IsSuccess.Should().BeFalse();
@@ -93,12 +96,12 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
     public async Task GetReplay_PartyMember_ReturnsCapturedEntries_InOrder()
     {
         var (svc, buf, matchId) = await NewMatchAsync();
-        buf.RecordEvent(matchId, FakeEvent("TurnStartedEvent"));
+        RecordPublic(buf, matchId, "TurnStartedEvent");
         buf.RecordDecision(matchId, new BotDecision(
             "Priority", "Pass", 0.1,
             Array.Empty<BotDecisionAlternative>(),
             new Dictionary<string, string>()));
-        buf.RecordEvent(matchId, FakeEvent("GameStateChangedEvent"));
+        RecordPublic(buf, matchId, "GameStateChangedEvent");
         buf.Seal(matchId); // the match ended
 
         var result = await svc.GetReplayAsync("stub-alice", matchId, CancellationToken.None);
@@ -106,9 +109,10 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
         result.IsSuccess.Should().BeTrue();
         var dto = result.Value!;
         dto.MatchId.Should().Be(matchId);
-        dto.EntryCount.Should().Be(3);
+        dto.EntryCount.Should().Be(2);
         dto.Entries.Select(e => e.Kind).Should().Equal(
-            ReplayEntry.KindEvent, ReplayEntry.KindBotDecision, ReplayEntry.KindEvent);
+            ReplayEntry.KindEvent, ReplayEntry.KindEvent);
+        buf.GetReplay(matchId)!.Entries.Should().HaveCount(3);
     }
 
     [Fact]
@@ -117,7 +121,7 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
         // Both seated players may download the replay — the only access
         // check is "isParty", same as GetMatch on invite matches.
         var (svc, buf, matchId) = await NewMatchAsync();
-        buf.RecordEvent(matchId, FakeEvent("TurnStartedEvent"));
+        RecordPublic(buf, matchId, "TurnStartedEvent");
         buf.Seal(matchId); // the match ended
         var result = await svc.GetReplayAsync("stub-bob", matchId, CancellationToken.None);
         result.IsSuccess.Should().BeTrue();
@@ -132,7 +136,7 @@ public sealed class MatchServiceReplayTests : IClassFixture<TestMongoFixture>
         // live, that would show a seated player the opponent's hidden cards,
         // so the full replay is only for a finished (sealed) match.
         var (svc, buf, matchId) = await NewMatchAsync();
-        buf.RecordEvent(matchId, FakeEvent("TurnStartedEvent"));
+        RecordPublic(buf, matchId, "TurnStartedEvent");
 
         var result = await svc.GetReplayAsync("stub-alice", matchId, CancellationToken.None);
 

@@ -57,15 +57,14 @@ public sealed class CounterAndDrawTemplate : ISpellTemplate
                 var target = resolver(p.Targets[0][0]);
                 return new IEffect[]
                 {
-                    new Effect($"{ctx.Entity.Name} — counter target spell, then draw", rc =>
+                    new Effect($"{ctx.Entity.Name} — counter target spell, then draw", async rc =>
                     {
-                        if (target is not ISpell spell) return ValueTask.CompletedTask;
-                        if (OracleSpellBinder.LiveStack(stack, rc, ctx.Entity.Name) is not { } live) return ValueTask.CompletedTask;
-                        if (!live.GetAll().Contains(spell)) return ValueTask.CompletedTask;
+                        if (target is not ISpell spell) return;
+                        if (OracleSpellBinder.LiveStack(stack, rc, ctx.Entity.Name) is not { } live) return;
+                        if (!live.GetAll().Contains(spell)) return;
                         // CR 701.5b — an uncounterable spell survives; the draw still happens.
                         OracleSpellBinder.CounterSpell(live, spell, destination);
-                        Fx.DrawCards(rc.YouOf(caster), count);
-                        return ValueTask.CompletedTask;
+                        await Fx.DrawCardsAsync(rc.YouOf(caster), count, rc).ConfigureAwait(false);
                     }),
                 };
             });

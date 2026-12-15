@@ -1011,6 +1011,7 @@ public sealed partial class GameFacade : IDisposable
         // this game.
         using var scope = _game.EnterRegistryScope();
         var turn = _game.Departures.LastOrDefault(d => ReferenceEquals(d.Player, loser))?.Turn ?? _currentTurn;
+        _game.RevealFaceDownAtGameEnd();
         EventBus.Publish(new PlayerLostEvent(loser, LeaveReason.Conceded, turn));
     }
 

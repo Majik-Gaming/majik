@@ -96,7 +96,7 @@ public static class PeekFactory
                 var raw = resolver(chosen.Targets[0][0]);
                 return new IEffect[]
                 {
-                    new Effect("Peek: look at target player's hand, then draw a card.", () =>
+                    new Effect("Peek: look at target player's hand, then draw a card.", async rc =>
                     {
                         // CR 608.2b — single illegal target (target player
                         // left the game, etc.): the spell does nothing,
@@ -113,15 +113,10 @@ public static class PeekFactory
                         // Urza's Bauble's look-at-hand. The snapshot
                         // materialises the "look" without mutation.
                         // CR 401.7 — the caster alone is told each card (#4391).
-                        LookAt.Hand(EventBusRegistry.Get(caster) ?? EventBusRegistry.Get(target),
-                            caster, target, CardName);
-
-                        // "Draw a card." (CR 121.1) Simple top-of-library
-                        // draw for the caster. Empty library flags the
-                        // SBA-driven loss (CR 704.5b) via
-                        // MarkTriedToDrawFromEmptyLibrary — same posture as
-                        // Opt / Brainstorm.
-                        Fx.DrawCards(caster, 1);
+                        var controller = rc.YouOf(caster);
+                        LookAt.Hand(EventBusRegistry.Get(controller) ?? EventBusRegistry.Get(target),
+                            controller, target, CardName);
+                        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
                     }),
                 };
             });

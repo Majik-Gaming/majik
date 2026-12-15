@@ -130,9 +130,9 @@ public static class EntryCounters
     }
 
     /// <summary>CR 306.5b — the loyalty counters the permanent's own printed
-    /// loyalty gives it as it enters.</summary>
+    /// loyalty gives it as it enters; one entering face down has none (CR 708.2a, 708.3).</summary>
     private static int IntrinsicLoyalty(ZoneMoveIntent intent, Permanent permanent) =>
-        intent.FromZone == ZoneType.Battlefield ? 0 : permanent.PrintedLoyalty ?? 0;
+        intent.FromZone == ZoneType.Battlefield || permanent.IsFaceDown ? 0 : permanent.PrintedLoyalty ?? 0;
 
     // CR 714.3a. Consult the face that is entering, after zone replacements.
     private static int IntrinsicLore(ZoneMoveIntent intent, Permanent permanent)
