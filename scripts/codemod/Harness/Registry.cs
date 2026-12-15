@@ -22,5 +22,6 @@ public static class Registry
         new DropDeadEventBus(),
         new ExileCastPriceArgument(),
         new RenameCastPrice(),
+        new DefinitionRecordCases(),
     ];
 }

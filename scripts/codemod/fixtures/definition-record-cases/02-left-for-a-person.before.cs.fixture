@@ -1,0 +1,17 @@
+using System;
+
+internal static class Earlier
+{
+    internal static readonly (Type Type, Func<object> Make)[] Makers =
+    [
+        (typeof(ModeDef), () => new ModeDef("a")),
+        (Secret.Hidden().GetType(), () => Secret.Hidden()),
+        (typeof(Choice), () => { return new Choice(1); }),
+        (typeof(Wide), (int unused) => new Wide(1, 2)),
+        (typeof(Unknown), () => new Unknown()),
+        (typeof(EffectDef.Draw), () => new Wide(1, 2)),
+        (typeof(EffectDef.Tap), Pick),
+    ];
+
+    private static EffectDef.Tap Pick(int x = 0) => new();
+}

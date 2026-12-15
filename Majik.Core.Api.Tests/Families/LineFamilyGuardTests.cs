@@ -88,6 +88,13 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
             KeywordEnforcement.Rows[KeywordEnforcement.Combat].Select(k => k.ToLowerInvariant()));
 
     [Theory]
+    [InlineData("Halo Hopper", "Convoke")]
+    [InlineData("Gather Courage", "Convoke")]
+    [InlineData("Hour of Reckoning", "Convoke")]
+    public void TheConvokeReader_TakesTheWholeLine(string name, string line) =>
+        FamilyRegistry.LineFamily("convoke").ParametersOf(Card(name), line).Should().Be("convoke");
+
+    [Theory]
     [InlineData("{1}, {T}: Add {U}{B}.", "1;UB")]
     [InlineData("{1}, {T}: Add {R}{W}.", "1;RW")]
     [InlineData("{1}, {T}: Add one mana of any color.", "1;any color")]

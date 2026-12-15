@@ -1,6 +1,5 @@
 using Majik.Core.Decisions;
 using System.Collections.Immutable;
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
@@ -106,20 +105,11 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             : announced601;
     }
 
-    // A player is paying for a convoke spell with a creature to tap. Asked of
-    // every cast, so it allocates nothing for a card without convoke.
-    internal static bool MayAnnounceSymbols(CastProposal proposal)
-    {
-        foreach (var ability in proposal.Card.Abilities)
-        {
-            if (ability is KeywordAbility marker && marker.Keyword.Equals("Convoke", StringComparison.OrdinalIgnoreCase))
-            {
-                return proposal.Additional.Exists(c => c is ConvokeAdditionalCost)
-                    || ConvokeAdditionalCost.AvailableCreatures(proposal.Caster).Count > 0;
-            }
-        }
-        return false;
-    }
+    // A player is paying for a convoke spell with a creature to tap.
+    internal static bool MayAnnounceSymbols(CastProposal proposal) =>
+        TotalCostPayments.HasConvoke(proposal.Card, proposal.Caster)
+        && (proposal.Additional.Exists(c => c is ConvokeAdditionalCost)
+            || ConvokeAdditionalCost.AvailableCreatures(proposal.Caster).Count > 0);
 
     // Both the offer and the live choice price each branch separately.
     // Reducing {2/W} or applying a minimum before choosing life can otherwise

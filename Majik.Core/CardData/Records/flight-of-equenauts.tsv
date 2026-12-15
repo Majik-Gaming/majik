@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flight of Equenauts	hash	8f85915a73edc3f1	
+Flight of Equenauts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{W} Creature — Human Knight 4/5
+Flight of Equenauts	1	family:convoke(convoke)	Convoke
+Flight of Equenauts	2	family:combat-keyword(flying)	Flying

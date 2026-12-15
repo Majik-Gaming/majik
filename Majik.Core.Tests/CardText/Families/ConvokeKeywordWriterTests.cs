@@ -1,0 +1,82 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.TestSupport;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+[Trait("NotAGuard", "unit tests of a whole-line reader and its definition output")]
+public sealed class ConvokeKeywordWriterTests
+{
+    private static readonly ConvokeKeywordFamily Family = new();
+
+    [Fact]
+    public void LedevGuardian_RoundTripsThroughTheSharedKeywordWriterAndBuildsTheMarker()
+    {
+        var generated = Written(Pool("Ledev Guardian"));
+        var reading = generated.Lines.Should().ContainSingle().Subject.Reading;
+        reading.Should().Be(new LineReading("convoke", "convoke"));
+        Family.Uncite(Family.Cite(reading), Pool("Ledev Guardian")).Should().Be(reading);
+        Family.TryRender(reading).Should().Be("Convoke");
+        generated.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Convoke"));
+        DefinitionSource.Write(generated).Should().Contain(".WithKeyword(\"Convoke\");");
+
+        using var game = new TestGame();
+        var card = DefinitionBuild.Build(generated.Definition, game.Alice);
+        card.Abilities.OfType<KeywordAbility>().Should().ContainSingle(ability => ability.Keyword == "Convoke");
+    }
+
+    [Fact]
+    public void EveryPoolOccurrenceIsReadOnlyWhenItIsAStandaloneSpellKeyword()
+    {
+        var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
+        var occurrences = pool.SelectMany(card => PrintedLines.Of(card).Skip(1)
+            .Where(line => line.Text.Split([", ", "; "], StringSplitOptions.None).Contains("Convoke", StringComparer.OrdinalIgnoreCase))
+            .Select(line => (Card: card, Line: line))).ToList();
+
+        occurrences.Should().NotBeEmpty();
+        foreach (var (card, line) in occurrences)
+        {
+            var reading = Family.Read(card, line.RecordText);
+            if (line.Text == "Convoke" && line.Section.Kind == SectionKind.None
+                && LineText.HasOneFace(card) && card.Faces.Count <= 1 && !LineText.IsA(card, "Land"))
+                reading.Should().Be(new LineReading("convoke", "convoke"), $"{card.Name} prints standalone Convoke");
+            else
+                reading.Should().BeNull($"{card.Name} prints Convoke in another reading or context");
+        }
+    }
+
+    [Theory]
+    [InlineData("Creature", "convoke")]
+    [InlineData("Creature", "Convoke.")]
+    [InlineData("Creature", "Convoke {1}")]
+    [InlineData("Creature", "Convoke, convoke")]
+    [InlineData("Creature", "Convoke, delve")]
+    [InlineData("Creature", "Flash; convoke")]
+    [InlineData("Creature", "\"Convoke\"")]
+    [InlineData("Creature", "Artifact spells you cast have convoke.")]
+    [InlineData("Creature", "When this spell is convoked, draw a card.")]
+    [InlineData("Creature", "Convoke target creature")]
+    [InlineData("Land Creature", "Convoke")]
+    [InlineData("Creature // Creature", "Convoke")]
+    [InlineData("Plane", "Convoke")]
+    public void RefusesTextOutsideTheStandaloneSpellReading(string type, string text) =>
+        Family.Read(new CardEntity { Name = "Bearer", TypeLine = type, OracleText = text }, text).Should().BeNull();
+
+    [Fact]
+    public void RefusesAKeywordPrintedOnlyInASection()
+    {
+        var card = new CardEntity
+        {
+            Name = "Leveler", TypeLine = "Creature", OracleText = "Level up {1}\nLEVEL 2-3\n2/2\nConvoke",
+        };
+        var line = PrintedLines.Of(card).Single(line => line.Text == "Convoke");
+        line.Section.Kind.Should().NotBe(SectionKind.None);
+        Family.Read(card, line.RecordText).Should().BeNull();
+    }
+}
