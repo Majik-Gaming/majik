@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
+using Def = Majik.Core.Definitions;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -32,12 +33,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB trigger (CR 603.6a)</b>: "you gain 2 life." Routed through
 ///   <see cref="Fx.GainLife"/> (CR 119.3) so life-gain replacement / triggers
 ///   and the <c>LifeChangedEvent</c> fire.
-/// - <b>Dies trigger (CR 603.6c / 700.4)</b>: "draw a card." Fires on
-///   Battlefield → Graveyard; active in both zones because
-///   <see cref="Majik.Core.Zones.ZoneService"/> stamps the new zone before
-///   publishing the <c>CardMovedEvent</c> (mirrors Solemn Simulacrum / Aven
-///   Fisher). Draw routed through <see cref="Fx.DrawCards"/> so draw-replacement
-///   + empty-library SBA loss fire per CR 121.1 / CR 704.5c.
+/// - The shared dies-draw frame looks back at its controller on the battlefield
+///   and awaits draw replacements (CR 603.10a, 121.6b).
 /// </summary>
 [CardName("Filigree Familiar")]
 public static class FiligreeFamiliarFactory
@@ -96,20 +93,8 @@ public static class FiligreeFamiliarFactory
         //   "When this creature dies, draw a card."
         // The ability triggers from the battlefield immediately before the move (CR 603.10a).
         // ----------------------------------------------------------------
-        var diesEffect = Effect.WithContext(
-            $"{CardName} dies: draw a card",
-            rc =>
-            {
-                var controller = rc.You(abilitySource); // CR 603.10a, 109.5: its controller as it died
-                Fx.DrawCards(controller, 1); // CR 121.1
-            });
-
-        var diesTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnDies(card),
-            effects: new IEffect[] { diesEffect },
-            activeZones: [ZoneType.Battlefield]);
+        var diesTrigger = new Def.TriggeredAbilityDef(new Def.TriggerDef.DiesSelf(),
+            new Def.EffectDef.Draw(new Def.QuantityDef.Fixed(1))).Build(card, owner);
 
         card.AddAbility(diesTrigger);
         triggers?.RegisterTriggeredAbility(diesTrigger);

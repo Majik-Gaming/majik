@@ -32,6 +32,14 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnEnterBattlefieldSelf(source);
     }
 
+    /// <summary>"When this [permanent] dies" (CR 603.6c, 603.10a, 700.4).</summary>
+    public sealed record DiesSelf : TriggerDef
+    {
+        internal override string Words => "dies";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Dies;
+    }
+
     /// <summary>"Whenever this creature attacks" (CR 508.3a): declared as an attacker, not one put
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf : TriggerDef

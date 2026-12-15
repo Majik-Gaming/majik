@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malcator's Watcher	hash	0b2d94f92110e845	
+Malcator's Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Phyrexian Drone 1/1
+Malcator's Watcher	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Malcator's Watcher	2	family:dies-draw(1)	When this creature dies, draw a card.

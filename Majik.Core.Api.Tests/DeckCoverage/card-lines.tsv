@@ -354,7 +354,7 @@ Monumental Henge	1	Static	present	entered untapped (the condition holds)	This la
 Monumental Henge	2	Mana	present	mana ability	{T}: Add {W}.
 Monumental Henge	3	Activated	present	activated: resolved and changed the game	{2}{W}{W}, {T}: Look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
 Mox Opal	1	Mana	present	mana ability	Metalcraft — {T}: Add one mana of any color. Activate only if you control three or more artifacts.
-Mutable Explorer	1	Keyword:Changeling	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Changeling
+Mutable Explorer	1	Keyword:Changeling	present	keyword enforced by characteristic	Changeling
 Mutable Explorer	2	Triggered	present	triggered ability	When this creature enters, create a tapped Mutavault token.
 Mutagenic Growth	1	SpellText	judged by the cast	spell text: judged by the cast	Target creature gets +2/+2 until end of turn.
 Mutavault	1	Mana	present	mana ability	{T}: Add {C}.

@@ -153,6 +153,8 @@ public static class CardDefRuntime
         foreach (var keyword in def.Keywords)
         {
             card.AddAbility(new KeywordAbility(keyword, card, owner));
+            if (card is Card changeling && string.Equals(keyword, Changeling.Keyword, StringComparison.OrdinalIgnoreCase))
+                Changeling.Define(changeling);
 
             // CR 702.114 — Devoid. The printed keyword makes the card
             // colourless, overriding the coloured pips in its mana cost

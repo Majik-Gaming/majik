@@ -40,6 +40,8 @@
 # reported as READY, once for each head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review has started; the label "hold" does
 # not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# When required checks passed on the current head but it conflicts with main,
+# WAKE asks its builder to refresh on the first such pass, once per head (majik.project#214).
 # When only client-contract is red the session is woken to read its log. Every open
 # draft is read; none has to be named. The shepherd never marks one ready.
 #
@@ -76,7 +78,8 @@
 # An agent may stop without a word (#5851), so either label is timed for every open
 # pull request but a draft and one the merge queue can still merge, whether or not
 # it is watched otherwise. So is a red or conflicted draft without "needs-agent"
-# ("red draft"): its builder may have stopped. The time runs from the first pass that saw the label
+# ("red draft") unless the current conflict or client contract has its own wake.
+# Its builder may have stopped. The time runs from the first pass that saw the label
 # on the head commit, or from the last
 # comment written or edited since. When it reaches --quiet-after the pass prints
 # "<number> NEEDS-AGENT <label>, no activity for <m> min" and wakes, once for
@@ -123,6 +126,7 @@
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier; or its agent went quiet)
 #   READY       a draft went green: mark it ready and start its reviewer; or a
 #               green pull request out of draft has no reviewer: start one
+#   DRAFT-CONFLICT  draft conflicts with main after required checks passed
 #   DRAFT-RED   a draft is green but for client-contract
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
@@ -141,7 +145,8 @@
 # one line, "<UTC time> <KIND> ...", appended to DIR/events as it happens (and
 # printed). At 1 MiB events rotates to events.1:
 #   WAKE <number> <reason>   labelled needs-agent now, its agent went quiet, or
-#                            a draft is green but for client-contract
+#                            a draft conflicts after required checks passed or
+#                            has a red client contract with other checks green
 #   READY <number> <detail>  green and waiting for a reviewer; the detail names the
 #                            route and the builder's provider
 #   MERGED <number>          a tracked pull request was merged ...
@@ -198,8 +203,8 @@
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
-# again), ready:<pr>:<sha> and contract:<pr>:<sha> (reported) and reviewed:<pr> (a
-# review start comment was seen, which stays true when it leaves the page read) are
+# again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
+# (reported) and reviewed:<pr> (a review start comment was seen) are
 # kept for good; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
@@ -377,7 +382,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|reviewed|review-unknown):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-conflict|quiet|held|watch|reviewed|review-unknown):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -661,9 +666,9 @@ def judge(node):
         return node['name'], done and conclusion in ('SUCCESS', 'NEUTRAL', 'SKIPPED'), done and conclusion in RED
     return node['context'], node['state'] == 'SUCCESS', node['state'] in ('FAILURE', 'ERROR')
 
-# 'ready' when the head is green, 'contract' when only client-contract keeps it
-# from that by being red, '' otherwise. build-test and dco have to be there.
-def green_verdict(commit, sha):
+# 'ready' when all checks are green, 'contract' when only client-contract is
+# red, and 'required' when only required checks are known to have passed.
+def head_verdict(commit, sha):
     if not commit or commit['oid'] != sha or not commit['statusCheckRollup']:
         return ''
     if commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'):
@@ -675,9 +680,11 @@ def green_verdict(commit, sha):
     if 'build-test' not in succeeded or not any(dco_re.match(n) for n in succeeded):
         return ''
     rest = [(name, green, red) for name, green, red in checks if not green]
+    if any(name == 'build-test' or dco_re.match(name) for name, _, _ in rest):
+        return ''
     if not rest:
         return 'ready'
-    return 'contract' if all(name == CONTRACT and red for name, green, red in rest) else ''
+    return 'contract' if all(name == CONTRACT and red for name, green, red in rest) else 'required'
 tracked = {int(k.split(':')[1]) for k in state if k.startswith('track:')} if loop else set()
 if explicit:
     tracked &= explicit | named
@@ -769,11 +776,18 @@ for pr in (node for page in prs for node in page['nodes']):
     # away): a session would otherwise wait for a merge nobody asked for.
     probe_named = num in named and not watched_anyway and may_be_unqueued
 
+    draft_verdict = head_verdict(commit, sha) if pr['isDraft'] else ''
+    if conflicting and draft_verdict:
+        if 'draft-conflict:%d:%s' % (num, sha) not in state:
+            why = 'draft conflicts with main after required checks passed: ask its builder to refresh (%s)' % short(sha)
+            out('PR', num, 'DRAFT-CONFLICT', why, 'wake:draft-conflict', sha, why, '1' if auto else '0')
+        continue
+
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
     red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
-    verdict = green_verdict(commit, sha) if pr['isDraft'] and agent_label is None and not conflicting else ''
+    verdict = draft_verdict if agent_label is None and not conflicting else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
     needs_key = 'needs:%d:%s' % (num, sha)
@@ -800,7 +814,7 @@ for pr in (node for page in prs for node in page['nodes']):
     if (not pr['isDraft'] and not held and not reviewed
             and not auto and queue is None and not events
             and not labels & {needs_label, watch_label} and not conflicting
-            and green_verdict(commit, sha) == 'ready'
+            and head_verdict(commit, sha) == 'ready'
             and now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
         # Subsequent passes still leave the pull request to the review handoff.
         if 'ready:%d:%s' % (num, sha) in state:
@@ -821,7 +835,7 @@ for pr in (node for page in prs for node in page['nodes']):
             out('PR', num, 'HELD', 'conflicts with main; the holder refreshes', 'none', sha, '', '0')
         continue
 
-    if verdict and '%s:%d:%s' % (verdict, num, sha) not in state:
+    if verdict in ('ready', 'contract') and '%s:%d:%s' % (verdict, num, sha) not in state:
         if verdict == 'ready':
             if review_unknown:
                 if 'review-unknown:%d:%s' % (num, sha) not in state:

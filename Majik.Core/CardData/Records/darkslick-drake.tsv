@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darkslick Drake	hash	d7405536d411b755	
+Darkslick Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Phyrexian Drake 2/4
+Darkslick Drake	1	family:combat-keyword(flying)	Flying
+Darkslick Drake	2	family:dies-draw(1)	When this creature dies, draw a card.

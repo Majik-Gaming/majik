@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+using Majik.Core.Effects;
 using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
@@ -709,6 +711,8 @@ public sealed class CharacteristicsInAGameTests
             var pips = System.Text.RegularExpressions.Regex.Matches(manaCost, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
             var colours = JsonSerializer.Deserialize<string[]>(e.Colors) ?? Array.Empty<string>();
             var offBody = e.OracleText is null ? null : OffBattlefieldLine.Match(e.OracleText);
+            // CR 702.73a, 604.3 — a card whose text makes it every creature type shows them all, in every zone.
+            if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(s => s.ToString()))];
             return new Printed(
                 name, manaCost, e.Cmc ?? 0, pips, pips.Count(p => p == "X"),
                 colours.Select(c => ColourName[c]).ToList(),

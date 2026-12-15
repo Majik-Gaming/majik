@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gangly Stompling	hash	86e959faf9a1e32d	
+Gangly Stompling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/G} Creature — Shapeshifter 4/2
+Gangly Stompling	1	family:changeling(changeling)	Changeling
+Gangly Stompling	2	family:combat-keyword(trample)	Trample

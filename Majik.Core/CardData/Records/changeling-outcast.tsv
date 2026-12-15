@@ -1,0 +1,5 @@
+card	line	proved by	text
+Changeling Outcast	hash	bd5d0c029b8ba9bc	
+Changeling Outcast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Shapeshifter 1/1
+Changeling Outcast	1	family:changeling(changeling)	Changeling
+Changeling Outcast	2	family:blocking-restriction(cant-block+unblockable)	This creature can't block and can't be blocked.
