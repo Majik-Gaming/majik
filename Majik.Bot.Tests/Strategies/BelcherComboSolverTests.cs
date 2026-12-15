@@ -27,8 +27,8 @@ namespace Majik.Bot.Tests.Strategies;
 /// </list>
 ///
 /// Lethality gate: a reveal-until-LAND belch deals damage = nonland-cards
-/// revealed, so the library must hold ≥ opp-life NONLAND cards. Tests seed the
-/// library accordingly.
+/// revealed, so the library must surely hold ≥ opp-life NONLAND cards. Tests
+/// deal the seat a deck accordingly.
 /// </summary>
 public sealed class BelcherComboSolverTests
 {
@@ -71,28 +71,19 @@ public sealed class BelcherComboSolverTests
         return bloom;
     }
 
-    /// <summary>Seed <paramref name="count"/> nonland cards into the library so
-    /// the belch is lethal at the given opponent life.</summary>
-    private static void SeedNonlandLibrary(Player p, int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            var c = new Instant($"Nonland-{i}", "{1}");
-            c.ChangeOwner(p);
-            p.Game!.Place(p, c, ZoneType.Library);
-        }
-    }
+    /// <summary>A deck of <paramref name="count"/> nonland cards, dealt to the
+    /// library: what the solver knows its reveal to hold (CR 401.2).</summary>
+    private static string[] Nonlands(int count) => [.. Enumerable.Repeat("Preordain", count)];
 
     // ── Arm 1: Charbelcher on board + {3} floating → belch ─────────────────────
 
     [Fact]
     public void Belch_Fires_WhenCharbelcherOnBoard_And3Floating_AndLethal()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20); // ≥ 12 nonland → lethal
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -103,11 +94,10 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Belch_TargetsOpponent()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -121,13 +111,12 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Floats_LotusBloom_WhenCharbelcherOnBoard_ButNoFloatingMana()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         // {3} lives in Lotus Bloom (untapped), NOT in the floating pool.
         var bloom = BuildLotusBloom(s.Self);
         s.Self.Game!.Place(s.Self, bloom, ZoneType.Battlefield);
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -143,11 +132,10 @@ public sealed class BelcherComboSolverTests
         // Regression for the WU-deck non-firing bug: total mana ≥ {3} but it is
         // all in untapped sources, none floating → must NOT return the belch
         // (the live dispatch would silently swallow it). Returns the float step.
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         s.Self.Game!.Place(s.Self, BuildLotusBloom(s.Self), ZoneType.Battlefield);
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -160,12 +148,11 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void HardCasts_WhenCharbelcherInHand_And7Available_AndLethal()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = new Artifact("Goblin Charbelcher", "{4}");
         s.AddCardToHand(s.Self, belcher);
         // {4} cast + {3} activation = {7} available (floating is fine for detection).
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}{R}{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -179,12 +166,11 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Null_WhenNotEnoughManaForActivation()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         // Only {2} available — belch needs {3}.
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -194,11 +180,10 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Null_WhenInHandButOnly4Available()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         s.AddCardToHand(s.Self, new Artifact("Goblin Charbelcher", "{4}"));
         // {4} pays the cast but leaves nothing for the {3} activation.
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -210,11 +195,10 @@ public sealed class BelcherComboSolverTests
     {
         // Charbelcher + {3} floating, but only 5 nonland cards in library vs an
         // opponent at 12 → the belch deals ≤ 5, not lethal → don't fire.
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(5));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 5);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -224,9 +208,8 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Null_WhenNoCharbelcherAnywhere()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}{R}{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 
@@ -236,12 +219,11 @@ public sealed class BelcherComboSolverTests
     [Fact]
     public void Null_WhenCharbelcherTappedAndNoOtherLine()
     {
-        var s = new BotTestScenario(oppLife: 12);
+        var s = new BotTestScenario(oppLife: 12, deck: Nonlands(20));
         var belcher = BuildCharbelcher(s.Self);
         s.Self.Game!.Place(s.Self, belcher, ZoneType.Battlefield);
         belcher.Tap();
         s.Self.AddManaToPool(ManaCost.Parse("{R}{R}{R}"));
-        SeedNonlandLibrary(s.Self, 20);
 
         var action = Solver().TryGetNextWinningAction(s.Context, s.Self);
 

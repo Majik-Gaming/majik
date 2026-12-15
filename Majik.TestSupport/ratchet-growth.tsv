@@ -2,7 +2,7 @@
 # A row lets the key go from exactly "from" on main up to "to" (a new key has from 0). See Ratchet.cs.
 # Delete a row when the guard says it is spent.
 target-pool-sites	own-pool	134	159	#4602: the last hand-written requests whose phrase reads the same pool keep the standing of a request with its own pool
-target-pool-sites	custom	174	219	#4602: the last candidate gatherers the phrase reader cannot express become counted static filters
+target-pool-sites	custom	214	215	#6000: one shared Soulshift selector for graveyard ownership, Spirit subtype and fixed mana value
 layer-shadow	DefinedStaticEffect(AddTypes)|subtypes	0	1	#4589: the AddSubtypeToPermanentsEffect row under the name of the data effect that replaces the class
 layer-shadow	DefinedStaticEffect(SetLandSubtypes)|subtypes	0	1	#4589: the SetSubtypesEffect row under the name of the data effect that replaces the class
 wall-clock-test-sites	deadline	0	10	#5141: loops that compare the clock are counted for the first time

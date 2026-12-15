@@ -66,7 +66,7 @@ public static class KeywordEnforcement
         [Timing] = ["Flash"],
         [KickerCostOffered] = ["Kicker"],
         [BinderTrigger] = ["Prowess", "Undying", "Evoke", "Persist", "Modular", "Annihilator", "Cascade", "Melee", "Exalted",
-            Bushido.Keyword, EquipmentEntry.LivingWeapon, EquipmentEntry.ForMirrodin, EquipmentEntry.JobSelect],
+            Bushido.Keyword, Soulshift.Keyword, EquipmentEntry.LivingWeapon, EquipmentEntry.ForMirrodin, EquipmentEntry.JobSelect],
         [CostReduction] = ["Affinity"],
         [ProtectionRule] = ["Protection"],
         [CyclingAbility] = ["Cycling"],

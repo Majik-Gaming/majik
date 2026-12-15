@@ -22,9 +22,10 @@ public sealed class BotTestScenario
     public IEventBus Bus => Game.Services.EventBus;
     public Majik.Core.Stack.Stack Stack => Game.Services.Stack;
 
-    public BotTestScenario(int selfLife = 20, int oppLife = 20)
+    /// <param name="deck">The first seat's deck, dealt to their library.</param>
+    public BotTestScenario(int selfLife = 20, int oppLife = 20, string[]? deck = null)
     {
-        Game = new TestGame(alice: new(Life: selfLife), bob: new(Life: oppLife));
+        Game = new TestGame(alice: new(Life: selfLife, Deck: deck), bob: new(Life: oppLife));
         Context = Game.Context(Self);
     }
 

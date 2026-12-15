@@ -1,0 +1,603 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Threading.Channels;
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "Guard")]
+[PlaysFamily(PumpUntilEndOfTurnFamily.FamilyName)]
+[CatalogOwner(typeof(PumpUntilEndOfTurnFamily), "family:pump-until-end-of-turn", "row:d12bf3397de7", "row:b3562b5750b6")]
+public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
+{
+    private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
+    private const string Enters = PumpUntilEndOfTurnFamily.Enters;
+    private const string Skirmisher = "Kinsbaile Skirmisher";
+    private const string Hound = "Affa Guard Hound";
+    private const string Marvel = "Ms. Marvel, Elastic Ally";
+    private const string Briarhorn = "Briarhorn";
+    private static readonly string[] Expected =
+    [
+        Hound, "Bogardan Rager", "Bone Pit Brute", "Briarpack Alpha", "Daybreak Charger", "Daybreak Combatants",
+        "Friendly Ghost", "Guardian of Pilgrims", "Jadecraft Artisan", Skirmisher, "Rubblebelt Boar",
+        "Soldier of the Grey Host", "Tenth District Guard", "Vulshok Heartstoker", "Yeva's Forcemage",
+    ];
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    // Neither card can be played by this family's game source while its other line is missing.
+    // Briarhorn needs Evoke evidence (#5875). Ms. Marvel needs its draw trigger (#6045).
+    internal static readonly string[] Refused = [Briarhorn, Marvel];
+
+    private static readonly PumpUntilEndOfTurnFamily Reader = new();
+    public static TheoryData<string> Cards() => Reader.Cards();
+
+    [Fact]
+    public void PoolInventoryAndClaims()
+    {
+        var readings = FamilyCards.PoolLines()
+            .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
+            .Where(c => c.Reading is not null).ToArray();
+        readings.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
+        foreach (var (card, line, reading) in readings)
+        {
+            Reader.TryRender(reading!).Should().Be(line.RecordText);
+            Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
+        }
+        Reader.PlayedCards().Should().BeEquivalentTo(Expected);
+        Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(Expected);
+
+        foreach (var name in new[] { "Teetering Peaks", "Turntimber Grove" })
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            PrintedLines.Of(row).Should().Contain(l => l.Text.Contains("target creature gets +", StringComparison.Ordinal));
+            PrintedLines.Of(row).Should().OnlyContain(l => Reader.Read(row, l.RecordText) == null);
+        }
+    }
+
+    [Fact]
+    public void EveryClaimHasACompleteCurrentRecordAtBothTableSizes()
+    {
+        foreach (var ((name, line), citation) in Reader.Claims())
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var record = CardRecords.All[name];
+            record.Lines.Single(l => l.Line == 0).IsProved.Should().BeTrue();
+            record.Lines.Single(l => l.Line == line).ProvedBy.Should().Contain(citation);
+            CardRecords.Judge(row, record).Should().BeNull();
+        }
+        foreach (var seats in new[] { 2, 3 })
+        {
+            var refused = CardPlayability.RefusedIn(Expected.Concat(Refused), EmbeddedCardRepository.Shared, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused);
+            foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
+        }
+        DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(Marvel)!).Refusals.Should()
+            .ContainSingle().Which.Should().Contain("line 3");
+    }
+
+    [Theory]
+    [InlineData("When this creature enters, target creature gets +01/+0 until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +1/-0 until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +X/+0 until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +1/+0 and gains flying until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +1/+0 until end of turn. Draw a card.")]
+    [InlineData("When this creature enters, target creature you control gets +1/+0 until end of turn.")]
+    [InlineData("When another creature enters, target creature gets +1/+0 until end of turn.")]
+    [InlineData("When this creature enters the battlefield, target creature gets +1/+0 until end of turn.")]
+    [InlineData("LEVEL 2-3\nWhen this creature enters, target creature gets +1/+0 until end of turn.")]
+    public void OtherFramesAreRefused(string text)
+    {
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dog", OracleText = text };
+        PrintedLines.Of(row).Should().OnlyContain(line => Reader.Read(row, line.RecordText) == null);
+    }
+
+    [Fact]
+    public void OnlyTheCreatureFaceCanReadItsOwnEntry_AndTheGeneratorStillRefusesTwoFaces()
+    {
+        const string line = "When this creature enters, target creature gets +0/+3 until end of turn.";
+        var row = new CardEntity
+        {
+            Name = "Hound // Den",
+            TypeLine = "Creature — Dog // Land",
+            Layout = "modal_dfc",
+            Faces = [new("Hound", "{W}", "Creature — Dog", line), new("Den", null, "Land", line)],
+        };
+        var reading = Assert.IsType<LineReading>(Reader.Read(row, $"Hound: {line}"));
+        reading.Rest.Should().Be("Hound");
+        Reader.TryRender(reading).Should().Be($"Hound: {line}");
+        Reader.Uncite(Reader.Cite(reading), row).Should().Be(reading);
+        Reader.Read(row, $"Den: {line}").Should().BeNull();
+        Reader.Read(row, $"Hound: {line.Replace("this creature", "Den", StringComparison.Ordinal)}").Should().BeNull();
+        DefinitionGenerator.Generate(row).Card.Should().BeNull();
+    }
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public Task NamedCard(string name) => PlayCard(name, Variant.Plain);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
+    public async Task EveryPrintedReadingAndItsMutants()
+    {
+        var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
+        var cells = FamilyRegistry.Cells.Where(c => c.Family == FamilyId).ToArray();
+        FamilyAudit.Cells([family], cells, FamilyRegistry.IsRealGame).Should().BeEmpty();
+        await Benchmark.OnceAsync(TimeSpan.MaxValue, async () =>
+        {
+            (await FamilyAudit.Readings([family], cells)).Should().BeEmpty();
+            (await FamilyAudit.Mutations([family])).Should().BeEmpty();
+        }, elapsed => output.WriteLine($"{family.Proof!.PoolReadings.Count} readings and their mutants in {elapsed.TotalMilliseconds:F0} ms"));
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Enters)]
+    public Task EntersUnderAnotherControllersControl() => Sweep(Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Enters)]
+    public Task ThirdSeatChoosesItsOwnTarget() => Sweep(Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Enters)]
+    public Task TokenCopiesGetTheirOwnEntryTrigger() => Sweep(Variant.Copy);
+
+    private Task Sweep(Variant variant) => new PumpUntilEndOfTurnProof().Sweep(Enters, variant, PlayCard, output,
+        (name, v) => PlayCard(name, v, omitLine: true));
+
+    private static Task PlayCard(string name, Variant variant) => PlayCard(name, variant, omitLine: false);
+
+    private static async Task PlayCard(string name, Variant variant, bool omitLine)
+    {
+        using var game = Table.New(variant, ScenarioKit.Library);
+        var table = Table.Of(game);
+        var bystander = (Creature)game.Place(table.Foe, "Grizzly Bears");
+        var target = (Creature)game.Place(table.You, "Hill Giant");
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var (p, t) = PumpUntilEndOfTurnProof.Amounts(Reader.LinesOf(name).Single().Reading);
+        game.Script(table.You).QueueTargets([target]);
+        var firings = game.Record<StackObjectAddedEvent>();
+        var before = Snapshot.Of(game);
+        var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
+        if (omitLine)
+            source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
+
+        Permanent entered = source;
+        if (variant == Variant.Copy)
+        {
+            using var scope = game.Game.EnterScope();
+            entered = TokenFactory.CreateCopies(source, table.You, zones: game.Services.Zones).Single();
+            // Copies use copiable characteristics. Remove the resulting ability before it can be stacked.
+            if (omitLine) game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(0));
+        }
+        else if (variant == Variant.Plain)
+        {
+            game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
+            (await game.CastAsync(table.You, source)).Should().BeTrue();
+        }
+        else
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, table.You);
+        }
+
+        (target.Power, target.Toughness).Should().Be((3, 3));
+        await game.ResolveAsync();
+        var firing = firings.Select(e => e.StackObject).OfType<TriggeredAbility>().Should().ContainSingle().Which;
+        firing.Source.Should().BeSameAs(entered);
+        game.Script(table.You).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Contain(target);
+        entered.Controller.Should().BeSameAs(table.You);
+        entered.Zone.Should().Be(ZoneType.Battlefield);
+        (target.Power, target.Toughness).Should().Be((3 + p, 3 + t));
+        (bystander.Power, bystander.Toughness).Should().Be((2, 2));
+        if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
+        await game.RunTurnAsync(table.Active);
+        (target.Power, target.Toughness).Should().Be((3, 3));
+    }
+
+    [Theory]
+    [InlineData("source leaves", true)]
+    [InlineData("target leaves", false)]
+    [InlineData("target blinks", false)]
+    [InlineData("target gains hexproof", false)]
+    [InlineData("target stops being a creature", false)]
+    [InlineData("target changes controller", true)]
+    [InlineData("source targets itself", true)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Enters)]
+    public async Task TheStackedTargetRemainsTheOnlyTarget(string change, bool applies)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var bystander = (Creature)game.Place(game.Alice, "Hill Giant");
+        var source = (Creature)await game.EnterAsync(game.Alice, Skirmisher);
+        var target = change == "source targets itself" ? source : (Creature)game.Place(game.Carol, "Grizzly Bears");
+        var initial = (target.Power, target.Toughness);
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            var trigger = game.Services.Stack.Top.Should().BeOfType<TriggeredAbility>().Subject;
+            trigger.ChosenTargets.SelectMany(group => group).Should().ContainSingle().Which.Should().BeSameAs(target);
+            (target.Power, target.Toughness).Should().Be(initial);
+            switch (change)
+            {
+                case "source leaves": game.Leave(source, ZoneType.Exile); break;
+                case "target leaves": game.Leave(target, ZoneType.Exile); break;
+                case "target blinks":
+                    game.Leave(target, ZoneType.Exile);
+                    game.Services.Zones.MoveCard(target, ZoneType.Exile, ZoneType.Battlefield);
+                    break;
+                case "target gains hexproof": EffectDef.GrantKeywords.GrantTo(target, "Hexproof"); break;
+                case "target stops being a creature": game.Services.Effects.Register(TypeEffects.NotACreature(target)); break;
+                case "target changes controller": game.Services.Effects.Register(ControlEffects.Gain(target, game.Bob)); break;
+            }
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        (target.Power, target.Toughness).Should().Be(applies ? (initial.Power + 1, initial.Toughness + 1) : initial);
+        (bystander.Power, bystander.Toughness).Should().Be((3, 3));
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle();
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Enters)]
+    public async Task OnlyActualEntriesTrigger()
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var target = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var exiled = game.Game.CreateCard(game.Alice, Skirmisher);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (intent, _) => ReferenceEquals(intent.Card, exiled) && intent.ToZone == ZoneType.Battlefield,
+            (intent, _) => intent with { ToZone = ZoneType.Exile }, oneShot: true));
+        var added = game.Record<StackObjectAddedEvent>();
+        await game.EnterAsync(game.Alice, exiled);
+        exiled.Zone.Should().Be(ZoneType.Exile);
+        await game.ResolveAsync();
+        added.Should().BeEmpty();
+        (target.Power, target.Toughness).Should().Be((2, 2));
+
+        game.Script(game.Alice).QueueTargets([target]);
+        var entered = await game.EnterAsync(game.Alice, Skirmisher);
+        await game.ResolveAsync();
+        added.Select(e => e.StackObject).OfType<TriggeredAbility>().Should().ContainSingle()
+            .Which.Source.Should().BeSameAs(entered);
+        (target.Power, target.Toughness).Should().Be((3, 3));
+    }
+
+    [Fact]
+    public async Task HeldEntryReplacementDoesNotTriggerWhileTheChoiceIsOpen()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var source = game.Game.CreateCard(game.Alice, Skirmisher);
+        var target = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (intent, _) => ReferenceEquals(intent.Card, source) && intent.ToZone == ZoneType.Battlefield,
+            (intent, _) => intent,
+            async (intent, _, _) =>
+            {
+                asked.SetResult();
+                await answer.Task;
+                return intent with { EntersTapped = true };
+            }, oneShot: true));
+        game.Script(game.Alice).QueueTargets([target]);
+        var entry = game.EnterAsync(game.Alice, source);
+        try
+        {
+            await asked.Task.WaitAsync(HangGuard.Bound);
+            source.Zone.Should().Be(ZoneType.Hand);
+            game.Services.Triggers.PendingCount.Should().Be(0);
+            (target.Power, target.Toughness).Should().Be((2, 2));
+        }
+        finally
+        {
+            answer.TrySetResult();
+            await entry.WaitAsync(HangGuard.Bound);
+        }
+        await game.ResolveAsync();
+        ((Permanent)source).IsTapped.Should().BeTrue();
+        (target.Power, target.Toughness).Should().Be((3, 3));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(16, false)]
+    [InlineData(64, false)]
+    [InlineData(1, true)]
+    public async Task SimultaneousEntriesKeepSeparateTargetsInApnapOrder(int bystanders, bool ward)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var alice = game.Alice;
+        var carol = game.Carol!;
+        var first = game.Place(alice, Skirmisher, ZoneType.Hand);
+        var second = game.Place(carol, Hound, ZoneType.Hand);
+        var target = (Creature)game.Place(game.Bob, ward ? "Tolarian Terror" : "Grizzly Bears");
+        var before = (target.Power, target.Toughness);
+        var other = (Creature)game.Place(carol, "Hill Giant");
+        var crowd = Enumerable.Range(0, bystanders)
+            .Select(i => (Creature)game.Place(game.Players[i % game.Players.Count], "Grizzly Bears")).ToArray();
+        game.Script(alice).QueueTargets([other]);
+        game.Script(carol).QueueTargets([target]);
+        var adds = game.Record<StackObjectAddedEvent>();
+        var resolved = game.Record<StackObjectResolvedEvent>();
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo([new(second, ZoneType.Battlefield, carol), new(first, ZoneType.Battlefield, alice)]);
+        await game.ResolveAsync();
+        adds.Select(e => e.StackObject).OfType<TriggeredAbility>().Select(t => t.Source)
+            .Where(source => source == first || source == second).Should().Equal(first, second);
+        var resolvedSources = resolved.Select(e => e.StackObject).OfType<TriggeredAbility>().Select(t => t.Source);
+        resolvedSources.Should().Contain(first);
+        if (ward)
+        {
+            resolvedSources.Should().Contain(target, "its ward resolved");
+            resolvedSources.Should().NotContain(second, "the payer had no mana for ward");
+        }
+        else resolvedSources.Should().Contain(second);
+        (target.Power, target.Toughness).Should().Be(ward ? before : (before.Power, before.Toughness + 3));
+        (other.Power, other.Toughness).Should().Be((4, 4));
+        crowd.Should().OnlyContain(c => c.Power == 2 && c.Toughness == 2);
+    }
+
+    [Fact]
+    public async Task CloneCopiesTheEntryAbilityWithoutCopyingTheTemporaryBonus()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var source = (Creature)await game.EnterAsync(game.Alice, Skirmisher);
+        game.Script(game.Alice).QueueTargets([source]);
+        await game.ResolveAsync();
+        (source.Power, source.Toughness).Should().Be((3, 3));
+
+        var target = (Creature)game.Place(game.Alice, "Hill Giant");
+        game.Script(game.Alice).QueueFromPile(source);
+        game.Script(game.Alice).QueueTargets([target]);
+        var copy = (Creature)await ScenarioKit.Cast(game, game.Alice, "Clone", "3U");
+        await game.ResolveAsync();
+
+        copy.GetEffectiveName().Should().Be(Skirmisher);
+        (copy.Power, copy.Toughness).Should().Be((2, 2));
+        (target.Power, target.Toughness).Should().Be((4, 4));
+        (source.Power, source.Toughness).Should().Be((3, 3));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PumpStacksWithCountersAndASwitch_ThenExpiresWithDamage(bool switchFirst)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var creature = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        using (game.Game.EnterScope())
+        {
+            game.Services.Effects.Register(PtEffects.BecomesPt(creature, 1, 3));
+            CountersService.Add(creature, CounterType.PlusOnePlusOne, 1);
+            if (switchFirst) game.Services.Effects.Register(PtEffects.SwitchPt(creature));
+        }
+        await PumpWith("Daybreak Charger");
+        if (!switchFirst) game.Services.Effects.Register(PtEffects.SwitchPt(creature));
+        (creature.Power, creature.Toughness).Should().Be((4, 4));
+        await PumpWith(Skirmisher);
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(creature, -1, 0));
+        (creature.Power, creature.Toughness).Should().Be((5, 4));
+        creature.MarkDamage(3);
+        await game.RunTurnAsync(game.Alice);
+        creature.Zone.Should().Be(ZoneType.Battlefield, "cleanup removes damage and expires the pump at the same time (CR 514.2)");
+        creature.MarkedDamage.Should().Be(0);
+        (creature.Power, creature.Toughness).Should().Be((4, 2));
+
+        async Task PumpWith(string name)
+        {
+            game.Script(game.Alice).QueueTargets([creature]);
+            await game.EnterAsync(game.Alice, name);
+            await game.ResolveAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConcessionRemovesTheTriggerOrItsTarget(bool controllerLeaves)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var source = ScenarioKit.Steal(game, game.Bob, game.Alice, Skirmisher);
+        var target = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        var untouched = (Creature)game.Place(game.Carol, "Hill Giant");
+        game.Script(game.Alice).QueueTargets([target]);
+        Task? concession = null;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Services.Stack.Top.Should().BeAssignableTo<ITriggeredAbility>().Which.Source.Should().BeSameAs(source);
+            concession = game.Game.ConcedeWhenNextChecked(controllerLeaves ? game.Alice : game.Bob);
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        await Assert.IsAssignableFrom<Task>(concession).WaitAsync(HangGuard.Bound);
+        (target.Power, target.Toughness).Should().Be((2, 2));
+        (untouched.Power, untouched.Toughness).Should().Be((3, 3));
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task SnapshotReplayKeepsTheChosenTargetAndCleanup()
+    {
+        const int seed = 6002;
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: [Skirmisher], Battlefield: ["Plains", "Plains"]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat()).Facade;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        using var stop = new CancellationTokenSource();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == Skirmisher);
+        await live.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
+        try
+        {
+            var prompt = await Read(prompts.Reader);
+            while (live.LiveStack.Top is not ITriggeredAbility)
+            {
+                GameCommand command;
+                if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+                    command = new ChooseTargetsCommand([Bear(live).InstanceId]);
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else if (prompt.PlayerId == live.Alice.Id && prompt.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true)
+                    command = LiveTable.Cast(card);
+                else
+                    command = SnapshotReplayTests.NextCommand(live, prompt);
+                prompt = await Answer(live, prompts.Reader, prompt, command);
+            }
+
+            var pending = Fork(live);
+            pending.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
+            Assert.Throws<IncompleteStackCopyException>(() => pending.Driver);
+            Bear(live).Toughness.Should().Be(2);
+
+            var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+            var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            using var replay = await GameFacade.FromSnapshot(snapshot, Position,
+                facade => facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(HangGuard.Bound);
+            var replayPrompt = await Read(replayPrompts.Reader);
+            while (replayPrompts.Reader.TryRead(out var later)) replayPrompt = later;
+            var actual = await Finish(live, prompts.Reader, prompt);
+            (await Finish(replay, replayPrompts.Reader, replayPrompt)).Should().Be(actual);
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        static Creature Bear(GameFacade facade) => (Creature)facade.Bob.Zones.Battlefield.GetCards()
+            .Single(c => c.Name == "Grizzly Bears");
+
+        static SandboxGame Fork(GameFacade facade) =>
+            SandboxGame.From(facade.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
+                liveStack: facade.LiveStack);
+
+        static Task<PromptDto> Read(ChannelReader<PromptDto> reader) =>
+            reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+        static async Task<PromptDto> Answer(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt, GameCommand command)
+        {
+            await facade.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            return await Read(reader);
+        }
+
+        static async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
+        {
+            while (facade.LiveStack.Count != 0)
+                prompt = await Answer(facade, reader, prompt, new PassPriorityCommand());
+            var bear = Bear(facade);
+            (bear.Power, bear.Toughness).Should().Be((3, 3));
+            var copy = Fork(facade);
+            var copiedBear = (Creature)copy.State.CardMap[bear.InstanceId];
+            (copiedBear.Power, copiedBear.Toughness).Should().Be((3, 3));
+            using (copy.Driver.Open()) await copy.Driver.RunTurnAsync(copy.State.Players[1], 2);
+            (copiedBear.Power, copiedBear.Toughness).Should().Be((2, 2));
+            (bear.Power, bear.Toughness).Should().Be((3, 3));
+            while (bear.Toughness != 2)
+                prompt = await Answer(facade, reader, prompt, SnapshotReplayTests.NextCommand(facade, prompt));
+            return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+        }
+    }
+}
+
+public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnFamily>
+{
+    private static readonly PumpUntilEndOfTurnFamily Reader = new();
+
+    private static readonly Lazy<IReadOnlyDictionary<LineReading, CardEntity>> Exemplars = new(() =>
+        FamilyCards.PoolLines().SelectMany(c => c.Lines.Select(line => (c.Card, Reading: Reader.Read(c.Card, line.RecordText))))
+            .Where(c => c.Reading is not null).GroupBy(c => c.Reading!)
+            .ToDictionary(group => group.Key, group => group
+                .OrderBy(c => PumpUntilEndOfTurnProofTests.Refused.Contains(c.Card.Name, StringComparer.Ordinal))
+                .First().Card));
+
+    protected override CardEntity Host(LineReading node) =>
+        Exemplars.Value.GetValueOrDefault(node)
+        ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest).Value
+        ?? new CardEntity { Name = "Fixture", TypeLine = "Creature — Bear" };
+
+    public override string PartitionOf(LineReading node) => PumpUntilEndOfTurnFamily.Enters;
+
+    public override void Arrange(LineReading node, Scene scene) =>
+        scene.Facts["target"] = scene.Game.Place(scene.Game.Bob, "Grizzly Bears");
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var (game, you) = (scene.Game, scene.You);
+        game.Script(you).QueueTargets([scene.Facts["target"]!]);
+        scene.Facts["firings"] = game.Record<StackObjectAddedEvent>();
+        if (Exemplars.Value.TryGetValue(node, out var row)
+            && !PumpUntilEndOfTurnProofTests.Refused.Contains(row.Name, StringComparer.Ordinal))
+        {
+            var source = (Permanent)game.Game.CreateCard(you, row.Name);
+            if (omitLine)
+                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
+            await game.EnterAsync(you, source);
+        }
+        else
+        {
+            // For a valid changed reading or a card with an unproved sibling, build just this frame.
+            var builder = CardDefinition.Creature("Fixture", "", 2, 2);
+            if (!omitLine) builder.WithAbility(Family.Define(node)!.Value.Single());
+            await game.EnterAsync(you, (Card)DefinitionBuild.Build(builder.Build(), you));
+        }
+        await game.ResolveAsync();
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        var target = (Creature)scene.Facts["target"]!;
+        var (power, toughness) = Amounts(node);
+        ((List<StackObjectAddedEvent>)scene.Facts["firings"]!).Select(e => e.StackObject)
+            .OfType<TriggeredAbility>().Should().ContainSingle();
+        (target.Power, target.Toughness).Should().Be((2 + power, 2 + toughness));
+        ScenarioKit.Unchanged(before, after, 1);
+    }
+
+    internal static (int Power, int Toughness) Amounts(LineReading node)
+    {
+        var parts = node.Parameters.Split(';');
+        return (int.Parse(parts[1], CultureInfo.InvariantCulture), int.Parse(parts[2], CultureInfo.InvariantCulture));
+    }
+
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var (p, t) = Amounts(node);
+        yield return node with { Parameters = $"enters;{p + 1};{t}" };
+        yield return node with { Parameters = $"enters;{p};{t + 1}" };
+        yield return node with { Parameters = $"spell;{p};{t}" };
+        yield return node with { Parameters = $"enters;{p};{t};trample" };
+        yield return node with { Parameters = $"enters;{p};{t};permanent" };
+        yield return node with { Parameters = $"enters;{p};{t};next-turn" };
+        yield return node with { Self = "another creature" };
+    }
+}

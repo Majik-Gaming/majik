@@ -1,0 +1,6 @@
+card	line	proved by	text
+Soldier of the Grey Host	hash	f84a8fadf445cbdb	
+Soldier of the Grey Host	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit Soldier 2/2
+Soldier of the Grey Host	1	family:flash(this)	Flash
+Soldier of the Grey Host	2	family:combat-keyword(flying)	Flying
+Soldier of the Grey Host	3	family:pump-until-end-of-turn(enters;2;0)	When this creature enters, target creature gets +2/+0 until end of turn.

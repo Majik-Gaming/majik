@@ -1,5 +1,6 @@
 # kind	file	count (#4602; shrink-only; MAJIK_UPDATE_TARGET_POOL_SITES=1)
 custom	Abilities/EquipActivatedAbility.cs	1
+custom	Abilities/Soulshift.cs	1
 custom	Abilities/TargetedLoyalty.cs	1
 custom	CardData/Definitions/CardDefRuntime.cs	9
 custom	CardData/Definitions/EffectDefinition.cs	1

@@ -392,11 +392,10 @@ public class ActivatedAbilityPolicyTests
     [Fact]
     public void FetchAbility_NoFetchableTarget_DoesNotScorePositive()
     {
-        // Library holds only a Plains — Bloodstained Mire (Swamp/Mountain)
+        // The deck holds only a Plains — Bloodstained Mire (Swamp/Mountain)
         // has no target. Cracking is a pure loss: pay 1 life + lose a land.
-        var s = new BotTestScenario();
+        var s = new BotTestScenario(deck: ["Plains"]);
         var fetch = BuildFetch(s, "Bloodstained Mire", "Swamp", "Mountain");
-        AddBasicToLibrary(s, "Plains", CardSubtype.Plains);
 
         var ability = fetch.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Single();
         var delta = ActivatedAbilityPolicy.ProjectActivateDelta(
