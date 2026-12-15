@@ -76,7 +76,7 @@ public static class RemandFactory
                 var resolved = targetResolver(raw);
                 return new IEffect[]
                 {
-                    new Effect("Remand — counter target spell, return to owner's hand, draw a card", () =>
+                    new Effect("Remand — counter target spell, return to owner's hand, draw a card", async rc =>
                     {
                         // CR 608.2b — if the target is no longer on the stack,
                         // the entire effect (including the draw) is skipped.
@@ -89,8 +89,7 @@ public static class RemandFactory
                         // CR 702.34a; a copy ceases to exist).
                         OracleSpellBinder.CounterSpell(stack, spell, ZoneType.Hand);
 
-                        // Draw a card for the Remand caster.
-                        Fx.DrawCards(caster, 1);
+                        await Fx.DrawCardsAsync(rc.YouOf(caster), 1, rc).ConfigureAwait(false);
                     }),
                 };
             });
