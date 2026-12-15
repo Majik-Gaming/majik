@@ -24,6 +24,9 @@ public enum SeatForkRefusal
     ReferenceType = 4,
     /// <summary>Something in the game holds a player's agent, which may remember what only that player has seen.</summary>
     PlayerAgent = 8,
+    /// <summary>A card all had seen was lost sight of, and one of the same print has been seen since
+    /// (<see cref="SeatFork.MayHaveComeBack"/>).</summary>
+    ReturnedCard = 16,
 }
 
 /// <summary>Something met while the copy was made that no seat may have: the copy is refused.</summary>
@@ -58,6 +61,7 @@ internal sealed class SeatFork
 
     internal SeatLives Lives { get; }
 
+    private readonly IReadOnlyList<Player> _players;
     private readonly int _viewerSeat;
 
     /// <summary>The viewer in the copy.</summary>
@@ -65,6 +69,7 @@ internal sealed class SeatFork
 
     internal SeatFork(IReadOnlyList<Player> players, SeatForkPlan plan)
     {
+        _players = players;
         _viewerSeat = players.ToList().IndexOf(plan.Viewer);
         if (_viewerSeat < 0) throw new ArgumentException("The viewer must be seated.", nameof(plan));
         using var scope = plan.Viewer.Game?.EnterRegistryScope();
@@ -97,7 +102,8 @@ internal sealed class SeatFork
             ? [.. cards.OrderBy(card => Replaces((Card)card))] : cards;
 
     /// <summary>The copy's card for <paramref name="live"/> as the object <paramref name="life"/>; as what it most
-    /// likely is meant as when the holder does not say (the card as it is now, when the seat can place it).</summary>
+    /// likely is meant as when the holder does not say: the card as it is now when the seat can place it, what it
+    /// was when all saw it if it is face down since.</summary>
     internal Card CopyOf(Card live, ObjectRef? life, SimRebinder rebinder)
     {
         if (live.Owner?.Game == Game) return live;
@@ -105,7 +111,7 @@ internal sealed class SeatFork
         // A card of no zone: a token that has ceased to exist, a pattern an effect keeps.
         if (Lives.Of(id) is not { } now) return rebinder.CopyOfACardInNoZone(live);
         var isNow = life is { } named && named.CardId == id ? Lives.IsNow(named)
-            : !now.Hidden && (ReferenceEquals(live, now.Card) || !now.Concealed && ReferenceEquals(live, ZoneService.StandsFor(now.Card))
+            : !now.Hidden && (ReferenceEquals(live, now.Card) && !(now.Concealed && live is not ManifestedCreature && Lives.LastPast(id) is not null) || !now.Concealed && ReferenceEquals(live, ZoneService.StandsFor(now.Card))
                 || live is ManifestedCreature && now.Card is not ManifestedCreature && now.Card.Zone == ZoneType.Battlefield);
         if (isNow)
             return rebinder.CardOf(live.InstanceId)
@@ -193,6 +199,9 @@ internal sealed class SeatFork
         if (stack is not null && (stack.ObjectsTopFirst.Any(HiddenSpell) || HiddenSpell(stack.CurrentlyResolving)
                 || stack.BeingCast.Any(cast => cast.Caster != viewer && SeatCardView.Of(viewer, cast.Card).IsFaceDown)))
             result |= SeatForkRefusal.StackEntry;
+        if (InSight().Concat(stack is null ? [] : stack.ObjectsTopFirst.Append(stack.CurrentlyResolving).OfType<ISpell>().Select(spell => spell.Card))
+                .OfType<Card>().Any(card => MayHaveComeBack(card, viewer)))
+            result |= SeatForkRefusal.ReturnedCard;
         var services = _assignments.Keys.OfType<Permanent>().Where(p => p.Zone == ZoneType.Battlefield)
             .Select(p => p.ActiveEffects).OfType<ContinuousEffectsService>().Distinct();
         foreach (var service in services)
@@ -215,6 +224,27 @@ internal sealed class SeatFork
 
         bool HiddenSpell(Stack.IStackObject? entry) =>
             entry is ISpell spell && !SeatCardView.Of(viewer, spell).MayKnowFace;
+    }
+
+    private IEnumerable<ICard> InSight() => _players
+        .SelectMany(player => GameStateCloner.ZoneTypes.ToArray().SelectMany(zone => player.Zones.GetZone(zone).CardsView))
+        .Where(card => !_assignments.ContainsKey((Card)card));
+
+    /// <summary>
+    /// CR 400.7 — whether <paramref name="card"/>, which the seat sees, may be one that was lost sight of before. It
+    /// is a new object, but in the game it is the same <see cref="Card"/>: its abilities, and the closures of what it
+    /// did before, still hold what that left on them, and another card of its print does not. A copy would tell the
+    /// seat which of the two it is. So none is made, whichever it is: the seat knows the print, the owner and when
+    /// one went and this one came, and nothing else is asked here.
+    /// </summary>
+    private bool MayHaveComeBack(Card card, Player viewer)
+    {
+        if ((ZoneService.StandsFor(card) as Card ?? card) is not { Owner: { } owner } physical
+            || card is Permanent { IsToken: true }
+            || physical.Memory?.LostSightOf(owner, physical.PrintedName)?.First(own: owner == viewer) is not { } lost) return false;
+        // When a card seen in a hand or a library came there is not known.
+        if (card.Zone == ZoneType.Library || card.Zone == ZoneType.Hand && owner != viewer) return true;
+        return lost < (card.InSightSince != default ? card.InSightSince : card.Timestamp);
     }
 
     internal bool Conceals(ICard? card) => card is not null && _concealed.Contains(card.InstanceId);

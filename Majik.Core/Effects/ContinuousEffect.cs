@@ -94,7 +94,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     {
         CreatedAt = original.CreatedAt;
         CreatedOnTurn = original.CreatedOnTurn;
-        CreatedBy = (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
+        CreatedByObject = original.CreatedByObject;
+        CreatedBy = original is { CreatedBy: Card creator, CreatedByObject: { } then }
+            ? rebinder.CopyOf(creator, then) : (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
         if (original._untilNextTurnOf is { } player) _untilNextTurnOf = (Player)rebinder.Rebind(player)!;
         Given = original.Given;
         if (original.RequiredAbility is { } required)
@@ -210,6 +212,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// resolution (a replacement as an object enters, a test).
     /// </summary>
     internal Majik.Core.Cards.ICard? CreatedBy { get; set; }
+
+    /// <summary>CR 400.7 — the object <see cref="CreatedBy"/> was then; null where the resolving object named none.</summary>
+    internal Majik.Core.Cards.ObjectRef? CreatedByObject { get; set; }
 
     /// <summary>
     /// CR 113.7, 611.3 — the object this effect comes from, for saying where an

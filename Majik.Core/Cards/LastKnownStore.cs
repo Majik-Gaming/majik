@@ -17,6 +17,42 @@ internal sealed class LastKnownStore
     private readonly Dictionary<Guid, ObjectSnapshot> _latestPermanent = new();
     private readonly Dictionary<Guid, ObjectSnapshot> _latestCast = new();
 
+    // By owner and print, when a card all had seen first went out of sight.
+    private Dictionary<(Guid Owner, string Print), OutOfSight>? _outOfSight;
+
+    /// <summary>When cards of one print were first lost sight of (CR 400.2, 401.2, 402.3, 406.3).</summary>
+    /// <param name="ToHand">Into the owner's hand: the owner still knows which card it is.</param>
+    /// <param name="Away">Into a library, or into exile face down.</param>
+    /// <param name="FromHand">From the owner's hand into the library, after one of the print had been in sight. Only
+    /// the owner knows.</param>
+    internal readonly record struct OutOfSight(Layers.Timestamp? ToHand, Layers.Timestamp? Away, Layers.Timestamp? FromHand)
+    {
+        /// <summary>When a player first lost sight of one, who owns them or does not.</summary>
+        internal Layers.Timestamp? First(bool own) => own
+            ? Away is { } away && FromHand is { } shelved ? Earlier(away, shelved) : Away ?? FromHand
+            : Away is { } gone && ToHand is { } returned ? Earlier(gone, returned) : Away ?? ToHand;
+
+        private static Layers.Timestamp Earlier(Layers.Timestamp one, Layers.Timestamp other) => other < one ? other : one;
+    }
+
+    /// <summary>CR 400.7 — a card of <paramref name="print"/> goes to a zone where it is one of several unseen cards.
+    /// A later card of the print may or may not be the same one, and no seat can tell. Never forgotten: what the
+    /// first did may have left its mark on the card.</summary>
+    internal void NoteOutOfSight(Players.Player owner, string print, ZoneType to, Layers.Timestamp when, bool wasInSight)
+    {
+        var key = (owner.Id, print);
+        var known = _outOfSight is not null && _outOfSight.TryGetValue(key, out var noted) ? noted : default(OutOfSight?);
+        if (known is null && !wasInSight) return;
+        var before = known ?? default;
+        (_outOfSight ??= [])[key] = !wasInSight ? before with { FromHand = before.FromHand ?? when }
+            : to == ZoneType.Hand ? before with { ToHand = before.ToHand ?? when }
+            : before with { Away = before.Away ?? when };
+    }
+
+    /// <summary>When cards of <paramref name="print"/> were first lost sight of; null when none was.</summary>
+    internal OutOfSight? LostSightOf(Players.Player owner, string print) =>
+        _outOfSight is not null && _outOfSight.TryGetValue((owner.Id, print), out var noted) ? noted : null;
+
     public int Count => _snapshots.Count;
 
     /// <summary>Every record, in the order the objects left.</summary>
@@ -105,6 +141,13 @@ internal sealed class LastKnownStore
             copies[snapshot] = copy;
             _snapshots[copy.Ref] = copy;
         }
+
+        if (source._outOfSight is { } outOfSight)
+            foreach (var ((owner, print), noted) in outOfSight)
+            {
+                var copy = players.First(pair => pair.Key.Id == owner).Value;
+                (_outOfSight ??= [])[(copy.Id, print)] = seat is null || copy == seat.Viewer ? noted : noted with { FromHand = null };
+            }
 
         Carry(source._latestPermanent, _latestPermanent);
         Carry(source._latestCast, _latestCast);

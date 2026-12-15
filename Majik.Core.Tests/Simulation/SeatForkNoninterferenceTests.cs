@@ -226,7 +226,10 @@ public sealed class SeatForkNoninterferenceTests
             zones.MoveCard(cards[0], ZoneType.Battlefield, ZoneType.Library);
             zones.ExileFaceDown(cards[2], ZoneType.Library, [game.Bob], game.Bob);
             zones.ExileFaceDown(cards[lookedAt], ZoneType.Library, [game.Alice], game.Bob);
-            return ReadFork(game);
+            var refused = ReadForkOrRefusal(game, 0, out var refusal);
+            Assert.Equal(SeatForkRefusal.ReturnedCard, refusal);
+            // The other players have not seen it again.
+            return refused + ReadFork(game, 1);
         }
     }
 
@@ -248,35 +251,42 @@ public sealed class SeatForkNoninterferenceTests
     }
 
     // The same ids in both games, as two replays of one seed have.
-    private static IDisposable SameIds() => DeterministicIdScope.Push(new DeterministicIdSource(7));
+    internal static IDisposable SameIds() => DeterministicIdScope.Push(new DeterministicIdSource(7));
 
-    private static void Reorder(Player player, int[] order)
+    internal static void Reorder(Player player, int[] order)
     {
         var library = player.Zones.Library;
         var cards = library.CardsView.ToArray();
         ((Zone)library).HoldAgain([.. order.Select(i => cards[i])]);
     }
 
-    private static string ReadFork(TestGame game)
+    internal static string ReadFork(TestGame game, int viewer = 0)
     {
-        var plan = Plan(game.Game);
-        Assert.True(GameBuilder.TryBuildSeatCopy(game.Players, plan, out var copy, out var refusal), refusal.ToString());
-        Assert.True(GameBuilder.TryBuildSeatCopy(copy!.Value.Game.Players, Plan(copy.Value.Game), out var child, out refusal),
+        var text = ReadForkOrRefusal(game, viewer, out var refusal);
+        Assert.True(refusal == SeatForkRefusal.None, refusal.ToString());
+        return text;
+    }
+
+    internal static string ReadForkOrRefusal(TestGame game, int viewer, out SeatForkRefusal refusal)
+    {
+        var plan = Plan(game.Game, viewer);
+        if (!GameBuilder.TryBuildSeatCopy(game.Players, plan, out var copy, out refusal)) return refusal.ToString();
+        Assert.True(GameBuilder.TryBuildSeatCopy(copy!.Value.Game.Players, Plan(copy.Value.Game, viewer), out var child, out refusal),
             refusal.ToString());
         return SeatForkReadout.Of(copy.Value.Game, copy.Value.State) + "\n=== child"
             + SeatForkReadout.Of(child!.Value.Game, child.Value.State);
     }
 
-    private static SeatForkPlan Plan(Majik.Core.Game.Game game)
+    private static SeatForkPlan Plan(Majik.Core.Game.Game game, int seat = 0)
     {
-        var viewer = game.Players[0];
+        var viewer = game.Players[seat];
         return new(viewer, game.Players
             .SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).SelectMany(z => p.Zones.GetZone(z).CardsView))
             .Where(card => !SeatCardView.Of(viewer, card).MayKnowFace)
             .ToDictionary(card => card, _ => "Elvish Mystic"));
     }
 
-    private static void AssertSame(string one, string other, string what)
+    internal static void AssertSame(string one, string other, string what)
     {
         var difference = SeatForkReadout.Difference(one, other);
         Assert.True(difference.Length == 0, $"{what}: the forks differ\n{difference}");

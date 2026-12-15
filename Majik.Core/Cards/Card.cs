@@ -577,6 +577,9 @@ public partial class Card : ICard
     /// <summary>Stamp the face-down state on a card just put into exile.</summary>
     internal void MarkExiledFaceDown(IEnumerable<Player> mayLook)
     {
+        // It is exiled face down by the move itself: had it been in sight before, it goes out of it now.
+        if (InSightSince != Timestamp) GoesOutOfSight(wasInSight: true);
+        InSightSince = default;
         ExileWrite.ExiledFaceDown = true;
         ExileWrite.FaceDownId ??= Majik.Core.Game.DeterministicIdScope.NewId();
         ExileWrite.FaceDownLookers = mayLook.Distinct().ToArray();
@@ -620,6 +623,10 @@ public partial class Card : ICard
     /// </summary>
     public Majik.Core.Layers.Timestamp Timestamp { get; private set; }
 
+    /// <summary>CR 400.2, 400.7 — since when every player has been able to follow this card from one public zone
+    /// to the next. Default in a hidden zone.</summary>
+    internal Majik.Core.Layers.Timestamp InSightSince { get; private set; }
+
     /// <summary>The authority gives this object <paramref name="stamp"/>: its
     /// place among objects that entered at once (CR 613.7m). Called by
     /// <see cref="Majik.Core.Game.TimestampAuthority"/> only.</summary>
@@ -647,6 +654,7 @@ public partial class Card : ICard
     internal void ChangeZone(ZoneType value, object? enchant, bool deferEntryNotification = false, bool entersFlipped = false)
     {
         var previousZone = _zone;
+        var wasInSight = IsInSight;
         if (_pendingBehaviour is not null && previousZone != value) MaterializeBehaviour();
         if (previousZone != value && _commitDepth == 0 && Owner is { } liveOwner
             && Services.ZoneServiceRegistry.Get(liveOwner) is { } live)
@@ -705,6 +713,7 @@ public partial class Card : ICard
                 (this as Permanent)?.NameAgainOnItsHost();
             }
         }
+        if (previousZone != value) FollowInSight(wasInSight, previousZone, value);
         if (leaving is { IsToken: true }) Effects.CopyGifts.RestoreTokenText(leaving);
         // CR 400.7 / 120.6 — a permanent that enters the battlefield is a
         // new object with no damage marked on it, including a card set up
@@ -733,6 +742,24 @@ public partial class Card : ICard
         if (!deferEntryNotification && previousZone != value) NotifyZoneChange(previousZone, value);
         if (previousZone != value && (previousZone == ZoneType.Battlefield || value == ZoneType.Battlefield))
             (this as Permanent)?.ActiveEffects?.EndFailedDurations();
+    }
+
+    /// <summary>CR 400.2 — every player sees which card this is, or saw it become the face-down card it is.</summary>
+    private bool IsInSight => _zone is ZoneType.Battlefield or ZoneType.Stack or ZoneType.Graveyard or ZoneType.Command
+        || _zone == ZoneType.Exile && !IsExiledFaceDown;
+
+    private void FollowInSight(bool wasInSight, ZoneType from, ZoneType to)
+    {
+        if (!IsInSight) InSightSince = default;
+        else if (!wasInSight) InSightSince = Timestamp;
+        if (to is ZoneType.Hand or ZoneType.Library && (wasInSight || from == ZoneType.Hand)) GoesOutOfSight(wasInSight);
+    }
+
+    /// <summary>The players lose sight of this card. A token or a stand-in is no card and cannot come back (CR 111.7, 708.9).</summary>
+    private void GoesOutOfSight(bool wasInSight)
+    {
+        if (this is not (ManifestedCreature or Permanent { IsToken: true }) && BackFaceOf is null && Owner is { } owner)
+            Memory?.NoteOutOfSight(owner, PrintedName, _zone, Timestamp, wasInSight);
     }
 
     internal void NotifyZoneChange(ZoneType from, ZoneType to)
@@ -2792,6 +2819,7 @@ public partial class Card : ICard
         _zone = src._zone;
         ZoneChangeCount = src.ZoneChangeCount;
         Timestamp = src.Timestamp;
+        InSightSince = src.InSightSince;
         // Owner / Controller re-linked later via PlayerMap pass.
         _controller = null;
 
