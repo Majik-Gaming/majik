@@ -69,6 +69,10 @@ public sealed class ZoneFunnelScanTests
         var unpaired = found.Keys.Where(k => k.Kind == "set-unpaired").Select(k => k.File).ToList();
         unpaired.Where(f => !UnpairedOnlyWithoutAZoneService.ContainsKey(f)).Should().BeEmpty(
             "a set-unpaired site is live: route it through the zone service, or say why it runs only with none");
+        // A verdict is code, not an allowance: the scheduled job cannot trim it,
+        // and one left behind would justify a later site in the same file.
+        UnpairedOnlyWithoutAZoneService.Keys.Where(f => !unpaired.Contains(f)).Should().BeEmpty(
+            "a justified site is gone: remove its verdict");
     }
 
     /// <summary>#4039 — the set-unpaired sites, each the fallback branch of a
