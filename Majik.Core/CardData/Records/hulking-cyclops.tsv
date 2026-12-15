@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hulking Cyclops	hash	7defa904192356b6	
+Hulking Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Cyclops 5/5
+Hulking Cyclops	1	family:blocking-restriction(cant-block)	This creature can't block.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inkfathom Infiltrator	hash	507d323e91393e9f	
+Inkfathom Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/B}{U/B} Creature — Merfolk Rogue 2/1
+Inkfathom Infiltrator	1	family:blocking-restriction(cant-block+unblockable)	This creature can't block and can't be blocked.

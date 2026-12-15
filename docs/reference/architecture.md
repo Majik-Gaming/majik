@@ -96,6 +96,9 @@ The legacy match replay endpoint returns the requesting seat's event payloads as
 **DEBUG fail-fast:** `GameFacade` wires `EventBus.OnHandlerError` to `GameFacade.HandleBusHandlerError`, which hands the exception to the host's sink (`GameFacade.OnEventHandlerError`; the server wires a logger). With no sink wired, DEBUG builds rethrow on a background thread, so the bug crashes the process immediately during development / tests. Release builds with no sink keep delivering to the other handlers (live-game isolation). If you add a handler that can throw under ordinary conditions you will see an unhandled-exception crash in tests before it reaches production.
 
 ## Stack, priority and state-based actions
+
+`Fx.DrawCards` and `Fx.DrawCardsAsync` share the logic that completes each draw attempt. It settles one quantity intent before considering individual draws and completes each replacement before the next attempt (CR 121.2a, 121.6b). A failed empty-library attempt sets the loss flag for the next state-based action check. Later attempts can still be replaced, so the loop coalesces remaining empty attempts only when the bus has no individual draw replacements (CR 121.6a, 704.5b). `Player.CardsDrawnThisTurn` advances when a card reaches the hand, before `CardDrawnEvent`. Per-turn draw limits read that history and prohibit individual draws before an optional replacement can ask (CR 121.2b, 614.17).
+
 - `Majik.Core/Stack/Stack.cs` — spell/ability stack holding `IStackObject`s.
 - `PriorityManager` (`Majik.Core/Game/`) + `StackResolver` (`Majik.Core/Services/`) — priority-passing + resolution loop.
 - `Majik.Core/Rules/StateBasedActions.cs` — SBAs (Rule 704), run before any player gets priority.

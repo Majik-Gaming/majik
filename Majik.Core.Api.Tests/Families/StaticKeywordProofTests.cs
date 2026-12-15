@@ -15,6 +15,11 @@ using Majik.Core.Api.Tests.Catalog;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// Standalone hexproof on single-face permanents outside conditional sections (CR 207.2, 702.11b).
+/// The games play each claimed card by name and check that the targeting judge rechecks current controller
+/// and abilities when a spell is already pending (CR 115, 608.2b).
+/// </summary>
 public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 {
     private const string HostName = "Static Keyword Creature";

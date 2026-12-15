@@ -14,6 +14,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// Every printed list on a definition-built 2/2 with all its keywords: a noncreature spell is cast and each prowess instance
 /// is seen as its own trigger (CR 702.108b), and the keywords beside it play the per-card combat games of their own.
+/// The reader covers one-face creatures with prowess beside flying, haste, menace or vigilance. The single and multiple
+/// partitions preserve every printed instance. The per-card games run a whole turn through cleanup.
 /// </summary>
 public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
 {

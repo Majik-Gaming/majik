@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aesthir Glider	hash	1541cd6f0cfb2b15	
+Aesthir Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Bird Construct 2/1
+Aesthir Glider	1	family:combat-keyword(flying)	Flying
+Aesthir Glider	2	family:blocking-restriction(cant-block)	This creature can't block.

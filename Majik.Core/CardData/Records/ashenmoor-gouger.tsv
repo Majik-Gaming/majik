@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashenmoor Gouger	hash	f7a47fa19cb98d94	
+Ashenmoor Gouger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R}{B/R}{B/R} Creature — Elemental Warrior 4/4
+Ashenmoor Gouger	1	family:blocking-restriction(cant-block)	This creature can't block.

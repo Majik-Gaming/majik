@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stratozeppelid	hash	3ae8024d6e88724e	
+Stratozeppelid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Beast 4/4
+Stratozeppelid	1	family:combat-keyword(flying)	Flying
+Stratozeppelid	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

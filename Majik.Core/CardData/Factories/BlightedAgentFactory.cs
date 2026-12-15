@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -18,16 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - 1/1 <see cref="Creature"/> at {1}{U} with subtypes Phyrexian,
 ///   Human, Rogue.
-/// - <b>"Blighted Agent can't be blocked." (CR 702.x / CR 509.1c)</b>
-///   — registered on the supplied <see cref="ContinuousEffectsService"/>
-///   as a non-expiring <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBeBlocked"/> scoped to this
-///   creature. <see cref="CombatValidator"/> consults the restriction
-///   directly (Apply is a no-op for restrictions — see
-///   <c>RuleEffects.Cant</c>). A
-///   <see cref="KeywordAbility"/> "Unblockable" marker is also attached
-///   so card-text inspection / keyword scans observe the rider when no
-///   live continuous-effects service is wired (shape-only path).
+/// - <b>Can't be blocked (CR 509.1b)</b> — <see cref="CombatAbilities.Unblockable"/> is read through layer 6.
 /// - <b>Infect (CR 702.90)</b> — wired as a <see cref="KeywordAbility"/>
 ///   marker. The combat-damage replacement (CR 702.90b — infect
 ///   sources deal damage to creatures as -1/-1 counters and to players
@@ -46,12 +38,6 @@ namespace Majik.Core.CardData.Factories;
 ///   lands, Blighted Agent + Phyrexian Crusader + Plague Myr +
 ///   Inkmoth Nexus all become live infect threats without further card
 ///   wiring.
-/// - <b>"Can't be blocked" without a continuous-effects service</b>:
-///   the shape-only <see cref="Create(Player)"/> path attaches the
-///   Unblockable keyword marker but does NOT install the
-///   <c>RuleEffects.Cant</c> — <see cref="CombatValidator"/>
-///   without an effects service still allows blocks. Production
-///   callers thread the live service via the (owner, effects) overload.
 /// </summary>
 [CardName("Blighted Agent")]
 public static class BlightedAgentFactory
@@ -62,25 +48,15 @@ public static class BlightedAgentFactory
     public const int Toughness = 1;
 
     /// <summary>
-    /// Construct Blighted Agent with no continuous-effects service. The
-    /// Unblockable + Infect keyword markers are attached for card-text
-    /// inspection but the live "can't be blocked" combat restriction is
-    /// NOT registered. Suitable for shape / dispatcher tests.
+    /// Construct Blighted Agent for the named card dispatcher.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
     /// <summary>
-    /// Construct Blighted Agent with an optional
-    /// <see cref="ContinuousEffectsService"/>. When the service is
-    /// supplied the "can't be blocked" rider is registered as a
-    /// non-expiring <c>RuleEffects.Cant</c> bound to
-    /// Blighted Agent so <see cref="CombatValidator"/> rejects block
-    /// declarations targeting it (CR 509.1c).
+    /// Construct Blighted Agent with its intrinsic blocking restriction.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. May be null —
-    /// the unblockable restriction is then skipped (keyword marker
-    /// still attached for inspection).</param>
+    /// <param name="effects">The calling factory’s effects service.</param>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -100,30 +76,7 @@ public static class BlightedAgentFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // "Blighted Agent can't be blocked." — CR 702.x / CR 509.1c.
-        //
-        // Keyword marker covers the card-text / inspection surface; the
-        // working combat restriction is registered on the supplied
-        // ContinuousEffectsService (no-op on the shape-only path).
-        // Restriction does not expire at end of turn — Blighted Agent is
-        // permanently unblockable while on the battlefield. The current
-        // RuleEffects.Cant has no zone-gate (no IsActive override
-        // on the sealed type), so once registered the restriction
-        // persists for the card's lifetime in the effects service.
-        // Producers that need fine-grained zone gating subclass
-        // ContinuousEffect directly (see InkmothAnimateLandEffect's
-        // IsActive zone check); v1 of Blighted Agent ships the simpler
-        // shape — the restriction is benign off-battlefield (the
-        // CombatValidator only consults it during attack/block
-        // declaration on live battlefield creatures).
-        // ----------------------------------------------------------------
-        card.AddAbility(new KeywordAbility("Unblockable", card, owner));
-
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBeBlocked,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.Unblockable, card, owner));
 
         // ----------------------------------------------------------------
         // Infect — CR 702.90. Keyword marker only; the combat-damage

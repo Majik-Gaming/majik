@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slither Blade	hash	896ef46408890ed2	
+Slither Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Snake Rogue 1/2
+Slither Blade	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

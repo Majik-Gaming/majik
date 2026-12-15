@@ -1,6 +1,5 @@
 # #5812 — publishes the ability status page on GitHub Pages (https://majik-gaming.github.io/majik/), rebuilt from the
-# card catalog on every push to main. Not a required check and not part of the merge queue: it runs after the merge and
-# runs no tests. The repository's Pages source is "GitHub Actions".
+# card catalog on every push to main. The repository's Pages source is "GitHub Actions".
 name: status-page
 
 on:
@@ -10,31 +9,50 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Only the newest page matters.
+# A branch build cannot cancel publication of main.
 concurrency:
-  group: pages
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('pages-build-{0}', github.ref) }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the reports and page
+        run: |
+          site=$(mktemp -d "$RUNNER_TEMP/catalog-site.XXXXXX")
+          tools/catalog.sh --out "$site/catalog"
+          node tools/status-page/build-status.mjs "$site/index.html" "$site/catalog"
+          node tools/status-page/catalog-current.mjs prepare "$site/catalog" "$GITHUB_SHA"
+          echo "CATALOG_SITE=$site" >> "$GITHUB_ENV"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ env.CATALOG_SITE }}
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: Build the page
-        run: node tools/status-page/build-status.mjs _site/index.html
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
