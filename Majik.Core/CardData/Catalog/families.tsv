@@ -4,7 +4,7 @@ amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scena
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attack-each-combat	1	1	56	56	family proved	#5927	static	1	5/5	1	definition-built	
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3374	184	19417	19571	-		keyword		-	-	-	
+candidate	3372	184	19391	19545	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7874	7946	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -14,6 +14,7 @@ cursed-role	2	0	2	2	per-card games	unowned	triggered		0/6	0	per-card games	not r
 cycling	3	0	298	298	per-card games	#5337	keyword		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 damage-to-any-target	1	0	101	101	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 destroy-target	14	0	121	121	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
+dies-draw	2	2	26	26	family proved	#5972	triggered	4	12/12	0	definition-built	
 draw-cards	2	0	327	327	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 embalm	1	0	15	15	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 enters-draw	4	0	112	112	per-card games	unowned	triggered		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)

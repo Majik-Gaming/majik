@@ -41,6 +41,8 @@ The `pay-and-tap-target` family generates the whole line `{M}, {T}: Tap target c
 
 The `regenerate-self` family generates a mana-only activation that gives its source a regeneration shield (CR 602.2, 701.19a). The generated and text-built frames both identify the source by its current object identity (CR 400.7).
 
+The `dies-draw` family generates a creature's own "When this creature dies, draw a card" (or two or three cards) as a `TriggerDef.DiesSelf` trigger with a fixed draw (CR 603.6c, 603.10a, 700.4). `DiesSelf` binds the stateless `ThisLeavesTheBattlefield.Dies` condition, which looks back at the card as it left the battlefield and names it by object identity, so a copy of a game (a bot search, a save) carries a trigger that is waiting or on the stack. `Triggers.OnDies(source)` does not (`Majik-Gaming/majik#6048`).
+
 Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. Sprawl also binds its as-enters color choice to the game's replacement bus (CR 614.12).
 
 A draw-count trigger reads the drawing player's turn history as it checks

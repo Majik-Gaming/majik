@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silverback Shaman	hash	d51fdcfc2c9da661	
+Silverback Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Ape Shaman 5/4
+Silverback Shaman	1	family:combat-keyword(trample)	Trample
+Silverback Shaman	2	family:dies-draw(1)	When this creature dies, draw a card.

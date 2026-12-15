@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
@@ -400,14 +399,12 @@ public sealed class DiesDrawAdversarialTests(ITestOutputHelper output)
         if (restInPeace) await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
         var creatures = Enumerable.Range(0, deaths).Select(_ => (Permanent)game.Place(game.Alice, Crab)).ToArray();
         var bytes = GC.GetAllocatedBytesForCurrentThread();
-        var clock = Stopwatch.StartNew();
 
         DiesDrawProof.Kill(game, creatures);
         var firings = game.Services.Triggers.PendingCount;
         await game.ResolveAsync();
 
-        output.WriteLine($"{deaths} deaths, Rest in Peace {restInPeace}: {clock.ElapsedMilliseconds} ms, " +
-            $"{GC.GetAllocatedBytesForCurrentThread() - bytes} bytes");
+        output.WriteLine($"{deaths} deaths, Rest in Peace {restInPeace}: {GC.GetAllocatedBytesForCurrentThread() - bytes} bytes");
         firings.Should().Be(restInPeace ? 0 : deaths);
         game.Alice.Zones.Hand.Count.Should().Be(restInPeace ? 0 : deaths);
     }
