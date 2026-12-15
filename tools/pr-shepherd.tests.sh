@@ -22,6 +22,8 @@ lacks() { ! grep -qF -- "$1" <<<"$OUT"; }
 called() { grep -qF -- "$1" "$FAKE_GH/calls" 2>/dev/null; }
 uncalled() { ! grep -qF -- "$1" "$FAKE_GH/calls" 2>/dev/null; }
 count_calls() { grep -cF -- "$1" "$FAKE_GH/calls" 2>/dev/null || true; }
+# What READY says of a pull request whose files and builder say nothing.
+UNSAID='route reviewer; built by unknown'
 
 # ---- stand-ins ------------------------------------------------------------------
 
@@ -55,10 +57,12 @@ case "$1 $2" in
         cat "$file"
         ;;
     "api -X")
+        method=$3
         shift 3
         path=$1
         shift
-        echo "POST $path $*" >>"$FAKE_GH/calls"
+        args="$*"
+        echo "$method $path ${args//$'\n'/ }" >>"$FAKE_GH/calls"
         if [[ -f $FAKE_GH/limit-path && $path == "$(cat "$FAKE_GH/limit-path")" ]]; then
             echo 'HTTP 429: secondary rate limit' >&2
             exit 1
@@ -132,7 +136,9 @@ for p in json.load(sys.stdin):
         'labels': {'nodes': [{'name': x} for x in p.get('labels', [])]},
         'autoMergeRequest': {'enabledAt': iso(0)} if p.get('auto') else None,
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
-        'comments': {'nodes': comments},
+        'comments': {'pageInfo': {'hasPreviousPage': p.get('more_comments', False)}, 'nodes': comments},
+        'body': '', 'builderCommits': {'nodes': []},
+        'files': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
         'timelineItems': {'nodes': events},
         'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
@@ -306,7 +312,7 @@ check "once for each head commit" test "$(count_calls issues/42/comments)" == 1
 
 # A green pull request nobody queued (#173): no auto-merge, no label.
 fresh
-world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":50,"comments":["<!-- review:start --> Review started."],"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 shep --once
 check "green, auto-merge off, no label, 25 minutes: UNQUEUED" has "50 UNQUEUED green for 25 min, auto-merge off, not queued"
 check "labelled with one comment" called "issues/50/labels -f labels[]=needs-agent"
@@ -318,7 +324,7 @@ check "reported once for each head commit" test "$(count_calls issues/50/comment
 check "later passes say so, quietly" has "50 UNQUEUED (reported for"
 
 fresh
-world '[{"n":51,"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'},{"n":53,"committed":3000,"updated":3000,"contexts":'"$CI_RED"'},{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":51,"comments":["<!-- review:start --> Review started."],"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"comments":["<!-- review:start --> Review started."],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'},{"n":53,"comments":["<!-- review:start --> Review started."],"committed":3000,"updated":3000,"contexts":'"$CI_RED"'},{"n":54,"draft":true,"comments":["<!-- review:start --> Review started."],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
 shep --once
 check "green for 10 minutes only: not yet" lacks "51 "
 check "label hold opts out" lacks "52 "
@@ -603,7 +609,8 @@ check "and it wakes, with the reason" last_is "WAKE 80 (needs-agent, no activity
 check "exit 0" test "$CODE" == 0
 check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
 check "one read a pass, no other call" test "$(cat "$FAKE_GH/graphql-count")" == 3
-check "which asks when each comment was last written" grep -qF 'comments(last: 20) { nodes { body updatedAt } }' "$FAKE_GH/queries"
+check "which asks if older comments were omitted" grep -qE 'comments\(last: [0-9]+\) \{ pageInfo \{ hasPreviousPage \}' "$FAKE_GH/queries"
+check "and when each comment was last written" grep -qF 'nodes { body updatedAt }' "$FAKE_GH/queries"
 at 47 "$(labelled 80)"
 check "once for each head commit" last_is "QUIET"
 check "the line is the plain one again" has "80 NEEDS-AGENT (labelled needs-agent, an agent has it)"
@@ -1129,17 +1136,17 @@ check "a named draft is watched" has "54 WAITING (draft)"
 # Naming a pull request takes nothing away from it: green, auto-merge off and never
 # queued is still reported (#173), or a session would wait for a merge nobody asked for.
 fresh
-world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":50,"comments":["<!-- review:start --> Review started."],"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 loop 1 --wake-on-merge 50
 check "a named pull request nobody queued is still UNQUEUED" has "50 UNQUEUED green for 25 min"
 check "and wakes" test "$(event_count 'WAKE 50 ')" == 1
 fresh
-world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":50,"comments":["<!-- review:start --> Review started."],"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 shep --once 50 --wake-on-merge 50
 check "also when it is named positionally too" has "50 UNQUEUED green for 25 min"
 check "and that wakes" last_is "WAKE 50"
 fresh
-world '[{"n":51,"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":51,"comments":["<!-- review:start --> Review started."],"committed":600,"updated":600,"contexts":'"$CI_GREEN"'},{"n":52,"labels":["hold"],"comments":["<!-- review:start --> Review started."],"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
 shep --once --wake-on-merge 51,52
 check "not before 20 minutes" has "51 OK (green; auto-merge off)"
 check "the held PR is left to its holder" lacks "52 "
@@ -1266,7 +1273,7 @@ head -c 1048576 /dev/zero | tr '\0' x >"$T/dir/events"
 printf '\n' >>"$T/dir/events"
 loop 1
 check "one previous events file is kept" test -f "$T/dir/events.1"
-check "the new events file contains complete lines" events_are "READY 30 draft is green: ready for review (0000000)"
+check "the new events file contains complete lines" events_are "READY 30 draft is green: ready for review (0000000); $UNSAID"
 
 # Removed from the file: not looked at any more.
 fresh
@@ -1325,7 +1332,7 @@ check "reopened and merged is reported after closed" events_are "CLOSED 34|MERGE
 
 # ---- held pull requests are tracked (#5975) -------------------------------------------------------
 
-HELD60='[{"n":60,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+HELD60='[{"n":60,"labels":["hold"],"comments":["<!-- review:start --> Review started."],"contexts":'"$CI_GREEN"'}]'
 fresh
 world "$HELD60"
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
@@ -1738,7 +1745,7 @@ check "no wake for it" last_is "QUIET"
 fresh
 world "$(draft 101 "$CI_GREEN")"
 loop 3
-check "a green draft is ready for review, said once" events_are "READY 101 draft is green: ready for review (0000000)"
+check "a green draft is ready for review, said once" events_are "READY 101 draft is green: ready for review (0000000); $UNSAID"
 check "nothing is written to GitHub: it is not marked ready" test ! -s "$FAKE_GH/calls"
 loop 1
 check "not again after a restart" test "$(event_count READY)" == 1
@@ -1753,7 +1760,7 @@ check "a new head that is green is said again" test "$(event_count READY)" == 2
 fresh
 world "$(draft 102 "$CI_GREEN_AND_NEUTRAL")"
 shep --once
-check "neutral and skipped checks are green; --once wakes" last_is "WAKE 102 (draft is green: ready for review (0000000))"
+check "neutral and skipped checks are green; --once wakes" last_is "WAKE 102 (draft is green: ready for review (0000000); $UNSAID)"
 check "with its line" has "102 READY draft is green"
 
 # Not green: running, red (a check that is not required too) or absent.
@@ -1764,16 +1771,14 @@ for what in "$CI_RUNNING" "$CI_NO_BUILD_TEST" "$CI_SIDE_RED" "$CI_CONTRACT_RUNNI
     shep --once
     check "not ready: ${what:0:60}" test "$OUT" == QUIET
 done
-for label in hold needs-agent; do
-    fresh
-    world "$(draft 104 "$CI_GREEN" '"labels":["'"$label"'"]')"
-    shep --once
-    check "a green draft with the label $label is not reported" lacks "104 READY"
-done
+fresh
+world "$(draft 104 "$CI_GREEN" '"labels":["needs-agent"]')"
+shep --once
+check "a green draft an agent has is not reported" lacks "104 READY"
 fresh
 world '[{"n":105,"contexts":'"$CI_GREEN"',"committed":30,"updated":30}]'
 shep --once
-check "a pull request that is no draft is never READY" lacks "READY"
+check "out of draft and just pushed: not READY yet" lacks "READY"
 
 fresh
 world "$(draft 106 "$CI_CONTRACT_RED")"
@@ -1825,6 +1830,335 @@ NOW=1800000000
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
 check "no CR in the script" test "$(tr -cd '\r' <"$here/pr-shepherd.sh" | wc -c)" -eq 0
+# ---- reviewers: READY, the route and the builder; the shepherd holds nothing (#204) ---------
+
+# The shepherd writes no label of its own and no comment, and removes none: whatever
+# a pass does about reviewers, the stand-in gh sees no write at all.
+no_writes() { test ! -s "$FAKE_GH/calls"; }
+green_pr() { echo '[{"n":'"$1"',"contexts":'"$CI_GREEN${2:+,$2}"'}]'; }
+described() { # described <number> <body> <commit message> <path>... — what the query about it answers
+    local number=$1
+    shift
+    "$PY" -I - "$FAKE_GH/graphql.json" "$number" "$@" <<'PY'
+import json, sys
+from pathlib import Path
+file, number, body, message, *paths = sys.argv[1:]
+path = Path(file)
+answer = json.loads(path.read_text(encoding='utf-8'))
+pull = next(p for p in answer['data']['repository']['pullRequests']['nodes'] if p['number'] == int(number))
+pull['body'] = body
+pull['builderCommits'] = {'nodes': [{'commit': {'message': message}}]}
+pull['files'] = {'pageInfo': {'hasNextPage': False}, 'nodes': []}
+for name in paths:
+    if name == '--more-files':
+        pull['files']['pageInfo']['hasNextPage'] = True
+    else:
+        change, _, name = name.partition(':') if ':' in name else ('MODIFIED', '', name)
+        pull['files']['nodes'].append({'path': name, 'changeType': change})
+path.write_text(json.dumps(answer), encoding='utf-8')
+PY
+}
+ready_line() { grep -F "$1 READY" <<<"$OUT"; }
+ready_has() { ready_line "$1" | grep -qF -- "$2"; }
+
+# A new pull request is not held by the shepherd: no label, no comment, however often it looks.
+fresh
+world "$(draft 200 "$CI_RUNNING")"
+shep --once
+check "a new draft: nothing is written" no_writes
+check "a new draft is not held" uncalled "labels"
+now_is $((1800000000 + 6 * 86400))
+shep --once
+check "days later too" no_writes
+now_is 1800000000
+
+# Out of draft with no reviewer: READY, once per head, and nothing written.
+fresh
+world "$(green_pr 201)"
+shep --once
+check "a green pull request with no reviewer is READY" has "201 READY green, out of draft, no reviewer: start one (0000000); $UNSAID"
+check "and nothing is written to GitHub" no_writes
+world "$(green_pr 201)"
+shep --once
+check "said once" lacks "READY"
+check "later passes leave the same head waiting for review without writing" no_writes
+world '[{"n":201,"sha":"beef","contexts":'"$CI_GREEN"'}]'
+shep --once
+check "an unreviewed new head is READY" has "201 READY"
+world '[{"n":201,"sha":"beef","comments":["<!-- review:start --> Review started."],"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
+shep --once
+check "after a review starts the normal unqueued triage applies" has "201 UNQUEUED green for 25 min"
+check "unqueued triage applies needs-agent" called "issues/201/labels -f labels[]=needs-agent"
+check "no hold label and no DELETE" test "$(count_calls "labels[]=hold")" == 0 -a "$(count_calls "DELETE")" == 0
+
+# The draft was reported: marking it ready (and the session's hold) does not report it again.
+fresh
+world "$(draft 202 "$CI_GREEN")"
+loop 1
+world '[{"n":202,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "a READY draft that left draft is not READY again" test "$(event_count READY)" == 1
+fresh
+world "$(draft 202 "$CI_GREEN")"
+loop 1
+world '[{"n":202,"contexts":'"$CI_GREEN"'}]'
+loop 1
+check "with no hold either, the state keeps it to one READY for the head" test "$(event_count READY)" == 1
+
+# A hold (the session's, put on when it marks a pull request ready) says a reviewer is on it.
+fresh
+world "$(green_pr 202 '"labels":["hold"]')"
+shep --once
+check "a held pull request out of draft is not READY" lacks "202 READY"
+check "and the shepherd writes nothing to it" no_writes
+
+# Somebody has it, or asked for it to merge: no READY, nothing written.
+for more in '"auto":true' '"queue":true' '"labels":["shepherd"]' '"labels":["needs-agent"]' '"labels":["hold"]' \
+    '"event":["REMOVED","manual",90000]' '"comments":["<!-- review:start --> Review started."]'; do
+    fresh
+    world "$(green_pr 203 "$more"',"committed":900,"updated":900')"
+    shep --once
+    check "no READY: $more" lacks "203 READY"
+    check "nothing written: $more" no_writes
+done
+# A comment that only quotes the marker starts no review.
+fresh
+world "$(green_pr 203 '"comments":["post <!-- review:start --> before you read"]')"
+shep --once
+check "a quoted marker is no review" has "203 READY"
+# The comment that started the review may leave the page of comments read.
+fresh
+world "$(green_pr 204 '"comments":["<!-- review:start --> Review started."]')"
+shep --once
+world "$(green_pr 204 '"sha":"cafe"')"
+shep --once
+check "a review once seen is remembered after a new head and an omitted marker" lacks "204 READY"
+
+# After a lost state directory, "once for each head" cannot be read from the state:
+# what GitHub says (a review start, a hold) still stops READY; where it says nothing,
+# one READY repeats. Never a write.
+fresh
+world "$(green_pr 205 '"comments":["<!-- review:start --> Review started."]')"
+shep --once
+rm -f "$T/state"
+shep --once
+check "lost state: a head with a review start is not READY again" lacks "205 READY"
+fresh
+world "$(green_pr 205 '"labels":["hold"]')"
+shep --once
+rm -f "$T/state"
+shep --once
+check "lost state: a held pull request out of draft is not READY again" lacks "205 READY"
+fresh
+world "$(green_pr 205 '"committed":1500,"updated":1500')"
+shep --once
+check "(READY the first time)" has "205 READY"
+rm -f "$T/state"
+shep --once
+check "lost state: with neither, one READY repeats" has "205 READY"
+shep --once
+check "and once only" lacks "205 READY"
+check "and writes nothing" no_writes
+fresh
+world "$(draft 205 "$CI_GREEN" '"labels":["hold"]')"
+shep --once
+rm -f "$T/state"
+shep --once
+check "lost state: a held draft repeats one READY (a hold does not hide a draft)" has "205 READY"
+check "and writes nothing" no_writes
+fresh
+world "$(draft 205 "$CI_GREEN" '"comments":["<!-- review:start --> Review started."]')"
+shep --once
+rm -f "$T/state"
+shep --once
+check "lost state: a draft with a review start is not READY" lacks "205 READY"
+
+fresh
+world "$(green_pr 205 '"committed":30,"updated":30')"
+shep --once
+check "out of draft and just pushed: not READY yet, auto-merge may be on its way" lacks "205 READY"
+world "$(green_pr 205)"
+shep --once
+check "READY after the grace period" has "205 READY"
+
+# A red pull request out of draft is not READY, and not held by the shepherd.
+fresh
+world '[{"n":206,"contexts":'"$CI_RED"'}]'
+shep --once
+check "a red one is not READY" lacks "206 READY"
+check "and not held" uncalled "labels -f labels[]=hold"
+
+# The shepherd never removes a hold, nor puts one on: not when the pull request is asked to merge either.
+for asked in '"auto":true' '"queue":true' '"event":["REMOVED","failed checks",60]'; do
+    fresh
+    world "$(green_pr 213 '"labels":["hold"],'"$asked")"
+    shep --once
+    shep --once
+    check "a hold stays when asked to merge: $asked" uncalled "DELETE"
+    check "and no label is added: $asked" uncalled "labels -f"
+done
+
+# "hold" on a draft changes nothing: it is READY, and timed when red.
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["hold"]')"
+shep --once
+check "a green draft with the label hold is READY" has "207 READY draft is green"
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["needs-agent"]')"
+shep --once
+check "a green draft with needs-agent has an agent: not READY" lacks "207 READY"
+fresh
+at 0 "$(draft 208 "$CI_RED" '"labels":["hold"]')"
+at 46 "$(draft 208 "$CI_RED" '"labels":["hold"]')"
+check "a red draft with the label hold that stays quiet wakes" last_is "WAKE 208 (red draft, no activity for 46 min)"
+fresh
+world "$(draft 209 "$CI_GREEN" '"labels":["hold"],"mergeable":"CONFLICTING"')"
+shep --once
+check "a conflicted held draft is its builder's: no HELD" lacks "HELD"
+
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"comments":["<!-- review:start --> Review started."]')"
+shep --once
+check "a draft with a review start is not READY" lacks "207 READY"
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"more_comments":true')"
+loop 2
+check "an incomplete comment history wakes once for a manual check" test "$(event_count 'WAKE 207 ')" == 1
+check "an incomplete comment history is never called READY" test "$(event_count 'READY 207 ')" == 0
+fresh
+world "$(green_pr 207 '"more_comments":true')"
+loop 2
+check "out of draft too: one WAKE to look at the older comments" test "$(event_count 'WAKE 207 ')" == 1
+check "and no READY" test "$(event_count 'READY 207 ')" == 0
+check "and nothing written" no_writes
+now_is $((1800000000 + 4 * 86400))
+loop 1
+check "the older-comments wake survives normal state pruning" test "$(event_count 'WAKE 207 ')" == 1
+now_is 1800000000
+
+# A held pull request out of draft that waits for a reviewer too long wakes; a held
+# conflict is the holder's.
+fresh
+at 0 "$(green_pr 210 '"labels":["hold"]')"
+at 46 "$(green_pr 210 '"labels":["hold"]')"
+check "nobody started on it for 46 minutes" last_is "WAKE 210 (hold, no activity for 46 min)"
+fresh
+world '[{"n":218,"labels":["hold"],"mergeable":"CONFLICTING"}]'
+shep --once
+check "a hold leaves a conflict to the holder" has "HELD 218 conflicts with main; the holder refreshes"
+check "and writes nothing" no_writes
+fresh
+world '[{"n":219,"labels":["hold"]}]'
+loop 1
+world '[]'
+looked 219 MERGED
+loop 1
+check "a pull request held is followed to its merge" events_are "MERGED 219"
+
+fresh
+world "$(green_pr 212)"
+shep --once --dry-run
+check "a dry run says READY" has "212 READY"
+check "and writes nothing" no_writes
+
+# The route: the architect when a changed file matches a row.
+route_of() { # route_of <number> <path>... — a green draft with those files
+    local number=$1
+    shift
+    fresh
+    world "$(draft "$number" "$CI_GREEN")"
+    described "$number" "" "" "$@"
+    shep --once
+}
+route_of 220 Majik.Core/CardData/Records/a.tsv Majik.Core/Combat/CombatFlow.cs
+check "a combat file: the architect" ready_has 220 "route architect (combat: Majik.Core/Combat/CombatFlow.cs)"
+route_of 221 Majik.Core.Api/GameFacade.cs
+check "the engine API: the architect" ready_has 221 "route architect (the engine API the client uses:"
+for path in Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.cs Majik.Core/Rules/StateBasedActions.cs \
+    Majik.Core/Effects/ReplacementBus.cs Majik.Core/Layers/LayerEngine.cs Majik.Core/Targeting/Target.cs \
+    Majik.Core/Payments/Payment.cs Majik.Server/Matches/Match.cs Majik.Core/Zones/Zone.cs Majik.Core/StateMachine/GameStateType.cs \
+    Majik.Core/CardData/Definitions/CardDefinition.cs Majik.Server/appsettings.json \
+    Majik.Core/Players/Agents/PriorityAction.cs Majik.Core/Players/ControlPlayerRegistry.cs \
+    Majik.Core/Abilities/ResolvingGame.cs Majik.Core/Events/GameEvent.cs \
+    Majik.Core/CardData/PrintedCastCostParser.cs Majik.Core/CardText/NodeFamilyRegistry.cs; do
+    route_of 222 "$path"
+    check "architect: $path" ready_has 222 "route architect ("
+done
+route_of 223 Majik.Core/CardData/Catalog/rows.tsv Majik.Core/CardText/Families/EquipFamily.cs \
+    Majik.Core.Tests/Combat/CombatTests.cs Majik.Core/Combat/notes.tsv
+check "cards, families, tests and tables: the reviewer" ready_has 223 "route reviewer"
+# One GraphQL read includes readiness, changed files and the builder's evidence.
+route_of 224 a.txt --more-files
+check "files beyond the response route to the architect" ready_has 224 "route architect (more changed files"
+check "READY uses only the open-list query" test "$(cat "$FAKE_GH/graphql-count")" == 1
+shep --once
+check "the next pass also uses one query" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "the next pass does not repeat READY" lacks "224 READY"
+route_of 225 RENAMED:a.txt
+check "a rename may have moved an architect file" ready_has 225 "route architect (GitHub lists only the new path"
+route_of 225
+check "no readable files route to the architect" ready_has 225 "route architect (its files could not be read"
+fresh
+world "$(draft 227 "$CI_GREEN")"
+SHEPHERD_ROUTES=$T/no-such-file shep --once
+check "no routes file: route to the architect" ready_has 227 "route architect (the routes could not be read"
+fresh
+world "$(draft 227 "$CI_GREEN")"
+printf '\n# no patterns\n' >"$T/empty-routes"
+SHEPHERD_ROUTES=$T/empty-routes shep --once
+check "empty routes file: route to the architect" ready_has 227 "route architect (the routes could not be read"
+fresh
+world "$(draft 228 "$CI_GREEN")"
+shep --once --repo Majik-Gaming/majik.client
+check "another repository has no routes" ready_has 228 "route architect (no routes for this repository"
+
+# The builder's provider, and so the reviewer's.
+built() { # built <body> <commit message> — the READY line of a draft said that way
+    fresh
+    world "$(draft 230 "$CI_GREEN")"
+    described 230 "$1" "$2" README.md
+    shep --once
+}
+built "" $'Fix a thing\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>'
+check "a Claude trailer: review with codex" ready_has 230 "built by claude, review with codex"
+built "" $'Fix\n\nCo-authored-by: Codex <codex@openai.com>'
+check "a Codex trailer: review with claude" ready_has 230 "built by codex, review with claude"
+built $'Closes x#1\n\nBuilt by: Codex' $'Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>'
+check "the body's Built by line comes first" ready_has 230 "built by codex, review with claude"
+built "Generated with [Claude Code](https://claude.com/claude-code)" "Fix"
+check "the Claude Code footer" ready_has 230 "built by claude, review with codex"
+built "This was built by hand, like codex pages." $'Fix\n\nSigned-off-by: someone'
+check "nothing that says: unknown, no reviewer named" ready_has 230 "built by unknown"
+check "no provider is guessed" lacks "review with"
+
+# Every row of the routes matches a file of the engine, so a moved folder is seen.
+routes_match() ( # routes_match <routes file>
+    git -C "$repo" ls-files >"$T/tracked"
+    "$PY" -I - "$1" "$T/tracked" <<'PY'
+import re, sys
+files = open(sys.argv[2], encoding='utf-8').read().splitlines()
+status = 0
+rows = 0
+for line in open(sys.argv[1], encoding='utf-8'):
+    line = line.rstrip('\r\n')
+    if not line or line.startswith('#'):
+        continue
+    rows += 1
+    parts = line.split('\t')
+    if len(parts) != 2 or not parts[1].strip():
+        print('not "regex<TAB>reason":', line, file=sys.stderr)
+        status = 1
+    elif not any(re.search(parts[0], f) for f in files):
+        print('matches no tracked file:', parts[0], file=sys.stderr)
+        status = 1
+sys.exit(status or (0 if rows else 1))
+PY
+)
+check "every route matches a tracked file" routes_match "$here/review-routes.txt"
+printf '^Majik\\.Core/NoSuchFolder/\tgone\n' >"$T/stale-routes"
+stale_route_fails() { ! routes_match "$T/stale-routes"; }
+check "a route that matches nothing fails" stale_route_fails
+
 if command -v shellcheck >/dev/null; then
     # A failure prints what shellcheck found, so a red CI run says what is wrong.
     if findings=$(shellcheck "$here/pr-shepherd.sh" "$here/pr-shepherd.tests.sh" 2>&1); then
