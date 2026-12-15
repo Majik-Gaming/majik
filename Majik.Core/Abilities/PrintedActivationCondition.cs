@@ -11,28 +11,17 @@ namespace Majik.Core.Abilities;
 
 /// <summary>
 /// The printed "Activate only …" clauses of an activated ability (CR 602.5b,
-/// 602.5d) other than "as a sorcery", read into one test of the game. "You" is
-/// the card's owner: a card outside the battlefield is activated by its owner
-/// (CR 602.2).
+/// 602.5d) other than "as a sorcery", read into one test of the game for
+/// the player activating the ability (CR 602.2, 109.5).
 /// </summary>
 public sealed class PrintedActivationCondition
 {
-    private readonly ICard _card;
     private readonly IReadOnlyList<Func<GameContext, Player, bool>> _tests;
 
-    private PrintedActivationCondition(ICard card, IReadOnlyList<Func<GameContext, Player, bool>> tests)
-    {
-        _card = card;
-        _tests = tests;
-    }
+    private PrintedActivationCondition(IReadOnlyList<Func<GameContext, Player, bool>> tests) => _tests = tests;
 
-    public bool IsMet(GameContext game)
-    {
-        ArgumentNullException.ThrowIfNull(game);
-        if (_card.Owner is not { } owner) return false;
-        var you = game.AllPlayers.FirstOrDefault(p => p.Id == owner.Id) ?? owner;
-        return _tests.All(test => test(game, you));
-    }
+    public bool IsMet(GameContext game) =>
+        _tests.All(test => test(game, game.Self));
 
     /// <summary>
     /// Read the clauses of "Activate only <paramref name="rider"/>.": false when
@@ -40,9 +29,8 @@ public sealed class PrintedActivationCondition
     /// clauses are "as a sorcery" and "once each turn".
     /// </summary>
     public static bool TryRead(
-        ICard card, string rider, out bool sorcerySpeed, out bool onceEachTurn, out PrintedActivationCondition? condition)
+        string rider, out bool sorcerySpeed, out bool onceEachTurn, out PrintedActivationCondition? condition)
     {
-        ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(rider);
         sorcerySpeed = false;
         onceEachTurn = false;
@@ -55,7 +43,7 @@ public sealed class PrintedActivationCondition
             else if (Clause(clause) is { } test) tests.Add(test);
             else return false;
         }
-        if (tests.Count > 0) condition = new PrintedActivationCondition(card, tests);
+        if (tests.Count > 0) condition = new PrintedActivationCondition(tests);
         return true;
     }
 

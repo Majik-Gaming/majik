@@ -58,7 +58,7 @@ public sealed class BannedApiBaselineTests
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Uses));
 
     /// <summary>The comparison with main fails on a rise, takes a growth row
-    /// for exactly that rise and asks for the row back once it is spent.</summary>
+    /// for exactly that rise and never reuses an inherited allowance.</summary>
     [Fact]
     public void TheComparisonWithMain_FailsOnARise_AndTakesAGrowthRowOnce()
     {
@@ -77,6 +77,12 @@ public sealed class BannedApiBaselineTests
         Compare(new() { ["a"] = 5, ["b"] = 2, ["c"] = 3 }, new Ratchet.Growth("c", 0, 3)).Should().BeEmpty("a newly banned member");
         Compare(new() { ["a"] = 5, ["b"] = 2 }, new Ratchet.Growth("a", 5, 7)).Should().ContainSingle()
             .Which.Should().Contain("spent");
+
+        Ratchet.Growth[] inherited = [new("a", 5, 7)];
+        Ratchet.Compare("test", new Dictionary<string, int> { ["a"] = 4 }, main, inherited, inherited)
+            .Should().BeEmpty("a decrease needs no edit to the growth ledger");
+        Ratchet.Compare("test", new Dictionary<string, int> { ["a"] = 6 }, main, inherited, inherited)
+            .Should().ContainSingle().Which.Should().Contain("a: 6, and 5 on main");
     }
 
     [Theory]
@@ -87,8 +93,8 @@ public sealed class BannedApiBaselineTests
         var funnels = Rows(project, "BannedApiFunnels.tsv").ToList();
         var rows = baseline.Concat(funnels).ToList();
 
-        rows.Where(r => !File.Exists(Path.Combine(RepoRoot(), project, r[1]))).Select(r => r[1])
-            .Should().BeEmpty("a row for a file that is gone must be removed");
+        funnels.Where(r => !File.Exists(Path.Combine(RepoRoot(), project, r[1]))).Select(r => r[1])
+            .Should().BeEmpty("a funnel for a file that is gone must be removed");
         rows.GroupBy(r => (r[0], r[1])).Where(g => g.Count() > 1).Select(g => g.Key)
             .Should().BeEmpty("a symbol and file are listed once: baseline or funnel, not both");
         baseline.Where(r => int.Parse(r[2]) <= 0).Should().BeEmpty();

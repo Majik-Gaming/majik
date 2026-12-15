@@ -130,8 +130,7 @@ public static class CephalidColiseumFactory
                 TargetRequest.For(TargetSpec.Player(), BotIntent.Draw, bringsItsPool: true),
             },
             // CR 702.84 — Threshold: seven or more cards in YOUR graveyard.
-            canActivateCheck: () =>
-                (abilitySource.Controller ?? owner).Zones.Graveyard.Count >= ThresholdGraveyardCount);
+            canActivateCheck: activator => activator.Zones.Graveyard.Count >= ThresholdGraveyardCount);
 
         land.AddAbility(threshold);
 

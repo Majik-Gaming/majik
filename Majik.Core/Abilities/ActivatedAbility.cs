@@ -154,20 +154,12 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     public bool IsSorcerySpeed { get; }
 
     /// <summary>
-    /// CR 602.5c / 605.1a — optional "Activate only if &lt;condition&gt;"
-    /// gate evaluated against live game state. Distinct from the timing-only
-    /// <see cref="IsSorcerySpeed"/> rider: this carries an arbitrary
-    /// predicate (Metalcraft, Delirium, "you control a Forest", a hand-size
-    /// check, …). <see cref="Rules.ActionValidator"/> and
-    /// <see cref="Majik.Core.Game.Activating.ActivationPipeline"/> reject the activation when it
-    /// returns false. Null ⇒ no extra gate (always activatable, subject to
-    /// the usual timing rules). Re-evaluated on every call so the condition
-    /// reflects current state.
+    /// CR 602.5b / 109.5 — "Activate only if" evaluated for the activating player.
     /// </summary>
-    private readonly Func<bool>? _canActivateCheck;
+    private readonly Func<Player, bool>? _canActivateCheck;
 
     /// <summary>
-    /// CR 602.5c / 605.1a — context-aware variant of the "Activate only if"
+    /// CR 602.5b — context-aware variant of the "Activate only if"
     /// gate. When set, it is preferred over the context-less
     /// <see cref="_canActivateCheck"/> IF a live <see cref="GameContext"/> is
     /// available at the activation-legality check (the bot's
@@ -180,7 +172,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     private readonly Func<GameContext, bool>? _canActivateCheckCtx;
 
     /// <summary>
-    /// CR 602.5c — true iff this ability's "Activate only if" condition (if
+    /// CR 602.5b — true iff this ability's "Activate only if" condition (if
     /// any) is currently satisfied. Always true when no gate was supplied.
     /// Re-evaluates the predicate on each call. Context-less form; callers that
     /// hold a <see cref="GameContext"/> should prefer
@@ -189,7 +181,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     public bool CanActivateNow() => CanActivateNow(null);
 
     /// <summary>
-    /// CR 602.5c — context-aware overload. Prefers the context-aware gate
+    /// CR 602.5b — context-aware overload. Prefers the context-aware gate
     /// (<see cref="_canActivateCheckCtx"/>) when one was supplied AND a non-null
     /// <paramref name="game"/> is available; otherwise falls back to the
     /// context-less <see cref="_canActivateCheck"/> (so call sites without a
@@ -197,6 +189,14 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// supplied.
     /// </summary>
     public bool CanActivateNow(GameContext? game)
+    {
+        // CR 109.5 / 108.4 — an off-battlefield card with no controller
+        // refers to its owner. The live activation path supplies its actor.
+        var card = Source as ICard;
+        return CanActivateNow(game?.Self ?? card?.Controller ?? card?.Owner ?? Controller, game);
+    }
+
+    internal bool CanActivateNow(Player activator, GameContext? game)
     {
         if (IsBoast)
         {
@@ -207,9 +207,10 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
 
         if (_canActivateCheckCtx != null && game != null)
         {
-            return _canActivateCheckCtx(game);
+            // The condition reads "you" from the view: it is the activator's (CR 109.5).
+            return _canActivateCheckCtx(game.AsSeenBy(activator));
         }
-        return _canActivateCheck?.Invoke() ?? true;
+        return _canActivateCheck?.Invoke(activator) ?? true;
     }
 
     /// <summary>
@@ -218,7 +219,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
     /// the stack object must carry the same characteristics as the
     /// original). Null when no gate was supplied.
     /// </summary>
-    public Func<bool>? CanActivateCheck => _canActivateCheck;
+    public Func<Player, bool>? CanActivateCheck => _canActivateCheck;
 
     /// <summary>
     /// The context-aware "Activate only if" gate predicate, exposed so the
@@ -410,7 +411,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
         IEnumerable<IEffect>? effects = null,
         IEnumerable<TargetRequest>? targetRequests = null,
         bool sorcerySpeed = false,
-        Func<bool>? canActivateCheck = null,
+        Func<Player, bool>? canActivateCheck = null,
         bool rebindSafe = false,
         Func<GameContext, bool>? canActivateCheckCtx = null,
         DamageDivisionSpec? damageDivision = null)
@@ -703,7 +704,7 @@ internal sealed class StackActivation(
     object source, Player controller, IEnumerable<ITarget>? targets = null,
     IEnumerable<ICost>? costs = null, IEnumerable<IEffect>? effects = null,
     IEnumerable<TargetRequest>? targetRequests = null, bool sorcerySpeed = false,
-    Func<bool>? canActivateCheck = null, Func<GameContext, bool>? canActivateCheckCtx = null,
+    Func<Player, bool>? canActivateCheck = null, Func<GameContext, bool>? canActivateCheckCtx = null,
     DamageDivisionSpec? damageDivision = null)
     : ActivatedAbility(source, controller, targets, costs, effects, targetRequests, sorcerySpeed,
         canActivateCheck, canActivateCheckCtx: canActivateCheckCtx, damageDivision: damageDivision)

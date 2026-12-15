@@ -30,6 +30,7 @@ public class ProwessTests : IDisposable
     [InlineData("printed")]
     [InlineData("definition")]
     [InlineData("registry")]
+    [InlineData("Thor Odinson")]
     public async Task EachInstanceResolvesSeparately(string construction)
     {
         var bearer = construction switch
@@ -37,6 +38,7 @@ public class ProwessTests : IDisposable
             "definition" => (Creature)DefinitionBuild.Build(CardDefinition.Creature("Double prowess", "R", 2, 2)
                 .WithKeyword("Prowess").WithKeyword("Prowess"), _alice),
             "registry" => FromRegistry(),
+            "Thor Odinson" => (Creature)_game.Game.CreateCard(_alice, construction),
             _ => Jessica(),
         };
         _game.Place(_alice, bearer);

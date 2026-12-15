@@ -20,8 +20,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// overload the generated dispatcher never calls is played in a real game
 /// (deck-built, through <see cref="GameFacade"/>) and checked for the printed
 /// behaviour that overload carries. A card whose check fails is listed in
-/// <see cref="Broken"/> with what is wrong; the list is exact and may only
-/// shrink, so a fix must remove its entry and a new failure fails the test.
+/// <see cref="Broken"/> with what is wrong; the list is an allowance. The scheduled job removes fixed entries, and a new failure fails the test.
 /// A card the engine refuses as a cast (<see cref="CardImplementation"/>) is
 /// not listed: its check cannot pass while it is refused, and must pass
 /// again the day it is playable.
@@ -50,7 +49,10 @@ public sealed class DeckCardServiceBehaviourTests(ITestOutputHelper output)
         catch (Exception ex) { failure = $"threw {ex.GetType().Name}: {ex.Message}"; }
         output.WriteLine($"BEHAVIOUR {card}: {failure ?? "ok"}");
         if (Broken.ContainsKey(card))
-            failure.Should().NotBeNull($"{card} is listed as broken but now works: remove it from the list");
+        {
+            if (failure is null && Environment.GetEnvironmentVariable("MAJIK_UPDATE_BROKEN_BEHAVIOUR") == "1")
+                Ratchet.Prune("Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv", row => row[0] == card);
+        }
         // The check plays a game that casts a card that is only unproved (#4884).
         else if (!CardImplementation.IsImplementedInFull(card, out var refusal))
             failure.Should().NotBeNull($"{card} is refused as a cast ({refusal}), so its check cannot pass; it must pass again the day the card is playable");

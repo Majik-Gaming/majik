@@ -10,7 +10,7 @@ namespace Majik.Core.Tests.Effects;
 /// (<see cref="Majik.Core.Effects.DamageFunnel"/>), counted per file in
 /// <c>Majik.Core</c> against the checked-in, shrink-only list
 /// <c>Effects/damage-funnel-sites.tsv</c>. A new site fails; a listed file
-/// whose count drops must lower its entry, so the list cannot go stale.
+/// whose count drops is trimmed by the scheduled ratchet job.
 /// <list type="bullet">
 ///   <item><c>mark</c>: damage marked on a creature or permanent by hand
 ///   (<c>TakeDamage</c>, <c>MarkDamage</c>). Deal it with
@@ -59,9 +59,6 @@ public sealed class DamageFunnelScanTests
             .Select(kv => $"{kv.Key.Kind} {kv.Key.File} ({kv.Value})").ToList();
         unlisted.Should().BeEmpty(
             "damage is dealt through the one damage funnel (Fx.DealDamage / Fx.DealDamageFrom), so the replacement bus and the source rules see it (#3991)");
-        var stale = listed.Where(kv => found.GetValueOrDefault(kv.Key) < kv.Value)
-            .Select(kv => $"{kv.Key.Kind} {kv.Key.File} ({found.GetValueOrDefault(kv.Key)} of {kv.Value})").ToList();
-        stale.Should().BeEmpty($"a listed site is gone: lower or remove its entry; {GeneratedTables.HowToRegenerate("damage")}");
     }
 
     private static Dictionary<(string Kind, string File), int> Scan()

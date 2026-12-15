@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mage-Ring Bully	hash	7f07c180e9c153a2	
+Mage-Ring Bully	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/2
+Mage-Ring Bully	1	family:prowess(prowess)	Prowess
+Mage-Ring Bully	2	family:attack-each-combat(this)	This creature attacks each combat if able.

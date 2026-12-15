@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kree Commandos	hash	fa5a94ef7172c632	
+Kree Commandos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kree Soldier Villain 2/1
+Kree Commandos	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Kree Commandos	2	family:prowess(prowess)	Prowess
