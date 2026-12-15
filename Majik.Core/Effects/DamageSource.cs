@@ -83,13 +83,27 @@ public sealed record DamageSourceInfo(
     bool PoisonToPlayers,
     int Toxic)
 {
+    /// <summary>
+    /// CR 707.10, 109.5 — a resolving spell copy has its own controller even though it shares the card.
+    /// An ability names the object that was its source. If that object left, use its controller as it left,
+    /// even if the same card has returned under another player's control (CR 113.7a, 608.2h).
+    /// </summary>
+    internal static Player? ControllerOf(object? source)
+    {
+        var resolving = DamageSourceScope.Current;
+        if (resolving is Spells.ISpell spell && ReferenceEquals(spell.Card, source)) return spell.Controller;
+        if (source is Card card && DamageSourceScope.ObjectOf(resolving) is { } named
+            && named.CardId == card.Ref.CardId && card.Memory?.Of(named) is { } departed)
+            return departed.Controller ?? card.Owner;
+        return (source as ICard)?.Controller ?? (source as ICard)?.Owner ?? source as Player;
+    }
+
     public static DamageSourceInfo Of(object source)
     {
-        var card = source as ICard;
         var perm = source as Permanent;
         return new DamageSourceInfo(
             source,
-            card?.Controller ?? card?.Owner ?? source as Player,
+            ControllerOf(source),
             perm is not null && CombatAbilities.HasLifelink(perm),
             perm is not null && CombatAbilities.HasDeathtouch(perm),
             CombatAbilities.DealsCreatureDamageAsMinusCounters(perm),

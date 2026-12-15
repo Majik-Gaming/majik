@@ -126,7 +126,6 @@ public static class GratuitousViolenceFactory
     internal static bool SourceIsCreatureControlledBy(DamageIntent intent, Player? controller)
     {
         if (controller is null) return false;
-        return intent.Source is Creature src
-            && ReferenceEquals(src.Controller, controller);
+        return intent.Source is Creature && ReferenceEquals(intent.SourceController, controller);
     }
 }

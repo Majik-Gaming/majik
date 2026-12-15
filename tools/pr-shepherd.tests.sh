@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of tools/pr-shepherd.sh (#5369): canned GraphQL answers, and stand-ins for
-# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about a minute.
+# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about ten minutes.
 #   tools/pr-shepherd.tests.sh
 set -uo pipefail
 
@@ -67,8 +67,19 @@ case "$1 $2" in
             echo 'HTTP 429: secondary rate limit' >&2
             exit 1
         fi
+        if [[ -f $FAKE_GH/fail-path && $path == "$(cat "$FAKE_GH/fail-path")" ]]; then
+            cat "$FAKE_GH/fail-message" >&2
+            exit 1
+        fi
         ;;
     "label create") echo "label create $*" >>"$FAKE_GH/calls" ;;
+    "pr merge")
+        # $FAKE_GH/merge-fail holds the message of a failed merge; $FAKE_GH/merge-limit a rate limit.
+        shift 2
+        echo "pr merge $*" >>"$FAKE_GH/calls"
+        if [[ -f $FAKE_GH/merge-limit ]]; then echo 'HTTP 429: secondary rate limit' >&2; exit 1; fi
+        if [[ -f $FAKE_GH/merge-fail ]]; then cat "$FAKE_GH/merge-fail" >&2; exit 1; fi
+        ;;
     *) echo "unexpected: gh $*" >&2; exit 1 ;;
 esac
 EOF
@@ -107,7 +118,8 @@ NOW=1800000000
 # world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
 # n; draft; auto; queue; queue_state; position; labels; mergeable; mss; committed (seconds ago); updated;
 # contexts ([name, status, conclusion]); comments (a body, or [body, posted seconds ago,
-# edited seconds ago]); event ([type, reason, seconds ago]).
+# edited seconds ago], or {body, posted, assoc} for an author association other than
+# MEMBER); event ([type, reason, seconds ago]); labelled ([label, seconds ago]).
 cat >"$T/world.py" <<'EOF'
 import json, sys
 from datetime import datetime, timezone
@@ -120,9 +132,19 @@ for p in json.load(sys.stdin):
     for name, status, conclusion in p.get('contexts', []):
         contexts.append({'name': name, 'status': status, 'conclusion': conclusion})
     comments = []
+    if p.get('started'):
+        comments.append({'body': '<!-- review:start -->', 'authorAssociation': 'MEMBER',
+                         'author': {'login':p.get('starter','reviewer')}, 'createdAt': iso(120000), 'updatedAt': iso(120000),
+                         'lastEditedAt': None, 'isMinimized': False})
     for c in p.get('comments', []):
-        body, posted, edited = (c, 100000, 100000) if isinstance(c, str) else (c[0], c[1], c[-1])
-        comments.append({'body': body, 'createdAt': iso(posted), 'updatedAt': iso(edited)})
+        assoc = 'MEMBER'
+        if isinstance(c, dict):
+            body, posted, edited, assoc = c['body'], c.get('posted', 100000), c.get('posted', 100000), c.get('assoc', 'MEMBER')
+        else:
+            body, posted, edited = (c, 100000, 100000) if isinstance(c, str) else (c[0], c[1], c[-1])
+        comments.append({'body': body, 'createdAt': iso(posted), 'updatedAt': iso(edited), 'authorAssociation': assoc,
+                         'author': {'login': 'reviewer'}, 'lastEditedAt': iso(edited) if posted != edited else None,
+                         'isMinimized': False})
     event = p.get('event')
     events = []
     if event and event[0] == 'REMOVED':
@@ -131,13 +153,17 @@ for p in json.load(sys.stdin):
         events = [{'__typename': 'AddedToMergeQueueEvent'}]
     nodes.append({
         'number': p['n'], 'title': 't', 'headRefOid': p.get('sha', '%040d' % p['n']),
+        'baseRefName': p.get('base', 'main'), 'isMergeQueueEnabled': p.get('enabled', True),
+        'isCrossRepository': p.get('fork', False),
+        'labelled': {'nodes': [{'createdAt': iso(ago), 'label': {'name': name}} for name, ago in p.get('labelled', [['hold', 150000]])]},
+        'changes': {'nodes': [{'__typename':'HeadRefForcePushedEvent', 'createdAt':iso(p['force'])}] if 'force' in p else events if event and event[0] == 'REMOVED' else []},
         'isDraft': p.get('draft', False), 'mergeable': p.get('mergeable', 'MERGEABLE'),
         'mergeStateStatus': p.get('mss', 'BLOCKED'), 'updatedAt': iso(p.get('updated', 100000)),
-        'labels': {'nodes': [{'name': x} for x in p.get('labels', [])]},
+        'labels': {'pageInfo': {'hasNextPage': p.get('more_labels', False)}, 'nodes': [{'name': x} for x in p.get('labels', [])]},
         'autoMergeRequest': {'enabledAt': iso(0)} if p.get('auto') else None,
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
         'comments': {'pageInfo': {'hasPreviousPage': p.get('more_comments', False)}, 'nodes': comments},
-        'body': '', 'builderCommits': {'nodes': []},
+        'body': p.get('body',''), 'builderCommits': {'nodes': []},
         'files': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
         'timelineItems': {'nodes': events},
         'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
@@ -633,7 +659,7 @@ check "exit 0" test "$CODE" == 0
 check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
 check "one read a pass, no other call" test "$(cat "$FAKE_GH/graphql-count")" == 3
 check "which asks if older comments were omitted" grep -qE 'comments\(last: [0-9]+\) \{ pageInfo \{ hasPreviousPage \}' "$FAKE_GH/queries"
-check "and when each comment was last written" grep -qF 'nodes { body updatedAt }' "$FAKE_GH/queries"
+check "and when each comment was last written" grep -qF 'nodes { body createdAt updatedAt authorAssociation lastEditedAt isMinimized author { login } }' "$FAKE_GH/queries"
 at 47 "$(labelled 80)"
 check "once for each head commit" last_is "QUIET"
 check "the line is the plain one again" has "80 NEEDS-AGENT (labelled needs-agent, an agent has it)"
@@ -2258,6 +2284,441 @@ check "a commit co-author does not name the builder" ready_has 230 "built by unk
 built "This was built by hand, like codex pages." $'Fix\n\nSigned-off-by: someone'
 check "nothing that says: unknown, no reviewer named" ready_has 230 "built by unknown"
 check "no provider is guessed" lacks "review with"
+
+# ---- approved heads: the watcher enqueues them when they go green (majik.project#220) ---------------
+
+# A reviewer's approval is a comment that starts with <!-- review:approved <40-hex head> -->.
+APPROVAL_GREEN=${CI_GREEN%]}',["client-contract","COMPLETED","SUCCESS"]]'
+sha_of() { printf '%040d' "$1"; }                 # the head a pull request has unless a test says otherwise
+other_sha() { printf 'abc%037d' "$1"; }           # a head with another short name
+approved_body() { printf '<!-- review:approved %s -->\\nApproved: nothing found.' "$1"; }
+# apr <number> [more fields] — a held pull request out of draft, green, approved at its own head
+apr() {
+    local n=$1
+    shift
+    echo '[{"n":'"$n"',"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of "$n")")"'"]'"${1:+,$1}"'}]'
+}
+merged_calls() { local n; n=$(grep -c '^pr merge' "$FAKE_GH/calls" 2>/dev/null || true); echo "${n:-0}"; }
+no_merge() { [[ $(merged_calls) == 0 ]]; }
+state_lacks() { [[ ! -e $T/state ]] || ! grep -q "$1" "$T/state"; }
+only_merge_calls() { ! grep -qv '^pr merge' "$FAKE_GH/calls" 2>/dev/null; }
+no_hold_delete() { ! grep -q 'DELETE .*labels/hold' "$FAKE_GH/calls" 2>/dev/null; }
+MERGE_CALL=" -R Majik-Gaming/majik --squash --auto --match-head-commit"
+
+# Approval, then green: enqueued once, with the head named, and the hold removed.
+fresh
+world "$(apr 301)"
+shep --once
+check "an approved green head is ENQUEUED" has "301 ENQUEUED approved head 0000000 is green and mergeable"
+check "through the queue and no other way, naming the head" called "pr merge 301$MERGE_CALL $(sha_of 301)"
+check "the hold is removed afterwards" called "DELETE repos/Majik-Gaming/majik/issues/301/labels/hold"
+check "exactly one merge call" test "$(merged_calls)" == 1
+check "no label, no comment" uncalled "issues/301/comments"
+check "one GraphQL call and the same 90 s rule" test "$(cat "$FAKE_GH/graphql-count")" == 1
+check "the poll reads the comment's author association and time" grep -q 'authorAssociation' "$FAKE_GH/queries"
+check "the events that cancel an approval" grep -q 'REOPENED_EVENT' "$FAKE_GH/queries"
+check "and when labels were put on" grep -qF 'labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT])' "$FAKE_GH/queries"
+check "approved, green and enqueued is QUIET (no agent to wake)" test "${OUT##*$'\n'}" == QUIET
+shep --once
+check "a second pass for the same head enqueues nothing again" test "$(merged_calls)" == 1
+check "and does not remove the hold again" test "$(count_calls 'DELETE')" == 1
+
+# No hold on it: still enqueued, and no label is touched.
+fresh
+world "$(apr 302 '"labels":[]')"
+shep --once
+check "an approved green head without hold is ENQUEUED" has "302 ENQUEUED"
+check "and no hold is removed" no_hold_delete
+check "the merge is the only write" only_merge_calls
+
+# The loop says it in an event, once for the head, in a dry loop too.
+fresh
+world "$(apr 303)"
+loop 2
+check "the loop writes one ENQUEUED event" events_are "ENQUEUED 303 approved head 0000000 is green: enqueued, hold removed"
+check "and merges once" test "$(merged_calls)" == 1
+fresh
+world "$(apr 303 '"labels":[]')"
+loop 1
+check "without a hold the event does not mention one" events_are "ENQUEUED 303 approved head 0000000 is green: enqueued"
+fresh
+world "$(apr 303)"
+loop 2 --dry-run
+check "a dry loop says it would, once" test "$(grep -c ' ENQUEUED 303 ' <<<"$OUT")" == 1
+check "a dry run merges nothing and removes nothing" test ! -s "$FAKE_GH/calls"
+check "a dry run records nothing" test ! -e "$T/state" -a ! -e "$T/dir/events"
+
+# Approval, then a push by somebody else: the approval names another head.
+fresh
+world "$(apr 304 '"sha":"'"$(other_sha 1)"'"')"
+shep --once
+check "a push after the approval cancels it" no_merge
+check "and says why, naming both heads" has "304 NOT-ENQUEUED the approval names 0000000, the head is abc0000: a push followed it"
+check "the hold stays" no_hold_delete
+fresh
+world "$(apr 304 '"sha":"'"$(other_sha 1)"'"')"
+loop 3
+check "one event for the head, however many passes" events_are "NOT-ENQUEUED 304 the approval names 0000000, the head is abc0000: a push followed it; it needs a new review"
+check "and nothing written" no_merge
+# a new push gets its own event; approving that head then enqueues it
+world "$(apr 304 '"sha":"'"$(other_sha 2)"'"')"
+loop 1
+check "a second new head is another event" test "$(event_count 'NOT-ENQUEUED 304 ')" == 2
+world '[{"n":304,"labels":["hold"],"started":true,"committed":200000,"updated":600,"sha":"'"$(other_sha 2)"'","contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 304)")"'","'"$(approved_body "$(other_sha 2)")"'"]}]'
+loop 1
+check "an approval of the new head, beside the old one, enqueues it" called "pr merge 304$MERGE_CALL $(other_sha 2)"
+
+# Approval of an older head only, from a pull request never approved at this head.
+fresh
+world '[{"n":305,"labels":["hold"],"started":true,"committed":200000,"updated":600,"sha":"'"$(other_sha 5)"'","contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 305)")"'"]}]'
+shep --once
+check "an approval of an older head enqueues nothing" no_merge
+check "and names the reason" has "305 NOT-ENQUEUED the approval names 0000000, the head is abc0000"
+
+# Red CI on the approved head: back to its builder or reviewer.
+fresh
+world "$(apr 306 '"contexts":'"$CI_RED")"
+shep --once
+check "red checks on the approved head: no enqueue" no_merge
+check "the reason names the failed checks" has "306 NOT-ENQUEUED checks failed on the approved head: bot-server-gate (gate), core-tests (engine), security/snyk"
+check "the hold stays" no_hold_delete
+fresh
+world "$(apr 306 '"contexts":'"$CI_RED")"
+loop 3
+check "one event for the red head" test "$(event_count 'NOT-ENQUEUED 306 ')" == 1
+world "$(apr 306)"
+loop 1
+check "the same head green after a re-run is enqueued" called "pr merge 306$MERGE_CALL $(sha_of 306)"
+# client-contract red alone is red too
+fresh
+world "$(apr 306 '"contexts":'"${APPROVAL_GREEN%]},[\"client-contract\",\"COMPLETED\",\"FAILURE\"]]")"
+shep --once
+check "a red client-contract on the approved head is not enqueued" no_merge
+check "and named" has "306 NOT-ENQUEUED checks failed on the approved head: client-contract"
+
+# Running, missing or unreadable checks are waits, not decisions: no merge, no event.
+for ctx in "$CI_RUNNING" '[]' "$CI_NO_BUILD_TEST" "$SIDE_ONLY"; do
+    fresh
+    world "$(apr 307 '"contexts":'"$ctx")"
+    loop 2
+    check "checks not finished ($ctx): nothing enqueued" no_merge
+    check "and no event" test -z "$(events)"
+done
+fresh
+world "$(apr 307 '"more_checks":true')"
+loop 1
+check "more checks than the poll reads: unknown, so no enqueue" no_merge
+fresh
+world "$(apr 307 '"check_sha":"'"$(sha_of 1)"'"')"
+loop 1
+check "checks of another commit than the head: unknown, so no enqueue" no_merge
+
+# Mergeability unknown: wait; the next pass with an answer enqueues.
+fresh
+world "$(apr 308 '"mergeable":"UNKNOWN","mss":"UNKNOWN"')"
+shep --once
+check "mergeability unknown: nothing enqueued" no_merge
+check "and no decision is recorded" state_lacks 'approval'
+world "$(apr 308)"
+shep --once
+check "once GitHub says MERGEABLE it is enqueued" called "pr merge 308$MERGE_CALL $(sha_of 308)"
+# a conflict is a decision
+fresh
+world "$(apr 308 '"mergeable":"CONFLICTING","mss":"DIRTY"')"
+shep --once
+check "a conflict with main: no enqueue" no_merge
+check "named" has "308 NOT-ENQUEUED conflicts with main"
+
+# A draft is never enqueued, approved or not.
+fresh
+world "$(apr 309 '"draft":true')"
+shep --once
+check "an approved draft is not enqueued" no_merge
+check "and named" has "309 NOT-ENQUEUED a draft is never enqueued"
+check "its hold is not touched" no_hold_delete
+
+# Approval recorded twice: one enqueue, one event.
+fresh
+world '[{"n":310,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 310)")"'",["'"$(approved_body "$(sha_of 310)")"'",300,300]]}]'
+loop 3
+check "the approval posted twice enqueues once" test "$(merged_calls)" == 1
+check "with one event" events_are "ENQUEUED 310 approved head 0000000 is green: enqueued, hold removed"
+
+# Not an approval: another author, a prefix, a quotation, a comment not at the start.
+for body in '<!-- review:approved '"$(sha_of 311 | head -c 12)"' -->' 'I approve <!-- review:approved '"$(sha_of 311)"' -->' '> <!-- review:approved '"$(sha_of 311)"' -->' '<!-- review:approved -->' 'Approved '"$(sha_of 311)" '<!-- review:start --> Review started.'; do
+    fresh
+    world '[{"n":311,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"${body//\"/}"'"]}]'
+    shep --once
+    check "not a record of approval: ${body:0:50}" no_merge
+    check "and no event: ${body:0:50}" lacks "NOT-ENQUEUED"
+done
+for assoc in NONE FIRST_TIME_CONTRIBUTOR CONTRIBUTOR MANNEQUIN ''; do
+    fresh
+    world '[{"n":312,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":[{"body":"'"$(approved_body "$(sha_of 312)")"'","assoc":"'"$assoc"'"}]}]'
+    shep --once
+    check "an approval by a commenter who is not a collaborator ($assoc) counts for nothing" no_merge
+done
+for assoc in OWNER MEMBER COLLABORATOR; do
+    fresh
+    world '[{"n":312,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":[{"body":"'"$(approved_body "$(sha_of 312)")"'","assoc":"'"$assoc"'"}]}]'
+    shep --once
+    check "an approval by $assoc counts" called "pr merge 312"
+done
+fresh
+world '[{"n":313,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 313 | tr 0-9 A-J)")"'"]}]'
+shep --once
+check "no approval is read from a head of other letters" no_merge
+fresh
+world "$(apr 314 '"sha":"'"$(other_sha 314)"'","comments":["'"$(approved_body "$(other_sha 314 | tr a-f A-F)")"'"]')"
+shep --once
+check "upper-case hex of the same head is the same head" called "pr merge 314"
+
+# A verdict is prose on subsequent lines. Code samples and ambiguous records are inert.
+marker="<!-- review:approved $(sha_of 314) -->"
+for body in "    $marker" '```\n'"$marker"'\n```' "$marker trailing text" "$marker\n<!-- review:approved $(other_sha 1) -->"; do
+    fresh
+    world "$(apr 314 '"comments":["'"$body"'"]')"
+    shep --once
+    check "no approval from code or an ambiguous marker ($body)" no_merge
+done
+fresh
+world "$(apr 314 '"comments":[["'"$marker"'",400,100]]')"
+shep --once
+check "editing a comment cannot grant approval" no_merge
+fresh
+world "$(apr 314 '"body":"'"$marker"'","comments":[]')"
+shep --once
+check "the pull request body cannot grant approval" no_merge
+fresh
+world "$(apr 314 '"comments":["'"$marker"'","'"$(approved_body "$(other_sha 1)")"'"]')"
+shep --once
+check "a superseded approval cannot be reused" no_merge
+for more in '"started":false' '"starter":"someone-else"' '"fork":true' '"base":"release"' '"enabled":false' '"more_labels":true' '"force":50' '"committed":10' '"event":["REMOVED","manual",100000]'; do
+    fresh
+    world "$(apr 314 "$more")"
+    shep --once
+    check "refuses unsafe approval ($more)" no_merge
+    check "reports why ($more)" has "314 NOT-ENQUEUED"
+    check "keeps hold ($more)" no_hold_delete
+done
+fresh
+world "$(apr 314)"
+shep --once --repo Other/Repo
+check "another repository is never auto-enqueued" no_merge
+fresh
+world "$(apr 314 '"more_comments":true,"comments":[]')"
+loop 2
+check "an approval outside the window is never assumed" no_merge
+check "truncated comments, even with a review start, reported once" test "$(event_count 'NOT-ENQUEUED 314 ')" == 1
+fresh
+world "$(apr 314 '"contexts":'"$CI_GREEN")"
+shep --once
+check "wait for client-contract to appear" no_merge
+for result in SKIPPED NEUTRAL; do
+    fresh
+    world "$(apr 314 '"contexts":[["build-test","COMPLETED","SUCCESS"],["dco","COMPLETED","'"$result"'"],["client-contract","COMPLETED","SUCCESS"]]')"
+    shep --once
+    check "required checks must succeed ($result)" no_merge
+done
+fresh
+world "$(apr 314 '"contexts":'"${APPROVAL_GREEN%]},[\"build-test\",\"IN_PROGRESS\",null]]")"
+shep --once
+check "a re-run alongside a success blocks enqueue" no_merge
+fresh
+world "$(apr 314 '"contexts":'"${APPROVAL_GREEN%]},[\"side\",\"COMPLETED\",\"NEUTRAL\"]]")"
+shep --once
+check "neutral and skipped side checks are green" called "pr merge 314"
+fresh
+world "$(apr 314 '"contexts":'"${APPROVAL_GREEN%]},[\"side\",\"COMPLETED\",\"CANCELLED\"]]")"
+shep --once
+check "a cancelled check needs attention" has "314 NOT-ENQUEUED"
+check "a cancelled check blocks enqueue" no_merge
+
+# Somebody has it, it is queued or it asked for auto-merge already: nothing to do, and hold is not removed.
+for more in '"auto":true' '"queue":true,"event":["ADDED"]' '"queue":true,"queue_state":"UNMERGEABLE"'; do
+    fresh
+    world "$(apr 315 "$more")"
+    shep --once
+    check "already asked for or in the queue ($more): no merge call" no_merge
+    check "and the hold is left as it is ($more)" no_hold_delete
+done
+fresh
+world "$(apr 315 '"labels":["hold","needs-agent"]')"
+shep --once
+check "labelled needs-agent: not enqueued" no_merge
+check "named" has "315 NOT-ENQUEUED labelled needs-agent: an agent has it"
+check "its hold is not touched" no_hold_delete
+
+# The queue removed it after the approval: a person must approve the head again. An approval after the removal counts.
+fresh
+world "$(apr 316 '"event":["REMOVED","failed",100]')"
+shep --once
+check "an approval older than a queue removal is not enough" no_merge
+check "named" has "316 NOT-ENQUEUED the approval is older than the merge queue's removal of it"
+fresh
+world "$(apr 316 '"event":["REMOVED","failed",5000],"comments":[["'"$(approved_body "$(sha_of 316)")"'",100,100]]')"
+shep --once
+check "a removal older than the approval is no obstacle" called "pr merge 316"
+
+# The successful path removed hold. Neither a second pass nor the legacy drop refresh
+# may silently put the PR back in the queue, including after the comment scrolls away.
+fresh
+world "$(apr 316)"
+loop 1
+world "$(apr 316 '"labels":[],"event":["REMOVED","failed",600]')"
+loop 2
+check "a drop after enqueue is reported once" test "$(event_count 'NOT-ENQUEUED 316 ')" == 1
+check "no second merge call on a drop" test "$(merged_calls)" == 1
+check "no indirect enqueue via the drop handler" uncalled "refresh "
+world "$(apr 316 '"labels":[],"comments":[],"event":["REMOVED","failed",600]')"
+shep --once
+check "a deleted approval cannot switch on legacy retries" uncalled "refresh "
+
+# A head is enqueued once, but every later drop of it is said: a session that queued it
+# again by hand would otherwise wait for a merge that is not coming.
+world "$(apr 316 '"labels":[],"event":["REMOVED","failed",500]')"
+loop 2
+check "a second drop of the same head is a second event" test "$(event_count 'NOT-ENQUEUED 316 ')" == 2
+world "$(apr 316 '"event":["REMOVED","failed",400],"comments":[["'"$(approved_body "$(sha_of 316)")"'",100,100]]')"
+loop 2
+check "a fresh approval of a head enqueued before is answered, not ignored" test "$(event_count 'NOT-ENQUEUED 316 approved again')" == 1
+check "and not enqueued a second time" test "$(merged_calls)" == 1
+# An approval of an older head, queued by hand since: the drop is said as well.
+fresh
+world "$(apr 316 '"labels":[],"sha":"'"$(other_sha 6)"'"')"
+loop 1
+world "$(apr 316 '"labels":[],"sha":"'"$(other_sha 6)"'","event":["REMOVED","failed_checks",600]')"
+loop 2
+check "a drop is said although the same reason was said before it" test "$(event_count 'NOT-ENQUEUED 316 .*(left the queue: failed_checks)$')" == 1
+check "with no indirect enqueue" uncalled "refresh "
+# GitHub removes a merged entry a second before the pull request reads as merged.
+fresh
+world "$(apr 316)"
+loop 1
+world "$(apr 316 '"labels":[],"event":["REMOVED","merged",1]')"
+loop 1
+check "a merge in progress is no drop" test "$(event_count 'NOT-ENQUEUED 316 ')" == 0
+# Auto-merge switched off without a queue entry leaves no removal behind.
+world "$(apr 316 '"labels":[]')"
+loop 1
+check "just enqueued: GitHub gets time to show the entry" test "$(event_count 'NOT-ENQUEUED 316 ')" == 0
+now_is $((NOW + 400))
+loop 2
+check "enqueued, and later neither queued nor auto-merge: said once" test "$(event_count 'NOT-ENQUEUED 316 was enqueued')" == 1
+check "and never enqueued again" test "$(merged_calls)" == 1
+now_is 1800000000
+
+# A hold put on after the approval is somebody's stop, not the reviewer's leftover.
+fresh
+world "$(apr 322 '"labelled":[["hold",150000],["hold",50]]')"
+loop 2
+check "a hold newer than the approval stops it" no_merge
+check "and is left on" no_hold_delete
+check "said once" test "$(event_count 'NOT-ENQUEUED 322 hold was put on after the approval')" == 1
+world "$(apr 322 '"labels":[],"labelled":[["hold",50]]')"
+loop 1
+check "taking that hold off lets it go" called "pr merge 322"
+fresh
+world "$(apr 322 '"labelled":[["hold",150000],["ci",50]]')"
+shep --once
+check "another label after the approval is no stop" called "pr merge 322"
+fresh
+world "$(apr 322 '"labelled":['"$(printf '["ci",50],%.0s' {1..19})"'["ci",50]]')"
+shep --once
+check "more label events than the poll reads: not assumed" no_merge
+
+# The labels and checks of a poll are old after a long refresh: approved heads go first.
+fresh
+world '[{"n":323,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":900,"updated":900,"contexts":[]},'"$(apr 324 | sed 's/^.//')"
+echo "REFRESHED 323 (merged main)" >"$FAKE_GH/refresh-323"
+shep --once
+check "an approved head is enqueued before a refresh starts" test "$(grep -nE '^(pr merge|refresh)' "$FAKE_GH/calls" | head -1 | cut -d: -f2 | cut -c1-12)" == "pr merge 324"
+check "and the refresh still runs" called "refresh --rerun-flaky 323"
+
+# Without a hold there is no quiet timer, so an endless wait is said here.
+fresh
+world "$(apr 325 '"labels":[],"contexts":'"$CI_GREEN")"
+loop 2
+check "an approved head that waits for hours is said once" test "$(event_count 'NOT-ENQUEUED 325 approved, but still waiting')" == 1
+fresh
+world "$(apr 325 '"labels":[],"contexts":'"$CI_GREEN"',"comments":[["'"$(approved_body "$(sha_of 325)")"'",600,600]]')"
+loop 2
+check "a wait of ten minutes is not" test -z "$(events)"
+
+# Text others write reaches neither a shell nor a command line.
+fresh
+# shellcheck disable=SC2016  # the point: it must stay unexpanded
+evil='$(touch '$T/owned')`touch '$T/owned'`;x'
+world "$(apr 326 '"contexts":'"${APPROVAL_GREEN%]},[\"$evil\",\"COMPLETED\",\"FAILURE\"]]")"
+loop 1
+check "a check name is data" test ! -e "$T/owned"
+# shellcheck disable=SC2016
+check "and is printed as it is" test "$(event_count 'NOT-ENQUEUED 326 checks failed on the approved head: \$(touch')" == 1
+
+# A merge call that fails: retried after 5 minutes, then reported once; the hold stays.
+fresh
+echo 'GraphQL: Pull request is not mergeable (enablePullRequestAutoMerge)' >"$FAKE_GH/merge-fail"
+world "$(apr 317)"
+loop 1
+check "a failed merge is not ENQUEUED" lacks "317 ENQUEUED"
+check "the failure is on the line" has "317 WAITING approved head 0000000 is green and mergeable; gh pr merge failed: GraphQL: Pull request is not mergeable"
+check "the hold stays" no_hold_delete
+check "nothing is recorded as enqueued" state_lacks '^enqueued:'
+check "one try is no event" test -z "$(events)"
+loop 1
+check "a retry waits five minutes" test "$(merged_calls)" == 1
+now_is $((NOW + 301))
+loop 1
+check "then tries again" test "$(merged_calls)" == 2
+check "still no event" test -z "$(events)"
+now_is $((NOW + 700))
+loop 1
+check "a third time" test "$(merged_calls)" == 3
+now_is $((NOW + 1100))
+loop 1
+check "and no fourth" test "$(merged_calls)" == 3
+check "one event says it failed three times" events_are "NOT-ENQUEUED 317 gh pr merge failed 3 times for 0000000: GraphQL: Pull request is not mergeable (enablePullRequestAutoMerge)"
+rm -f "$FAKE_GH/merge-fail"
+now_is $((NOW + 4 * 86400))
+loop 1
+check "ordinary state pruning cannot reopen a spent retry budget" test "$(merged_calls)" == 3
+now_is 1800000000
+# a rate limit stops the pass
+fresh
+: >"$FAKE_GH/merge-limit"
+world "$(apr 318)"
+shep --once
+check "a rate limit on the merge ends the pass with exit 3" test "$CODE" == 3
+check "and nothing is recorded as enqueued" state_lacks "^enqueued:"
+# the hold label vanished already: still enqueued
+fresh
+echo 'gh: Label does not exist (HTTP 404)' >"$FAKE_GH/fail-message"
+echo "repos/Majik-Gaming/majik/issues/319/labels/hold" >"$FAKE_GH/fail-path"
+world "$(apr 319)"
+shep --once
+check "a hold that is already gone does not undo the enqueue" has "319 ENQUEUED"
+fresh
+echo 'gh: something broke (HTTP 500)' >"$FAKE_GH/fail-message"
+echo "repos/Majik-Gaming/majik/issues/319/labels/hold" >"$FAKE_GH/fail-path"
+world "$(apr 319)"
+shep --once
+check "a hold that cannot be removed is said" has "319 ENQUEUED approved head 0000000 is green and mergeable; enqueued; could not remove hold"
+check "but it is still enqueued" called "pr merge 319"
+
+# Only a named pull request or the whole list: the same.
+fresh
+world '[{"n":320,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 320)")"'"]},{"n":321,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"'}]'
+shep --once 320
+check "a named pull request is enqueued" called "pr merge 320"
+fresh
+world '[{"n":320,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"',"comments":["'"$(approved_body "$(sha_of 320)")"'"]},{"n":321,"labels":["hold"],"started":true,"committed":200000,"updated":600,"contexts":'"$APPROVAL_GREEN"'}]'
+shep --once
+check "a held pull request without an approval is left alone" test "$(merged_calls)" == 1
+check "and only the approved one is" called "pr merge 320"
+
+# Never a hold removed otherwise, and never another way to merge.
+check "no pass of this section merged any other way" uncalled "--admin"
+check "or by squash without the queue flag" uncalled "--squash --match"
 
 # Every row of the routes matches a file of the engine, so a moved folder is seen.
 routes_match() ( # routes_match <routes file>
