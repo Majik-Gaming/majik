@@ -14,7 +14,10 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class KeywordTriggers
 {
-    private sealed record Entry(Func<Permanent, Player, TriggeredAbility> Build, bool OnAnyPermanent);
+    private sealed record Entry(
+        Func<Permanent, Player, TriggeredAbility>? Build,
+        bool OnAnyPermanent,
+        Func<Permanent, Player, int, TriggeredAbility>? BuildNumbered = null);
 
     private static readonly FrozenDictionary<string, Entry> ByName =
         new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
@@ -24,10 +27,14 @@ public static class KeywordTriggers
             // CR 702.83a — a permanent's: Cathedral of War is a land.
             ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
             ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false), // CR 702.91a
+            [Bushido.Keyword] = new(null, OnAnyPermanent: false, Bushido.Build), // CR 702.45a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when <paramref name="keyword"/> is one of these.</summary>
     public static bool Has(string keyword) => ByName.ContainsKey(keyword);
+
+    internal static bool RequiresValue(string keyword) =>
+        ByName.TryGetValue(keyword, out var entry) && entry.BuildNumbered is not null;
 
     /// <summary>True when a noncreature permanent that prints <paramref name="keyword"/> has the
     /// trigger too; the others are creature keywords.</summary>
@@ -35,12 +42,27 @@ public static class KeywordTriggers
 
     /// <summary>The triggered ability <paramref name="keyword"/> stands for, with
     /// <paramref name="bearer"/> as its source.</summary>
-    public static TriggeredAbility Build(string keyword, Permanent bearer, Player controller)
+    public static TriggeredAbility Build(string keyword, Permanent bearer, Player controller) =>
+        Build(keyword, bearer, controller, value: null);
+
+    internal static void ValidateValue(string keyword, int? value)
+    {
+        if (RequiresValue(keyword))
+        {
+            if (value is null or < 0)
+                throw new ArgumentOutOfRangeException(nameof(value), value, $"{keyword} needs a fixed nonnegative value.");
+        }
+        else if (value is not null && Has(keyword))
+            throw new ArgumentException($"{keyword} does not take a number.", nameof(value));
+    }
+
+    internal static TriggeredAbility Build(string keyword, Permanent bearer, Player controller, int? value)
     {
         ArgumentNullException.ThrowIfNull(bearer);
         ArgumentNullException.ThrowIfNull(controller);
-        return ByName.TryGetValue(keyword, out var entry)
-            ? entry.Build(bearer, controller)
-            : throw new ArgumentException($"{keyword} is not a keyword trigger built from its bearer.", nameof(keyword));
+        if (!ByName.TryGetValue(keyword, out var entry))
+            throw new ArgumentException($"{keyword} is not a keyword trigger built from its bearer.", nameof(keyword));
+        ValidateValue(keyword, value);
+        return entry.BuildNumbered is { } build ? build(bearer, controller, value!.Value) : entry.Build!(bearer, controller);
     }
 }
