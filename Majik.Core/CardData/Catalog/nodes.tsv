@@ -10311,6 +10311,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 627575b0ecbc	effect	Otherwise, each <F> blocking or blocked by this <F> gains <KW> <DUR>	unique	crude split	1	0	0	Spitting Slug	not started
 627db60429c0	filter	white spirit cleric creature token	unique	crude split	1	0	0	Hallowed Haunting	not started
 6280fdd21043	effect	Untap Arni	unique	crude split	1	0	0	Arni, Humble Scribe	not started
+6283d192c547	keyword	Soulshift N	candidate:6283d192c547	crude split	26	0	26	Body of Jukai | Burr Grafter | Crawling Filth	not started
 62847f755541	effect	Put N of those <F> into your hand, N into your graveyard, and N on the bottom of your library	unique	crude split	1	0	0	Moment of Truth	not started
 6284b1df3eb4	effect	If <COND>, that <F> gets +N/+N <DUR>	candidate:6284b1df3eb4	crude split	3	1	1	Elemental Appeal | Price of Loyalty | Vines of Vastwood	implemented
 6285740ce690	effect	During your turn, outlaws you control have <KW>	unique	crude split	1	0	0	At Knifepoint	not started
@@ -12860,7 +12861,6 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 7ac86a78f1c9	effect	Nonbasic landwalk	unique	crude split	1	0	0	Dryad Sophisticate	not started
 7aca7d4cbe8c	effect	Spells you cast have affinity for <F>	unique	crude split	1	0	0	Sami, Wildcat Captain	not started
 7ad0f2eac277	trigger	Whenever Kellan attacks	candidate:7ad0f2eac277	crude split	2	0	0	Kellan, Daring Traveler // Journey On | Kellan, Inquisitive Prodigy // Tail the Suspect	not started
-7ad450b77ba5	effect	Soulshift N, soulshift N	unique	crude split	1	0	0	Forked-Branch Garami	not started
 7ad504a2247f	effect	<F>'s controller may sacrifice a <F> of their choice for that <F> to ignore this effect <DUR>	unique	crude split	1	0	0	Volrath's Curse	not started
 7ad86f746a9a	trigger	Whenever Karvanista attacks	unique	crude split	1	0	0	Karvanista, Loyal Lupari // Lupari Shield	not started
 7ad87589f28e	trigger	When Zacama enters	unique	crude split	1	0	0	Zacama, Primal Calamity	not started
@@ -13158,7 +13158,6 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 7da7ae854825	effect	<F> may put a +N/+N counter on target <F> of their choice	unique	crude split	1	0	0	Ley Line	not started
 7da98f7c1725	filter	red and white spirit creature token	candidate:7da98f7c1725	crude split	16	0	8	Ceaseless Conflict | Garrison Excavator | Group Project	not started
 7db00610d656	effect	They gain control of this <F>	unique	crude split	1	0	0	Pumpkin Bombs	not started
-7db15fe19aeb	effect	Soulshift N	candidate:7db15fe19aeb	crude split	25	0	25	Body of Jukai | Burr Grafter | Crawling Filth	not started
 7db377b14b41	effect	If <COND>, the next time that source would deal damage <DUR>, it deals double that damage instead	unique	crude split	1	0	0	Desperate Gambit	not started
 7db6eff2c61f	quantity	equal to twice the number of profit votes	unique	crude split	1	0	0	Emissary Green	not started
 7db70639de97	trigger	When the <F> leaves the battlefield	unique	crude split	1	0	0	Dance of Many	not started

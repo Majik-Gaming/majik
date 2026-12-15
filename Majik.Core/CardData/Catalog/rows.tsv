@@ -22771,7 +22771,6 @@ b0be203aca5c	When this Aura enters, create a N/N white Spirit creature token wit
 b0be7ca46082	Hailing Frequencies — As Nyota Uhura enters, choose a number between N and N.	unique	replacement		1	1	0	0	Nyota Uhura, Communications	not started		
 b0bef0fc2e81	{T}, Sacrifice an artifact: Draw a card.	unique	activated		1	1	0	0	Sage of Lat-Nam	not started		
 b0bfa04aeb68	Spells you cast that target a creature cost {M} less to cast.	unique	static		1	1	0	0	Killian, Ink Duelist	not started		
-b0c1163f9c45	Soulshift N, soulshift N	unique	static		1	1	0	0	Forked-Branch Garami	not started		
 b0c19910e275	Partner with Merry, Warden of Isengard	unique	static		1	1	0	0	Pippin, Warden of Isengard	not started		
 b0c5871c8702	At the beginning of each player's upkeep, that player discards a card at random.	unique	triggered		1	1	0	0	Bottomless Pit	not started		
 b0c868df64ff	[mode] ~ deals twice X damage to each creature with flying.	unique	spell		1	1	0	0	Nylea's Intervention	not started		
@@ -24556,7 +24555,7 @@ be95ab0b07c8	{M}, {T}, Sacrifice this land: Return target creature card from you
 be95ebe183f4	Enchanted creature's activated abilities can't be activated.	candidate:be95ebe183f4	static		2	2	0	0	Detainment Spell | Stupefying Touch	not started	unowned	
 be98a3e77242	This creature attacks a player you noted for cards named ~ each combat if able.	unique	static		1	1	0	0	Cogwork Tracker	not started		
 be98a834fc2f	Whenever this creature deals combat damage to a player, you mill N cards.	unique	triggered		1	1	0	0	Festerleech	not started		
-be994225eb46	Soulshift N	candidate:be994225eb46	static		25	25	0	0	Body of Jukai | Burr Grafter | Crawling Filth	not started	unowned	
+be994225eb46	Soulshift N	candidate:be994225eb46	keyword		26	26	0	0	Body of Jukai | Burr Grafter | Crawling Filth	not started	unowned	
 be9b4ffa029f	{M}: If this creature is a Spirit, it becomes a Kithkin Spirit Warrior with base power and toughness N/N.	unique	activated		1	1	1	0	Figure of Destiny	implemented		
 be9d5cab4625	[mode] Target opponent reveals their hand and discards all multicolored cards.	unique	spell		1	1	0	0	Shatter Assumptions	not started		
 bea32d8e0275	−N: Gain control of all artifacts and creatures target opponent controls.	unique	activated		1	1	0	0	Tezzeret, Master of Metal	not started		

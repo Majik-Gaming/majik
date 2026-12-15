@@ -102,6 +102,8 @@ public sealed class PrintedTargetPhrase
         (@"^Equip\b(?! abilities)", "attach to target creature you control"),
         (@"^Reconfigure\b", "attach to target creature you control"),
         (@"\bModular\b", "put its +1/+1 counters on target artifact creature"),
+        // CR 702.46a–b. A repeated instance supplies a separate graveyard target with a mana value rider.
+        (@"(?:^|,[ \t]*)[ \t]*Soulshift [0-9]+[ \t\r]*(?=,|$)", "return target Spirit card from your graveyard with a mana value limit"),
         (@"^Mentor\s*$", "put a +1/+1 counter on target attacking creature with lesser power"),
         (@"^Support [0-9X]+", "put a +1/+1 counter on each of up to two other target creatures"),
         (@"^Fortify\b", "attach to target land you control"),
