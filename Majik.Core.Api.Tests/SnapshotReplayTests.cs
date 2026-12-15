@@ -111,6 +111,76 @@ public class SnapshotReplayTests
     }
 
     [Fact]
+    public async Task SelfSacrificeDraw_ReplaysPaymentOnActivationAndTheDrawOnResolution()
+    {
+        // #6005, CR 602.2b, 601.2h, 121.2 — the three costs are paid as the ability is activated and
+        // the ability resolves on its own: the rebuilt game has the same stone in the graveyard and the same card drawn.
+        static GameFacade Position(List<string> events)
+        {
+            var game = LiveTable.Create(
+                new Seat(Battlefield: ["Mind Stone", "Plains"], Library: ["Forest", "Island", "Swamp"]),
+                new Seat(Battlefield: ["Plains"])).Facade;
+            game.EventBus.Subscribe<PermanentSacrificedEvent>(e => events.Add($"paid {e.SacrificedCard.Name}"));
+            game.EventBus.Subscribe<CardDrawnEvent>(e =>
+            {
+                if (events.Count > 0 && e.Player == game.Alice) events.Add($"drew {e.Card.Name}");
+            });
+            return game;
+        }
+
+        static string Fingerprint(GameFacade game) => Regex.Replace(
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount), "#[0-9a-f]{6}", "");
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        var events = new List<string>();
+        var replayEvents = new List<string>();
+        using var original = Position(events);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Mind Stone");
+        string? expectedDraw = null;
+        var activated = false;
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 3, rng: new GameRandom(Seed), ct: cancel.Token);
+            while (true)
+            {
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (activated && original.LiveStack.Count == 0 && original.Alice.Zones.Hand.CardsView.Any()
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+
+                GameCommand command;
+                if (!activated && prompt.PlayerId == original.Alice.Id &&
+                    prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == stone.InstanceId) == true)
+                {
+                    expectedDraw = original.Alice.Zones.Library.GetCards().First().Name;
+                    command = new ActivateAbilityCommand(stone.InstanceId,
+                        stone.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id);
+                    activated = true;
+                }
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else command = NextCommand(original, prompt);
+                await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+            events.Should().Equal("paid Mind Stone", $"drew {expectedDraw}");
+            stone.Zone.Should().Be(ZoneType.Graveyard);
+            using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), () => Position(replayEvents), ct: cancel.Token)
+                .WaitAsync(HangGuard.Bound);
+            replayEvents.Should().Equal(events);
+            Fingerprint(replay).Should().Be(Fingerprint(original));
+            Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
+            replay.Alice.Zones.Graveyard.CardsView.Select(c => c.Name).Should().Contain("Mind Stone");
+            replay.Alice.Zones.Hand.CardsView.Select(c => c.Name).Should().Equal(original.Alice.Zones.Hand.CardsView.Select(c => c.Name));
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+    }
+
+    [Fact]
     public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken()
     {
         const string equipmentName = "Batterskull";
