@@ -139,6 +139,32 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
     return errors
 
 
+def matrix_results_errors(ci_text):
+    """Every matrix leg must report its own success to build-test."""
+    jobs = dict(re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci_text, re.M))
+    errors = []
+    for job, project, result in (("core-tests", "Majik.Core.Tests", "CORE_RESULTS"),
+                                 ("api-tests", "Majik.Core.Api.Tests", "API_RESULTS"),
+                                 ("bot-server-gate", None, "BOT_SERVER_RESULTS")):
+        body = jobs.get(job, "")
+        if project:
+            matrix = re.search(r"^        shard: \[([^\]]+)\]$", body, re.M)
+            legs = matrix.group(1).split(", ") if matrix else []
+            if sorted(legs) != sorted(shards(project)):
+                errors.append(f"ci.yml: {job} matrix does not match the shards of {project}")
+        else:
+            legs = re.findall(r"^          - leg: ([\w-]+)$", body, re.M)
+        declared = re.findall(r"^      ([\w-]+): \$\{\{ steps\.(?:passed|guards)\.outputs\.\1 \}\}$", body, re.M)
+        if not legs or sorted(legs) != sorted(declared) or len(set(legs)) != len(legs):
+            errors.append(f"ci.yml: {job} needs one success output for every matrix leg")
+        build_test = jobs.get("build-test", "")
+        expected = re.search(rf'all_passed "\${result}" (\d+)\b', build_test)
+        if (f"{result}: ${{{{ toJSON(needs.{job}.outputs) }}}}" not in build_test
+                or not expected or int(expected.group(1)) != len(legs)):
+            errors.append(f"ci.yml: build-test must require success from each of the {len(legs)} {job} legs (#6111)")
+    return errors
+
+
 def self_test():
     errors = []
     for project in [k for k in CONFIG if not k.startswith("_")]:
@@ -181,6 +207,7 @@ def self_test():
         and not path.parent.name.startswith(".") and not path.name.startswith(".")
     }
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
+    errors += matrix_results_errors(ci)
     print("guards legs: " + ", ".join(f"{leg}={'+'.join(p)}{':' + sh if sh else ''}" for leg, p, sh in guard_legs(ci)))
     if errors:
         print("\n".join(errors))
