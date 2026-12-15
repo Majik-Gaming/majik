@@ -25,15 +25,16 @@ public sealed class PayAndTapTargetProof : WholeLineProof<PayAndTapTargetFamily>
         scene.Game.SetTurn(scene.Game.Bob);
     }
 
-    protected override Task PlayReading(LineReading node, Scene scene) =>
-        PlayFrame(node, scene, (ActivatedAbilityDef)Family.Define(node)!.Value.Single());
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine) =>
+        PlayFrame(node, scene, omitLine ? null : (ActivatedAbilityDef)Family.Define(node)!.Value.Single());
 
-    internal static Task PlayFrame(LineReading node, Scene scene, ActivatedAbilityDef frame)
+    internal static Task PlayFrame(LineReading node, Scene scene, ActivatedAbilityDef? frame)
     {
         var original = (LineReading)scene.Facts[Original]!;
         scene.Facts["played"] = node;
-        var definition = CardDefinition.Creature("Tap ability subject", "{W}", 2, 2).WithAbility(frame).Build();
-        var source = scene.Game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition, scene.You));
+        var definition = CardDefinition.Creature("Tap ability subject", "{W}", 2, 2);
+        if (frame is not null) definition.WithAbility(frame);
+        var source = scene.Game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         source.ClearSummoningSickness();
         return PayAndTapTargetProofTests.Play(scene.Game, scene.You, source, (Permanent)scene.Facts["target"]!,
             (Permanent)scene.Facts["bystander"]!, original.Parameters[..original.Parameters.IndexOf(';')]);

@@ -250,6 +250,19 @@ public sealed class EntersGainLifeLineFixtureProofTests(ITestOutputHelper output
         failures.Should().NotBeEmpty().And.OnlyContain(f => f.Kind == FailureKind.MutantSurvives);
     }
 
+    private sealed class IgnoresTheGain : EntersGainLifeFixtureProof
+    {
+        public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
+            ScenarioKit.Unchanged(before, after, 1);
+    }
+
+    [Fact]
+    public async Task ACheckThatPassesWithoutTheLine_FailsTheRemovalAudit()
+    {
+        var failures = await FamilyAudit.LineRemovals([Audited(new IgnoresTheGain())]);
+        failures.Should().HaveCount(2).And.OnlyContain(f => f.Kind == FailureKind.RemovedLineSurvives);
+    }
+
     /// <summary>A proof that names fewer readings than the pool prints.</summary>
     private sealed class MissesAReading : EntersGainLifeFixtureProof
     {

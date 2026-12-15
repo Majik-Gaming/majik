@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"{B}: Regenerate this creature."</b> — activated ability
 ///   (CR 602.1 / CR 701.18). The sole cost is a <see cref="ManaCostCost"/>
 ///   ("{B}"); on resolution the effect calls
-///   <see cref="Permanent.AddRegenerationShield"/>, creating a regeneration
+///   <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/>, creating a regeneration
 ///   shield (CR 701.15a) consumed by the next destroy this turn — tapping
 ///   Lotleth Troll, removing it from combat, and healing its damage
 ///   (CR 701.18). Same shield primitive as
@@ -159,33 +159,13 @@ public static class LotlethTrollFactory
 
         // ----------------------------------------------------------------
         // "{B}: Regenerate this creature." CR 602.1 / CR 701.18.
-        // The only cost is {B}. On resolve a regeneration shield is created
-        // (Permanent.AddRegenerationShield — CR 701.15a), consumed by the
-        // next destroy this turn (tap, remove from combat, heal damage —
-        // CR 701.18). Same shield primitive as ExperimentOneFactory.
+        // The only cost is {B}; consumed by the next destroy this turn (tap, remove
+        // from combat, heal damage — CR 701.18).
         //
-        // RE-SOURCE-SAFE: shields the ResolutionContext.Source permanent (the
-        // ability's own source at resolution), `card` only on the legacy sync
-        // path. Marked RebindSafe so Agatha re-homes the regenerate to the
-        // bearer (CR 707.2).
+        // The effect is the line's definition: it shields the ability's source while that is
+        // still the same object (CR 400.7), and a re-sourced ability its bearer (CR 707.2).
         // ----------------------------------------------------------------
-        var regenerateEffect = new Effect(
-            $"{CardName}: regenerate self (CR 701.18)",
-            ctx =>
-            {
-                var subject = (ctx.Source as Permanent) ?? abilitySource;
-                subject.AddRegenerationShield();
-                return ValueTask.CompletedTask;
-            });
-
-        var regenerateAbility = new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost(RegenerateCost) },
-            effects: new IEffect[] { regenerateEffect },
-            rebindSafe: true);
-
-        card.AddAbility(regenerateAbility);
+        card.AddAbility(RegenerateSelfAbility.Printed(card, owner, RegenerateCost));
 
         return card;
     }

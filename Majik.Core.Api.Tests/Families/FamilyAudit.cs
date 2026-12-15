@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -32,6 +35,7 @@ public enum FailureKind
     MissingPairProof,
     MutantSurvives,
     FieldNotMutated,
+    RemovedLineSurvives,
 }
 
 public sealed record AuditFailure(string Family, FailureKind Kind, string Message)
@@ -202,6 +206,47 @@ public static partial class FamilyAudit
         }
 
         return failures;
+    }
+
+    /// <summary>Exercise one real removal per partition. The value-mutation audit still plays every reading.</summary>
+    public static async Task<IReadOnlyList<AuditFailure>> LineRemovals(IReadOnlyList<AuditedFamily> families)
+    {
+        var failures = new List<AuditFailure>();
+        foreach (var family in families.Where(f => f.Proof is { SupportsLineRemoval: true }))
+        {
+            var proof = family.Proof!;
+            foreach (var partition in proof.Cases.GroupBy(proof.PartitionOf))
+            {
+                var reading = partition.First();
+                if (!await proof.KillsLineRemoval(reading))
+                    failures.Add(new(family.Id, FailureKind.RemovedLineSurvives,
+                        $"baseline partition '{partition.Key}' still passes without the line for {reading}"));
+            }
+        }
+        return failures;
+    }
+
+    internal static async Task<bool> AssertionFails(Func<Task> play)
+    {
+        try
+        {
+            await play();
+            return false;
+        }
+        catch (Xunit.Sdk.XunitException)
+        {
+            return true;
+        }
+    }
+
+    internal static void RemoveKeyword(TestGame game, Permanent subject, string keyword)
+    {
+        if (!subject.HasEffectiveKeyword(keyword))
+            throw new InvalidOperationException($"{subject.Name}: the mutation requires {keyword} before removal.");
+        // The copy layer can still supply a copy's keyword after its attached marker is removed.
+        game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(subject, keyword));
+        if (subject.HasEffectiveKeyword(keyword))
+            throw new InvalidOperationException($"{subject.Name}: {keyword} is still effective after removal.");
     }
 
     // ── The output ───────────────────────────────────────────────────────

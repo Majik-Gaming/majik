@@ -25,11 +25,12 @@ public sealed class BlockingRestrictionProof : WholeLineProof<BlockingRestrictio
 
     public override void Arrange(LineReading node, Scene scene) { }
 
-    protected override Task PlayReading(LineReading node, Scene scene)
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
         var def = CardDefinition.Creature(Host(node).Name, "{U}", 1, 1).WithKeyword("Flying");
-        foreach (var ability in Family.Define(node)!) def.WithAbility(ability);
+        if (!omitLine)
+            foreach (var ability in Family.Define(node)!) def.WithAbility(ability);
         scene.Facts["result"] = Probe(game, game.Place(game.Alice, (Permanent)DefinitionBuild.Build(def, game.Alice)), game.Bob);
         return Task.CompletedTask;
     }
@@ -84,28 +85,35 @@ public sealed class BlockingRestrictionProofTests(ITestOutputHelper output)
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
-    public Task ControlChange() => new BlockingRestrictionProof().Sweep("", Variant.ControlChange, Plays, output);
+    public Task ControlChange() => Sweep(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
-    public Task ThreeSeats() => new BlockingRestrictionProof().Sweep("", Variant.ThreeSeats, Plays, output);
+    public Task ThreeSeats() => Sweep(Variant.ThreeSeats);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
-    public Task Copy() => new BlockingRestrictionProof().Sweep("", Variant.Copy, Plays, output);
+    public Task Copy() => Sweep(Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation)]
     public void LastKnownInformation() => new BlockingRestrictionInAGameTests().PrintedRestrictionsSurviveControlChangesCopiesAndARebuild();
 
-    private static Task Plays(string name, Variant variant)
+    private Task Sweep(Variant variant) =>
+        new BlockingRestrictionProof().Sweep("", variant, (card, cell) => Plays(card, cell), output,
+            (card, cell) => Plays(card, cell, omitLine: true));
+
+    private static Task Plays(string name, Variant variant, bool omitLine = false)
     {
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var card = table.Put(name);
         var reading = Assert.Single(Family.LinesOf(name)).Reading;
         foreach (var ability in Family.Define(reading)!.Value.Cast<Majik.Core.Layers.AbilityDef.Keyword>())
-            Assert.Single(card.Abilities.OfType<KeywordAbility>(), k => k.Keyword == ability.Name);
+        {
+            if (omitLine) FamilyAudit.RemoveKeyword(game, card, ability.Name);
+            else Assert.Single(card.Abilities.OfType<KeywordAbility>(), k => k.Keyword == ability.Name);
+        }
         // Isolate the restriction from the card's other printed evasion and keyword abilities.
         var effects = game.Services.Effects;
         foreach (var keyword in card.Abilities.OfType<KeywordAbility>().Where(k => k.Keyword is not

@@ -41,6 +41,21 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     public async Task EveryProof_FailsWhenItsReadingIsMutated() =>
         (await FamilyAudit.Mutations(FamilyRegistry.Audited)).Should().BeEmpty();
 
+    [Fact]
+    [ExpectsContainedFault]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task EveryWholeLineBaseline_FailsWhenItsLineIsRemoved()
+    {
+        var families = FamilyRegistry.Audited;
+        output.WriteLine("Line removal covered: " + string.Join(", ", families.Where(f => f.Proof is { SupportsLineRemoval: true })
+            .Select(f => f.Id).Order(StringComparer.Ordinal)));
+        output.WriteLine("Line removal uncovered: " + string.Join(", ", families.Where(f => f.Proof is not { SupportsLineRemoval: true })
+            .Select(f => f.Id).Order(StringComparer.Ordinal)));
+        var failures = await FamilyAudit.LineRemovals(families);
+        Assert.True(failures.Count == 0, "The original game assertion must fail when the printed line is removed.\n"
+            + string.Join("\n", failures));
+    }
+
     // ── The guards catch a family that is wrong ──────────────────────────
 
     private static AuditedFamily Family(FamilyInfo? info = null, ProofRunner? proof = null) =>

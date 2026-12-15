@@ -21,11 +21,12 @@ public sealed class AttackEachCombatProof : WholeLineProof<AttackEachCombatFamil
 
     public override void Arrange(LineReading node, Scene scene) { }
 
-    protected override Task PlayReading(LineReading node, Scene scene)
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
         var definition = CardDefinition.Creature(Host(node).Name, "{R}", 1, 1);
-        foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
+        if (!omitLine)
+            foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
         var card = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
         card.ClearSummoningSickness();
         var request = Request(game, game.Alice);
@@ -76,26 +77,31 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
-    public Task ControlChange() => new AttackEachCombatProof().Sweep("", Variant.ControlChange, Plays, output);
+    public Task ControlChange() => Sweep(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
-    public Task ThreeSeats() => new AttackEachCombatProof().Sweep("", Variant.ThreeSeats, Plays, output);
+    public Task ThreeSeats() => Sweep(Variant.ThreeSeats);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
-    public Task Copy() => new AttackEachCombatProof().Sweep("", Variant.Copy, Plays, output);
+    public Task Copy() => Sweep(Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation)]
     public void LastKnownInformation() => new AttackEachCombatInAGameTests().ACreatureThatLeavesHasNoRequirementUntilItsNewObjectQualifies();
 
-    private static Task Plays(string name, Variant variant)
+    private Task Sweep(Variant variant) =>
+        new AttackEachCombatProof().Sweep("", variant, (card, cell) => Plays(card, cell), output,
+            (card, cell) => Plays(card, cell, omitLine: true));
+
+    private static Task Plays(string name, Variant variant, bool omitLine = false)
     {
         using var game = Table.New(variant);
         var table = Table.Of(game);
         var card = table.Put(name);
-        Assert.Single(card.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == CombatAbilities.AttacksEachCombat);
+        if (omitLine) FamilyAudit.RemoveKeyword(game, card, CombatAbilities.AttacksEachCombat);
+        else Assert.Single(card.Abilities.OfType<KeywordAbility>(), ability => ability.Keyword == CombatAbilities.AttacksEachCombat);
         if (variant == Variant.ThreeSeats)
         {
             Assert.Equal(0, Request(game, game.Alice).RequirementsToObey);

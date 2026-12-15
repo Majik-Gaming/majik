@@ -133,21 +133,6 @@ internal static class CountersSpellFactory
         };
     }
 
-    internal static SpellDefinition CreaturesYouControlPumpSpell(
-        int p, int t, Player caster,
-        ContinuousEffectsService effects) => new(
-        Modes: Array.Empty<string>(), HasVariableX: false,
-        TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"creatures +{p}/+{t} EOT", rc =>
-        {
-            var you = rc.YouOf(caster);
-            using var change = Majik.Core.Primitives.Fx.ChangeTogether(effects);
-            foreach (var c in you.Zones.Battlefield.GetCards().Creatures())
-            {
-                effects.Register(PtEffects.PumpUntilEndOfTurn(c, p, t));
-            }
-        }) });
-
     internal static SpellDefinition CreaturesYouControlGainKeywordSpell(
         string keyword, Player caster,
         ContinuousEffectsService effects) => new(

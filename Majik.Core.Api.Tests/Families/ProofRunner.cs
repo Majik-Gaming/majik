@@ -20,6 +20,9 @@ public abstract class ProofRunner
     /// the reading's own check: true when it fails (the mutant is killed), false when it passes.</summary>
     public abstract Task<bool> Kills(object reading, object mutant);
 
+    public abstract bool SupportsLineRemoval { get; }
+    public abstract Task<bool> KillsLineRemoval(object reading);
+
     /// <summary>The public properties of the node record: the fields a mutation must change.</summary>
     public IReadOnlyList<PropertyInfo> Fields => [.. NodeType.GetProperties(BindingFlags.Public | BindingFlags.Instance)];
 
@@ -36,6 +39,21 @@ public abstract class ProofRunner
         public override IReadOnlyList<object> PrintedReadings => [.. proof.PrintedReadings.Cast<object>()];
         public override string PartitionOf(object reading) => proof.PartitionOf((TNode)reading);
         public override IReadOnlyList<object> Mutations(object reading) => [.. proof.Mutations((TNode)reading).Cast<object>()];
+        public override bool SupportsLineRemoval => proof.PlayWithoutLine is not null;
+
+        public override async Task<bool> KillsLineRemoval(object reading)
+        {
+            var play = proof.PlayWithoutLine ?? throw new InvalidOperationException($"{FamilyId} has no line removal.");
+            var node = (TNode)reading;
+            using var scene = new Scene();
+            proof.Arrange(node, scene);
+            var before = scene.Snapshot();
+            return await FamilyAudit.AssertionFails(async () =>
+            {
+                await play(node, scene);
+                proof.Check(node, scene, before, scene.Snapshot());
+            });
+        }
 
         public override async Task Baseline(object reading)
         {
