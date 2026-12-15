@@ -1623,6 +1623,102 @@ fresh
 SHEPHERD_WAKE_GIB=1 shep --once
 check "a wake threshold above the prune threshold is refused" test "$CODE" == 2
 
+# ---- drafts (majik.project#203) -------------------------------------------------------------------
+
+# draft <number> <contexts> [more fields]
+draft() { echo '[{"n":'"$1"',"draft":true,"contexts":'"$2${3:+,$3}"'}]'; }
+CI_CONTRACT_RED=${CI_GREEN%]}',["client-contract","COMPLETED","FAILURE"]]'
+CI_CONTRACT_RUNNING=${CI_GREEN%]}',["client-contract","IN_PROGRESS",""]]'
+CI_GREEN_AND_NEUTRAL=${CI_GREEN%]}',["client-contract","COMPLETED","SUCCESS"],["claude","COMPLETED","NEUTRAL"]]'
+CI_SIDE_RED=${CI_GREEN%]}',["security/snyk","COMPLETED","FAILURE"]]'
+
+# Red: the builder's. No refresh, no label, no comment, no wake.
+for spec in "$(draft 100 "$CI_RED")" "$(draft 100 "$CI_RED" '"auto":true,"labels":["shepherd"]')" \
+    "$(draft 100 "$CI_GREEN" '"mergeable":"CONFLICTING","auto":true')" "$(draft 100 '[]' '"auto":true,"committed":900,"updated":900')"; do
+    fresh
+    now_is 1800000000
+    world "$spec"
+    loop 2
+    check "a draft that is not green: no event" events_are ""
+    check "and nothing written or refreshed" test ! -s "$FAKE_GH/calls"
+done
+fresh
+world "$(draft 100 "$CI_RED")"
+shep --once 100 --wake-on-merge 100
+check "a named red draft is only a draft" has "100 WAITING (draft)"
+check "no wake for it" last_is "QUIET"
+
+# Green: one event for each head, without the pull request being named.
+fresh
+world "$(draft 101 "$CI_GREEN")"
+loop 3
+check "a green draft is ready for review, said once" events_are "READY 101 draft is green: ready for review (0000000)"
+check "nothing is written to GitHub: it is not marked ready" test ! -s "$FAKE_GH/calls"
+loop 1
+check "not again after a restart" test "$(event_count READY)" == 1
+now_is $((1800000000 + 6 * 86400))
+loop 1
+check "nor days later, when other state lines are pruned" test "$(event_count READY)" == 1
+now_is 1800000000
+world "$(draft 101 "$CI_GREEN" '"sha":"beef123456"')"
+loop 1
+check "a new head that is green is said again" test "$(event_count READY)" == 2
+
+fresh
+world "$(draft 102 "$CI_GREEN_AND_NEUTRAL")"
+shep --once
+check "neutral and skipped checks are green; --once wakes" last_is "WAKE 102 (draft is green: ready for review (0000000))"
+check "with its line" has "102 READY draft is green"
+
+# Not green: running, red (a check that is not required too) or absent.
+for what in "$CI_RUNNING" "$CI_NO_BUILD_TEST" "$CI_SIDE_RED" "$CI_CONTRACT_RUNNING" "$SIDE_ONLY" \
+    '[["build-test","COMPLETED","SUCCESS"]]' '[["build-test","COMPLETED","SKIPPED"],["dco","COMPLETED","SUCCESS"]]'; do
+    fresh
+    world "$(draft 103 "$what")"
+    shep --once
+    check "not ready: ${what:0:60}" test "$OUT" == QUIET
+done
+for label in hold needs-agent; do
+    fresh
+    world "$(draft 104 "$CI_GREEN" '"labels":["'"$label"'"]')"
+    shep --once
+    check "a green draft with the label $label is not reported" lacks "104 READY"
+done
+fresh
+world '[{"n":105,"contexts":'"$CI_GREEN"',"committed":30,"updated":30}]'
+shep --once
+check "a pull request that is no draft is never READY" lacks "READY"
+
+fresh
+world "$(draft 106 "$CI_CONTRACT_RED")"
+loop 3
+check "only client-contract red: woken once to read its log" events_are \
+    "WAKE 106 draft is green but client-contract is red: its log says which side broke (0000000)"
+world "$(draft 106 "$CI_GREEN")"
+loop 1
+check "and READY when a re-run passes on the same head" test "$(event_count 'READY 106 ')" == 1
+
+# A draft whose builder stopped: red or conflicted and quiet wakes once, no label.
+fresh
+at 0 "$(draft 107 "$CI_RED")"
+at 44 "$(draft 107 "$CI_RED")"
+check "a red draft does not wake before the quiet time" last_is "QUIET"
+at 46 "$(draft 107 "$CI_RED")"
+check "quiet for 46 minutes: woken" last_is "WAKE 107 (red draft, no activity for 46 min)"
+check "as a draft" has "107 DRAFT-RED red draft"
+check "with no label or comment" test ! -s "$FAKE_GH/calls"
+at 100 "$(draft 107 "$CI_RED")"
+check "once for each head" last_is "QUIET"
+fresh
+at 0 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
+at 46 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
+check "a conflicted draft that stays quiet wakes too" last_is "WAKE 108 (red draft, no activity for 46 min)"
+fresh
+at 0 "$(draft 109 "$CI_RUNNING")"
+at 100 "$(draft 109 "$CI_RUNNING")"
+check "a draft with checks running is not timed" last_is "QUIET"
+NOW=1800000000
+
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
 check "no CR in the script" test "$(tr -cd '\r' <"$here/pr-shepherd.sh" | wc -c)" -eq 0

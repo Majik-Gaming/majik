@@ -86,13 +86,26 @@ The loop runs until it is stopped. A wake is a line appended to `events`, never 
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
-| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft is green but client-contract is red`: read that log |
+| `READY <number> draft is green ...` | Mark it ready (`gh pr ready <number>`) and start its reviewer |
 | `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
+| `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
 | `ERROR <what>` | GitHub cannot be read (three failures in a row, or a rate limit that does not clear), or a bad word in the list. The loop goes on |
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended: start it again |
+
+**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
+Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
+and `dco` among them and no conflict, is reported `READY` once for each head commit, unless it has the label
+`hold` or `needs-agent`. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
+wakes once per head (`red draft, no activity`). The shepherd never marks a draft ready.
+
+**Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
+`tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
+is not inside it), at most once an hour, never two at once, and a stop waits for it. Still below 10 GiB it
+reports `DISK`, at most once an hour while space stays low. `--dry-run` never prunes.
 
 **The list.** Put pull request numbers to be told about in `wake-on-merge` in the same directory,
 separated by spaces, commas or lines (`# ` starts a comment):
@@ -105,12 +118,12 @@ It is read every pass, so add and remove numbers without a restart. These number
 are also watched and refreshed like any other. Pull requests labelled `hold` need no entry.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
-`wake-on-merge`, `state`, `pid`, `refreshing/` and `logs/`. The first start in the default directory
+`wake-on-merge`, `state`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
 copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
 **Restarting.** One loop runs on a directory; a second `--loop` exits 4. After the script changes,
 run `tools/pr-shepherd.sh --restart` (in the background, like `--loop`); to end it, `--stop`. Both,
-and SIGTERM or SIGINT, let the running `pr-refresh.sh` finish and act on its answer first. A loop that
+and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. A loop that
 was killed outright (a harness that stops the background task) leaves a marker in `refreshing/`: the
 next one waits for that refresh if it still runs, and otherwise runs it again at once.
 

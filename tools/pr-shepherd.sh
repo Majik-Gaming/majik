@@ -34,6 +34,14 @@
 #                 always act on the repository pr-refresh.sh is checked out in.
 #   PR...         limit the pass to these pull requests (drafts included)
 #
+# A draft is its builder's (majik.project#203): never refreshed, labelled or
+# commented on, red or not. A green one (every check on the head concluded as
+# success, neutral or skipped, build-test and dco among them, no conflict) is
+# reported as READY, once for each head commit, unless it has the label "hold" or
+# "needs-agent"; when only client-contract is red the session is woken to read its
+# log. Every open draft is read; none has to be named. The shepherd never marks
+# one ready.
+#
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
 # that has auto-merge off but should be watched), or the queue dropped it in the
@@ -43,7 +51,8 @@
 #
 # An agent may stop without a word (#5851), so either label is timed for every open
 # pull request but a draft and one the merge queue can still merge, whether or not
-# it is watched otherwise. The time runs from the first pass that saw the label
+# it is watched otherwise. So is a red or conflicted draft with neither label
+# ("red draft"): its builder may have stopped. The time runs from the first pass that saw the label
 # on the head commit, or from the last
 # comment written or edited since. When it reaches --quiet-after the pass prints
 # "<number> NEEDS-AGENT <label>, no activity for <m> min" and wakes, once for
@@ -88,6 +97,8 @@
 #               label
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier; or its agent went quiet)
+#   READY       a draft went green: mark it ready and start its reviewer
+#   DRAFT-RED   a draft is green but for client-contract
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
 #   MERGED      a --wake-on-merge pull request was merged
@@ -104,7 +115,9 @@
 # The loop and its events (#5975). One loop runs on a DIR at a time. Each event is
 # one line, "<UTC time> <KIND> ...", appended to DIR/events as it happens (and
 # printed):
-#   WAKE <number> <reason>   labelled needs-agent now, or its agent went quiet
+#   WAKE <number> <reason>   labelled needs-agent now, its agent went quiet, or
+#                            a draft is green but for client-contract
+#   READY <number> <detail>  a draft is green: ready for review
 #   MERGED <number>          a tracked pull request was merged ...
 #   CLOSED <number>          ... or closed; said once
 #   HELD <number> ...        a held pull request conflicts with main; once per head
@@ -160,8 +173,9 @@
 # The quiet timer is in the same file: needs:<pr>:<sha> is when either agent label
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
 # the wake was given. These and held conflict reports are kept 30 days. track:<pr>
-# (seen held), over:<pr> (reported merged or closed) and open:<pr> (seen open
-# again) are kept for good; resume:<kind>:<pr>:<sha> takes back a try.
+# (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
+# again), and ready:<pr>:<sha> and contract:<pr>:<sha> (a draft reported) are kept
+# for good; resume:<kind>:<pr>:<sha> takes back a try.
 # Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
 # and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
 set -uo pipefail
@@ -297,7 +311,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open):/ || $2 + 0 >= ($1 ~ /^(needs|cleared|quiet|held):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract):/ || $2 + 0 >= ($1 ~ /^(needs|cleared|quiet|held):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -463,6 +477,34 @@ def latest_of(key):
 loop = os.environ.get('SHEPHERD_LOOP') == '1'
 def reported(number):
     return latest_of('over:%d' % number) > latest_of('open:%d' % number)
+
+RED = ('FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE')
+CONTRACT = 'client-contract'   # not required: the engine change against the client
+
+def check_nodes(commit):
+    rollup = commit['statusCheckRollup'] if commit else None
+    return [n for n in (rollup['contexts']['nodes'] if rollup else []) if n and ('name' in n or 'context' in n)]
+
+# (name, green, red) of one check run or status context.
+def judge(node):
+    if 'name' in node:
+        done = node['status'] == 'COMPLETED'
+        conclusion = node['conclusion'] or ''
+        return node['name'], done and conclusion in ('SUCCESS', 'NEUTRAL', 'SKIPPED'), done and conclusion in RED
+    return node['context'], node['state'] == 'SUCCESS', node['state'] in ('FAILURE', 'ERROR')
+
+# 'ready' when a draft is green, 'contract' when only client-contract keeps it
+# from that by being red, '' otherwise. build-test and dco have to be there.
+def draft_verdict(nodes):
+    checks = [judge(n) for n in nodes]
+    succeeded = {n['name'] for n in nodes if 'name' in n and n['status'] == 'COMPLETED' and n['conclusion'] == 'SUCCESS'}
+    succeeded |= {n['context'] for n in nodes if 'context' in n and n['state'] == 'SUCCESS'}
+    if 'build-test' not in succeeded or not any(dco_re.match(n) for n in succeeded):
+        return ''
+    rest = [(name, green, red) for name, green, red in checks if not green]
+    if not rest:
+        return 'ready'
+    return 'contract' if all(name == CONTRACT and red for name, green, red in rest) else ''
 tracked = {int(k.split(':')[1]) for k in state if k.startswith('track:')} if loop else set()
 if explicit:
     tracked &= explicit | named
@@ -542,22 +584,27 @@ for pr in prs['nodes']:
     # away): a session would otherwise wait for a merge nobody asked for.
     probe_named = num in named and not watched_anyway and may_be_unqueued
 
-    # Time both agent labels before deciding whether to act on the pull request.
+    # Time both agent labels before deciding whether to act on the pull request;
+    # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
+    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
+    if red_draft:
+        agent_label = 'red draft'
     needs_key = 'needs:%d:%s' % (num, sha)
     since = max(state.get(needs_key, [0]))
     timing = since > max(state.get('cleared:%d:%s' % (num, sha), [0]))
     if agent_label is None:
         if timing:
             out('REC', 'cleared:%d:%s' % (num, sha))
-    elif not pr['isDraft'] and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
+    elif (red_draft or not pr['isDraft']) and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
         if not timing:
             since = now
             out('REC', needs_key)
         idle = now - max([since] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         if idle >= quiet_after and 'quiet:%d:%s' % (num, sha) not in state:
             reason = '%s, no activity for %d min' % (agent_label, idle // 60)
-            out('PR', num, 'NEEDS-AGENT', reason + ' (no new commit or comment: check its agent, which may still be at work)',
+            word = 'DRAFT-RED' if red_draft else 'NEEDS-AGENT'
+            out('PR', num, word, reason + ' (no new commit or comment: check its agent, which may still be at work)',
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
@@ -567,6 +614,17 @@ for pr in prs['nodes']:
             out('REC', key)
             out('PR', num, 'HELD', 'conflicts with main; the holder refreshes', 'none', sha, '', '0')
         continue
+
+    if pr['isDraft'] and needs_label not in labels and not conflicting:
+        verdict = draft_verdict(check_nodes(commit))
+        if verdict and '%s:%d:%s' % (verdict, num, sha) not in state:
+            if verdict == 'ready':
+                why = 'draft is green: ready for review (%s)' % short(sha)
+                out('PR', num, 'READY', why, 'wake:ready', sha, why, '1' if auto else '0')
+            else:
+                why = 'draft is green but client-contract is red: its log says which side broke (%s)' % short(sha)
+                out('PR', num, 'DRAFT-RED', why, 'wake:contract', sha, why, '1' if auto else '0')
+            continue
 
     if not watched and not probe:
         continue
@@ -636,13 +694,10 @@ for pr in prs['nodes']:
         continue
 
     contexts = {}
-    rollup = commit['statusCheckRollup'] if commit else None
-    for node in (rollup['contexts']['nodes'] if rollup else []):
-        if not node:
-            continue
+    for node in check_nodes(commit):
         if 'name' in node:
             contexts[node['name']] = ('check', node['status'], node['conclusion'] or '')
-        elif 'context' in node:
+        else:
             contexts[node['context']] = ('status', node['state'], '')
     required = {n: v for n, v in contexts.items() if ci_re.match(n) or dco_re.match(n)}
     failed = sorted(n for n, (kind, status, conclusion) in required.items()
@@ -1028,7 +1083,7 @@ pass() {
     [[ ! -s $ERR ]] || cat "$ERR" >&2
     plan=${plan//$'\r'/}
 
-    local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line NOTE
+    local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line event NOTE
 
     # The named pull requests that are not in the answer, looked up before anything
     # is written: a failed lookup ends the pass, and a label added by it would
@@ -1079,9 +1134,12 @@ pass() {
         kind=${action#*:}
         case $action in
             wake:*)
-                state_put "quiet:$number:$sha"
+                # quiet, ready or contract: once for each head commit
+                state_put "$kind:$number:$sha"
                 WOKEN+=("$number ($why)")
-                [[ $MODE != loop ]] || emit_once "quiet:$number:$sha" WAKE "$number" "$why"
+                event=WAKE
+                [[ $kind != ready ]] || event=READY
+                [[ $MODE != loop ]] || emit_once "$kind:$number:$sha" "$event" "$number" "$why"
                 ;;
             label:*) label_pr "$number" "$kind" "$sha" "$why" "$auto" || true ;;
             refresh:*) refresh_pr "$number" "$kind" "$sha" "$why" "$auto" ;;
