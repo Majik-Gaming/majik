@@ -210,8 +210,10 @@ public static class GameBuilder
             return copy;
         }
 
-        if (state.Stack is null) services.Stack.CarryRulesTriggersFrom(source.Services.Stack, Copied);
-        services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, Copied);
+        // One binder, one decision (TriggerProgram.Select): waiting and stacked firings agree.
+        var binder = new TriggerBinder(state.CardMap, state.PlayerMap, state.Rebinder);
+        if (state.Stack is null) services.Stack.CarryTriggersFrom(source.Services.Stack, binder, Copied);
+        services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, binder, Copied);
     }
 
     /// <summary>

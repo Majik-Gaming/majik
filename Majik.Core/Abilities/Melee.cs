@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
@@ -39,6 +40,11 @@ public static class Melee
                         .Resolve(new EffectContext(rc, source));
                 }),
             },
-            activeZones: new[] { ZoneType.Battlefield }) { KeywordName = "Melee" };
+            activeZones: new[] { ZoneType.Battlefield })
+        {
+            KeywordName = "Melee",
+            // A copy of the game builds this again for its own bearer (#6048, CR 113.7a, 603.3a).
+            Program = TriggerProgram.OfKeyword("Melee"),
+        };
     }
 }

@@ -1,0 +1,129 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Simulation;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Simulation;
+
+/// <summary>
+/// #6048 — whether a firing goes into a copy of the game is decided in one place
+/// (<see cref="TriggerProgram.Select"/>): what each older marker allowed is unchanged, and a program
+/// adds to it. A restored firing takes the identity it had and allocates none (CR 113.7a, 603.3).
+/// </summary>
+// The theories take the site and carry as numbers (TriggerSite, TriggerCarry are internal).
+public sealed class TriggerProgramTests
+{
+    private sealed class RulesCondition : ICopiableRulesTrigger
+    {
+        public Type EventType => typeof(GameEvent);
+        public bool Matches(GameEvent e, ITriggeredAbility ability) => false;
+    }
+
+    private sealed class PlainCondition : ITriggerCondition
+    {
+        public Type EventType => typeof(GameEvent);
+        public bool Matches(GameEvent e, ITriggeredAbility ability) => false;
+    }
+
+    private static TriggeredAbility Trigger(TestGame game, ITriggerCondition condition, bool rebindStackEntry = false) =>
+        new(game.Place(game.Alice, "Grizzly Bears"), game.Alice, condition) { RebindStackEntry = rebindStackEntry };
+
+    [Theory] // Before: an inherent rules trigger goes on every route; the flag only with a supplied stack.
+    [InlineData(0, 1, 0)]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 0)]
+    public void TheOlderMarkersAllowWhatTheyAllowedBefore(int where, int onRules, int onFlag)
+    {
+        var (site, rules, flagged) = ((TriggerSite)where, (TriggerCarry)onRules, (TriggerCarry)onFlag);
+        using var game = new TestGame();
+        TriggerProgram.Select(Trigger(game, new RulesCondition()), site).Should().Be(rules);
+        TriggerProgram.Select(Trigger(game, new PlainCondition(), rebindStackEntry: true), site).Should().Be(flagged);
+        TriggerProgram.Select(Trigger(game, new PlainCondition()), site).Should().Be(TriggerCarry.Unsupported);
+    }
+
+    [Theory] // A grant that holds a firing waiting keeps it waiting only.
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    [InlineData(2, 0)]
+    public void AConditionalSelfGrantHoldsAWaitingFiringOnly(int where, int onGrant)
+    {
+        var (site, expected) = ((TriggerSite)where, (TriggerCarry)onGrant);
+        using var game = new TestGame();
+        var granted = Trigger(game, new PlainCondition());
+        granted.GrantedByConditionalSelfGrant = true;
+        TriggerProgram.Select(granted, site).Should().Be(expected);
+    }
+
+    [Theory] // The program is selected on every route, waiting and stacked alike.
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void MeleeIsBuiltOnEveryRoute(int where)
+    {
+        var site = (TriggerSite)where;
+        using var game = new TestGame();
+        var melee = Melee.Build((Permanent)game.Place(game.Alice, "Wings of the Guard"), game.Alice);
+        melee.Program.Should().Be(TriggerProgram.OfKeyword("Melee"));
+        TriggerProgram.Select(melee, site).Should().Be(TriggerCarry.Build);
+    }
+
+    [Theory] // The program is not the whole ability: nothing of what it adds is invented.
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AProgramWithAnOptionalPromptOrALimitIsNotBuilt(int where)
+    {
+        var site = (TriggerSite)where;
+        using var game = new TestGame();
+        var wings = (Permanent)game.Place(game.Alice, "Wings of the Guard");
+        var optional = Melee.Build(wings, game.Alice);
+        optional.MakeOptional(new OptionalTriggerPrompt("Keep it?", BotIntent.None));
+        TriggerProgram.Select(optional, site).Should().Be(TriggerCarry.Unsupported);
+
+        var chosen = Melee.Build(wings, game.Alice);
+        chosen.SetChosenTargets([[game.Bob]]);
+        TriggerProgram.Select(chosen, site).Should().Be(TriggerCarry.Unsupported);
+
+        var modal = Melee.Build(wings, game.Alice);
+        modal.SetChosenModes([1]);
+        TriggerProgram.Select(modal, site).Should().Be(TriggerCarry.Unsupported);
+    }
+
+    [Fact] // The origin names a builder and a parameter, never an object of any game.
+    public void ThePlanKeepsTheOriginAsDataEverywhereTheAbilityGoes()
+    {
+        using var game = new TestGame();
+        var wings = (Permanent)game.Place(game.Alice, "Wings of the Guard");
+        var melee = Melee.Build(wings, game.Alice);
+        melee.NewFiring().Program.Should().BeSameAs(melee.Program);
+        melee.RebindTo(wings, game.Alice).Program.Should().BeSameAs(melee.Program);
+        SimRebinder.IsLeaf(typeof(TriggerProgram)).Should().BeTrue("every copy of a game shares it");
+    }
+
+    [Fact] // CR 113.7a — the copy's firing is the one it was, and takes nothing from the copy's own sequences.
+    public void ARestoredFiringTakesItsIdentityAndAllocatesNone()
+    {
+        using var game = new TestGame();
+        var wings = (Permanent)game.Place(game.Alice, "Wings of the Guard");
+        var ids = new DeterministicIdSource(7);
+        var next = new DeterministicIdSource(7).NextId();
+        var (id, stamp, slot) = (Guid.NewGuid(), new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), 6);
+        var slotsBefore = wings.NextReplayTriggerSlot();
+
+        TriggeredAbility restored, ordinary;
+        using (DeterministicIdScope.Push(ids))
+        using (TriggeredAbility.Restoring(id, stamp, slot))
+        {
+            restored = Melee.Build(wings, game.Alice);
+            ordinary = Melee.Build(wings, game.Alice);
+        }
+
+        (restored.Id, restored.Timestamp, restored.ReplayTriggerSlot).Should().Be((id, stamp, slot));
+        ordinary.Id.Should().Be(next, "the identity is taken by the one ability, and the next is made as ever");
+        ordinary.ReplayTriggerSlot.Should().Be(slotsBefore + 1, "the restored one took no slot");
+    }
+}

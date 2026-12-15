@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -581,9 +582,8 @@ public sealed class MeleeInAGameTests
         seen().Should().Be((3, 3));
     }
 
-    // T15: a simulated copy resolves its own trigger and leaves the live game alone. A copy of the
-    // stack carries no permanent's triggered ability yet, melee or any other.
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5533")]
+    // T15: a simulated copy resolves its own trigger and leaves the live game alone (CR 113.7a, 603.3).
+    [Fact]
     public async Task AForkResolvesItsOwnTrigger()
     {
         using var table = Table();
@@ -661,5 +661,343 @@ public sealed class MeleeInAGameTests
         attacking.Should().BeTrue();
         fired.Should().BeEmpty();
         seen().Should().Be((1, 1));
+    }
+
+    // ── Forks: the firing a copy of the game carries (#6048, CR 113.7a, 603.3) ──
+
+    private static SandboxGame Fork(TestGame table, bool supplied, int seed = 1) =>
+        SandboxGame.From(table.Players, new GameRandom(seed), _ => new DeterministicBotAgent(),
+            liveStack: supplied ? table.Services.Stack : null, cardRepo: table.Services.Cards);
+
+    /// <summary>A copy of <paramref name="fork"/>, made the way the search copies a copy.</summary>
+    private static SandboxGame ForkOf(SandboxGame fork, bool supplied) =>
+        SandboxGame.From(fork.Game.Players, new GameRandom(2), _ => new DeterministicBotAgent(),
+            liveStack: supplied ? fork.State.Stack : null, cardRepo: fork.Game.Services.Cards);
+
+    private static void Settle(SandboxGame fork)
+    {
+        using (fork.Driver.Open())
+        {
+            for (var round = 0; round < 8 && fork.Game.Services.Stack.Count + fork.Game.Services.Triggers.PendingCount > 0; round++)
+                fork.Driver.PriorityRoundAsync().GetAwaiter().GetResult();
+        }
+    }
+
+    private static IEnumerable<TriggeredAbility> MeleeOn(Majik.Core.Stack.Stack stack) =>
+        stack.GetAll().OfType<TriggeredAbility>().Where(t => t.KeywordName == "Melee");
+
+    [Theory] // CR 113.7a, 603.3a — a stacked firing is its own object with its own identity, on either route.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AStackedTriggerIsRestoredWithItsIdentityOnEitherRoute(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        Guid[] liveEntries = [], forkEntries = [];
+        (Guid Id, DateTime Timestamp, object Source, Player Controller) live = default, restored = default;
+        Creature? copy = null;
+        var issues = -1;
+        var before = new HashSet<Guid>();
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            var fork = Fork(table, supplied);
+            copy = (Creature)fork.State.CardMap[wings.InstanceId];
+            var original = MeleeOn(table.Services.Stack).Single();
+            var shell = MeleeOn(fork.Game.Services.Stack).Single();
+            liveEntries = [.. table.Services.Stack.GetEntryIds()];
+            forkEntries = [.. fork.Game.Services.Stack.GetEntryIds()];
+            live = (original.Id, original.Timestamp, original.Source, original.Controller);
+            restored = (shell.Id, shell.Timestamp, shell.Source, shell.Controller);
+            issues = fork.State.StackCopyIssues.Length;
+            before.UnionWith(forkEntries);
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        issues.Should().Be(0);
+        forkEntries.Should().Equal(liveEntries, "the entry is the entry");
+        restored.Id.Should().Be(live.Id);
+        restored.Timestamp.Should().Be(live.Timestamp, "its place in the order of triggering is its own");
+        restored.Source.Should().BeSameAs(copy).And.NotBeSameAs(wings);
+        restored.Controller.Should().BeSameAs(copy!.Controller).And.NotBeSameAs(table.Alice);
+        seen().Should().Be((3, 3));
+    }
+
+    [Fact] // CR 603.3 — a copy made with no supplied stack resolves the stacked firing, as the live game does.
+    public async Task AForkWithNoSuppliedStackResolvesItsOwnTrigger()
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (forkPower, livePower, stillPending, issues) = (0, 0, 0, -1);
+        At(table, table.Alice, StepStateType.DeclareAttackers, context =>
+        {
+            var fork = Fork(table, supplied: false);
+            var copy = (Creature)fork.State.CardMap[wings.InstanceId];
+            issues = fork.State.StackCopyIssues.Length;
+            Settle(fork);
+            (forkPower, livePower, stillPending) = (copy.Power, wings.Power, MeleeOnStack(context));
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        (forkPower, livePower, stillPending, issues).Should().Be((3, 1, 1, 0));
+        seen().Should().Be((3, 3));
+    }
+
+    [Theory] // CR 603.3 — a trigger that has triggered and waits for the stack goes on the copy's stack there.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AWaitingTriggerIsRestoredAndResolvesInTheFork(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (pending, stacked, forkPower, livePower, livePending, issues) = (-1, -1, 0, 0, -1, -1);
+        Guid original = default, restored = default;
+        SandboxGame? fork = null;
+        table.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (fork is not null || e.Ability is not TriggeredAbility { KeywordName: "Melee" } firing) return;
+            original = firing.Id;
+            fork = Fork(table, supplied);
+            (pending, stacked) = (fork.Game.Services.Triggers.PendingCount, fork.Game.Services.Stack.Count);
+            restored = fork.Game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Single().Id;
+            issues = fork.State.StackCopyIssues.Length;
+            livePending = table.Services.Triggers.PendingCount;
+            Settle(fork);
+            (forkPower, livePower) = (((Creature)fork.State.CardMap[wings.InstanceId]).Power, wings.Power);
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        (pending, stacked, livePending, issues).Should().Be((1, 0, 1, 0));
+        restored.Should().Be(original);
+        (forkPower, livePower).Should().Be((3, 1), "the copy resolved it; the live trigger had not even been put on the stack");
+        seen().Should().Be((3, 3));
+    }
+
+    [Theory] // CR 702.121b, 603.3b — three firings keep their order, ids and each its own bearer.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SeveralFiringsKeepTheirOrderAndEachBearer(bool supplied)
+    {
+        using var table = Table(seats: 3);
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var wings = Put(table, a, Wings);
+        Put(table, a, Captain);
+        var bear = Put(table, a, Bears);
+        table.CheckStateBasedActions();
+        Declare(table, a, (wings, b), (bear, c));
+        Guid[] liveOrder = [], forkOrder = [];
+        List<Guid> liveIds = [], forkIds = [];
+        var (forkWings, forkBear) = ((0, 0), (0, 0));
+        var live = ((0, 0), (0, 0));
+        At(table, a, StepStateType.DeclareAttackers, _ =>
+        {
+            var fork = Fork(table, supplied);
+            liveOrder = [.. table.Services.Stack.GetEntryIds()];
+            forkOrder = [.. fork.Game.Services.Stack.GetEntryIds()];
+            liveIds = [.. MeleeOn(table.Services.Stack).Select(t => t.Id)];
+            forkIds = [.. MeleeOn(fork.Game.Services.Stack).Select(t => t.Id)];
+            Settle(fork);
+            var (w, r) = ((Creature)fork.State.CardMap[wings.InstanceId], (Creature)fork.State.CardMap[bear.InstanceId]);
+            (forkWings, forkBear) = ((w.Power, w.Toughness), (r.Power, r.Toughness));
+            live = ((wings.Power, wings.Toughness), (bear.Power, bear.Toughness));
+        });
+        var seen = Seen(table, a, wings);
+
+        await Fight(table, a);
+
+        liveIds.Should().HaveCount(3);
+        forkIds.Should().Equal(liveIds, "bottom first, as they were put on");
+        forkOrder.Should().Equal(liveOrder);
+        forkWings.Should().Be((5, 5), "two instances, and a Bear's own");
+        forkBear.Should().Be((4, 4));
+        live.Should().Be(((1, 1), (2, 2)), "nothing has resolved in the live game");
+        seen().Should().Be((5, 5));
+    }
+
+    [Theory] // CR 603.3a — "you" is who controlled the source as it triggered, even if it is stolen after.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AStolenSourceStillCountsTheTriggersControllersOpponentsInAFork(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var bob = table.Bob;
+        var (forkPower, forkController, triggerController) = (0, (Player?)null, (Player?)null);
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            table.Services.Effects.Register(ControlEffects.Gain(wings, bob));
+            var fork = Fork(table, supplied);
+            var copy = (Creature)fork.State.CardMap[wings.InstanceId];
+            triggerController = MeleeOn(fork.Game.Services.Stack).Single().Controller;
+            Settle(fork);
+            (forkPower, forkController) = (copy.Power, copy.Controller);
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        forkController.Should().NotBeNull().And.Subject.As<Player>().Name.Should().Be(bob.Name);
+        triggerController.Should().NotBeNull().And.Subject.As<Player>().Name.Should().Be(table.Alice.Name);
+        forkPower.Should().Be(3);
+        seen().Should().Be((3, 3));
+    }
+
+    [Theory] // CR 400.7, 113.7a — the trigger outlives its source, which is then a new object and gets nothing.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASourceThatLeftBeforeResolutionGetsNothingInAFork(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (restored, forkPower, forkZone) = (0, -1, ZoneType.Battlefield);
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            table.Leave(wings, ZoneType.Graveyard);
+            var fork = Fork(table, supplied);
+            restored = MeleeOn(fork.Game.Services.Stack).Count();
+            Settle(fork);
+            var copy = (Creature)fork.State.CardMap[wings.InstanceId];
+            (forkPower, forkZone) = (copy.Power, copy.Zone);
+        });
+
+        await Fight(table, table.Alice);
+
+        restored.Should().Be(1, "the firing outlives its source");
+        forkZone.Should().Be(ZoneType.Graveyard);
+        forkPower.Should().Be(1);
+    }
+
+    [Theory] // The copy of a copy, and the copy's sibling, share nothing with it or with the live game.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForksOfAForkAndItsSiblingEachResolveTheirOwnTrigger(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var powers = new Dictionary<string, int>();
+        var stacks = new Dictionary<string, int>();
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            var first = Fork(table, supplied);
+            var sibling = Fork(table, supplied, seed: 5);
+            var child = ForkOf(first, supplied);
+            var all = new Dictionary<string, SandboxGame> { ["first"] = first, ["sibling"] = sibling, ["child"] = child };
+            Settle(first);
+            foreach (var (name, game) in all)
+            {
+                powers[name] = ((Creature)game.State.CardMap[wings.InstanceId]).Power;
+                stacks[name] = game.Game.Services.Stack.Count;
+            }
+            powers["live"] = wings.Power;
+            stacks["live"] = table.Services.Stack.Count;
+            Settle(child);
+            powers["child, resolved"] = ((Creature)child.State.CardMap[wings.InstanceId]).Power;
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        powers["first"].Should().Be(3);
+        powers["sibling"].Should().Be(1, "it did not resolve its own yet");
+        stacks["sibling"].Should().Be(1);
+        powers["child"].Should().Be(1, "the first resolving does not resolve the child's");
+        stacks["child"].Should().Be(1);
+        powers["child, resolved"].Should().Be(3);
+        powers["live"].Should().Be(1);
+        stacks["live"].Should().BeGreaterThan(0);
+        seen().Should().Be((3, 3));
+    }
+
+    [Theory] // CR 603.3, 603.2c — the restored firing is a firing of the copy's registration, so a second one is a firing of its own.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASecondFiringWhileTheRestoredOneIsOnTheStackIsAFiringOfItsOwn(bool supplied)
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (linked, standingClean, idsDiffer, pending, forkPower) = (false, false, false, -1, 0);
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            var fork = Fork(table, supplied);
+            var copy = (Creature)fork.State.CardMap[wings.InstanceId];
+            var shell = MeleeOn(fork.Game.Services.Stack).Single();
+            var registered = fork.Game.Services.Triggers.Registered.OfType<TriggeredAbility>()
+                .Single(t => t.KeywordName == "Melee" && ReferenceEquals(t.Source, copy));
+            linked = shell.IsFiringOf(registered) && !ReferenceEquals(shell, registered) && shell.IsRestoredOccurrence;
+            standingClean = registered.SourceObject is null && registered.ControllerWhenTriggered is null
+                && registered.TriggeringAttack is null && !registered.IsRestoredOccurrence;
+
+            fork.Game.Services.EventBus.Publish(new CreatureAttacksEvent(copy, fork.State.PlayerFor(table.Bob)));
+            var second = fork.Game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Single();
+            (pending, idsDiffer) = (fork.Game.Services.Triggers.PendingCount, second.Id != shell.Id && second.Id != registered.Id);
+            Settle(fork);
+            forkPower = copy.Power;
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        (linked, standingClean).Should().Be((true, true), "the registration is the ability ready to trigger");
+        (pending, idsDiffer).Should().Be((1, true), "it is not the registered object, which stands for the firing on the stack");
+        forkPower.Should().Be(5, "two firings, two opponents each");
+        seen().Should().Be((3, 3));
+    }
+
+    [Fact] // CR 800.4a, 800.4d — a player who leaves the copy takes their waiting firing with them.
+    public async Task APlayerWhoLeavesTheForkTakesTheirWaitingTriggerAndAnOpponentStillCounts()
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (pendingAfterAlice, powerWithCarolGone) = (-1, -1);
+        SandboxGame? fork = null;
+        table.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (fork is not null || e.Ability is not TriggeredAbility { KeywordName: "Melee" }) return;
+            fork = Fork(table, supplied: true);
+            var other = Fork(table, supplied: true);
+            fork.Game.Leave(fork.State.PlayerFor(table.Alice), LeaveReason.Conceded);
+            pendingAfterAlice = fork.Game.Services.Triggers.PendingCount;
+            other.Game.Leave(other.State.PlayerFor(table.Carol), LeaveReason.Conceded);
+            Settle(other);
+            powerWithCarolGone = ((Creature)other.State.CardMap[wings.InstanceId]).Power;
+        });
+        var seen = Seen(table, table.Alice, wings);
+
+        await Fight(table, table.Alice);
+
+        pendingAfterAlice.Should().Be(0);
+        powerWithCarolGone.Should().Be(3, "Carol was still attacked (CR 800.4a)");
+        seen().Should().Be((3, 3));
+    }
+
+    [Fact] // A program with more than its builder gives it is not restored, and the copy says so.
+    public async Task AMeleeTriggerThatIsAlsoOptionalIsReportedNotRestored()
+    {
+        using var table = Table();
+        var (wings, _) = FourSeats(table);
+        var (issues, restoredSupplied, restoredSeated) = (default(ImmutableArray<StackCopyIssue>), -1, -1);
+        Exception? refused = null;
+        At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
+        {
+            MeleeOn(table.Services.Stack).Single().MakeOptional(new OptionalTriggerPrompt("Keep it?", BotIntent.None));
+            table.Script(table.Alice).QueueYesNo(true);
+            var supplied = Fork(table, supplied: true);
+            issues = supplied.State.StackCopyIssues;
+            restoredSupplied = supplied.Game.Services.Stack.Count;
+            try { var driver = supplied.Driver; GC.KeepAlive(driver); } catch (IncompleteStackCopyException e) { refused = e; }
+            restoredSeated = Fork(table, supplied: false).Game.Services.Stack.Count;
+        });
+
+        await Fight(table, table.Alice);
+
+        issues.Should().ContainSingle().Which.Should().Match<StackCopyIssue>(i =>
+            i.Kind == StackCopyKind.Trigger && i.Reasons == StackCopyReason.UnsupportedTrigger);
+        refused.Should().NotBeNull("an incomplete copy is not driven");
+        (restoredSupplied, restoredSeated).Should().Be((0, 0));
     }
 }

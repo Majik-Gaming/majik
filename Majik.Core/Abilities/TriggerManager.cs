@@ -143,13 +143,20 @@ public class TriggerManager
             if (wiring.Contains(ability)
                 || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
                 continue;
-            copy.AddAbility((ITriggeredAbility)rebinder.Rebind(ability)!);
+            var registered = (ITriggeredAbility)rebinder.Rebind(ability)!;
+            copy.AddAbility(registered);
+            // #6048 — a firing a program restores is a shell of its own, linked to this registration, so
+            // the registration is the ability ready to trigger, with nothing of a firing left on it.
+            if (ability is TriggeredAbility original && registered is TriggeredAbility standing
+                && TriggerProgram.Select(original, TriggerSite.Waiting) == TriggerCarry.Build)
+                standing.ClearOccurrenceState();
         }
 
-        // CR 603.3 — a first firing is the registered object itself. One that has triggered and is
-        // not carried leaves no stamp of its source on the copy's ability for a later firing to take.
+        // CR 603.3 — a first firing the copy carries as the registered object itself is that object.
+        // One that has triggered and is not carried that way leaves no stamp of its source on the
+        // copy's ability for a later firing to take.
         foreach (var waiting in _pending)
-            if (waiting is TriggeredAbility firing && !CarriedWhileWaiting(firing) && _abilities.Contains(firing))
+            if (waiting is TriggeredAbility firing && !CarriedAsRegistered(firing) && _abilities.Contains(firing))
                 ((TriggeredAbility)rebinder.Rebind(firing)!).ForgetQueuedFirings();
         foreach (var waiting in _announcing)
             if (waiting is TriggeredAbility firing && _abilities.Contains(firing))
@@ -157,16 +164,29 @@ public class TriggerManager
     }
 
     // CR 113.7a, 603.3 — a queued firing is independent of the grant that produced it.
-    private static bool CarriedWhileWaiting(TriggeredAbility firing) =>
-        firing.Condition is ICopiableRulesTrigger || firing.GrantedByConditionalSelfGrant;
+    private static bool CarriedAsRegistered(TriggeredAbility firing) =>
+        TriggerProgram.Select(firing, TriggerSite.Waiting) == TriggerCarry.Rebind;
 
-    /// <summary>Carry supported firings in their original order, without firing again.</summary>
-    internal void CarryWaitingTriggersFrom(TriggerManager source, Func<TriggeredAbility, TriggeredAbility> rebind)
+    /// <summary>Carry supported firings in their original order, without firing again (CR 603.3).
+    /// A firing a program builds is bound by <paramref name="binder"/>, whose copy of its source,
+    /// seats and operands it needs; one that cannot be bound is left out.</summary>
+    internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder,
+        Func<TriggeredAbility, TriggeredAbility> rebind)
     {
         // Rebind the firing itself, even if its source has lost the ability.
         foreach (var waiting in source._pending)
-            if (waiting is TriggeredAbility firing && CarriedWhileWaiting(firing))
-                _pending.Add(rebind(firing));
+        {
+            if (waiting is not TriggeredAbility firing) continue;
+            switch (TriggerProgram.Select(firing, TriggerSite.Waiting))
+            {
+                case TriggerCarry.Rebind:
+                    _pending.Add(rebind(firing));
+                    break;
+                case TriggerCarry.Build:
+                    if (binder.Bind(firing, entryId: null) is { } shell) _pending.Add(shell);
+                    break;
+            }
+        }
     }
 
     // CR 704.5v, 714.4. Pending firings count before they are placed on the stack.
@@ -798,8 +818,14 @@ public class TriggerManager
 
     /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
     private bool IsUnresolved(TriggeredAbility ability) =>
-        ability.BeingAnnounced || _pending.Any(p => ReferenceEquals(p, ability))
-        || _stack.GetAll().Any(o => ReferenceEquals(o, ability));
+        ability.BeingAnnounced || _pending.Any(p => IsOrRestores(p, ability))
+        || _stack.GetAll().Any(o => IsOrRestores(o, ability));
+
+    // A firing restored into a copy of the game stands in for the ability's own first firing, which
+    // the copy does not hold as its registration (#6048, CR 603.8).
+    private static bool IsOrRestores(object firing, TriggeredAbility ability) =>
+        ReferenceEquals(firing, ability)
+        || (firing is TriggeredAbility { IsRestoredOccurrence: true } restored && restored.IsFiringOf(ability));
 
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.
