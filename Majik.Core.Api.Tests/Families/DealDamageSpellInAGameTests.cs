@@ -197,6 +197,7 @@ public sealed class DealDamageSpellInAGameTests
     {
         var plain = new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4));
 
+        plain.Intent.Should().Be(BotIntent.Burn);
         plain.Should().Be(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4)));
         plain.Should().NotBe(new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(5)));
         plain.Should().NotBe(new EffectDef.DealDamage(new Affected.Target(1), new QuantityDef.Fixed(4)));

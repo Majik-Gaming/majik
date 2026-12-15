@@ -84,21 +84,26 @@ public sealed record DamageSourceInfo(
     int Toxic)
 {
     /// <summary>
-    /// CR 707.10, 109.5 — the controller of the spell resolving on this flow when <paramref name="source"/> is its card:
-    /// the player who controls that spell, which is not always the one the card names (a copy of a spell shares the
-    /// card and is controlled by whoever made it). Lifelink's gain, infect's poison and "sources you control" read it.
-    /// Null for any other source.
+    /// CR 707.10, 109.5 — a resolving spell copy has its own controller even though it shares the card.
+    /// An ability names the object that was its source. If that object left, use its controller as it left,
+    /// even if the same card has returned under another player's control (CR 113.7a, 608.2h).
     /// </summary>
-    private static Player? ResolvingSpellControllerOf(object source) =>
-        DamageSourceScope.Current is Spells.ISpell spell && ReferenceEquals(spell.Card, source) ? spell.Controller : null;
+    internal static Player? ControllerOf(object? source)
+    {
+        var resolving = DamageSourceScope.Current;
+        if (resolving is Spells.ISpell spell && ReferenceEquals(spell.Card, source)) return spell.Controller;
+        if (source is Card card && DamageSourceScope.ObjectOf(resolving) is { } named
+            && named.CardId == card.Ref.CardId && card.Memory?.Of(named) is { } departed)
+            return departed.Controller ?? card.Owner;
+        return (source as ICard)?.Controller ?? (source as ICard)?.Owner ?? source as Player;
+    }
 
     public static DamageSourceInfo Of(object source)
     {
-        var card = source as ICard;
         var perm = source as Permanent;
         return new DamageSourceInfo(
             source,
-            ResolvingSpellControllerOf(source) ?? card?.Controller ?? card?.Owner ?? source as Player,
+            ControllerOf(source),
             perm is not null && CombatAbilities.HasLifelink(perm),
             perm is not null && CombatAbilities.HasDeathtouch(perm),
             CombatAbilities.DealsCreatureDamageAsMinusCounters(perm),

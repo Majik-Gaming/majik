@@ -184,7 +184,7 @@ public static class DamageFunnel
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(context);
-        if (!CanBeDealt(target, amount)) return default;
+        if (target is Spells.IllegalTarget || !CanBeDealt(target, amount)) return default;
 
         source ??= DamageSourceScope.SourceOf(DamageSourceScope.Current);
         var info = source is null ? null : DamageSourceInfo.Of(source);
@@ -442,9 +442,7 @@ public static class DamageFunnel
     /// </summary>
     public static void DamageCantBePreventedThisTurn(ReplacementBus? bus = null, Player? controller = null)
     {
-        controller ??= (DamageSourceScope.SourceOf(DamageSourceScope.Current) as ICard) is { } card
-            ? card.Controller ?? card.Owner
-            : null;
+        controller ??= DamageSourceInfo.ControllerOf(DamageSourceScope.SourceOf(DamageSourceScope.Current));
         bus ??= controller is null ? null : Services.ZoneServiceRegistry.Get(controller)?.Replacements;
         bus?.RegisterSuppressor(new DamageCantBePreventedThisTurn());
     }
