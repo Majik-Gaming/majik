@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Slaughtermaster	hash	6a2bd0abc3e4af07	
+Viashino Slaughtermaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Warrior 1/1
+Viashino Slaughtermaster	1	family:combat-keyword(double strike)	Double strike
+Viashino Slaughtermaster	2	family:pump-until-end-of-turn(limited-self;1;1;{B}{G})	{B}{G}: This creature gets +1/+1 until end of turn. Activate only once each turn.

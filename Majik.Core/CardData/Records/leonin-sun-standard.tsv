@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leonin Sun Standard	hash	eb3c318c31246f31	
+Leonin Sun Standard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Leonin Sun Standard	1	family:pump-until-end-of-turn(team;1;1;{1}{W})	{1}{W}: Creatures you control get +1/+1 until end of turn.

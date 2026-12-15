@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
@@ -67,23 +66,10 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily
         if (Printed().Match(line) is not { Success: true } match) return null;
         var cost = match.Groups["cost"].Value;
         var self = match.Groups["self"].Value;
-        return ValidCost(cost) && TryDeltas(match.Groups["p"].Value, match.Groups["t"].Value, out var power, out var toughness)
+        return ManaCostFamily.IsFixedCost(cost) && TryDeltas(match.Groups["p"].Value, match.Groups["t"].Value, out var power, out var toughness)
             && SelfReference.IsWholeReference(self, card)
             ? new Trade(cost, self, power, toughness)
             : null;
-    }
-
-    private static bool ValidCost(string cost)
-    {
-        if (!ManaCostFamily.IsCost(cost)) return false;
-        try
-        {
-            return !ManaCost.Parse(cost).HasX;
-        }
-        catch (Exception ex) when (ex is OverflowException or FormatException)
-        {
-            return false;
-        }
     }
 
     private static bool TryDeltas(string p, string t, out int power, out int toughness)
@@ -100,7 +86,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily
 
     private ActivatedAbilityDef? Definition(LineReading reading) =>
         reading.Family == Name && reading.Self is { Length: > 0 } self
-        && reading.Parameters.Split(';') is [var cost, var p, var t] && ValidCost(cost)
+        && reading.Parameters.Split(';') is [var cost, var p, var t] && ManaCostFamily.IsFixedCost(cost)
         && TryDeltas(p, t, out var power, out var toughness)
             ? new Trade(cost, self, power, toughness).ToFrame()
             : null;
@@ -128,7 +114,7 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily
                     Power: QuantityDef.Fixed p, Toughness: QuantityDef.Fixed t } } && Opposite(p.Value, t.Value))
         {
             var trade = new Trade(mana.Cost, reference.PrintedReference, p.Value, t.Value);
-            if (frame == trade.ToFrame() && ValidCost(trade.Cost)) return trade;
+            if (frame == trade.ToFrame() && ManaCostFamily.IsFixedCost(trade.Cost)) return trade;
         }
         return null;
     }

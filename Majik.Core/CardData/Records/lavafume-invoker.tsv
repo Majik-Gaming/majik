@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lavafume Invoker	hash	e523e088ab2de37c	
+Lavafume Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Shaman 2/2
+Lavafume Invoker	1	family:pump-until-end-of-turn(team;3;0;{8})	{8}: Creatures you control get +3/+0 until end of turn.

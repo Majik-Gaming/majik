@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frilled Sandwalla	hash	4b24c596a6b4e403	
+Frilled Sandwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Lizard 1/1
+Frilled Sandwalla	1	family:pump-until-end-of-turn(limited-self;2;2;{1}{G})	{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

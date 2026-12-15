@@ -68,6 +68,8 @@ public static class DefinitionSource
             ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
                 when ManaCostFamily.IsCost(mana.Cost) && frame == RegenerateSelfFamily.Frame(mana.Cost, self) =>
                 $"Activated(static c => c.Mana({Literal(mana.Cost)}), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({SelfReferenceSource(self.PrintedReference, card.Card)})))",
+            ActivatedAbilityDef frame when PumpUntilEndOfTurnFamily.Activation.Of(frame) is { } pump =>
+                WritePumpActivation(pump, card.Card),
             ActivatedAbilityDef frame when SelfPtTradeFamily.Of(frame) is { } trade =>
                 $"Activated(static c => c.Mana({Literal(trade.Cost)}), static t => {{ }}, new EffectDef.ModifyPt({SelfSource(trade.Self, card.Card)}, new QuantityDef.Fixed({Number(trade.Power)}), new QuantityDef.Fixed({Number(trade.Toughness)}), DurationDef.UntilEndOfTurn))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
@@ -135,6 +137,16 @@ public static class DefinitionSource
     }
 
     private static string Number(int? value) => value!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string WritePumpActivation(PumpUntilEndOfTurnFamily.Activation pump, string cardName)
+    {
+        var costs = $"static c => c.Mana({Literal(pump.Cost)}), static t => {{ }}";
+        var amounts = $"{Number(pump.Power)}, {Number(pump.Toughness)}";
+        return pump.Self is null
+            ? $"Activated({costs}, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn({amounts}))"
+            : $"Activated({costs}, new EffectDef.ModifyPt({SelfSource(pump.Self, cardName)}, new QuantityDef.Fixed({Number(pump.Power)}), "
+                + $"new QuantityDef.Fixed({Number(pump.Toughness)}), DurationDef.UntilEndOfTurn), TimingDef.OncePerTurn)";
+    }
 
     private static string SelfSource(string? reference, string cardName) =>
         reference == Affected.ThisObject.ThisCreature.PrintedReference

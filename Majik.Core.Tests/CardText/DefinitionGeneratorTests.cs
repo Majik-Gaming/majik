@@ -77,6 +77,26 @@ public sealed class DefinitionGeneratorTests
     }
 
     [Theory]
+    [InlineData("Plated Rootwalla", true)]
+    [InlineData("Gerrard's Battle Cry", false)]
+    public void ManaOnlyPump_RegeneratesTheCommittedDefinition(string name, bool limited)
+    {
+        var row = Pool(name);
+        var generated = Written(row);
+        var frame = generated.Definition.Faces[0].Abilities.Should().ContainSingle()
+            .Which.Should().BeOfType<ActivatedAbilityDef>().Subject;
+        frame.Targets.Should().BeEmpty();
+        frame.Timing.OnceEachTurn.Should().Be(limited);
+        var pump = frame.Effect.Should().BeOfType<EffectDef.ModifyPt>().Subject;
+        pump.Duration.Should().Be(DurationDef.UntilEndOfTurn);
+        pump.Who.GetType().Should().Be(limited ? typeof(Affected.ThisObject) : typeof(Affected.Each));
+        var committed = typeof(CardDefinition).Assembly.GetTypes()
+            .Single(t => DefinitionGenerator.CardOfGenerated(t) == name);
+        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        DefinitionSource.Write(generated).Should().NotContain(row.OracleText!);
+    }
+
+    [Theory]
     [InlineData("this creature", "")]
     [InlineData("Fixture", "CardName[..7]")]
     [InlineData("Fixture the Guardian", "CardName")]
