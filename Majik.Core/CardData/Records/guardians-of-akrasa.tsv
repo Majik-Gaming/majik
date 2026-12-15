@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardians of Akrasa	hash	d57d0197b1c39e23	
+Guardians of Akrasa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 0/4
+Guardians of Akrasa	1	family:combat-keyword(defender)	Defender
+Guardians of Akrasa	2	family:exalted(1)	Exalted
