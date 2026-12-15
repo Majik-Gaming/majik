@@ -67,6 +67,13 @@ defines them ("[this] is all colors.", "[this] is colorless."; CR 604.3), which
 `PrintedFace.DefinedColors` reads for every build from a definition. Devoid is read
 as a keyword (`CardColors`).
 
+Changeling, and "[this] is every creature type", is a characteristic-defining ability (CR 604.3,
+702.73a): every build of the card gives it every creature type as its own subtypes (`Cards/Changeling`),
+and `PrintedFace.DefinesEveryCreatureType` gives the same to what reads the printed face (a permanent as
+it enters, CR 614.12). Do not read `PrintedFace.Subtypes` for a creature type: use `HasSubtype` or
+`ToCharacteristics`. A changeling another object grants or a copy's exception adds is not this: it is a
+layer-4 effect (CR 604.3a).
+
 The entering controller chooses the protector in the shared entry preparation, after
 replacements settle what enters and before its counters, so every awaited producer
 asks. A synchronous entry (the MJKB13 list) throws in a game with two or more

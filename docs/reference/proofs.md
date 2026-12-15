@@ -25,6 +25,8 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 `static-keyword` (#5945) reads standalone Hexproof on a single-face permanent outside conditional sections (CR 207.2, 702.11b). It supplies a keyword marker to the existing targeting judge, which checks the current controller and abilities at choice and resolution (CR 115, 608.2b). The proof plays each claimed card by name in four scenarios and checks a change in legality with a spell pending. Qualified keywords, keyword lists and grants require readers for their full printed wording.
 
+`changeling` (#5994) reads the line that makes a one-face card every creature type (CR 702.73a): the keyword Changeling, or "[this] is every creature type". Its games read the types in library, graveyard, exile and hand, then on the battlefield or the stack; a characteristic is not an event, so it has no replacement scenario.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage.

@@ -3056,6 +3056,22 @@ public partial class Card : ICard
         }
     }
 
+    /// <summary>Whether the card's own subtypes, those layer 4 starts from, hold every one of
+    /// <paramref name="subtypes"/>: what the card was built with, not what it is now.</summary>
+    internal bool IsBuiltWithSubtypes(IReadOnlyList<CardSubtype> subtypes) =>
+        _subtypes.Count >= subtypes.Count && new HashSet<CardSubtype>(_subtypes).IsSupersetOf(subtypes);
+
+    /// <summary><see cref="AddSubtype"/> for many at once: one pass over a set, and one re-seed (CR 613.1d). A
+    /// changeling takes every creature type (<see cref="Changeling"/>).</summary>
+    internal void AddSubtypes(IReadOnlyList<CardSubtype> subtypes)
+    {
+        var held = new HashSet<CardSubtype>(_subtypes);
+        var count = held.Count;
+        foreach (var subtype in subtypes)
+            if (held.Add(subtype)) _subtypes.Add(subtype);
+        if (held.Count != count && this is Permanent p) p.ActiveEffects?.BumpGeneration();
+    }
+
     /// <summary>
     /// CR 604.3 — power this card has while it is NOT on the battlefield, as a
     /// consequence of an off-battlefield characteristic-defining ability (e.g.
