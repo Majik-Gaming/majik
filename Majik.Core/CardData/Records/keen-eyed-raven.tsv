@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keen-Eyed Raven	hash	d3608143178f33ed	
+Keen-Eyed Raven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird 2/2
+Keen-Eyed Raven	1	family:combat-keyword(flying)	Flying
+Keen-Eyed Raven	2	family:put-counters-on-target(enters-filtered;+1/+1;1;another target creature you control)	When this creature enters, put a +1/+1 counter on another target creature you control.

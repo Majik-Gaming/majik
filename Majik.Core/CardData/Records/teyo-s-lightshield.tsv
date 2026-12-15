@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teyo's Lightshield	hash	0bbbf30b7a5a668f	
+Teyo's Lightshield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Illusion 0/3
+Teyo's Lightshield	1	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.

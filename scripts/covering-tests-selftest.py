@@ -1,0 +1,736 @@
+"""Self-test of scripts/covering-tests.py (Majik-Gaming/majik#6171). Offline: no network, no build, no test run.
+
+  python3 scripts/covering-tests.py --self-test
+
+It checks, in order:
+  1. the table: syntax, targets against the test sources, the bounds of the @always set
+     (under ALWAYS_TOTAL_LIMIT seconds in all, under ALWAYS_CLASS_LIMIT each, no game in it),
+     and that every scan or inventory class has a row;
+  2. the parser, glob, selector and printer on small cases;
+  3. the historical fixtures (scripts/covering-tests-fixtures/fixtures.json): the failing
+     test of each red head is in the selection of that head's diff, by the row the fixture names;
+  4. the whole tool against disposable git repositories: bases, dirty trees, deletions,
+     moves, hostile file names, malformed tables, and that nothing is run.
+"""
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def load_tool():
+    spec = importlib.util.spec_from_file_location("covering_tests", HERE / "covering-tests.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ct = load_tool()
+failures = []
+checks = 0
+
+
+def check(ok, what):
+    global checks
+    checks += 1
+    if not ok:
+        failures.append(what)
+        print(f"FAIL {what}")
+    return ok
+
+
+def digest(paths):
+    return hashlib.sha256("\0".join(sorted(paths)).encode("utf-8", "surrogateescape")).hexdigest()
+
+
+def git_ok(*args, cwd=ROOT):
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, stdin=subprocess.DEVNULL)
+
+
+def have(sha):
+    return git_ok("cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
+
+
+# ---- 1. the table -------------------------------------------------------------------
+
+
+def table_checks(rows, projects):
+    index = ct.Index.build(ROOT, projects, ct.tracked_test_files(ROOT, projects))
+    errors = ct.table_source_errors(rows, index)
+    check(not errors, "the table against the sources:\n  " + "\n  ".join(errors[:20]))
+
+    always = [r for r in rows if r.path == ct.ALWAYS]
+    total = sum(r.seconds for r in always)
+    errors = ct.always_budget_errors(rows)
+    check(not errors, "the always-run bounds:\n  " + "\n  ".join(errors))
+    for r in always:
+        starts = sorted({m for path in index.classes.get((r.project, r.target), []) for m in ct.GAME_START.findall(index.texts[path])})
+        check(not starts, f"{ct.TABLE}:{r.line}: @always {r.target} builds a game ({', '.join(starts)}); select it by path")
+    print(f"table: {len(rows)} rows; @always {len(always)} classes, {total:.1f} s recorded "
+          f"(limit {ct.ALWAYS_TOTAL_LIMIT:.0f}); largest {max(r.seconds for r in always):.1f} s")
+
+    # A scan, inventory or ceiling class with no row would never be chosen: decide it when it is added.
+    named = {(r.project, r.target) for r in rows if r.kind == "class"}
+    spaces = {(r.project, r.target) for r in rows if r.kind == "namespace"}
+    missing = []
+    for (project, target), paths in sorted(index.classes.items()):
+        name = target.rsplit(".", 1)[-1]
+        if project in projects and ct.SCAN_NAME.search(name) and (project, target) not in named \
+                and not any(project == p and target.startswith(ns + ".") for p, ns in spaces):
+            missing.append(f"{project} {target}")
+    check(not missing, "scan, inventory or ceiling classes with no row in the table (add an @always row if it is "
+                       "a cheap scan with no game, else a path row):\n  " + "\n  ".join(missing))
+    return index
+
+
+# ---- 2. the pieces ------------------------------------------------------------------
+
+PROJECTS = {"Majik.Core.Tests", "Majik.Core.Api.Tests", "Majik.Server.Tests"}
+GOOD = "\t".join(["@always", "Majik.Core.Tests", "class", "Zones.ZoneScanTests", "1.5", "source/inventory"])
+
+
+def parse_cases():
+    bad = {
+        "five columns": ("a\tb\tc\td\te", "5 tab-separated columns"),
+        "seven columns": (GOOD + "\textra", "7 tab-separated columns"),
+        "spaces instead of tabs": ("@always Majik.Core.Tests class X 1 e", "1 tab-separated columns"),
+        "unknown project": ("@always\tMajik.Nope.Tests\tclass\tX\t1\te", "unknown test project"),
+        "project with a path": ("@always\t../Majik.Core.Tests\tclass\tX\t1\te", "unknown test project"),
+        "unknown kind": ("@always\tMajik.Core.Tests\tmethod\tX\t1\te", "unknown kind"),
+        "empty target": ("@always\tMajik.Core.Tests\tclass\t\t1\te", "not a dotted identifier"),
+        "target with a dot at the end": ("@always\tMajik.Core.Tests\tclass\tA.\t1\te", "not a dotted identifier"),
+        "target with a space": ("@always\tMajik.Core.Tests\tclass\tA B\t1\te", "not a dotted identifier"),
+        "target with a quote": ("@always\tMajik.Core.Tests\tclass\tA'B\t1\te", "not a dotted identifier"),
+        "target with a pipe": ("@always\tMajik.Core.Tests\tclass\tA|B\t1\te", "not a dotted identifier"),
+        "target with a shell expansion": ("@always\tMajik.Core.Tests\tclass\t$(id)\t1\te", "not a dotted identifier"),
+        "target with a newline escape": ("@always\tMajik.Core.Tests\tclass\tA\\nB\t1\te", "not a dotted identifier"),
+        "target starting with a digit": ("@always\tMajik.Core.Tests\tclass\t1A\t1\te", "not a dotted identifier"),
+        "@always namespace": ("@always\tMajik.Core.Tests\tnamespace\tZones\t1\te", "an @always row is a class"),
+        "@always without seconds": ("@always\tMajik.Core.Tests\tclass\tX\t-\te", "an @always row is a class"),
+        "seconds not a number": ("@always\tMajik.Core.Tests\tclass\tX\tfast\te", "not a number"),
+        "negative seconds": ("@always\tMajik.Core.Tests\tclass\tX\t-1\te", "not a number"),
+        "no evidence": ("@always\tMajik.Core.Tests\tclass\tX\t1\t ", "empty evidence"),
+        "path starting with @": ("@ci-only\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "absolute path": ("/etc/**\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "parent path": ("../x/**\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "path with a space": ("a b/**\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "path with a backslash": ("a\\b\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "path with a dollar": ("$HOME/**\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "path with a backtick": ("a`id`\tMajik.Core.Tests\tclass\tX\t1\te", "safe repo-relative glob"),
+        "double star inside a segment": ("a**b/x\tMajik.Core.Tests\tclass\tX\t-\te", "whole segment"),
+        "touched with a target": ("a/**/*.cs\tMajik.Core.Tests\ttouched\tX\t-\te", "a touched row has"),
+        "touched @always": ("@always\tMajik.Core.Tests\ttouched\t-\t-\te", "a touched row has"),
+        "duplicate": (GOOD + "\n" + GOOD, "duplicate"),
+        "a NUL byte": ("a\0b", "NUL"),
+        "only comments": ("# nothing\n\n", "no rows"),
+    }
+    for what, (text, expected) in bad.items():
+        rows, errors = ct.parse_table(text, PROJECTS, "t.tsv")
+        check(any(expected in e for e in errors), f"parse_table rejects {what} ({errors})")
+        check(all(e.startswith("t.tsv:") or e.startswith("t.tsv ") or e.startswith("t.tsv:") for e in errors), f"parse_table diagnostics name file and line for {what}")
+    rows, errors = ct.parse_table("# c\n\n" + GOOD + "\r\n", PROJECTS, "t.tsv")
+    check(len(rows) == 1 and not errors, f"parse_table takes comments, blank lines and CRLF ({errors})")
+    rows, errors = ct.parse_table(
+        "a/**\tMajik.Core.Tests\tnamespace\tZones\t-\tgood\nb/*.cs\tMajik.Core.Tests\tclass\tA.B\t2\tgood", PROJECTS, "t.tsv")
+    check(len(rows) == 2 and not errors, f"parse_table takes namespace and class rows ({errors})")
+
+
+def budget_cases():
+    def always(n, seconds):
+        return rows_of("\n".join(tsv("@always", "Majik.Core.Tests", "class", f"A.Scan{i}Tests", str(seconds), "e") for i in range(n)))
+    check(not ct.always_budget_errors(always(11, 9.5)), "budget: eleven classes of 9.5 s are inside the bounds")
+    check(ct.always_budget_errors(always(13, 9.5)), "budget: thirteen classes of 9.5 s (123.5 s) break the total")
+    check(ct.always_budget_errors(always(1, 10.0)), "budget: a class of 10 s is selected by path, not always")
+    check(not ct.always_budget_errors(always(1, 9.99)), "budget: a class of 9.99 s may be always")
+    check(any("@always" in e for e in ct.always_budget_errors(always(12, 10.0))), "budget: the diagnostic names the table")
+
+
+def glob_cases():
+    cases = [
+        ("a/**", "a/b", True), ("a/**", "a/b/c/d.cs", True), ("a/**", "a", False), ("a/**", "ab/c", False),
+        ("a/*/c", "a/b/c", True), ("a/*/c", "a/b/x/c", False), ("a/**/c", "a/c", True), ("a/**/c", "a/b/x/c", True),
+        ("a/*.cs", "a/x.cs", True), ("a/*.cs", "a/x/y.cs", False), ("a/?.cs", "a/x.cs", True), ("a/?.cs", "a/xy.cs", False),
+        ("a/Convoke*.cs", "a/ConvokeAssignment.cs", True), ("a/Convoke*.cs", "a/convoke.cs", False),
+        ("a/x.cs", "a/x.cs", True), ("a/x.cs", "a/xycs", False), ("a/x.cs", "A/x.cs", False),
+        ("a/**", "a/b\nc", True), ("a/*.cs", "a/$(x).cs", True), ("a/*.cs", "a/b c.cs", True),
+        ("**/*.cs", "x.cs", True), ("**/*.cs", "a/b/x.cs", True),
+    ]
+    for pattern, path, expected in cases:
+        check(bool(ct.glob_regex(pattern).fullmatch(path)) == expected, f"glob {pattern!r} on {path!r} is {expected}")
+
+
+def rows_of(text, projects=PROJECTS):
+    rows, errors = ct.parse_table(text, projects, "t.tsv")
+    assert not errors, errors
+    return rows
+
+
+def tsv(*cells):
+    return "\t".join(cells)
+
+
+def select_cases():
+    rows = rows_of("\n".join([
+        tsv("@always", "Majik.Core.Tests", "class", "Scans.AlwaysScanTests", "1", "e"),
+        tsv("src/Zones/**", "Majik.Core.Tests", "class", "Zones.ZoneTests", "2", "e"),
+        tsv("src/Zones/**", "Majik.Core.Api.Tests", "namespace", "Families", "-", "e"),
+        tsv("src/Zones/Special.cs", "Majik.Core.Tests", "class", "Zones.SpecialTests", "2", "e"),
+        tsv("Majik.Core.Tests/**/*.cs", "Majik.Core.Tests", "touched", "-", "-", "e"),
+    ]))
+    picks, touched, unmatched = ct.select([], rows)
+    check(not picks and not touched and not unmatched, "select: an empty diff selects nothing, not even @always")
+    picks, touched, unmatched = ct.select(["docs/x.md"], rows)
+    check(set(picks) == {"Majik.Core.Tests"} and set(picks["Majik.Core.Tests"]) == {("class", "Scans.AlwaysScanTests")}
+          and unmatched == ["docs/x.md"], "select: a docs-only diff gets the @always rows only")
+    picks, touched, unmatched = ct.select(["src/Zones/Special.cs", "src/Zones/Other.cs", "src/Zones/Other.cs"], rows)
+    check(set(picks["Majik.Core.Tests"]) == {("class", "Scans.AlwaysScanTests"), ("class", "Zones.ZoneTests"), ("class", "Zones.SpecialTests")}
+          and ("namespace", "Families") in picks["Majik.Core.Api.Tests"], "select: path rows union, a path counted once")
+    picks, touched, unmatched = ct.select(["Majik.Core.Tests/Zones/A.cs"], rows)
+    check(touched == [("Majik.Core.Tests", "Majik.Core.Tests/Zones/A.cs")], "select: a changed test file is a touched request")
+
+    check(ct.collapse({("class", "A.B.C"), ("namespace", "A.B"), ("class", "A.X"), ("namespace", "A.B"), ("class", "AB.C")})
+          == [("namespace", "A.B"), ("class", "A.X"), ("class", "AB.C")], "collapse: descendants of a namespace go, a prefix collision stays")
+    lines = ct.render({"Majik.Core.Tests": {("class", "Zones.B"), ("class", "Zones.A"), ("namespace", "Costs")}})
+    check(lines == ["tools/test-slot.sh -- dotnet test Majik.Core.Tests --no-build --filter "
+                    "'FullyQualifiedName~Majik.Core.Tests.Costs.|FullyQualifiedName~Majik.Core.Tests.Zones.A.|FullyQualifiedName~Majik.Core.Tests.Zones.B.'"],
+          f"render: one sorted line per project with the trailing dots ({lines})")
+    check(ct.render({}) == [], "render: nothing selected prints nothing")
+    long = {("class", f"Ns{i % 7}.Class{i:05d}Tests") for i in range(3000)}
+    lines = ct.render({"Majik.Core.Tests": long})
+    check(len(lines) > 1 and all(len(line) <= ct.MAX_LINE + 200 for line in lines), f"render: splits a long selection ({len(lines)} lines)")
+    got = sorted(c for line in lines for c in re.findall(r"~Majik\.Core\.Tests\.([\w.]+)\.", line))
+    check(got == sorted(t for _, t in long) and len(set(got)) == len(got), "render: the pieces are disjoint and complete")
+    for bad in ("A B", "A'B", "A;B", "$(x)", "A\nB", "A.", ""):
+        try:
+            ct.render({"Majik.Core.Tests": {("class", bad)}})
+            check(False, f"render refuses target {bad!r}")
+        except ct.Problem:
+            check(True, "")
+    try:
+        ct.render({"Majik.Core.Tests; id": {("class", "A")}})
+        check(False, "render refuses a hostile project")
+    except ct.Problem:
+        check(True, "")
+    hostile = ["src/Zones/new\nline.cs", "src/Zones/tab\tname.cs", "src/Zones/*.cs", "src/Zones/$(id) `id`;'x'.cs",
+               "Majik.Core/Odd\nDir/\x1b[31m.cs", "src/Zones/\u202e.cs", "src/Zones/\udcff.cs"]
+    notes = []
+    chosen = ct.selection_of(lambda p: None, hostile, rows, {"Majik.Core.Tests"}, notes)
+    printed = ct.render(chosen)
+    check(printed and all(SAFE_LINE.match(line) for line in printed), f"hostile names (newline, tab, quotes, escapes) select only by the glob ({printed[:1]})")
+    check(notes and "\\x0a" in "".join(notes) and all(c in "\n" or " " <= c < "\x7f" for c in "\n".join(notes)), f"hostile names are escaped in the notes ({notes})")
+    check(ct.show("a\nb\x1b[31m‮") == "a\\x0ab\\x1b[31m\\x202e", "show: control and format characters are escaped")
+
+    ns, classes, tests, problem = ct.parse_cs("using X;\nnamespace Majik.Core.Tests.Zones;\n\npublic class A\n{\n    [Fact]\n    public void T() {}\n    private class Nested {}\n}\n\ninternal sealed partial class B {}\n")
+    check((ns, classes, tests, problem) == ("Majik.Core.Tests.Zones", ["A", "B"], True, None), f"parse_cs: file-scoped namespace, top-level classes only ({ns}, {classes})")
+    check(ct.parse_cs("namespace A.B\n{\n    public class C {}\n}\n")[3] is not None, "parse_cs: a block-scoped namespace is a problem, not a guess")
+    check(ct.parse_cs("public class G {}\n")[:2] == ("", ["G"]), "parse_cs: the global namespace is empty")
+    check(ct.relative_target("Majik.Core.Tests", "Majik.Core.Tests", "X") == "X"
+          and ct.relative_target("Majik.Core.Tests", "Majik.Core.Tests.A.B", "X") == "A.B.X"
+          and ct.relative_target("Majik.Core.Tests", "Majik.Core.TestsX", "X") is None
+          and ct.relative_target("Majik.Core.Tests", "Other", "X") is None, "relative_target: below the root namespace only")
+
+
+# ---- 3. the historical fixtures ------------------------------------------------------
+
+
+def fixture_selection(fx, rows, objects):
+    """(picks, selection) of a fixture's diff: its path rows and the classes of its changed test files.
+    With the commits in this clone the test files are read from the head and compared with what the
+    fixture stored; without them the stored classes are used (and said so by the caller)."""
+    picks, touched, _ = ct.select(fx["paths"], rows)
+    selection = {p: set(t) for p, t in picks.items()}
+    stored = {(t["project"], t["class"]) for t in fx.get("touched", [])}
+    found = stored
+    if objects:
+        def reader(rel):
+            shown = git_ok("show", f"{fx['head']}:{rel}")
+            return shown.stdout.decode("utf-8-sig", "replace") if shown.returncode == 0 else None
+
+        found = {(p, t) for p, ts in ct.touched_classes(reader, touched, []).items() for _, t in ts}
+        check(found == stored, f"fixture {fx['name']}: the test files it changed declare the stored classes")
+    for project, target in found:
+        selection.setdefault(project, set()).add(("class", target))
+    return picks, selection
+
+
+def replay(fx, rows, objects):
+    """Problems with one fixture against a table: [] when every expectation holds."""
+    problems = []
+    picks, selection = fixture_selection(fx, rows, objects)
+    filters = {}
+    for command in ct.render(selection):
+        prefix, expression, _ = command.split("'")
+        project = prefix.split()[4]
+        filters.setdefault(project, []).extend(expression.split("|"))
+    for want in fx["expect"]:
+        key = ("class", want["class"])
+        via = "none"
+        if key in selection.get(want["project"], set()):
+            rows_for = picks.get(want["project"], {}).get(key)
+            via = "touched" if not rows_for else "always" if any(r.path == ct.ALWAYS for r in rows_for) else "path"
+        if via != want["via"]:
+            problems.append(f"{fx['name']}: {want['project']} {want['class']} is selected by '{via}', the fixture says '{want['via']}'")
+        for method in want.get("methods") or [""]:
+            name = f"{want['project']}.{want['class']}.{method}"
+            selected = any(f"FullyQualifiedName~{name}".startswith(clause)
+                           for clause in filters.get(want["project"], []))
+            if selected != (want["via"] != "none"):
+                problems.append(f"{fx['name']}: the printed filter gives the wrong selection for {name}")
+    return problems, selection
+
+
+def fixture_checks(rows):
+    path = ROOT / ct.FIXTURES / "fixtures.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    summary = {"always": 0, "path": 0, "none": 0}
+    methods_total = 0
+    missing_objects = 0
+    for fx in data["fixtures"]:
+        check(digest(fx["paths"]) == fx["digest"], f"fixture {fx['name']}: the stored paths match their digest")
+        if not fx.get("budget"):
+            run = fx.get("run")
+            check(isinstance(run, int) and run > 0 and all(want.get("methods") for want in fx["expect"]),
+                  f"fixture {fx['name']}: record the CI run and its failing methods")
+        objects = have(fx["base"]) and have(fx["head"])
+        if objects:
+            raw = git_ok("diff", "--no-renames", "--name-only", "-z", fx["base"], fx["head"], "--").stdout
+            actual = [p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p]
+            check(digest(actual) == fx["digest"], f"fixture {fx['name']}: the diff in this clone is the stored one (regenerate: see {ct.FIXTURES}/README.md)")
+        else:
+            missing_objects += 1
+        problems, selection = replay(fx, rows, objects)
+        check(not problems, "\n  ".join(problems) or "fixture")
+        if fx.get("logged"):
+            for want in fx["expect"]:
+                count = len(want["methods"])
+                methods_total += count
+                summary[want["via"]] += count
+        if fx.get("budget"):
+            seconds, unknown = ct.estimate(selection, rows)
+            check(unknown == 0, f"fixture {fx['name']}: every selected target has recorded seconds ({unknown} do not)")
+            check(seconds < fx["budget"], f"fixture {fx['name']}: the selection records {seconds:.0f} s; the bound is under {fx['budget']} s")
+            print(f"fixture {fx['name']}: {seconds:.0f} s recorded (bound {fx['budget']} s)")
+        for kind, want_found in (("absent", 1), ("present", 0)):
+            for item in fx.get(kind, []):
+                if not have(item["at"]):
+                    print(f"note: {item['at'][:9]} is not in this clone; {item['class']} {kind} there is taken from the fixture")
+                    continue
+                found = git_ok("grep", "-q", "-e", f"class {item['class']}\\b", item["at"], "--", item["project"])
+                check(found.returncode == want_found, f"fixture {fx['name']}: {item['class']} is {kind} at {item['at'][:9]}")
+        # A negative control: with the path rows of one expected class removed, the replay must fail.
+        for want in fx["expect"]:
+            if want["via"] == "path":
+                trimmed = [r for r in rows if not (r.project == want["project"] and r.kind == "class" and r.target == want["class"] and r.path != ct.ALWAYS)]
+                again, _ = replay(fx, trimmed, objects)
+                check(again, f"negative control: without its path rows, {want['class']} is missed in {fx['name']}")
+                break
+    if missing_objects:
+        print(f"note: {missing_objects} fixture(s) replayed from their stored path lists: their commits are not in this clone")
+    print(f"fixtures: {len(data['fixtures'])}; the logged failing methods ({methods_total}): {summary['always']} caught by @always, "
+          f"{summary['path']} by a path row, {summary['none']} by no row")
+
+
+# ---- 4. disposable repositories ------------------------------------------------------
+
+MINI_TABLE = "\n".join([
+    "# test table",
+    tsv("@always", "Majik.Core.Tests", "class", "Zones.ZoneScanTests", "1", "source/inventory"),
+    tsv("Majik.Core/Zones/**", "Majik.Core.Tests", "class", "Zones.ZoneTests", "2", "#1 zones"),
+    tsv("Majik.Core/Zones/**", "Majik.Core.Api.Tests", "namespace", "Families", "-", "#1 zones"),
+    tsv("Majik.Core/Zones/**", "Majik.Core.Api.Tests", "class", "Families.OneFamilyTests", "-", "#1 zones"),
+    tsv("Majik.Core/Costs/Pay.cs", "Majik.Core.Tests", "class", "Costs.PayTests", "3", "#2 pay"),
+    tsv("Majik.Core.Tests/**/*.cs", "Majik.Core.Tests", "touched", "-", "-", "a changed test runs"),
+    tsv("Majik.Core.Api.Tests/**/*.cs", "Majik.Core.Api.Tests", "touched", "-", "-", "a changed test runs"),
+    "",
+])
+SAFE_LINE = re.compile(r"^tools/test-slot\.sh -- dotnet test Majik(?:\.[A-Za-z0-9]+)+ --no-build --filter '[A-Za-z0-9_.~|]+'$")
+
+
+def write(root, rel, text="", binary=False):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text if binary else text.encode("utf-8"))
+    return path
+
+
+def csfile(namespace, *classes, tests=True):
+    body = "".join(f"public class {c}\n{{\n{'    [Fact]' + chr(10) if tests else ''}    public void T() {{ }}\n}}\n\n" for c in classes)
+    return f"using Xunit;\nnamespace {namespace};\n\n{body}"
+
+
+class Repo:
+    def __init__(self, tmp):
+        self.root = pathlib.Path(tmp)
+        self.env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t",
+                    "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+    def git(self, *args, check=True):
+        process = subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, env=self.env, stdin=subprocess.DEVNULL)
+        if check and process.returncode:
+            raise RuntimeError(f"git {args}: {process.stderr.decode()}")
+        return process.stdout.decode()
+
+    def commit(self, message="c"):
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+        return self.git("rev-parse", "HEAD").strip()
+
+    def run(self, *argv, table=None):
+        out, err = io.StringIO(), io.StringIO()
+        status = ct.run(self.root, argv[0] if argv else ct.DEFAULT_BASE, out, err)
+        return status, out.getvalue(), err.getvalue()
+
+
+def make_repo(tmp):
+    repo = Repo(tmp)
+    repo.git("init", "-q", "-b", "main")
+    write(repo.root, ".gitignore", "ignored/\n*.log\n")
+    write(repo.root, ct.TABLE, MINI_TABLE)
+    for project in ("Majik.Core.Tests", "Majik.Core.Api.Tests", "Majik.Server.Tests"):
+        write(repo.root, f"{project}/{project}.csproj", "<Project/>")
+    write(repo.root, "Majik.Core.Tests/Zones/ZoneScanTests.cs", csfile("Majik.Core.Tests.Zones", "ZoneScanTests"))
+    write(repo.root, "Majik.Core.Tests/Zones/ZoneTests.cs", csfile("Majik.Core.Tests.Zones", "ZoneTests"))
+    write(repo.root, "Majik.Core.Tests/Costs/PayTests.cs", csfile("Majik.Core.Tests.Costs", "PayTests"))
+    write(repo.root, "Majik.Core.Api.Tests/Families/OneFamilyTests.cs", csfile("Majik.Core.Api.Tests.Families", "OneFamilyTests"))
+    write(repo.root, "Majik.Core/Zones/Zone.cs", "class Z {}\n")
+    write(repo.root, "Majik.Core/Costs/Pay.cs", "class P {}\n")
+    write(repo.root, "Majik.Core/Other/Thing.cs", "class T {}\n")
+    write(repo.root, "docs/a.md", "x\n")
+    repo.commit("base")
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    return repo
+
+
+def lines_of(text):
+    return [line for line in text.splitlines() if line and not line.startswith("#")]
+
+
+def repo_checks(real_rows):
+    with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+
+        status, out, err = repo.run()
+        check((status, out, err) == (0, "", ""), f"a clean tree prints nothing ({status}, {out!r}, {err!r})")
+
+        repo.git("checkout", "-q", "-b", "work")
+        status, out, err = repo.run()
+        check((status, out, err) == (0, "", ""), "a branch with no change prints nothing")
+
+        # Tooling only: the always rows, and the closing line.
+        write(root, "tools/x.sh", "echo\n")
+        write(root, ".github/workflows/b.yml", "name: example\n")
+        status, out, err = repo.run()
+        check(status == 0 and lines_of(out) == [
+            "tools/test-slot.sh -- dotnet test Majik.Core.Tests --no-build --filter 'FullyQualifiedName~Majik.Core.Tests.Zones.ZoneScanTests.'"],
+            f"a tooling diff selects the always rows ({out!r})")
+        check(out.rstrip("\n").endswith(ct.LAST_LINE), "the output ends with the line saying a green selection certifies nothing")
+        check(out.splitlines()[0].startswith("# 2 changed file(s) since "), f"the header counts the changed files ({out.splitlines()[0]!r})")
+        repo.commit("tooling")
+
+        # A path row, committed.
+        write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
+        status, out, err = repo.run()
+        got = lines_of(out)
+        check(status == 0 and len(got) == 2 and "Majik.Core.Api.Tests --no-build --filter 'FullyQualifiedName~Majik.Core.Api.Tests.Families.'" in got[0]
+              and "Zones.ZoneScanTests.|FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests." in got[1], f"a path row adds its classes and namespaces, collapsed ({got})")
+        first = out
+        status, again, _ = repo.run()
+        check(again == first, "the output is deterministic")
+        # Dirty states: unstaged, staged, untracked, ignored.
+        repo.commit("zone")
+        write(root, "Majik.Core/Costs/Pay.cs", "class P2 {}\n")
+        status, out, err = repo.run()
+        check("Costs.PayTests." in out and "Zones.ZoneTests." in out, f"an unstaged edit and the committed one both count ({out!r})")
+        repo.git("add", "Majik.Core/Costs/Pay.cs")
+        status, out2, _ = repo.run()
+        check(out2 == out, "staged and unstaged are the same")
+        write(root, "ignored/new.cs", "x\n")
+        write(root, "noise.log", "x\n")
+        status, out3, _ = repo.run()
+        check(out3 == out2, "ignored files change nothing")
+        write(root, "Majik.Core/Costs/New.cs", "class N {}\n")
+        status, out4, _ = repo.run()
+        check(out4.splitlines()[0] != out3.splitlines()[0], "an untracked file that git does not ignore counts")
+        repo.commit("pay")
+
+        # Explicit bases.
+        first_sha = repo.git("rev-parse", "origin/main").strip()
+        status, out, err = repo.run(first_sha)
+        check(status == 0 and "Costs.PayTests." in out, "an explicit base by sha")
+        status, out, err = repo.run("origin/main")
+        check(status == 0 and "Costs.PayTests." in out, "an explicit base by name")
+        status, out, err = repo.run("HEAD")
+        check((status, out, err) == (0, "", ""), "base HEAD on a clean tree prints nothing")
+        repo.git("tag", "-m", "annotated", "v1", first_sha)
+        status, out, err = repo.run("v1")
+        check(status == 0 and "Costs.PayTests." in out, "an annotated tag as the base")
+        for bad in ("nope", "-x", "--help", "origin/main; touch pwned", "$(touch pwned)", "HEAD\nHEAD", "", "refs/heads/../x"):
+            status, out, err = repo.run(bad)
+            check(status == 2 and out == "" and "not a commit" in err, f"a bad base {bad!r} is refused on stderr only ({status}, {err!r})")
+        check(not (root / "pwned").exists(), "a base is never evaluated")
+
+        # Upstream-only edits are not in the diff.
+        repo.git("checkout", "-q", "main")
+        write(root, "Majik.Core/Other/Upstream.cs", "class U {}\n")
+        write(root, "Majik.Core/Zones/Upstream.cs", "class UZ {}\n")
+        repo.commit("upstream")
+        repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        repo.git("checkout", "-q", "work")
+        status, out, err = repo.run()
+        check(status == 0 and "Zones.ZoneTests." in out and "upstream" not in err.lower(), "upstream-only edits are measured from the merge base, so the diff is the branch's own")
+        repo.git("merge", "-q", "--no-edit", "origin/main")
+        status, out, err = repo.run()
+        check(status == 0 and "Costs.PayTests." in out, "after a merge of main the diff is still the branch's own")
+
+        # No common ancestor.
+        repo.git("checkout", "-q", "--orphan", "orphan")
+        repo.git("rm", "-rq", "--cached", ".")
+        write(root, "o.txt", "o\n")
+        orphan = repo.commit("orphan")
+        status, out, err = repo.run()
+        check(status == 2 and out == "" and "no common ancestor" in err, f"no merge base is an error ({status}, {err!r})")
+        repo.git("checkout", "-q", "-f", "work")
+
+        with tempfile.TemporaryDirectory(prefix="covering-tests-shallow-") as shallow:
+            clone = Repo(shallow)
+            clone.git("clone", "-q", "--depth=1", "--no-single-branch", "--branch", "work", root.as_uri(), ".")
+            check(clone.git("rev-parse", "--is-shallow-repository").strip() == "true", "the clone is shallow")
+            status, out, err = clone.run()
+            check(status == 2 and out == "" and "deepen this shallow clone" in err,
+                  f"a missing shallow merge base is diagnosed ({status}, {err!r})")
+            write(clone.root, "tools/new.sh", "# change\n")
+            status, out, err = clone.run("HEAD")
+            check(status == 0 and "ZoneScanTests." in out, "a shallow clone can use an available base")
+
+        # Deletions and moves count on both sides.
+        repo.git("rm", "-q", "Majik.Core/Zones/Zone.cs")
+        status, out, err = repo.run()
+        check(status == 0 and "Zones.ZoneTests." in out, "a deleted file still selects what its path selects")
+        repo.git("reset", "-q", "--hard")
+        repo.git("mv", "Majik.Core/Costs/Pay.cs", "Majik.Core/Other/Pay.cs")
+        status, out, err = repo.run()
+        check(status == 0 and "Costs.PayTests." in out, "a move counts its old path too")
+        repo.git("reset", "-q", "--hard")
+
+        # Changed and deleted test files.
+        write(root, "Majik.Core.Tests/Costs/PayTests.cs", csfile("Majik.Core.Tests.Costs", "PayTests", "OtherPayTests"))
+        status, out, err = repo.run()
+        check("Costs.OtherPayTests." in out and "Costs.PayTests." in out, f"a changed test file selects every class in it ({out!r})")
+        write(root, "Majik.Core.Tests/Costs/Helper.cs", csfile("Majik.Core.Tests.Costs", "HelperThing", tests=False))
+        status, out, err = repo.run()
+        check("HelperThing" not in out and "a helper" in err, f"a changed helper names no test class and says so on stderr ({err!r})")
+        write(root, "Majik.Core.Tests/Costs/Global.cs", "using Xunit;\npublic class GlobalTests { [Fact] public void T() {} }\n")
+        status, out, err = repo.run()
+        check("GlobalTests" not in out and "global namespace" in err, "a class in the global namespace is named on stderr, not guessed")
+        write(root, "Majik.Core.Tests/Costs/Block.cs", "namespace Majik.Core.Tests.Costs\n{\n    public class BlockTests { }\n}\n")
+        status, out, err = repo.run()
+        check("BlockTests" not in out and "block-scoped" in err, "a block-scoped namespace is named on stderr, not guessed")
+        write(root, "Majik.Core.Tests/Costs/Outside.cs", csfile("Elsewhere.Costs", "OutsideTests"))
+        status, out, err = repo.run()
+        check("OutsideTests" not in out and "outside Majik.Core.Tests" in err, "a namespace outside the project's is named on stderr")
+        new_project = "Majik.Example.Tests"
+        write(root, f"{new_project}/{new_project}.csproj", "<Project/>")
+        write(root, f"{new_project}/ExampleTests.cs", csfile(new_project, "ExampleTests"))
+        status, out, err = repo.run()
+        check(status == 0 and f"{new_project}: changed test project files without a row" in err,
+              f"a new, unmapped test project is reported ({status}, {err!r})")
+        repo.git("clean", "-fdq")
+        repo.git("reset", "-q", "--hard")
+        write(root, "Majik.Core.Tests/Misc/GoneTests.cs", csfile("Majik.Core.Tests.Misc", "GoneTests"))
+        repo.commit("a test with no row")
+        os.remove(root / "Majik.Core.Tests/Costs/PayTests.cs")
+        status, out, err = repo.run()
+        check(status == 1 and out == "" and "stale target" in err and "Costs.PayTests" in err,
+              f"a row for a deleted test class is stale: the tool says which row to remove ({status}, {err!r})")
+        repo.git("checkout", "-q", "--", "Majik.Core.Tests/Costs/PayTests.cs")
+        os.remove(root / "Majik.Core.Tests/Misc/GoneTests.cs")
+        status, out, err = repo.run()
+        check(status == 0 and "GoneTests" not in out, f"a deleted test file with no row is not an error and runs nothing ({status}, {err!r})")
+        repo.git("checkout", "-q", "--", ".")
+
+        # Hostile file names: nothing evaluated, nothing unsafe printed.
+        repo.git("reset", "-q", "--hard")
+        hostile = ["$(touch pwned).cs", "a b.cs", "x';touch pwned;'.cs", "`touch pwned`.cs", "a&b|c>d.cs", "-rf.cs", "--help.cs",
+                   "tab\tname.cs", "new\nline.cs", "é.cs", "*.cs", "%s%n.cs"]
+        made = []
+        for name in hostile:
+            try:
+                write(root, f"Majik.Core/Zones/{name}", "x\n")
+                write(root, f"Majik.Core/Weird dir/{name}", "x\n")
+                write(root, f"Majik.Core.Tests/Zones/{name}", csfile("Majik.Core.Tests.Zones", "Hostile" + str(len(made))))
+                made.append(name)
+            except (OSError, ValueError):
+                print(f"note: this file system cannot hold the file name {name!r}; skipped here, CI runs it on Linux")
+        status, out, err = repo.run()
+        printed = lines_of(out)
+        check(status == 0 and printed and all(SAFE_LINE.match(line) for line in printed), f"every printed line is safe to paste ({printed[:3]})")
+        check(not (root / "pwned").exists() and not list(root.glob("pwned*")), "no file name was evaluated")
+        check(all(c in "\n\r\t" or " " <= c < "\x7f" for c in out + err), "nothing unprintable reaches the terminal")
+        check("Majik.Core.Tests.Zones.Hostile0." in out, "a hostile name's own classes are selected by name from its content")
+        check("Zones.ZoneTests." in out, "a hostile name under a ** row still selects the row's classes")
+        repo.git("clean", "-fdq")
+
+        # Unmatched production paths are reported, once per directory.
+        write(root, "Majik.Core/Brand/New/One.cs", "x\n")
+        write(root, "Majik.Core/Brand/New/Two.cs", "x\n")
+        status, out, err = repo.run()
+        check(err.count("Majik.Core/Brand/New/") == 1 and "no row covers 2 changed file(s)" in err, f"unmatched files are grouped ({err!r})")
+        repo.git("clean", "-fdq")
+
+        # The tool refuses a bad table, on stderr only.
+        good_table = (root / ct.TABLE).read_text(encoding="utf-8")
+        write(root, "Majik.Core/Zones/Zone.cs", "class Z3 {}\n")
+        for what, text, expected in (
+                ("a malformed row", good_table + "a\tb\n", "columns"),
+                ("a stale class", good_table + tsv("Majik.Core/Zones/**", "Majik.Core.Tests", "class", "Zones.NoSuchTests", "1", "e") + "\n", "stale target"),
+                ("a stale namespace", good_table + tsv("Majik.Core/Zones/**", "Majik.Core.Tests", "namespace", "NoSuchSpace", "-", "e") + "\n", "stale target"),
+                ("a missing table", None, "is missing"),
+                ("an empty table", "# nothing\n", "no rows")):
+            if text is None:
+                (root / ct.TABLE).unlink()
+            else:
+                write(root, ct.TABLE, text)
+            status, out, err = repo.run()
+            check(status in (1, 2) and out == "" and expected in err, f"{what} is refused on stderr only ({status}, {err!r})")
+            write(root, ct.TABLE, good_table)
+        # A stale row in a row no path selected is not a runtime error (the self-test finds it).
+        write(root, ct.TABLE, good_table + tsv("Majik.Core/Never/**", "Majik.Core.Tests", "class", "Never.NoSuchTests", "1", "e") + "\n")
+        status, out, err = repo.run()
+        check(status == 0 and "NoSuchTests" not in out, "a stale row nothing selected does not stop a run")
+        write(root, ct.TABLE, good_table)
+        # A class declared in the global namespace cannot be a row.
+        write(root, "Majik.Core.Tests/Globals.cs", "using Xunit;\npublic class GlobalScan { [Fact] public void T() {} }\n")
+        write(root, ct.TABLE, good_table + tsv("Majik.Core/Zones/**", "Majik.Core.Tests", "class", "GlobalScan", "1", "e") + "\n")
+        status, out, err = repo.run()
+        check(status == 1 and "global namespace" in err, f"a row naming a global-namespace class says so ({err!r})")
+        repo.git("checkout", "-q", "--", ".")
+        repo.git("clean", "-fdq")
+
+        # Chunking through the whole tool: a table with many rows prints several disjoint lines.
+        many = "".join(tsv("Majik.Core/Zones/**", "Majik.Core.Tests", "class", f"Big.Class{i:05d}Tests", "-", "e") + "\n" for i in range(2600))
+        write(root, ct.TABLE, good_table + many)
+        # (the classes must exist for the stale check: write them in a few files)
+        for chunk in range(0, 2600, 200):
+            write(root, f"Majik.Core.Tests/Big/Big{chunk}.cs", csfile("Majik.Core.Tests.Big", *[f"Class{i:05d}Tests" for i in range(chunk, min(chunk + 200, 2600))]))
+        write(root, "Majik.Core/Zones/Zone.cs", "class Z4 {}\n")
+        status, out, err = repo.run()
+        printed = [line for line in lines_of(out) if "Majik.Core.Tests " in line]
+        check(status == 0 and len(printed) >= 2 and all(len(line) <= ct.MAX_LINE + 200 and SAFE_LINE.match(line) for line in printed),
+              f"a long selection is split into pasteable lines ({len(printed)} lines, longest {max(map(len, printed), default=0)})")
+        repo.git("checkout", "-q", "--", ".")
+        repo.git("clean", "-fdq")
+
+        # The launcher, as an agent runs it: nothing is run, from any directory, and it names bad usage.
+        launcher_checks(repo)
+
+
+def launcher_checks(repo):
+    root = repo.root
+    shutil.copy(HERE / "covering-tests.py", write(root, "scripts/covering-tests.py"))
+    shutil.copy(HERE / "covering-tests-selftest.py", write(root, "scripts/covering-tests-selftest.py"))
+    shutil.copy(ROOT / "tools" / "covering-tests.sh", write(root, "tools/covering-tests.sh"))
+    calls = root.parent / (root.name + "-calls.txt")
+    for fake in ("bin/dotnet", "tools/test-slot.sh"):
+        write(root, fake, f"#!/bin/sh\nprintf '%s\\n' \"$0\" \"$@\" >> '{calls.as_posix()}'\n")
+        os.chmod(root / fake, 0o755)
+    bash = shutil.which("bash")
+    if not bash:
+        print("note: no bash on PATH; the launcher is not exercised here")
+        return
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "tooling")
+    write(root, "Majik.Core/Zones/Zone.cs", "class Z5 {}\n")
+    env = {**repo.env, "PATH": str(root / "bin") + os.pathsep + os.environ["PATH"]}
+
+    def launch(*args, cwd=None):
+        return subprocess.run([bash, str(root / "tools" / "covering-tests.sh"), *args], capture_output=True, text=True,
+                              env=env, cwd=str(cwd or root), stdin=subprocess.DEVNULL, errors="replace")
+
+    done = launch()
+    check(done.returncode == 0 and "Zones.ZoneTests." in done.stdout and done.stdout.rstrip().endswith(ct.LAST_LINE), f"the launcher prints the lines ({done.returncode}, {done.stderr!r})")
+    elsewhere = launch(cwd=root / "docs")
+    check(elsewhere.stdout == done.stdout, "the launcher gives the same answer from another directory")
+    check(not calls.exists(), "the launcher ran no dotnet and no test wrapper")
+    for args, why in ((("a", "b"), "two arguments"), (("--bogus",), "an option"), (("nope",), "a bad base")):
+        got = launch(*args)
+        check(got.returncode == 2 and got.stdout == "" and got.stderr, f"the launcher refuses {why} on stderr only ({got.returncode}, {got.stderr[:80]!r})")
+    check(not calls.exists(), "nothing was run on the refusals either")
+    # The emitted lines would run under the wrapper if pasted: check one through a fake, to see the quoting hold.
+    line = next(line for line in lines_of(done.stdout) if "|" in line)
+    run = subprocess.run([bash, "-c", line], capture_output=True, text=True, cwd=str(root), env=env, stdin=subprocess.DEVNULL)
+    args = calls.read_text().splitlines()[1:] if calls.exists() else []
+    check(run.returncode == 0 and args == ["--", "dotnet", "test", "Majik.Core.Tests", "--no-build", "--filter",
+                                           line.split("'")[1]],
+          f"a pasted line reaches the wrapper unchanged with one --filter argument ({run.stderr!r})")
+
+
+# ---- the whole -------------------------------------------------------------------------
+
+
+def self_test():
+    projects = ct.test_projects(ROOT)
+    text = ct.read_text(ROOT / ct.TABLE)
+    if text is None:
+        print(f"{ct.TABLE} is missing")
+        return 1
+    rows, errors = ct.parse_table(text, projects)
+    if errors:
+        print("\n".join(errors))
+        return 1
+    table_checks(rows, projects)
+    parse_cases()
+    budget_cases()
+    glob_cases()
+    select_cases()
+    fixture_checks(rows)
+    repo_checks(rows)
+    if failures:
+        print(f"\n{len(failures)} of {checks} checks failed")
+        return 1
+    print(f"covering-tests self-test: {checks} checks passed")
+    return 0
+
+
+def new_fixture(name, pr, base, head):
+    """Print the fixture entry for a new miss: paste it into fixtures.json and fill in `expect`."""
+    shas = []
+    for ref in (base, head):
+        done = git_ok("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}")
+        if done.returncode:
+            print(f"{ref}: not a commit in this clone (git fetch it first)", file=sys.stderr)
+            return 2
+        shas.append(done.stdout.decode().strip())
+    raw = git_ok("diff", "--no-renames", "--name-only", "-z", *shas, "--").stdout
+    paths = sorted(p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p)
+    rows, errors = ct.parse_table(ct.read_text(ROOT / ct.TABLE), ct.test_projects(ROOT))
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    _, touched, _ = ct.select(paths, rows)
+
+    def reader(rel):
+        shown = git_ok("show", f"{shas[1]}:{rel}")
+        return shown.stdout.decode("utf-8-sig", "replace") if shown.returncode == 0 else None
+
+    entry = {"name": name, "pr": int(pr), "base": shas[0], "head": shas[1], "digest": digest(paths), "logged": False,
+             "touched": [{"project": p, "class": t} for p, ts in sorted(ct.touched_classes(reader, touched, []).items()) for _, t in sorted(ts)],
+             "expect": [], "paths": paths}
+    print(json.dumps(entry, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--new-fixture"] and len(sys.argv) == 6:
+        sys.exit(new_fixture(*sys.argv[2:]))
+    sys.exit(self_test())

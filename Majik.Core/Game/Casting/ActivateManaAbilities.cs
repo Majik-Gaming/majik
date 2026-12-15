@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game.Proposals;
+using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -138,13 +139,19 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             if (context.Mana.CanPayWithAnySource(Matched(total, left), spend, card)) return true;
             // CR 601.2g-h — some objects, each paying for one mana, leave what
             // the mana pays with them set aside: the one search, over every source.
-            var kinds = TotalCostPayments.KindsOn(card);
+            var kinds = TotalCostPayments.KindsOn(card, caster);
             if (kinds.Count == 0) return false;
             var carried = already ?? [];
             kinds = kinds.Where(kind => !carried.Any(p => p.GetType() == kind.Build(card, []).GetType())).ToList();
-            return kinds.Count > 0
-                && TotalCostPayments.SearchFor(card, caster, left, total, spend, carried.SelectMany(p => p.PaidWith),
-                    kinds, alternative, context.Mana).Exists();
+            if (kinds.Count == 0) return false;
+            if (TotalCostPayments.GranterNeededBy(card, caster, kinds) is not { } granter) return Exists(kinds, spend);
+            var own = TotalCostPayments.KindsOn(card);
+            var ownKinds = kinds.Where(own.Contains).ToList();
+            return Exists(kinds, spend.Taking([granter])) || (ownKinds.Count > 0 && Exists(ownKinds, spend));
+
+            bool Exists(IReadOnlyList<TotalCostPaymentKind> with, ManaSpendContext under) =>
+                TotalCostPayments.SearchFor(card, caster, left, total, under, carried.SelectMany(p => p.PaidWith),
+                    with, alternative, context.Mana).Exists();
         }
     }
 

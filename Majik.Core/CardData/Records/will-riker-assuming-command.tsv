@@ -1,0 +1,4 @@
+card	line	proved by	text
+Will Riker, Assuming Command	hash	c8898c89489f93ee	
+Will Riker, Assuming Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Officer 4/5
+Will Riker, Assuming Command	1	family:put-counters-on-target(enters-filtered;+1/+1;1;another target creature you control)	When Will Riker enters, put a +1/+1 counter on another target creature you control.

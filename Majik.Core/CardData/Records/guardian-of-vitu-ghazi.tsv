@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian of Vitu-Ghazi	hash	1cc6c03c66d3378a	
+Guardian of Vitu-Ghazi	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{W} Creature — Elemental 4/7
+Guardian of Vitu-Ghazi	1	family:convoke(convoke)	Convoke
+Guardian of Vitu-Ghazi	2	family:combat-keyword(vigilance)	Vigilance

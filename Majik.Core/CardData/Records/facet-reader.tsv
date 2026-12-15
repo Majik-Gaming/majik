@@ -1,0 +1,4 @@
+card	line	proved by	text
+Facet Reader	hash	6e370b87b80f6276	
+Facet Reader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/2
+Facet Reader	1	family:activated-loot({1};1;1)	{1}, {T}: Draw a card, then discard a card.

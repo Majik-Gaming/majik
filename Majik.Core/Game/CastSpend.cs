@@ -40,6 +40,7 @@ public static class CastSpend
             })
             .Withholding(TotalCostPayments.TappedFor(costs))
             .Taking(costs?.OfType<DelveCost>().SelectMany(part => part.PaidWith).ToArray())
+            .Taking(TotalCostPayments.GranterNeededBy(card, caster, costs) is { } granter ? [granter] : null)
             .Reserving(parts, caster, (alternative as PrintedAlternativeCost)?.Spec.Life ?? 0);
         if (spend.ObjectCosts is null) return spend;
         Dictionary<int, ObjectPayment.Nomination>? nominations = null;

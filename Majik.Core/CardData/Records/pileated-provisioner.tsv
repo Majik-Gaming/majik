@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pileated Provisioner	hash	9b2f44a55d0edd52	
+Pileated Provisioner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Scout 3/4
+Pileated Provisioner	1	family:combat-keyword(flying)	Flying
+Pileated Provisioner	2	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control without flying)	When this creature enters, put a +1/+1 counter on target creature you control without flying.

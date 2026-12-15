@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sterling Supplier	hash	eff900d5cee73836	
+Sterling Supplier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Soldier 3/4
+Sterling Supplier	1	family:combat-keyword(flying)	Flying
+Sterling Supplier	2	family:put-counters-on-target(enters-filtered;+1/+1;1;another target creature you control)	When this creature enters, put a +1/+1 counter on another target creature you control.

@@ -1,0 +1,28 @@
+using System;
+
+public abstract class RecordCase { }
+
+public abstract class RecordCase<T> : RecordCase where T : class
+{
+    protected abstract T Make();
+}
+
+public abstract record EffectDef
+{
+    public sealed record Draw(int Count) : EffectDef;
+
+    public sealed record Tap : EffectDef;
+
+    public static EffectDef Pump(int amount) => new Draw(amount);
+}
+
+public sealed record ModeDef(string Text);
+
+public sealed record Choice(int Slot);
+
+public sealed record Wide(int A, int B);
+
+public static class Secret
+{
+    public static object Hidden() => new ModeDef("hidden");
+}

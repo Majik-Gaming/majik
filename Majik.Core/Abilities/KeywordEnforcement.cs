@@ -22,6 +22,7 @@ public static class KeywordEnforcement
     public const string KickerCostOffered = "kicker cost offered";
     public const string BinderTrigger = "keyword trigger";
     public const string CostReduction = "cost reduction";
+    public const string TotalCostPayment = "total cost payment";
     public const string ProtectionRule = "protection";
     public const string CyclingAbility = "cycling";
     public const string EquipAbility = "equip";
@@ -40,6 +41,7 @@ public static class KeywordEnforcement
         [KickerCostOffered] = "the cast options offer the kicker cost (CR 702.33); the kicked effect is each card's own line, proven per card",
         [BinderTrigger] = "the card has the keyword's triggered ability, tagged with the keyword (prowess CR 702.108, undying 702.93, evoke 702.74, persist 702.79, modular 702.43, annihilator 702.86, cascade 702.85, living weapon 702.92, For Mirrodin! 702.163, job select 702.182, melee 702.121, exalted 702.83)",
         [CostReduction] = "the card has the keyword's cost reduction, read when its cost is determined (affinity CR 702.41, 601.2f)",
+        [TotalCostPayment] = "the spell's keyword lets the caster pay part of the locked total with objects (convoke CR 702.51, 601.2h)",
         [ProtectionRule] = "a ProtectionAbility with every printed quality, read by Rules/Protection for damage, blocking, targeting and attaching (CR 702.16)",
         [CyclingAbility] = "an activated ability whose cost discards the card for cycling, offered from the hand (CR 702.29)",
         [EquipAbility] = "an equip activated ability that attaches the Equipment (CR 702.6)",
@@ -70,6 +72,7 @@ public static class KeywordEnforcement
         [BinderTrigger] = ["Prowess", "Undying", "Evoke", "Persist", "Modular", "Annihilator", "Cascade", "Melee", "Exalted",
             Bushido.Keyword, Soulshift.Keyword, EquipmentEntry.LivingWeapon, EquipmentEntry.ForMirrodin, EquipmentEntry.JobSelect],
         [CostReduction] = ["Affinity"],
+        [TotalCostPayment] = ["Convoke"],
         [ProtectionRule] = ["Protection"],
         [CyclingAbility] = ["Cycling"],
         [EquipAbility] = ["Equip"],
@@ -112,6 +115,8 @@ public static class KeywordEnforcement
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
             CostReduction => card.Abilities.OfType<CostModifierAbility>()
                 .Any(r => string.Equals(r.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
+            TotalCostPayment => TotalCostPayments.KindsOn(card)
+                .Any(kind => string.Equals(kind.Keyword, family, StringComparison.OrdinalIgnoreCase)),
             ProtectionRule => HasEveryQuality(card, keyword),
             CyclingAbility => card.Abilities.OfType<ActivatedAbility>().Any(a => a.Costs.OfType<DiscardSelfCost>().Any(c => c.Cycling)),
             EquipAbility => card.Abilities.OfType<EquipActivatedAbility>().Any(),
