@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// (CR 701.18 — "Regenerate [self]" creates a regeneration shield,
 /// CR 701.15a.) Wired as an <see cref="ActivatedAbility"/> whose sole cost
 /// is <see cref="ManaCostCost"/>("{1}{B}"); resolution calls
-/// <see cref="Permanent.AddRegenerationShield"/> on Restless Bones. The
+/// <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/> on Restless Bones. The
 /// next time it would be destroyed this turn the shield consumes the
 /// destroy, taps it, and clears damage (CR 701.15c). Shields stack across
 /// activations and clear during cleanup (CR 514.2). Same shape as
@@ -107,7 +107,6 @@ public static class RestlessBonesFactory
         // AbilityDefinition schema.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
         // ----------------------------------------------------------------
         // {3}{B}, {T}: Target creature gains swampwalk until end of turn.
@@ -157,15 +156,9 @@ public static class RestlessBonesFactory
         // the source (CR 701.15a). Activated ability, regular speed, any
         // number of times per turn (shields stack and clear at EOT).
         // ----------------------------------------------------------------
-        var regenerateEffect = new Effect(
-            $"{CardName}: regenerate self",
-            () => abilitySource.AddRegenerationShield());
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost(RegenerateCost) },
-            effects: new IEffect[] { regenerateEffect }));
+        // The effect is the line's definition: it shields the ability's source while that is
+        // still the same object (CR 400.7), and a re-sourced ability its bearer (CR 707.2).
+        card.AddAbility(RegenerateSelfAbility.Printed(card, owner, RegenerateCost));
 
         return card;
     }

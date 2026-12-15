@@ -24,9 +24,9 @@ namespace Majik.Core.CardData.Factories;
 ///   re-touching the factory (same posture as <see cref="GlistenerElfFactory"/>
 ///   / <see cref="SkithiryxTheBlightDragonFactory"/>).
 /// - <b>"{1}{G}: Regenerate this creature." (CR 701.18 / 701.15a)</b> — an
-///   <see cref="ActivatedAbility"/> whose sole cost is {1}{G}; on resolve a
-///   regeneration shield is created on Blight Mamba via
-///   <see cref="Permanent.AddRegenerationShield"/>, consumed by the next destroy
+///   <see cref="ActivatedAbility"/> whose sole cost is {1}{G}; on resolve
+///   <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/> creates a regeneration shield on
+///   Blight Mamba, consumed by the next destroy
 ///   this turn (tap, remove from combat, heal damage — CR 701.18). Same shield
 ///   primitive River Boa / Skithiryx use. Regular speed; any number of times per
 ///   turn (shields stack, clear at end of turn per CR 514.2).
@@ -57,7 +57,6 @@ public static class BlightMambaFactory
                 CardSubtype.Phyrexian,
                 CardSubtype.Snake,
             });
-        Permanent abilitySource = card;
 
         card.SetOwner(owner);
         card.SetController(owner);
@@ -73,29 +72,10 @@ public static class BlightMambaFactory
         // Blight Mamba (CR 701.15a), consumed by the next destroy this turn (tap,
         // remove from combat, heal damage). Mirrors River Boa / Skithiryx.
         //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): shields the live ResolutionContext.Source (the ability's
-        // own Source at resolution) rather than capturing `card`, falling back to
-        // `card` only on the context-less legacy sync path. Marked RebindSafe so
-        // Agatha's Soul Cauldron re-homes the REAL regenerate ability to a
-        // counter-bearing bearer via ActivatedAbility.RebindTo (CR 707.2 /
-        // 613.1f), rather than reconstructing it from oracle text.
+        // The effect is the line's definition: it shields the ability's source while that is
+        // still the same object (CR 400.7), and a re-sourced ability its bearer (CR 707.2).
         // ----------------------------------------------------------------
-        var regenerateEffect = new Effect(
-            $"{CardName}: regenerate self (CR 701.18)",
-            ctx =>
-            {
-                var subject = (ctx.Source as Permanent) ?? abilitySource;
-                subject.AddRegenerationShield();
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost(RegenerateCost) },
-            effects: new IEffect[] { regenerateEffect },
-            rebindSafe: true));
+        card.AddAbility(RegenerateSelfAbility.Printed(card, owner, RegenerateCost));
 
         return card;
     }
