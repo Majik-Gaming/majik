@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -34,6 +35,8 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     private const string F = "line.equipped-creature-gets";
     private const string Mastodon = EquippedCreatureGetsLinesInAGameTests.Host; // 3/5
     private const string Bears = "Grizzly Bears";                              // 2/2
+    private const string Raises = EquippedCreatureGetsFamily.Raises;
+    private const string Lowers = EquippedCreatureGetsFamily.LowersToughness;
 
     private static EquippedCreatureGetsProof Proof() => new();
 
@@ -46,24 +49,40 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Readings))]
-    [ProvesFamily(F, Scenario.Baseline)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Raises)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Lowers)]
     public async Task Baseline_EveryReadingChangesTheEquippedCreatureExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("equipped-creature-gets", parameters));
 
     [Fact]
-    [ProvesFamily(F, Scenario.ControlChange)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Raises)]
     public Task ControlChange_EveryCard_ControlledByAPlayerWhoDoesNotOwnIt() =>
-        Proof().Sweep("", Variant.ControlChange, EquippedCreatureGetsLinesInAGameTests.Play, output);
+        Proof().Sweep(Raises, Variant.ControlChange, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
     [Fact]
-    [ProvesFamily(F, Scenario.ThreeSeats)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Lowers)]
+    public Task ControlChange_EveryCardThatLowersToughness() =>
+        Proof().Sweep(Lowers, Variant.ControlChange, EquippedCreatureGetsLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Raises)]
     public Task ThreeSeats_EveryCard_AtThreeSeats() =>
-        Proof().Sweep("", Variant.ThreeSeats, EquippedCreatureGetsLinesInAGameTests.Play, output);
+        Proof().Sweep(Raises, Variant.ThreeSeats, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
     [Fact]
-    [ProvesFamily(F, Scenario.Copy)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Lowers)]
+    public Task ThreeSeats_EveryCardThatLowersToughness() =>
+        Proof().Sweep(Lowers, Variant.ThreeSeats, EquippedCreatureGetsLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Raises)]
     public Task Copy_EveryCard_AsATokenCopy() =>
-        Proof().Sweep("", Variant.Copy, EquippedCreatureGetsLinesInAGameTests.Play, output);
+        Proof().Sweep(Raises, Variant.Copy, EquippedCreatureGetsLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Lowers)]
+    public Task Copy_EveryCardThatLowersToughness() =>
+        Proof().Sweep(Lowers, Variant.Copy, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
     // ── The whole family through the three guards ───────────────────────
 
@@ -93,12 +112,13 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Bonesplitter", "Equipped creature gets +2/+0.", "+2/+0")]
     [InlineData("Bone Saw", "Equipped creature gets +1/+0.", "+1/+0")]
+    [InlineData("Barbed Battlegear", "Equipped creature gets +4/-1.", "+4/-1")]
+    [InlineData("Barbed Battlegear", "Equipped creature gets +4/\u22121.", "+4/-1")]
     public void TheReader_TakesTheWholeLine(string card, string line, string parameters) =>
         new EquippedCreatureGetsFamily().ParametersOf(EmbeddedCardRepository.Shared.GetByName(card), line)
             .Should().Be(parameters);
 
     [Theory]
-    [InlineData("Equipped creature gets +2/-1.")]                       // lowers toughness: majik#5915
     [InlineData("Equipped creature gets -1/+2.")]
     [InlineData("Equipped creature gets +2/+0 until end of turn.")]
     [InlineData("Equipped creature gets +2/+0 and has trample.")]
@@ -113,7 +133,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     // ── The source or the host leaves (CR 400.7, 611.3b) ─────────────────
 
     [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Raises)]
     public async Task TheEquipmentLeaves_AHostThatOnlyItsToughnessKeptAlive_Dies()
     {
         using var game = new TestGame();
@@ -132,7 +152,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     }
 
     [Fact]
-    [ProvesFamily(F, Scenario.LastKnownInformation)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Raises)]
     public async Task TheHostLeavesAndReturns_ItIsANewObjectWithNoBonus()
     {
         using var game = new TestGame();
@@ -169,6 +189,33 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         Stats(mastodon, 3, 5);
         await Equip(game, game.Alice, splitter, mastodon);
         Stats(mastodon, 5, 5);
+    }
+
+    // ── A change that lowers toughness (CR 704.5f) ───────────────────────
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Lowers)]
+    public async Task ALoweredToughness_KillsAOneOne_AndEndsWhenTheEquipmentLeaves()
+    {
+        using var game = new TestGame();
+        var mastodon = Put(game, game.Alice, Mastodon);
+        var elves = Put(game, game.Alice, "Llanowar Elves"); // 1/1
+        var gear = Put(game, game.Alice, "Barbed Battlegear");
+
+        await Equip(game, game.Alice, gear, mastodon);
+        Stats(mastodon, 7, 4);
+        await Cast(game, game.Bob, "Shatter", "1R", gear);
+        Stats(mastodon, 3, 5);
+
+        var second = Put(game, game.Alice, "Barbed Battlegear");
+        var equip = second.Abilities.OfType<EquipActivatedAbility>().Single();
+        KeywordLines.Give(game, game.Alice, equip.EquipCost.ToString());
+        (await game.ActivateAsync(game.Alice, equip, elves)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        elves.Zone.Should().Be(ZoneType.Graveyard, "a creature with toughness 0 is put into its owner's graveyard (CR 704.5f)");
+        second.Zone.Should().Be(ZoneType.Battlefield);
+        second.AttachedTo.Should().BeNull("(CR 704.5n)");
     }
 
     // ── Control (CR 301.5d, 613.1b) ──────────────────────────────────────
@@ -496,26 +543,37 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         Stats(mastodon, 5, 5);
     }
 
-    [Fact]
-    public async Task AGameSavedAfterReEquipping_RestoresTheAttachmentAndBonus()
+    [Theory]
+    [InlineData("Bonesplitter", 2, 0)]       // a factory
+    [InlineData("Leonin Scimitar", 1, 1)]    // a generated definition (#5915)
+    public async Task AGameSavedAfterReEquipping_RestoresTheAttachmentAndBonus(string name, int power, int toughness)
     {
-        static LiveTable Position() => LiveTable.Create(
-            new Seat(Battlefield: [Bears, Mastodon, "Bonesplitter", "Mountain", "Mountain"]), new Seat());
+        LiveTable Position() => LiveTable.Create(
+            new Seat(Battlefield: [Bears, Mastodon, name, "Mountain", "Mountain"]), new Seat());
 
+        static string Fingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(21));
         var table = Position();
+        table.KeepOpeningHands = true;
         using var original = table.Facade;
         var first = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Bears);
         var second = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Mastodon);
-        var splitter = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Bonesplitter");
+        var splitter = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
         var equip = splitter.EffectiveAbilities.OfType<EquipActivatedAbility>().Single();
         table.TargetOrder.Enqueue(first.InstanceId);
         table.TargetOrder.Enqueue(second.InstanceId);
         GameSnapshot? saved = null;
+        string? atSave = null;
         table.Observe = prompt =>
         {
             if (prompt.PlayerId == table.Alice.Id && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
-                && ReferenceEquals(splitter.AttachedTo, second))
-                saved ??= original.SaveSnapshot();
+                && ReferenceEquals(splitter.AttachedTo, second) && saved is null)
+            {
+                saved = original.SaveSnapshot();
+                atSave = Fingerprint(original);
+            }
         };
         var activations = 0;
         await table.RunAsync(prompt =>
@@ -525,7 +583,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
             if (activations++ == 1)
             {
                 splitter.AttachedTo.Should().BeSameAs(first);
-                Stats(first, 4, 2);
+                Stats(first, 2 + power, 2 + toughness);
             }
             return new ActivateAbilityCommand(splitter.InstanceId, equip.Id);
         });
@@ -533,16 +591,18 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         table.Problems.Should().BeEmpty();
         saved.Should().NotBeNull("both equip abilities resolved before the save");
         Stats(first, 2, 2);
-        Stats(second, 5, 5);
+        Stats(second, 3 + power, 5 + toughness);
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(21));
         using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        Fingerprint(restored).Should().Be(atSave);
         var battlefield = restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
         var restoredFirst = battlefield.Single(c => c.Name == Bears);
         var restoredSecond = battlefield.Single(c => c.Name == Mastodon);
-        battlefield.Single(c => c.Name == "Bonesplitter").AttachedTo.Should().BeSameAs(restoredSecond);
+        battlefield.Single(c => c.Name == name).AttachedTo.Should().BeSameAs(restoredSecond);
         Stats(restoredFirst, 2, 2);
-        Stats(restoredSecond, 5, 5);
+        Stats(restoredSecond, 3 + power, 5 + toughness);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────

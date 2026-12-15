@@ -68,6 +68,14 @@ public sealed class DefinitionGeneratorTests
             .Should().ContainSingle().Which.Should().Contain("line 2").And.Contain("not read whole");
 
     [Fact]
+    public void AnEquipmentBonusWithAKeyword_IsRefusedAsAWhole()
+    {
+        var row = Row("Zz Fixture Wing", "Artifact — Equipment",
+            "Equipped creature gets +1/+1 and has flying.\nEquip {1}", power: null, toughness: null);
+        Refused(row).Should().ContainSingle().Which.Should().Contain("line 1").And.Contain("not read whole");
+    }
+
+    [Fact]
     public void ANewPoolCardOneLineShort_StaysRefusedAsNew()
     {
         var card = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)

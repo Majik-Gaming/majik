@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Counters;
 using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -223,6 +224,48 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         copy.Of(Bob).LifeTotal.Should().Be(16);
         angel.Zone.Should().Be(ZoneType.Battlefield);
         Bob.LifeTotal.Should().Be(20);
+    }
+
+    [Theory]
+    [InlineData("Noble Hierarch", 1)]
+    [InlineData("Sublime Archangel", 2)]
+    public async Task PendingExaltedResolvesOnTheAttackerInEachFork(string source, int instances)
+    {
+        _game.Place(Alice, source);
+        var attacker = (Creature)_game.Place(Alice, "Memnite");
+        var script = _game.Script(Alice);
+        script.QueueAttackers(_ => new CombatPlan([new(attacker, Bob)]));
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var stack = _game.Services.Stack.GetAll().ToArray();
+            stack.OfType<TriggeredAbility>().Should().HaveCount(instances);
+            var effects = _game.Services.Effects.EffectCount;
+            Task.Run(async () =>
+            {
+                using var copy = new GameCopy(_game, step: StepStateType.DeclareAttackers);
+                using (var nested = copy.Fork())
+                {
+                    await nested.ResolveAsync();
+                    nested.Services.Stack.Count.Should().Be(0);
+                    (nested.Of(attacker).Power, nested.Of(attacker).Toughness).Should().Be((1 + instances, 1 + instances));
+                    copy.Services.Stack.Count.Should().Be(instances);
+                    copy.Of(attacker).Power.Should().Be(1);
+                }
+                await copy.ResolveAsync();
+                copy.Services.Stack.Count.Should().Be(0);
+                (copy.Of(attacker).Power, copy.Of(attacker).Toughness).Should().Be((1 + instances, 1 + instances));
+            }).GetAwaiter().GetResult();
+            _game.Services.Stack.GetAll().Should().Equal(stack);
+            _game.Services.Effects.EffectCount.Should().Be(effects);
+            (attacker.Power, attacker.Toughness).Should().Be((1, 1));
+            return PriorityAction.Pass;
+        });
+        var resolved = _game.Record<StackObjectResolvedEvent>();
+
+        await _game.RunTurnAsync(Alice);
+
+        resolved.Count(e => e.StackObject is TriggeredAbility { KeywordName: "Exalted" }).Should().Be(instances);
+        Bob.LifeTotal.Should().Be(19 - instances);
     }
 
     [Fact]
