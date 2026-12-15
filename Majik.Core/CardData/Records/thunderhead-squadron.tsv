@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderhead Squadron	hash	6a94e51045da1d70	
+Thunderhead Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Human Knight 3/4
+Thunderhead Squadron	1	family:convoke(convoke)	Convoke
+Thunderhead Squadron	2	family:combat-keyword(flying)	Flying

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gather Courage	hash	4db2a64cf0f7914e	
+Gather Courage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Gather Courage	1	family:convoke(convoke)	Convoke
+Gather Courage	2	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rosemane Centaur	hash	ac33d83fd13c754e	
+Rosemane Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Creature — Centaur Soldier 4/4
+Rosemane Centaur	1	family:convoke(convoke)	Convoke
+Rosemane Centaur	2	family:combat-keyword(vigilance)	Vigilance
