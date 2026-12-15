@@ -19,6 +19,11 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The games play each claimed card under its controller, at three seats, as a token copy and after the source has left
+/// (CR 109.5, 113.7a, 707.2). The baseline plays every distinct cost and count. Each sibling line of a card needs its own proof
+/// before the card is playable.
+/// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [CatalogOwner(typeof(ActivatedLootFamily), "family:activated-loot", "row:041a11aff117", "row:8637575a3fa5",

@@ -17,6 +17,10 @@ namespace Majik.Core.CardText;
 /// "this artifact" (<see cref="LineReading.Self"/>); the card's own name, another noun, a further cost, a timing restriction or
 /// a second sentence is another family's.
 /// </summary>
+/// <remarks>
+/// The text binder (<c>OracleActivatedAbilityBinder</c>) and <c>generate-definitions</c> build the same frame, and a card with a
+/// named factory keeps its factory. A card with a second line that no family reads stays refused (#5996).
+/// </remarks>
 public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a line that draws one card.</summary>

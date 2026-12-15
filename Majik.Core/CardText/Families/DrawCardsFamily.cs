@@ -18,6 +18,10 @@ namespace Majik.Core.CardText;
 /// that composes with the spell (a second spell is refused with its line number); the generator names the paragraph that
 /// blocks it, and until then the card is built from its text.
 /// </summary>
+/// <remarks>
+/// The two partitions are a card that draws one card and a card that draws more than one (the second attempt and what limits it).
+/// Split cards, adventures and prepared cards are not read: their paragraph belongs to one face of several (CR 712, 715).
+/// </remarks>
 public sealed class DrawCardsFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a paragraph that draws one card.</summary>

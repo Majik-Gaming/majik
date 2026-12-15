@@ -11,6 +11,11 @@ namespace Majik.Core.CardText;
 /// A whole line of fixed Bushido instances on a single-face creature (CR 702.45a).
 /// Each instance triggers separately (CR 702.45b), so the citation keeps the values in printed order.
 /// </summary>
+/// <remarks>
+/// Reads fixed printed Bushido on one-face creatures and keeps repeated instances in order (#5993). A generated definition
+/// writes each instance as <c>WithKeyword(name, value)</c>, for the fixed values the keyword trigger registry supports. Every
+/// other line of a card that has this one still needs its own proof.
+/// </remarks>
 public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string One = "1";

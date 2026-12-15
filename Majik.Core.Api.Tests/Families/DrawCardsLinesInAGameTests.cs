@@ -18,6 +18,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// scry, surveil or milling a player) or has a real game of its own in a done record (a cost, a delve, a mana effect): any
 /// other card is left unclaimed, each by its unproved line, until its paragraph has a proof (<see cref="Plays"/>).
 /// </summary>
+/// <remarks>
+/// The control-change cell is a card of another player cast from exile by its caster; the three-seat cell casts it as the third
+/// seat; the copy is made by the other player and draws first; the last-known-information cell counters the spell, then casts the
+/// card again as a new object.
+/// </remarks>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [CatalogOwner(typeof(DrawCardsFamily))]

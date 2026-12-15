@@ -7,6 +7,11 @@ namespace Majik.Core.CardText.Families;
 /// <summary>A fixed mana and/or tap activation whose controller draws one or two cards, then discards one.
 /// The two instructions are ordered independently of draw replacement and draw success (CR 121, 608.2c, 609.3,
 /// 614, 616, 701.9). Each other paragraph of the permanent has its own proof.</summary>
+/// <remarks>
+/// Reads an unsectioned permanent ability (#6108). The controller pays on activation (CR 602.2), then draws one or two cards and
+/// discards one as the ability resolves (CR 701.9). Draw replacements finish before the discard reads the controller's hand.
+/// Generated definitions and the existing land routes use the same typed activation.
+/// </remarks>
 public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "activated-loot";

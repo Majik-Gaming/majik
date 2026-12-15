@@ -270,6 +270,10 @@ jobs:
             echo '### Top 20 units (rank, id, kind, unlocks, completes, share)'
             echo
             head -n 21 "$RUNNER_TEMP/catalog-evidence/next.tsv" | cut -f1-6 | sed 's/^/    /'
+            echo
+            echo '### Families (family, status, cells, partitions, reader, games)'
+            echo
+            cut -f1,6,10,15-17 "$RUNNER_TEMP/catalog-evidence/families.tsv" | sed 's/^/    /'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Built-in deck coverage
