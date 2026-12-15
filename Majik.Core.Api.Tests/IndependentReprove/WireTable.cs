@@ -76,6 +76,9 @@ internal sealed class WireTable : IDisposable
     /// <summary>A seat's X at an X prompt. A probe that expects one sets it.</summary>
     public Func<int, PromptDto, int>? ChooseX { get; set; }
 
+    /// <summary>Answer a reveal selection explicitly when a script expects one.</summary>
+    public Func<PromptDto, ChooseFromRevealedCommand?>? RevealAnswer { get; set; }
+
     /// <summary>Ids chosen first at a targets prompt that offers them.</summary>
     public List<Guid> PreferTargets { get; } = new();
 
@@ -215,6 +218,7 @@ internal sealed class WireTable : IDisposable
         }
         if (Expects(nameof(ChooseManaCommand))) return Pay(seat, prompt) ?? new ChooseManaCommand(Array.Empty<Guid>());
         if (Expects(nameof(ChooseXCommand)) && ChooseX is not null) return new ChooseXCommand(ChooseX(seat, prompt));
+        if (Expects(nameof(ChooseFromRevealedCommand)) && RevealAnswer is not null) return RevealAnswer(prompt);
         if (Expects(nameof(ChooseYesNoCommand)))
         {
             if (YesNo is null) Problem($"an unexpected yes/no prompt: {prompt.YesNoView?.Question}");

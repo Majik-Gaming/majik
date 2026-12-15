@@ -107,9 +107,9 @@ public sealed class ChaosAgent : Majik.TestSupport.StubAgent, IPlayerAgent
         IReadOnlyList<object> answer = req.Kind switch
         {
             // Delve, improvise, convoke: as with mana sources, an offered cast
-            // is paid. The first Needed leave a rest the mana can pay; a random
-            // fewer would back out of the cast, not test it.
-            _ when req.PaysPartOfTotal is { } part => pool.Take(part.Needed).ToList(),
+            // is paid. The recommended objects leave a rest the mana can pay; a
+            // random fewer would back out of the cast, not test it.
+            _ when req.PaysPartOfTotal is { } part => part.Recommended.Cast<object>().ToList(),
             ChoiceKind.YesNo => Coin() ? new[] { pool.Count > 0 ? pool[0] : true } : Array.Empty<object>(),
             _ when pool.Count == 0 => Array.Empty<object>(),
             _ when req.Optional && _rng.Next(4) == 0 => Array.Empty<object>(),

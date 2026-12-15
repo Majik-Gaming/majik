@@ -9,6 +9,7 @@ using FluentAssertions;
 using Majik.Core.Api;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
+using Majik.Core.Zones;
 using Majik.Server.Matches;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -558,6 +559,34 @@ public class MatchFacadeBridgeTests
         // Opponent connection joining must NOT receive the creator's
         // prompt — that would leak turn-timing info AND mis-render UI.
         hub.Connection.Should().NotContain(c => c.ConnectionId != "conn-1");
+    }
+
+    [Fact]
+    public async Task RejoiningAfterLossGetsStateWithoutTheBufferedPrompt()
+    {
+        using var facade = BuildInertFacade();
+        var otherHand = new Creature("Private card", "{1}", 1, 1);
+        otherHand.SetOwner(facade.Bob);
+        facade.Place(facade.Bob, otherHand, ZoneType.Hand);
+        using var look = HandReveals.ShowTo(facade.Alice, [otherHand]);
+        var hub = new CaptureHub();
+        var bridge = BuildBridge(hub);
+        var matchId = Guid.NewGuid();
+        var routing = DefaultRouting(facade.Alice.Id, facade.Bob.Id);
+        bridge.Attach(matchId, "creator-sub", "opponent-sub", facade);
+        bridge.ForwardPrompt(matchId, new PromptDto(facade.GameId, facade.Alice.Id, ["ChooseCardCommand"]), routing);
+
+        await facade.ConcedeAsync(facade.Alice.Id);
+        bridge.ReplaySnapshotIfAny(matchId, "creator-sub", "conn-1");
+        bridge.ReplayPromptIfAny(matchId, "creator-sub", "conn-1");
+
+        bridge.PeekBufferedPrompt(matchId, "creator-sub").Should().NotBeNull();
+        var update = hub.Connection.Should().ContainSingle().Subject;
+        update.Event.Should().Be("state");
+        var state = (GameStateDto)update.Payload;
+        state.Players.Single(p => p.Id == facade.Alice.Id).HasLost.Should().BeTrue();
+        state.Players.Single(p => p.Id == facade.Bob.Id).Hand.Cards.Single().Name.Should().Be("(hidden)");
+        bridge.Detach(matchId);
     }
 
     [Fact]

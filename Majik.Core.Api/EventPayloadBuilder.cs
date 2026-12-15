@@ -117,6 +117,9 @@ public static class EventPayloadBuilder
     }
 
     internal static JsonElement Build(GameEvent e, Player? viewer, PhaseStateType? turnState,
+        Majik.Core.Stack.Stack? stack) => BuildForViewer(e, Recipient.ViewerFor(viewer), turnState, stack);
+
+    private static JsonElement BuildForViewer(GameEvent e, Player? viewer, PhaseStateType? turnState,
         Majik.Core.Stack.Stack? stack) => e switch
     {
         PermanentFaceChanged x when x.Before is CardObservation was && x.After is CardObservation now

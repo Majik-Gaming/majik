@@ -127,7 +127,33 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // CR 603.3. An explicit stack snapshot can restore this firing with its source and controller.
     internal bool RebindStackEntry { get; init; }
 
-    internal bool CanRestoreStackEntry => RebindStackEntry || Condition is ICopiableRulesTrigger;
+    /// <summary>Where this ability's behaviour came from, as data, for a copy of the game to build
+    /// again (#6048, <see cref="Simulation.TriggerProgram"/>). Set by the builder that makes the
+    /// ability, and kept by every firing and copy of it. Null for an ability no program restores.</summary>
+    internal Simulation.TriggerProgram? Program { get; init; }
+
+    /// <summary>The player this ability was built for, before it triggers (CR 603.3a).</summary>
+    internal Player BuiltFor => _builtFor;
+
+    /// <summary>The ability this is a firing of (#4130): the one registered with the game, or
+    /// itself when it is that.</summary>
+    internal TriggeredAbility RegisteredOriginal => _firingOf ?? this;
+
+    /// <summary>Whether this firing was restored into a copy of the game by its program (#6048).</summary>
+    internal bool IsRestoredOccurrence { get; private set; }
+
+    /// <summary>
+    /// Whether the program is the whole of this ability: it holds no target, mode, division, "may",
+    /// limit, intervening "if" or face gate of its own, and no choice has been made for the firing
+    /// (CR 603.3c, 603.3d, 603.4, 603.5). A program that is more than that is restored when its
+    /// builder is known to bind each of them, not before.
+    /// </summary>
+    internal bool CarriesOnlyItsProgram =>
+        GetType() == typeof(TriggeredAbility)
+        && _held.Slots.Count == 0 && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
+        && OptionalPrompt is null && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
+        && TargetRequests.Count == 0 && ModeRequest is null && DamageDivision is null && _targets.Count == 0
+        && InterveningIf is null && ActiveWhen is null && _targetRequestsFor is null && _interveningIfFor is null;
 
     public DateTime Timestamp { get; private set; }
     internal int? ReplayTriggerSlot { get; private set; }
@@ -540,6 +566,30 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         OptionalTriggerPrompt? optionalPrompt = null,
         Func<TriggeredAbility, bool>? interveningIfFor = null,
         Func<TriggeredAbility, IReadOnlyList<TargetRequest>>? targetRequestsFor = null)
+        : this(source, controller, condition, targets, effects, interveningIf, activeZones, targetRequests, activeWhen,
+            modeRequest, damageDivision, optionalPrompt, interveningIfFor, targetRequestsFor, restored: null)
+    {
+    }
+
+    /// <summary>The ability built for a copy of the game to carry a firing (#6048): with
+    /// <paramref name="restored"/>, the identity that firing had, and none taken from the copy's own id
+    /// sequence, replay slots or clock. Null is the ordinary construction.</summary>
+    internal TriggeredAbility(
+        object source,
+        Player controller,
+        ITriggerCondition condition,
+        IEnumerable<ITarget>? targets,
+        IEnumerable<IEffect>? effects,
+        Func<bool>? interveningIf,
+        IEnumerable<ZoneType>? activeZones,
+        IEnumerable<TargetRequest>? targetRequests,
+        Func<bool>? activeWhen,
+        ModeRequest? modeRequest,
+        Game.DamageDivisionSpec? damageDivision,
+        OptionalTriggerPrompt? optionalPrompt,
+        Func<TriggeredAbility, bool>? interveningIfFor,
+        Func<TriggeredAbility, IReadOnlyList<TargetRequest>>? targetRequestsFor,
+        Simulation.TriggerIdentity? restored)
     {
         Source = source ?? throw new ArgumentNullException(nameof(source));
         _builtFor = controller ?? throw new ArgumentNullException(nameof(controller));
@@ -550,15 +600,24 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // PLAN 08 — per-game deterministic id. Reseeded from the ambient
         // DeterministicIdSource inside a game scope; Guid.NewGuid() fallback
         // outside one.
-        Id = DeterministicIdScope.NewId();
-        ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
-        // Determinism (PLAN 08 prerequisite): order-determining timestamp comes
-        // from the per-game logical clock, not wall-clock. Consumed by
-        // ApnapOrdering.Triggers (a player's abilities, in the order they
-        // triggered). The clock assigns in construction order
-        // (the same order UtcNow approximated) so trigger ordering is unchanged
-        // but now reproducible on replay.
-        Timestamp = LogicalClockScope.Current.NextTimestamp();
+        if (restored is { } saved)
+        {
+            // #6048 — the firing a copy of the game restores is the one it was: it takes nothing from
+            // the copy's id sequence, replay slots or clock.
+            (Id, ReplayTriggerSlot, Timestamp) = (saved.Id, saved.ReplaySlot, saved.Timestamp);
+        }
+        else
+        {
+            Id = DeterministicIdScope.NewId();
+            ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
+            // Determinism (PLAN 08 prerequisite): order-determining timestamp comes
+            // from the per-game logical clock, not wall-clock. Consumed by
+            // ApnapOrdering.Triggers (a player's abilities, in the order they
+            // triggered). The clock assigns in construction order
+            // (the same order UtcNow approximated) so trigger ordering is unchanged
+            // but now reproducible on replay.
+            Timestamp = LogicalClockScope.Current.NextTimestamp();
+        }
         _resolutionState = ResolutionState.NotResolving();
         _interveningIfFor = interveningIfFor;
         InterveningIf = interveningIfFor is null ? interveningIf : () => interveningIfFor(this);
@@ -588,6 +647,87 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     /// <summary>
+    /// What one firing of this ability is, as it waits for the stack (<paramref name="entryId"/>
+    /// null) or is on it as that entry (CR 603.3, 603.10a): its identity, the object and controller
+    /// it triggered for, and what its event named. Read-only; the firing is not changed.
+    /// </summary>
+    internal Simulation.TriggerOccurrence ExportOccurrence(Guid? entryId,
+        ref Dictionary<TriggeredAbility, Queue<Simulation.TriggerOccurrence>>? remaining)
+    {
+        lock (_firingStamps)
+        {
+            if (entryId is null && remaining is not null && remaining.TryGetValue(this, out var rest))
+                return rest.Dequeue();
+
+            var (source, controller, transforms, history) = (SourceObject, ControllerWhenTriggered, _sourceTransformCount, _sourceHistory);
+            if (entryId is { } entry && _entryStamps.TryGetValue(entry, out var held))
+                (source, controller, transforms, history) = held;
+            else if (entryId is null && _firingStamps.Count > 1)
+            {
+                // EnqueuePending can queue one object several times. Read its FIFO once, without
+                // consuming a stamp in the source game or searching from the front for each firing.
+                rest = new(_firingStamps.Count);
+                foreach (var stamp in _firingStamps)
+                    rest.Enqueue(new(Id, Timestamp, ReplayTriggerSlot, null, stamp.Object, stamp.Controller,
+                        null, stamp.History, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant));
+                (remaining ??= new(ReferenceEqualityComparer.Instance)).Add(this, rest);
+                return rest.Dequeue();
+            }
+            else if (entryId is null && _firingStamps.TryPeek(out var waiting))
+                (source, controller, history) = waiting;
+            return new Simulation.TriggerOccurrence(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
+                transforms, history, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant);
+        }
+    }
+
+    /// <summary>
+    /// This ability, built for a copy of the game, takes the firing <paramref name="occurrence"/>
+    /// (#6048): its stamps for the stack entry or the queue, its controller and what its event named,
+    /// mapped to the copy by the caller. It is a firing of <paramref name="registered"/>, the copy's
+    /// own registration of the ability, when the copy has one.
+    /// </summary>
+    internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence, Player? controller,
+        TriggerFiring firing, TriggeredAbility? registered)
+    {
+        _firingOf = registered;
+        IsRestoredOccurrence = true;
+        Firing = firing;
+        SourceObject = occurrence.SourceObject;
+        ControllerWhenTriggered = controller;
+        _sourceHistory = occurrence.History;
+        CopyEffect = occurrence.CopyEffect;
+        CopiedFlipFace = occurrence.CopiedFlipFace;
+        GrantedByConditionalSelfGrant = occurrence.GrantedByConditionalSelfGrant;
+        lock (_firingStamps)
+        {
+            if (occurrence.EntryId is { } entry)
+                _entryStamps[entry] = (occurrence.SourceObject, controller, occurrence.Transforms, occurrence.History);
+            else
+                _firingStamps.Enqueue((occurrence.SourceObject, controller, occurrence.History));
+        }
+    }
+
+    /// <summary>
+    /// A registration carried into a copy of the game is the ability that is ready to trigger, not a
+    /// firing of it: whatever the firings of the live game left on it is theirs (#6048). Its identity,
+    /// registration and the turn's uses stay.
+    /// </summary>
+    internal void ClearOccurrenceState()
+    {
+        if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
+        ForgetChoices();
+        ModalPlay = null;
+        _firingStamps.Clear();
+        _entryStamps.Clear();
+        BeingAnnounced = false;
+        Firing = default;
+        SourceObject = null;
+        ControllerWhenTriggered = null;
+        _sourceTransformCount = null;
+        _sourceHistory = null;
+    }
+
+    /// <summary>
     /// CR 707.2, 603.6a — a copied trigger starts with its own firing state. Its
     /// condition, target requests and effects can close over both its source and
     /// the registered ability itself (for example to read the chosen targets).
@@ -614,6 +754,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _firingStamps = new();
         _entryStamps = new();
         _firingOf = null;
+        IsRestoredOccurrence = false;
         BeingAnnounced = false;
         Firing = default;
         SourceObject = null;

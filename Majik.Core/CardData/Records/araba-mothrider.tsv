@@ -1,0 +1,5 @@
+card	line	proved by	text
+Araba Mothrider	hash	f77e23eeab5c5147	
+Araba Mothrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Samurai 1/1
+Araba Mothrider	1	family:combat-keyword(flying)	Flying
+Araba Mothrider	2	family:bushido(1)	Bushido 1

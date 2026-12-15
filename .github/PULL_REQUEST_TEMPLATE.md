@@ -14,6 +14,10 @@
      cards playable, rows, lines and relevant ranked units (id, rank and unlocks). List changed fact IDs
      from git diff BASE HEAD -- Majik.Core/CardData/Catalog/Facts. Use the same revisions in review. -->
 
+<!-- If this changes Majik.Core/CardData/Catalog/pins.tsv (a pool refresh or a change to how a printed line is cut: a keyword
+     in OracleLines, LineText, RowNormaliser, NodeSplitter, AbilityCatalog.KindOf), say what changed in the cut: the rows and
+     nodes that appeared, went or changed, from tools/catalog.sh on both revisions. Otherwise write "pins unchanged". -->
+
 <!-- If this implements a card or mechanic, did you update `MODERN_COVERAGE.md`? -->
 
 - [ ] Updated `MODERN_COVERAGE.md` (or n/a)
