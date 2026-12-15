@@ -42,9 +42,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Static "skip your draw step"</b>: wired against
 ///   <see cref="SkipDrawRegistry"/> when the registry-aware overload is
 ///   used. Same shape as <see cref="NecropotenceFactory"/> — the skip
-///   predicate gates on Necrodominance being on the battlefield (CR
-///   614.12) and is unregistered via the cleanup disposable when the
-///   enchantment leaves the battlefield.
+///   skip is in force only while Necrodominance is on the battlefield face up
+///   (CR 614.12, 708.2a) and is removed by the cleanup disposable.
 /// - <b>Static "skip additional draws"</b>: surfaced as a
 ///   <see cref="StaticAbility"/> marker only. The engine has no
 ///   CardDrawIntent on the ReplacementBus in v1 — every replacement
@@ -146,14 +145,13 @@ public static class NecrodominanceFactory
         // Static — "Skip your draw step."
         //
         // Registered via SkipDrawRegistry; consulted by TurnDriver before
-        // performing the normal draw-step draw. The predicate gates on
-        // Necrodominance's zone so a bounced enchantment stops skipping
-        // immediately (CR 614.12 — replacement effects function only while
-        // their source is on the battlefield). Same shape as Necropotence.
+        // performing the normal draw-step draw. The card owns the lifetime
+        // (SkipDrawRegistry.WhileOnBattlefield): it is in force only while
+        // this enchantment is on the battlefield face up (CR 614.12, 708.2a),
+        // so a bounced one stops skipping at once and a face-down one skips
+        // nothing. Same shape as Necropotence.
         // -----------------------------------------------------------------
-        var skipToken = new object();
-        SkipDrawRegistry.AddSkip(skipToken, p =>
-            ReferenceEquals(p, abilitySource.Controller) && abilitySource.Zone == ZoneType.Battlefield);
+        var skip = SkipDrawRegistry.WhileOnBattlefield(card);
 
         card.AddAbility(new StaticAbility(
             source: card,
@@ -314,7 +312,7 @@ public static class NecrodominanceFactory
 
         card.AddAbility(endStepTrigger);
 
-        var cleanup = new NecrodominanceCleanup(skipToken);
+        var cleanup = new NecrodominanceCleanup(skip);
         return new NecrodominanceWiring(card, activeCasts, cleanup);
     }
 }
@@ -367,18 +365,18 @@ public sealed record NecrodominanceWiring(
 /// </summary>
 internal sealed class NecrodominanceCleanup : IDisposable
 {
-    private readonly object _skipToken;
+    private readonly IDisposable _skip;
     private bool _disposed;
 
-    public NecrodominanceCleanup(object skipToken)
+    public NecrodominanceCleanup(IDisposable skip)
     {
-        _skipToken = skipToken ?? throw new ArgumentNullException(nameof(skipToken));
+        _skip = skip ?? throw new ArgumentNullException(nameof(skip));
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        SkipDrawRegistry.RemoveSkip(_skipToken);
+        _skip.Dispose();
     }
 }
