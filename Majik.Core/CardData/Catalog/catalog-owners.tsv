@@ -1,6 +1,7 @@
 key	owner
 row:4a014063ab17	#5908
 family:pay-and-tap-target	#5908
+family:attack-each-combat	#5927
 family:enters-gain-life	#5905
 family:prowess	#5924
 unit:definition	#4625

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deathbellow Raider	hash	1ff6c15324823e1a	
+Deathbellow Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Minotaur Berserker 2/3
+Deathbellow Raider	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Deathbellow Raider	2	family:regenerate-self({2}{B})	{2}{B}: Regenerate this creature.

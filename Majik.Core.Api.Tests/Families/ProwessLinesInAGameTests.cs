@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -75,6 +76,11 @@ public sealed class ProwessLinesInAGameTests
             atEnd = (card.Power, card.Toughness);
             return PriorityAction.Pass;
         });
+
+        game.Script(you).QueueAttackers(eligible =>
+            eligible.Contains(card) && CombatAbilities.MustAttackEachCombat(card)
+                ? AttackEachCombatInAGameTests.Attack(card, table.Foe)
+                : CombatPlan.None);
 
         await game.RunTurnAsync(you);
 

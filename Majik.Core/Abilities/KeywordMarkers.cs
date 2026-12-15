@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 
 namespace Majik.Core.Abilities;
 
@@ -50,6 +51,7 @@ public static class KeywordMarkers
     /// (CR 702.11d-e).</summary>
     public static bool IsReadFromMarker(string keyword) =>
         ReadFromMarker.Contains(keyword)
+        || string.Equals(keyword, CombatAbilities.AttacksEachCombat, StringComparison.OrdinalIgnoreCase)
         || keyword.StartsWith("Hexproof from ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The keywords the binder builds a triggered ability for.</summary>

@@ -24,6 +24,73 @@ public sealed class GoadReplayTests
     private const int Seed = 5738;
     private const string CreatureName = "Grizzly Bears";
 
+    [Fact]
+    public async Task PrintedAttackRequirementReplaysThroughASeatDeparture()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = PrintedPosition();
+        using var prompts = new Prompts(live);
+        await live.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(Seed));
+        var checkpoint = await prompts.NextAttack(p => SnapshotReplayTests.NextCommand(live, p));
+        CheckPrintedPrompt(live, checkpoint, [live.Bob.Id, live.Seats[2].Id]);
+        var saved = Save(live);
+        var before = Fingerprint(live);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        Prompts? restoredPrompts = null;
+        using var replay = await GameFacade.FromSnapshot(saved, PrintedPosition,
+            onFacadeCreated: facade => restoredPrompts = new(facade)).WaitAsync(HangGuard.Bound);
+        using var replayPrompts = restoredPrompts!;
+        var restored = await replayPrompts.ReadAttack();
+        Assert.Equal(before, Fingerprint(replay));
+        Assert.Equal(checkpoint.PlayerId, restored.PlayerId);
+        Assert.Equal(JsonSerializer.Serialize(checkpoint.AttackOptions), JsonSerializer.Serialize(restored.AttackOptions));
+        CheckPrintedPrompt(replay, restored, [replay.Bob.Id, replay.Seats[2].Id]);
+
+        await FinishPrintedCombat(live, prompts);
+        await FinishPrintedCombat(replay, replayPrompts);
+        Assert.Equal(Fingerprint(live), Fingerprint(replay));
+        Assert.Equal(JsonSerializer.Serialize(live.Log.Actions.Select(a => a with { At = DateTime.UnixEpoch })),
+            JsonSerializer.Serialize(replay.Log.Actions.Select(a => a with { At = DateTime.UnixEpoch })));
+    }
+
+    private static GameFacade PrintedPosition() =>
+        LiveTable.Create(new Seat(Battlefield: ["Crazed Goblin"]), new Seat(), new Seat()).Facade;
+
+    private static void CheckPrintedPrompt(GameFacade table, PromptDto prompt, Guid[] defenders)
+    {
+        Assert.Equal(1, prompt.RequirementsToObey);
+        var option = Assert.Single(prompt.AttackOptions!);
+        Assert.Equal(Creature(table).InstanceId, option.AttackerId);
+        Assert.True(option.MustAttack);
+        Assert.Equal(defenders.Order(), option.DefenderIds.Order());
+        Assert.Equal(defenders.Select(_ => 1), option.RequirementsByDefender);
+    }
+
+    private static async Task FinishPrintedCombat(GameFacade table, Prompts prompts)
+    {
+        await table.ConcedeAsync(table.Seats[2].Id).WaitAsync(HangGuard.Bound);
+        var next = await prompts.ReadAttack();
+        CheckPrintedPrompt(table, next, [table.Bob.Id]);
+        var creature = Creature(table);
+        var departed = table.Seats[2];
+        await Assert.ThrowsAsync<InvalidOperationException>(() => prompts.Submit(next,
+            new DeclareAttackersCommand([new(creature.InstanceId, departed.Id)])));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => prompts.Submit(next, new DeclareAttackersCommand([])));
+        Assert.False(creature.IsTapped);
+        var request = new AttackRequest(table.Alice, [creature], table.Seats, table.Services.Effects, table.Services.AttackRestrictions);
+        var repair = request.Repair(new CombatPlan([new(creature, departed)]));
+        Assert.Null(request.Check(repair));
+        Assert.Same(table.Bob, Assert.Single(repair.Attackers).DefendingPlayerOrPlaneswalker);
+        var attacks = new List<CreatureAttacksEvent>();
+        table.EventBus.Subscribe<CreatureAttacksEvent>(attacks.Add);
+        await prompts.Submit(next, new DeclareAttackersCommand([new(creature.InstanceId, table.Bob.Id)]));
+        Assert.True(creature.IsTapped);
+        Assert.Same(table.Bob, Assert.Single(attacks).DefendingPlayer);
+        await prompts.PassUntilTurn(table.Game.TurnNumber + 1);
+        Assert.Equal(19, table.Bob.LifeTotal);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]
