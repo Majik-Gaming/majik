@@ -116,7 +116,7 @@ public class ConvokeAdditionalCostTests
     [Theory]
     // #3718 — convoke reduces generic and coloured pips; it must not drop the
     // pips it does not reduce, or the spell is cast without paying them.
-    [InlineData("{2}{G/W}", 2, "{G/W}")]
+    [InlineData("{2}{G/W}", 2, "{1}")]
     [InlineData("{1}{B/R}{B/R}", 1, "{B/R}{B/R}")]
     [InlineData("{3}{W/P}", 2, "{1}{W/P}")]
     [InlineData("{2}{C}", 1, "{1}{C}")]
@@ -130,6 +130,54 @@ public class ConvokeAdditionalCostTests
 
         reduced.ToBraceString().Should().Be(ManaCost.Parse(expected).ToBraceString());
         reduced.TotalValue.Should().Be(ManaCost.Parse(printed).TotalValue - creatures);
+    }
+
+    [Theory]
+    // #3923, CR 702.51a, 107.4e-f — a creature pays a hybrid pip with a half
+    // of its colour and a Phyrexian pip of its colour; never {C}, {S} or life.
+    [InlineData("{3}{W/U}{W/U}", "{W},{W}", "{3}")]
+    [InlineData("{3}{W/U}{W/U}", "{W},{U}", "{3}")]
+    [InlineData("{3}{W/U}{W/U}", "{G},{G}", "{1}{W/U}{W/U}")]
+    [InlineData("{W/P}{W/P}", "{W},{W}", "{0}")]
+    [InlineData("{1}{W/P}", "{W}", "{1}")]
+    [InlineData("{W/U/P}", "{U}", "{0}")]
+    [InlineData("{W/U/P}", "{G}", "{W/U/P}")]
+    [InlineData("{2/W}", "{W}", "{0}")]
+    [InlineData("{2/W}", "{G},{G}", "{0}")]
+    [InlineData("{2/W}", "{G}", "{1}")]
+    [InlineData("{2/W}{2/W}", "{W},{G},{G}", "{0}")]
+    [InlineData("{2/W}{2/W}", "{G},{G},{W}", "{0}")]
+    [InlineData("{C/W}", "{W}", "{0}")]
+    [InlineData("{C/W}", "{G}", "{C/W}")]
+    [InlineData("{C}{S}", "{W},{W}", "{C}{S}")]
+    // A multicolour creature covers one obligation, and a flexible one moves
+    // aside for a creature that has no other (W/B pays {B}, not {W}).
+    [InlineData("{W}{U}{B}", "{W}{U},{W}{B},{W}{B}", "{0}")]
+    [InlineData("{W}{U}{B}", "{W}{B},{W}{B},{W}{U}", "{0}")]
+    [InlineData("{W}{U}", "{W}{U}", "{U}")]
+    public void ApplyTo_PaysFlexiblePipsOfACreaturesColour(string cost, string creatures, string expected)
+    {
+        var chord = ChordOfCallingFactory.Create(_alice);
+        var chosen = creatures.Split(',')
+            .Select((c, i) => SeedCreatureOnBattlefield(_alice, $"Creature{i}", c)).ToArray();
+
+        var reduced = new ConvokeAdditionalCost(chord, chosen).ApplyTo(ManaCost.Parse(cost));
+
+        reduced.ToBraceString().Should().Be(ManaCost.Parse(expected).ToBraceString());
+    }
+
+    [Fact]
+    public void RestsAfter_OffersEveryColourTheCreatureCouldHavePaid()
+    {
+        var chord = ChordOfCallingFactory.Create(_alice);
+        var wolf = SeedCreatureOnBattlefield(_alice, "Watchwolf", "{G}{W}");
+
+        var rests = ((IPaysPartOfTotal)new ConvokeAdditionalCost(chord, [wolf]))
+            .RestsAfter(ManaCost.Parse("{6}{G}{W}"));
+
+        rests.Select(r => r.ToBraceString()).Should().BeEquivalentTo(
+            ["{6}{G}", "{6}{W}", "{5}{W}{G}"], "CR 702.51a: it pays {W}, {G} or {1}, as the caster chooses");
+        rests[^1].ToBraceString().Should().Be("{5}{W}{G}", "paying generic leaves the most colours to match");
     }
 
     [Fact]
