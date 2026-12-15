@@ -27,7 +27,7 @@ public class PrioritySearchTests
         game.Place(game.Alice, "Mountain");
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ace, game.Bob)]));
         game.Script(game.Alice).QueueTargets([game.Bob]);
-        var gate = new SearchGate(permits: 1, timeout: TimeSpan.FromSeconds(30));
+        var gate = new SearchGate(permits: 1, timeout: HangGuard.Bound);
         var strategy = new SearchStrategy(new BotConfig("Burn", Strategy: "mcts", MaxMctsIterations: 1), gate);
         PriorityAction? chosen = null;
         game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, context =>

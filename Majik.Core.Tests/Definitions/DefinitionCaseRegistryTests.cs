@@ -91,12 +91,12 @@ public sealed class DefinitionCaseRegistryTests
     [Fact]
     public void ACaseThatCannotBeUsed_FailsByName()
     {
-        Message(() => DefinitionCases.Instantiate([typeof(PlantedNeedsAnArgument)])).Should().Contain(typeof(PlantedNeedsAnArgument).FullName!);
-        Message(() => DefinitionCases.Instantiate([typeof(PlantedOpenGeneric<>)])).Should().Contain("PlantedOpenGeneric");
-        Message(() => DefinitionCases.Instantiate([typeof(PlantedThrowingConstructor)])).Should().Contain(typeof(PlantedThrowingConstructor).FullName!);
+        Message(() => DefinitionCases.Instantiate<RecordCase>([typeof(PlantedNeedsAnArgument)])).Should().Contain(typeof(PlantedNeedsAnArgument).FullName!);
+        Message(() => DefinitionCases.Instantiate<RecordCase>([typeof(PlantedOpenGeneric<>)])).Should().Contain("PlantedOpenGeneric");
+        Message(() => DefinitionCases.Instantiate<RecordCase>([typeof(PlantedThrowingConstructor)])).Should().Contain(typeof(PlantedThrowingConstructor).FullName!);
         Message(() => DefinitionCases.Resolve([new PlantedWrongType()])).Should()
             .Contain(typeof(PlantedWrongType).FullName!).And.Contain(typeof(PlantedDerived).FullName!);
-        DefinitionCases.Instantiate([typeof(PlantedOnly), typeof(PlantedSecond)]).Should().HaveCount(2);
+        DefinitionCases.Instantiate<RecordCase>([typeof(PlantedOnly), typeof(PlantedSecond)]).Should().HaveCount(2);
 
         static string Message(Action action) => action.Should().Throw<InvalidOperationException>().Which.Message;
     }

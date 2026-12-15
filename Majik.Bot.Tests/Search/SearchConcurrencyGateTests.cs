@@ -130,7 +130,7 @@ public class SearchConcurrencyGateTests
     {
         // Isolated gate instance (not the process-wide one) so this test cannot
         // interfere with the shared-gate tests above.
-        var gate = new SearchGate(permits: 1, timeout: TimeSpan.FromSeconds(30));
+        var gate = new SearchGate(permits: 1, timeout: HangGuard.Bound);
         var strat1 = new SearchStrategy(MctsConfig(), gate);
         var strat2 = new SearchStrategy(MctsConfig(), gate);
 
@@ -152,7 +152,7 @@ public class SearchConcurrencyGateTests
     [Fact]
     public void PriorityPick_AlsoRoutesThroughGate()
     {
-        var gate = new SearchGate(permits: 1, timeout: TimeSpan.FromSeconds(30));
+        var gate = new SearchGate(permits: 1, timeout: HangGuard.Bound);
         var strat = new SearchStrategy(MctsConfig(), gate);
 
         // Land-in-hand main-phase scenario (mirrors PrioritySearchTests): two

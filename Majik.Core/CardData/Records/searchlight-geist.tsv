@@ -1,0 +1,5 @@
+card	line	proved by	text
+Searchlight Geist	hash	9684a9e1c1d62a68	
+Searchlight Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Spirit 2/1
+Searchlight Geist	1	family:combat-keyword(flying)	Flying
+Searchlight Geist	2	family:self-keyword-grant({3}{B};Deathtouch)	{3}{B}: This creature gains deathtouch until end of turn.

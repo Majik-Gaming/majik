@@ -169,7 +169,7 @@ public class MatchTimeoutSchedulerTests
         _scheduler.Cancel(_matchId);
 
         // No time moves: a timer that was overwritten and not stopped never ends.
-        _timers.Should().HaveCount(2).And.OnlyContain(t => t.IsCompleted || t.Wait(TimeSpan.FromSeconds(30)));
+        _timers.Should().HaveCount(2).And.OnlyContain(t => t.IsCompleted || t.Wait(Hang));
         (await HoldersFiredOnceAllIsQuiet()).Should().BeEmpty();
     }
 

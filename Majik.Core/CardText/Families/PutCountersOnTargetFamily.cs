@@ -11,6 +11,13 @@ namespace Majik.Core.CardText.Families;
 /// on the stack, and only legal targets are affected as it resolves (CR 603.6a, 603.3d, 608.2b).
 /// Each legal target gets one placement of the full
 /// amount through the counter service (CR 122.6, 614.16, 616.1).</summary>
+/// <remarks>
+/// Part 1 (#6120) reads a creature's own entry with one unrestricted creature target and one to five +1/+1 counters.
+/// Generated definitions and printed cards use the same triggered frame. The counters go through the one counter-placement path,
+/// so a replacement of counters applies and each placement is one event (CR 614.16, 616.1, 122.6).
+/// <para>The <c>enters-filtered</c> partition (part 2) reads filtered and optional targets, gives a placement to each legal
+/// target on its own, and reads -1/-1 counters.</para>
+/// </remarks>
 public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "put-counters-on-target";

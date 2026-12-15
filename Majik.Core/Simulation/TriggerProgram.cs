@@ -29,6 +29,31 @@ internal enum TriggerCarry
     Build,
 }
 
+/// <summary>
+/// The shapes of "When/Whenever/At [event], [effect]" the Oracle text binder
+/// (<see cref="CardData.OracleTriggeredAbilityBinder"/>) builds from a line of a card's text (#6048). The
+/// event is one of these and the effect is the text after the comma; a line of any other shape is not here.
+/// </summary>
+internal enum TextWhen
+{
+    /// <summary>"When this enters, …" (CR 603.6a).</summary>
+    EntersSelf,
+    /// <summary>"When this dies, …" (CR 603.6c, 700.4).</summary>
+    DiesSelf,
+    /// <summary>"Whenever this attacks, …" (CR 508.3a).</summary>
+    AttacksSelf,
+    /// <summary>"Whenever this deals combat damage to a player, …" (CR 510.2).</summary>
+    DealsCombatDamageToAPlayerSelf,
+    /// <summary>"At the beginning of your upkeep, …" (CR 503.1a).</summary>
+    YourUpkeep,
+    /// <summary>"At the beginning of your end step, …" (CR 513.1).</summary>
+    YourEndStep,
+    /// <summary>"Whenever a land enters under your control, …" (CR 603.6a, 603.2c).</summary>
+    LandEntersUnderYourControl,
+    /// <summary>"Whenever another creature enters under your control, …" (CR 603.6a, 603.2c).</summary>
+    AnotherCreatureYouControlEnters,
+}
+
 /// <summary>The identity a firing had in the game it is copied from (CR 113.7a, 603.3): the copy's
 /// ability takes it and none from the copy's own id sequence, replay slots or clock (#6048).</summary>
 internal readonly record struct TriggerIdentity(Guid Id, DateTime Timestamp, int? ReplaySlot);
@@ -56,6 +81,16 @@ internal abstract record TriggerProgram
     /// <summary>The program of a definition's triggered ability (<see cref="Definitions.TriggeredAbilityDef"/>):
     /// its frame, the immutable record the card printed.</summary>
     internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame) => new FrameProgram(frame);
+
+    /// <summary>The program of a line of a card's text, "[When], [effect]" (<see cref="CardData.OracleTriggeredAbilityBinder"/>):
+    /// the shape the binder read it as and the effect text after the comma, with the "you may" question the card's
+    /// text gives it, when it does (<see cref="CardData.OptionalTriggerBinder"/>). Never an object of a game.</summary>
+    internal static TextProgram OfText(TextWhen when, string effect) =>
+        new(when, effect, CardData.OracleTriggeredAbilityBinder.TargetsOf(when, effect), Prompt: null);
+
+    /// <summary>The "you may" question the ability asks as it resolves (CR 603.5), when this program asks one: what a
+    /// program adds to the ability it builds, and so what the ability may hold beyond it.</summary>
+    internal virtual OptionalTriggerPrompt? Optional => null;
 
     /// <summary>Whether a copy of the game can build this program for its own bearer. A program is
     /// restored only once its whole behaviour is known to be: its condition, its effect, and every
@@ -94,6 +129,28 @@ internal abstract record TriggerProgram
 
         internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
             Frame.Build(bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
+    }
+
+    /// <summary>A line of a card's text, read as the one shape of "When/Whenever/At [event], [effect]" it is: the effect
+    /// is built as the ability resolves from this text, for the player who controls it (CR 603.3a), so the same text
+    /// built over the copy's bearer is the same ability. The binder builds it and the copy builds it again by the one
+    /// method, <see cref="CardData.OracleTriggeredAbilityBinder.BuildText"/>.</summary>
+    /// <param name="When">The event.</param>
+    /// <param name="Effect">The effect text after the comma, as the binder read it.</param>
+    /// <param name="TargetCount">How many targets the text names (CR 603.3d).</param>
+    /// <param name="Prompt">The "you may" question, when the card's text asks one (CR 603.5).</param>
+    internal sealed record TextProgram(TextWhen When, string Effect, int TargetCount, OptionalTriggerPrompt? Prompt) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+
+        internal override int Targets => TargetCount;
+
+        internal override OptionalTriggerPrompt? Optional => Prompt;
+
+        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
+            CardData.OracleTriggeredAbilityBinder.BuildText(this, bearer, builtFor, allPlayers: null,
+                identity ?? throw new ArgumentNullException(nameof(identity)))
+            ?? throw new InvalidOperationException($"The text of {When} \"{Effect}\" built an ability once and builds none now.");
     }
 
     /// <summary>

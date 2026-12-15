@@ -47,11 +47,12 @@ namespace Majik.Bot.Tests.Search;
 ///   <item>Pinning the test process to 2 logical cores via
 ///     <c>taskset -c 0,1</c> in CI (see the CI run command). The test itself
 ///     cannot call <c>taskset</c>, but the hang-timeout catches any regression:
-///     a deadlock would cause the test to hang &gt; 15 s and fail.</item>
+///     a deadlock would cause the test to hang past <see cref="HangGuard.Bound"/> and fail.</item>
 ///   <item>Verifying that both <see cref="EngineSimulator.Advance"/> and
-///     <see cref="EngineSimulator.Rollout"/> complete within a hard 15-second
-///     wall-clock deadline, which is far shorter than the 120 s blame-hang
-///     timeout used in CI.</item>
+///     <see cref="EngineSimulator.Rollout"/> complete before the hang bound
+///     (<see cref="HangGuard.Bound"/>): the clock only ends a hang, the work
+///     bounds the test (#5190). On CI the hang collector's own limit, which is
+///     shorter, names the running test first.</item>
 /// </list>
 /// </para>
 /// </summary>
@@ -62,9 +63,9 @@ public class ConcurrencyRegressionTests
     /// Calling Advance then two Rollout calls exercises the full TCS handshake
     /// that previously deadlocked under pool starvation.
     /// The test asserts correctness (correct decision kind, swing beats pass)
-    /// AND a wall-clock timeout to catch any future hang regression.
+    /// AND a hang bound to catch any future hang regression.
     /// </summary>
-    [Fact(Timeout = 15_000 /* ms — any hang is a regression */)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds /* any hang is a regression */)]
     public Task EngineSimulator_Advance_And_Rollout_CompleteWithoutDeadlock_UnderPoolPressure() => Task.Run(() =>
     {
         // ── Board setup ──────────────────────────────────────────────────────
@@ -122,9 +123,9 @@ public class ConcurrencyRegressionTests
     /// <summary>
     /// Stress variant: run Advance back-to-back many times on a blocked thread
     /// to amplify any pool-starvation or TCS rotation bug. A single hung call
-    /// would cause the [Fact(Timeout=15_000)] to fail.
+    /// would run past the first test's hang bound and fail.
     /// </summary>
-    [Fact(Timeout = 30_000 /* ms */)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public Task EngineSimulator_Advance_RepeatedCalls_NeverDeadlock() => Task.Run(() =>
     {
         const int Iterations = 20;

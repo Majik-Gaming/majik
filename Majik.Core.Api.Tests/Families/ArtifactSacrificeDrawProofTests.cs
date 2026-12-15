@@ -18,6 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The proof of <see cref="ArtifactSacrificeDrawFamily"/> (#5996; line-shape proof design 4.5): an artifact with the reading's
 /// ability is activated by paying exactly its mana, taps and is sacrificed as the activation is made, and its controller draws
 /// exactly the printed number of cards from their own library as it resolves (CR 602.2b, 601.2h, 121.1, 109.5).
+/// Courier's Briefcase and Supply Drop stay refused while their second lines remain unread (#5996).
 /// </summary>
 public sealed class ArtifactSacrificeDrawProof : WholeLineProof<ArtifactSacrificeDrawFamily>
 {

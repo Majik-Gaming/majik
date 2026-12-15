@@ -1,0 +1,6 @@
+class EarlierDepartures
+{
+    private static readonly HashSet<string> LeavesBattlefield = ["One", "Name, with a comma"];
+    private static readonly HashSet<string> DiesOrEntersGraveyard = ["A \"quoted\" name", "Two"];
+    private static readonly HashSet<string> Other = ["Untouched"];
+}

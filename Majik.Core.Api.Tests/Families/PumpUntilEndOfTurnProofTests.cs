@@ -32,6 +32,10 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The games of <see cref="PumpUntilEndOfTurnFamily"/> (#5991): each claimed card is played as printed, under a changed
+/// controller, at three seats and as a copy.
+/// </summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(PumpUntilEndOfTurnFamily.FamilyName)]
 [CatalogOwner(typeof(PumpUntilEndOfTurnFamily), "family:pump-until-end-of-turn", "row:d12bf3397de7", "row:b3562b5750b6",

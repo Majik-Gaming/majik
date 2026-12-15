@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fetid Imp	hash	5faadf14adfe31be	
+Fetid Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Imp 1/2
+Fetid Imp	1	family:combat-keyword(flying)	Flying
+Fetid Imp	2	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.

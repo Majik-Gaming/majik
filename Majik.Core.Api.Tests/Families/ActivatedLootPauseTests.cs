@@ -6,14 +6,17 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -59,12 +62,18 @@ public sealed class ActivatedLootPauseTests
         table.ChoiceAnswer = p => live.LiveStack.CurrentlyResolving is not null && Asks(p, discard: true) ? Discard(p) : null;
         var permanent = (Permanent)table.In(table.Alice, ZoneType.Battlefield, source);
         GameSnapshot? saved = null;
+        PromptDto? savedPrompt = null;
         string? atSave = null, resolved = null;
+        var liveEvents = new List<(string Type, Guid Seat, Guid Card)>();
+        var eventsAtSave = 0;
+        RecordResolution(live, liveEvents);
         table.Observe = p =>
         {
             if (saved is null && live.LiveStack.CurrentlyResolving is not null && Asks(p, atDiscard))
             {
                 p.ExpectedKinds.Should().NotContain(nameof(CancelCastCommand));
+                savedPrompt = p;
+                eventsAtSave = liveEvents.Count;
                 atSave = Print(live);
                 saved = live.SaveSnapshot();
             }
@@ -81,24 +90,214 @@ public sealed class ActivatedLootPauseTests
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var restored = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
             facade => facade.SubscribePrompts(p => prompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
-        var drawn = new List<CardDrawnEvent>();
-        var discarded = new List<DiscardedEvent>();
-        restored.EventBus.Subscribe<CardDrawnEvent>(drawn.Add);
-        restored.EventBus.Subscribe<DiscardedEvent>(discarded.Add);
+        var replayEvents = new List<(string Type, Guid Seat, Guid Card)>();
+        RecordResolution(restored, replayEvents);
         Print(restored).Should().Be(atSave);
 
+        var resumedPrompt = false;
         while (true)
         {
             var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
             while (prompts.Reader.TryRead(out var later)) prompt = later;
             if (prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+            if (!resumedPrompt)
+            {
+                prompt.PlayerId.Should().Be(savedPrompt!.PlayerId);
+                prompt.ExpectedKinds.Should().Equal(savedPrompt.ExpectedKinds);
+                prompt.YesNoView.Should().BeEquivalentTo(savedPrompt.YesNoView);
+                (prompt.Candidates ?? []).Select(c => c.InstanceId)
+                    .Should().Equal((savedPrompt.Candidates ?? []).Select(c => c.InstanceId));
+                (prompt.ChoiceOptions ?? []).Should().Equal(savedPrompt.ChoiceOptions ?? []);
+                resumedPrompt = true;
+            }
             GameCommand answer = Asks(prompt, discard: false) ? new ChooseYesNoCommand(dredge) : Discard(prompt);
             await restored.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         }
+        resumedPrompt.Should().BeTrue();
         Print(restored).Should().Be(resolved);
-        drawn.Should().HaveCount(atDiscard ? 0 : draws - (dredge ? 1 : 0));
-        discarded.Should().ContainSingle().Which.Card.Name.Should().Be(dredge ? Imp : "Shock");
+        liveEvents.Select(e => e.Type).Should().Equal(
+            Enumerable.Repeat(nameof(CardDrawnEvent), draws - (dredge ? 1 : 0)).Append(nameof(DiscardedEvent)));
+        replayEvents.Should().Equal(liveEvents.Skip(eventsAtSave));
+        restored.Alice.Zones.Graveyard.GetCards().Should().ContainSingle(c =>
+            c.InstanceId == replayEvents.Last().Card && c.Name == (dredge ? Imp : "Shock"));
         restored.Alice.Zones.Hand.GetCards().Any(c => c.Name == Imp).Should().BeFalse();
+    }
+
+    private static void RecordResolution(GameFacade game, List<(string Type, Guid Seat, Guid Card)> events)
+    {
+        game.EventBus.Subscribe<CardDrawnEvent>(e =>
+        {
+            if (game.LiveStack.CurrentlyResolving is StackActivation)
+                events.Add((nameof(CardDrawnEvent), e.Player.Id, e.Card.InstanceId));
+        });
+        game.EventBus.Subscribe<DiscardedEvent>(e =>
+        {
+            if (game.LiveStack.CurrentlyResolving is StackActivation)
+                events.Add((nameof(DiscardedEvent), e.Player.Id, e.Card.InstanceId));
+        });
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AConcessionAtALootPromptRetiresTheOfferWithoutRepeatingTheDraw(bool atDiscard, bool controllerLeaves)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Shock"], Battlefield: [Agna, "Island", "Island", "Island"],
+            Graveyard: [Imp]), new Seat(), new Seat());
+        using var live = table.Facade;
+        var leaver = controllerLeaves ? table.Alice : table.Carol;
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Agna);
+        var ability = ActivatedLootProofTests.Ability(source);
+        var events = new List<(string Type, Guid Seat, Guid Card)>();
+        var lootPrompts = new List<PromptDto>();
+        var afterDeparture = new List<Guid>();
+        var eventCountAtDeparture = -1;
+        RecordResolution(live, events);
+        live.EventBus.Subscribe<PlayerLostEvent>(e =>
+        {
+            if (e.Player == leaver) eventCountAtDeparture = events.Count;
+        });
+        table.YesNoAnswer = false;
+        table.PreferNames.Add("Shock");
+
+        Task? concession = null;
+        PromptDto? retired = null;
+        table.CancelPrompt = p => ReferenceEquals(p, retired);
+        table.Observe = p =>
+        {
+            if (leaver.HasLost) afterDeparture.Add(p.PlayerId);
+            if (live.LiveStack.CurrentlyResolving is not StackActivation) return;
+            var dredge = p.YesNoView?.SourceCardName == Imp;
+            var discard = p.ExpectedKinds.Contains(nameof(ChoiceCommand));
+            if (!dredge && !discard) return;
+            lootPrompts.Add(p);
+            p.PlayerId.Should().Be(table.Alice.Id);
+            if (discard != atDiscard || concession is not null) return;
+
+            // A bystander's request is deferred during dredge (#5009). The conceding
+            // controller's own wait closes, and discard can interrupt to rebuild its offer.
+            if (atDiscard || controllerLeaves) retired = p;
+            concession = live.ConcedeAsync(leaver.Id);
+        };
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, ability.Id)));
+
+        table.Problems.Should().BeEmpty();
+        concession.Should().NotBeNull();
+        await concession!.WaitAsync(HangGuard.Bound);
+        string yesNo = nameof(ChooseYesNoCommand), choice = nameof(ChoiceCommand);
+        string[] expectedPrompts = (controllerLeaves, atDiscard) switch
+        {
+            (true, false) => [yesNo],
+            (true, true) => [yesNo, choice],
+            (false, false) => [yesNo, choice],
+            (false, true) => [yesNo, choice, choice],
+        };
+        lootPrompts.Select(p => p.ExpectedKinds.Single()).Should().Equal(expectedPrompts);
+        var expectedEvents = new[] { nameof(CardDrawnEvent), nameof(DiscardedEvent) };
+        var beforeDeparture = controllerLeaves && !atDiscard ? 0 : 1;
+        events.Select(e => (e.Type, e.Seat)).Should().Equal(expectedEvents.Take(controllerLeaves ? beforeDeparture : 2)
+            .Select(type => (type, table.Alice.Id)));
+        eventCountAtDeparture.Should().Be(beforeDeparture);
+        afterDeparture.Should().NotBeEmpty().And.NotContain(leaver.Id);
+        live.RemoteAgentOf(leaver.Id).HasPending.Should().BeFalse();
+        live.LiveStack.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CancellingAtTheManaPromptLeavesTheLootAndItsCostsUntouched()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Shock"], Battlefield: ["Erratic Visionary", "Island", "Island"]), new Seat());
+        using var live = table.Facade;
+        var source = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Erratic Visionary");
+        var ability = ActivatedLootProofTests.Ability(source);
+        var events = new List<(string Type, Guid Seat, Guid Card)>();
+        RecordResolution(live, events);
+        Guid[]? library = null;
+        table.CancelAt = p =>
+        {
+            if (!p.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return false;
+            library = table.Alice.Zones.Library.GetCards().Select(c => c.InstanceId).ToArray();
+            return true;
+        };
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, ability.Id)));
+
+        table.Problems.Should().BeEmpty();
+        library.Should().NotBeNull();
+        table.Alice.Zones.Library.GetCards().Select(c => c.InstanceId).Should().Equal(library!);
+        table.Alice.Zones.Hand.GetCards().Select(c => c.Name).Should().Equal("Shock");
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(c => !c.IsTapped);
+        table.Alice.ManaPool.Total.Should().Be(0);
+        live.LiveStack.IsEmpty.Should().BeTrue();
+        events.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ForksBeforePaymentAndAfterResolutionKeepChoicesAndReplacementsIndependent()
+    {
+        const int liveSeed = 6108;
+        using var live = new TestGame(new TestSeat(Deck: ScenarioKit.Library), seed: liveSeed, carol: new());
+        var source = (Permanent)live.Place(live.Alice, ActivatedLootProofTests.TwoDraws);
+        var old = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        var top = live.Alice.Zones.Library.GetCards().First();
+        var discarded = live.Record<DiscardedEvent>();
+        live.AddMana(live.Alice, "{5}");
+        const string prevention = "prevent the first draw";
+        live.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (_, _) => true, (_, _) => null, oneShot: true, tag: prevention));
+        var script = new ScriptedAgent { PlainAnswers = true };
+        var early = Fork(script);
+        var seat = early.State.PlayerFor(live.Alice);
+        var copied = (Permanent)seat.Zones.Battlefield.GetCards().Single();
+        var cloneOld = seat.Zones.Hand.GetCards().Single();
+        var cloneTop = seat.Zones.Library.GetCards().First();
+        var forkDiscards = new List<DiscardedEvent>();
+        early.Bus.Subscribe<DiscardedEvent>(forkDiscards.Add);
+        script.QueueFromHand(cloneTop);
+
+        using (early.Driver.Open())
+        {
+            (await early.Driver.ActAsync(seat, new PriorityAction.ActivateAbility(ActivatedLootProofTests.Ability(copied), [])))
+                .Should().BeTrue();
+            await early.Driver.PriorityRoundAsync();
+            GameRandomRegistry.Get(seat).Next(int.MaxValue);
+        }
+
+        copied.IsTapped.Should().BeTrue();
+        seat.ManaPool.Total.Should().Be(0);
+        seat.Zones.Hand.GetCards().Should().Equal(cloneOld);
+        forkDiscards.Should().ContainSingle().Which.Card.Should().BeSameAs(cloneTop);
+        early.Game.Services.Replacements.FindByTag<DrawCardIntent>(prevention).Should().BeNull();
+        live.Services.Replacements.FindByTag<DrawCardIntent>(prevention).Should().NotBeNull();
+        GameRandomRegistry.Get(live.Alice).Next(int.MaxValue).Should().Be(new GameRandom(liveSeed).Next(int.MaxValue));
+        source.IsTapped.Should().BeFalse();
+        live.Alice.ManaPool.Total.Should().Be(5);
+        live.Alice.Zones.Hand.GetCards().Should().Equal(old);
+        live.Alice.Zones.Library.GetCards().First().Should().BeSameAs(top);
+        discarded.Should().BeEmpty();
+
+        live.Script(live.Alice).QueueFromHand(old);
+        (await live.ActivateAsync(live.Alice, ActivatedLootProofTests.Ability(source))).Should().BeTrue();
+        var stacked = Fork();
+        stacked.State.StackCopyIssues.Should().Equal(new StackCopyIssue(0, live.Services.Stack.GetEntryIds().Single(),
+            StackCopyKind.Activation, StackCopyReason.UnsupportedActivation));
+        Assert.Throws<IncompleteStackCopyException>(() => stacked.Driver);
+        await live.ResolveAsync();
+
+        live.Alice.Zones.Hand.GetCards().Should().Equal(top);
+        discarded.Should().ContainSingle().Which.Card.Should().BeSameAs(old);
+        seat.Zones.Hand.GetCards().Should().Equal(cloneOld);
+        forkDiscards.Should().ContainSingle();
+        var late = Fork();
+        var lateSeat = late.State.PlayerFor(live.Alice);
+        lateSeat.Zones.Hand.GetCards().Select(c => c.InstanceId).Should().Equal(top.InstanceId);
+        late.Game.Services.Replacements.FindByTag<DrawCardIntent>(prevention).Should().BeNull();
+        late.State.IsComplete.Should().BeTrue();
+
+        SandboxGame Fork(ScriptedAgent? alice = null) => SandboxGame.From(live.Players, new GameRandom(liveSeed),
+            p => p.Id == live.Alice.Id && alice is not null ? alice : new ScriptedAgent { PlainAnswers = true },
+            live.Services.Stack, live.Services.TurnState, EmbeddedCardRepository.Shared);
     }
 
     [Fact]
