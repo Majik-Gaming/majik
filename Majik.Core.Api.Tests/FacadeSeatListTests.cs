@@ -260,7 +260,7 @@ public sealed class FacadeSeatListTests
     [InlineData(5)]
     public async Task SaveSnapshot_ListsTheSeats_AndReplaysFromThem(int seats)
     {
-        var original = Table(seats);
+        using var original = Table(seats);
         await PlayAsync(original, maxTurns: 2);
         var snapshot = original.SaveSnapshot();
 
@@ -268,16 +268,13 @@ public sealed class FacadeSeatListTests
         var json = JsonSerializer.Serialize(snapshot);
         json.Should().NotContain("AliceId").And.NotContain("BobId");
 
-        var rebuilt = await GameFacade.FromSnapshot(
-            JsonSerializer.Deserialize<GameSnapshot>(json)!, () => Table(seats)).WaitAsync(Timeout);
-
-        Shape(rebuilt).Should().Equal(Shape(original));
+        await AssertReplayAsync(original, JsonSerializer.Deserialize<GameSnapshot>(json)!);
     }
 
     [Fact]
     public async Task ASnapshotSavedWithTwoSeatNames_StillReplays()
     {
-        var original = Table(2);
+        using var original = Table(2);
         await PlayAsync(original, maxTurns: 2);
         var json = JsonNode.Parse(JsonSerializer.Serialize(original.SaveSnapshot()))!.AsObject();
         json.Remove("SeatIds").Should().BeTrue();
@@ -286,9 +283,7 @@ public sealed class FacadeSeatListTests
 
         var old = json.Deserialize<GameSnapshot>()!;
         old.OriginalSeatIds.Should().Equal(original.Seats.Select(p => p.Id));
-        var rebuilt = await GameFacade.FromSnapshot(old, () => Table(2)).WaitAsync(Timeout);
-
-        Shape(rebuilt).Should().Equal(Shape(original));
+        await AssertReplayAsync(original, old);
     }
 
     [Fact]
@@ -346,30 +341,67 @@ public sealed class FacadeSeatListTests
         $"{p.Name} {p.Life} hand:{p.Hand.Cards.Count} library:{p.Library.Cards.Count} "
         + $"graveyard:{string.Join(',', p.Graveyard.Cards.Select(c => c.Name))}");
 
+    private static async Task AssertReplayAsync(GameFacade original, GameSnapshot snapshot)
+    {
+        using var lifetime = new CancellationTokenSource();
+        // The test runner's hang collector names the replay test if the driver wedges.
+        using var rebuilt = await GameFacade.FromSnapshot(snapshot, () => Table(original.Seats.Count), ct: lifetime.Token);
+        try
+        {
+            rebuilt.Log.Count.Should().Be(snapshot.Log.Count, "the replay must settle after applying every saved command");
+            Shape(rebuilt).Should().Equal(Shape(original));
+        }
+        finally
+        {
+            await CancelAndJoinAsync(rebuilt, lifetime);
+        }
+    }
+
     /// <summary>Every seat keeps its hand, passes, and discards the first cards at cleanup.</summary>
     private static async Task<Majik.Core.Game.GameDriver.GameResult> PlayAsync(
         GameFacade facade, int maxTurns, Action<PromptDto>? onPrompt = null)
     {
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        using var cts = new CancellationTokenSource(Timeout);
-        await facade.StartFullGameAsync(maxTurns: maxTurns, rng: new GameRandom(11), ct: cts.Token);
-        var game = facade.FullGameTask!;
-
-        while (!game.IsCompleted)
+        using var lifetime = new CancellationTokenSource();
+        try
         {
-            var read = prompts.Reader.WaitToReadAsync(cts.Token).AsTask();
-            if (await Task.WhenAny(read, game) == game) break;
-            await read;
-            if (!prompts.Reader.TryRead(out var prompt)) continue;
-            onPrompt?.Invoke(prompt);
+            await facade.StartFullGameAsync(maxTurns: maxTurns, rng: new GameRandom(11), ct: lifetime.Token);
+            var game = facade.FullGameTask!;
 
-            GameCommand answer = prompt.ExpectedKinds.Contains(nameof(MulliganCommand)) ? new MulliganCommand(Keep: true)
-                : CleanupDiscardAnswer.For(prompt) is { } discard ? discard
-                : new PassPriorityCommand();
-            await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }, cts.Token);
+            while (!game.IsCompleted)
+            {
+                var read = prompts.Reader.WaitToReadAsync(lifetime.Token).AsTask();
+                if (await Task.WhenAny(read, game) == game) break;
+                await read;
+                if (!prompts.Reader.TryRead(out var prompt)) continue;
+                onPrompt?.Invoke(prompt);
+
+                GameCommand answer = prompt.ExpectedKinds.Contains(nameof(MulliganCommand)) ? new MulliganCommand(Keep: true)
+                    : CleanupDiscardAnswer.For(prompt) is { } discard ? discard
+                    : new PassPriorityCommand();
+                await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }, lifetime.Token);
+            }
+
+            return await game;
         }
+        finally
+        {
+            await CancelAndJoinAsync(facade, lifetime);
+        }
+    }
 
-        return await game;
+    private static async Task CancelAndJoinAsync(GameFacade facade, CancellationTokenSource lifetime)
+    {
+        await lifetime.CancelAsync();
+        if (facade.FullGameTask is not { } game) return;
+        try
+        {
+            await game;
+        }
+        catch (OperationCanceledException) when (game.IsCanceled)
+        {
+            // Cancellation releases a game waiting for input after the last assertion.
+        }
     }
 }
