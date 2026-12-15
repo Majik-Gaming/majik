@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+using Majik.Core.Effects;
 using FluentAssertions;
 using Majik.Bot.Decks;
 using Majik.Core.CardData;
@@ -130,8 +132,9 @@ public sealed class PrintedCharacteristicsInPlayTests(ITestOutputHelper output)
             ? front.Split(" — ")[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Norm).ToHashSet()
             : new HashSet<string>();
         var hasSub = cc.Subtypes.Select(x => Norm(x.ToString())).ToHashSet();
-        var changeling = (entity.OracleText ?? "").Contains("Changeling", StringComparison.Ordinal); // CR 702.73a
-        if (changeling ? !hasSub.IsSupersetOf(printedSub) : !printedSub.SetEquals(hasSub))
+        // CR 702.73a — a card whose text makes it every creature type has them all besides the printed ones.
+        if (ChangelingFamily.Matches(entity)) printedSub.UnionWith(CreatureTypes.AllSubtypes.Select(x => Norm(x.ToString())));
+        if (!printedSub.SetEquals(hasSub))
             yield return ("subtypes", $"printed [{string.Join(",", printedSub.Order())}] in play [{string.Join(",", hasSub.Order())}]");
 
         // CR 105.2 / 202.2 — colours; a multi-faced row has no top-level colours.

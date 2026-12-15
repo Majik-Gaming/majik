@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feral Prowler	hash	433db3877608b76c	
+Feral Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat 1/3
+Feral Prowler	1	family:dies-draw(1)	When this creature dies, draw a card.

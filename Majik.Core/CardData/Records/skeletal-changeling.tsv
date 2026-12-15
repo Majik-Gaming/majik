@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skeletal Changeling	hash	d19dd203de2d6bfe	
+Skeletal Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Shapeshifter 1/1
+Skeletal Changeling	1	family:changeling(changeling)	Changeling
+Skeletal Changeling	2	family:regenerate-self({1}{B})	{1}{B}: Regenerate this creature.

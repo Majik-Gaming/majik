@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prideful Feastling	hash	b148a57af1e73f4d	
+Prideful Feastling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/B} Creature — Shapeshifter 2/3
+Prideful Feastling	1	family:changeling(changeling)	Changeling
+Prideful Feastling	2	family:combat-keyword(lifelink)	Lifelink

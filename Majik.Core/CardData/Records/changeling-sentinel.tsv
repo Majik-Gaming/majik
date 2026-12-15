@@ -1,0 +1,5 @@
+card	line	proved by	text
+Changeling Sentinel	hash	78226d92720667b9	
+Changeling Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Shapeshifter 3/2
+Changeling Sentinel	1	family:changeling(changeling)	Changeling
+Changeling Sentinel	2	family:combat-keyword(vigilance)	Vigilance
