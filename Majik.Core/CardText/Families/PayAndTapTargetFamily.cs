@@ -55,18 +55,32 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
         ManaOf(reading) is { } mana ? new Seq<AbilityDef>([Frame(mana)]) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
-            && IsManaCost(mana.Cost) && frame == Frame(mana.Cost)
-            ? new AbilitySourceCall($"Activated(static costs => costs.Mana({DefinitionLiterals.Literal(mana.Cost)}).Tap(), "
+        ManaOf(ability) is { } mana
+            ? new AbilitySourceCall($"Activated(static costs => costs.Mana({DefinitionLiterals.Literal(mana)}).Tap(), "
                 + "static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))")
             : null;
 
     // #6145: the line as printed (no face name), for exactly this family's frame.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
-            && IsManaCost(mana.Cost) && frame == Frame(mana.Cost)
-            ? mana.Cost + Wording
+        ManaOf(ability) is { } mana
+            ? mana + Wording
             : null;
+
+    // The stack already supplies the cost. Keep its existing effect description when adding the card label.
+    bool IAbilitySourceWriter.LabelOnly => true;
+
+    // Match the whole frame without constructing a second frame and parsing its target on every bind.
+    private static TargetSpec CreatureTarget { get; } = TargetSpec.Creature();
+
+    private static string? ManaOf(AbilityDef ability) =>
+        ability is ActivatedAbilityDef
+        {
+            Costs: [CostDef.Mana mana, CostDef.TapSelf], Targets: [var target],
+            Effect: EffectDef.Tap { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
+            FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null,
+        } frame && target == CreatureTarget && frame.Timing == TimingDef.AnyTime
+            && !mana.Cost.Contains('\n') && ManaCostFamily.IsFixedCost(mana.Cost)
+            ? mana.Cost : null;
 
     private string? ManaOf(LineReading reading)
     {
@@ -78,7 +92,7 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
 
     internal static ActivatedAbilityDef Frame(string mana) => new(
         new Seq<CostDef>([new CostDef.Mana(mana), new CostDef.TapSelf()]),
-        new Seq<TargetSpec>([TargetSpec.Creature()]), new EffectDef.Tap(new Affected.Target(0)), TimingDef.AnyTime);
+        new Seq<TargetSpec>([CreatureTarget]), new EffectDef.Tap(new Affected.Target(0)), TimingDef.AnyTime);
 
     internal static bool IsManaCost(string text)
     {

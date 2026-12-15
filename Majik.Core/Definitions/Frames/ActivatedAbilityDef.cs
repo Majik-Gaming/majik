@@ -60,7 +60,8 @@ public sealed record ActivatedAbilityDef : FrameDef
     internal ActivatedAbility Bind(Cards.ICard card, Players.Player owner, string? printedLine = null)
     {
         // The family that defines this frame prints its line (#6145); none is named here.
-        printedLine ??= AbilitySource.PrintedLine(this);
+        var labelOnly = false;
+        printedLine ??= AbilitySource.PrintedLine(this, out labelOnly);
         if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
         var cost = new CostContext(card, owner);
         var effect = Effect;
@@ -68,7 +69,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             source: card,
             controller: owner,
             costs: Costs.Select(part => part.Bind(cost)).ToList(),
-            effects: [new BoundEffect(effect, card, printedLine ?? $"{card.Name}: ability")],
+            effects: [new BoundEffect(effect, card, (labelOnly ? null : printedLine) ?? $"{card.Name}: ability")],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
             sorcerySpeed: Timing.SorcerySpeed,
             rebindSafe: true)

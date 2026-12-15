@@ -10,7 +10,7 @@ namespace Majik.Core.Tests.CardText;
 
 /// <summary>
 /// #6145 - <c>ActivatedAbilityDef.Bind</c> names no family. The line an activated frame prints comes from the family that
-/// defines it (<see cref="IAbilitySourceWriter.TryPrintAbility"/>, asked through <see cref="AbilitySource.PrintedLine(AbilityDef)"/>),
+/// defines it (<see cref="IAbilitySourceWriter.TryPrintAbility"/>, asked through <see cref="AbilitySource.PrintedLine(AbilityDef, out bool)"/>),
 /// so a new activated family never edits this file: the per-family label lines of <c>Bind</c> conflicted in 7 of 8 pairs of
 /// neighbouring commits. The check reads the syntax of the file, so it holds for a family that does not exist yet.
 /// A family that defines an activated frame and prints no line fails the pool guard of <c>ReaderGuardTests</c>.
@@ -34,7 +34,7 @@ public sealed class ActivatedFrameBindGuardTests
     // The only right-hand sides the label line may be assigned from: the family's line, and the max speed grant over it.
     private static readonly string[] Sources =
     [
-        "AbilitySource.PrintedLine(this)",
+        "AbilitySource.PrintedLine(this,outlabelOnly)",
         "Keywords.SpeedRules.GrantedText(printedLine)??printedLine",
     ];
 
@@ -53,7 +53,7 @@ public sealed class ActivatedFrameBindGuardTests
     [InlineData("class C { void B() { printedLine ??= Families.PumpUntilEndOfTurnFamily.Activation.Of(this)?.Render(); } }", "family")]
     [InlineData("class C { void B() { printedLine ??= Grammar.Engine.Start().Render(NodeKind.Ability, this); } }", "assigns")]
     [InlineData("class C { void B() { printedLine = \"a line\"; } }", "assigns")]
-    [InlineData("class C { void B() { printedLine ??= AbilitySource.PrintedLine(this); printedLine ??= Other(this); } }", "assigns")]
+    [InlineData("class C { void B() { printedLine ??= AbilitySource.PrintedLine(this, out labelOnly); printedLine ??= Other(this); } }", "assigns")]
     [InlineData("class C { object B() => \"pay-and-tap-target\"; }", "family name")]
     public void ALineOfAFamily_OrAnotherSourceOfTheLine_InBind_IsFound(string source, string kind) =>
         Assert.Contains(Violations(source), problem => problem.Contains(kind, StringComparison.Ordinal));
@@ -65,7 +65,7 @@ public sealed class ActivatedFrameBindGuardTests
             {
                 void B()
                 {
-                    printedLine ??= AbilitySource.PrintedLine(this);
+                    printedLine ??= AbilitySource.PrintedLine(this, out labelOnly);
                     if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
                 }
             }

@@ -37,10 +37,10 @@ public sealed class OnceEachTurnLockGuardTests
     {
         var cards = EmbeddedCardRepository.Shared
             .Search(q: null, implementedOnly: false, limit: int.MaxValue)
-            .Where(row => LimitedLines(row) > 0 && ImplementedCardNames.FactoryBackedNames.Contains(row.Name))
+            .Where(row => LimitedLines(row) > 0)
             .OrderBy(row => row.Name, StringComparer.Ordinal)
             .ToList();
-        cards.Select(c => c.Name).Should().Contain(
+        cards.Select(c => c.Name).Where(ImplementedCardNames.FactoryBackedNames.Contains).Should().Contain(
             ["Blazing Rootwalla", "Hired Claw", "Quirion Ranger", "Steel Hellkite", "Three Tree Mascot",
                 "Usher of the Fallen", "Wall of Roots", "Wirewood Symbiote"],
             "the guard reads the cards it was written for");
@@ -52,15 +52,17 @@ public sealed class OnceEachTurnLockGuardTests
         {
             using var game = new TestGame();
             var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
-            var limited = card.Abilities.OfType<ActivatedAbility>().Count(a => a.OnceEachTurn)
-                + card.Abilities.OfType<ManaAbility>().Select(a => a.OnceEachTurnLine).OfType<string>().Distinct().Count();
-            if (limited < LimitedLines(row)) missing.Add(row.Name);
-
             // #6145: the label keys the count (ActivatedAbility.UseKey), so a limited frame has the line it prints, not a flavor word.
             unlabelled.AddRange(card.Abilities.OfType<ActivatedAbility>()
                 .Where(a => a is { OnceEachTurn: true, IsBoast: false, Definition: ActivatedAbilityDef })
                 .Where(a => string.IsNullOrEmpty(a.Label) || a.Label == ((ActivatedAbilityDef)a.Definition!).FlavorWord)
                 .Select(_ => row.Name));
+
+            // Text binders also build limited frames. Only the factory inventory promises every printed line is built.
+            if (!ImplementedCardNames.FactoryBackedNames.Contains(row.Name)) continue;
+            var limited = card.Abilities.OfType<ActivatedAbility>().Count(a => a.OnceEachTurn)
+                + card.Abilities.OfType<ManaAbility>().Select(a => a.OnceEachTurnLine).OfType<string>().Distinct().Count();
+            if (limited < LimitedLines(row)) missing.Add(row.Name);
 
             var boastLines = (row.OracleText ?? "").Split('\n')
                 .Count(line => line.StartsWith(Majik.Core.Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal));

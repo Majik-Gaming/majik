@@ -44,18 +44,22 @@ internal static class AbilitySource
 
     /// <summary>The line <paramref name="ability"/> prints as, asked of the one family that prints it (#6145); null when none does.</summary>
     /// <exception cref="InvalidOperationException">Two families print it.</exception>
-    internal static string? PrintedLine(AbilityDef ability) => PrintedLine(ability, Writers);
+    internal static string? PrintedLine(AbilityDef ability, out bool labelOnly) => PrintedLine(ability, Writers, out labelOnly);
 
     /// <summary>The same over <paramref name="candidates"/> (a test passes its own): the one line they print, null for none.</summary>
     /// <exception cref="InvalidOperationException">Two candidates print it.</exception>
-    internal static string? PrintedLine(AbilityDef ability, IReadOnlyList<Candidate> candidates)
+    internal static string? PrintedLine(AbilityDef ability, IReadOnlyList<Candidate> candidates) =>
+        PrintedLine(ability, candidates, out _);
+
+    private static string? PrintedLine(AbilityDef ability, IReadOnlyList<Candidate> candidates, out bool labelOnly)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(candidates);
         string? found = null;
         Candidate winner = default;
-        foreach (var candidate in candidates)
+        for (var i = 0; i < candidates.Count; i++)
         {
+            var candidate = candidates[i];
             if (candidate.Writer.TryPrintAbility(ability) is not { } line) continue;
             if (found is null)
             {
@@ -67,6 +71,7 @@ internal static class AbilitySource
             throw new InvalidOperationException(
                 $"The ability is printed by more than one family: {first.FamilyId} ({first.Type.FullName}) and {second.FamilyId} ({second.Type.FullName}). {ability}");
         }
+        labelOnly = found is not null && winner.Writer.LabelOnly;
         return found;
     }
 

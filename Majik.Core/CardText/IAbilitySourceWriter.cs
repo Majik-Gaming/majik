@@ -44,4 +44,8 @@ internal interface IAbilitySourceWriter
     /// frames it defines, so the binder of the activation (<c>ActivatedAbilityDef.Bind</c>) names no family: the line is the
     /// ability's label, which keys its once-each-turn count (CR 602.5b), so it is the same bytes for the same frame.</summary>
     string? TryPrintAbility(AbilityDef ability) => null;
+
+    /// <summary>Keep the previous stack and event text when adding a label to a formerly unlabelled activation.
+    /// The stack composes costs and effect descriptions separately (CR 602.1).</summary>
+    bool LabelOnly => false;
 }
