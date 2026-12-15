@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silvos, Rogue Elemental	hash	e8d48ef5bef9acdd	
+Silvos, Rogue Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{G} Legendary Creature — Elemental 8/5
+Silvos, Rogue Elemental	1	family:combat-keyword(trample)	Trample
+Silvos, Rogue Elemental	2	family:regenerate-self({G})	{G}: Regenerate Silvos.

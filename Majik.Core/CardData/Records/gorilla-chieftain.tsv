@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gorilla Chieftain	hash	282c1a77070652a0	
+Gorilla Chieftain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Ape 3/3
+Gorilla Chieftain	1	family:regenerate-self({1}{G})	{1}{G}: Regenerate this creature.
