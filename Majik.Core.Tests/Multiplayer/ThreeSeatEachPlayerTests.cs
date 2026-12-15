@@ -464,6 +464,27 @@ public class ThreeSeatEachPlayerTests
             player.Zones.Exile.GetCards().Should().Equal([tops[player]], $"the top card of {player.Name}'s library");
     }
 
+    [Fact]
+    [ThreeSeatProof("Spirit of the Labyrinth", 1, Each)]
+    public async Task SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn()
+    {
+        _game.Place(Alice, "Spirit of the Labyrinth");
+        foreach (var player in Everyone) GiveLibrary(player, 3);
+
+        var turn = 1;
+        foreach (var player in Everyone)
+        {
+            // Divination: draw two cards.
+            _game.SetTurn(player, StepStateType.PreCombatMain, turn++);
+            var draw = _game.Place(player, "Divination", ZoneType.Hand);
+            _game.AddMana(player, "2U");
+            (await _game.CastAsync(player, draw)).Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+
+        foreach (var player in Everyone) player.Zones.Hand.Count.Should().Be(1, $"{player.Name} is a player too");
+    }
+
     // ── Each player can't ───────────────────────────────────────────────
 
     [Theory]
