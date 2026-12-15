@@ -44,7 +44,7 @@ public static class GameBuilder
         var seats = Seating(setup);
         var players = seats
             .Select(seat => new Player(seat.Name, seat.Life ?? rules.StartingLife)).ToArray();
-        var spectator = new Player("spectator", 0);
+        var spectator = CreateSpectator();
         // CR 309.2 — every player has the dungeon cards outside the game.
         foreach (var player in players) player.Venture.SetOutsideTheGame(DungeonCatalog.All);
 
@@ -75,6 +75,8 @@ public static class GameBuilder
         foreach (var observer in setup.Options.Observers) observer.Built(game);
         return game;
     }
+
+    internal static Player CreateSpectator() => new("spectator", 0);
 
     /// <summary>CR 806.3 — the setup's seats in seating order: as listed, or
     /// shuffled by the setup's seating seed. The seed's first value is left to

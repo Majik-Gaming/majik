@@ -265,13 +265,20 @@ public sealed class SeatCardViewTests : IDisposable
     public void ASeatThatLeft_KnowsOnlyWhatIsPublic()
     {
         var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Hand);
+        var forest = _game.Place(Bob, "Forest", ZoneType.Hand);
         var bears = _game.Place(Bob, "Grizzly Bears", ZoneType.Library);
         _game.Services.Zones.ExileFaceDown(bears, ZoneType.Library, [Carol], Carol);
-        using var shown = HandReveals.RevealToAll([bolt]);
+        using var look = HandReveals.ShowTo(Carol, [forest]);
 
         using (_game.Game.EnterScope()) Carol.MarkLost();
 
-        SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeFalse();
+        using (HandReveals.RevealToAll([bolt]))
+        {
+            SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeTrue();
+            AssertWireAgrees();
+        }
+        SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeFalse("the public reveal has ended");
+        SeatCardView.Of(Carol, forest).MayKnowFace.Should().BeFalse();
         var view = SeatCardView.Of(Carol, bears);
         view.MayKnowFace.Should().BeFalse();
         view.Key.Should().NotBe(bears.InstanceId);

@@ -232,6 +232,20 @@ public class FaceDownIdGuardTests
                 + "StateSnapshotter.IdFor, is listed in EventPayloadBuilder.CardsNamed and is built in EventsNaming");
     }
 
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void ADepartedLookerReceivesTheSpectatorPayload(string kind)
+    {
+        var (hidden, _) = Hide(kind);
+        AddAbilitiesBy(hidden);
+        var events = EventsNaming(hidden);
+        Alice.HasLost = true;
+
+        foreach (var e in events)
+            Delivered(e, Alice).Should().Be(Delivered(e, _game.Game.Spectator!),
+                "the historical {0} cannot grant a departed seat private sight under CR 800.4a", e.GetType().Name);
+    }
+
     // #5351 — what an ability was added by is named only as the viewer may know it:
     // a keyword counter on the face-down object, and a keyword its ability gives
     // another creature, carry neither the card's id nor its name (CR 708.2).
