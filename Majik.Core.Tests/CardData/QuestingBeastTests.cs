@@ -78,48 +78,18 @@ public class QuestingBeastTests
     [Fact]
     public void QuestingBeast_CantBeBlockedByPower2OrLess()
     {
-        using var game = new Majik.TestSupport.TestGame();
-        var qb = game.Enter(game.Alice, QuestingBeastFactory.Create(game.Alice, game.Services.Effects, triggers: null));
+        var effects = new ContinuousEffectsService();
+        var qb = QuestingBeastFactory.Create(_alice, effects, triggers: null);
 
         // Power-2 blocker is illegal (CR 509.1b — "power 2 or less").
         var smallBlocker = new Creature("Grizzly Bears", "{1}{G}", 2, 2) { Owner = _bob };
         BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeFalse(
             "creatures with power 2 or less can't block Questing Beast");
 
-        qb.MarkFaceDown();
-        BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeTrue();
-        qb.TurnFaceUp();
-        BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeFalse();
-
         // Power-3 blocker is legal.
         var bigBlocker = new Creature("Centaur", "{2}{G}", 3, 3) { Owner = _bob };
         BlockLegality.CanBlock(bigBlocker, qb, out _).Should().BeTrue(
             "creatures with power 3 or more may block Questing Beast");
-    }
-
-    [Fact]
-    public void QuestingBeast_OnlyItsControllersCreatureCombatDamageIgnoresPreventionWhileFaceUp()
-    {
-        using var game = new Majik.TestSupport.TestGame();
-        var beast = (Permanent)game.Enter(game.Alice, "Questing Beast");
-        var ally = game.Enter(game.Alice, "Grizzly Bears");
-        var enemy = game.Enter(game.Bob, "Grizzly Bears");
-        var bus = game.Services.Replacements;
-        var ours = new DamageIntent(ally, 2, TargetPlayer: game.Bob) { IsCombatDamage = true };
-        var theirs = new DamageIntent(enemy, 2, TargetPlayer: game.Alice) { IsCombatDamage = true };
-
-        bus.CantBePrevented(ours).Should().BeTrue();
-        bus.CantBePrevented(ours with { IsCombatDamage = false }).Should().BeFalse();
-        bus.CantBePrevented(theirs).Should().BeFalse();
-        beast.MarkFaceDown();
-        bus.CantBePrevented(ours).Should().BeFalse();
-        beast.ChangeController(game.Bob);
-        bus.CantBePrevented(theirs).Should().BeFalse();
-        beast.TurnFaceUp();
-        bus.CantBePrevented(ours).Should().BeFalse();
-        bus.CantBePrevented(theirs).Should().BeTrue();
-        game.Leave(beast, ZoneType.Exile);
-        bus.CantBePrevented(theirs).Should().BeFalse();
     }
 
     [Fact]

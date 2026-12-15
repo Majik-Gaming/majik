@@ -77,8 +77,6 @@ public sealed class FaceDownRegistrationsInAGameTests
         new("Vivien, Champion of the Wilds", g => Entry(g, g.Alice, "Vivien, Champion of the Wilds", () =>
             FlashGrantRegistry.HasGrantedFlash(g.Game.CreateCard(g.Alice, "Grizzly Bears"))), true, false),
         new("Juggernaut", g => EntryAttacker(g, "Juggernaut", "Wall of Omens"), false, true),
-        new("Cynical Loner", g => EntryAttacker(g, "Cynical Loner", "Enduring Innocence"), false, true),
-        new("Questing Beast", g => EntryAttacker(g, "Questing Beast", "Grizzly Bears"), false, true),
         new("Signal Pest", g => EntryAttacker(g, "Signal Pest", "Grizzly Bears"), false, true),
         new("Steel Leaf Champion", g => EntryAttacker(g, "Steel Leaf Champion", "Grizzly Bears"), false, true),
         new("Urborg, Tomb of Yawgmoth", g => EntryWith(g, "Urborg, Tomb of Yawgmoth", "Plains",

@@ -37,13 +37,6 @@ public sealed class DamageCantBePreventedWhileOnBattlefield(Permanent source, Fu
 {
     public Permanent Source { get; } = source;
 
-    public static Action Register(ReplacementBus bus, Permanent source, Func<Permanent, DamageIntent, bool> covers)
-    {
-        var suppressor = new DamageCantBePreventedWhileOnBattlefield(source, damage => covers(source, damage));
-        bus.RegisterSuppressor(suppressor);
-        return () => bus.UnregisterSuppressor(suppressor);
-    }
-
     public bool Suppresses(DamageIntent intent) =>
         Source.Zone == Zones.ZoneType.Battlefield && covers(intent);
 }

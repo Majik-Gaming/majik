@@ -12,6 +12,7 @@ Borborygmos Enraged	handler:CombatDamageDealtEvent
 Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
+Cynical Loner	effect:DefinedEffect
 Darksteel Forge	handler:CardMovedEvent
 Diamond Pick-Axe	effect:DefinedStaticEffect
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
@@ -41,6 +42,7 @@ Null Rod	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Pelt Collector	effect:PeltCollectorTrampleEffect
+Questing Beast	effect:DefinedEffect
 Rattlechains	handler:CardMovedEvent
 Razzle-Dazzler	handler:TurnStartedEvent
 Resplendent Angel	handler:LifeChangedEvent | handler:TurnStartedEvent
