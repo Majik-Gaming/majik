@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Domain.Exceptions;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -489,18 +490,21 @@ public class ActionValidator
             return ValidationResult.Invalid(zone, new RuleViolation("113.6", "ability does not function in this zone"));
         }
 
-        // CR 602.5c / 605.1a — "Activate only if <condition>" gate
+        // CR 602.5b — "Activate only if <condition>" gate
         // (Metalcraft, Delirium, "you control a Forest", a hand-size check,
         // …). The ability carries a live predicate; reject the activation
         // when the condition is currently unsatisfied. Distinct from the
         // timing-only sorcery-speed rider below — this is a game-state gate
         // that holds at any speed.
-        if (!action.Ability.CanActivateNow())
+        var conditionHolds = action.Ability is ActivatedAbility printed
+            ? printed.CanActivateNow(action.Player, action.Game)
+            : action.Ability.CanActivateNow();
+        if (!conditionHolds)
         {
             var sourceName = (action.Ability.Source as Cards.ICard)?.Name ?? "<unknown>";
             return ValidationResult.Invalid(
                 $"{sourceName}'s ability: Activate only if its condition is met",
-                new RuleViolation("602.5c", "activate-only-if-condition"));
+                new RuleViolation("602.5b", "activate-only-if-condition"));
         }
 
         // CR 117.1a / 307.5 — "Activate only as a sorcery" rider.
@@ -739,6 +743,7 @@ public class ActivateAbilityAction : PlayerAction
 {
     public IActivatedAbility Ability { get; }
     public Player Player { get; }
+    internal GameContext? Game { get; init; }
 
     /// <summary>
     /// True when sorcery-speed timing is currently legal (CR 117.1a /

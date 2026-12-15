@@ -1,6 +1,7 @@
 """Seed the synchronous entry inventory from an EntryBaselineReport build."""
 import argparse
 from functools import lru_cache
+import json
 from pathlib import Path
 import re
 
@@ -47,7 +48,34 @@ def regenerate(report):
                      encoding="utf-8", newline="\n")
 
 
+def lower():
+    """Keep owners and reasons for sites observed by the analyzer report build."""
+    reports = ("Majik.Core/obj/banned-api.sarif", "Majik.Core.Api/obj/banned-api.sarif")
+    observed = set()
+    for report in reports:
+        runs = json.loads(Path(report).read_text(encoding="utf-8-sig"))["runs"]
+        if not runs:
+            raise SystemExit(f"No analyzer runs in {report}.")
+        for run in runs:
+            for result in run.get("results", []):
+                if result["ruleId"] == "MJKB13":
+                    observed.add(re.search(r"\[([0-9A-F]{64}\.\d+)\]", result["message"]["text"])[1])
+    lines = TABLE.read_text(encoding="utf-8").splitlines(keepends=True)
+    allowed = {line.split("\t", 1)[0] for line in lines if not line.startswith("#")}
+    added = observed - allowed
+    if added:
+        raise SystemExit("New synchronous entry sites: " + ", ".join(sorted(added)))
+    TABLE.write_text("".join(line for line in lines if line.startswith("#") or line.split("\t", 1)[0] in observed),
+                     encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--report", type=Path, required=True)
-    regenerate(parser.parse_args().report)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--report", type=Path)
+    mode.add_argument("--lower", action="store_true")
+    args = parser.parse_args()
+    if args.lower:
+        lower()
+    else:
+        regenerate(args.report)
