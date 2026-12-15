@@ -9,8 +9,47 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked facts after regenerating records. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
+| `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the table `covering-tests.tsv`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
+
+## covering-tests.sh
+
+Which tests to run before a push, chosen from the diff and not from memory (#6171). CI is the full run; a green selection
+never certifies a head.
+
+```bash
+dotnet build Majik.sln          # once; the printed lines use --no-build
+tools/covering-tests.sh         # the diff against the merge base of origin/main and HEAD
+tools/covering-tests.sh <base>  # or against another base (a branch, tag or commit)
+```
+
+It reads the diff of the working tree (committed, staged, unstaged, deleted, moved and new files) and
+`tools/covering-tests.tsv`, and prints one pasteable line per test project, then a closing line. A clean tree prints
+nothing; a bad base or table prints on standard error and exits non-zero. It builds, fetches and runs nothing, and no
+path or table cell is put on a command line unchecked: the lines hold only identifiers matched against a strict pattern.
+Paste each line, one at a time (a test run takes a slot; at most 3 run on the machine at once).
+
+**The table** has one selector per line: `path project kind target seconds evidence` (the header of the file says what
+each is). A path of `@always` is a source, syntax, assembly or inventory scan with no game in it and under 10 s; the
+set totals under 120 s, and a typical family or mechanism diff selects under 240 s (excluding the build and the wait for
+a slot). The self-test fails when the always rows exceed that, using the seconds recorded in the table. A class that is
+slower, or that plays a game, is selected by path rows instead: the directory of the code it guards. A changed test file
+selects the classes it declares (`touched` rows).
+
+**A new guard, scan or inventory class** needs a row (the self-test lists the ones that have none): an `@always` row if
+it is a cheap scan with no game in it, else a path row naming the code it guards. Record its seconds from a run:
+`tools/test-slot.sh -- dotnet test <project> --no-build --filter "FullyQualifiedName~<ns>.<Class>." --logger trx`, the
+test times of the class summed.
+
+The row key is the first four columns. Install the merge driver once per clone with
+`python3 scripts/merge-rows.py --install` so independent row additions merge automatically.
+If a changed test project has files without a matching row, the printer reports it on stderr.
+Run the affected tests and add the corresponding rows before pushing.
+
+**A miss** (a head red in CI on a test the selection did not name): record it as a fixture
+(`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row with the pull request as evidence, and run
+`python3 scripts/covering-tests.py --self-test`. A test no path reaches is recorded in the fixture as out of reach.
 
 ## The ability status page
 
