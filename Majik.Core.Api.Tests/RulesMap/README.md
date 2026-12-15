@@ -1,6 +1,6 @@
 # Comprehensive Rules map (#5370)
 
-`rules-map.tsv` says, for each rule of the Comprehensive Rules (2025-11-14) that governs play, which engine
+The rules map says, for each rule of the Comprehensive Rules (2025-11-14) that governs play, which engine
 types cite it, whether a real-game test cites it too, and which board item owns the gap. It exists so that a
 mechanism gap is visible before many cards are proved on top of it. The rules text is not redistributed:
 this folder holds rule numbers only.
@@ -9,7 +9,8 @@ this folder holds rule numbers only.
 | --- | --- | --- |
 | `rule-numbers.txt` | `extract-rule-numbers.py` (once per edition of the rules) | the rules of the map: sections 1 to 9, rules and lettered subrules, as numbers |
 | `rule-owners.tsv` | by hand | rule (or section, or range) and the board item that owns the gap |
-| `rules-map.tsv` | `tools/rules-map.sh`, or `MAJIK_UPDATE_RULES_MAP=1` | one row for each rule: `rule`, `status`, `mechanism`, `owner` |
+| `artifacts/rules-map/rules-map.tsv` | `tools/rules-map.sh` | one row per rule with its status, mechanisms and owner |
+| `artifacts/rules-map/changes.tsv` | `tools/rules-map.sh` | changed rows with their previous and current values |
 
 ## Level
 
@@ -62,16 +63,22 @@ that is cited already changes nothing, and a new citation of a not started rule 
 ## Commands
 
 ```bash
-tools/rules-map.sh                          # regenerate, print the totals by section
+tools/rules-map.sh                          # write the map, print the totals by section
+tools/rules-map.sh --changes                # also print the changed rules
 tools/rules-map.sh --inventory FILE         # also write who cites what, and the numbers that are no rule
-MAJIK_UPDATE_RULES_MAP=1 tools/test-slot.sh -- dotnet test Majik.Core.Api.Tests --filter "FullyQualifiedName~RulesMapGuardTests.TheMap_IsCurrent"
 python Majik.Core.Api.Tests/RulesMap/extract-rule-numbers.py <path to the rules text> [--check]
 ```
 
-`RulesMapGuardTests` (`Category=Guard`) fails when `rules-map.tsv` differs from what the code gives (it prints
-the rows that differ and the command above), and when `rule-owners.tsv` names a rule, section or range that is
-not in `rule-numbers.txt`. It needs no rules text. The table is listed in `scripts/generated-tables.tsv`, so
-`tools/pr-refresh.sh` regenerates it when it drifts.
+`RulesMapGuardTests` builds the map from source and checks the hand-kept inputs. It fails on an invalid
+`rule-owners.tsv` entry. The map is generated on demand and stored outside version control.
+
+Set `MAJIK_RULES_MAP_EVIDENCE` to write both TSVs to a chosen directory. The comparison uses the merge base
+with `origin/main` locally and `HEAD^1` in CI. Each side uses its own rule list and owners. Set
+`MAJIK_RATCHET_BASE=none` to build from a source archive and skip the comparison.
+
+The API test job publishes changed rows in its summary and in one **Rules map** annotation. A status
+drop or a rule removed from the list appears first as `LOST` and makes the annotation a warning.
+Reviewers account for each loss in the verdict. The warning leaves the test result unchanged.
 
 Adding an owner: a row `rules<TAB>#item<TAB>note`. `704.5` names that rule and all its lettered subrules, `612`
 the whole of section 612, `704.5a-704.5c` a range of the list.

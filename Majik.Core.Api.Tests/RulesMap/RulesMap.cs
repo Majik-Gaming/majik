@@ -1,20 +1,21 @@
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.RulesMap;
 
 /// <summary>
 /// #5370 — the Comprehensive Rules map: for each rule of sections 1 to 9, which engine
 /// types cite it, whether a real-game test cites it too, and which board item owns the gap.
-/// Generated from the code and from <c>rule-owners.tsv</c>; the guard test fails when
-/// <c>rules-map.tsv</c> differs. What "cited" does and does not prove is in README.md.
+/// Built from the code and from <c>rule-owners.tsv</c>. See README.md for how citations
+/// are classified and how to inspect changes.
 /// Rule NUMBERS only: the rules text is not in this repository.
 /// </summary>
 public static partial class RulesMap
 {
-    public const string UpdateVariable = "MAJIK_UPDATE_RULES_MAP";
+    public const string EvidenceVariable = "MAJIK_RULES_MAP_EVIDENCE";
+    private const string InputFolder = "Majik.Core.Api.Tests/RulesMap";
 
     /// <summary>Names a file to write the inventory (what cites what, and the numbers that are no rule) to.</summary>
     public const string InventoryVariable = "MAJIK_RULES_MAP_INVENTORY";
@@ -31,9 +32,14 @@ public static partial class RulesMap
     /// <summary>At most this many engine types are named in a row: those with the most citing lines, then by name.</summary>
     public const int MechanismsShown = 3;
 
-    public static string Folder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+    private static string ReadInput(Ratchet.ITree tree, string name) =>
+        tree.Read($"{InputFolder}/{name}") ?? throw new InvalidOperationException($"Missing {InputFolder}/{name}.");
 
-    private static string RepositoryRoot() => Path.GetFullPath(Path.Combine(Folder(), "..", ".."));
+    public static IReadOnlyList<string> ReadRuleNumbers(Ratchet.ITree tree) =>
+        ParseRuleNumbers(ReadInput(tree, "rule-numbers.txt"));
+
+    public static IReadOnlyList<OwnerRow> ReadOwners(Ratchet.ITree tree) =>
+        ParseOwners(ReadInput(tree, "rule-owners.tsv"));
 
     // ---- the rule list ---------------------------------------------------------
 
@@ -61,11 +67,14 @@ public static partial class RulesMap
         @"(?<![A-Za-z0-9])(?:CR|Rule|SBA)_?(?<a>[1-9]\d\d)_(?<b>\d+)(?<letters>[a-z]{0,2})(?![a-z])",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly SearchValues<string> CitationMarkers =
+        SearchValues.Create(["CR", "rule", "SBA", "§"], StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The rule numbers a line cites, whether or not they are rules.</summary>
     public static IEnumerable<string> CitedIn(string line)
     {
         // The cheap test first: nearly every line cites nothing.
-        if (line.IndexOfAny(['.', '_']) < 0) yield break;
+        if (line.IndexOfAny(['.', '_']) < 0 || !line.AsSpan().ContainsAny(CitationMarkers)) yield break;
         foreach (Match citation in Citation.Matches(line))
         {
             foreach (Match item in Item.Matches(citation.Groups["list"].Value))
@@ -198,24 +207,18 @@ public static partial class RulesMap
     }
 
     /// <summary>The scan of the repository at <paramref name="root"/> (default: this one).</summary>
-    public static Inventory Scan(string? root = null)
+    public static Inventory Scan(string? root = null) =>
+        Scan(Ratchet.WorkingAt(root ?? Ratchet.RepoRoot()).Sources(ScannedFolders, ".cs"));
+
+    public static Inventory Scan(IEnumerable<(string Path, string Text)> sources)
     {
-        root ??= RepositoryRoot();
-        var files = ScannedFolders
-            .Select(f => Path.Combine(root, f))
-            .Where(Directory.Exists)
-            .SelectMany(Sources)
-            .Select(p => (Full: p, Relative: Path.GetRelativePath(root, p).Replace('\\', '/')))
-            .Where(f => KindOf(f.Relative) != Kind.None)
-            .OrderBy(f => f.Relative, StringComparer.Ordinal)
-            .ToList();
-
-        var found = new ConcurrentBag<FileFinding>();
-        Parallel.ForEach(files, f => found.Add(Read(f.Full, f.Relative)));
-
-        var inventory = new Inventory { Files = files.Count };
-        foreach (var f in found)
+        var inventory = new Inventory();
+        foreach (var (path, text) in sources)
         {
+            var kind = KindOf(path);
+            if (kind == Kind.None) continue;
+            inventory.Files++;
+            var f = Read(path, text.ReplaceLineEndings("\n"), kind);
             foreach (var number in f.Numbers)
             {
                 switch (f.Kind)
@@ -235,29 +238,24 @@ public static partial class RulesMap
         return inventory;
     }
 
-    private static IEnumerable<string> Sources(string folder) =>
-        Directory.EnumerateFiles(folder, "*.cs", new EnumerationOptions { RecurseSubdirectories = true })
-            .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                        && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
-
     private sealed record FileFinding(Kind Kind, bool PlaysAGame, Dictionary<string, Dictionary<string, int>> Numbers);
 
-    private static FileFinding Read(string full, string relative)
+    private static FileFinding Read(string relative, string text, Kind kind)
     {
-        var kind = KindOf(relative);
-        var text = File.ReadAllText(full);
         var lines = text.Split('\n');
         var numbers = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-        var types = kind == Kind.Engine ? OutermostTypes(lines) : [];
+        IReadOnlyList<(int Line, string Name)>? types = null;
         var fallback = Path.GetFileNameWithoutExtension(relative);
         for (var i = 0; i < lines.Length; i++)
         {
+            string? type = null;
             foreach (var number in CitedIn(lines[i]))
             {
                 if (!numbers.TryGetValue(number, out var set)) numbers[number] = set = new Dictionary<string, int>(StringComparer.Ordinal);
                 if (kind == Kind.Engine)
                 {
-                    var type = TypeAt(lines, types, i, fallback);
+                    types ??= OutermostTypes(lines);
+                    type ??= TypeAt(lines, types, i, fallback);
                     set[type] = set.GetValueOrDefault(type) + 1;
                 }
             }
@@ -335,6 +333,9 @@ public static partial class RulesMap
 
     public sealed record Row(string Rule, string Status, string Mechanism, string Owner);
 
+    public static IReadOnlyList<Row> Build(Ratchet.ITree tree) =>
+        Build(ReadRuleNumbers(tree), ReadOwners(tree), Scan(tree.Sources(ScannedFolders, ".cs")));
+
     /// <summary>The status of a rule from what cites it.</summary>
     public static string StatusOf(string rule, Inventory inventory)
     {
@@ -386,6 +387,47 @@ public static partial class RulesMap
     {
         var text = new StringBuilder(Header).Append('\n');
         foreach (var r in rows) text.Append(r.Rule).Append('\t').Append(r.Status).Append('\t').Append(r.Mechanism).Append('\t').Append(r.Owner).Append('\n');
+        return text.ToString();
+    }
+
+    public sealed record Change(string Rule, string Kind, Row? Before, Row? After);
+
+    private static readonly string[] StatusOrder = [NotStarted, CitedElsewhere, TestedOnly, Implemented, Proved];
+    private const string ChangesHeader = "change\trule\tstatus before\tstatus after\tmechanism before\tmechanism after\towner before\towner after";
+
+    public static IReadOnlyList<Change> Changes(IReadOnlyList<Row> before, IReadOnlyList<Row> after)
+    {
+        var oldRows = before.ToDictionary(row => row.Rule, StringComparer.Ordinal);
+        var newRows = after.ToDictionary(row => row.Rule, StringComparer.Ordinal);
+        var changes = new List<Change>();
+        foreach (var rule in oldRows.Keys.Union(newRows.Keys, StringComparer.Ordinal))
+        {
+            var oldRow = oldRows.GetValueOrDefault(rule);
+            var newRow = newRows.GetValueOrDefault(rule);
+            if (oldRow == newRow) continue;
+
+            var kind = newRow is null ? "LOST" : oldRow is null ? "ADDED" :
+                Math.Sign(Array.IndexOf(StatusOrder, newRow.Status) - Array.IndexOf(StatusOrder, oldRow.Status)) switch
+                {
+                    -1 => "LOST",
+                    1 => "GAINED",
+                    _ => "CHANGED",
+                };
+            changes.Add(new Change(rule, kind, oldRow, newRow));
+        }
+
+        return [.. changes.OrderBy(change => change.Kind switch { "LOST" => 0, "CHANGED" => 2, _ => 1 })];
+    }
+
+    public static string FormatChanges(Ratchet.ITree? baseTree, IReadOnlyList<Row> after)
+    {
+        if (baseTree is null) return $"# not compared ({Ratchet.BaseVariable}=none)\n";
+
+        var text = new StringBuilder(ChangesHeader).Append('\n');
+        foreach (var change in Changes(Build(baseTree), after))
+            text.AppendJoin('\t', change.Kind, change.Rule, change.Before?.Status ?? "absent",
+                change.After?.Status ?? "removed", change.Before?.Mechanism, change.After?.Mechanism,
+                change.Before?.Owner, change.After?.Owner).Append('\n');
         return text.ToString();
     }
 
