@@ -1,0 +1,5 @@
+card	line	proved by	text
+Living Airship	hash	b9476d4f9bd425db	
+Living Airship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Metathran 2/3
+Living Airship	1	family:combat-keyword(flying)	Flying
+Living Airship	2	family:regenerate-self({2}{G})	{2}{G}: Regenerate this creature.

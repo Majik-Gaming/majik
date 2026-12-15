@@ -1,0 +1,5 @@
+card	line	proved by	text
+Carnassid	hash	92e1a72f786c6a5d	
+Carnassid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 5/4
+Carnassid	1	family:combat-keyword(trample)	Trample
+Carnassid	2	family:regenerate-self({1}{G})	{1}{G}: Regenerate this creature.

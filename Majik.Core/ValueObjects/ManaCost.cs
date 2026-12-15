@@ -558,6 +558,16 @@ public class ManaCost : IEquatable<ManaCost>
             Math.Max(0, green), XSymbols, HybridPips, PhyrexianPips,
             Math.Min(Colorless, Math.Max(Snow, generic) - Snow), Snow, PhyrexianPartners);
 
+    /// <summary>
+    /// This cost with the symbols a payer has left unpaid: new plain generic,
+    /// coloured, hybrid and Phyrexian symbols; its {C}, {S} and {X} are kept
+    /// (#3923, convoke: CR 702.51a pays any of the first four, never those).
+    /// </summary>
+    internal ManaCost WithSymbols(int plainGeneric, int white, int blue, int black, int red, int green,
+        IReadOnlyList<HybridPip> hybrid, IReadOnlyList<ManaColor> phyrexian, IReadOnlyList<ManaColor> partners)
+        => new(plainGeneric + Colorless + Snow, white, blue, black, red, green, XSymbols, hybrid, phyrexian,
+            Colorless, Snow, partners.Any(c => c != ManaColor.Generic) ? partners : Array.Empty<ManaColor>());
+
     /// <summary>Construct a new ManaCost with a different generic component
     /// (other components preserved). Used by cost-reduction effects. Generic
     /// reduction never eats {C} colorless pips (they remain part of Generic as a

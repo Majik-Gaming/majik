@@ -1,0 +1,4 @@
+card	line	proved by	text
+Diabolic Machine	hash	f88be6682a355298	
+Diabolic Machine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Construct 4/4
+Diabolic Machine	1	family:regenerate-self({3})	{3}: Regenerate this creature.

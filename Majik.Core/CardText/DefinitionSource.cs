@@ -44,6 +44,9 @@ public static class DefinitionSource
                 Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
+            ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
+                when ManaCostFamily.IsCost(mana.Cost) && frame == RegenerateSelfFamily.Frame(mana.Cost, self) =>
+                $"Activated(static c => c.Mana({Literal(mana.Cost)}), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({SelfReferenceSource(self, card.Card)})))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
                 when PayAndTapTargetFamily.IsManaCost(mana.Cost) && frame == PayAndTapTargetFamily.Frame(mana.Cost) =>
                 $"Activated(static costs => costs.Mana({Literal(mana.Cost)}).Tap(), static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))",
@@ -103,6 +106,15 @@ public static class DefinitionSource
     }
 
     private static string Number(int? value) => value!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string SelfReferenceSource(Affected.ThisObject self, string cardName)
+    {
+        var reference = self.PrintedReference;
+        if (reference is null) return "";
+        if (reference == cardName) return "CardName";
+        if (cardName.StartsWith(reference, StringComparison.Ordinal)) return $"CardName[..{Number(reference.Length)}]";
+        return Literal(reference);
+    }
 
     private static string Literal(string text) =>
         "\"" + text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";

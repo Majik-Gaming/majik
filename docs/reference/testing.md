@@ -56,6 +56,8 @@ Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test
 
 A wrapped run ends everything it started, and stops when the shell that called it exits (#5244). For a long run use your tool's background mode, which keeps that shell waiting; never detach the wrapper with `&`, `nohup` or `Start-Process`.
 
+On Windows, either wrapper runs a `.sh` command with Git Bash and returns the script's exit code. Git for Windows must be on `PATH`.
+
 ### The time limit
 
 A run may hold its slot for **30 minutes**; `--guards` may hold its one slot for **60 minutes** for the whole sweep (#5795). The clock starts when the slot is taken, so waiting does not count. `-Timeout <n>[s|m|h]` sets another limit for one call (a bare number is minutes; at most 24 h): `tools/test-slot.sh -Timeout 2h -- dotnet test ...`. A run over its limit is stopped with every process it started, the slot is freed, and the wrapper exits **124** with a line naming the limit and the command. Give a long opt-in run (the deck soak) its own `-Timeout`.
