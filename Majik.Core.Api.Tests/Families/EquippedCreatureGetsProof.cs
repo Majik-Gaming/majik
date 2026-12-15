@@ -4,14 +4,14 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The proof of <see cref="EquippedCreatureGetsFamily"/>: the reading as the engine's attached layer 7c effect
-/// (<see cref="PtEffects.AttachedBoost"/>, the one every factory registers) from an Equipment with no text of its own,
-/// attached to one of two of your 3/5s beside an opponent's.
+/// The proof of <see cref="EquippedCreatureGetsFamily"/>: the reading as the family's definition form
+/// (<see cref="WholeLineFamily.Define"/>, what the generator writes), built by <see cref="DefinitionBuild"/> on an
+/// Equipment with no other text and attached to one of two of your 3/5s beside an opponent's.
 /// </summary>
 public sealed class EquippedCreatureGetsProof : WholeLineProof<EquippedCreatureGetsFamily>
 {
@@ -23,6 +23,11 @@ public sealed class EquippedCreatureGetsProof : WholeLineProof<EquippedCreatureG
 
     protected override CardEntity Host(LineReading node) => Equipment;
 
+    public override string PartitionOf(LineReading node) =>
+        EquippedCreatureGetsLinesInAGameTests.Change(node.Parameters).Toughness < 0
+            ? EquippedCreatureGetsFamily.LowersToughness
+            : EquippedCreatureGetsFamily.Raises;
+
     public override void Arrange(LineReading node, Scene scene)
     {
         var game = scene.Game;
@@ -33,11 +38,11 @@ public sealed class EquippedCreatureGetsProof : WholeLineProof<EquippedCreatureG
 
     protected override Task PlayReading(LineReading node, Scene scene)
     {
-        var (power, toughness) = EquippedCreatureGetsLinesInAGameTests.Change(node.Parameters);
         var game = scene.Game;
-        var blade = game.Place(scene.You, new Artifact(Equipment.Name, "{1}", subtypes: [CardSubtype.Equipment]));
+        var definition = CardDefinition.Artifact(Equipment.Name, "{1}").WithSubtypes(CardSubtype.Equipment);
+        foreach (var ability in Family.Define(node)!) definition.WithAbility(ability);
+        var blade = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
-        game.Services.Effects.Register(PtEffects.AttachedBoost(blade, power, toughness));
         blade.AttachTo((Permanent)scene.Facts[Equipped]!);
         return Task.CompletedTask;
     }
