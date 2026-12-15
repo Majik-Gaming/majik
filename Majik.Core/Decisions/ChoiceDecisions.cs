@@ -350,7 +350,10 @@ public sealed record Separation(IReadOnlyList<ICard> Kept, IReadOnlyList<ICard> 
 /// here, and its fallback chooses nothing: the record does not gather a
 /// second time, and the code that asked judges the answer as it does today.
 /// A tap cost's request (<see cref="ChoiceRequest.Tap"/>) is also judged by
-/// what it must add up to: a cost paid in part is not paid (CR 601.2h).</para>
+/// what it must add up to: a cost paid in part is not paid (CR 601.2h). So is
+/// a request for what pays part of a total cost
+/// (<see cref="ChoiceRequest.PaysPartOfTotal"/>): each object chosen must pay
+/// for one mana of it (CR 601.2h, 702.51a, 702.66a, 702.126a).</para>
 /// </summary>
 public sealed record DeclarativeChoice(Player For, DecisionContext Context, ChoiceRequest Request)
     : Decision<IReadOnlyList<object>>(For, Context)
@@ -386,8 +389,10 @@ public sealed record DeclarativeChoice(Player For, DecisionContext Context, Choi
         if (!selection.IsLegal) return selection;
         if (Request.Legends is { } legends && !legends.Resolves(answer))
             return DecisionCheck.Illegal("Keep mutually compatible permanents and account for each permanent leaving.");
-        return Request.Tap?.Refusal(answer.OfType<Permanent>().ToList()) is { } refusal
-            ? DecisionCheck.Illegal(refusal)
+        if (Request.Tap?.Refusal(answer.OfType<Permanent>().ToList()) is { } refusal)
+            return DecisionCheck.Illegal(refusal);
+        return Request.PaysPartOfTotal?.Refusal(answer) is { } unpaid
+            ? DecisionCheck.Illegal(unpaid)
             : DecisionCheck.Legal;
     }
 

@@ -16,6 +16,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Microsoft.Extensions.Time.Testing;
@@ -103,6 +104,76 @@ public class SnapshotReplayTests
             using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, ct: cancel.Token)
                 .WaitAsync(HangGuard.Bound);
             Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+    }
+
+    [Fact]
+    public async Task SelfSacrificeDraw_ReplaysPaymentOnActivationAndTheDrawOnResolution()
+    {
+        // #6005, CR 602.2b, 601.2h, 121.2 — the three costs are paid as the ability is activated and
+        // the ability resolves on its own: the rebuilt game has the same stone in the graveyard and the same card drawn.
+        static GameFacade Position(List<string> events)
+        {
+            var game = LiveTable.Create(
+                new Seat(Battlefield: ["Mind Stone", "Plains"], Library: ["Forest", "Island", "Swamp"]),
+                new Seat(Battlefield: ["Plains"])).Facade;
+            game.EventBus.Subscribe<PermanentSacrificedEvent>(e => events.Add($"paid {e.SacrificedCard.Name}"));
+            game.EventBus.Subscribe<CardDrawnEvent>(e =>
+            {
+                if (events.Count > 0 && e.Player == game.Alice) events.Add($"drew {e.Card.Name}");
+            });
+            return game;
+        }
+
+        static string Fingerprint(GameFacade game) => Regex.Replace(
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount), "#[0-9a-f]{6}", "");
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        var events = new List<string>();
+        var replayEvents = new List<string>();
+        using var original = Position(events);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Mind Stone");
+        string? expectedDraw = null;
+        var activated = false;
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 3, rng: new GameRandom(Seed), ct: cancel.Token);
+            while (true)
+            {
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (activated && original.LiveStack.Count == 0 && original.Alice.Zones.Hand.CardsView.Any()
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+
+                GameCommand command;
+                if (!activated && prompt.PlayerId == original.Alice.Id &&
+                    prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == stone.InstanceId) == true)
+                {
+                    expectedDraw = original.Alice.Zones.Library.GetCards().First().Name;
+                    command = new ActivateAbilityCommand(stone.InstanceId,
+                        stone.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id);
+                    activated = true;
+                }
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else command = NextCommand(original, prompt);
+                await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+            events.Should().Equal("paid Mind Stone", $"drew {expectedDraw}");
+            stone.Zone.Should().Be(ZoneType.Graveyard);
+            using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), () => Position(replayEvents), ct: cancel.Token)
+                .WaitAsync(HangGuard.Bound);
+            replayEvents.Should().Equal(events);
+            Fingerprint(replay).Should().Be(Fingerprint(original));
+            Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
+            replay.Alice.Zones.Graveyard.CardsView.Select(c => c.Name).Should().Contain("Mind Stone");
+            replay.Alice.Zones.Hand.CardsView.Select(c => c.Name).Should().Equal(original.Alice.Zones.Hand.CardsView.Select(c => c.Name));
         }
         finally
         {
@@ -710,6 +781,92 @@ public class SnapshotReplayTests
         {
             await cancel.CancelAsync();
         }
+    }
+
+    // CR 702.54a, 702.54b — replay reconstructs both readings from the damage event.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task BloodthirstUsesReplayedDamageBeforeTheEntryCommand(bool variable, int expected)
+    {
+        GameFacade Position()
+        {
+            var table = LiveTable.Create(
+                new Seat(Hand: ["Bloodrage Vampire"], Battlefield: ["Grizzly Bears", "Swamp", "Swamp", "Swamp"]),
+                new Seat());
+            if (variable)
+            {
+                var card = (Card)table.In(table.Alice, ZoneType.Hand, "Bloodrage Vampire");
+                card.RemoveAbility(card.Abilities.OfType<KeywordAbility>().Single(k => BloodthirstReplacement.IsMarker(k)));
+                card.AddAbility(BloodthirstReplacement.Marker(card, table.Alice, null));
+            }
+            return table.Facade;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed), ct: cancel.Token);
+            PromptDto prompt;
+            while (true)
+            {
+                prompt = await prompts.Reader.ReadAsync(cancel.Token).AsTask().WaitAsync(HangGuard.Bound);
+                if (original.Bob.LifeTotal == 18 && original.CurrentPhase == StepStateType.PostCombatMain
+                    && IsAlicePriority(original, prompt)) break;
+                await original.SubmitAsync(NextCommand(original, prompt) with { PlayerId = prompt.PlayerId })
+                    .WaitAsync(HangGuard.Bound);
+            }
+
+            var originalEvents = new List<string>();
+            var replayEvents = new List<string>();
+            var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+            using var restored = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, onFacadeCreated: facade =>
+            {
+                facade.Subscribe(e => replayEvents.Add(e.Type));
+                facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p));
+            }, ct: cancel.Token).WaitAsync(HangGuard.Bound);
+            replayEvents.Should().BeEmpty();
+            AssertEquivalent(restored, original);
+            using var events = original.Subscribe(e => originalEvents.Add(e.Type));
+
+            var restoredPrompt = await replayPrompts.Reader.ReadAsync(cancel.Token).AsTask().WaitAsync(HangGuard.Bound);
+            while (replayPrompts.Reader.TryRead(out var earlier)) restoredPrompt = earlier;
+            IsAlicePriority(restored, restoredPrompt).Should().BeTrue();
+            await CastAndResolve(original, prompt, prompts);
+            await CastAndResolve(restored, restoredPrompt, replayPrompts);
+            AssertEquivalent(restored, original);
+            replayEvents.Should().Equal(originalEvents);
+
+            static void AssertEquivalent(GameFacade replay, GameFacade live) =>
+                Structural(replay.GetState()).Should().BeEquivalentTo(Structural(live.GetState()), o => o.WithStrictOrdering());
+
+            async Task CastAndResolve(GameFacade game, PromptDto priority, Channel<PromptDto> next)
+            {
+                var card = game.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Bloodrage Vampire");
+                await game.SubmitAsync(new CastSpellCommand(card.InstanceId, [], XValue: null, ModeIndex: null) { PlayerId = priority.PlayerId })
+                    .WaitAsync(HangGuard.Bound);
+                while (true)
+                {
+                    var question = await next.Reader.ReadAsync(cancel.Token).AsTask().WaitAsync(HangGuard.Bound);
+                    if (card.Zone == ZoneType.Battlefield && IsAlicePriority(game, question)) break;
+                    var command = question.ExpectedKinds.Contains(nameof(ChooseManaCommand))
+                        ? (GameCommand)new ChooseManaCommand([]) : NextCommand(game, question);
+                    await game.SubmitAsync(command with { PlayerId = question.PlayerId }).WaitAsync(HangGuard.Bound);
+                }
+                ((Permanent)card).Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne).Should().Be(expected);
+            }
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+
+        static bool IsAlicePriority(GameFacade game, PromptDto prompt) => prompt.PlayerId == game.Alice.Id
+            && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand));
     }
 
     // -----------------------------------------------------------------------

@@ -483,13 +483,13 @@ public sealed partial class GameFacade : IDisposable
         foreach (var seat in _seats) AgentRegistry.Set(seat.Player, seat.Agent);
     }
 
-    private void PublishOnEngineFlow(bool allViews, int? accepted = null)
+    private void PublishOnEngineFlow(bool allViews, int? accepted = null, int? viewMask = null)
     {
         // Not running: foreign reads build live, nothing to publish. Off the
         // engine flow: must not touch live objects.
         if (_engineRunning && ReferenceEquals(Majik.Core.Game.EngineFlow.Current, _game))
         {
-            PublishSnapshot(allViews, accepted);
+            PublishSnapshot(allViews, accepted, viewMask);
         }
     }
 
@@ -843,7 +843,7 @@ public sealed partial class GameFacade : IDisposable
         }
         finally
         {
-            // Game over (won, conceded, or faulted): final snapshot, CR 104.
+            // Game over (won, conceded, or faulted): return reads to live state (CR 104).
             ExitEngineRunning();
             _game.ReleaseRun();
         }
@@ -1418,27 +1418,30 @@ public sealed partial class GameFacade : IDisposable
     /// prompt handlers, a bot deciding) and whenever no game is running, the
     /// snapshot is built from live state. From any other thread while a game
     /// runs, the immutable snapshot the engine last published is returned
-    /// (refreshed before every prompt, at each priority grant / step start
-    /// for views being read, and at game end) — live objects are never
+    /// (refreshed before every prompt and at each priority grant / step start
+    /// for views being read) — live objects are never
     /// touched off the engine flow.</para></summary>
     public GameStateDto GetState()
     {
         if (TryReadLive(viewer: null) is { } live) return live;
         Interlocked.Or(ref _requestedViews, SpectatorView);
-        return Volatile.Read(ref _published)!.Spectator!;
+        var published = Volatile.Read(ref _published)!.Spectator!;
+        return _engineRunning ? published : TryReadLive(viewer: null) ?? published;
     }
 
-    /// <summary>Per-player snapshot. CR 706 hidden information (the other
+    /// <summary>Per-player snapshot. CR 400.2 hidden information (the other
     /// players' hands) is masked. Pass the requesting player's id; returns null
-    /// when the id matches no slot in this game. Thread-safe on the same
-    /// terms as <see cref="GetState"/>.</summary>
+    /// when the id matches no slot in this game. A departed seat keeps its own
+    /// hand on the final board and sees the rest as a masked spectator (CR 800.4a).
+    /// Thread-safe on the same terms as <see cref="GetState"/>.</summary>
     public GameStateDto? GetStateFor(Guid viewerPlayerId)
     {
         if (!_seatsById.TryGetValue(viewerPlayerId, out var seat)) return null;
         if (TryReadLive(seat.Player) is { } live) return live;
 
         Interlocked.Or(ref _requestedViews, ViewOf(seat));
-        return Volatile.Read(ref _published)!.BySeat[seat.Index]!;
+        var published = Volatile.Read(ref _published)!.BySeat[seat.Index]!;
+        return _engineRunning ? published : TryReadLive(seat.Player) ?? published;
     }
 
     private GameStateDto BuildState(Player? viewer)
@@ -1574,12 +1577,14 @@ public sealed partial class GameFacade : IDisposable
     /// <summary>
     /// Rebuild and publish the snapshot. Engine flow (or engine not running)
     /// only. <paramref name="allViews"/> = rebuild every view (before a prompt,
-    /// at start and end); otherwise only the views an off-engine reader has
+    /// or at start); otherwise only the views an off-engine reader has
     /// asked for (zero cost when nobody reads off-engine, e.g. bot sims).
+    /// <paramref name="viewMask"/> can select views for an event-driven refresh
+    /// without moving the recovery boundary.
     /// </summary>
-    private void PublishSnapshot(bool allViews, int? accepted = null)
+    private void PublishSnapshot(bool allViews, int? accepted = null, int? viewMask = null)
     {
-        var mask = allViews ? AllViews : Volatile.Read(ref _requestedViews);
+        var mask = allViews ? AllViews : viewMask ?? Volatile.Read(ref _requestedViews);
         if (mask == 0) return;
         try
         {
@@ -1598,15 +1603,13 @@ public sealed partial class GameFacade : IDisposable
         }
     }
 
-    /// <summary>Engine finished (normally, by concession, or faulted): publish
-    /// the final snapshot, then let reads go live (nothing else mutates).</summary>
+    /// <summary>Engine finished (normally, by concession, or faulted).
+    /// State and save reads now build from the settled board.</summary>
     private void ExitEngineRunning()
     {
         // Nobody holds priority once the engine stopped (game over, or the
         // single round ended).
         _priorityHolder = null;
-        try { PublishSnapshot(allViews: true); }
-        catch (Exception) { /* a faulted game may not snapshot; reads go live below */ }
         lock (_liveReadLock) _engineRunning = false;
     }
 
@@ -1691,9 +1694,14 @@ public sealed partial class GameFacade : IDisposable
         var previousSignal = Interlocked.Exchange(ref _nextPromptSignal, NewSignal());
         Action<PromptDto>[] observers;
         lock (_promptSubscribers) observers = _promptSubscribers.ToArray();
+        // CR 104.3a: an observer's concession retires the offer for the rest.
+        // Ask whether the seat is closed, not whether it lost: a closed seat's
+        // prompts are answered by its agent, while the engine still waits on one
+        // put to a two-seat loser by the same check that made them lose (CR 704.3).
+        var agent = _seatsById[player.Id].Remote;
         foreach (var observer in observers)
         {
-            if (_game.Services.Decisions.OfferWithdrawn) break;
+            if (agent.IsClosed || _game.Services.Decisions.OfferWithdrawn) break;
             try { RunOffEngineFlow(() => observer(prompt)); }
             catch { /* one observer's fault must not starve the others or the engine */ }
         }
@@ -1782,6 +1790,16 @@ public sealed partial class GameFacade : IDisposable
         var seq = NextSeq();
         _lastEventSeq = seq;
 
+        // CR 800.4a — a simultaneous loss revokes every departing seat's
+        // private view by the first loss notification, including off-flow reads.
+        if (e is PlayerLostEvent)
+        {
+            var departedViews = 0;
+            foreach (var seat in _seats)
+                if (!seat.Player.IsInGame) departedViews |= ViewOf(seat);
+            PublishOnEngineFlow(allViews: false, viewMask: departedViews);
+        }
+
         // Wire timestamp: stamp wall-clock UTC at the EventDto build seam, NOT
         // e.Timestamp. Since the LogicalClock change e.Timestamp is a logical
         // epoch (2000-01-01 + tick offset) used only for deterministic ordering
@@ -1799,31 +1817,32 @@ public sealed partial class GameFacade : IDisposable
             Seq: seq);
 
         IReadOnlyDictionary<Guid, EventDto>? perPlayer = null;
+        EventDto? spectator = null;
         if (EventPayloadBuilder.RequiresPerViewerMasking(e))
         {
-            // Build a payload per seated player. Same EventId / Type /
-            // timestamp / Seq on each variant — only the inner payload differs.
-            // Spectators receive the public DTO via the legacy
-            // Subscribe(Action<EventDto>) channel; the bridge picks up
-            // the per-player variants from the envelope and routes them
-            // through PublishPerRecipient.
-            perPlayer = _seats.ToDictionary(
-                seat => seat.Player.Id,
-                seat => new EventDto(
+            spectator = new EventDto(
+                EventId: e.EventId,
+                Type: type,
+                At: wireAt,
+                Payload: EventPayloadBuilder.Build(e, _spectatorViewer, turnState, _game.Services.Stack),
+                Seq: seq);
+            // Keep an entry for every seat. Clients may fall back to Public
+            // (the trusted host payload) when a seat's entry is absent.
+            var bySeat = new Dictionary<Guid, EventDto>(_seats.Length);
+            foreach (var seat in _seats)
+            {
+                var player = seat.Player;
+                var payload = !player.IsInGame ? spectator : new EventDto(
                     EventId: e.EventId,
                     Type: type,
                     At: wireAt,
-                    Payload: EventPayloadBuilder.Build(e, seat.Player, turnState, _game.Services.Stack),
-                    Seq: seq));
+                    Payload: EventPayloadBuilder.Build(e, player, turnState, _game.Services.Stack),
+                    Seq: seq);
+                bySeat.Add(player.Id, payload);
+            }
+            perPlayer = bySeat;
         }
 
-        // CR 706 — what a recipient that is not a seated player may see.
-        var spectator = perPlayer is null ? null : new EventDto(
-            EventId: e.EventId,
-            Type: type,
-            At: wireAt,
-            Payload: EventPayloadBuilder.Build(e, _spectatorViewer, turnState, _game.Services.Stack),
-            Seq: seq);
         var envelope = new EventEnvelope(publicDto, perPlayer, spectator);
 
         // Replay suppression (PLAN 08 / Phase 29.x): the state fold + seq stamp

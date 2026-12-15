@@ -57,7 +57,7 @@ public class FaceDownPermanentTests
         dto.ManaCost.Should().BeEmpty();
         dto.Types.Should().Equal("Creature");
         dto.Power.Should().NotBeNull();
-        dto.Abilities.Should().BeEmpty("the turn-face-up ability would reveal that it is a creature card");
+        dto.Abilities.Should().BeEmpty("a face-down permanent shows no abilities of its card");
         dto.ProducedManaColors.Should().BeEmpty();
         dto.Counters.Should().ContainKey("+1/+1", "counters on a face-down permanent are visible");
         dto.IsFaceDown.Should().BeTrue();
@@ -77,7 +77,7 @@ public class FaceDownPermanentTests
             dto.IsFaceDown.Should().BeTrue();
             dto.FaceDownCard!.Name.Should().Be("Tarmogoyf");
             dto.FaceDownCard.ManaCost.Should().Be("{1}{G}");
-            dto.Abilities.Should().NotBeEmpty("the controller can turn it face up");
+            dto.Abilities.Should().BeEmpty("turning it face up is a special action, offered as a legal action, not an ability (CR 116.2b)");
         }
     }
 
@@ -114,7 +114,8 @@ public class FaceDownPermanentTests
     public void ItsActivatedAbilityOnTheStack_IsNotDescribedToAnOpponent()
     {
         var wrapper = ManifestForBob();
-        var turnFaceUp = wrapper.Abilities.OfType<FaceDownActivatedAbility>().Single();
+        // An ability that names the hidden card, as an effect of the card's own would.
+        var turnFaceUp = new ActivatedAbility(wrapper, _bob, effects: new IEffect[] { new Effect("Turn face up: restore Tarmogoyf", () => { }) });
         var stack = _game.Services.Stack;
         stack.Push(turnFaceUp);
 

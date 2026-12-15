@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ronin Houndmaster	hash	02ff8d55d147fba3	
+Ronin Houndmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Samurai 2/2
+Ronin Houndmaster	1	family:combat-keyword(haste)	Haste
+Ronin Houndmaster	2	family:bushido(1)	Bushido 1

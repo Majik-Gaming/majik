@@ -1,0 +1,4 @@
+card	line	proved by	text
+Watercourser	hash	81466565d3d8a2ee	
+Watercourser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental 2/3
+Watercourser	1	family:self-pt-trade({U};+1;-1)	{U}: This creature gets +1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Talonrend	hash	0be1a3834b3c04b3	
+Talonrend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 0/5
+Talonrend	1	family:combat-keyword(flying)	Flying
+Talonrend	2	family:self-pt-trade({U/R};+1;-1)	{U/R}: This creature gets +1/-1 until end of turn.

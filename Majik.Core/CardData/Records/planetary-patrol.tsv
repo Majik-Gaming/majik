@@ -1,0 +1,4 @@
+card	line	proved by	text
+Planetary Patrol	hash	144c150f87b52586	
+Planetary Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Scout 2/2
+Planetary Patrol	1	family:landfall-pump(1;1)	Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.

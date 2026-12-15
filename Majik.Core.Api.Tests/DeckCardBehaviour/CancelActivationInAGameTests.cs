@@ -41,6 +41,28 @@ public sealed class CancelActivationInAGameTests
     }
 
     [Fact]
+    public async Task MindStone_CancelAtManaPayment_LeavesBothPermanentsUntapped()
+    {
+        var t = LiveTable.Create(new Seat(Battlefield: ["Mind Stone", "Plains"]), new Seat());
+        var stone = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Mind Stone");
+        var land = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Plains");
+        var ability = stone.EffectiveAbilities.OfType<IActivatedAbility>().Single(a => a is not IManaAbility);
+        var sacrifices = new List<Majik.Core.Events.PermanentSacrificedEvent>();
+        t.Facade.EventBus.Subscribe<Majik.Core.Events.PermanentSacrificedEvent>(sacrifices.Add);
+        t.CancelAt = p => Has(p, nameof(ChooseManaCommand));
+
+        await t.RunAsync(t.InMain(() => new ActivateAbilityCommand(stone.InstanceId, ability.Id)));
+
+        t.Problems.Should().BeEmpty();
+        t.Prompts.Should().Contain(p => Has(p, nameof(ChooseManaCommand)) && Has(p, nameof(CancelCastCommand)));
+        sacrifices.Should().BeEmpty();
+        stone.Zone.Should().Be(ZoneType.Battlefield);
+        stone.IsTapped.Should().BeFalse();
+        land.IsTapped.Should().BeFalse();
+        t.StackCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Cauldron_CancelledAtItsTargetPrompt_WithTheOnlyTargetInTheOpponentsGraveyard_RewindsTheActivation()
     {
         var t = LiveTable.Create(

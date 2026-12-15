@@ -40,6 +40,8 @@ public static class StateSnapshotter
         ArgumentNullException.ThrowIfNull(activePlayer);
         ArgumentNullException.ThrowIfNull(stack);
 
+        var seat = viewer;
+        viewer = Recipient.ViewerFor(seat);
         var entryIds = EntryIdsByObject(stack);
         // One game seats every player; a player seated in none (a snapshot of
         // hand-made players) has no format and no commanders.
@@ -51,7 +53,7 @@ public static class StateSnapshotter
             TurnNumber: turnNumber,
             Phase: PhaseLabelResolver.Resolve(phase, turnState),
             ActivePlayerId: activePlayer.Id,
-            Players: players.Select(p => SnapshotPlayer(p, viewer, stack.BeingCast, players, commanders)).ToList(),
+            Players: players.Select(p => SnapshotPlayer(p, seat, viewer, stack.BeingCast, players, commanders)).ToList(),
             // CR 603.3 — one entry per stack object, keyed by its entry id (a
             // repeat firing of one triggered ability gets its own id).
             Stack: stack.GetAll().Zip(stack.GetEntryIds(),
@@ -61,7 +63,7 @@ public static class StateSnapshotter
                 // engine pushes the Spell object.
                 .Concat(stack.BeingCast.Select(c => SnapshotBeingCast(c, viewer, entryIds)))
                 .ToList(),
-            YouPlayerId: viewer?.Id,
+            YouPlayerId: seat?.Id,
             Seq: seq,
             PriorityPlayerId: priorityPlayer?.Id,
             Format: game?.Options.Format.ToString(),
@@ -84,15 +86,14 @@ public static class StateSnapshotter
     }
 
     private static PlayerDto SnapshotPlayer(
-        Player p, Player? viewer, IReadOnlyList<Majik.Core.Stack.CastInProgress> beingCast,
+        Player p, Player? seat, Player? viewer, IReadOnlyList<Majik.Core.Stack.CastInProgress> beingCast,
         IReadOnlyList<Player> players, CommanderState? commanders)
     {
         // CR 601.2a — a card being cast from the graveyard or exile is shown
         // on the stack (BeingCast), not also in the zone it is leaving.
         bool NotBeingCast(ICard card) => !beingCast.Any(c => ReferenceEquals(c.Card, card));
-        // CR 706 — opponent hand + library are hidden information.
-        // Viewer == p (or null = spectator-all-revealed) sees everything.
-        var hideHidden = viewer != null && !ReferenceEquals(p, viewer);
+        // CR 402.3, 800.4a — keep the seat's own hand on a final board.
+        var hideHidden = seat is not null && !ReferenceEquals(p, seat);
         return new PlayerDto(
             Id: p.Id,
             Name: p.Name,
@@ -439,12 +440,12 @@ public static class StateSnapshotter
     /// creature with no name, text, subtypes, colour or mana cost. Every viewer
     /// gets the object's own state (its id as they know it, its computed P/T, tapped, summoning sickness, counters,
     /// attachments) and <see cref="CardSnapshotDto.IsFaceDown"/>. Whoever may
-    /// look at it (CR 708.6: its controller; the spectator view) also gets the
-    /// represented card's name, the permanent's real abilities (so it can be
-    /// turned face up) and the card itself in <see cref="CardSnapshotDto.FaceDownCard"/>.
-    /// Anyone else sees only the abilities its face-down state grants
-    /// (e.g. cloak's ward {2}, CR 702.168a), never "turn face up" (which would
-    /// tell them it is a creature card).
+    /// look at it (CR 708.5: its controller; the spectator view) also gets the
+    /// represented card's name, the permanent's real abilities and the card itself in
+    /// <see cref="CardSnapshotDto.FaceDownCard"/>. Turning it face up is a special action, offered to
+    /// its controller alone in <see cref="LegalActionsDto.TurnFaceUpOptions"/> (CR 116.2b), never an
+    /// ability on the snapshot. Anyone else sees only the abilities its face-down state grants
+    /// (e.g. cloak's ward {2}, CR 702.168a).
     /// </summary>
     private static CardSnapshotDto SnapshotFaceDown(
         Permanent perm, PermanentFields f, IReadOnlyList<CardSnapshotDto> imprinted, Player? viewer)
@@ -470,7 +471,7 @@ public static class StateSnapshotter
             SummoningSickness: f.SummoningSickness,
             Abilities: looks
                 ? f.Abilities
-                : SnapshotAbilities(perm, perm.EffectiveAbilities.Where(a => a is not FaceDownActivatedAbility), viewer),
+                : SnapshotAbilities(perm, perm.EffectiveAbilities, viewer),
             ProducedManaColors: "",
             Counters: f.Counters,
             ImprintedCards: imprinted,

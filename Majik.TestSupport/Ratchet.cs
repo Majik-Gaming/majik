@@ -55,6 +55,18 @@ public static class Ratchet
     /// <summary>The merge-base tree used for set comparisons. Null only in archive mode.</summary>
     public static ITree? Base => BaseCommit(RepoRoot()) is { } commit ? new CommittedTree(RepoRoot(), commit) : null;
 
+    /// <summary>Tracked file changes from the base to the working tree, including staged and unstaged edits.
+    /// Git applies checkout filters when comparing the files. No comparison runs in explicit archive mode.</summary>
+    public static IReadOnlyList<(string Status, string Path)> ChangesFromBase(params string[] paths)
+    {
+        var root = RepoRoot();
+        if (BaseCommit(root) is not { } commit) return [];
+        var changes = Git(root, ["diff", "--no-ext-diff", "--no-renames", "--name-status", "-z", commit, "--", .. paths])
+            ?? throw new InvalidOperationException($"Git could not compare the working tree with {commit}.");
+        return changes.Split('\0', StringSplitOptions.RemoveEmptyEntries).Chunk(2)
+            .Select(change => (change[0], change[1])).ToArray();
+    }
+
     /// <summary>
     /// What rose: one line per key that <paramref name="count"/> finds more
     /// often in the working tree than on main, and per new growth row that

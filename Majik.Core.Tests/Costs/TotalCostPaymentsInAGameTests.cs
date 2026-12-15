@@ -56,7 +56,7 @@ public sealed class TotalCostPaymentsInAGameTests
 
         (await game.CastAsync(game.Alice, angler)).Should().BeTrue();
 
-        offered.Should().HaveCount(6, "{6}{B}: six cards can each pay for {1}; more would pay for nothing");
+        offered.Should().HaveCount(8, "every card of the graveyard can pay for {1} of {6}{B} (CR 702.66a); at most six may be chosen");
         game.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().BeEquivalentTo(
             new[] { "Opt", "Opt", "Shock", "Shock", "Forest" }, "the cards the player named (CR 702.66a)");
         game.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().BeEquivalentTo("Grizzly Bears", "Craw Wurm", "Opt");
@@ -134,11 +134,15 @@ public sealed class TotalCostPaymentsInAGameTests
         Graveyard(game, game.Alice, "Opt", "Opt", "Opt", "Opt", "Opt", "Shock", "Shock", "Shock", "Shock", "Forest");
         game.AddMana(game.Alice, "{U}");
         IReadOnlyList<object>? offered = null;
-        game.Script(game.Alice).QueueChoice(o => offered = o);
+        game.Script(game.Alice).QueueChoice(o =>
+        {
+            offered = o;
+            return o.Take(8).ToList();
+        });
 
         (await game.CastAsync(game.Alice, cruise)).Should().BeTrue("{7}{U} costs {8}{U}: eight cards and {U} pay it");
 
-        offered.Should().HaveCount(8, "the total has eight generic mana");
+        offered.Should().HaveCount(10, "every card can pay for {1}; the total has eight generic mana, so eight may be chosen");
         game.Alice.Zones.Exile.GetCards().Should().HaveCount(8);
         game.Alice.ManaPool.Total.Should().Be(0);
     }
@@ -338,22 +342,23 @@ public sealed class TotalCostPaymentsInAGameTests
     }
 
     [Theory]
-    [InlineData(0, 0, 0)]
-    [InlineData(2, 0, 2)]
-    [InlineData(1, 3, 3)]
-    [InlineData(9, 0, 4)]
-    public void TheBot_TakesWhatCostsItNothing_AndBeyondThatOnlyWhatItsManaCannotPay(int needed, int free, int taken)
+    [InlineData(0, 4, 0)]
+    [InlineData(2, 4, 2)]
+    [InlineData(4, 4, 4)]
+    [InlineData(4, 3, 3)]
+    public void TheBot_GivesWhatThePromptRecommends_NeverMoreThanMayBeChosen(int recommended, int max, int taken)
     {
         var candidates = Enumerable.Range(0, 4).Select(i => (object)new Card($"C{i}", "")).ToList();
-        var request = new ChoiceRequest(ChoiceKind.PickN, "pay part", Min: 0, Max: 4, Candidates: candidates,
+        var request = new ChoiceRequest(ChoiceKind.PickN, "pay part", Min: 0, Max: max, Candidates: candidates,
             Intent: BotIntent.TotalCostPayment, Optional: true)
         {
-            PaysPartOfTotal = new TotalCostPaymentHint(needed, free),
+            PaysPartOfTotal = new TotalCostPaymentHint(
+                candidates.Take(recommended).Cast<ICard>().ToList(), TotalCostPayments.Kinds[0], new Card("Spell", ""), ManaCost.Parse("{4}")),
         };
 
         TotalCostPaymentPolicy.TryChoose(request, out var answer).Should().BeTrue();
 
-        answer.Should().Equal(candidates.Take(taken), "the candidates arrive in the order to give them up");
+        answer.Should().Equal(candidates.Take(taken), "the recommended objects are in the order to give them up");
     }
 
     [Fact]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greater Forgeling	hash	dfd9ae2f97696b6d	
+Greater Forgeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental 3/4
+Greater Forgeling	1	family:self-pt-trade({1}{R};+3;-3)	{1}{R}: This creature gets +3/-3 until end of turn.

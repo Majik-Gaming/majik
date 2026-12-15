@@ -1,0 +1,5 @@
+card	line	proved by	text
+Merfolk Coralsmith	hash	82ff732b648420c6	
+Merfolk Coralsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk 2/3
+Merfolk Coralsmith	1	family:self-pt-trade({1};+1;-1)	{1}: This creature gets +1/-1 until end of turn.
+Merfolk Coralsmith	2	family:scry(you;2;this dies)	When this creature dies, scry 2.

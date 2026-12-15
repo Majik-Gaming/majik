@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battle-Mad Ronin	hash	00ccdcbf021484dc	
+Battle-Mad Ronin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Samurai 1/1
+Battle-Mad Ronin	1	family:bushido(2)	Bushido 2
+Battle-Mad Ronin	2	family:attack-each-combat(this)	This creature attacks each combat if able.

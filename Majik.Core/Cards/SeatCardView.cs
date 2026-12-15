@@ -45,7 +45,7 @@ public readonly struct SeatCardView
     }
 
     /// <summary>The id this seat knows the object by (CR 708.2, 406.3).</summary>
-    public Guid Key => IsFaceDown ? KeyFor(_card, _viewer, _spell, _viewer.IsInGame)
+    public Guid Key => IsFaceDown ? KeyFor(_card, _viewer, _spell)
         : MayKnowFace ? _card.InstanceId : Guid.Empty;
 
     /// <summary>CR 108.3. Public in every zone.</summary>
@@ -75,19 +75,18 @@ public readonly struct SeatCardView
                 case ZoneType.Battlefield:
                 case ZoneType.Stack:
                     return !IsFaceDownPermanent(_card)
-                        || _viewer.IsInGame && MayLookAtFaceDown(_card, _viewer, _spell);
+                        || MayLookAtFaceDown(_card, _viewer, _spell);
                 case ZoneType.Exile:
                     // A manifest's underlying card is parked at Exile without
                     // belonging to that zone. Only its wrapper may grant a look.
                     return _card is not Card { HeldBy: null }
-                        && (!IsExiledFaceDown(_card) || _viewer.IsInGame && MayLookAtFaceDown(_card, _viewer));
+                        && (!IsExiledFaceDown(_card) || MayLookAtFaceDown(_card, _viewer));
                 case ZoneType.Hand:
-                    return _viewer.IsInGame && HandReveals.IsVisibleTo(_card, _viewer);
+                    return HandReveals.IsVisibleTo(_card, _viewer);
                 case ZoneType.Library:
                     // CR 401.2 — nobody, the owner included: only a live look,
                     // search or reveal, or a card played with the top visible.
-                    return _viewer.IsInGame && (HiddenZoneReveals.GrantsSight(_card, _viewer)
-                        || IsVisibleTop());
+                    return HiddenZoneReveals.GrantsSight(_card, _viewer) || IsVisibleTop();
                 default:
                     return false;
             }
@@ -98,7 +97,7 @@ public readonly struct SeatCardView
         && LibraryTopPlayPermissions.VisibilityOf(_card, owner) switch
         {
             LibraryTopVisibility.Public => true,
-            LibraryTopVisibility.Controller => ReferenceEquals(owner, _viewer),
+            LibraryTopVisibility.Controller => _viewer.IsInGame && ReferenceEquals(owner, _viewer),
             _ => false,
         };
 
@@ -185,7 +184,7 @@ public readonly struct SeatCardView
     /// <summary>CR 708.5 / 406.3 — may <paramref name="viewer"/> look at this
     /// face-down object: the controller of a face-down permanent or spell, the
     /// players an exiling effect names for a card exiled face down.</summary>
-    internal static bool MayLookAtFaceDown(ICard card, Player viewer, ISpell? spell = null) => card switch
+    internal static bool MayLookAtFaceDown(ICard card, Player viewer, ISpell? spell = null) => viewer.IsInGame && card switch
     {
         Card { IsExiledFaceDown: true } exiled => exiled.MayLookAtFaceDownExile(viewer),
         Permanent permanent => ReferenceEquals(spell?.Controller ?? permanent.Controller ?? permanent.Owner, viewer),
@@ -200,8 +199,8 @@ public readonly struct SeatCardView
     /// <summary>The id <paramref name="viewer"/> knows <paramref name="card"/>
     /// by: its <see cref="ICard.InstanceId"/>, or for a face-down object they
     /// may not look at, <see cref="Card.FaceDownId"/>.</summary>
-    internal static Guid KeyFor(ICard card, Player viewer, ISpell? spell = null, bool active = true) =>
-        card is Card { FaceDownId: { } hidden } && (!active || !MayLookAtFaceDown(card, viewer, spell))
+    internal static Guid KeyFor(ICard card, Player viewer, ISpell? spell = null) =>
+        card is Card { FaceDownId: { } hidden } && !MayLookAtFaceDown(card, viewer, spell)
             ? hidden : card.InstanceId;
 }
 

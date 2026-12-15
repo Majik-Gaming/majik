@@ -1,10 +1,9 @@
 using System.Text.Json;
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Rules;
-using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Xunit;
 
@@ -42,6 +41,8 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
         using var facade = t.Facade;
         GameSnapshot? down = null, up = null;
         bool? restrictedDown = null, restrictedUp = null;
+        var restrictionsAtTurnUp = new List<bool>();
+        facade.EventBus.Subscribe<PermanentTurnedFaceUp>(_ => restrictionsAtTurnUp.Add(BobMustCastFromHand(facade)));
 
         await t.RunAsync(t.InMain(
             () =>
@@ -55,7 +56,7 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
                 restrictedDown = BobMustCastFromHand(facade);
                 down = facade.SaveSnapshot();
                 var faceDown = facade.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
-                return new ActivateAbilityCommand(faceDown.InstanceId, faceDown.EffectiveAbilities.OfType<FaceDownActivatedAbility>().Single().Id);
+                return t.TurnFaceUp(faceDown);
             },
             () =>
             {
@@ -66,6 +67,9 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
             }));
 
         t.Problems.Should().BeEmpty();
+        facade.Log.Actions.Select(a => a.Command).OfType<TurnFaceUpCommand>().Should().ContainSingle();
+        restrictionsAtTurnUp.Should().ContainSingle().Which.Should().BeTrue(
+            "the printed restriction applies when the turn-up event is published (CR 708.8)");
         restrictedDown.Should().BeFalse("a face-down permanent has no abilities (CR 708.2a)");
         restrictedUp.Should().BeTrue("turned face up it is Drannith Magistrate (CR 708.8)");
 

@@ -20,8 +20,8 @@ namespace Majik.Core.Api.Tests;
 /// objects: doing so threw in the reader AND corrupted the running game (the
 /// reader's layer Compute wrote ContinuousEffectsService caches the engine was
 /// using). Off-engine callers get the immutable snapshot the engine published
-/// at its last quiescent point (before every prompt, at every priority grant /
-/// step start for views someone reads, and at game end).
+/// at its last quiescent point (before every prompt and at every priority grant /
+/// step start for views someone reads). Reads after the run use the settled board.
 /// </summary>
 [Collection(FuzzCollection.Name)] // serial: full games share static registry state
 public sealed class GameStateSnapshotThreadSafetyTests

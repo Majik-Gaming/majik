@@ -528,6 +528,17 @@ shep --once
 check "a real merge_group failure is labelled" called "issues/58/labels -f labels[]=needs-agent"
 check "with the test names in the comment" called "A.RealTests.Breaks"
 
+# A leg ended at its time limit (#6111): the queue drops the pull request, the run's
+# leg is cancelled and build-test fails. pr-refresh re-runs it and enqueues; the
+# shepherd calls that a refresh, labels nothing and wakes nobody.
+fresh
+world '[{"n":59,"committed":3000,"updated":3000,"event":["REMOVED","FAILED_CHECKS",300],"contexts":'"$CI_GREEN"'}]'
+echo "RERAN 59 (merge queue: core-tests (engine) (time limit); re-enqueued)" >"$FAKE_GH/refresh-59"
+shep --once
+check "a drop on a leg's time limit is handed to pr-refresh" called "refresh --rerun-flaky 59"
+check "it is a REFRESHED, as a flaky drop is" has "59 REFRESHED"
+check "no needs-agent" uncalled "labels"
+
 # ---- RED ----------------------------------------------------------------------------
 
 fresh
@@ -547,6 +558,18 @@ check "the same commit again: reported, not asked again" has "11 RED failed:"
 check "one comment still" test "$(count_calls issues/11/comments)" == 1
 check "pr-refresh ran once" test "$(count_calls 'refresh --rerun-flaky 11')" == 1
 check "QUIET the second time" test "${OUT##*$'\n'}" == QUIET
+
+# A leg cancelled at its time limit, build-test red with it: a required check failed, pr-refresh
+# re-runs the leg (#6111); no label, no wake.
+CI_LIMIT='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","COMPLETED","CANCELLED"],["api-tests (rest)","COMPLETED","SUCCESS"],["bot-server-gate (gate)","COMPLETED","SUCCESS"],["build-test","COMPLETED","FAILURE"]]'
+fresh
+world '[{"n":13,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_LIMIT"'}]'
+echo "RERAN 13 (core-tests (engine) (time limit); re-enqueued)" >"$FAKE_GH/refresh-13"
+shep --once
+check "a leg cancelled at its limit is handed to pr-refresh with --rerun-flaky" called "refresh --rerun-flaky 13"
+check "its re-run is a REFRESHED" has "13 REFRESHED"
+check "no label" uncalled "labels"
+check "QUIET" test "${OUT##*$'\n'}" == QUIET
 
 # A flaky failure: pr-refresh re-runs it; no label, no wake, not asked again at once.
 fresh

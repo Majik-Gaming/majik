@@ -38,7 +38,7 @@ public class FaceDownIdGuardTests
     /// event itself shows to everyone.</summary>
     private static readonly HashSet<string> NameNoFaceDownObject = new()
     {
-        nameof(CardDrawnEvent), "CardRevealedEvent", "CardCycledEvent", "DiscardedEvent", "SurveilEvent",
+        nameof(CardDrawnEvent), "CardRevealedEvent", nameof(PermanentTurnedFaceUp), "CardCycledEvent", "DiscardedEvent", "SurveilEvent",
         nameof(LifeChangedEvent), "LifePaidEvent", "CostsPaidEvent", "GameStateChangedEvent",
         "PhaseStateChangedEvent", "StepStartedEvent", nameof(TurnStartedEvent), "TurnEndedEvent",
         "ExtraPhaseAddedEvent", "ExtraTurnAddedEvent", "PlayerLostEvent", "CombatEndedEvent", "LibraryShuffledEvent", "LoopSafetyNetTrippedEvent",
@@ -221,6 +221,36 @@ public class FaceDownIdGuardTests
     }
 
     [Fact]
+    public void ADepartureRevealsTheCardWithoutTurningItUp()
+    {
+        var (hidden, _) = Hide("manifest");
+        var turned = _game.Record<PermanentTurnedFaceUp>();
+        _game.Services.Zones.MoveCard(hidden, ZoneType.Battlefield, ZoneType.Graveyard, Alice);
+        turned.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("manifest")]
+    [InlineData("cloak")]
+    [InlineData("face-down permanent")]
+    public void ACompletedTurnUpLinksBothPublicIdsExactlyOnce(string kind)
+    {
+        var (hidden, card) = Hide(kind);
+        var alias = StateSnapshotter.IdFor(hidden, Bob);
+        var turned = _game.Record<PermanentTurnedFaceUp>();
+        hidden.TurnFaceUp();
+        hidden.TurnFaceUp();
+        var change = turned.Should().ContainSingle().Which;
+        change.Permanent.Should().BeSameAs(card);
+        foreach (var seat in new[] { Alice, Bob, Carol })
+        {
+            var payload = EventPayloadBuilder.Build(change, seat);
+            payload.GetProperty("faceDownId").GetGuid().Should().Be(alias);
+            payload.GetProperty("cardId").GetGuid().Should().Be(card.InstanceId);
+        }
+    }
+
+    [Fact]
     public void EveryEventWithATypedPayload_IsBuiltHere_OrNamesNoFaceDownObject()
     {
         var (hidden, _) = Hide("face-down permanent");
@@ -230,6 +260,20 @@ public class FaceDownIdGuardTests
             .Except(NameNoFaceDownObject)
             .Should().BeEmpty("a payload that can name a face-down object takes its id from "
                 + "StateSnapshotter.IdFor, is listed in EventPayloadBuilder.CardsNamed and is built in EventsNaming");
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void ADepartedLookerReceivesTheSpectatorPayload(string kind)
+    {
+        var (hidden, _) = Hide(kind);
+        AddAbilitiesBy(hidden);
+        var events = EventsNaming(hidden);
+        Alice.HasLost = true;
+
+        foreach (var e in events)
+            Delivered(e, Alice).Should().Be(Delivered(e, _game.Game.Spectator!),
+                "the historical {0} cannot grant a departed seat private sight under CR 800.4a", e.GetType().Name);
     }
 
     // #5351 — what an ability was added by is named only as the viewer may know it:

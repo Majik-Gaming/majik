@@ -243,6 +243,7 @@ public sealed class ReplacementBus
                         : OrderChooser?.Invoke(step.Player!, step.Labels) ?? 0;
                     step.Choose(pick);
                 }
+                ctx.Ct.ThrowIfCancellationRequested();
                 application.Current = await step.Effect.ReplaceAsync(step.Event, step.History, ctx).ConfigureAwait(false);
                 if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
                     chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
@@ -299,14 +300,17 @@ public sealed class ReplacementBus
         {
             var cap = StepsPerEvent + bus._effects.Count;
             var steps = 0;
-            while (Current is { } current && bus.ApplicableNow(current, History) is { } eligible)
+            var appliedBloodthirst = 0;
+            BloodthirstReplacement.Entry? bloodthirst = null;
+            while (Current is { } current && bus.ApplicableNow(current, History, ref bloodthirst) is { } eligible)
             {
-                if (++steps > cap) throw Endless<TIntent>(cap, History);
+                var allowance = cap + appliedBloodthirst + (bloodthirst?.Remaining ?? 0);
+                if (++steps > allowance) throw Endless<TIntent>(allowance, History);
                 Effect = eligible[0];
                 _choices = [];
                 if (eligible.Count > 1)
                 {
-                    if (plan is not null) Effect = plan.FirstOrDefault(eligible.Contains) ?? Effect;
+                    if (plan is not null) Effect = PlannedEffect(plan, eligible);
                     else _choices = bus.ChoicesAt(current, History, eligible);
                 }
                 var prohibited = Effect.IsProhibition;
@@ -321,9 +325,24 @@ public sealed class ReplacementBus
                 }
                 if (prohibited) yield break;
                 (_applied ??= []).Add(HistoryKey(Effect));
+                if (Effect is BloodthirstReplacement) appliedBloodthirst++;
             }
         }
     }
+
+    private static IReplacementEffect<TIntent> PlannedEffect<TIntent>(
+        IReadOnlyList<IReplacementEffect<TIntent>> plan, List<IReplacementEffect<TIntent>> eligible) where TIntent : class
+    {
+        foreach (var planned in plan)
+            foreach (var candidate in eligible)
+                if (Equals(candidate, planned) || SameOffer(candidate, planned)) return candidate;
+        return eligible[0];
+    }
+
+    private static bool SameOffer<TIntent>(IReplacementEffect<TIntent> first, IReplacementEffect<TIntent> second)
+        where TIntent : class =>
+        ReferenceEquals(first, second)
+        || first is BloodthirstReplacement && second is BloodthirstReplacement && Equals(first.Tag, second.Tag);
 
     private static ReplacementLoopException Endless<TIntent>(int cap, IReadOnlyList<object> history) =>
         new($"More than {cap} replacement steps for one {typeof(TIntent).Name} (CR 614.5). Applied: "
@@ -364,6 +383,13 @@ public sealed class ReplacementBus
 
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history)
         where TIntent : class
+    {
+        BloodthirstReplacement.Entry? bloodthirst = null;
+        return ApplicableNow(intent, history, ref bloodthirst);
+    }
+
+    private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
+        ref BloodthirstReplacement.Entry? bloodthirst) where TIntent : class
     {
         var unpreventable = intent is DamageIntent damage && CantBePrevented(damage);
         List<IReplacementEffect<TIntent>>? result = null;
@@ -407,6 +433,11 @@ public sealed class ReplacementBus
         if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
+        if (!prohibited && earliest == ReplacementStep.Other && entering is not null
+            && intent is ZoneMoveIntent entry && (bloodthirst is not null || BloodthirstReplacement.MayApply(entry, entering))
+            && (bloodthirst ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
+                is IReplacementEffect<TIntent> addition)
+            (result ??= []).Add(addition);
         return result;
     }
 
@@ -449,7 +480,7 @@ public sealed class ReplacementBus
             // cannot rule out any of the choices at the current step.
             return eligible.Select(effect =>
             {
-                var previews = outcomes.Where(outcome => ReferenceEquals(outcome.Order.Effects[0], effect))
+                var previews = outcomes.Where(outcome => SameOffer(outcome.Order.Effects[0], effect))
                     .DistinctBy(outcome => outcome.Key).Take(2).ToArray();
                 return previews.Length == 1
                     ? new ReplacementChoice<TIntent>(DescribeOrder(previews[0].Order, previews[0].Text), [effect])
@@ -537,10 +568,12 @@ public sealed class ReplacementBus
         var besides = new List<string>();
         var history = new List<object>(prior);
         var used = prior.Distinct().ToList();
+        Dictionary<object, int>? indexed = null;
+        BloodthirstReplacement.Entry? bloodthirst = null;
         var reached = new HashSet<(IReplacementEffect<TIntent>? First, string Used, object? RepeatableLast, TIntent Event)>();
         var complete = true;
 
-        string UsedKey() => string.Join(',', history.Select(h => used.IndexOf(h)).Order())
+        string UsedKey() => string.Join(',', history.Select(h => indexed is null ? used.IndexOf(h) : indexed[h]).Order())
             + "|" + string.Join('|', besides.Order(StringComparer.Ordinal));
 
         void Add(TIntent? result) =>
@@ -554,8 +587,12 @@ public sealed class ReplacementBus
                 return;
             }
             var last = path.Count > 0 && path[^1].MayApplyMoreThanOnce ? history[^1] : null;
-            if (!reached.Add((path.Count > 0 ? path[0] : null, UsedKey(), last, current))) return;
-            var applicable = ApplicableNow(current, history);
+            var first = path.Count > 0 ? path[0] : null;
+            var hasBloodthirst = bloodthirst is not null;
+            if (!hasBloodthirst && !reached.Add((first, UsedKey(), last, current))) return;
+            var applicable = ApplicableNow(current, history, ref bloodthirst);
+            if (hasBloodthirst && applicable is not [BloodthirstReplacement]
+                && !reached.Add((first, UsedKey(), last, current))) return;
             if (applicable is null)
             {
                 Add(current);
@@ -586,7 +623,11 @@ public sealed class ReplacementBus
                 var instead = eff.Instead(current);
                 var next = eff.Preview(current, history);
                 var tag = HistoryKey(eff);
-                if (!used.Contains(tag)) used.Add(tag);
+                // A chain of Bloodthirst additions can have many more keys than ordinary preview orders.
+                if (eff is BloodthirstReplacement && indexed is null)
+                    indexed = used.Select((key, index) => (key, index)).ToDictionary(x => x.key, x => x.index);
+                if (indexed is not null) indexed.TryAdd(tag, indexed.Count);
+                else if (!used.Contains(tag)) used.Add(tag);
                 history.Add(tag);
                 path.Add(eff);
                 if (instead != null) besides.Add(instead);

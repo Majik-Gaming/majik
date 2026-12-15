@@ -398,7 +398,7 @@ public partial class ZoneService
         var to = intent.ToZone;
         var owner = card.Owner ?? standIn.Owner;
 
-        (standIn as ManifestedCreature)?.TurnFaceUp();   // revealed
+        (standIn as ManifestedCreature)?.ClearFaceDownState();   // revealed on departure
         if (standIn.BackFaceOf is not null) card.ContinueIncarnation(standIn);
         standIn.SetZone(to);                             // leave reset; in no zone list
         standIn.HeldBy?.RemoveCard(standIn);

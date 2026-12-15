@@ -265,16 +265,40 @@ public sealed class SeatCardViewTests : IDisposable
     public void ASeatThatLeft_KnowsOnlyWhatIsPublic()
     {
         var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Hand);
+        var forest = _game.Place(Bob, "Forest", ZoneType.Hand);
         var bears = _game.Place(Bob, "Grizzly Bears", ZoneType.Library);
         _game.Services.Zones.ExileFaceDown(bears, ZoneType.Library, [Carol], Carol);
-        using var shown = HandReveals.RevealToAll([bolt]);
+        using var look = HandReveals.ShowTo(Carol, [forest]);
 
         using (_game.Game.EnterScope()) Carol.MarkLost();
 
-        SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeFalse();
+        using (HandReveals.RevealToAll([bolt]))
+        {
+            SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeTrue();
+            AssertWireAgrees();
+        }
+        SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeFalse("the public reveal has ended");
+        SeatCardView.Of(Carol, forest).MayKnowFace.Should().BeFalse();
         var view = SeatCardView.Of(Carol, bears);
         view.MayKnowFace.Should().BeFalse();
         view.Key.Should().NotBe(bears.InstanceId);
+    }
+
+    // The flag alone, so the cleanup of CR 800.4a cannot hide a missing check.
+    // A game that ends with the loss leaves the library and the permission in place.
+    [Fact]
+    public void ATopOnlyItsControllerMayLookAt_IsClosedToASeatThatLeft()
+    {
+        var card = _game.Place(Bob, "Forest", ZoneType.Library);
+        var token = new object();
+        Rules.ZonePlayPermissions.Add(token, Bob, Rules.LibraryTopPlayPermissions.Permission(Rules.TopPlayFilter.Any));
+        try
+        {
+            AssertKnownOnlyTo(card, Bob);
+            Bob.HasLost = true;
+            AssertKnownOnlyTo(card);
+        }
+        finally { Rules.ZonePlayPermissions.Remove(token); }
     }
 
     [Fact]
