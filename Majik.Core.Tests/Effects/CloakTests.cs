@@ -94,7 +94,7 @@ public class CloakTests
     }
 
     [Fact]
-    public void Cloak_CreatureUnderlying_GrantsTurnFaceUpForPrintedManaCost()
+    public void Cloak_CreatureUnderlying_CanBeTurnedFaceUpForPrintedManaCost()
     {
         var underlying = new Creature("Underlying", "{2}{B}", 4, 4);
         underlying.SetOwner(_alice);
@@ -102,9 +102,10 @@ public class CloakTests
 
         var wrapper = CloakEffect.Cloak(_alice)!;
 
-        var faceUp = wrapper.Abilities.OfType<FaceDownActivatedAbility>().Single();
-        faceUp.Costs.Should().HaveCount(1,
-            "CR 708.6 — turn face up for the underlying creature's printed mana cost");
+        wrapper.TurnUpManaCost.Should().Be("{2}{B}",
+            "CR 701.40b — turn face up for the underlying creature's printed mana cost");
+        wrapper.Abilities.OfType<IActivatedAbility>().Should().BeEmpty(
+            "CR 116.2b — turning face up is a special action, no ability the permanent has");
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public class CloakTests
     }
 
     [Fact]
-    public void Cloak_NonCreatureUnderlying_NoTurnFaceUpAbility()
+    public void Cloak_NonCreatureUnderlying_NoTurnFaceUpAction()
     {
         var sorcery = new Sorcery("Some Sorcery", "{1}{R}");
         sorcery.SetOwner(_alice);
@@ -134,8 +135,8 @@ public class CloakTests
         var wrapper = CloakEffect.Cloak(_alice)!;
 
         wrapper.UnderlyingCard.Should().BeSameAs(sorcery);
-        wrapper.Abilities.OfType<FaceDownActivatedAbility>().Should().BeEmpty(
-            "CR 708.6 — turn-face-up only granted if the underlying card is a creature");
+        wrapper.TurnUpManaCost.Should().BeNull(
+            "CR 701.40b — it is turned face up for its mana cost only if the card is a creature card");
         // ...but it still has ward {2} (the cloak ward does not depend on
         // the underlying card being a creature).
         wrapper.EffectiveAbilities.OfType<KeywordAbility>()

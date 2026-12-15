@@ -252,6 +252,8 @@ public class PriorityPolicy
         PriorityAction.PlayLand pl => $"PlayLand:{pl.Land.Name}",
         PriorityAction.CastSpell cs => $"CastSpell:{cs.Card.Name}",
         PriorityAction.ActivateAbility aa => $"Activate:{(aa.Ability.Source is ICard c ? c.Name : "?")}",
+        // Not the permanent's name: it is face down.
+        PriorityAction.TurnFaceUp => "TurnFaceUp",
         PriorityAction.ActivateLoyaltyAbility la =>
             $"Loyalty:{(la.Ability.Source is ICard lc ? lc.Name : "?")}{la.Ability.Description}",
         _ => action.GetType().Name,
@@ -353,6 +355,13 @@ public class PriorityPolicy
                 // CR 606 — planeswalker loyalty abilities.
                 current + ActivatedAbilityPolicy.ProjectLoyaltyDelta(
                     la.Ability, ctx, self, _weights),
+
+            // CR 116.2b, 701.40b — turning a manifested or cloaked creature card face up trades the 2/2
+            // for its body; worth the mana only when the body is bigger.
+            PriorityAction.TurnFaceUp { Permanent: ManifestedCreature { UnderlyingCard: Creature body } } =>
+                current + _weights.BoardPower * (Math.Max(0, body.Power) - 2)
+                    + _weights.BoardToughness * (Math.Max(0, body.Toughness) - 2)
+                    + (body.Power >= 4 ? _weights.KeyCardInPlay : 0),
 
             _ => current // conservative: treat unknown action types as neutral
         };

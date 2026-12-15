@@ -67,6 +67,7 @@ public sealed class OutdatedBotStreamException(int botSeq)
 [JsonDerivedType(typeof(CastSpellPayload), "cast")]
 [JsonDerivedType(typeof(PlayLandPayload), "play-land")]
 [JsonDerivedType(typeof(UnlockDoorPayload), "unlockDoor")]
+[JsonDerivedType(typeof(TurnFaceUpPayload), "turnFaceUp")]
 [JsonDerivedType(typeof(ActivateAbilityPayload), "activate")]
 [JsonDerivedType(typeof(ActivateLoyaltyAbilityPayload), "loyalty")]
 [JsonDerivedType(typeof(ActivateManaAbilityPayload), "mana-ability")]
@@ -152,6 +153,10 @@ public sealed record CastSpellPayload(
     int? FaceSelection = null) : BotDecisionPayload;
 
 public sealed record UnlockDoorPayload(Guid PermanentId, int DoorOrdinal) : BotDecisionPayload;
+
+/// <summary>CR 116.2b — turn a face-down permanent face up: the permanent as its controller knows it and the
+/// cost it was offered for, which names the way.</summary>
+public sealed record TurnFaceUpPayload(Guid PermanentId, string? Cost) : BotDecisionPayload;
 
 /// <summary>Play a land from hand.</summary>
 public sealed record PlayLandPayload(Guid LandId, bool HoldPriority) : BotDecisionPayload;

@@ -23,12 +23,14 @@ namespace Majik.Core.Cards;
 /// </para>
 ///
 /// <para>
-/// <b>Turn face up (CR 708.6).</b> Granted as a
-/// <see cref="Majik.Core.Abilities.FaceDownActivatedAbility"/> only when
-/// the underlying card is a creature (CR 701.59c —
-/// "you may turn it face up any time for its mana cost if it's a
-/// creature card"). Non-creature underlying cards have no face-up
-/// ability granted; they remain face-down 2/2 creatures.
+/// <b>Turn face up (CR 116.2b, 701.40b, 708.7).</b> Its controller may turn it
+/// face up any time they have priority, as a special action that does not use the
+/// stack (<see cref="Majik.Core.Game.TurnFaceUp"/>), for the mana cost of the
+/// card, when that is a creature card (<see cref="TurnUpManaCost"/>). A card
+/// that is no creature card has no such action: the permanent stays a face-down
+/// 2/2 creature until an effect turns it face up. The action is no ability of
+/// the permanent, so an effect that removes its abilities does not take it
+/// (CR 708.2a).
 /// </para>
 /// </summary>
 public sealed class ManifestedCreature : Creature
@@ -112,13 +114,27 @@ public sealed class ManifestedCreature : Creature
     internal override Card CloneForSim() => new ManifestedCreature(this);
 
     /// <summary>
-    /// CR 708.6 — turn this manifested permanent face-up. Legal only
+    /// CR 701.40b, 701.58, 701.59, 708.7 — the mana cost its controller may pay to turn it face up as
+    /// a special action: the mana cost of the creature card it represents. Null when that card is no
+    /// creature card, or has no mana cost, whose cost cannot be paid (CR 118.6).
+    /// </summary>
+    internal string? TurnUpManaCost =>
+        IsFaceDown && CurrentTypes.HasType(UnderlyingCard, Types.CardType.Creature)
+        && !string.IsNullOrWhiteSpace(UnderlyingCard.ManaCost)
+            ? UnderlyingCard.ManaCost
+            : null;
+
+    /// <summary>
+    /// CR 708.7, 708.8 — turn this manifested permanent face-up. Legal only
     /// when the underlying card is a <see cref="Creature"/>
-    /// (CR 701.59c). On success, removes this wrapper from the
+    /// (CR 701.40b). On success, removes this wrapper from the
     /// controller's battlefield and places the underlying creature in
     /// its slot, transferring controller. Returns the underlying
     /// creature now on the battlefield on success, or null on no-op
-    /// (already face-up / underlying is not a creature).
+    /// (already face-up / underlying is not a creature). It takes no payment and
+    /// uses no stack: the special action (<see cref="Majik.Core.Game.TurnFaceUp"/>)
+    /// pays first, and an effect that turns it face up (Hauntwoods Shrieker) pays
+    /// nothing. Either way <see cref="PermanentTurnedFaceUp"/> is published.
     /// </summary>
     /// <param name="zones">
     /// Optional <see cref="ZoneService"/>; when supplied the swap is
@@ -136,6 +152,9 @@ public sealed class ManifestedCreature : Creature
         var controller = Controller ?? Owner;
         if (controller is null) return null;
 
+        // The id the object was known by while face down (CR 708.2), before the flag goes.
+        var faceDownId = FaceDownId ?? InstanceId;
+
         // Mark flag off first so any zone-event listeners that consult
         // IsFaceDown see the face-up state during the swap.
         TurnFaceUp();
@@ -147,6 +166,10 @@ public sealed class ManifestedCreature : Creature
         creatureUnderneath.SetController(controller);
         Services.ZoneService.TurnFaceUpInPlace(this, creatureUnderneath, controller);
 
+        // CR 708.8 — it is the same permanent, turned face up: an ability that triggers on that
+        // reads this, whichever way it was turned.
+        controller.Bus?.Publish(new Events.PermanentTurnedFaceUp(
+            creatureUnderneath, faceDownId, creatureUnderneath.InstanceId));
         return creatureUnderneath;
     }
 }

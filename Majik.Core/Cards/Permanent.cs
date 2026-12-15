@@ -361,15 +361,15 @@ public class Permanent : Card
     internal bool HasLostTheAbilitiesItsTypesGive => CurrentAbilityLoss() is { RemovesAll: true };
 
     /// <summary>CR 708.2a — the abilities of its own a face-down permanent keeps; null for a face-up one.
-    /// The action that turns it face up is no ability it has (CR 116.2b), so no effect takes that.</summary>
+    /// The action that turns it face up is no ability it has (CR 116.2b, <see cref="Game.TurnFaceUp"/>), so
+    /// none of it is here and no effect takes it.</summary>
     internal HashSet<Majik.Core.Abilities.IAbility>? FaceDownAbilitiesKept(bool removed)
     {
         if (!IsFaceDown) return null;
         var kept = new HashSet<Majik.Core.Abilities.IAbility>(ReferenceEqualityComparer.Instance);
         foreach (var ability in AbilitiesOfEveryFace)
         {
-            if (ability is Majik.Core.Abilities.FaceDownActivatedAbility
-                || !removed && _faceDownIntrinsicAbilities.Contains(ability))
+            if (!removed && _faceDownIntrinsicAbilities.Contains(ability))
                 kept.Add(ability);
         }
         return kept;

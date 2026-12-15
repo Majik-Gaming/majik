@@ -522,6 +522,11 @@ public sealed class PriorityLoop
             case PriorityAction.UnlockDoor unlock:
                 return RoomDoor.Current(unlock.Room, unlock.DoorOrdinal, ctx) is { } door
                     && await door.PayAndUnlock(ctx, _agents[actor], ct).ConfigureAwait(false);
+            case PriorityAction.TurnFaceUp turnUp:
+                // CR 116.2b — a special action: judged as it is taken, paid, and done at once. A stale or
+                // refused one spends nothing and is an action that did not happen (false).
+                return TurnFaceUp.Current(turnUp.Permanent, turnUp.Cost, ctx) is { } faceUp
+                    && await faceUp.PayAndTurnUp(ctx, _agents[actor], ct).ConfigureAwait(false);
             case PriorityAction.PlayLand land:
                 {
                     // CR 116.2a / 305 — judged before anything moves, whoever
@@ -746,7 +751,7 @@ public sealed class PriorityLoop
         // CR 605.3a — activating a mana ability does not cause the player
         // to pass priority. Implicit hold so the same player gets the next
         // prompt and can spend the mana they just produced.
-        PriorityAction.ActivateManaAbility or PriorityAction.UnlockDoor => true,
+        PriorityAction.ActivateManaAbility or PriorityAction.UnlockDoor or PriorityAction.TurnFaceUp => true,
         _ => false,
     };
 }

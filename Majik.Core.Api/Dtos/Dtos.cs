@@ -1169,10 +1169,24 @@ public sealed record LegalActionsDto(
     IReadOnlyList<AbilityRefDto> ActivatableAbilities,
     IReadOnlyList<CastOptionDto>? CastOptions = null,
     IReadOnlyList<UnavailableAbilityDto>? UnavailableAbilities = null,
-    IReadOnlyList<UnlockDoorOptionDto>? UnlockDoorOptions = null);
+    IReadOnlyList<UnlockDoorOptionDto>? UnlockDoorOptions = null,
+    IReadOnlyList<TurnFaceUpOptionDto>? TurnFaceUpOptions = null);
 
 public sealed record UnlockDoorOptionDto(string Id, Guid PermanentInstanceId, int DoorOrdinal,
     string Label, string ManaCost);
+
+/// <summary>
+/// CR 116.2b, 708.7 — one way to turn a face-down permanent the player controls face up, on
+/// <see cref="LegalActionsDto.TurnFaceUpOptions"/>. A special action, not an ability: it is answered with
+/// <see cref="Commands.TurnFaceUpCommand"/>, uses no stack and cannot be responded to. Listed only for the
+/// permanent's controller, who may look at it (CR 708.5), whenever they have priority and can pay.
+/// </summary>
+/// <param name="Id">Opaque; valid on this prompt only. Echo it in <see cref="Commands.TurnFaceUpCommand.OptionId"/>.</param>
+/// <param name="PermanentInstanceId">The face-down permanent, as the player knows it
+/// (<see cref="CardSnapshotDto.InstanceId"/>).</param>
+/// <param name="Label">What to show: "Turn face up".</param>
+/// <param name="ManaCost">The mana cost it is turned face up for, in braces.</param>
+public sealed record TurnFaceUpOptionDto(string Id, Guid PermanentInstanceId, string Label, string ManaCost);
 
 /// <summary>
 /// Majik-Gaming-LLC/majik.client#114 — one ability of a permanent the player controls

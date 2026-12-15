@@ -30,10 +30,9 @@ namespace Majik.Core.Effects;
 /// <b>Face-down primitive.</b> Manifested cards become
 /// <see cref="ManifestedCreature"/> wrappers — 2/2 face-down creatures
 /// that keep a reference to the underlying card. If the underlying
-/// card is a creature, a <see cref="FaceDownActivatedAbility"/> is
-/// granted on the wrapper carrying the underlying creature's printed
-/// mana cost; on activation it swaps the wrapper out for the
-/// underlying creature (CR 708.6).
+/// card is a creature, its controller may turn it face up for its
+/// mana cost as a special action that uses no stack (CR 116.2b, 701.40b,
+/// <see cref="Majik.Core.Game.TurnFaceUp"/>).
 /// </para>
 ///
 /// <para>

@@ -69,7 +69,7 @@ public static class PriorityLegalActions
     /// turned into the exact cast that was offered.
     /// </summary>
     internal sealed record Offers(LegalActionsDto Dto, IReadOnlyList<CastOption> CastOptions,
-        IReadOnlyDictionary<string, RoomDoor> Doors)
+        IReadOnlyDictionary<string, RoomDoor> Doors, IReadOnlyDictionary<string, TurnFaceUp> FaceUps)
     {
         public void Deconstruct(out LegalActionsDto dto, out IReadOnlyList<CastOption> options)
             => (dto, options) = (Dto, CastOptions);
@@ -83,7 +83,7 @@ public static class PriorityLegalActions
         if (self.HasLost)
         {
             return new(new LegalActionsDto(Array.Empty<Guid>(), Array.Empty<Guid>(), Array.Empty<AbilityRefDto>(),
-                Array.Empty<CastOptionDto>()), [], new Dictionary<string, RoomDoor>());
+                Array.Empty<CastOptionDto>()), [], new Dictionary<string, RoomDoor>(), new Dictionary<string, TurnFaceUp>());
         }
 
         // CR 117.1 — the offer is the dry run of the stages: one for this
@@ -97,6 +97,8 @@ public static class PriorityLegalActions
         var unavailable = new List<UnavailableAbilityDto>();
         var doors = new Dictionary<string, RoomDoor>();
         var doorOptions = new List<UnlockDoorOptionDto>();
+        var faceUps = new Dictionary<string, TurnFaceUp>();
+        var faceUpOptions = new List<TurnFaceUpOptionDto>();
 
         // CR 305.1 / 305.2 — land plays.
         if (sorceryWindow && ctx.LandPlayAvailable)
@@ -145,6 +147,14 @@ public static class PriorityLegalActions
                 if (!ReferenceEquals(controller, self)) continue;
                 var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities.ToList(), fallback: Array.Empty<IAbility>());
                 CollectAbilities(permanent, list, self, dry, abilities, unavailable);
+                // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.
+                foreach (var turnUp in Guard<IReadOnlyList<TurnFaceUp>>(permanent, "turn face up",
+                             () => TurnFaceUp.Offered(permanent, ctx, dry.Mana).ToList(), fallback: []))
+                {
+                    var id = $"{self.Id:N}/{promptNumber}/f{faceUps.Count}";
+                    faceUps.Add(id, turnUp);
+                    faceUpOptions.Add(new(id, permanent.InstanceId, "Turn face up", turnUp.Cost));
+                }
                 if (!sorceryWindow) continue;
                 foreach (var door in RoomDoor.Offered(permanent, ctx, dry.Mana))
                 {
@@ -181,7 +191,7 @@ public static class PriorityLegalActions
         }
 
         return new(new LegalActionsDto(lands, casts, abilities, castOptions.Select(ToDto).ToList(), unavailable,
-            doorOptions), castOptions, doors);
+            doorOptions, faceUpOptions), castOptions, doors, faceUps);
     }
 
     private static CastOptionDto ToDto(CastOption option) =>

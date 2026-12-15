@@ -73,6 +73,8 @@ public sealed class SimMove
             PriorityAction.CastSpell cs => $"Cast:{cs.Card.Name}",
             PriorityAction.PlayLand pl => $"Land:{pl.Land.Name}",
             PriorityAction.ActivateAbility aa => $"Activate:{aa.Ability}",
+            // The id, not the record: its text would print the face-down permanent.
+            PriorityAction.TurnFaceUp up => $"TurnFaceUp:{up.Permanent.InstanceId}",
             _ => action.ToString() ?? "Unknown"
         };
         return new SimMove(key, action);

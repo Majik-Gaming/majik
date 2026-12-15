@@ -89,6 +89,9 @@ public class EventPayloadCoverageTests
         "CardsMovedTogetherEvent",
         // Internal inputs to card triggers. Public moves and snapshots convey the resulting state.
         nameof(RoomDoorUnlocked),
+        // Rules 116.2b, 708.8 — an input to "when turned face up" abilities. The snapshot that follows shows the
+        // permanent face up; the client reads the ids it knew it by from that, as it did before the special action.
+        nameof(PermanentTurnedFaceUp),
         nameof(CreaturesHitPlayer),
         // CR 724.3, 724.4. The engine uses this event before the monarch has a client projection.
         nameof(MonarchChangedEvent),
