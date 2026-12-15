@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -38,6 +39,14 @@ public abstract record TriggerDef : IDefinitionData
         internal override string Words => "attacks";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
+    }
+
+    /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c).</summary>
+    public sealed record LandEntersUnderYourControl : TriggerDef
+    {
+        internal override string Words => "a land you control enters";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnLandEntersUnderControl(builtFor);
     }
 
     /// <summary>"Whenever this creature deals combat damage to an opponent" (CR 510.2, 603.2). The
@@ -109,14 +118,40 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
-    internal override void Materialize(FrameBuildContext context)
+    /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
+    /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>
+    internal static TriggeredAbilityDef SelfPump(TriggerDef when, int power, int toughness) => new(when,
+        new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
+            new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
+
+    internal override void Materialize(FrameBuildContext context) => context.Add(Build(context.Card, context.Owner));
+
+    /// <summary>The ability this frame gives <paramref name="card"/>, built for
+    /// <paramref name="builtFor"/>: what <see cref="Materialize"/> adds, and what a card factory
+    /// that still builds its own card adds (#5964).</summary>
+    internal TriggeredAbility Build(ICard card, Player builtFor)
     {
-        var card = context.Card;
         var effect = Effect;
-        context.Add(new TriggeredAbility(card, context.Owner, When.Bind(card, context.Owner),
-            effects: [new Effect($"{card.Name}: {When.Words}",
-                resolution => effect.Resolve(new EffectContext(resolution, card)))],
+        var description = $"{card.Name}: {When.Words}";
+        // #5964 — a copy of the stack can restore a landfall self-pump: it has no target and no
+        // linked choice to map (CR 603.3). No other frame says so.
+        var restorable = false;
+        if (When is TriggerDef.LandEntersUnderYourControl && Targets.Count == 0
+            && effect is EffectDef.ModifyPt
+            {
+                Who: Affected.ThisObject, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
+            } pump && pump.Duration == DurationDef.UntilEndOfTurn)
+        {
+            restorable = true;
+            description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
+        }
+
+        return new TriggeredAbility(card, builtFor, When.Bind(card, builtFor),
+            effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             activeZones: [ZoneType.Battlefield],
-            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList()));
+            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList())
+        {
+            RebindStackEntry = restorable,
+        };
     }
 }

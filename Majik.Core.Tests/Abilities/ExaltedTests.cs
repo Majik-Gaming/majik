@@ -1,61 +1,44 @@
-using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Players;
-using Xunit;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.Abilities;
 
-/// <summary>
-/// #4218 / #4245 review — CR 702.83a, 506.5: exalted's "attacks alone" is
-/// decided from the declaration. The shared helper every exalted source uses.
-/// </summary>
 public sealed class ExaltedTests
 {
-    private readonly TestGame _game = new();
-    private Player Alice => _game.Alice;
-    private Player Bob => _game.Bob;
-
-    private Creature Bear(Player controller) =>
-        _game.Place(controller, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
-
-    [Fact]
-    public void TheOnlyCreatureOfItsControllerDeclared_AttacksAlone()
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(10, false)]
+    [InlineData(100, false)]
+    [InlineData(1, true)]
+    [InlineData(10, true)]
+    [InlineData(100, true)]
+    public async Task DefinitionAndGrantedKeyword_TriggerOncePerSourceForALoneAttacker(int sources, bool twoAttackers)
     {
-        var bear = Bear(Alice);
-        Exalted.AttacksAlone(bear, Alice, new[] { bear }).Should().BeSameAs(bear);
-    }
+        using var game = new TestGame(alice: new(Deck: ["Island"]), bob: new(Life: 200));
+        var you = game.Alice;
+        var defender = game.Bob;
+        var attacker = (Creature)game.Place(you, "Memnite");
+        var bearer = (Permanent)game.Place(you, "Ornithopter");
+        game.Services.Effects.Register(AbilityEffects.Gains(bearer, GrantedAbility.Keyword("Exalted"), untilEndOfTurn: false));
+        var definition = CardDefinition.Creature("Exalted bearer", "W", 0, 1).WithKeyword("Exalted");
+        for (var i = 1; i < sources; i++)
+            game.Place(you, DefinitionBuild.Build(definition, you));
+        game.Script(you).QueueAttackers(new CombatPlan(twoAttackers
+            ? [new(attacker, defender), new(bearer, defender)] : [new(attacker, defender)]));
+        var resolved = game.Record<StackObjectResolvedEvent>();
 
-    [Fact]
-    public void TwoCreaturesOfItsControllerDeclared_NeitherAttacksAlone()
-    {
-        var a = Bear(Alice);
-        var b = Bear(Alice);
-        Exalted.AttacksAlone(a, Alice, new[] { a, b }).Should().BeNull();
-        Exalted.AttacksAlone(b, Alice, new[] { a, b }).Should().BeNull();
-    }
+        await game.RunTurnAsync(you);
 
-    [Fact]
-    public void AnotherPlayersCreature_DoesNotTriggerYourExalted()
-    {
-        var bobs = Bear(Bob);
-        Exalted.AttacksAlone(bobs, Alice, new[] { bobs }).Should().BeNull();
-    }
-
-    [Fact]
-    public void NothingDeclared_IsNotAlone()
-    {
-        var bear = Bear(Alice);
-        Exalted.AttacksAlone(bear, Alice, Array.Empty<Creature>()).Should().BeNull();
-    }
-
-    [Fact]
-    public void Build_IsAKeywordTriggerOnTheBattlefield()
-    {
-        var bear = Bear(Alice);
-        var trigger = Exalted.Build(bear, Alice, () => new[] { bear });
-        trigger.KeywordName.Should().Be("Exalted");
-        trigger.Source.Should().BeSameAs(bear);
+        var exalted = resolved.Select(e => e.StackObject).OfType<TriggeredAbility>()
+            .Where(t => t.KeywordName == "Exalted").ToArray();
+        Assert.Equal(twoAttackers ? 0 : sources, exalted.Length);
+        Assert.Equal(twoAttackers ? 199 : 199 - sources, defender.LifeTotal);
+        Assert.Equal((1, 1), (attacker.Power, attacker.Toughness));
     }
 }

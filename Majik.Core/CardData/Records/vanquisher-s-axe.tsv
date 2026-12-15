@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vanquisher's Axe	hash	aee25898395681a0	
+Vanquisher's Axe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Vanquisher's Axe	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Vanquisher's Axe	2	family:equip({2})	Equip {2}

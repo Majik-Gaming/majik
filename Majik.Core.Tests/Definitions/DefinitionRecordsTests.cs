@@ -81,6 +81,7 @@ public class DefinitionRecordsTests
         (typeof(PrintedActivation), () => new PrintedActivation(new ActivatedAbilityDef(
             Seq.Of<CostDef>(new CostDef.Mana("{1}")), default, new EffectDef.TransformSelf(), TimingDef.AnyTime),
             "{1}: Transform this creature.")),
+        (typeof(EquipDef), () => new EquipDef("{2}")),
         (typeof(StaticKeywordGrant), () => new StaticKeywordGrant(ObjectFilter.Is(CardType.Creature), "Vigilance")),
         (typeof(GrantedCombatHit), () => new GrantedCombatHit(ObjectFilter.Is(CardType.Creature), new CombatHitConsequence.Draw(1))),
         (typeof(TapMana), () => new TapMana(Seq.Of("{C}{C}"))),
@@ -109,6 +110,7 @@ public class DefinitionRecordsTests
         (typeof(CombatHitDrawDef), () => new CombatHitDrawDef(1)),
         (typeof(TriggeredAbilityDef), () => new TriggeredAbilityDef(new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep), new EffectDef.TransformSelf())),
         (typeof(TriggerDef.EntersSelf), () => new TriggerDef.EntersSelf()),
+        (typeof(TriggerDef.LandEntersUnderYourControl), () => new TriggerDef.LandEntersUnderYourControl()),
         (typeof(TriggerDef.AttacksSelf), () => new TriggerDef.AttacksSelf()),
         (typeof(TriggerDef.CombatDamageToAnOpponent), () => new TriggerDef.CombatDamageToAnOpponent()),
         (typeof(TriggerDef.YourCreaturesHitAPlayer), () => new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.PowerAtLeast(7))),
