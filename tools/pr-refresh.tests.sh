@@ -33,8 +33,8 @@ unlisted() ( # unlisted <tree>
     cd "$1" || exit 2
     status=0
     local retired
-    retired=$(tracked_catalog_views "$1") || exit 2
-    [[ -z $retired ]] || { printf 'retired catalog views are tracked:\n%s\n' "$retired"; status=1; }
+    retired=$(tracked_retired_paths "$1") || exit 2
+    [[ -z $retired ]] || { printf 'retired generated tables are tracked:\n%s\n' "$retired"; status=1; }
     while IFS= read -r path; do
         [[ $path != scripts/generated-tables.tsv ]] || continue
         classify_path "$path"
@@ -1185,7 +1185,7 @@ check "the merged commit tracks facts only" no_reports beta
 run --branch beta
 check "the second refresh is current" line "SKIPPED beta (up to date with main)"
 run --branch restore-report
-check "a clean merge may not revive a report" line "NEEDS-AGENT restore-report retired catalog views are tracked:*pairs.tsv"
+check "a clean merge may not revive a report" line "NEEDS-AGENT restore-report retired generated tables are tracked:*pairs.tsv"
 check "the branch trying to revive a report is untouched" untouched restore-report
 
 no_drift
@@ -1195,6 +1195,42 @@ check "forced refresh writes facts from the current tree" line "REGENERATED beta
 check "forced refresh still tracks no reports" no_reports beta
 check "forced refresh rechecks catalog facts" grep -q '^check .*CatalogFactGuardTests' "$FAKE_GH/dotnet-calls"
 check "the family refresh leaves no worktree or ref" no_leftovers
+
+# A branch that edited the old rules map crosses its removal without a writer.
+rules_map=Majik.Core.Api.Tests/RulesMap/rules-map.tsv
+mkdir -p "$(dirname "$rules_map")"
+printf 'rule\tstatus\n704.5a\tnot started\n' >"$rules_map"
+sed -i '/^rulesmap\t/d' scripts/generated-tables.tsv
+printf '%s\n' "rulesmap	$rules_map	1	-	MAJIK_UPDATE_LEGACY_MAP	Majik.Core.Api.Tests	OldRulesMapTests	OldRulesMapTests	-	2	permanent" >>scripts/generated-tables.tsv
+git add -A && git commit -qm 'before rules map cutover'
+branch legacy-rules-map 'printf "704.5b\timplemented\n" >>"$rules_map"'
+git rm -q "$rules_map"
+sed -i '/^rulesmap\t/d' scripts/generated-tables.tsv
+grep '^rulesmap	' "$repo/scripts/generated-tables.tsv" >>scripts/generated-tables.tsv
+git add -A && git commit -qm 'retire rules map'
+branch restore-rules-map 'mkdir -p "$(dirname "$rules_map")"; echo restored >"$rules_map"'
+echo unrelated >unrelated
+git add unrelated && git commit -qm 'advance main' && git push -q origin main
+
+no_drift
+run --no-regenerate --branch legacy-rules-map
+check "the old rules map conflict refreshes" line "REGENERATED legacy-rules-map*"
+check "the pushed merge contains main" git -C "$T/origin.git" merge-base --is-ancestor main legacy-rules-map
+check "the pushed merge tracks no rules map" test -z "$(git -C "$T/origin.git" ls-tree legacy-rules-map "$rules_map")"
+check "the cutover runs no dotnet" test ! -f "$FAKE_GH/dotnet-calls"
+
+run --no-regenerate --branch restore-rules-map
+check "a clean merge may not revive the rules map" line "NEEDS-AGENT restore-rules-map retired generated tables are tracked:*$rules_map"
+check "the branch trying to revive the map is untouched" untouched restore-rules-map
+restored_tree=$T/restored-rules-map
+git init -q "$restored_tree"
+mkdir -p "$restored_tree/$(dirname "$rules_map")"
+touch "$restored_tree/$rules_map"
+git -C "$restored_tree" add .
+found=$(unlisted "$restored_tree"); code=$?
+check "the CI registry check rejects a tracked rules map" test "$code" == 1
+check "the CI registry check names the rules map" grep -Fxq "$rules_map" <<<"$found"
+check "the rules map refresh leaves no worktree or ref" no_leftovers
 
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"

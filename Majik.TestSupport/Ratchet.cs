@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Formats.Tar;
 using System.Globalization;
 using System.Text;
 
@@ -40,6 +41,13 @@ public static class Ratchet
         /// <summary>The files under a folder, as paths from the repository root.</summary>
         IReadOnlyList<string> Files(string folder);
 
+        /// <summary>Source paths and text, read lazily.</summary>
+        IEnumerable<(string Path, string Text)> Sources(IReadOnlyList<string> folders, string extension) =>
+            folders.SelectMany(Files).Where(path => path.EndsWith(extension, StringComparison.Ordinal))
+                .Select(path => (Path: path, Text: Read(path)))
+                .Where(file => file.Text is not null)
+                .Select(file => (file.Path, file.Text!));
+
         /// <summary>Files containing a match for the supplied extended regular expression.</summary>
         IReadOnlyList<string> MatchingFiles(string folder, string pattern) =>
             Files(folder).Where(path => System.Text.RegularExpressions.Regex.IsMatch(Read(path) ?? "", pattern)).ToList();
@@ -50,17 +58,22 @@ public static class Ratchet
     }
 
     /// <summary>The tree the test runs in.</summary>
-    public static ITree Working => new WorkingTree(RepoRoot());
+    public static ITree Working => WorkingAt(RepoRoot());
+
+    public static ITree WorkingAt(string root) => new WorkingTree(root);
 
     /// <summary>The merge-base tree used for set comparisons. Null only in archive mode.</summary>
-    public static ITree? Base => BaseCommit(RepoRoot()) is { } commit ? new CommittedTree(RepoRoot(), commit) : null;
+    public static ITree? Base => BaseAt(RepoRoot(), Environment.GetEnvironmentVariable(BaseVariable));
+
+    public static ITree? BaseAt(string root, string? revision) =>
+        BaseCommit(root, revision) is { } commit ? new CommittedTree(root, commit) : null;
 
     /// <summary>Tracked file changes from the base to the working tree, including staged and unstaged edits.
     /// Git applies checkout filters when comparing the files. No comparison runs in explicit archive mode.</summary>
     public static IReadOnlyList<(string Status, string Path)> ChangesFromBase(params string[] paths)
     {
         var root = RepoRoot();
-        if (BaseCommit(root) is not { } commit) return [];
+        if (BaseCommit(root, Environment.GetEnvironmentVariable(BaseVariable)) is not { } commit) return [];
         var changes = Git(root, ["diff", "--no-ext-diff", "--no-renames", "--name-status", "-z", commit, "--", .. paths])
             ?? throw new InvalidOperationException($"Git could not compare the working tree with {commit}.");
         return changes.Split('\0', StringSplitOptions.RemoveEmptyEntries).Chunk(2)
@@ -76,7 +89,7 @@ public static class Ratchet
     {
         var root = RepoRoot();
         var working = new WorkingTree(root);
-        var baseCommit = BaseCommit(root);
+        var baseCommit = BaseCommit(root, Environment.GetEnvironmentVariable(BaseVariable));
         if (baseCommit is null) return [];
 
         var onMain = new CommittedTree(root, baseCommit);
@@ -159,9 +172,8 @@ public static class Ratchet
 
     private static int Number(string text) => int.Parse(text, NumberStyles.None, CultureInfo.InvariantCulture);
 
-    private static string? BaseCommit(string root)
+    private static string? BaseCommit(string root, string? named)
     {
-        var named = Environment.GetEnvironmentVariable(BaseVariable);
         if (string.Equals(named, "none", StringComparison.OrdinalIgnoreCase)) return null;
         if (!string.IsNullOrWhiteSpace(named))
         {
@@ -236,6 +248,36 @@ public static class Ratchet
 
     private sealed class CommittedTree(string root, string commit) : ITree
     {
+        public IEnumerable<(string Path, string Text)> Sources(IReadOnlyList<string> folders, string extension)
+        {
+            if (folders.Count == 0) yield break;
+            var start = new ProcessStartInfo("git")
+            {
+                WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true,
+                UseShellExecute = false, CreateNoWindow = true,
+                ArgumentList = { "archive", "--format=tar", commit, "--" },
+            };
+            foreach (var folder in folders) start.ArgumentList.Add($":(glob){folder}/**/*{extension}");
+
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("git did not start");
+            var errors = process.StandardError.ReadToEndAsync();
+            using var output = process.StandardOutput.BaseStream;
+            using var archive = new TarReader(output, leaveOpen: true);
+            while (archive.GetNextEntry() is { } entry)
+            {
+                if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)) continue;
+                if (entry.DataStream is not { } data) continue;
+                using var reader = new StreamReader(data, leaveOpen: true);
+                yield return (entry.Name, reader.ReadToEnd());
+            }
+
+            // Drain any padding after the tar end marker before waiting for Git.
+            output.CopyTo(Stream.Null);
+            process.WaitForExit();
+            var error = errors.GetAwaiter().GetResult();
+            if (process.ExitCode != 0) throw new IOException($"Cannot archive sources at {commit}: {error.Trim()}");
+        }
+
         public byte[] ReadBytes(string path)
         {
             var start = new ProcessStartInfo("git")

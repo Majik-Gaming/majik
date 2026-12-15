@@ -516,7 +516,7 @@ NOW=1800000000
 # A drop whose merge_group run failed on a generated table: pr-refresh regenerates and enqueues.
 fresh
 world '[{"n":57,"committed":3000,"updated":3000,"event":["REMOVED","FAILED_CHECKS",300],"contexts":'"$CI_GREEN"'}]'
-echo "REGENERATED 57 (re-enqueued)(rewrote scripts/rules-map.tsv)" >"$FAKE_GH/refresh-57"
+echo "REGENERATED 57 (re-enqueued)(rewrote Majik.Core.Tests/Zones/zone-funnel-sites.tsv)" >"$FAKE_GH/refresh-57"
 shep --once
 check "a drop on generated tables is handed to pr-refresh" called "refresh --rerun-flaky 57"
 check "REFRESHED, no label" has "57 REFRESHED"

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using FluentAssertions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.RulesMap;
@@ -118,5 +120,150 @@ public sealed class RulesMapTests
         RulesMap.KindOf("Majik.Bot/Search.cs").Should().Be(RulesMap.Kind.Bot);
         RulesMap.KindOf("Majik.Core.Tests/Rules/X.cs").Should().Be(RulesMap.Kind.Test);
         RulesMap.KindOf("Majik.Core.Api.Tests/RulesMap/RulesMapTests.cs").Should().Be(RulesMap.Kind.None);
+    }
+
+    [Fact]
+    public void Changes_ReportLossBeforeGainAndKeepSameStatusChangesVisible()
+    {
+        var before = Map(
+            ("Majik.Core/Sole.cs", "// CR 704.5b\nclass Sole;"),
+            ("Majik.Core/Remaining.cs", "// CR 704.5, 704.6\nclass Remaining;\n// CR 704.5"),
+            ("Majik.Core.Api.Tests/Proof.cs", "// CR 704.5b\nclass Proof { [Fact] void Play() {} }"));
+        var after = Map(
+            ("Majik.Core/Moved.cs", "// CR 704.5, 704.6, 704.5a\nclass Renamed;"),
+            ("Majik.Core.Api.Tests/Proof.cs", "// CR 704.5b\nclass Proof { [Fact] void Play() {} }"));
+
+        var changes = RulesMap.Changes(before, after);
+        changes.Select(c => (c.Kind, c.Rule)).Should().Equal(
+            ("LOST", "704.5b"), ("GAINED", "704.5a"), ("CHANGED", "704.5"), ("CHANGED", "704.6"));
+        changes[0].Before!.Status.Should().Be(RulesMap.Proved);
+        changes[0].After!.Status.Should().Be(RulesMap.TestedOnly);
+        changes[1].Before!.Status.Should().Be(RulesMap.NotStarted);
+        changes[1].After!.Status.Should().Be(RulesMap.Implemented);
+        changes[2].Before!.Mechanism.Should().Be("Remaining");
+        changes[2].After!.Mechanism.Should().Be("Renamed");
+    }
+
+    [Fact]
+    public void RemovingOneOfSeveralCitationsOrChangingLineEndings_DoesNotLowerStatus()
+    {
+        var before = Map(("Majik.Core/Game.cs", "// CR 704.5a\nclass Game;\n// CR 704.5a\n"));
+        var after = Map(("Majik.Core/Game.cs", "// CR 704.5a\r\nclass Game;\r\n"));
+        RulesMap.Changes(before, after).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("704.5b", RulesMap.Implemented)]
+    [InlineData("704.5a", RulesMap.Proved)]
+    public void BranchesScanIndependentlyAndMergeInEitherOrder(string otherRule, string mergedStatus)
+    {
+        var root = Directory.CreateTempSubdirectory("rules-map-");
+        try
+        {
+            Git(root, "init", "-b", "main");
+            const string inputs = "Majik.Core.Api.Tests/RulesMap";
+            foreach (var project in new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Core.Tests", "Majik.Core.Api.Tests", "Majik.Bot.Tests" })
+                Write(root, $"{project}/Nested/Seed.cs", project == "Majik.Core" ? "// CR 704.6\nclass Seed;" : "class Seed;");
+            Write(root, $"{inputs}/rule-numbers.txt", "704.5a\n704.5b\n704.6\n");
+            Write(root, $"{inputs}/rule-owners.tsv", "rules\towner\tnote\n704.5b\t#1\tbase owner\n");
+            Commit(root, "base");
+            Git(root, "switch", "-c", "engine");
+            Write(root, "Majik.Core/Engine.cs", "// CR 704.5a\nclass Engine;");
+            Commit(root, "engine citation");
+            Git(root, "switch", "-c", "proof", "main");
+            Write(root, "Majik.Core.Api.Tests/Proof.cs", $"// CR {otherRule}\nclass Proof {{ [Fact] void Play() {{}} }}");
+            Commit(root, "test citation");
+
+            var original = RulesMap.Build(Ratchet.BaseAt(root.FullName, "main")!);
+            var engine = RulesMap.Build(Ratchet.BaseAt(root.FullName, "engine")!);
+            var proof = RulesMap.Build(Ratchet.BaseAt(root.FullName, "proof")!);
+            RulesMap.Changes(original, engine).Select(c => c.Rule).Should().Equal("704.5a");
+            RulesMap.Changes(original, proof).Select(c => c.Rule).Should().Equal(otherRule);
+
+            Git(root, "merge", "--no-ff", "--no-edit", "engine");
+            var forward = RulesMap.Build(Ratchet.WorkingAt(root.FullName));
+            Git(root, "switch", "engine");
+            Git(root, "merge", "--no-ff", "--no-edit", "proof^1");
+            var reverse = RulesMap.Build(Ratchet.WorkingAt(root.FullName));
+            forward.Should().Equal(reverse);
+            reverse.Single(r => r.Rule == "704.5a").Status.Should().Be(mergedStatus);
+
+            // Main advances while an independent feature remains on its fork point.
+            Git(root, "switch", "main");
+            Write(root, "Majik.Core/Nested/Seed.cs", "// CR 704.5b\nclass Seed;");
+            Commit(root, "main gains one citation and loses another");
+            Git(root, "switch", "-c", "stale", "engine^1");
+            void CheckComparison(string? revision)
+            {
+                var current = RulesMap.Build(Ratchet.WorkingAt(root.FullName));
+                var comparison = RulesMap.Build(Ratchet.BaseAt(root.FullName, revision)!);
+                RulesMap.Changes(comparison, current).Select(c => c.Rule).Should().Equal("704.5a");
+            }
+            CheckComparison(null);
+            Git(root, "switch", "main");
+            Git(root, "merge", "--no-ff", "--no-edit", "stale");
+            CheckComparison("HEAD^1");
+
+            var prior = RulesMap.Build(Ratchet.BaseAt(root.FullName, "HEAD")!);
+            Write(root, $"{inputs}/rule-numbers.txt", "704.5a\n704.5b\n704.7\n");
+            Write(root, $"{inputs}/rule-owners.tsv", "rules\towner\tnote\n704.5b\t#2\tnew owner\n");
+            var updated = RulesMap.Build(Ratchet.WorkingAt(root.FullName));
+            var changes = RulesMap.Changes(prior, updated);
+            changes.Select(c => (c.Kind, c.Rule)).Should().Equal(
+                ("LOST", "704.6"), ("ADDED", "704.7"), ("CHANGED", "704.5b"));
+            changes[0].After.Should().BeNull();
+            changes[2].Before!.Owner.Should().Be("#1");
+            changes[2].After!.Owner.Should().Be("#2");
+            var missing = () => Ratchet.BaseAt(root.FullName, "missing");
+            missing.Should().Throw<InvalidOperationException>().WithMessage("*MAJIK_RATCHET_BASE=missing*");
+            RulesMap.FormatChanges(Ratchet.BaseAt(root.FullName, "none"), updated).Should().Contain("not compared");
+        }
+        finally
+        {
+            // Git object files are read-only on Windows.
+            foreach (var file in root.EnumerateFiles("*", SearchOption.AllDirectories))
+                file.IsReadOnly = false;
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static IReadOnlyList<RulesMap.Row> Map(params (string Path, string Text)[] sources) =>
+        RulesMap.Build(List, [], RulesMap.Scan(sources));
+
+    private static void Write(DirectoryInfo root, string relative, string text)
+    {
+        var path = Path.Combine(root.FullName, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    private static void Commit(DirectoryInfo root, string message)
+    {
+        Git(root, "add", ".");
+        Git(root, "commit", "-m", message);
+    }
+
+    private static void Git(DirectoryInfo root, params string[] args)
+    {
+        var start = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = root.FullName, RedirectStandardOutput = true, RedirectStandardError = true,
+            UseShellExecute = false, CreateNoWindow = true,
+        };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("user.name=Test");
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("user.email=test@example.invalid");
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("commit.gpgsign=false");
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("core.autocrlf=false");
+        foreach (var arg in args) start.ArgumentList.Add(arg);
+        using var git = Process.Start(start)!;
+        var stdout = git.StandardOutput.ReadToEndAsync();
+        var stderr = git.StandardError.ReadToEndAsync();
+        git.WaitForExit();
+        git.ExitCode.Should().Be(0, "git {0} must succeed. {1}{2}",
+            string.Join(' ', args), stdout.GetAwaiter().GetResult(), stderr.GetAwaiter().GetResult());
     }
 }
