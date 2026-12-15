@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rootwalla	hash	9fb9e0f7647c4dae	
+Rootwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Lizard 2/2
+Rootwalla	1	family:pump-until-end-of-turn(limited-self;2;2;{1}{G})	{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

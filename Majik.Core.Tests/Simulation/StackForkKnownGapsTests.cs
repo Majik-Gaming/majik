@@ -65,13 +65,30 @@ public sealed class StackForkKnownGapsTests
         live.CheckStateBasedActions();
         live.Carol.Zones.Graveyard.GetCards().Should().NotContain(traveler);
         live.Services.Triggers.PendingCount.Should().Be(1);
+        var firing = live.Services.Triggers.WaitingOrDelayed.Single();
         if (onStack) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var entry = onStack ? live.Services.Stack.TopEntryId : null;
 
         await ObserveForksAsync(live, copy =>
         {
             copy.Game.Services.Triggers.PendingCount.Should().Be(0);
             copy.Game.Services.Stack.Count.Should().Be(0);
             Spirits(copy.Game.Players[2]).Should().Be(0);
+            // Not carried, and not silently: the copy says which firing it lacks and refuses to be
+            // driven (#6048). The program that carries it is a later pull request of #6048.
+            copy.State.IsComplete.Should().BeFalse();
+            if (onStack)
+            {
+                copy.State.StackCopyIssues.Should().Equal(
+                    new StackCopyIssue(0, entry!.Value, StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger));
+                copy.State.OccurrenceIssues.Should().BeEmpty();
+            }
+            else
+            {
+                copy.State.StackCopyIssues.Should().BeEmpty();
+                copy.State.OccurrenceIssues.Should().Equal(new TriggerOccurrenceIssue(
+                    TriggerOccurrenceLocation.Waiting, 0, firing.Id, null, StackCopyReason.UnsupportedTrigger));
+            }
         });
 
         await live.ResolveAsync();
@@ -142,6 +159,12 @@ public sealed class StackForkKnownGapsTests
         // CR 702.85a, 608.2c: fork after the free cast and before its three clauses.
         var copy = Assert.IsType<SandboxGame>(fork);
         copy.State.StackCopyIssues.Should().BeEmpty();
+        // The cascade trigger was resolving when the game was copied, and what it still had to do
+        // (the cards it exiled go to the bottom of the library) is not in the copy: it says so (#6048).
+        var cascade = copy.State.OccurrenceIssues.Should().ContainSingle().Which;
+        (cascade.Location, cascade.Reasons, cascade.SourceOrdinal).Should().Be(
+            (TriggerOccurrenceLocation.Resolving, StackCopyReason.SuspendedOperation, 2));
+        Assert.Throws<IncompleteStackCopyException>(() => copy.Driver);
         copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids!);
         var restored = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
         restored.WasFreeCast.Should().BeTrue();
@@ -150,7 +173,8 @@ public sealed class StackForkKnownGapsTests
         foreach (var card in living) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Battlefield);
         var parent = Fingerprint(live.Game);
 
-        using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+        // What the copy did carry is still driven, to see what it does with it.
+        using (copy.UncheckedDriver.Open()) await copy.UncheckedDriver.PriorityRoundAsync();
 
         foreach (var card in buried) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Battlefield);
         foreach (var card in living) copy.State.CardMap[card.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
@@ -205,7 +229,14 @@ public sealed class StackForkKnownGapsTests
         entries.Should().HaveCount(2);
         entries.Should().OnlyContain(entry => entry.Object.GetType() == typeof(RepeatingDelayedTriggeredAbility));
         entries[0].Id.Should().NotBe(entries[1].Id);
-        Fork(live.Game).Game.Services.Stack.Count.Should().Be(0);
+        var omitted = live.Services.Stack.GetEntryIds().Select((id, ordinal) =>
+            new StackCopyIssue(ordinal, id, StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger)).ToArray();
+        foreach (var copy in new[] { Fork(live.Game), SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent()) })
+        {
+            copy.Game.Services.Stack.Count.Should().Be(0);
+            copy.State.StackCopyIssues.Should().Equal(omitted);
+            Fork(copy.Game).State.StackCopyIssues.Should().Equal(omitted);
+        }
 
         live.Services.Stack.Remove(entries[1]).Should().BeTrue();
         live.Services.Stack.GetEntryIds().Should().Equal(entries[0].Id);
@@ -306,6 +337,9 @@ public sealed class StackForkKnownGapsTests
         // A fork made while the ability is on the stack reports it as one it cannot copy (CR 602, #5533).
         var expected = live.Services.Stack.GetEntryIds().Select((id, ordinal) =>
             new StackCopyIssue(ordinal, id, StackCopyKind.Activation, StackCopyReason.UnsupportedActivation));
+        var seated = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent());
+        seated.State.StackCopyIssues.Should().Equal(expected);
+        seated.Driver.Should().NotBeNull();
         await ObserveForksAsync(live, copy =>
         {
             copy.State.StackCopyIssues.Should().Equal(expected);
@@ -368,7 +402,7 @@ public sealed class StackForkKnownGapsTests
         foreach (var copy in new[] { child, fork })
         {
             observe(copy);
-            if (copy.State.IncompleteStackEntryCount != 0)
+            if (!copy.State.IsComplete)
                 Assert.Throws<IncompleteStackCopyException>(() => copy.Driver);
             else
                 using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();

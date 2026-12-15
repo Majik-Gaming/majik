@@ -1,0 +1,4 @@
+card	line	proved by	text
+Water Tribe Captain	hash	04afc6c777dc7094	
+Water Tribe Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier Ally 3/3
+Water Tribe Captain	1	family:pump-until-end-of-turn(team;1;1;{5})	{5}: Creatures you control get +1/+1 until end of turn.

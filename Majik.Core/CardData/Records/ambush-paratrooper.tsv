@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ambush Paratrooper	hash	266ff646237e5884	
+Ambush Paratrooper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 1/2
+Ambush Paratrooper	1	family:flash(this)	Flash
+Ambush Paratrooper	2	family:combat-keyword(flying)	Flying
+Ambush Paratrooper	3	family:pump-until-end-of-turn(team;1;1;{5})	{5}: Creatures you control get +1/+1 until end of turn.
