@@ -19,6 +19,8 @@ internal sealed class LastKnownStore
 
     public int Count => _snapshots.Count;
 
+    internal bool Any(Func<ObjectSnapshot, bool> which) => _snapshots.Values.Any(which);
+
     public void Record(ObjectSnapshot snapshot)
     {
         _snapshots[snapshot.Ref] = snapshot;

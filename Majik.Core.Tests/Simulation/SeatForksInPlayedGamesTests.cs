@@ -18,6 +18,7 @@ namespace Majik.Core.Tests.Simulation;
 /// cards the seat cannot see are put in another order in the live game, and the fork is the same in
 /// every field, plays on the same and leaves the live game as it was.
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class SeatForksInPlayedGamesTests
 {
     private static readonly string[] Decks =

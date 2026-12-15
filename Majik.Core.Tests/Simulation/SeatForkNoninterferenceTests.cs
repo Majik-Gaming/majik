@@ -15,6 +15,7 @@ namespace Majik.Core.Tests.Simulation;
 /// one public history over different hidden cards, gives every unseen card the same assigned print and
 /// reads every field the two forks reach (<see cref="SeatForkReadout"/>): they are the same.
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class SeatForkNoninterferenceTests
 {
     public enum Where { Hand, Library, OwnLibrary, Exile, FaceDown, Manifest, Cloak }
@@ -122,6 +123,63 @@ public sealed class SeatForkNoninterferenceTests
             rest.Insert(Math.Min(to, rest.Count), at);
             return [.. rest];
         }
+    }
+
+    /// <summary>CR 708.5, 406.3 — the same with the card put face down from the library: whether it is the
+    /// one all have seen is hidden, and no fork is made whichever it is.</summary>
+    [Theory]
+    [InlineData(Where.Manifest)]
+    [InlineData(Where.Cloak)]
+    [InlineData(Where.Exile)]
+    public void APublicPastDoesNotNameAFaceDownCard(Where where)
+    {
+        Assert.Equal(SeatForkRefusal.PublicPast, Refusal(0));
+        Assert.Equal(SeatForkRefusal.PublicPast, Refusal(1));
+        Assert.Equal(SeatForkRefusal.None, Refusal(null));
+
+        SeatForkRefusal Refusal(int? place)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: ["Wurmcoil Engine", "Forest", "Island"]));
+            var seen = (Card)game.Bob.Zones.Library.CardsView[0];
+            using var scope = game.Game.EnterScope();
+            if (place is not null)
+            {
+                game.Services.Zones.MoveCard(seen, seen.Zone, ZoneType.Battlefield, game.Bob);
+                game.Services.Zones.MoveCard(seen, ZoneType.Battlefield, ZoneType.Library);
+            }
+            var at = game.Bob.Zones.Library.CardsView.ToList().IndexOf(seen);
+            var rest = Enumerable.Range(0, 3).Where(i => i != at).ToList();
+            rest.Insert(place ?? 0, at);
+            Reorder(game.Bob, [.. rest]);
+            switch (where)
+            {
+                case Where.Manifest: ManifestEffect.Resolve(game.Bob, game.Services.Zones); break;
+                case Where.Cloak: CloakEffect.Cloak(game.Bob, game.Services.Zones); break;
+                default:
+                    game.Services.Zones.ExileFaceDown(game.Bob.Zones.Library.CardsView[0], ZoneType.Library, [game.Bob], game.Bob);
+                    break;
+            }
+            GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out _, out var refusal);
+            return refusal;
+        }
+    }
+
+    /// <summary>A player's agent may remember what that player has seen: a copy that would take one is refused.</summary>
+    [Fact]
+    public void APlayersAgentIsNotCopied()
+    {
+        using var game = new TestGame(bob: new(Deck: ["Forest"]));
+        var check = new OpeningHandLeylineAlternativeCost(game.Services.Zones, game.Players.ToDictionary(
+            player => player, _ => (Majik.Core.Players.Agents.IPlayerAgent)new Majik.Core.Players.Agents.HeuristicBotAgent()))
+            .Attach(game.Services.EventBus);
+
+        Assert.False(GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out var copy, out var refusal));
+        Assert.Equal(SeatForkRefusal.PlayerAgent, refusal);
+        Assert.Null(copy);
+
+        game.Services.EventBus.Unsubscribe(check);
+        Assert.True(GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out _, out _));
     }
 
     // The same ids in both games, as two replays of one seed have.

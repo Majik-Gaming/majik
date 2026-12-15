@@ -22,6 +22,9 @@ public enum SeatForkRefusal
     ReferenceType = 4,
     /// <summary>Something in the game holds a player's agent, which may remember what only that player has seen.</summary>
     PlayerAgent = 8,
+    /// <summary>A player has an object face down, and a card all have seen among those no one sees now:
+    /// whether they are the same card is hidden, and the records that name the one name the other.</summary>
+    PublicPast = 16,
 }
 
 /// <summary>Something met while the copy was made that no seat may have: the copy is refused.</summary>
@@ -38,7 +41,6 @@ internal sealed class SeatFork
     private readonly Dictionary<Permanent, List<IAbility>> _layerGrants = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IAbility> _publicGrants = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Card, Guid> _handles = new(ReferenceEqualityComparer.Instance);
-    private readonly HashSet<Guid> _pastUntold = [];
     private readonly List<Card> _substitutes = [];
 
     // Given to each card of a hidden hand or library: no fewer moves than any of them has made.
@@ -83,13 +85,17 @@ internal sealed class SeatFork
                 && (zone == player.Zones.Hand || zone == player.Zones.Library)).ToArray();
         var handles = unordered.Select(card => card.InstanceId).Order().ToArray();
         for (var i = 0; i < unordered.Length; i++) _handles.Add(unordered[i], handles[i]);
+    }
 
-        // An object face down on the battlefield or in exile keeps its id, which public references
-        // name. Whether it is a card all have seen is hidden, so while its owner has one, none of
-        // their hidden cards is tied to its past.
-        if (_assignments.Keys.Any(card => card.Owner == player && card.Zone is ZoneType.Battlefield or ZoneType.Exile))
-            foreach (var card in _assignments.Keys.Where(card => card.Owner == player))
-                _pastUntold.Add(card.Ref.CardId);
+    // CR 406.3, 708.5: an object face down on the battlefield or in exile keeps its id, which public
+    // references name. Both halves of this are public: everyone sees the object, and sees a card they
+    // know go where it is not seen.
+    private bool MayBeACardAllHaveSeen(Player player)
+    {
+        var hidden = _assignments.Keys.Where(card => card.Owner == player).ToArray();
+        if (!hidden.Any(card => card.Zone is ZoneType.Battlefield or ZoneType.Exile)) return false;
+        var ids = hidden.Select(card => card.Ref.CardId).ToHashSet();
+        return player.Memory.Any(past => ids.Contains(past.Ref.CardId) && !Forgets(past));
     }
 
     /// <summary>The id the copy's card for <paramref name="card"/> is found by.</summary>
@@ -100,8 +106,7 @@ internal sealed class SeatFork
 
     /// <summary>Whether a record of the object's public past is kept out of the copy.</summary>
     internal bool Forgets(ObjectSnapshot past) => Conceals(past.Ref.CardId)
-        && (past.Status.IsFaceDown || past.Zone is ZoneType.Hand or ZoneType.Library or ZoneType.Exile
-            || _pastUntold.Contains(past.Ref.CardId));
+        && (past.Status.IsFaceDown || past.Zone is ZoneType.Hand or ZoneType.Library or ZoneType.Exile);
 
     /// <summary>CR 903.3 — where a commander no one can see is, is hidden. In the copy it is the card
     /// assigned that commander's name, if any.</summary>
@@ -117,6 +122,8 @@ internal sealed class SeatFork
         if (stack is not null && (stack.ObjectsTopFirst.Any(HiddenSpell) || HiddenSpell(stack.CurrentlyResolving)
                 || stack.BeingCast.Any(cast => cast.Caster != viewer && SeatCardView.Of(viewer, cast.Card).IsFaceDown)))
             result |= SeatForkRefusal.StackEntry;
+        if (_assignments.Keys.Select(card => card.Owner).OfType<Player>().Distinct().Any(MayBeACardAllHaveSeen))
+            result |= SeatForkRefusal.PublicPast;
         var services = _assignments.Keys.OfType<Permanent>().Where(p => p.Zone == ZoneType.Battlefield)
             .Select(p => p.ActiveEffects).OfType<ContinuousEffectsService>().Distinct();
         foreach (var service in services)
