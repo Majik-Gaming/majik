@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chitinous Graspling	hash	a2f7ac5868929965	
+Chitinous Graspling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/U} Creature — Shapeshifter 3/4
+Chitinous Graspling	1	family:changeling(changeling)	Changeling
+Chitinous Graspling	2	family:combat-keyword(reach)	Reach

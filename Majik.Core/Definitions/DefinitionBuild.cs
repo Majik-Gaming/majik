@@ -79,6 +79,9 @@ public static class DefinitionBuild
         // CR 702.114a. A card of two faces reads its colour from the selected face (CardColors).
         if (expectedFaces == 1 && definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Any(k => k.Name == "Devoid"))
             card.SetDevoid(true);
+        // CR 702.73a, 604.3 — every creature type, in every zone.
+        if (expectedFaces == 1 && definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Any(k => k.Name == Changeling.Keyword))
+            Changeling.Define(card);
 
         if (expectedFaces == 2 || definition.Layout == Layout.Meld) card.PrintedDefinition = definition;
         // Which face is up. A modal card carries no way to cast or play its back from here (#5485).
@@ -145,9 +148,11 @@ public static class DefinitionBuild
                     break;
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
-                    // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors).
+                    // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors); changeling
+                    // as the creature types of a card of one face (CR 702.73a).
                     if (keyword.Value is not null
-                        || keyword.Name != "Devoid" && !KeywordMarkers.IsReadFromMarker(keyword.Name))
+                        || keyword.Name != "Devoid" && !(keyword.Name == Changeling.Keyword && definition.Faces.Count == 1)
+                        && !KeywordMarkers.IsReadFromMarker(keyword.Name))
                         throw new NotSupportedException(
                             $"{definition.Name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));

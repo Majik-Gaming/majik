@@ -22,29 +22,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - 1/1 Shapeshifter with mana cost {2}{G}. Colour identity green
 ///   (derived from the {G} pip per CR 202.2c).
-/// - <b>Changeling (CR 702.73)</b> — the card is every creature type
-///   in every zone. v1 modelling:
-///     1. The printed <see cref="Card.Subtypes"/> set is stamped with
-///        the engine's currently-enumerated creature subtypes
-///        (sourced from <see cref="MutavaultAnimateEffect.EveryCreatureType"/>
-///        so the changeling list and Mutavault's animate list stay in lockstep
-///        — when the enum grows, both pick up the new subtype with no
-///        per-card edits) plus the printed
-///        <see cref="CardSubtype.Shapeshifter"/> base type. This is the
-///        "every creature type" observable equivalent the engine relies on
-///        for tribal-lord interactions (Goblin Chieftain, Cavern of Souls
-///        naming a tribe, etc.) — same v1 simplification as
-///        <see cref="MutavaultAnimateEffect"/>.
-///     2. A <see cref="KeywordAbility"/> marker with keyword "Changeling"
-///        is attached so downstream consumers (UI, future
-///        Changeling-aware enumerations) can detect the printed keyword
-///        without scanning the subtype list.
-///   The simplification differs from the Mutavault path in that the
-///   subtypes are recorded as printed (not via a Layer 4 continuous
-///   effect), matching CR 702.73a: "Each object with the changeling ability
-///   is each creature type. This ability works everywhere, even outside the
-///   game." That static-everywhere posture is exactly what stamping the
-///   printed list models — no layer registration needed.
+/// - <b>Changeling (CR 702.73a, 604.3)</b> — every creature type in every zone
+///   (<see cref="Changeling"/>), with the "Changeling" keyword marker.
 /// - <b>ETB triggered ability (CR 603.1 / 603.6a)</b>: "When this
 ///   creature enters, create a tapped Mutavault token." Unconditional
 ///   self-ETB via <see cref="Triggers.OnEnterBattlefieldSelf"/>. Resolution
@@ -111,26 +90,14 @@ public static class MutableExplorerFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        // CR 702.73a — Changeling: this card is every creature type.
-        // Stamp the engine's currently-modelled creature subtype set on
-        // the printed body so HasSubtype(Goblin), HasSubtype(Elf), etc.
-        // all return true everywhere (battlefield + every other zone),
-        // plus the printed Shapeshifter base type. Sourced from
-        // MutavaultAnimateEffect.EveryCreatureType so the changeling list
-        // and Mutavault's animate list stay in lockstep.
-        var subtypes = new List<CardSubtype> { CardSubtype.Shapeshifter };
-        foreach (var st in MutavaultAnimateEffect.EveryCreatureType)
-        {
-            if (st == CardSubtype.Shapeshifter) continue; // dedupe
-            subtypes.Add(st);
-        }
-
         var card = new Creature(
             name: CardName,
             manaCost: PrintedManaCost,
             power: Power,
             toughness: Toughness,
-            subtypes: subtypes);
+            subtypes: [CardSubtype.Shapeshifter]);
+        // CR 702.73a — changeling: every creature type, in every zone.
+        Changeling.Define(card);
         Permanent abilitySource = card;
 
         card.SetOwner(owner);
