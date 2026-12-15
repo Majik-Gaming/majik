@@ -254,6 +254,19 @@ public sealed class DepartedRecipientTests
     private static GameStateDto ReadFromWorker(GameFacade table, Player player) =>
         Task.Run(() => table.GetStateFor(player.Id)!).GetAwaiter().GetResult();
 
+    // ConcedeAsync completes once the player has left. The remaining seats'
+    // published views follow with the next prompt, so a test that reads one waits for it.
+    private static async Task ConcedeUntilTheNextPromptAsync(GameFacade table, Player leaver)
+    {
+        var next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var prompts = table.SubscribePrompts(_ =>
+        {
+            if (leaver.HasLost) next.TrySetResult();
+        });
+        await table.ConcedeAsync(leaver.Id).WaitAsync(HangGuard.Bound);
+        await next.Task.WaitAsync(HangGuard.Bound);
+    }
+
     [Theory]
     [InlineData(3)]
     [InlineData(5)]
@@ -403,7 +416,7 @@ public sealed class DepartedRecipientTests
         List<EventEnvelope> history = [];
         using var capture = table.SubscribeEnvelopes(history.Add);
         table.RemoteAgentOf(holder.Id).HasPending.Should().BeTrue();
-        await table.ConcedeAsync(leaver.Id).WaitAsync(HangGuard.Bound);
+        await ConcedeUntilTheNextPromptAsync(table, leaver);
 
         table.LiveStack.IsEmpty.Should().BeTrue();
         foreach (var seat in table.Seats) table.GetStateFor(seat.Id)!.Stack.Should().BeEmpty();
@@ -438,7 +451,7 @@ public sealed class DepartedRecipientTests
         table.GetStateFor(leaver.Id)!.Players.SelectMany(p => p.Battlefield.Cards).Single()
             .FaceDownCard!.Name.Should().Be(card.Name);
         await table.StartAsync();
-        await table.ConcedeAsync(leaver.Id).WaitAsync(HangGuard.Bound);
+        await ConcedeUntilTheNextPromptAsync(table, leaver);
 
         if (controlEffect)
         {

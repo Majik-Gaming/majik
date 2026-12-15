@@ -284,6 +284,23 @@ public sealed class SeatCardViewTests : IDisposable
         view.Key.Should().NotBe(bears.InstanceId);
     }
 
+    // The flag alone, so the cleanup of CR 800.4a cannot hide a missing check.
+    // A game that ends with the loss leaves the library and the permission in place.
+    [Fact]
+    public void ATopOnlyItsControllerMayLookAt_IsClosedToASeatThatLeft()
+    {
+        var card = _game.Place(Bob, "Forest", ZoneType.Library);
+        var token = new object();
+        Rules.ZonePlayPermissions.Add(token, Bob, Rules.LibraryTopPlayPermissions.Permission(Rules.TopPlayFilter.Any));
+        try
+        {
+            AssertKnownOnlyTo(card, Bob);
+            Bob.HasLost = true;
+            AssertKnownOnlyTo(card);
+        }
+        finally { Rules.ZonePlayPermissions.Remove(token); }
+    }
+
     [Fact]
     public void AConditionalTopLook_EndsWhenItsConditionFails()
     {
