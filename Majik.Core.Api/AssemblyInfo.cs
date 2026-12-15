@@ -6,3 +6,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("Majik.Core.Api.Tests")]
 // The server tests read the agents a game registered, inside the game's scope.
 [assembly: InternalsVisibleTo("Majik.Server.Tests")]
+// Disposable PR for the shepherd architect route smoke test.
