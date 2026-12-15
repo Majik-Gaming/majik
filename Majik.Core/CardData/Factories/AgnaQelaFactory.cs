@@ -1,13 +1,11 @@
-using Majik.Core.CardData;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -36,22 +34,13 @@ namespace Majik.Core.CardData.Factories;
 ///   blue pip. Standard tap-for-colour shape matching all other blue
 ///   producers.
 /// - <b>{2}{U}, {T}: Draw a card, then discard a card.</b> — one
-///   <see cref="ActivatedAbility"/> with two costs:
-///   <see cref="ManaCostCost"/>("{2}{U}") + <see cref="AdditionalCost.Tap"/>
-///   on the land. Resolution calls <see cref="Fx.DrawCards"/>(controller, 1)
-///   then <see cref="DiscardChoice"/>(controller, 1). Mirrors the
-///   draw-then-discard (rummage) shape used by InsolentNeonate, Ring 2+,
-///   etc.
+///   <see cref="ActivatedLoot"/> frame (CR 602.2, 121.2, 608.2c, 701.9).
 ///
 /// ## Deferred (v1 gaps)
 /// - ETB-tapped replacement is omitted when constructed via the
 ///   single-arg dispatcher path (no <see cref="ReplacementBus"/> supplied).
 ///   Same posture as <see cref="CheckLandCycleFactory"/> and all other
 ///   ETB-replacement factories.
-/// - The {2}{U} mana cost payment for the rummage ability is guarded by
-///   <see cref="ManaCostCost.CanPay"/> — if the controller cannot afford
-///   {2}{U} the ability is blocked from activation. The {T} guard is
-///   implicit (ActivatedAbility tracks tap state via AdditionalCost.Tap).
 /// </summary>
 [CardName("Agna Qel'a")]
 public static class AgnaQelaFactory
@@ -88,7 +77,6 @@ public static class AgnaQelaFactory
 
         // Non-basic land, no supertype, no printed subtype.
         var land = new Land(CardName, supertypes: null, subtypes: null);
-        Permanent abilitySource = land;
         land.SetOwner(owner);
         land.SetController(owner);
 
@@ -115,32 +103,8 @@ public static class AgnaQelaFactory
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("U")));
 
-        // ----------------------------------------------------------------
-        // {2}{U}, {T}: Draw a card, then discard a card.
-        // CR 602 — activated ability goes on the stack.
-        // Cost shape: ManaCostCost("{2}{U}") + AdditionalCost.Tap.
-        // Resolution: Fx.DrawCards then DiscardChoice (rummage).
-        // ----------------------------------------------------------------
-        var rummageEffect = new Effect(
-            $"{CardName}: draw a card, then discard a card",
-            async rc =>
-            {
-                var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, 1);
-                await DiscardChoice.DiscardAsync(rc, controller, 1).ConfigureAwait(false);
-            });
-
-        var rummageAbility = new ActivatedAbility(
-            source: land,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost("{2}{U}"),
-                AdditionalCost.Tap(land),
-            },
-            effects: new IEffect[] { rummageEffect });
-
-        land.AddAbility(rummageAbility);
+        var loot = ActivatedLoot.Create("{2}{U}", tap: true, draws: 1)!;
+        land.AddAbility(loot.Definition().Bind(land, owner, loot.Render()));
 
         return land;
     }
