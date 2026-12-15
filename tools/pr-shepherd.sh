@@ -165,7 +165,8 @@
 # "WAKE 12 (needs-agent, no activity for 46 min) 15". When a --wake-on-merge pull
 # request was merged or closed it prints "DONE merged=<numbers|->
 # closed=<numbers|->" (numbers separated by commas) before that. It exits 3 on an
-# error it cannot get past (a query that keeps failing, a rate limit).
+# error it cannot get past (a query that keeps failing, a GitHub refusal: --once
+# does not wait for one, it says when the next read is allowed).
 #
 # The loop and its events (#5975). One writer per repository and state directory. Each event is
 # one line, "<UTC time> <KIND> ...", appended to DIR/events as it happens (and
@@ -183,7 +184,12 @@
 #   HELD <number> ...        a held pull request conflicts with main; once per head
 #   GONE <number> ...        a --wake-on-merge number GitHub does not know
 #   ERROR <what>             GitHub cannot be read, or a bad line in the list;
-#                            a rate limit ends the loop with exit 3
+#                            refusals that go on after the waits end the loop with exit 3
+#   PAUSED GitHub refused <resource> (<hourly quota used up|short refusal>); next read at <UTC time>
+#                            GitHub refused a call (a rate limit); the loop waits for the
+#                            time GitHub stated and goes on. Once for a pause (#6170)
+#   RESUMED reads work again after <m> min
+#                            the first read that worked after a PAUSED; once
 #   OK <what>                it can be read again
 #   DISK <what>              free space is still low after the prune check
 #   STOPPED (exit <n>)       the loop ended
@@ -200,7 +206,8 @@
 # pr-refresh.sh (and prune), act on its answer and then end the loop (exit 130). A loop that
 # was killed outright leaves a marker: the next one waits for that refresh if it
 # still runs, and otherwise runs it again at once, the lost try not counted.
-# Exit 2 on a bad command line, 3 on a rate limit or missing tool, 4 when a\n# writer already runs on DIR.
+# Exit 2 on a bad command line, 3 on refusals that go on after the waits (or one, with
+# --once) or a missing tool, 4 when a writer already runs on DIR.
 #
 # Disk space: each pass first checks the umbrella's volume. Below 30 GiB it runs
 # tools/prune-worktrees.mjs --apply from the umbrella, except in --dry-run. A
@@ -214,14 +221,30 @@
 # The GraphQL secondary rate limit is shared by every agent on the account: one
 # open-list query per page (and one separate batch for tracked PRs outside
 # that answer), never faster than
-# every 90 seconds. On a rate limit the shepherd stops without retrying.
+# every 90 seconds. A refusal is a pause, not a stop (#6170): the loop waits for the
+# time GitHub states in the refused response (retry-after, or x-ratelimit-reset
+# against that response's own Date header, never the local clock; 60 s doubling to
+# 900 s when GitHub states none; at most 3660 s), writes one PAUSED event, reads
+# again, and writes one RESUMED after the first read that works. It stops (ERROR,
+# exit 3) only when refusals go on after 3 full stated waits, or 6 in a row with no
+# stated time. A restart during a pause waits out the rest of it. What counts as a
+# refusal is read from the response, never searched for in pull request text: an
+# error of type RATE_LIMIT or code graphql_rate_limit, a message that starts "API
+# rate limit exceeded", or (for a failed call) status 403 or 429 with retry-after or
+# x-ratelimit-remaining 0, or a line of gh's own output that starts "gh:" or
+# "GraphQL:" and says so. The headers of each refusal go to DIR/logs/rate-limit.log
+# (#6170: the cause is inferred, not proven). The second write of a two-write action
+# (the removal of "hold" after an enqueue, the comment after a label) is kept in
+# DIR/owed until it is written, and is dropped when the pull request is closed, has
+# another head, got "hold" again, or already has the comment.
 # A rejected refresh push is rechecked on the next pass before escalation. A pull
 # request the refresh had taken out of the merge queue is labelled on that pass if
 # it conflicts, else when it is still not queued 20 minutes after the last push.
 # Labels and comments go through the REST API, one write a second at most.
 #
 # Files in DIR: events, wake-on-merge, state, pid (the running loop), refreshing/
-# (the marker of a running refresh), pruning (of a running prune) and logs/.
+# (the marker of a running refresh), pruning (of a running prune), owed/ (writes a
+# refusal left half done) and logs/ (with rate-limit.log).
 #
 # It never merges around the queue, closes or force-pushes a pull request, and never enqueues one
 # that has no recorded approval of its current head (above); only pr-refresh.sh
@@ -234,7 +257,9 @@
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha> and draft-conflict:<pr>:<sha>
-# (reported) and reviewed:<pr> (a review start comment was seen), enqueued:<pr>:<sha>
+# (reported), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
+# began, when the next read is allowed, when reads worked again) and reviewed:<pr> (a
+# review start comment was seen), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be)
 # are kept for good; try:approve:<pr>:<sha> counts the failed merge calls; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
 # at most one READY for a head nobody has answered (see the Reviewers paragraph).
@@ -350,7 +375,7 @@ prune_worktrees() {
         say "a prune is already running for this umbrella"
     else
         say "worktree prune failed (log: $logfile)"
-        rate_limited "$logfile" && return 4
+        refused prune github 0 - - "$logfile" && return 4
     fi
     return 0
 }
@@ -406,6 +431,8 @@ check_disk() {
 # ---- the state file: "<key> <epoch>" per line ---------------------------------
 
 state_put() { state_put_at "$1" "$(now)"; }
+# state_last <key> — the last time recorded for it, 0 when none
+state_last() { awk -v key="$1" '$1 == key && $2 ~ /^[0-9]+$/ { last = $2 } END { print last + 0 }' "$STATE" 2>/dev/null || echo 0; }
 state_put_at() { [[ $DRY_RUN == 1 ]] || echo "$1 $2" >>"$STATE"; }
 
 state_prune() {
@@ -418,7 +445,8 @@ state_prune() {
 
 # ---- events, processes --------------------------------------------------------
 
-stamp() { date -u -d "@$(now)" +%Y-%m-%dT%H:%M:%SZ; }
+stamp_of() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
+stamp() { stamp_of "$(now)"; }
 
 # emit <KIND> <text>... — one event of a loop: printed, and appended to the events
 # file in one write so that a follower reads it whole and at once. A dry run only
@@ -750,7 +778,8 @@ try:
     pages = data if isinstance(data, list) else [data]
     prs = [p['data']['repository']['pullRequests'] for p in pages]
 except (OSError, ValueError, KeyError, TypeError):
-    # An answer with errors and no data: a rate limit (4) or something else (2).
+    # An answer with errors and no data. A refusal was told apart before this (refused,
+    # from the response); nothing here searches text for one (#6162).
     text = ''
     try:
         pages = data if isinstance(data, list) else [data]
@@ -758,7 +787,7 @@ except (OSError, ValueError, KeyError, TypeError):
     except (NameError, AttributeError):
         pass
     print(text or 'the answer holds no pull requests', file=sys.stderr)
-    sys.exit(4 if re.search(r'rate[ _-]?limit|abuse detection|HTTP 429', text, re.I) else 2)
+    sys.exit(2)
 seen_numbers = set()
 for pr in (node for page in prs for node in page['nodes']):
     num = pr['number']
@@ -1214,10 +1243,269 @@ for text in enqueues + lines:
 PY
 }
 
-# ---- what is written to GitHub --------------------------------------------------
+# ---- what GitHub refuses, and what is written to it -------------------------------
 
-rate_limited() {
-    grep -qiE 'rate[ _-]?limit|abuse detection|retry-after|HTTP 429' "$@"
+# What a refusal is is read from the response, never searched for in text anybody can
+# write (#6162, #6170): a pull request title or a commit subject that says "rate limit"
+# is not one. gh api -i puts each response's headers before its body ("[" before the
+# first and "," between pages when slurped); an answer without headers is only its JSON.
+# Arguments: now, the log of refusals, what was called, the resource it uses, whether it
+# failed (1/0), the file of its stderr (or -), the file of its response (or -; the
+# headers are taken out of it, and what the caller reads is JSON again), then files of
+# text. Prints "REFUSED <seconds GitHub stated|-> <resource> <quota|short>" or
+# "OK <points|-> <pages>". Nothing from a response reaches the output but those tokens.
+read -r -d '' REFUSAL_CODE <<'PY' || true
+import json, re, sys
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+
+now, ratelog, what, resource, failed, stderr_path, response_path, *logs = sys.argv[1:]
+now, failed = int(now), failed == '1'
+
+MESSAGE = re.compile(r'\s*(API rate limit (already )?exceeded|You have exceeded a (secondary )?rate limit|You have triggered an abuse detection)', re.I)
+OUR_LINE = re.compile(r'(gh:|GraphQL:|HTTP[ /])')
+SAYS = re.compile(r'API rate limit (already )?exceeded|secondary rate limit|abuse detection', re.I)
+
+def read(path):
+    if path == '-':
+        return ''
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return f.read()
+    except OSError:
+        return ''
+
+def split(text):
+    blocks, values, pos, size, decoder = [], [], 0, len(text), json.JSONDecoder()
+    while pos < size:
+        c = text[pos]
+        if c in ' \t\r\n[],':
+            pos += 1
+        elif text.startswith('HTTP/', pos):
+            end = text.find('\n', pos)
+            end = size if end < 0 else end
+            said = re.match(r'HTTP/\S+ (\d{3})', text[pos:end])
+            status, headers, pos = (int(said.group(1)) if said else 0), {}, end + 1
+            while pos < size:
+                end = text.find('\n', pos)
+                end = size if end < 0 else end
+                line, pos = text[pos:end].rstrip('\r'), end + 1
+                if not line:
+                    break
+                name, colon, value = line.partition(':')
+                if colon:
+                    headers[name.strip().lower()] = value.strip()
+            blocks.append((status, headers))
+        elif c == '{':
+            try:
+                value, pos = decoder.raw_decode(text, pos)
+            except ValueError:
+                return blocks, values, False
+            values.append(value)
+        else:
+            return blocks, values, False
+    return blocks, values, True
+
+def errors_of(value):
+    found = []
+    if isinstance(value, dict):
+        if isinstance(value.get('errors'), list):
+            found += [e for e in value['errors'] if isinstance(e, dict)]
+        if isinstance(value.get('message'), str):
+            found.append({'message': value['message']})
+    return found
+
+def limits(error):
+    return (error.get('type') == 'RATE_LIMIT' or error.get('code') == 'graphql_rate_limit'
+            or bool(MESSAGE.match(str(error.get('message') or ''))))
+
+def clean(text, limit=200):
+    text = re.sub(r'\b(user|account|installation) ID \d+', r'\1 ID -', str(text), flags=re.I)
+    return re.sub(r'[^\x20-\x7e]+', ' ', text).replace('"', "'").strip()[:limit]
+
+def date_of(headers):
+    value = headers.get('date', '')
+    if ' GMT' in value:
+        value = value.split(' GMT')[0] + ' GMT'
+    try:
+        return int(parsedate_to_datetime(value).timestamp())
+    except (TypeError, ValueError, IndexError):
+        return None
+
+def stated(headers):
+    # What GitHub says of when to come back: retry-after, else the reset of an
+    # exhausted counter against the same response's Date header. None otherwise.
+    after = headers.get('retry-after', '')
+    if after.isdigit():
+        return max(5, min(3660, int(after)))
+    reset, date = headers.get('x-ratelimit-reset', ''), date_of(headers)
+    if headers.get('x-ratelimit-remaining') == '0' and reset.isdigit() and date is not None:
+        return max(5, min(3660, int(reset) - date + 5))
+    return None
+
+text = read(response_path)
+blocks, values, parsed = split(text)
+if blocks and parsed and values:
+    body = values if text.lstrip().startswith('[') or len(values) > 1 else values[0]
+    with open(response_path, 'w', encoding='utf-8', newline='') as f:
+        f.write(json.dumps(body))
+
+error = next((e for v in values for e in errors_of(v) if limits(e)), None)
+by_headers = failed and any(s in (403, 429) and ('retry-after' in h or h.get('x-ratelimit-remaining') == '0') for s, h in blocks)
+sources = ([read(stderr_path)] if failed else []) + [read(p) for p in logs]
+said = next((line for source in sources for line in source.splitlines() if OUR_LINE.match(line) and SAYS.search(line)), None)
+
+if not (error or by_headers or said):
+    cost = []
+    for v in values:
+        try:
+            cost.append(int(v['data']['rateLimit']['cost']))
+        except (KeyError, TypeError, ValueError):
+            pass
+    print('OK', sum(cost) if cost else '-', len(blocks) or len(values))
+    sys.exit(0)
+
+status, headers = blocks[-1] if blocks else ('-', {})
+seconds = stated(headers)
+quota = headers.get('x-ratelimit-remaining') == '0' and 'retry-after' not in headers and seconds is not None
+named = headers.get('x-ratelimit-resource', '')
+named = named if re.fullmatch(r'[a-z_]{1,24}', named) else resource
+try:
+    stamp = datetime.fromtimestamp(now, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    with open(ratelog, 'a', encoding='utf-8') as f:
+        f.write('%s %s http=%s limit=%s used=%s remaining=%s reset=%s resource=%s retry-after=%s request-id=%s type=%s message="%s"\n' % (
+            stamp, what, status, *(clean(headers.get(k, '-'), 40) for k in (
+                'x-ratelimit-limit', 'x-ratelimit-used', 'x-ratelimit-remaining', 'x-ratelimit-reset',
+                'x-ratelimit-resource', 'retry-after', 'x-github-request-id')),
+            clean((error or {}).get('type') or '-', 40), clean((error or {}).get('message') or said or '-')))
+except OSError:
+    pass
+print('REFUSED', '-' if seconds is None else seconds, named, 'quota' if quota else 'short')
+PY
+
+# refused <what> <resource> <failed 1|0> <stderr file|-> <response file|-> [<log file>...]
+# — whether GitHub refused the call that just ran (0 when it did). Sets REFUSAL_WAIT
+# (the seconds GitHub stated, or empty), REFUSAL_RESOURCE and REFUSAL_KIND (quota or
+# short); when it did not, READ_COST and READ_PAGES (the points of the answer). Takes
+# the headers out of the response file.
+refused() {
+    local verdict word
+    REFUSAL_WAIT='' REFUSAL_RESOURCE=$2 REFUSAL_KIND=short READ_COST=- READ_PAGES=0
+    verdict=$("$PYTHON" -I -c "$REFUSAL_CODE" "$(now)" "$LOGS/rate-limit.log" "$1" "$2" "$3" "$4" "$5" "${@:6}" 2>/dev/null) || return 1
+    verdict=${verdict%$'\r'}
+    if [[ $verdict == REFUSED\ * ]]; then
+        read -r word REFUSAL_WAIT REFUSAL_RESOURCE REFUSAL_KIND <<<"$verdict"
+        [[ $REFUSAL_WAIT != - ]] || REFUSAL_WAIT=''
+        return 0
+    fi
+    read -r word READ_COST READ_PAGES <<<"$verdict"
+    return 1
+}
+
+# The second write of a two-write action goes in DIR/owed/<pr>-<hold|comment> first: a
+# refusal or a kill between the two would leave the action half done, and the one that
+# was done is never repeated. owe <kind> <pr> <comment kind|-> <head> <why> <auto>
+owe() {
+    [[ $DRY_RUN == 0 ]] || return 0
+    mkdir -p "$DIR/owed" || return 0
+    local file=$DIR/owed/$2-$1
+    printf '%s\n' "$3" "$4" "$(now)" "${5//[$'\r\n']/ }" "$6" >"$file.new" && mv -f "$file.new" "$file"
+}
+owed_done() { rm -f "$DIR/owed/$1-$2"; }
+
+# comment_body <kind> <head> <why> <auto> — the comment of a needs-agent label.
+comment_body() {
+    local body
+    body="<!-- pr-shepherd:$1:$2 -->
+**needs-agent**: $3 (head commit \`${2:0:7}\`)."
+    if [[ $4 == 1 ]]; then
+        body+=$'\n\nAuto-merge is still on. It does not queue this pull request while it is in this state.'
+    fi
+    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when its agent has finished; the agent is timed while the label is on."
+    printf '%s' "$body"
+}
+
+# replay_owed <open list json> — the writes DIR/owed holds, before anything new is
+# written. One is dropped, unwritten, when the pull request is no longer open, has
+# another head, got "hold" again after the record was made, no longer has "hold", or
+# already has the comment. 4 on a refusal (the write stays owed).
+replay_owed() {
+    [[ $DRY_RUN == 0 ]] || return 0
+    compgen -G "$DIR/owed/*" >/dev/null || return 0
+    local plan verdict name why pr kind file sub sha text auto code
+    plan=$("$PYTHON" -I - "$1" "$DIR/owed" "$HOLD_LABEL" 2>/dev/null <<'PY'
+import json, os, re, sys
+from datetime import datetime, timezone
+
+path, folder, hold = sys.argv[1:4]
+try:
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    nodes = {n['number']: n for p in (data if isinstance(data, list) else [data])
+             for n in p['data']['repository']['pullRequests']['nodes']}
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit(1)
+
+def epoch(text):
+    return int(datetime.strptime(text, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
+
+for name in sorted(os.listdir(folder)):
+    said = re.fullmatch(r'([0-9]+)-(hold|comment)', name)
+    if not said:
+        continue
+    number, kind = int(said.group(1)), said.group(2)
+    try:
+        with open(os.path.join(folder, name), encoding='utf-8') as f:
+            sub, sha, when, text, auto = f.read().split('\n')[:5]
+        when = int(when)
+        assert re.fullmatch(r'[0-9a-f]{40}', sha) and re.fullmatch(r'[a-z-]+', sub) and auto in ('0', '1')
+    except (OSError, ValueError, AssertionError):
+        print('DROP', name, 'unreadable')
+        continue
+    pr = nodes.get(number)
+    labels = {n['name'] for n in pr['labels']['nodes']} if pr else set()
+    if not pr:
+        why = 'closed'
+    elif pr['headRefOid'] != sha:
+        why = 'head'
+    elif kind == 'hold' and hold not in labels:
+        why = 'gone'
+    elif kind == 'hold' and any(n['label']['name'] == hold and epoch(n['createdAt']) > when for n in pr['labelled']['nodes']):
+        why = 'hold-again'
+    elif kind == 'comment' and any(('<!-- pr-shepherd:%s:%s -->' % (sub, sha)) in c['body'] for c in pr['comments']['nodes']):
+        why = 'done'
+    else:
+        why = ''
+    print('DROP' if why else 'KEEP', name, why or '-')
+PY
+    ) || return 0
+    while read -r verdict name why; do
+        [[ $name =~ ^([0-9]+)-(hold|comment)$ ]] || continue
+        pr=${BASH_REMATCH[1]} kind=${BASH_REMATCH[2]} file=$DIR/owed/$name
+        if [[ $verdict != KEEP ]]; then
+            rm -f "$file"
+            say "dropped the owed $kind of #$pr unwritten ($why)"
+            continue
+        fi
+        { read -r sub; read -r sha; read -r _; read -r text; read -r auto; } <"$file"
+        $SLEEP 1
+        code=0
+        if [[ $kind == hold ]]; then
+            gh api -X DELETE -i "repos/$REPO/issues/$pr/labels/$HOLD_LABEL" </dev/null >"$RESP" 2>"$ERR" || code=$?
+        else
+            gh api -X POST -i "repos/$REPO/issues/$pr/comments" -f "body=$(comment_body "$sub" "$sha" "$text" "$auto")" </dev/null >"$RESP" 2>"$ERR" || code=$?
+        fi
+        if ((code == 0)) || grep -qiE 'not found|does not exist|HTTP 404' "$ERR"; then
+            rm -f "$file"
+            say "wrote the owed $kind of #$pr"
+        elif refused "owed-$kind" core 1 "$ERR" "$RESP"; then
+            return 4
+        else
+            rm -f "$file"
+            say "the owed $kind of #$pr failed and is dropped: $(head -c 200 "$ERR" | tr '\r\n' '  ')"
+        fi
+    done <<<"$plan"
+    return 0
 }
 
 LABEL_READY=0
@@ -1226,7 +1514,7 @@ ensure_label() {
     gh label create "$NEEDS_LABEL" -R "$REPO" --color D93F0B \
         --description "An agent must look at this pull request (red check, unresolved conflict or CI that never started)" \
         </dev/null >/dev/null 2>"$ERR" || {
-        rate_limited "$ERR" && return 4
+        refused label core 1 "$ERR" - && return 4
     }
     LABEL_READY=1
 }
@@ -1246,9 +1534,9 @@ label_pr() {
         return 0
     fi
     ensure_label || return $?
-    if ! gh api -X POST "repos/$REPO/issues/$pr/labels" -f "labels[]=$NEEDS_LABEL" </dev/null >/dev/null 2>"$ERR"; then
+    if ! gh api -X POST -i "repos/$REPO/issues/$pr/labels" -f "labels[]=$NEEDS_LABEL" </dev/null >"$RESP" 2>"$ERR"; then
         NOTE="could not label: $(head -c 200 "$ERR" | tr '\n' ' ')"
-        rate_limited "$ERR" && return 4
+        refused label core 1 "$ERR" "$RESP" && return 4
         return 1
     fi
     WOKEN+=("$pr")
@@ -1257,18 +1545,17 @@ label_pr() {
     state_put "needs:$pr:$sha"   # the quiet timer runs from the label
     # An agent has it now: what happens to it next is no refresh stopped half way.
     state_put "back:$pr:$sha"
-    body="<!-- pr-shepherd:${kind%%:*}:$sha -->
-**needs-agent**: $why (head commit \`${sha:0:7}\`)."
-    if [[ $auto == 1 ]]; then
-        body+=$'\n\nAuto-merge is still on. It does not queue this pull request while it is in this state.'
-    fi
-    body+=$'\n\n'"Added by \`tools/pr-shepherd.sh\`; it comments once for each head commit. Remove the label \`$NEEDS_LABEL\` when its agent has finished; the agent is timed while the label is on."
+    body=$(comment_body "${kind%%:*}" "$sha" "$why" "$auto")
+    # The label is on: the comment is owed until it is written, whatever happens now.
+    owe comment "$pr" "${kind%%:*}" "$sha" "$why" "$auto"
     $SLEEP 1
-    if gh api -X POST "repos/$REPO/issues/$pr/comments" -f "body=$body" </dev/null >/dev/null 2>"$ERR"; then
+    if gh api -X POST -i "repos/$REPO/issues/$pr/comments" -f "body=$body" </dev/null >"$RESP" 2>"$ERR"; then
+        owed_done "$pr" comment
         NOTE="labelled $NEEDS_LABEL and commented"
     else
         NOTE="labelled $NEEDS_LABEL; the comment failed: $(head -c 200 "$ERR" | tr '\n' ' ')"
-        rate_limited "$ERR" && return 4
+        refused comment core 1 "$ERR" "$RESP" && return 4   # it stays owed
+        owed_done "$pr" comment
     fi
     $SLEEP 1
 }
@@ -1299,7 +1586,7 @@ refresh_pr() {
     echo "$child" >>"$marker"
     local result=0
     await "$child" || result=$?
-    if rate_limited "$LOGS/refresh-$pr.log" "$refresh_tmp/pr-refresh-logs"/*.log 2>/dev/null; then
+    if refused refresh github 0 - - "$LOGS/refresh-$pr.log" "$refresh_tmp/pr-refresh-logs"/*.log; then
         state_put "resume:$key:$pr:$sha${kind#"$key"}"
         rm -f "$marker"
         return 4
@@ -1425,7 +1712,7 @@ enqueue_pr() {
         return 0
     fi
     if ! gh pr merge "$pr" -R "$REPO" --squash --auto --match-head-commit "$sha" </dev/null >/dev/null 2>"$ERR"; then
-        rate_limited "$ERR" && return 4
+        refused enqueue graphql 1 "$ERR" - && return 4
         state_put "try:approve:$pr:$sha"
         failures=$(grep -c "^try:approve:$pr:$sha " "$STATE" 2>/dev/null || true)
         STATE_WORD=WAITING
@@ -1444,16 +1731,22 @@ enqueue_pr() {
     state_put "enqueued:$pr:$sha"
     NOTE=enqueued
     if [[ $held == hold ]]; then
+        # Merged, and the hold is owed: a refusal now leaves it to the next pass, which
+        # takes it off without a second merge call (the enqueue is recorded above).
+        owe hold "$pr" - "$sha" "$HOLD_LABEL after the enqueue" 0
         $SLEEP 1
-        if gh api -X DELETE "repos/$REPO/issues/$pr/labels/$HOLD_LABEL" </dev/null >/dev/null 2>"$ERR"; then
+        if gh api -X DELETE -i "repos/$REPO/issues/$pr/labels/$HOLD_LABEL" </dev/null >"$RESP" 2>"$ERR"; then
+            owed_done "$pr" hold
             NOTE+="; $HOLD_LABEL removed"
             text+=", $HOLD_LABEL removed"
-        elif rate_limited "$ERR"; then
-            text+=", $HOLD_LABEL removal rate limited"
+        elif refused hold core 1 "$ERR" "$RESP"; then
+            text+=", $HOLD_LABEL removal refused (rate limited): it is taken off after the pause"
             code=4
         elif grep -qiE 'not found|does not exist|HTTP 404' "$ERR"; then
+            owed_done "$pr" hold
             NOTE+="; $HOLD_LABEL was already gone"
         else
+            owed_done "$pr" hold
             NOTE+="; could not remove $HOLD_LABEL"
             text+=", $HOLD_LABEL could not be removed"
         fi
@@ -1472,7 +1765,9 @@ lookup() {
     for number; do fields+=" p$number: pullRequest(number: $number) { state closedAt }"; done
     # shellcheck disable=SC2016  # $owner and $name are GraphQL variables, not shell ones
     local query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {'
-    gh api graphql -F owner="$owner" -F name="$name" -f query="$query$fields } }" >"$JSON" 2>"$ERR" </dev/null || failed=1
+    gh api graphql -i -F owner="$owner" -F name="$name" -f query="$query$fields } rateLimit { cost } }" >"$JSON" 2>"$ERR" </dev/null || failed=1
+    if refused lookup graphql "$failed" "$ERR" "$JSON"; then return 4; fi
+    LOOKUP_COST=$READ_COST
     "$PYTHON" -I - "$JSON" "$failed" "$@" 2>>"$ERR" <<'PY' && return 0
 import json, sys
 from datetime import datetime
@@ -1497,21 +1792,31 @@ except (OSError, ValueError, KeyError, TypeError, AttributeError):
 for line in lines:
     print(*line)
 PY
-    rate_limited "$ERR" "$JSON" && return 4
     return 1
+}
+
+# points <open list> <pages> <lookup> — what a pass costs GitHub, as it reported (--dry-run).
+points() {
+    if [[ $1 == - ]]; then
+        say "points: GitHub did not report the cost of this read"
+        return 0
+    fi
+    local total=$(($1 + $3))
+    say "points: open list $1 ($2 pages), lookup $3; $total a pass, about $((total * 3600 / INTERVAL)) an hour at $INTERVAL s"
 }
 
 # pass — reads, decides, acts and prints. 0 when it ran; 1 when GitHub could not
 # be read (ERR holds why); 4 on a rate limit. Fills WOKEN, MERGED_LIST and
 # CLOSED_LIST.
 pass() {
-    WOKEN=() MERGED_LIST=() CLOSED_LIST=()
-    local owner=${REPO%/*} name=${REPO#*/}
+    WOKEN=() MERGED_LIST=() CLOSED_LIST=() LOOKUP_COST=0
+    local owner=${REPO%/*} name=${REPO#*/} failed=0
     # shellcheck disable=SC2016  # $owner and $name are GraphQL variables, not shell ones
-    gh api graphql --paginate --slurp -F owner="$owner" -F name="$name" -f query='
+    gh api graphql --paginate --slurp -i -F owner="$owner" -F name="$name" -f query='
         query($owner: String!, $name: String!, $endCursor: String) {
+          rateLimit { cost }
           repository(owner: $owner, name: $name) {
-            pullRequests(states: OPEN, first: 50, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) {
+            pullRequests(states: OPEN, first: 25, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) {
               pageInfo { hasNextPage endCursor }
               nodes {
                 number title body headRefOid isDraft mergeable mergeStateStatus updatedAt
@@ -1546,10 +1851,12 @@ pass() {
               }
             }
           }
-        }' >"$JSON" 2>"$ERR" </dev/null || {
-        rate_limited "$ERR" "$JSON" && return 4
-        return 1
-    }
+        }' >"$JSON" 2>"$ERR" </dev/null || failed=1
+    # What GitHub refused is read from its response, not searched for in the text of
+    # the pull requests (#6162).
+    if refused open-list graphql "$failed" "$ERR" "$JSON"; then return 4; fi
+    ((!failed)) || return 1
+    local open_cost=$READ_COST open_pages=$READ_PAGES
     local plan code=0 looping=0 named=("${NAMED[@]}")
     if [[ $MODE == loop ]]; then
         looping=1
@@ -1557,9 +1864,11 @@ pass() {
         named+=("${FILE_NAMED[@]}")
     fi
     plan=$(SHEPHERD_LOOP=$looping SHEPHERD_NAMED="${named[*]}" classify "$JSON" "${TARGETS[@]}" 2>"$ERR") || code=$?
-    if ((code == 4)); then return 4; elif ((code)); then return 1; fi
+    if ((code)); then return 1; fi
     [[ ! -s $ERR ]] || cat "$ERR" >&2
     plan=${plan//$'\r'/}
+    # The writes a refusal or a kill left half done come before anything new (#6170).
+    replay_owed "$JSON" || return $?
 
     local us=$'\x1f' tag number STATE_WORD detail action sha why auto kind line event NOTE
 
@@ -1571,7 +1880,12 @@ pass() {
         [[ $tag != PR || $auto != named ]] || absent+=("$number")
     done <<<"$plan"
     if ((${#absent[@]})); then
-        found=$(lookup "${absent[@]}") || return $?
+        # Not in a command substitution: what the lookup learns of a refusal is wanted here.
+        lookup "${absent[@]}" >"$FOUND" || return $?
+        found=$(<"$FOUND")
+    fi
+    if [[ $DRY_RUN == 1 ]]; then
+        points "$open_cost" "$open_pages" "$LOOKUP_COST"
     fi
     local -A looked=() closed_at=() current_heads=() resumed=()
     local closed
@@ -1587,6 +1901,9 @@ pass() {
         done <<<"$plan"
         resume_refreshes apply || return $?
     fi
+
+    # Both reads worked: a pause is over, before anything is written.
+    ((!PAUSED)) || end_pause
 
     # A loop says these at once: a refresh below can take a long time.
     if [[ $MODE == loop ]]; then
@@ -1661,6 +1978,66 @@ pass() {
     return 0
 }
 
+# ---- a refusal is a pause (#6170) -------------------------------------------------
+
+# refusal_pause — the loop's answer to a refusal: wait for the time GitHub stated
+# (else 60 s, doubling to 900 s), say PAUSED once for the pause, and let the caller
+# read again. Returns 1 when the refusals go on after the waits: after 3 refusals that
+# each followed a full stated wait, or 6 in a row that stated no time.
+refusal_pause() {
+    local seconds stated=0 until kind="short refusal"
+    if [[ -n $REFUSAL_WAIT ]]; then
+        seconds=$REFUSAL_WAIT stated=1 UNSTATED=0
+    else
+        UNSTATED=$((UNSTATED + 1))
+        seconds=$((60 << (UNSTATED > 4 ? 4 : UNSTATED - 1)))
+        ((seconds <= 900)) || seconds=900
+    fi
+    ((!PRIOR_STATED)) || AFTER_STATED=$((AFTER_STATED + 1))
+    if ((AFTER_STATED >= 3 || UNSTATED >= 6)); then
+        event_hourly rate ERROR "GitHub still refuses ($REFUSAL_RESOURCE) after the waits; stopping the shepherd"
+        say "GitHub still refuses after the waits; stopping the shepherd"
+        return 1
+    fi
+    [[ $REFUSAL_KIND != quota ]] || kind="hourly quota used up"
+    until=$(($(now) + seconds))
+    if ((!PAUSED)); then
+        PAUSED=1 PAUSE_SINCE=$(now)
+        state_put watch:limit-since
+        emit PAUSED "GitHub refused $REFUSAL_RESOURCE ($kind); next read at $(stamp_of "$until")"
+    fi
+    state_put_at watch:limit-until "$until"
+    say "GitHub refused $REFUSAL_RESOURCE ($kind); next read in $seconds s"
+    nap "$seconds"
+    PRIOR_STATED=0
+    ((STOP != 0 || !stated)) || PRIOR_STATED=1
+    return 0
+}
+
+# end_pause — a read worked after a pause.
+end_pause() {
+    local minutes=$((($(now) - PAUSE_SINCE) / 60))
+    ((minutes >= 0)) || minutes=0
+    state_put watch:limit-over
+    emit RESUMED "reads work again after $minutes min"
+    PAUSED=0 AFTER_STATED=0 UNSTATED=0 PRIOR_STATED=0
+}
+
+# resume_pause — a loop that was killed or stopped during a pause waits out the rest of
+# it (never more than an hour) and does not say PAUSED again; its first read that works
+# says RESUMED.
+resume_pause() {
+    local since over until left
+    since=$(state_last watch:limit-since) over=$(state_last watch:limit-over) until=$(state_last watch:limit-until)
+    ((since > over)) || return 0
+    PAUSED=1 PAUSE_SINCE=$since
+    left=$((until - $(now)))
+    ((left > 0)) || return 0
+    ((left <= 3660)) || left=3660
+    say "a pause of an earlier loop has $left s to run"
+    nap "$left"
+}
+
 # ---- main ---------------------------------------------------------------------------
 
 # numbers <number>... — "1,2,3", or "-" for none.
@@ -1677,7 +2054,7 @@ usage() {
 # one line for each way the script ends
 cleanup() {
     local code=$?
-    rm -f "$JSON" "$ERR"
+    rm -f "$JSON" "$ERR" "$RESP" "$FOUND"
     [[ $LOCKED == 1 ]] || return 0
     if [[ $MODE == loop ]]; then emit STOPPED "(exit $code)"; fi
     rm -f "$DIR/pid"
@@ -1768,11 +2145,14 @@ main() {
         [[ ! -f $PWD/tools/prune-worktrees.mjs ]] || DISK_ROOT=$PWD
     fi
     LOGS=$DIR/logs
-    mkdir -p "$LOGS" "$DIR/refreshing" || { echo "pr-shepherd: cannot write $DIR" >&2; exit 3; }
+    mkdir -p "$LOGS" "$DIR/refreshing" "$DIR/owed" || { echo "pr-shepherd: cannot write $DIR" >&2; exit 3; }
     EVENTS=$DIR/events
     STATE=${SHEPHERD_STATE:-$DIR/state}
     JSON=$(mktemp "$DIR/answer.XXXXXX") || exit 3
     ERR=$(mktemp "$DIR/errors.XXXXXX") || { rm -f "$JSON"; exit 3; }
+    RESP=$(mktemp "$DIR/response.XXXXXX") || { rm -f "$JSON" "$ERR"; exit 3; }
+    FOUND=$(mktemp "$DIR/lookup.XXXXXX") || { rm -f "$JSON" "$ERR" "$RESP"; exit 3; }
+    INTERVAL=$interval
     declare -gA LAST=() SENT=()
     trap cleanup EXIT
     trap 'STOP=1' INT TERM
@@ -1804,9 +2184,11 @@ main() {
     fi
 
     local code failures=0 outage=0 read_state
+    PAUSED=0 PAUSE_SINCE=0 AFTER_STATED=0 UNSTATED=0 PRIOR_STATED=0
     if [[ $MODE == loop ]]; then
         read_state=$(awk '$1 == "watch:read-error" || $1 == "watch:read-ok" { last = $1 } END { print last }' "$STATE" 2>/dev/null)
         [[ $read_state != watch:read-error ]] || outage=1
+        resume_pause
     fi
     while ((STOP == 0)); do
         state_prune
@@ -1839,10 +2221,13 @@ main() {
             exit 0
         fi
         if ((code == 4)); then
+            # GitHub refused a call. A loop waits for the reset and goes on; --once says
+            # when the next read is allowed and exits.
             if [[ $MODE == loop ]]; then
-                event_hourly rate ERROR "GitHub rate limit; stopping the shepherd"
+                refusal_pause && continue
+            else
+                say "GitHub refused $REFUSAL_RESOURCE; the next read is allowed at $(stamp_of "$(($(now) + ${REFUSAL_WAIT:-60}))")"
             fi
-            say "GitHub rate limit; stopping the shepherd"
             exit 3
         fi
         failures=$((failures + 1))

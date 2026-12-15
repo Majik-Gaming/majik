@@ -109,9 +109,11 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
 | `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
-| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. The loop stops on a rate limit |
+| `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
+| `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
+| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
-| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
+| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
 Every open draft is read. A draft with successful `build-test` and `dco`, all other checks successful, neutral or
@@ -157,7 +159,32 @@ new commit or comment, unless the failing client contract has its own wake. The 
 - **Provider.** The body's `Built by: Claude` or `Built by: Codex` line supplies the provider. The event names
   the other provider for review. With no recognized attribution, it reports `built by unknown`.
 - The open-list poll reads readiness, the first 100 changed files and the pull request body together.
-  The shepherd uses that response to emit `READY`. On a rate limit it exits without retrying.
+  The shepherd uses that response to emit `READY`. On a GitHub refusal it pauses and reads again (below).
+
+### Refusals from GitHub are a pause
+
+One login serves every agent and the watcher, so GitHub may refuse a call (a rate limit) while the watcher
+works. A refusal is a pause, not a stop (`Majik-Gaming/majik#6170`):
+
+- The loop waits for the time GitHub states in the refused response: its `retry-after`, else the reset of the exhausted
+  counter measured against that response's own `Date` header (never the local clock). With no stated time it waits
+  60 s, doubling to 900 s. No wait is under 5 s or over 3660 s. It writes one `PAUSED` event, reads again, and writes
+  one `RESUMED` after the first read that works. A restart during a pause waits out the rest of it.
+- It stops (`ERROR`, exit 3) only when refusals go on after 3 full stated waits, or 6 in a row with no stated time.
+  `--once` does not wait: it exits 3 and says when the next read is allowed.
+- A refusal is read from the response, never searched for in pull request text (`#6162`): an error of type
+  `RATE_LIMIT` or code `graphql_rate_limit`, a message that starts `API rate limit exceeded` (or `already exceeded`),
+  or, for a failed call, status 403 or 429 with `retry-after` or `x-ratelimit-remaining: 0`, or a line of `gh`'s own
+  output that starts `gh:`, `GraphQL:` or `HTTP` and says so. The headers of each refusal are appended to
+  `DIR/logs/rate-limit.log` (time, call, status, the `x-ratelimit-*` values, `retry-after`, the request id, the error
+  type and message without the account id): the cause of the 2026-12-15 outage was inferred, and this keeps the evidence.
+- The second write of a two-write action (removing `hold` after an enqueue; the comment after a label) is kept in
+  `DIR/owed/<pr>-<hold|comment>` until it is written, so a refusal or a kill between the two leaves nothing half done
+  and repeats nothing: the enqueue is recorded before the label is touched. A record is dropped, unwritten, when the pull
+  request is no longer open, has another head, got `hold` again after the record was made, no longer has it, or already
+  has the comment.
+- `--dry-run` prints what a pass costs GitHub (`points: open list <n> (<p> pages), lookup <n>; <t> a pass, about <h> an hour`).
+  The open list is read 25 pull requests to a page.
 
 ### Approved heads
 
@@ -203,8 +230,9 @@ The loop writes `ENQUEUED` once per PR and SHA on success, including any problem
 queue removal. It is also said when an enqueued head has neither a queue entry nor
 auto-merge after 5 minutes, when a head enqueued before is approved again (enqueue that one
 by hand), and when an approved head without `hold` still waits after an hour. If older comments are
-unavailable, check the review and post fresh records if needed. A rate limit stops the
-watcher. Other failures get at most three attempts per head, five minutes apart. This
+unavailable, check the review and post fresh records if needed. A refusal from GitHub
+pauses the watcher; once the pause ends, the removal of `hold` that it left (`DIR/owed/`, below)
+is made without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
 budget and successful enqueues survive normal state pruning and restarts. A drop after
 enqueue needs investigation. The watcher reports it and skips automatic drop refreshes
 even after removing `hold`. Check the removal and failed run before retrying.
@@ -227,7 +255,7 @@ are also watched and refreshed like any other. Pull requests labelled `hold` nee
 request that was held is reported when it merges or closes. A new watch skips merges and closures from before the watch began.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
-`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
+`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning`, `owed/` and `logs/` (with `rate-limit.log`). The first start in the default directory
 copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
 **Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,
