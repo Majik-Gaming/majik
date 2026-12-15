@@ -269,7 +269,7 @@ public class TestGameTests
         // refusal passes on a successful activation and the reverse.
         var game = new TestGame();
         var land = game.Place(game.Alice, new Land("L"));
-        var ability = new Majik.Core.Abilities.ActivatedAbility(land, game.Alice, canActivateCheck: () => false);
+        var ability = new Majik.Core.Abilities.ActivatedAbility(land, game.Alice, canActivateCheck: _ => false);
         land.AddAbility(ability);
 
         (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();

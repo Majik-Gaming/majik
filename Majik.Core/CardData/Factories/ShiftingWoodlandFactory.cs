@@ -229,8 +229,7 @@ public static class ShiftingWoodlandFactory
             // activation gate, consulted by ActionValidator / ActivationPipeline
             // (merged via the general canActivateCheck seam). Re-evaluated live
             // against the controller's graveyard on each check.
-            canActivateCheck: () =>
-                UnholyHeatFactory.IsDeliriumActive(abilitySource.Controller ?? owner));
+            canActivateCheck: UnholyHeatFactory.IsDeliriumActive);
 
         land.AddAbility(copyAbility);
 

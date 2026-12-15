@@ -151,7 +151,7 @@ public static class BarbarianRingFactory
             // "Activate only if there are seven or more cards in your
             // graveyard" (CR 702.57, 602.5b): not offered and not activatable
             // without threshold, not only a no-op at resolution.
-            canActivateCheck: () => IsThresholdActive(abilitySource.Controller ?? owner));
+            canActivateCheck: IsThresholdActive);
 
         land.AddAbility(sacAbility);
 

@@ -19,8 +19,8 @@ namespace Majik.Core.CardData.Factories;
 ///   - <c>{T}</c> on the drum itself is the implicit self-tap baked into
 ///     <see cref="ManaAbility"/>'s default ctor path.
 ///   - The "tap an untapped creature you control" component is a
-///     <see cref="TapAnotherUntappedCreatureCost"/> consulted by
-///     <c>canActivateCheck</c> + executed by <c>additionalCostPayer</c>.
+///     <see cref="TapAnotherUntappedCreatureCost"/> checked and paid by
+///     <see cref="ManaAbility"/> for the current controller.
 ///
 /// Five parallel <see cref="ManaAbility"/> instances (sibling shape to
 /// Cavern of Souls / Aether Hub / Delighted Halfling) — the engine treats
@@ -130,9 +130,7 @@ public sealed class SpringleafDrumManaAbility : ManaAbility
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(colorPip),
-            canActivateCheck: ManaRead.Cost(() => source is Permanent p
-                && !p.IsTapped
-                && tapCost.CanPay(controller)),
+            canActivateCheck: ManaRead.Cost(() => source is Permanent p && !p.IsTapped),
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Other: "Taps an untapped creature you control", OnlyTaps: true), ManaAbilityCosts.Pays(tapCost)))
     {
         ColorPip = colorPip;
