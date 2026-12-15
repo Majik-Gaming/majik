@@ -7,7 +7,8 @@ namespace Majik.Core.Rules;
 
 /// <summary>
 /// CR 602.2 / 602.5 — whether a player may begin to activate an ability now:
-/// the zone its card is in (CR 113.6), an effect that says it can't be
+/// whether the source has the ability, where it works and who may activate it
+/// (CR 113.6, 602.2), an effect that says it can't be
 /// activated (CR 602.5c), its "activate only if" condition and "activate only
 /// as a sorcery" (CR 602.5d, 307.1). One answer for the priority offer
 /// (<c>PriorityLegalActions</c>, and through it the prompt, auto-pass and the

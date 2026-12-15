@@ -91,6 +91,23 @@ public sealed class ReversedProposalInvariant : IInvariant
     }
 }
 
+public sealed class ActivationPermissionInvariant : IInvariant
+{
+    public string Rule => "602.2";
+    public string Description => "A stacked activation began with its source's allowed activator";
+    public CheckPoint When => CheckPoint.Priority;
+
+    public IEnumerable<Finding> Check(InvariantContext game)
+    {
+        if (game.CompletedAction is not { Announced: true, Card: { } source } taken
+            || taken.Action is not (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility)
+            || ReferenceEquals(taken.Actor, taken.ActivatorBefore)) yield break;
+
+        yield return new("activation without permission", $"{source.InstanceId} turn {taken.Turn}",
+            $"{taken.Actor.Name} activated {source.Name}, whose allowed activator was {taken.ActivatorBefore?.Name}");
+    }
+}
+
 /// <summary>The invariants a game is checked against.</summary>
 public static class InvariantCatalog
 {
@@ -110,6 +127,7 @@ public static class InvariantCatalog
         new StackEmptyAtStepEndInvariant(),
         new LandPlayInvariant(),
         new OfferedIsExecutableInvariant(),
+        new ActivationPermissionInvariant(),
         new ReversedProposalInvariant(),
         new ReversedDeclarationInvariant(),
     };

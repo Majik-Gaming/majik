@@ -49,8 +49,10 @@ public sealed class ActivationRefusalTests : IDisposable
         Majik.Core.Game.DamageDivisionSpec? division = null, bool sorcery = false)
     {
         var source = _game.Place(Alice, new Artifact("Test Rod", ""));
-        return new ActivatedAbility(source, Alice, costs: costs, targetRequests: targets,
+        var ability = new ActivatedAbility(source, Alice, costs: costs, targetRequests: targets,
             damageDivision: division, sorcerySpeed: sorcery);
+        source.AddAbility(ability);
+        return ability;
     }
 
     private async Task AssertRefusedAt(string rule, PriorityAction action)

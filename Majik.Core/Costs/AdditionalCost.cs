@@ -204,7 +204,7 @@ public class AdditionalCost : CostWithSource, ICost, IBusAwareCost
 
     public bool CanPay(Player player)
     {
-        if (player == null)
+        if (player == null || _costParameter is Cards.Permanent { HasLeftTheGame: true })
         {
             return false;
         }

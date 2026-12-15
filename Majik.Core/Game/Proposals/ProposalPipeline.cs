@@ -94,7 +94,10 @@ internal static class ProposalPipeline
     internal static void RequireLiveProposal(IPayingProposal proposal)
     {
         RequireLivePlayer(proposal.PayingPlayer);
-        if (proposal.Source is Card { HasLeftTheGame: true })
+        // CR 601.5, 602.2b — an activation can continue after its source
+        // leaves. A spell still needs its card, and a cost still needs
+        // whatever it asks the player to pay.
+        if (proposal is not Activating.ActivationProposal && proposal.Source is Card { HasLeftTheGame: true })
             throw new InvalidOperationException("The proposed action's source left the game (CR 800.4a, 732.1).");
     }
 

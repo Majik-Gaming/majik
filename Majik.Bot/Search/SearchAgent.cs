@@ -633,19 +633,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
     // ── Priority action sandbox remap ─────────────────────────────────────────
 
     /// <summary>
-    /// Remaps a <see cref="PriorityAction"/> from live objects (authored by the
-    /// MCTS search) to the corresponding sandbox-cloned objects by InstanceId.
-    /// This is necessary because <see cref="SimMove.FromPriorityAction"/> wraps
-    /// the live card references, but the sandbox engine works with cloned copies.
-    ///
-    /// <para>
-    /// For <see cref="PriorityAction.PlayLand"/>: find the cloned land in
-    /// <paramref name="ctx"/>'s seat hand by InstanceId.
-    /// For <see cref="PriorityAction.CastSpell"/>: find the cloned card by InstanceId.
-    /// Other action kinds (Pass, ActivateAbility, etc.) are returned as-is —
-    /// Pass needs no remap; ActivateAbility remap is Phase 2 scope.
-    /// Falls back to Pass on any remap failure.
-    /// </para>
+    /// Rebinds the card or ability in a scripted <see cref="PriorityAction"/> to
+    /// the corresponding object in the destination sandbox. If the action's
+    /// card or ability cannot be rebound, the seat passes.
     /// </summary>
     private PriorityAction RemapPriorityActionToSandbox(PriorityAction action, GameContext ctx)
     {
@@ -679,7 +669,10 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
             // CR 116.2b — the sandbox's copy of the face-down permanent, never the live one.
             PriorityAction.TurnFaceUp up => SimMove.RebindTurnFaceUp(up, ctx) ?? PriorityAction.Pass,
 
-            _ => action, // Pass, ActivateManaAbility, ActivateAbility: return as-is
+            PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.ActivateManaAbility =>
+                SimMove.RebindActivation(action, ctx) ?? PriorityAction.Pass,
+
+            _ => action,
         };
     }
 

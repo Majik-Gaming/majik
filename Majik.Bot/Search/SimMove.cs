@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -75,6 +76,61 @@ public sealed class SimMove
             .FirstOrDefault(p => p.InstanceId == up.Permanent.InstanceId && p.IsFaceDown
                 && (p.Controller ?? p.Owner) == ctx.Self);
         return permanent is null ? null : up with { Permanent = permanent };
+    }
+
+    internal static PriorityAction? RebindActivation(PriorityAction action, GameContext ctx)
+    {
+        // Scripted search moves let the sandbox choose targets itself.
+        var source = action switch
+        {
+            PriorityAction.ActivateAbility { Targets.Count: 0 } a => a.Ability.Source as ICard,
+            PriorityAction.ActivateLoyaltyAbility { Targets.Count: 0 } l => l.Ability.Source,
+            PriorityAction.ActivateManaAbility m => m.Source,
+            _ => null,
+        };
+        if (source is null || FindActivationSource(ctx, source.InstanceId) is not { } copy) return null;
+
+        // Use the same identifying keys as bot decision replay: a printed
+        // activation id, or the ordinal within the loyalty or mana kind.
+        return action switch
+        {
+            PriorityAction.ActivateAbility a when copy.Abilities.OfType<IActivatedAbility>()
+                .FirstOrDefault(ability => ability.Id == a.Ability.Id) is { } activated => a with { Ability = activated },
+            PriorityAction.ActivateLoyaltyAbility l when AtSamePosition(source, copy, l.Ability) is { } loyalty =>
+                l with { Ability = loyalty },
+            PriorityAction.ActivateManaAbility m when AtSamePosition(source, copy, m.Ability) is { } mana =>
+                m with { Source = copy, Ability = mana },
+            _ => null,
+        };
+    }
+
+    private static ICard? FindActivationSource(GameContext ctx, Guid id)
+    {
+        foreach (var player in ctx.AllPlayers)
+            if (Find(player.Zones.Battlefield.CardsView, id) is { } permanent) return permanent;
+
+        var zones = ctx.Self.Zones;
+        return Find(zones.Hand.CardsView, id) ?? Find(zones.Graveyard.CardsView, id)
+            ?? Find(zones.Exile.CardsView, id) ?? Find(zones.Command.CardsView, id);
+
+        static ICard? Find(IReadOnlyList<ICard> cards, Guid id)
+        {
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i].InstanceId == id) return cards[i];
+            return null;
+        }
+    }
+
+    private static T? AtSamePosition<T>(ICard source, ICard copy, T ability) where T : class, IAbility
+    {
+        var index = 0;
+        foreach (var candidate in source.Abilities)
+        {
+            if (ReferenceEquals(candidate, ability))
+                return copy.Abilities.OfType<T>().ElementAtOrDefault(index);
+            if (candidate is T) index++;
+        }
+        return null;
     }
 
     internal static SimMove FromPriorityAction(PriorityAction action)

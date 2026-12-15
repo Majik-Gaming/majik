@@ -98,6 +98,7 @@ public class CursedTotemTests : IDisposable
             "precondition — Walking Ballista is an artifact creature");
 
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _bob);
         var validator = new ActionValidator();
 
@@ -122,6 +123,7 @@ public class CursedTotemTests : IDisposable
         _game.Place(_alice, ballista);
 
         var ping = new ActivatedAbility(ballista, _alice);
+        ballista.AddAbility(ping);
         var action = new ActivateAbilityAction(ping, _alice);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeFalse(
@@ -169,6 +171,7 @@ public class CursedTotemTests : IDisposable
             "precondition — Pithing Needle is a non-creature artifact");
 
         var ability = new ActivatedAbility(needle, _bob);
+        needle.AddAbility(ability);
         var action = new ActivateAbilityAction(ability, _bob);
 
         new ActionValidator().ValidateAction(action).IsValid.Should().BeTrue(
@@ -186,6 +189,7 @@ public class CursedTotemTests : IDisposable
         ballista.SetController(_bob);
         _game.Place(_bob, ballista);
         var ping = new ActivatedAbility(ballista, _bob);
+        ballista.AddAbility(ping);
         new ActionValidator().ValidateAction(new ActivateAbilityAction(ping, _bob))
             .IsValid.Should().BeFalse();
 

@@ -136,15 +136,13 @@ public static class PriorityLegalActions
             if (!casts.Contains(option.Card.InstanceId)) casts.Add(option.Card.InstanceId);
         }
 
-        // CR 602 / 605 / 606 — abilities of permanents Self controls (CR 602.2:
-        // only an object's controller can activate its abilities).
+        // CR 602 / 605 / 606 — list candidates for this seat, then ask the dry run.
         foreach (var player in ctx.AllPlayers)
         {
             foreach (var card in player.Zones.Battlefield.GetCards())
             {
                 if (card is not Permanent permanent) continue;
-                var controller = permanent.Controller ?? permanent.Owner;
-                if (!ReferenceEquals(controller, self)) continue;
+                if (!ReferenceEquals(ActivationPermission.DefaultActivator(permanent), self)) continue;
                 var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities.ToList(), fallback: Array.Empty<IAbility>());
                 CollectAbilities(permanent, list, self, dry, abilities, unavailable);
                 // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.

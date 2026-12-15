@@ -1,0 +1,9 @@
+namespace Majik.Core.Abilities
+{
+    public class ActivatedAbility(StubCard source, object player) { }
+
+    public class StubCard
+    {
+        public void AddAbility(ActivatedAbility ability) { }
+    }
+}

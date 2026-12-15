@@ -87,6 +87,8 @@ object announces only objects that became targets of it.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
+`ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.5, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.
+
 The priority offer and the activation pipeline pass the activating player to
 the same condition check (CR 602.5b, 109.5). On the battlefield this player
 is the source's current controller. In a graveyard the card has no

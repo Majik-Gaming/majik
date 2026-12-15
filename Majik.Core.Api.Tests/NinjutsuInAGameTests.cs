@@ -296,8 +296,10 @@ public sealed class NinjutsuInAGameTests
     // the combat damage it deals is a commander's (CR 903.10a). No card in
     // the pool prints the ability, so it is put on the commander here as the
     // binder would.
-    [Fact]
-    public async Task CommanderNinjutsu_WorksFromTheCommandZone_InACommanderGame()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CommanderNinjutsu_WorksFromTheCommandZoneAndHand_InACommanderGame(bool fromHand)
     {
         using var game = new TestGame(
             alice: new(Deck: ["Island", "Island", "Island", "Island"], Commanders: ["Grizzly Bears"]),
@@ -308,6 +310,14 @@ public sealed class NinjutsuInAGameTests
         commander.Zone.Should().Be(ZoneType.Command);
         game.Game.Commanders.IsCommander(commander).Should().BeTrue();
         commander.AddAbility(Ninjutsu.Build(commander, alice, ManaCost.Parse("{U}"), commander: true));
+        if (fromHand)
+        {
+            using var scope = game.Game.EnterScope();
+            game.Script(alice).QueueYesNo(false);
+            await game.Services.Zones.MoveCardAsync(commander, ZoneType.Command, ZoneType.Hand,
+                ResolutionContext.For(alice, null, game.Context(alice), null));
+            commander.Zone.Should().Be(ZoneType.Hand);
+        }
         var memnite = (Permanent)game.Place(alice, "Memnite");
         var plain = (Permanent)game.Place(alice, Ninja, ZoneType.Command);
         Lands(game, alice, "Island", 3);
@@ -317,6 +327,8 @@ public sealed class NinjutsuInAGameTests
         script.QueuePriorityAt(StepStateType.DeclareBlockers, ctx =>
         {
             offered = (Offered(ctx, commander), Offered(ctx, plain));
+            var refusal = Majik.Core.Rules.ActivationLegality.Check(Ninjutsu.Of(commander)!, bob, ctx.AsSeenBy(bob));
+            refusal.Violation?.RuleNumber.Should().Be("602.2");
             return Activate(commander);
         });
 
