@@ -33,14 +33,14 @@ const tables = () => ({
 });
 
 /** Writes the tables to a new folder and runs the generator on them. */
-function build(catalog) {
+function build(catalog, sha = '0123456789abcdef0123456789abcdef01234567') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-page-'));
   for (const [file, rows] of Object.entries(catalog))
     fs.writeFileSync(path.join(dir, file), rows.map(r => r.join('\t')).join('\n') + '\n');
   const out = path.join(dir, 'site', 'index.html');
   const run = spawnSync(process.execPath, [script, out, dir], {
     encoding: 'utf8',
-    env: { ...process.env, GITHUB_SHA: '0123456789abcdef0123456789abcdef01234567' },
+    env: { ...process.env, GITHUB_SHA: sha },
   });
   const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
   fs.rmSync(dir, { recursive: true, force: true });
@@ -55,6 +55,12 @@ test('builds a page showing the commit, with catalog text escaped in the embedde
   assert.equal(embedded(html).commit, '0123456789abcdef0123456789abcdef01234567');
   assert.ok(!html.includes('</script><img'), 'catalog text must not close the script element');
   assert.equal(embedded(html).shared[0][0], 'Draw a card. </script><img src=x>');
+});
+
+test('outside CI the page shows the HEAD of this checkout', () => {
+  const { status, stderr, html } = build(tables(), '');
+  assert.equal(status, 0, stderr);
+  assert.match(embedded(html).commit, /^[0-9a-f]{40}$/);
 });
 
 test('"family proved" and "proved (own test)" rows both count as proved', () => {

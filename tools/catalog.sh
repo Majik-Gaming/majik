@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# #5343, #5381 — regenerate the ability catalog (Majik.Core/CardData/Catalog/rows.tsv, families.tsv,
-# nodes.tsv (#5375), next.tsv, pairs.tsv (#5889), summary.tsv) from the pool, the done records and the family readers, and print the summary.
+# Generate the seven ability catalog reports from the pool, records and readers, and print the summary and the
+# first 20 units of the work list (next.tsv). Needs no network once the packages are restored.
 #
-#   tools/catalog.sh [--history FILE]
+#   tools/catalog.sh [--out DIR] [--history FILE]
+#   tools/catalog.sh --update-facts
 #   tools/catalog.sh --inventory <row id | node id>...
 #   tools/catalog.sh --demand FILE [--decks FILE] [--all]
 #
@@ -28,8 +29,10 @@ inventory=()
 demand=
 decks=
 all=0
+output=
+update=0
 usage() {
-    echo "usage: tools/catalog.sh [--history FILE] | --inventory <id>... | --demand FILE [--decks FILE] [--all]" >&2
+    echo "usage: tools/catalog.sh [--out DIR] [--history FILE] | --update-facts | --inventory <id>... | --demand FILE [--decks FILE] [--all]" >&2
     exit 2
 }
 
@@ -44,7 +47,13 @@ input_path() {
 }
 while (($#)); do
     case $1 in
-        --history) history=${2:?--history needs a file}; shift 2 ;;
+        --out)
+            output=$(realpath -m -- "${2:?--out needs a directory}") || exit 2
+            shift 2 ;;
+        --history)
+            history=$(realpath -m -- "${2:?--history needs a file}") || exit 2
+            shift 2 ;;
+        --update-facts) update=1; shift ;;
         --inventory) shift; (($#)) || { echo "usage: tools/catalog.sh --inventory <id>..." >&2; exit 2; }
             while (($#)); do inventory+=("$1"); shift; done ;;
         --demand) demand=$(input_path "${2:?--demand needs a file}"); shift 2 ;;
@@ -55,43 +64,48 @@ while (($#)); do
 done
 
 [[ ( -z $decks && $all == 0 ) || -n $demand ]] || usage
-[[ -z $demand || ( -z $history && ${#inventory[@]} == 0 ) ]] || usage
+if [[ -n $demand || ${#inventory[@]} != 0 || $update == 1 ]]; then
+    [[ -z $history && -z $output ]] || usage
+    (( (${#inventory[@]} > 0) + (${#demand} > 0) + update == 1 )) || usage
+fi
 
 cd "$root"
+# The catalog reads the records embedded in Majik.Core: build first.
+dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly >&2
+slot=(tools/test-slot.sh --)
+[[ -z ${CI:-} ]] || slot=()
+test_args=(dotnet test Majik.Core.Api.Tests --no-build --blame-hang-timeout 5m --nologo -v q)
+
 if [[ -n $demand ]]; then
-    dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly >&2
     out=$(mktemp)
     trap 'rm -f "$out"' EXIT
     MAJIK_CATALOG_DEMAND="$demand" MAJIK_CATALOG_DECKS="$decks" \
         MAJIK_CATALOG_DEMAND_OUT="$(input_path "$out")" MAJIK_CATALOG_REPORT_ALL="$all" \
-        tools/test-slot.sh -- dotnet test Majik.Core.Api.Tests --no-build --blame-hang-timeout 5m \
-        --filter 'FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogDemandReport.WriteWhenRequested' --nologo -v q >&2
+        "${slot[@]}" "${test_args[@]}" \
+        --filter 'FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogDemandReport.WriteWhenRequested' >&2
     cat "$out"
     exit 0
 fi
-
-# The catalog reads the records embedded in Majik.Core: build first.
-dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly
-# On a developer PC the run takes a test slot; the scheduled workflow (CI) has a machine of its own.
-slot=(tools/test-slot.sh --)
-[[ -z ${CI:-} ]] || slot=()
 
 if ((${#inventory[@]})); then
     out=$(mktemp)
     trap 'rm -f "$out"' EXIT
-    # dotnet is a Windows program under Git Bash: give it a path it can write.
-    out_arg=$out
-    command -v cygpath >/dev/null && out_arg=$(cygpath -w "$out")
-    MAJIK_CATALOG_INVENTORY="${inventory[*]}" MAJIK_CATALOG_INVENTORY_OUT="$out_arg" "${slot[@]}" dotnet test Majik.Core.Api.Tests --no-build --blame-hang-timeout 5m \
-        --filter "FullyQualifiedName~AbilityCatalogGuardTests.Inventory_IsWrittenWhenAsked" --nologo -v q >&2
+    MAJIK_CATALOG_INVENTORY="${inventory[*]}" MAJIK_CATALOG_INVENTORY_OUT="$(input_path "$out")" \
+        "${slot[@]}" "${test_args[@]}" --filter 'FullyQualifiedName~AbilityCatalogGuardTests.Inventory_IsWrittenWhenAsked' >&2
     cat "$out"
     exit 0
 fi
 
-MAJIK_UPDATE_CATALOG=1 "${slot[@]}" dotnet test Majik.Core.Api.Tests --no-build --blame-hang-timeout 5m \
-    --filter "FullyQualifiedName~AbilityCatalogGuardTests.TheCatalog_IsCurrent" --nologo -v q
+if ((update)); then
+    MAJIK_UPDATE_CATALOG=1 "${slot[@]}" "${test_args[@]}" --filter 'FullyQualifiedName~CatalogFactGuardTests.TheCatalog_IsCurrent'
+    exit 0
+fi
 
-summary=Majik.Core/CardData/Catalog/summary.tsv
+output=${output:-$root/artifacts/catalog}
+mkdir -p -- "$output"
+MAJIK_CATALOG_OUT="$(input_path "$output")" "${slot[@]}" "${test_args[@]}" \
+    --filter 'FullyQualifiedName~CatalogReportExport.WriteWhenRequested'
+summary=$output/summary.tsv
 echo
 echo "Ability catalog (done / total)"
 awk -F'\t' 'NR > 1 { printf "  %-62s %7d / %-7d", $1, $2, $3; if ($1 ~ /^families/) print ""; else printf " %5.1f%%\n", ($3 ? 100 * $2 / $3 : 0) }' "$summary"
@@ -107,6 +121,10 @@ awk -F'\t' '
         printf "\nD0 gate: node coverage at 3+ cards is %.2f times row coverage (%d / %d): %s\n", ratio, nodes, rows,
             (ratio >= 1.5 ? "PASS (at least 1.5)" : "FAIL (under 1.5; D0 goes back to the owner, L11 does not start)")
     }' "$summary"
+
+echo
+echo "Work list, first 20 of $(($(wc -l <"$output/next.tsv") - 1)) units ($output/next.tsv)"
+awk -F'\t' 'NR <= 21 { printf "  %4s  %-28s %7s  %7s  %-9s %s\n", $1, $2, $4, $7, $9, substr($10, 1, 90) }' "$output/next.tsv"
 
 if [[ -n $history ]]; then
     today=$(date -u +%F)

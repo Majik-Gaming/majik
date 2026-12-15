@@ -1,5 +1,5 @@
 card	line	proved by	text
 Invisible Stalker	hash	93820b5ed011e2b5	
-Invisible Stalker	0	-	{1}{U} Creature — Human Rogue 1/1
+Invisible Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Rogue 1/1
 Invisible Stalker	1	family:static-keyword(hexproof)	Hexproof
-Invisible Stalker	2	-	This creature can't be blocked.
+Invisible Stalker	2	family:blocking-restriction(unblockable)	This creature can't be blocked.

@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
@@ -1643,7 +1644,7 @@ public static class LandActivatedAbilityBinder
                     if (toxic > 0)
                         token.AddAbility(new KeywordAbility("toxic", token, ctrl, arg: toxic));
                     if (cantBlock)
-                        token.AddAbility(new KeywordAbility("CantBlock", token, ctrl));
+                        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, ctrl));
                 }
             });
 
