@@ -5,7 +5,6 @@ deadline	Majik.Server.Tests/Matches/BotMatchSchedulerGuardTests.cs	2
 deadline	Majik.Server.Tests/Matches/LayerAgreementInvariantTests.cs	1
 delay	Majik.Core.Api.Tests/FetchLandShockLivePromptTests.cs	3
 delay	Majik.Core.Api.Tests/GameStateSnapshotThreadSafetyTests.cs	1
-delay	Majik.Core.Api.Tests/PriorityLegalActionsTests.cs	1
 delay	Majik.Core.Api.Tests/ShockLandLivePlayTests.cs	2
 delay	Majik.Core.Tests/TestSupport/TestGameTests.cs	1
 delay	Majik.Server.Tests/Matches/BotMatchSchedulerGuardTests.cs	3
@@ -30,5 +29,3 @@ stopwatch	Majik.Core.Tests/CardData/SpellTemplates/SpellBindPoolMeasurement.cs	3
 stopwatch	Majik.Core.Tests/Effects/ContinuousEffectsServiceMemoizationTests.cs	1
 stopwatch	Majik.Core.Tests/Simulation/SandboxPerfTests.cs	1
 stopwatch	Majik.TestSupport/LayerShadow.cs	2
-wait	Majik.Core.Api.Tests/LandActivatedAbilityBinderPipelineTests.cs	1
-wait	Majik.Server.Tests/Matches/MatchTimeoutSchedulerTests.cs	1

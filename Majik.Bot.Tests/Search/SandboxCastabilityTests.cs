@@ -80,7 +80,7 @@ public sealed class SandboxCastabilityTests
     private static async Task DriveTurnWithBoltCastAsync(
         SandboxGame sandbox, SearchAgent agent, Player liveAlice)
     {
-        var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var cts = new CancellationTokenSource(HangGuard.Bound);
 
         // Capture the first decision TCS BEFORE starting the engine (the
         // concurrency contract — see SearchAgentTests for the full rationale).
@@ -143,7 +143,7 @@ public sealed class SandboxCastabilityTests
     /// the bolt ends in the graveyard. Previously impossible — the sandbox had
     /// no spell-definition resolver, so the bolt rotated in hand.
     /// </summary>
-    [Fact(Timeout = 60_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public async Task Sandbox_WithCardRepo_BoltResolvesInSim_OpponentLifeDropsBy3()
     {
         var (alice, bob, _) = BuildBoltBoard();
@@ -183,7 +183,7 @@ public sealed class SandboxCastabilityTests
     /// opponent's life unchanged and the bolt rotting in hand (DispatchCast's
     /// "no SpellDef for instant/sorcery" rotate branch).
     /// </summary>
-    [Fact(Timeout = 60_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public async Task Sandbox_WithoutCardRepo_BoltCastNoOps_LifeUnchanged()
     {
         var (alice, bob, _) = BuildBoltBoard();
@@ -218,7 +218,7 @@ public sealed class SandboxCastabilityTests
     /// bolt rotated in hand, the turn ended with both players alive, and the
     /// rollout returned a small BoardEval leaf score instead.
     /// </summary>
-    [Fact(Timeout = 60_000)]
+    [Fact(Timeout = HangGuard.BoundMilliseconds)]
     public async Task EngineSimulator_ScriptedBoltRollout_IsLethal_AgainstThreeLifeOpponent()
     {
         await Task.Yield(); // xUnit requires async for Timeout-marked facts

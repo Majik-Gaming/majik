@@ -103,7 +103,7 @@ public class LandActivatedAbilityBinderPipelineTests
         ability.SetChosenTargets(collected);
         foreach (var e in ability.Effects)
             e.ExecuteAsync(ResolutionContext.For(ctx.Self, agent, ctx, null))
-                .AsTask().WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+                .AsTask().WaitAsync(HangGuard.Bound).GetAwaiter().GetResult();
     }
 
     private static void OnBattlefield(GameFacade facade, Land land)

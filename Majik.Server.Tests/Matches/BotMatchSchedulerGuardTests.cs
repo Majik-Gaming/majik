@@ -4,6 +4,7 @@ using Majik.Server.Profiles;
 using Majik.Server.Tests.Helpers;
 using Majik.Server.Tests.Profiles;
 using Microsoft.Extensions.DependencyInjection;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Server.Tests.Matches;
@@ -45,7 +46,7 @@ public class BotMatchSchedulerGuardTests : IClassFixture<TestMongoFixture>
     // configured delay) to settle. We poll well below this and bail the
     // instant the count reaches/exceeds the target, so the happy path is
     // fast; the ceiling only matters under heavy CI contention.
-    private static readonly TimeSpan SettleTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SettleTimeout = HangGuard.Bound;
 
     /// <summary>
     /// Poll until <paramref name="counting"/> has created at least

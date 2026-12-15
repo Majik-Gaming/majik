@@ -6,6 +6,7 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Diagnostics;
 using Majik.Core.Events;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests.Integration;
@@ -28,7 +29,7 @@ public class BotVsBotGameTests
         facade.ReplaceAliceAgent(new BotPlayerAgent(facade.Alice, new BotConfig("Burn",        RandomSeed: 1)));
         facade.ReplaceBobAgent(  new BotPlayerAgent(facade.Bob,   new BotConfig("BorosEnergy", RandomSeed: 2)));
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var cts = new CancellationTokenSource(HangGuard.Bound);
         await facade.StartFullGameAsync(maxTurns: 20, ct: cts.Token);
         await facade.FullGameTask!;
         facade.FullGameTask!.IsCompletedSuccessfully.Should().BeTrue();
