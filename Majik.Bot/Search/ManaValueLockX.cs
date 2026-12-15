@@ -17,9 +17,10 @@ namespace Majik.Bot.Search;
 /// value the opponent's spells have and the bot's own do not.
 /// <list type="bullet">
 ///   <item>Each affordable X from 0 up is scored: the opponent's nonland
-///   cards seen (graveyard, battlefield, exile, stack) with that mana value,
-///   less the bot's own nonland cards still to cast (hand and library) with
-///   it, at half weight.</item>
+///   cards seen (graveyard, battlefield, exile, stack; none face down) with
+///   that mana value, less the bot's own nonland cards still to cast (its hand,
+///   and what its library may hold, <see cref="SeatLibrary"/>) with it, at
+///   half weight.</item>
 ///   <item>With nothing of the opponent's seen, the X that hits fewest of the
 ///   bot's own cards among 1 and 2 (the cheap spells most decks run).</item>
 ///   <item>Ties go to the smaller X (cheaper).</item>
@@ -52,8 +53,10 @@ internal static class ManaValueLockX
         if (largestAffordable < lowest) return 0;
         var choices = Enumerable.Range(lowest, largestAffordable - lowest + 1).Where(allowed).ToList();
         if (choices.Count == 0) return 0;
-        var own = self.Zones.Hand.GetCards().Concat(self.Zones.Library.GetCards())
-            .Where(IsSpellCard).Select(ManaValue).ToList();
+        // CR 401.2 — the library is not looked at: what may still be drawn from
+        // the bot's own deck less what it can see (SeatLibrary).
+        var own = self.Zones.Hand.GetCards()
+            .Where(IsSpellCard).Select(ManaValue).Concat(SeatLibrary.LikelyNonlandManaValues(self)).ToList();
 
         if (seen.Count == 0)
         {
@@ -80,8 +83,11 @@ internal static class ManaValueLockX
         return opponents.SelectMany(p => p.Zones.Graveyard.GetCards()
                 .Concat(p.Zones.Battlefield.GetCards())
                 .Concat(p.Zones.Exile.GetCards()))
+            // CR 708.2, 406.3 — a face-down object shows no card.
+            .Where(c => SeatCardView.Of(self, c).MayKnowFace)
             .Concat(ctx.Stack.GetAll().OfType<Majik.Core.Spells.ISpell>()
-                .Where(s => !ReferenceEquals(s.Controller, self)).Select(s => s.Card))
+                .Where(s => !ReferenceEquals(s.Controller, self) && SeatCardView.Of(self, s).MayKnowFace)
+                .Select(s => s.Card))
             .Where(c => c is not Permanent { IsToken: true })
             .Where(IsSpellCard).Select(ManaValue).ToList();
     }
