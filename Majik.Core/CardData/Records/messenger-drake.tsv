@@ -1,0 +1,5 @@
+card	line	proved by	text
+Messenger Drake	hash	ac316cf0343e6202	
+Messenger Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Drake 3/3
+Messenger Drake	1	family:combat-keyword(flying)	Flying
+Messenger Drake	2	family:dies-draw(1)	When this creature dies, draw a card.

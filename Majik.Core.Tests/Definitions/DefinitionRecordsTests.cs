@@ -110,6 +110,7 @@ public class DefinitionRecordsTests
         (typeof(CombatHitDrawDef), () => new CombatHitDrawDef(1)),
         (typeof(TriggeredAbilityDef), () => new TriggeredAbilityDef(new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep), new EffectDef.TransformSelf())),
         (typeof(TriggerDef.EntersSelf), () => new TriggerDef.EntersSelf()),
+        (typeof(TriggerDef.DiesSelf), () => new TriggerDef.DiesSelf()),
         (typeof(TriggerDef.LandEntersUnderYourControl), () => new TriggerDef.LandEntersUnderYourControl()),
         (typeof(TriggerDef.AttacksSelf), () => new TriggerDef.AttacksSelf()),
         (typeof(TriggerDef.CombatDamageToAnOpponent), () => new TriggerDef.CombatDamageToAnOpponent()),
@@ -169,6 +170,23 @@ public class DefinitionRecordsTests
             .Distinct().ToList();
 
         concrete.Should().BeSubsetOf(Makers.Select(m => m.Type), "each record needs its equality proved below");
+    }
+
+    /// <summary>CR 603.10a, 400.7: a trigger that looks back at a move out of the battlefield holds nothing of a game, so
+    /// a copy of the game carries its firing while it waits and while it is on the stack (#6048, #5972). A condition that
+    /// captures its source does not.</summary>
+    [Fact]
+    public void ATriggerThatLooksBack_IsOneAGameCopyCarries()
+    {
+        using var game = new Majik.TestSupport.TestGame();
+        var source = game.Place(game.Alice, "Grizzly Bears");
+        var lookBack = Makers.Where(m => typeof(TriggerDef).IsAssignableFrom(m.Type)).Select(m => (TriggerDef)m.Make())
+            .Select(def => (Def: def, Condition: def.Bind(source, game.Alice)))
+            .Where(bound => bound.Condition.ZoneTiming == Majik.Core.Abilities.ZoneTriggerTiming.LookBack).ToList();
+
+        lookBack.Should().NotBeEmpty("a dies trigger looks back");
+        lookBack.Should().OnlyContain(bound => bound.Condition is Majik.Core.Abilities.ICopiableRulesTrigger,
+            "a look-back condition is carried through a copy of the game");
     }
 
     public static IEnumerable<object[]> AllMakers() => Makers.Select(m => new object[] { m.Type.Name, m.Type });

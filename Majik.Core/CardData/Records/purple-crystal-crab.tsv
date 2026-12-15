@@ -1,0 +1,4 @@
+card	line	proved by	text
+Purple-Crystal Crab	hash	888bffb681666fc3	
+Purple-Crystal Crab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Crab 1/1
+Purple-Crystal Crab	1	family:dies-draw(1)	When this creature dies, draw a card.

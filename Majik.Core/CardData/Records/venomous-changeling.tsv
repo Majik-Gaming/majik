@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venomous Changeling	hash	183197d0bbe8cd9c	
+Venomous Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Shapeshifter 1/3
+Venomous Changeling	1	family:changeling(changeling)	Changeling
+Venomous Changeling	2	family:combat-keyword(deathtouch)	Deathtouch

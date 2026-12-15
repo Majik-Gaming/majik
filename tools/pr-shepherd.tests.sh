@@ -1727,7 +1727,7 @@ CI_SIDE_RED=${CI_GREEN%]}',["security/snyk","COMPLETED","FAILURE"]]'
 
 # Red: the builder's. No refresh, no label, no comment, no wake.
 for spec in "$(draft 100 "$CI_RED")" "$(draft 100 "$CI_RED" '"auto":true,"labels":["shepherd"]')" \
-    "$(draft 100 "$CI_GREEN" '"mergeable":"CONFLICTING","auto":true')" "$(draft 100 '[]' '"auto":true,"committed":900,"updated":900')"; do
+    "$(draft 100 '[]' '"auto":true,"committed":900,"updated":900')"; do
     fresh
     now_is 1800000000
     world "$spec"
@@ -1756,6 +1756,39 @@ now_is 1800000000
 world "$(draft 101 "$CI_GREEN" '"sha":"beef123456"')"
 loop 1
 check "a new head that is green is said again" test "$(event_count READY)" == 2
+
+# A green draft that conflicts still belongs to its builder, even with a hold.
+fresh
+legacy_conflicts='"mergeable":"CONFLICTING","labels":["hold-auto"]'
+world '[{"n":111,"draft":true,"contexts":'"$CI_CONTRACT_RUNNING"',"mergeable":"CONFLICTING","auto":true},
+        {"n":112,"draft":true,"contexts":'"$CI_GREEN"',"mergeable":"UNKNOWN","mss":"DIRTY","labels":["hold"]},
+        {"n":113,"draft":true,"contexts":'"$CI_GREEN"','"$legacy_conflicts"'}]'
+conflict_reason='draft conflicts with main after required checks passed: ask its builder to refresh (0000000)'
+loop 1
+check "the first poll wakes each builder without READY or HELD" events_are \
+    "WAKE 111 $conflict_reason|WAKE 112 $conflict_reason|WAKE 113 $conflict_reason"
+check "the conflict wake only uses the open-list poll" test "$(cat "$FAKE_GH/graphql-count")" == 1
+loop 2
+check "later passes and restarts do not repeat the wakes" test "$(event_count WAKE)" == 3
+now_is $((1800000000 + 6 * 86400))
+loop 1
+check "state pruning and the quiet timer do not repeat the wakes" test "$(event_count WAKE)" == 3
+check "no GitHub writes or refreshes for conflicting drafts" test ! -s "$FAKE_GH/calls"
+world "$(draft 113 "$CI_GREEN" '"labels":["hold-auto"]')"
+loop 1 113
+check "the same green head is READY once the conflict clears" test "$(event_count 'READY 113 ')" == 1
+world "$(draft 113 "$CI_GREEN" "${legacy_conflicts},\"sha\":\"beef123456\"")"
+loop 1 113
+check "a new conflicting head gets its own wake" test "$(event_count 'WAKE 113 ')" == 2
+check "neither recovery nor the new conflict writes to GitHub" test ! -s "$FAKE_GH/calls"
+now_is 1800000000
+
+fresh
+CI_REQUIRED_RERUN=${CI_GREEN%]}',["build-test","IN_PROGRESS",""]]'
+world '[{"n":114,"draft":true,"contexts":'"$CI_NO_BUILD_TEST"',"mergeable":"CONFLICTING"},
+        {"n":115,"draft":true,"contexts":'"$CI_REQUIRED_RERUN"',"mergeable":"CONFLICTING"}]'
+loop 1
+check "missing or running required checks do not trigger an immediate conflict wake" events_are ""
 
 fresh
 world "$(draft 102 "$CI_GREEN_AND_NEUTRAL")"
@@ -1818,9 +1851,11 @@ check "with no label or comment" test ! -s "$FAKE_GH/calls"
 at 100 "$(draft 107 "$CI_RED")"
 check "once for each head" last_is "QUIET"
 fresh
-at 0 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
-at 46 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
-check "a conflicted draft that stays quiet wakes too" last_is "WAKE 108 (red draft, no activity for 46 min)"
+stale_conflict=$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING","check_sha":"previous"')
+at 0 "$stale_conflict"
+check "checks on a previous head cannot trigger an immediate conflict wake" last_is "QUIET"
+at 46 "$stale_conflict"
+check "a conflicted draft without green checks on its head still gets the quiet wake" last_is "WAKE 108 (red draft, no activity for 46 min)"
 fresh
 at 0 "$(draft 109 "$CI_RUNNING")"
 at 100 "$(draft 109 "$CI_RUNNING")"
