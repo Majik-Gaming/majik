@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -46,6 +47,7 @@ public sealed class OnceEachTurnLockGuardTests
 
         var missing = new List<string>();
         var missingBoast = new List<string>();
+        var unlabelled = new List<string>();
         foreach (var row in cards)
         {
             using var game = new TestGame();
@@ -54,12 +56,20 @@ public sealed class OnceEachTurnLockGuardTests
                 + card.Abilities.OfType<ManaAbility>().Select(a => a.OnceEachTurnLine).OfType<string>().Distinct().Count();
             if (limited < LimitedLines(row)) missing.Add(row.Name);
 
+            // #6145: the label keys the count (ActivatedAbility.UseKey), so a limited frame has the line it prints, not a flavor word.
+            unlabelled.AddRange(card.Abilities.OfType<ActivatedAbility>()
+                .Where(a => a is { OnceEachTurn: true, IsBoast: false, Definition: ActivatedAbilityDef })
+                .Where(a => string.IsNullOrEmpty(a.Label) || a.Label == ((ActivatedAbilityDef)a.Definition!).FlavorWord)
+                .Select(_ => row.Name));
+
             var boastLines = (row.OracleText ?? "").Split('\n')
                 .Count(line => line.StartsWith(Majik.Core.Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal));
             if (card.Abilities.OfType<ActivatedAbility>().Count(a => a.IsBoast) < boastLines)
                 missingBoast.Add(row.Name);
         }
 
+        unlabelled.Should().BeEmpty(
+            "a limited activated frame keeps its printed line as its label (#6145): the family that defines it prints it, and the count is keyed by it");
         missingBoast.Should().BeEmpty("CR 702.142: a printed boast uses the same restriction and activation identity");
         missing.Should().BeEmpty(
             "\"activate only once each turn\" is ActivatedAbility.OnceEachTurn (a mana ability: ManaAbility.OnceEachTurnLine), "

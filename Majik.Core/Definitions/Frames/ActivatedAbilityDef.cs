@@ -59,14 +59,8 @@ public sealed record ActivatedAbilityDef : FrameDef
 
     internal ActivatedAbility Bind(Cards.ICard card, Players.Player owner, string? printedLine = null)
     {
-        // These generated activations carry their printed wording in the frame's leaves.
-        if (printedLine is null && CardText.Families.PumpUntilEndOfTurnFamily.Activation.Of(this) is { } pump)
-            printedLine = pump.Render();
-        if (printedLine is null && CardText.ArtifactSacrificeDrawFamily.PrintedLine(this) is { } artifactDraw) printedLine = artifactDraw;
-        if (printedLine is null && (CardText.Families.SelfPtTradeFamily.Of(this) is not null
-            || (Effect is EffectDef.Regenerate { Who: Affected.ThisObject }
-                && Costs is [CostDef.Mana] && Timing == TimingDef.AnyTime && ActivatedFrom is null)))
-            printedLine = Grammar.Engine.Start().Render(NodeKind.Ability, this);
+        // The family that defines this frame prints its line (#6145); none is named here.
+        printedLine ??= AbilitySource.PrintedLine(this);
         if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
         var cost = new CostContext(card, owner);
         var effect = Effect;

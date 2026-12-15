@@ -61,6 +61,13 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
                 + "static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))")
             : null;
 
+    // #6145: the line as printed (no face name), for exactly this family's frame.
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
+            && IsManaCost(mana.Cost) && frame == Frame(mana.Cost)
+            ? mana.Cost + Wording
+            : null;
+
     private string? ManaOf(LineReading reading)
     {
         if (reading.Family != Name || reading.Self is not null || !reading.Parameters.EndsWith(Parameters, StringComparison.Ordinal))
