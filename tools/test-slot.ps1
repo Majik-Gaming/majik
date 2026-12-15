@@ -11,9 +11,10 @@ sequence; 3 stays safe even for a checkout that predates #4556.
   tools/test-slot.sh  -Timeout 3h -- dotnet test ...
 
 Slot count: -Slots, else $env:MAJIK_TEST_SLOTS, else 3. Everyone on the machine
-should use the same count. The command is a program or a .ps1 file. The wrapper
-waits for a free slot (one line on stderr says who holds them), runs the
-command, and passes its output and exit code through (130 if Ctrl+C stopped it).
+should use the same count. The command is a program, a .ps1 file, or a .sh file
+run with Git Bash. The wrapper waits for a free slot (one line on stderr says
+who holds them), runs the command, and passes its output and exit code through
+(130 if Ctrl+C stopped it).
 A wrapped command that calls the wrapper again runs in the slot it already has.
 
 A run may hold its slot for 30 minutes (#5795). -Timeout <n>[s|m|h] sets
@@ -448,9 +449,26 @@ $command = Get-Command $name -CommandType Application, ExternalScript -ErrorActi
     Select-Object -First 1
 if (-not $command) { Stop-Usage "command not found: $name" 127 }
 
+# Running a .sh as an application can open its Windows file association
+# without waiting. Use Git for Windows' bash.exe; bash on PATH may be WSL's.
+$gitBash = $null
+if ([IO.Path]::GetExtension($command.Source) -eq '.sh') {
+    $git = Get-Command git.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($git) {
+        $gitExecPath = & $git.Source --exec-path
+        if ($LASTEXITCODE -eq 0 -and $gitExecPath) {
+            $gitRoot = [IO.Path]::GetFullPath((Join-Path $gitExecPath '..\..\..'))
+            $gitBash = Join-Path $gitRoot 'bin\bash.exe'
+        }
+    }
+    if (-not $gitBash -or -not (Test-Path -LiteralPath $gitBash -PathType Leaf)) {
+        Stop-Usage "Git Bash is required to run $name" 127
+    }
+}
+
 # A hang in "dotnet test" leaves evidence, before the limit stops the run.
 $passed = $rest
-if ([IO.Path]::GetFileNameWithoutExtension($command.Name) -eq 'dotnet' -and $rest.Count -and $rest[0] -eq 'test' -and
+if (-not $gitBash -and [IO.Path]::GetFileNameWithoutExtension($command.Name) -eq 'dotnet' -and $rest.Count -and $rest[0] -eq 'test' -and
     -not @($rest -like '--blame-hang*')) {
     $hang = [Math]::Max(1, [int][Math]::Floor($limit / 3))
     # Before "--": what follows it is run settings.
@@ -509,6 +527,10 @@ try {
         if ($command.CommandType -eq 'ExternalScript') {
             # A child shell, so the script's -Name options bind as parameters.
             & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $command.Source @passed
+        } elseif ($gitBash) {
+            # Keep a failure code if bash.exe fails to start.
+            $global:LASTEXITCODE = 126
+            & $gitBash -- $command.Source.Replace('\', '/') @passed
         } else {
             & $command.Source @passed
         }

@@ -429,6 +429,22 @@ Start-Sleep -Seconds 1
     # <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
     $gitBash = Join-Path ([IO.Path]::GetFullPath((Join-Path (& git --exec-path) '..\..\..'))) 'bin\bash.exe'
     if (Test-Path $gitBash) {
+        $bashScript = Join-Path $work 'emit marker.sh'
+        [IO.File]::WriteAllText($bashScript, 'printf "shell-marker<%s>\n" "$1"' + "`nexit 3`n")
+        $out = & $wrapper -Timeout 20s -- $bashScript 'with space' 2>$null
+        $code = $LASTEXITCODE
+        Assert ($code -eq 3 -and ($out -join "`n") -ceq 'shell-marker<with space>') "direct .sh command runs and exits 3 (got $code)"
+
+        Push-Location $work
+        try {
+            $out = & $gitBash $bashWrapper -Timeout 20s -- './emit marker.sh' 'with space' 2>$null
+            $code = $LASTEXITCODE
+            Assert ($code -eq 3 -and ($out -join "`n") -ceq 'shell-marker<with space>') `
+                "Git Bash wrapper runs a relative .sh command and returns 3 (got $code)"
+        } finally {
+            Pop-Location
+        }
+
         $bashCaller = Join-Path $work 'caller.sh'
         Set-Content $bashCaller ('cat /proc/$$/winpid > "$1/y.caller"' + "`n" +
             '"$2" -- "$3" -NoProfile -ExecutionPolicy Bypass -File "$4" "$1" y' + "`ntrue`n") -NoNewline
