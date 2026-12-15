@@ -82,6 +82,12 @@ internal static class LegacyBoard
             if (!effect.ChangesCharacteristics) continue;
             if (effect is IDefinedEffect data && !data.Def.Parts.Any(part => (part.Changes & reads) != 0))
                 continue;
+            // The capture leaves out an effect that is not in force (a static ability of a card in a
+            // library), unless it comes with the entrant. Such an effect writes nothing here.
+            if (!ReferenceEquals(effect.StaticAbilityOf, permanent)
+                && !ReferenceEquals((effect as IDefinedEffect)?.Anchor, permanent)
+                && !effect.IsLive())
+                continue;
             return Capture(game, move, replacements).Compute()[permanent.Ref];
         }
         return null;

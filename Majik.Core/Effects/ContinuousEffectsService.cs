@@ -712,9 +712,16 @@ public sealed partial class ContinuousEffectsService
     internal int CountKeywordInstances(Permanent permanent, string keyword) =>
         KeywordsForRead(permanent).InstancesOf(keyword);
 
-    private KeywordSet KeywordsForRead(Permanent permanent) =>
+    // Counters add no supertype, so the same read serves the supertypes.
+    internal bool ContainsSupertype(Permanent permanent, CardSupertype supertype) =>
+        LayeredForRead(permanent).Supertypes.Contains(supertype);
+
+    private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
+
+    // Read only: a fresh result is the cached one itself, not a copy.
+    private PermanentCharacteristics LayeredForRead(Permanent permanent) =>
         _cache.TryGetValue(permanent, out var cached) && cached.gen == _generation
-            ? cached.chars.Keywords : Compute(permanent).Keywords;
+            ? cached.chars : Compute(permanent);
 
     private enum PassKind { Full, Keywords, Colors, Types, Names }
 
