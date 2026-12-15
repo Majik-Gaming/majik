@@ -42,8 +42,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 ## Merging
 
 - A pull request leaves draft, is reviewed and is enqueued only on a green head; a red draft is its builder's.
-  After a conflict-only fix, regenerate and push. A reviewer who pushes waits for CI on that head
-  before enqueueing (owner, 2026-12-14).
+  After a conflict-only fix, regenerate and push. After pushing, a reviewer waits for CI before enqueueing
+  or records the reviewed head for the watcher (owner, 2026-12-14).
 - Engine pull requests merge only through the merge queue on `main`: `gh pr merge <N> --squash --auto` once the
   checks pass (required: `build-test`, `dco`). No direct push, admin merge or bypass. If the queue removes a pull
   request, read the failed `merge_group` run, fix the branch and enqueue again. A workflow that produces a
@@ -54,9 +54,9 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 - Nothing sits stuck for hours: a pull request in conflict, green but not queued, or with auto-merge unset is
   refreshed or labelled `needs-agent` within minutes (owner, 2026-12-09). The umbrella's
   `docs/process/merging.md` has the watch; this file does not repeat it.
-- A reviewer who cannot wait for CI on a head it pushed records its approval as a comment starting
-  `<!-- review:approved <full head sha> -->`; the watcher enqueues exactly that head (`gh pr merge <N> --squash
-  --auto`) when it is green and mergeable, and a later push cancels the approval (`majik.project#220`).
+- After the review start, final push and review, post `<!-- review:approved <full head sha> -->` alone on the
+  first line of a fresh PR comment to authorize the watcher. Leave `hold` on. The watcher enqueues the exact
+  head once green and mergeable. A later push needs another review (`majik.project#220`).
   [tools](tools/README.md#approved-heads)
 - The watch is one `tools/pr-shepherd.sh --loop` per machine that the main session follows: it writes events to a
   file and does not exit on a wake. Change its list by editing `wake-on-merge`, and restart it with `--restart`,

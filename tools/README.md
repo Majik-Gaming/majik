@@ -33,7 +33,7 @@ revision and compares the bytes before any repair. If it fails, dispatch `status
 ## pr-shepherd.sh
 
 One script in place of a watcher for each pull request (#5369). Every pass makes **one**
-GraphQL call for all open pull requests, and in a loop never more often than every 90
+GraphQL call per page of open pull requests, and in a loop never more often than every 90
 seconds (the secondary rate limit is shared by every agent on the account). It prints one
 line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 
@@ -44,14 +44,14 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `OK` | All green, nothing wanted | nothing |
 | `RED` | A required check failed (a CI job or `dco`). A pull request with a failed check keeps auto-merge on and never queues | runs `pr-refresh.sh --rerun-flaky` (known flaky failures, table drift); what it cannot fix gets the label `needs-agent` and one comment naming the failed checks |
 | `CONFLICT` | Conflicts with `main`, so GitHub starts no CI run | runs `pr-refresh.sh`; `NEEDS-AGENT` from it gets the label |
-| `DROPPED` | The merge queue removed it (failed check, conflict, timeout) in the last 6 hours | runs `pr-refresh.sh`, which re-enqueues; `NEEDS-AGENT` from it gets the label |
+| `DROPPED` | The merge queue removed it (failed check, conflict, timeout) in the last 6 hours | runs `pr-refresh.sh` for ordinary drops. [Recorded approvals](#approved-heads) have separate recovery rules |
 | `NO-CI` | 10 minutes after the head commit (or the last update of the pull request) CI or `dco` never started, or the CI jobs finished and `build-test` never reported | label `needs-agent` and a comment "CI never started for <sha>" |
 | `STUCK` | Green with auto-merge on, and no queue entry 20 minutes after the push | runs `pr-refresh.sh` (up to date, auto-merge set again); not queued after 3 tries: label and comment |
-| `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment; it never sets auto-merge itself |
+| `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment unless an approved head is being handled |
 | `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most. One that left the queue during the refresh and was not queued again gets the label |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
 | `ENQUEUED` | A reviewer's recorded approval names the current head, every check on it is green and GitHub reports it `MERGEABLE` ([approved heads](#approved-heads)) | `gh pr merge <N> --squash --auto --match-head-commit <head>`, then removes the label `hold` if it is on; one event per head |
-| `NOT-ENQUEUED` | An approval exists but the head cannot be enqueued: a draft, a push since the approval, red checks, a conflict with `main`, `needs-agent`, a queue removal after the approval, or three failed merge calls | nothing; one event per head and reason |
+| `NOT-ENQUEUED` | The record, target or history is insufficient, or the head is blocked by a draft, push, failure, conflict, `needs-agent`, queue removal or exhausted retries | nothing; one event per head and reason |
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it. After `--quiet-after` minutes (45) with no new commit and no new or edited comment, it wakes the session again (below) |
 
 A comment and label are added once for each head commit (a hidden marker
@@ -101,8 +101,8 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
 | `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main after required checks passed`: tell its builder to refresh. `draft is green but client-contract is red`: read that log |
-| `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The approved head went green and the shepherd enqueued it. Nothing to do; `MERGED` follows |
-| `NOT-ENQUEUED <number> <reason>` | An approved pull request was not enqueued, and why (a push since the approval: a reviewer approves the new head; red checks: its builder; a conflict: refresh it and approve the new head). Once per head and reason |
+| `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
+| `NOT-ENQUEUED <number> <reason>` | Check the reason. Send changed heads or incomplete records to a reviewer, failed checks to the builder and conflicts to the holder. Investigate drops and exhausted retries. Once per head and reason |
 | `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
 | `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
@@ -124,7 +124,7 @@ new commit or comment, unless the failing client contract has its own wake. The 
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
 
-- **The shepherd holds nothing.** It writes no label of its own and no comment. `hold` stays a person's or
+- **The shepherd never adds `hold`.** `hold` stays a person's or
   an agent's act: the main session labels a pull request `hold` when it marks it ready and starts a
   reviewer, and the reviewer approves the head it reviewed ([approved heads](#approved-heads)); the
   shepherd removes `hold` only in the one case where it enqueues that approved head. While `hold` is on a pull request
@@ -160,36 +160,47 @@ new commit or comment, unless the failing client contract has its own wake. The 
 
 ### Approved heads
 
-`Majik-Gaming/majik.project#220`. A reviewer who cannot wait for CI (every Codex reviewer, and any reviewer
-who pushed a fix) records its approval and ends; the shepherd enqueues the head when it goes green.
+A Claude or Codex reviewer who pushes a fix and cannot wait for CI can authorize the
+watcher to enqueue that exact head (`majik.project#220`). Keep `hold` on through review.
+Finish any refreshes and pushes, review the resulting head and get its SHA with
+`git rev-parse HEAD`. Post a fresh verdict with
+`gh pr comment <N> -R Majik-Gaming/majik --body-file <file>` and leave `hold` on.
 
-- **The record.** A pull request comment whose body *starts with* `<!-- review:approved <40-hex head sha> -->`,
-  posted after the reviewer's last push, by someone with write access (`authorAssociation` OWNER, MEMBER or
-  COLLABORATOR; the repository is public, so anyone else's comment counts for nothing). The verdict
-  comment can carry it. `gh pr comment <N> -R Majik-Gaming/majik --body-file <file>` writes it for a Claude and
-  a Codex reviewer alike. Only the full sha counts; a quotation, a prefix, a short sha or a marker later in the
-  comment is not a record. The poll reads it from the last 100 comments it already reads (it adds each
-  comment's `createdAt` and `authorAssociation` to the one query: no extra call).
-- **A push cancels it.** The sha is compared with the head of the same answer. Any later commit (a
-  builder's, a push by somebody else, a `pr-refresh.sh` merge of `main`) makes the comment name another
-  head, so it approves nothing and the pull request goes back to a reviewer. Deleting or editing the comment
-  withdraws it; so does labelling the pull request `needs-agent`. The merge call carries
-  `--match-head-commit <sha>`, so a push between the poll and the call is refused by GitHub too.
-- **Enqueued** (`ENQUEUED`) when, in one answer: it is not a draft; an approval names exactly the head and is
-  newer than any merge queue removal; every check on that head succeeded, was neutral or skipped (`build-test`
-  and `dco` included, and `client-contract`); GitHub reports `MERGEABLE` with no conflict; and it has no
-  auto-merge, no queue entry and no `needs-agent`. It runs `gh pr merge <N> --squash --auto
-  --match-head-commit <sha>`, the queue's own call; then removes `hold` if the pull request has it, and never
-  otherwise. A failed call is tried again after 5 minutes, three times at most, then said once. A recorded
-  `enqueued:<N>:<sha>` keeps it to one enqueue for each head, across restarts.
-- **Not enqueued** (`NOT-ENQUEUED <N> <reason>`, once for each head and reason, `hold` left as it is): a draft;
-  the approval names another head; checks failed on the approved head (they are named); conflicts with `main`;
-  labelled `needs-agent`; the approval is older than the queue's removal of the pull request; or the merge call
-  failed three times. Checks still running and mergeability still being computed are waits, not decisions: no
-  event, the next pass looks again.
-- **A person's limits.** Every agent shares one GitHub account, so the record is only as trustworthy as the
-  agents that write it: builders never post one (`builder.md`). `--dry-run` decides and prints and writes
-  nothing.
+- The first line must be exactly `<!-- review:approved <40-hex head sha> -->` with the
+  full SHA in either case, starting in column one. Put the verdict on subsequent lines.
+  Include just one marker. The most recent qualifying `<!-- review:start -->` comment
+  resets the review. The last matching verdict after it takes precedence.
+- Both PR comments must be unedited, unminimized, in the last 100, by the same OWNER,
+  MEMBER or COLLABORATOR. The approval must have a later creation time than the start.
+  The PR body, inline reviews, quotations and code blocks do not count. A shared login
+  does not identify an agent. Builders must never post either record.
+- The poll reads the comments, labels and timeline in the same query. The approval must
+  match the head and must not predate the commit. Its creation time must strictly follow
+  any queue removal, head force push or restoration, base change and ready-for-review
+  event. Even a force push back to an approved SHA requires another approval.
+- Only same-repository PRs targeting the enabled `main` queue in `Majik-Gaming/majik`
+  qualify. The PR must be out of draft and `MERGEABLE` without conflict. All labels must
+  fit the poll. There must be no `needs-agent`, auto-merge request or queue entry.
+- The complete check list must belong to this head. `build-test` and `dco` must report
+  successful check runs and `client-contract` must report. All other check runs, including
+  the contract, must succeed, be neutral or be skipped. Commit statuses must succeed.
+  Running checks, missing expected results, incomplete checks and unknown mergeability
+  wait for another pass. Terminal failures, including cancellations, are reported.
+
+The watcher runs `gh pr merge <N> -R Majik-Gaming/majik --squash --auto --match-head-commit <sha>`.
+Only a successful command allows removal of `hold`. The SHA guards against a racing push.
+The other conditions reflect the poll snapshot. To withdraw before enqueue, apply
+`needs-agent`, delete all applicable approvals and check the queue separately. Changing
+a comment cannot undo an issued merge request.
+
+The loop writes `ENQUEUED` once per PR and SHA on success, including any problem removing
+`hold`. A refusal writes `NOT-ENQUEUED` once per head and reason. If older comments are
+unavailable, check the review and post fresh records if needed. A rate limit stops the
+watcher. Other failures get at most three attempts per head, five minutes apart. This
+budget and successful enqueues survive normal state pruning and restarts. A drop after
+enqueue needs investigation. The watcher reports it and skips automatic drop refreshes
+even after removing `hold`. Check the removal and failed run before retrying.
+`--dry-run` makes no GitHub writes and records no decisions.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
 `tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
