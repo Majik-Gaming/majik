@@ -263,9 +263,9 @@ public static class CopyEffects
             Types = source.PrintedCardTypes.ToImmutableHashSet(),
             Subtypes = source.PrintedSubtypes.ToImmutableHashSet(),
             Supertypes = source.Supertypes.ToImmutableHashSet(),
-            Abilities = Keywords(keywords.Select(k => k.Name!)
-                .Concat((source.UpBackFace?.Keywords ?? Array.Empty<string>()).Where(name =>
-                    !keywords.Any(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))))),
+            Abilities = [.. keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Name!) { Value = k.Arg })),
+                .. Keywords((source.UpBackFace?.Keywords ?? Array.Empty<string>()).Where(name =>
+                    !keywords.Any(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))))],
             Power = numbers?.Power,
             Toughness = numbers?.Toughness,
         })

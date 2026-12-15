@@ -7583,7 +7583,6 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3b37a09baedf	When Zodiark enters, each player sacrifices half the non-God creatures they control of their choice, rounded down.	unique	triggered		1	1	0	0	Zodiark, Umbral God	not started		
 3b3b69030e2e	Equipped creature gets +N/+N, has "Whenever you cast a noncreature spell, this creature deals N damage to each opponent," and is a Wizard in addition to its other types.	unique	static		1	1	0	0	Black Mage's Rod	not started		
 3b3cf26846dd	Equip Elf {M}	unique	keyword		1	1	0	0	Lothlórien Blade	not started	#5337	
-3b3daa854beb	Double strike; bushido N	unique	static		1	1	0	0	Bushi Tenderfoot // Kenzo the Hardhearted	not started		
 3b402dd8174d	Equipped creature gets +N/+N and has protection from red and from white.	unique	static		1	1	1	0	Sword of War and Peace	implemented		
 3b4090c53671	When Orysa enters, draw N cards.	unique	triggered		1	1	0	0	Orysa, Tide Choreographer	not started		
 3b45a8a788a6	Target creature's controller reveals a card at random from their hand. ~ deals damage to that creature and that player equal to the revealed card's mana value.	unique	spell		1	1	0	0	Friendly Fire	not started		
@@ -7869,7 +7868,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 3d88762abd0d	Other creatures you control that are enchanted by Auras you control have base power and toughness N/N and have flying.	unique	static		1	1	0	0	Archon of the Wild Rose	not started		
 3d8877d7165c	Whenever a creature you control with defender dies, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.	unique	triggered		1	1	0	0	Rampart Architect	not started		
 3d8aecf912d1	{T}, Sacrifice this creature: Add {C}{C}. If any of that mana is spent on a creature spell, it gains haste until end of turn.	unique	mana		1	1	0	0	Generator Servant	not started		
-3d8b5e87eccd	Bushido N	candidate:3d8b5e87eccd	static		35	35	1	0	Araba Mothrider | Battle-Mad Ronin | Brothers Yamazaki	implemented	unowned	
+3d8b5e87eccd	Bushido N	candidate:3d8b5e87eccd	keyword		36	36	1	0	Araba Mothrider | Battle-Mad Ronin | Brothers Yamazaki	implemented	unowned	
 3d903cfc66dc	When you sacrifice this Aura, search your library for up to N basic land cards, put them onto the battlefield tapped, then shuffle.	unique	triggered		1	1	0	0	Ordeal of Nylea	not started		
 3d980ed9e5d8	Whenever another player loses the game, you gain life equal to that player's life total as the turn began.	unique	triggered		1	1	0	0	Sengir, the Dark Baron	not started		
 3d98c986a56a	Whenever you cast a spell that's N or more colors, you may gain N life for each of that spell's colors. Do this only once each turn.	unique	triggered		1	1	0	0	Ancient Cornucopia	not started		
@@ -10314,7 +10313,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 500dae93501b	As long as an opponent's life total is less than half their starting life total, Anya has indestructible.	unique	static		1	1	0	0	Anya, Merciless Angel	not started		
 5011508528e5	All Tribbles get +N/+N and are goaded.	unique	static		1	1	0	0	Koloth, Tribble Hunter	not started		
 501984bebe80	Domain — Whenever this creature deals combat damage to a player, put X +N/+N counters on target creature you control, where X is the number of basic land types among lands you control.	unique	triggered		1	1	0	0	Briar Hydra	not started	#4890	
-501cc57ef40e	Double strike	combat-keyword	keyword		119	119	27	25	Adorned Pouncer | Agrus Kos, Spirit of Justice | Angel of Destiny	per-card games	#5882	
+501cc57ef40e	Double strike	combat-keyword	keyword		120	120	27	25	Adorned Pouncer | Agrus Kos, Spirit of Justice | Angel of Destiny	per-card games	#5882	
 501cd0f73423	[mode] Cure Cancer — You gain N life.	unique	static		1	1	0	0	Sauron, Dino Devotee	not started		
 501efc3b961b	{M}: Attacking creatures you control get +X/+X until end of turn, where X is the number of attacking creatures.	unique	activated		1	1	0	0	Jazal Goldmane	not started		
 501fadd46de0	Landfall — Whenever a land you control enters, you may have this creature's base power and toughness become N/N until end of turn.	unique	triggered		1	1	0	0	Mirkwood Meditator	not started	#4890	

@@ -389,6 +389,7 @@ public static class CostReduction
     ///   2. plus the chosen value of X (<paramref name="xValue"/>; CR 601.2f:
     ///      the total includes it, so reductions and a minimum apply to it),
     ///      and the mana of additional costs paid with it (a kicker);
+    ///      and the hybrid and Phyrexian symbols as <paramref name="announced"/>;
     ///   3. plus cost increases (Thalia, Sphere of Resistance), less cost
     ///      reductions (a static, or an additional cost that reduces, such as
     ///      a March's exiled cards: <see cref="IReducesTotalCost"/>), the
@@ -408,7 +409,8 @@ public static class CostReduction
         IReadOnlyList<IAdditionalCost>? additional = null,
         SpellFace? face = null,
         int? xValue = null,
-        Player? activePlayer = null)
+        Player? activePlayer = null,
+        AnnouncedSymbols? announced = null)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         // CR 601.2f / 712.8 / 715.3b / 709.3 — one mechanism for every face:
@@ -417,11 +419,11 @@ public static class CostReduction
         if (face != null && card is Card concrete && !ReferenceEquals(concrete.CastFace, face))
         {
             using (concrete.ReadAsFace(face))
-                return TotalCost(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer);
+                return TotalCost(card, caster, allPlayers, alternative, additional, face, xValue, activePlayer, announced);
         }
         if (alternative is IPaysPartOfTotalCost partPayment)
         {
-            var locked = TotalCost(card, caster, allPlayers, alternative: null, additional, face, xValue, activePlayer);
+            var locked = TotalCost(card, caster, allPlayers, alternative: null, additional, face, xValue, activePlayer, announced);
             return partPayment.PayPartOf(locked);
         }
         // A face cast (a half, an adventure, a back face) starts from the
@@ -450,6 +452,9 @@ public static class CostReduction
         // bound on X read the same amount.
         if (caster.Game?.Commanders.TaxOn(card, caster) is > 0 and var tax)
             start = start.Combine(ManaCost.Parse("{" + tax + "}"));
+        // CR 601.2b then 601.2f — the announced hybrid and Phyrexian symbols
+        // are what the total is determined from.
+        if (announced != null) start = announced.Applied(start);
         var paidReduction = 0;
         if (additional != null)
             foreach (var reduces in additional.OfType<IReducesTotalCost>())

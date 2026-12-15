@@ -784,6 +784,12 @@ public static class Payment
     /// cannot be paid; null when each can (CR 601.2h).</summary>
     private static string? Unpayable(TotalCost cost, Player payer, bool paying = false)
     {
+        // A mana ability can change a convoking creature's colours. The
+        // same taps must still cover the part left out of the mana plan.
+        if (!cost.PaidAnotherWay.IsEmpty && !cost.Mana.IsZero
+            && cost.PaidAnotherWay.Any(part => part is ConvokeAdditionalCost)
+            && !TotalCostPayments.Rests(cost.Mana, cost.PaidAnotherWay).Contains(cost.ManaToPay))
+            return "The selected creatures can no longer pay the chosen mana (CR 702.51a).";
         if (cost.Spell is { } spell && cost.Alternative is { } alternative
             && (paying || !ObjectPayment.ConsumesObjects(alternative)) && !alternative.CanPayAtCast(spell, payer))
             return $"Cannot cast {spell.Name}: {alternative.Description} can no longer be paid (CR 601.2h).";

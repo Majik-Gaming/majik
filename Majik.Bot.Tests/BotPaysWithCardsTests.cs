@@ -159,6 +159,24 @@ public sealed class BotPaysWithCardsTests
         g.Card("Conclave Tribunal").Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    /// <summary>#3923 — the creatures pay the hybrid pips; with lands of
+    /// both colours the bot also answers which halves it announces (CR
+    /// 601.2b).</summary>
+    [Theory]
+    [InlineData("Wastes", "Wastes", "Wastes")]
+    [InlineData("Plains", "Island", "Island", "Island", "Plains")]
+    public async Task Convoke_TheBotPaysHybridPipsWithItsCreatures(params string[] lands)
+    {
+        var g = await Play(
+            new Side(Hand: new[] { "Merrow Skyswimmer" },
+                Battlefield: lands.Concat(new[] { "Savannah Lions", "Savannah Lions" }).ToArray()),
+            new Side());
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Merrow Skyswimmer", "two white creatures pay {W/U}{W/U} (#3923)");
+        g.Card("Merrow Skyswimmer").Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     [Fact]
     public async Task Escape_TheBotCastsFromItsGraveyardExilingOtherCards()
     {
