@@ -51,7 +51,7 @@ populate	1	0	1	1	per-card games	unowned	spell		5/6	0	per-card games	the six scen
 powerstone	2	0	6	6	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 printed-self-blocking	3	0	19	20	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 proliferate	2	0	6	6	reader exists	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
-regenerate-self	3	2	111	112	reader exists	unowned	activated	30	12/12	0	definition-built	
+regenerate-self	3	3	111	112	family proved	unowned	activated	30	12/12	0	definition-built	
 reinforce	2	0	11	11	per-card games	unowned	static		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 royal-role	1	0	2	2	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 sacrifice-for-a-basic-land	2	0	9	9	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
