@@ -87,7 +87,23 @@ internal static class LegacyBoard
         return null;
     }
 
-    private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null)
+    /// <summary>CR 601.2a, 611.3a. Read a spell's granted abilities in the same view for the offer and the cast.</summary>
+    internal static ObjectCharacteristics? CastCharacteristics(ICard spell, Player caster)
+    {
+        if (spell is not Card card || caster.Game is not { } game) return null;
+        var effects = game.Services.Effects.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            if (effects[i] is not IDefinedEffect { Def.Affects: ZoneSelector { Zone: ZoneType.Stack } }
+                || effects[i].Layer != Layer.Abilities || !effects[i].IsLive()) continue;
+            var view = Capture(game, null, castCard: card, castBy: caster).Compute();
+            return view.TryGet(card.Ref, out var characteristics) ? characteristics : null;
+        }
+        return null;
+    }
+
+    private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null,
+        Card? castCard = null, Player? castBy = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         var layers = game.Services.Effects;
@@ -110,8 +126,10 @@ internal static class LegacyBoard
                 {
                     if (cards[i] is not Card card || byRef.ContainsKey(card.Ref)) continue;
                     if (ReferenceEquals(card, entry?.Card)) continue;
-                    var captured = Captured.Of(card, zone, player, layers,
-                        zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster : null);
+                    var captured = ReferenceEquals(card, castCard)
+                        ? Captured.Of(card, ZoneType.Stack, player, layers, castBy!.Ref)
+                        : Captured.Of(card, zone, player, layers,
+                            zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster : null);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
                 }

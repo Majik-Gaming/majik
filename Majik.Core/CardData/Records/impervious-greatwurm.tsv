@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impervious Greatwurm	hash	21f9e53f823a053b	
+Impervious Greatwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G}{G}{G} Creature — Wurm 16/16
+Impervious Greatwurm	1	family:convoke(convoke)	Convoke
+Impervious Greatwurm	2	family:indestructible(this)	Indestructible

@@ -138,7 +138,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             if (context.Mana.CanPayWithAnySource(Matched(total, left), spend, card)) return true;
             // CR 601.2g-h — some objects, each paying for one mana, leave what
             // the mana pays with them set aside: the one search, over every source.
-            var kinds = TotalCostPayments.KindsOn(card);
+            var kinds = TotalCostPayments.KindsOn(card, caster);
             if (kinds.Count == 0) return false;
             var carried = already ?? [];
             kinds = kinds.Where(kind => !carried.Any(p => p.GetType() == kind.Build(card, []).GetType())).ToList();

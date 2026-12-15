@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -128,13 +129,29 @@ public static class TotalCostPayments
             PaysItsColours: true),
     ];
 
-    /// <summary>The kinds <paramref name="spell"/> has, read from its keyword markers.</summary>
-    public static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell)
+    /// <summary>The kinds the card has, read from its keyword markers.</summary>
+    public static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell) => KindsOn(spell, null);
+
+    // A cast also reads abilities granted on the stack (CR 611.3a).
+    internal static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell, Player? caster)
     {
         ArgumentNullException.ThrowIfNull(spell);
+        if (caster is not null && LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
+            return Kinds.Where(kind => characteristics.HasKeyword(kind.Keyword)).ToList();
         var keywords = spell.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         if (keywords.Count == 0) return [];
         return Kinds.Where(kind => keywords.Any(k => string.Equals(k, kind.Keyword, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
+    internal static bool HasConvoke(ICard spell, Player caster)
+    {
+        const string convoke = "Convoke";
+        if (LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
+            return characteristics.HasKeyword(convoke);
+        foreach (var ability in spell.Abilities)
+            if (ability is KeywordAbility marker && marker.Keyword.Equals(convoke, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
     }
 
     /// <summary>The mana left of <paramref name="total"/> once every
@@ -206,7 +223,7 @@ public static class TotalCostPayments
         ArgumentNullException.ThrowIfNull(total);
 
         var result = new List<IPaysPartOfTotal>();
-        var kinds = KindsOn(spell);
+        var kinds = KindsOn(spell, caster);
         if (kinds.Count == 0) return result;
 
         var carried = (already ?? []).OfType<IPaysPartOfTotal>().ToList();

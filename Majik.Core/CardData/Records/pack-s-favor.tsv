@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pack's Favor	hash	30977801be9667d8	
+Pack's Favor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Pack's Favor	1	family:convoke(convoke)	Convoke
+Pack's Favor	2	family:target-creature-gets(+3/+3)	Target creature gets +3/+3 until end of turn.
