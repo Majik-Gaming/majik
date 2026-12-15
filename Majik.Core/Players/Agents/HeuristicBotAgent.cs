@@ -1244,7 +1244,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     /// flier counts as a potential blocker for our flier).</summary>
     private static bool IsSuicidalAttack(Permanent atk, IReadOnlyList<Permanent> defenders)
     {
-        if (defenders.Count == 0) return false;
+        if (defenders.Count == 0 || Majik.Core.Combat.CombatAbilities.CantBeBlocked(atk)) return false;
         // Unblockable shortcut: flying with no flying/reach defenders.
         var hasFlying = Majik.Core.Combat.CombatAbilities.HasFlying(atk);
         if (hasFlying)
@@ -1269,6 +1269,16 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     }
 
     public Task<BlockPlan> DeclareBlockersAsync(GameContext ctx, IReadOnlyList<Permanent> attackersAll, IReadOnlyList<Permanent> eligibleBlockersAll, CancellationToken ct = default)
+    {
+        var plan = ProposeBlocks(ctx, attackersAll, eligibleBlockersAll);
+        // CR 509.1b–c — settle restrictions and requirements across the entire declaration.
+        var request = ctx.BlockDeclaration
+            ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
+        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+    }
+
+    internal static BlockPlan ProposeBlocks(GameContext ctx, IReadOnlyList<Permanent> attackersAll,
+        IReadOnlyList<Permanent> eligibleBlockersAll)
     {
         // Every attacking creature is blocked on its merits, whatever it was
         // before it became one. An animated land is not chosen as a blocker.
@@ -1407,13 +1417,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             }
         }
 
-        // CR 509.1b / 509.1c — the per-attacker picks above don't weigh the
-        // rules on the whole declaration ("must be blocked by all able",
-        // "can't block alone"); settle them the engine's way.
-        var plan = new BlockPlan(assignments);
-        var request = ctx.BlockDeclaration
-            ?? new Majik.Core.Combat.BlockRequest(ctx.Self, attackersAll, eligibleBlockersAll);
-        return Task.FromResult(request.Check(plan) is null ? plan : request.Repair(plan));
+        return new BlockPlan(assignments);
     }
 
     // ----- combat-block helpers -----

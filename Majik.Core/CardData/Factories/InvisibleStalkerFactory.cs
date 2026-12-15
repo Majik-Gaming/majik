@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -34,25 +35,9 @@ namespace Majik.Core.CardData.Factories;
 ///   an opponent controls (CR 702.11b). Same shape as the Hexproof rider on
 ///   <see cref="SigardaHostOfHeronsFactory"/> /
 ///   <see cref="GeistOfSaintTraftFactory"/>.
-/// - <b>"This creature can't be blocked." (CR 509.1c)</b> — registered on
-///   the supplied <see cref="ContinuousEffectsService"/> as a non-expiring
-///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBeBlocked"/> scoped to this
-///   creature; <see cref="Majik.Core.Combat.CombatValidator"/> consults the
-///   restriction during block declaration. An "Unblockable"
-///   <see cref="KeywordAbility"/> marker is also attached so card-text /
-///   keyword scans observe the rider on the shape-only path (no live
-///   effects service). Identical shape to the analogue
-///   <see cref="BlightedAgentFactory"/>.
+/// - <b>Can't be blocked (CR 509.1b)</b> — <see cref="CombatAbilities.Unblockable"/> is read through layer 6.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"Can't be blocked" without a continuous-effects service</b>: the
-///   shape-only <see cref="Create(Player)"/> path attaches the Unblockable
-///   keyword marker but does NOT install the
-///   <c>RuleEffects.Cant</c> — <see cref="Majik.Core.Combat.CombatValidator"/>
-///   without an effects service still allows blocks. Production callers
-///   thread the live service via the (owner, effects) overload. Same posture
-///   as <see cref="BlightedAgentFactory"/>.
 /// </summary>
 [CardName("Invisible Stalker")]
 public static class InvisibleStalkerFactory
@@ -61,27 +46,15 @@ public static class InvisibleStalkerFactory
     public const string Slug = "invisible-stalker";
 
     /// <summary>
-    /// Construct Invisible Stalker with no continuous-effects service. The
-    /// Hexproof + Unblockable keyword markers are attached for card-text
-    /// inspection (Hexproof is fully live — TargetLegality reads the marker),
-    /// but the live "can't be blocked" combat restriction is NOT registered.
-    /// Suitable for shape / dispatcher tests. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
+    /// Construct Invisible Stalker for the named card dispatcher.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
     /// <summary>
-    /// Construct Invisible Stalker with an optional
-    /// <see cref="ContinuousEffectsService"/>. When the service is supplied
-    /// the "can't be blocked" rider is registered as a non-expiring
-    /// <c>RuleEffects.Cant</c> bound to the stalker so
-    /// <see cref="Majik.Core.Combat.CombatValidator"/> rejects block
-    /// declarations targeting it (CR 509.1c).
+    /// Construct Invisible Stalker with its intrinsic blocking restriction.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. May be null — the
-    /// unblockable restriction is then skipped (keyword marker still attached
-    /// for inspection).</param>
+    /// <param name="effects">The calling factory’s effects service.</param>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -99,24 +72,7 @@ public static class InvisibleStalkerFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Hexproof", card, owner));
 
-        // ----------------------------------------------------------------
-        // "This creature can't be blocked." — CR 509.1c.
-        //
-        // Keyword marker covers the card-text / inspection surface; the
-        // working combat restriction is registered on the supplied
-        // ContinuousEffectsService (no-op on the shape-only path). The
-        // restriction does not expire at end of turn — Invisible Stalker is
-        // permanently unblockable while on the battlefield. Benign
-        // off-battlefield: CombatValidator only consults it during block
-        // declaration on live battlefield creatures. Same shape as the
-        // analogue BlightedAgentFactory.
-        // ----------------------------------------------------------------
-        card.AddAbility(new KeywordAbility("Unblockable", card, owner));
-
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBeBlocked,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.Unblockable, card, owner));
 
         return card;
     }

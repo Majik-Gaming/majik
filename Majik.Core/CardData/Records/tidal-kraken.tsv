@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidal Kraken	hash	e7e011964490e7e8	
+Tidal Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U}{U} Creature — Kraken 6/6
+Tidal Kraken	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

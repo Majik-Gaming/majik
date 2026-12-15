@@ -1,0 +1,5 @@
+card	line	proved by	text
+Long-Finned Skywhale	hash	e4f8e36708d8448c	
+Long-Finned Skywhale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Whale 4/3
+Long-Finned Skywhale	1	family:combat-keyword(flying)	Flying
+Long-Finned Skywhale	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

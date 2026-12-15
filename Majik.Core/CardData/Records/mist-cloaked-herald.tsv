@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mist-Cloaked Herald	hash	714e3bf1e2563426	
+Mist-Cloaked Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Warrior 1/1
+Mist-Cloaked Herald	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

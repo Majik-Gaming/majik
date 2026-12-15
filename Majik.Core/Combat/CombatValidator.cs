@@ -98,90 +98,10 @@ public class CombatValidator
             return false;
         }
 
-        // CR 509.1a — only creatures block; an animated land qualifies via its
-        // effective type (CR 613.1c), a plain land does not.
-        if (!creature.IsEffectivelyCreature())
-        {
-            return false;
-        }
-
-        // Creature must be controlled by defending player (Rule 509.1a)
-        if (creature.Controller != defendingPlayer)
-        {
-            return false;
-        }
-
-        // Creature must be on the battlefield (Rule 509.1b)
-        if (creature.Zone != ZoneType.Battlefield)
-        {
-            return false;
-        }
-
-        // Creature must be untapped (Rule 509.1c)
-        if (creature.IsTapped)
-        {
-            return false;
-        }
-
-        // Intrinsic "can't block" restriction (CR 509.1a) — a printed / granted
-        // "This creature can't block." static (e.g. Mirrex's Phyrexian Mite token
-        // with its quoted "This token can't block."). Distinct from the per-turn
-        // effect-installed CannotBlock restriction checked below.
-        if (CombatAbilities.HasCantBlock(creature))
-        {
-            return false;
-        }
-
-        // Creature must be able to block flying if attacker has flying (Rule 509.1d)
-        if (CombatAbilities.HasFlying(attacker.Creature) && !CombatAbilities.CanBlockFlying(creature))
-        {
-            return false;
-        }
-
-        // CR 509.1b — "This creature can block only creatures with flying"
-        // (Brazen Borrower, Shacklegeist, Pinnacle Emissary's Drone token). The
-        // SYMMETRIC counterpart to the flyer check above: such a blocker may be
-        // declared only against an attacker that has flying. A non-flying
-        // attacker can't be blocked by it.
-        if (CombatAbilities.CanBlockOnlyCreaturesWithFlying(creature)
-            && !CombatAbilities.HasFlying(attacker.Creature))
-        {
-            return false;
-        }
-
-        // CR 702.16e — attacker with protection from blocker's colour can't
-        // be blocked by that colour. Check both directions: attacker's
-        // protection vs blocker, and blocker's protection vs attacker
-        // (the latter being relevant for combat damage but not strictly
-        // for the block declaration; here we enforce only the attacker
-        // side, which is the canonical "can't be blocked" interaction).
-        if (AttackerProtectedFromBlocker(attacker.Creature, creature))
-        {
-            return false;
-        }
-
-        // Per-turn CannotBlock restriction (CR 509.1c) — installed by Falter,
-        // Magmatic Chasm, "<modifier> creatures can't block this turn", and
-        // the target-creature single-creature variants.
-        if (_effects?.HasRestriction(creature, CombatRestriction.CannotBlock) == true)
-        {
-            return false;
-        }
-
-        // Per-turn CannotBeBlocked restriction on the attacker (CR 702.x) —
-        // installed by Slip Through Space / Trailblazer evasion grants. The
-        // attacker is the creature inside the Attacker wrapper.
-        if (_effects?.HasRestriction(attacker.Creature, CombatRestriction.CannotBeBlocked) == true)
-        {
-            return false;
-        }
-
-        return true;
+        // CR 509.1a — only the defending player's untapped battlefield creatures can block.
+        return creature.Controller == defendingPlayer && creature.Zone == ZoneType.Battlefield
+            && !creature.IsTapped && BlockLegality.CanBlock(creature, attacker.Creature, out _, _effects);
     }
-
-    // CR 702.16f — the one protection predicate (#3892).
-    private static bool AttackerProtectedFromBlocker(Permanent attacker, Permanent blocker) =>
-        Majik.Core.Rules.Protection.IsProtectedFrom(attacker, blocker);
 
     /// <summary>
     /// Check if a player can be attacked.

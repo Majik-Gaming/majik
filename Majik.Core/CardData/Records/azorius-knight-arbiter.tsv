@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Knight-Arbiter	hash	a35896aedb14a2fa	
+Azorius Knight-Arbiter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Creature — Human Knight 2/5
+Azorius Knight-Arbiter	1	family:combat-keyword(vigilance)	Vigilance
+Azorius Knight-Arbiter	2	family:blocking-restriction(unblockable)	This creature can't be blocked.

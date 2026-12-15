@@ -1,0 +1,4 @@
+card	line	proved by	text
+Latch Seeker	hash	ff39fa9dd4cc4d2d	
+Latch Seeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Spirit 3/1
+Latch Seeker	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -17,18 +18,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 ///
 /// - 2/1 Zombie with mana cost {B}, owner / controller stamped.
-/// - <b>"Gravecrawler can't block." (CR 509.1c)</b> — registered on the
-///   supplied <see cref="ContinuousEffectsService"/> as a non-expiring
-///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBlock"/> scoped to Gravecrawler
-///   (same shape as <see cref="BloodghastFactory"/>'s can't-block rider).
-///   <see cref="Majik.Core.Combat.CombatValidator"/> consults the
-///   restriction directly. A <see cref="KeywordAbility"/> "Defender"-style
-///   "Cannot Block" marker is NOT attached — the only inspection surface
-///   is the registered restriction (mirrors Bloodghast). The single-arg
-///   <see cref="Create(Player)"/> path attaches the card shape but does
-///   NOT register the restriction (no effects service available); use
-///   the two-arg overload for production wiring.
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 ///
 /// ## Deferred (v1 gaps)
 ///
@@ -53,11 +43,6 @@ namespace Majik.Core.CardData.Factories;
 ///   () => controller.Zones.Battlefield.GetCards().Any(c =>
 ///   c.HasSubtype(CardSubtype.Zombie)))</c> call alongside the existing
 ///   can't-block registration.
-/// - The shape-only <see cref="Create(Player)"/> path skips the
-///   <c>RuleEffects.Cant</c> registration entirely (no
-///   effects service to register against); production callers thread the
-///   live service via the two-arg overload (same posture as
-///   <see cref="BlightedAgentFactory"/>'s can't-be-blocked rider).
 /// </summary>
 [CardName("Gravecrawler")]
 public static class GravecrawlerFactory
@@ -68,24 +53,15 @@ public static class GravecrawlerFactory
     public const int Toughness = 1;
 
     /// <summary>
-    /// Construct Gravecrawler with no continuous-effects service. The card
-    /// has the correct shape (name, type, P/T, mana cost, subtype) but the
-    /// can't-block restriction is NOT registered (no service to register
-    /// against). Suitable for shape / dispatcher tests.
+    /// Construct Gravecrawler for the named card dispatcher.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
     /// <summary>
-    /// Construct Gravecrawler with an optional
-    /// <see cref="ContinuousEffectsService"/>. When the service is supplied
-    /// the "can't block" rider is registered as a non-expiring
-    /// <c>RuleEffects.Cant</c> bound to Gravecrawler so
-    /// <see cref="Majik.Core.Combat.CombatValidator"/> rejects block
-    /// declarations naming it (CR 509.1c).
+    /// Construct Gravecrawler with its intrinsic blocking restriction.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. May be null —
-    /// the can't-block restriction is then skipped (shape only).</param>
+    /// <param name="effects">The calling factory’s effects service.</param>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -100,17 +76,7 @@ public static class GravecrawlerFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // "Gravecrawler can't block." — CR 509.1c.
-        // Permanent restriction (expiresAtEndOfTurn = false) registered on
-        // the ContinuousEffectsService so CombatValidator.CanBlock returns
-        // false for this creature. Mirrors Bloodghast's permanent
-        // can't-block restriction (same shape, same gate).
-        // ----------------------------------------------------------------
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
         // "You may cast Gravecrawler from your graveyard as long as you
         // control a Zombie." — DEFERRED. See class xmldoc Deferred section

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -36,16 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// - 3/2 Artifact Creature — Construct at printed cost {2}; owner /
 ///   controller wired.
 ///
-/// - <b>"This creature can't block." (CR 509.1c)</b> — registered on the
-///   supplied <see cref="ContinuousEffectsService"/> as a non-expiring
-///   <c>RuleEffects.Cant</c> with
-///   <see cref="CombatRestriction.CannotBlock"/> scoped to Scrapheap
-///   Scrounger (identical shape to <see cref="GravecrawlerFactory"/> /
-///   Bloodghast). <see cref="Majik.Core.Combat.CombatValidator"/> consults
-///   the restriction directly. The single-arg <see cref="Create(Player)"/>
-///   path attaches the card shape + the activated ability but does NOT
-///   register the restriction (no effects service available); use the
-///   two-arg overload for production wiring.
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 ///
 /// - <b>"{1}{B}, Exile another creature card from your graveyard: Return
 ///   this card from your graveyard to the battlefield." (CR 602)</b>: an
@@ -63,10 +55,6 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Notes
 ///
-/// - The shape-only <see cref="Create(Player)"/> path skips the
-///   <c>RuleEffects.Cant</c> registration (no effects service
-///   to register against); production callers thread the live service via
-///   the two-arg overload (same posture as <see cref="GravecrawlerFactory"/>).
 /// </summary>
 [CardName("Scrapheap Scrounger")]
 public static class ScrapheapScroungerFactory
@@ -78,27 +66,16 @@ public static class ScrapheapScroungerFactory
     public const string ActivationManaCost = "{1}{B}";
 
     /// <summary>
-    /// Construct Scrapheap Scrounger with no continuous-effects service. The
-    /// card has the correct shape (name, types, Construct subtype, {2}, 3/2)
-    /// and the graveyard-recursion activated ability is attached, but the
-    /// "can't block" restriction is NOT registered (no service to register
-    /// against). Suitable for shape / dispatcher tests. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
+    /// Construct Scrapheap Scrounger for the named card dispatcher.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
     /// <summary>
-    /// Construct Scrapheap Scrounger with an optional
-    /// <see cref="ContinuousEffectsService"/>. When the service is supplied
-    /// the "can't block" rider is registered as a non-expiring
-    /// <c>RuleEffects.Cant</c> bound to Scrounger so
-    /// <see cref="Majik.Core.Combat.CombatValidator"/> rejects block
-    /// declarations naming it (CR 509.1c). The graveyard-recursion activated
-    /// ability is attached regardless of the service.
+    /// Construct Scrapheap Scrounger with its intrinsic blocking restriction.
+    /// The graveyard-recursion activated ability is attached on every build.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. May be null — the
-    /// can't-block restriction is then skipped (shape only).</param>
+    /// <param name="effects">The calling factory’s effects service.</param>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -110,17 +87,7 @@ public static class ScrapheapScroungerFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // "This creature can't block." — CR 509.1c.
-        // Permanent restriction (expiresAtEndOfTurn = false) registered on
-        // the ContinuousEffectsService so CombatValidator.CanBlock returns
-        // false for Scrounger. Mirrors Gravecrawler's permanent can't-block
-        // restriction (same shape, same gate).
-        // ----------------------------------------------------------------
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
         // ----------------------------------------------------------------
         // {1}{B}, Exile another creature card from your graveyard:

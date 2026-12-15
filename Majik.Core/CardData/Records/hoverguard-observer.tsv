@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hoverguard Observer	hash	b27a0d7d1517ddaf	
+Hoverguard Observer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Drone 3/3
+Hoverguard Observer	1	family:combat-keyword(flying)	Flying
+Hoverguard Observer	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

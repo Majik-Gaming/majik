@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talas Warrior	hash	015d845b3caf181d	
+Talas Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Pirate Warrior 2/2
+Talas Warrior	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
