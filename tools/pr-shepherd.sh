@@ -377,7 +377,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|reviewed):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|reviewed|review-unknown):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -800,9 +800,11 @@ for pr in (node for page in prs for node in page['nodes']):
     if (not pr['isDraft'] and not held and not reviewed
             and not auto and queue is None and not events
             and not labels & {needs_label, watch_label} and not conflicting
-            and 'ready:%d:%s' % (num, sha) not in state
             and green_verdict(commit, sha) == 'ready'
             and now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
+        # Subsequent passes still leave the pull request to the review handoff.
+        if 'ready:%d:%s' % (num, sha) in state:
+            continue
         if review_unknown:
             if 'review-unknown:%d:%s' % (num, sha) not in state:
                 why = 'green; check older comments for a review start before assigning a reviewer'

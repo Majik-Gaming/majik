@@ -1881,13 +1881,15 @@ check "and nothing is written to GitHub" no_writes
 world "$(green_pr 201)"
 shep --once
 check "said once" lacks "READY"
+check "later passes leave the same head waiting for review without writing" no_writes
 world '[{"n":201,"sha":"beef","contexts":'"$CI_GREEN"'}]'
 shep --once
 check "an unreviewed new head is READY" has "201 READY"
-world '[{"n":201,"sha":"cafe","comments":["<!-- review:start --> Review started."],"committed":900,"updated":900,"contexts":'"$CI_GREEN"'}]'
+world '[{"n":201,"sha":"beef","comments":["<!-- review:start --> Review started."],"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 shep --once
-check "not again when a reviewer starts and pushes" lacks "READY"
-check "no hold label and no DELETE: only the unqueued triage of a pull request old enough is written" test "$(count_calls "labels[]=hold")" == 0 -a "$(count_calls "DELETE")" == 0
+check "after a review starts the normal unqueued triage applies" has "201 UNQUEUED green for 25 min"
+check "unqueued triage applies needs-agent" called "issues/201/labels -f labels[]=needs-agent"
+check "no hold label and no DELETE" test "$(count_calls "labels[]=hold")" == 0 -a "$(count_calls "DELETE")" == 0
 
 # The draft was reported: marking it ready (and the session's hold) does not report it again.
 fresh
@@ -1928,9 +1930,9 @@ check "a quoted marker is no review" has "203 READY"
 fresh
 world "$(green_pr 204 '"comments":["<!-- review:start --> Review started."]')"
 shep --once
-world "$(green_pr 204)"
+world "$(green_pr 204 '"sha":"cafe"')"
 shep --once
-check "a review once seen is remembered" lacks "204 READY"
+check "a review once seen is remembered after a new head and an omitted marker" lacks "204 READY"
 
 # After a lost state directory, "once for each head" cannot be read from the state:
 # what GitHub says (a review start, a hold) still stops READY; where it says nothing,
@@ -1948,7 +1950,7 @@ rm -f "$T/state"
 shep --once
 check "lost state: a held pull request out of draft is not READY again" lacks "205 READY"
 fresh
-world "$(green_pr 205 '"committed":900,"updated":900')"
+world "$(green_pr 205 '"committed":1500,"updated":1500')"
 shep --once
 check "(READY the first time)" has "205 READY"
 rm -f "$T/state"
@@ -2029,6 +2031,10 @@ loop 2
 check "out of draft too: one WAKE to look at the older comments" test "$(event_count 'WAKE 207 ')" == 1
 check "and no READY" test "$(event_count 'READY 207 ')" == 0
 check "and nothing written" no_writes
+now_is $((1800000000 + 4 * 86400))
+loop 1
+check "the older-comments wake survives normal state pruning" test "$(event_count 'WAKE 207 ')" == 1
+now_is 1800000000
 
 # A held pull request out of draft that waits for a reviewer too long wakes; a held
 # conflict is the holder's.

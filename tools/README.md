@@ -117,11 +117,13 @@ wakes once per head (`red draft, no activity`) unless its failing client contrac
 - **`READY`** is said for a green draft (above) and for a green pull request out of draft with no
   reviewer, once for each head commit. The second needs: no `hold`, no `needs-agent`, no `shepherd`
   label, no review start comment (`<!-- review:start -->`, which the reviewer posts first), no auto-merge
-  request, no queue entry or queue event, no conflict, and 90 s since the last push (auto-merge may be on its
-  way). On a draft only a review start or `needs-agent` hides it, not `hold`. A pull request
+  request, no queue entry or queue event, no conflict, and 90 s since the later of the commit time and the
+  last pull request update (giving auto-merge time to settle). On a draft only a review start or `needs-agent`
+  hides it, not `hold`. A pull request
   whose older comments the poll cannot all read (it reads the last 100) and that has no recorded review
   start is not called `READY`: it wakes the session once for each head (`WAKE <n> green; check older comments
-  for a review start before assigning a reviewer`).
+  for a review start before assigning a reviewer`). The review handoff stays in effect while the pull
+  request meets these conditions. Ordinary `UNQUEUED` triage still applies after a review has started.
 - **Once for each head after a lost state directory.** "Once" is kept in the state file (`ready:<n>:<sha>`).
   If that file is lost, a head GitHub still shows as taken is not said again: a review start comment, or
   (out of draft) a `hold`. Otherwise one `READY` repeats for that head: a draft, and a pull request out of draft
