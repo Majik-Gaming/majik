@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daybreak Charger	hash	007cdd291a546021	
+Daybreak Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Unicorn 3/1
+Daybreak Charger	1	family:pump-until-end-of-turn(enters;2;0)	When this creature enters, target creature gets +2/+0 until end of turn.

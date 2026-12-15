@@ -58,6 +58,11 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
 
     /// <summary>"target creature".</summary>
     public static TargetSpec Creature() => Target("target creature");
+
+    /// <summary>One creature on the battlefield, represented by a typed filter (CR 115.1d).</summary>
+    internal static TargetSpec CreaturePermanent { get; } =
+        new(Selector.Permanents(ObjectFilter.Is(Cards.Types.CardType.Creature)), 1, 1, new()) { Description = "target creature" };
+
     /// <summary>"target creature you control".</summary>
     public static TargetSpec CreatureYouControl() => Target("target creature you control");
     /// <summary>"target creature you don't control".</summary>
