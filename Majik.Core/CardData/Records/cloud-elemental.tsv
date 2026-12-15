@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloud Elemental	hash	75e0e47cda29d6a9	
+Cloud Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental 2/3
+Cloud Elemental	1	family:combat-keyword(flying)	Flying
+Cloud Elemental	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

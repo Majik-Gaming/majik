@@ -121,7 +121,6 @@ Mystic Sanctuary	islandCountProvider	Factory-direct test of the Island count. Gr
 Nahiri, the Harbinger	targetResolver	Legacy factory overload retained until #4631.
 Narcomoeba	agent	Legacy factory overload retained until #4631.
 Narnam Renegade	turnStateResolver	Legacy factory overload retained until #4631.
-Narset, Parter of Veils	opponentResolver	Legacy factory overload retained until #4631.
 Necropede	agent	Legacy factory overload retained until #4631.
 Nykthos, Shrine to Nyx	chosenColor	Legacy factory overload retained until #4631.
 Oko, Thief of Crowns	battlefieldResolver	Legacy factory overload retained until #4631.
@@ -161,7 +160,6 @@ Sorin, Imperious Bloodlord	handVampireResolver	Legacy factory overload retained 
 Sorin, Imperious Bloodlord	ownCreatureResolver	Legacy factory overload retained until #4631.
 Sorin, Imperious Bloodlord	sacrificeVampireResolver	Legacy factory overload retained until #4631.
 Spell Queller	onExiledCardReleased	Legacy factory overload retained until #4631.
-Spirit of the Labyrinth	playerResolver	Legacy factory overload retained until #4631.
 Spiteful Prankster	isControllersTurn	Legacy factory overload retained until #4631.
 Spiteful Prankster	targetResolver	Legacy factory overload retained until #4631.
 Spymaster's Vault	turnState	Factory-direct test seam. The game reads turn history during resolution.

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 
@@ -19,12 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Flying</b> (CR 702.9): <see cref="KeywordAbility"/> marker read by
 ///   <c>CombatAbilities.HasFlying</c> for evasion in the combat validator —
 ///   same wire-up shape as <see cref="FaerieSeerFactory"/>.
-/// - <b>"This creature can't block." (CR 509.1c)</b>: the same non-expiring
-///   <c>RuleEffects.Cant</c> rider as
-///   <see cref="BloodsoakedChampionFactory"/> / <see cref="GravecrawlerFactory"/>
-///   / Bloodghast — <see cref="CombatRestriction.CannotBlock"/> scoped to this
-///   creature. <see cref="Majik.Core.Combat.CombatValidator"/> consults the
-///   restriction directly when validating block declarations.
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 ///
 /// The base card shape (name / Creature type / Vampire Scout subtypes /
 /// {1}{B} cost / 2/1 body) is materialised from the embedded JSON definition
@@ -40,20 +36,9 @@ namespace Majik.Core.CardData.Factories;
 ///   Color identity black (derived from the {B} pip per CR 202.2c). Mana
 ///   value 2 (CR 202.3).
 /// - <b>Flying</b> (CR 702.9): <see cref="KeywordAbility"/> marker.
-/// - <b>"This creature can't block." (CR 509.1c)</b>: non-expiring
-///   <see cref="CombatRestriction.CannotBlock"/> rider, registered only when a
-///   <see cref="ContinuousEffectsService"/> is supplied (the shape-only
-///   dispatcher path has no service, mirroring Bloodsoaked Champion /
-///   Gravecrawler).
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 ///
-/// ## Wiring overloads
-/// - <see cref="Create(Player)"/> — shape + Flying only. The can't-block rider
-///   is NOT registered (no effects service available). This is the overload
-///   <see cref="NamedCardFactory"/> dispatches to.
-/// - <see cref="Create(Player, ContinuousEffectsService?)"/> — full wiring.
-///   When the service is supplied the can't-block restriction is registered so
-///   <see cref="Majik.Core.Combat.CombatValidator"/> rejects block
-///   declarations naming this creature (CR 509.1c).
+/// The named card dispatcher uses the single-argument factory.
 /// </summary>
 [CardName("Vampire Interloper")]
 public static class VampireInterloperFactory
@@ -70,24 +55,15 @@ public static class VampireInterloperFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Construct Vampire Interloper with no continuous-effects service. The
-    /// card has the correct shape (name, type, P/T, mana cost, subtypes) and
-    /// the Flying keyword, but the can't-block restriction is NOT registered
-    /// (no service to register against). Suitable for shape / dispatcher tests.
+    /// Construct Vampire Interloper for the named card dispatcher.
     /// </summary>
     public static Creature Create(Player owner) => Create(owner, effects: null);
 
     /// <summary>
-    /// Construct Vampire Interloper with an optional
-    /// <see cref="ContinuousEffectsService"/>. When the service is supplied the
-    /// "can't block" rider is registered as a non-expiring
-    /// <c>RuleEffects.Cant</c> bound to this creature so
-    /// <see cref="Majik.Core.Combat.CombatValidator"/> rejects block
-    /// declarations naming it (CR 509.1c).
+    /// Construct Vampire Interloper with its intrinsic blocking restriction.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service. May be null — the
-    /// can't-block restriction is then skipped (shape + Flying only).</param>
+    /// <param name="effects">The calling factory’s effects service.</param>
     public static Creature Create(Player owner, ContinuousEffectsService? effects)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -106,17 +82,7 @@ public static class VampireInterloperFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        // ----------------------------------------------------------------
-        // "This creature can't block." — CR 509.1c.
-        // Permanent restriction (expiresAtEndOfTurn = false) registered on
-        // the ContinuousEffectsService so CombatValidator.CanBlock returns
-        // false for this creature. Mirrors Bloodsoaked Champion /
-        // Gravecrawler / Bloodghast (same shape, same gate).
-        // ----------------------------------------------------------------
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
         return card;
     }

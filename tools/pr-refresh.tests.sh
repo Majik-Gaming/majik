@@ -32,6 +32,9 @@ unlisted() ( # unlisted <tree>
     load_tables "$repo/scripts" || { echo "$TABLES_PROBLEM" >&2; exit 1; }
     cd "$1" || exit 2
     status=0
+    local retired
+    retired=$(tracked_catalog_views "$1") || exit 2
+    [[ -z $retired ]] || { printf 'retired catalog views are tracked:\n%s\n' "$retired"; status=1; }
     while IFS= read -r path; do
         [[ $path != scripts/generated-tables.tsv ]] || continue
         classify_path "$path"
@@ -144,6 +147,7 @@ cat >"$T/bin/dotnet" <<'EOF'
 # generator writes what $FAKE_GH/drift/<switch>/ holds, as the real test would,
 # and a run with no switch fails until the tree holds it, as the guard would)
 [[ $1 == test ]] || exit 0
+[[ -z ${MAJIK_CATALOG_OUT:-}${MAJIK_CATALOG_EVIDENCE:-} ]] || exit 1
 switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
 case ${FAKE_DOTNET:-} in
@@ -955,60 +959,116 @@ check "PR creation targets main from the maintenance branch" grep -q '^pr create
 check "the maintenance branch holds the reduction" test "$(file automation/lower-ratchets/42-1 "$BASELINE" | grep '^S.a.cs.')" == $'S\ta.cs\t3'
 check "scheduled maintenance never pushes main" test "$(tip main)" == "$main_before"
 
-# ---- independent whole-line families (#5954) -----------------------------------
+# ---- Catalog cutover and independent whole-line families (#5973) ---------------
 
 git switch -q main
 CATALOG=Majik.Core/CardData/Catalog
+FACTS=$CATALOG/Facts
 READERS=Majik.Core/CardText/Families
 PROOFS=Majik.Core.Api.Tests/Families
-mkdir -p "$CATALOG"
+TESTS=Majik.Core.Api.Tests/Catalog
+mkdir -p "$CATALOG" "$TESTS"
 printf 'metric\tdone\ttotal\nfamilies\t0\t10\n' >"$CATALOG/summary.tsv"
 printf 'key\towner\n' >"$CATALOG/catalog-owners.tsv"
-printf '%s merge=majik-rows\n' "$CATALOG/summary.tsv" "$CATALOG/catalog-owners.tsv" >>.gitattributes
-git add -A && git commit -qm 'catalog fixture' && git push -q origin main
+git add -A && git commit -qm 'before owner declarations' && git push -q origin main
+branch legacy-owners 'printf "family:unknown\t#13\n" >>"$CATALOG/catalog-owners.tsv"'
+echo 'class CatalogOwnerAttribute;' >"$TESTS/CatalogOwnerAttribute.cs"
+git add -A && git commit -qm 'owner declarations'
+branch legacy-summary 'printf "families\t1\t10\n" >>"$CATALOG/summary.tsv"'
+branch pre-cutover-main 'printf "families\t2\t10\n" >>"$CATALOG/summary.tsv"'
+branch catalog-cutover 'git rm -q "$CATALOG/"*.tsv; echo "class CatalogFactGuardTests;" >"$TESTS/CatalogFactGuardTests.cs"'
+git merge -q --ff-only pre-cutover-main && git push -q origin main
 
-family_branch() { # family_branch <name> <issue> <families proved>
-    mkdir -p "$READERS" "$PROOFS"
-    printf 'public sealed class %sFamily;\n' "${1//-/}" >"$READERS/$1.cs"
+no_drift
+run --no-regenerate --branch catalog-cutover
+check "refreshing the cutover itself drops views edited on main" line "REGENERATED catalog-cutover*"
+check "the merge deleted the view despite main's later edit" test -z "$(git -C "$T/origin.git" ls-tree catalog-cutover "$CATALOG/summary.tsv")"
+git fetch -q origin catalog-cutover && git merge -q --ff-only FETCH_HEAD && git push -q origin main
+
+run --branch legacy-owners
+check "legacy owner data must be migrated to declarations" line "NEEDS-AGENT legacy-owners migrate hand-written catalog owners*"
+check "the legacy owner branch was preserved" untouched legacy-owners
+queued legacy-owners
+run 7
+check "queued legacy owner data also needs migration" line "NEEDS-AGENT 7 migrate hand-written catalog owners*"
+check "the legacy owner branch stays queued" not_dequeued
+
+run --branch legacy-summary
+check "a modify/delete conflict in a legacy report is refreshed" line "REGENERATED legacy-summary*"
+check "the legacy report stays deleted" test -z "$(git -C "$T/origin.git" ls-tree legacy-summary "$CATALOG/summary.tsv")"
+check "cutover uses the fact writer" grep -q '^MAJIK_UPDATE_CATALOG .*CatalogFactGuardTests.TheCatalog_IsCurrent' "$FAKE_GH/dotnet-calls"
+
+family_branch() { # family_branch <family> <issue> <row id>
+    local family=$1 issue=$2 row=$3 hash
+    mkdir -p "$READERS" "$PROOFS" "$FACTS"
+    printf 'public sealed class %sFamily;\n' "$family" >"$READERS/$family.cs"
     printf '[PlaysFamily("%s")]\n[CatalogOwner(%s, "family:%s")]\npublic sealed class %sProof;\n' \
-        "$1" "$2" "$1" "${1//-/}" >"$PROOFS/$1.cs"
-    printf 'family:%s\t#%s\n' "$1" "$2" >>"$CATALOG/catalog-owners.tsv"
-    printf 'metric\tdone\ttotal\nfamilies\t%s\t10\n' "$3" >"$CATALOG/summary.tsv"
-}
-family_pair() {
-    local first=$1 second=$2 before=$3 name conflicts expected
-    branch "$first" "family_branch $first 11 $((before + 1))"
-    branch "$second" "family_branch $second 12 $((before + 2))"
-    git merge -q --ff-only "$first" && git push -q origin main
-    main_before=$(git rev-parse main)
-    conflicts=$(git merge-tree --write-tree --name-only main "$second" | sed -n '2,/^$/p' | sed '/^$/d')
-    check "two family branches conflict only in their generated catalog files ($first first)" test "$conflicts" == \
-        "$(printf '%s\n' "$CATALOG/catalog-owners.tsv" "$CATALOG/summary.tsv")"
-    no_drift
-    expected="$(file "$first" "$CATALOG/catalog-owners.tsv")"$'\n'"$(printf 'family:%s\t#12' "$second")"
-    expected="$(printf '%s\n' "$expected" | { IFS= read -r header; printf '%s\n' "$header"; LC_ALL=C sort; })"
-    drift MAJIK_UPDATE_CATALOG "$CATALOG/catalog-owners.tsv" "$expected"$'\n'
-    drift MAJIK_UPDATE_CATALOG "$CATALOG/summary.tsv" "metric\tdone\ttotal\nfamilies\t$((before + 3))\t10\n"
-    run --branch "$second"
-    check "catalog conflicts are regenerated ($first first)" line "REGENERATED $second*"
-    check "catalog writer and check mode both ran" grep -q '^MAJIK_UPDATE_CATALOG .*AbilityCatalogGuardTests.TheCatalog_IsCurrent' "$FAKE_GH/dotnet-calls"
-    check "catalog checks ran after the writer" grep -q '^check .*AbilityCatalogGuardTests' "$FAKE_GH/dotnet-calls"
-    for name in "$first" "$second"; do
-        check "the merged reader $name is present" grep -Fxq "public sealed class ${name//-/}Family;" \
-            <<<"$(file "$second" "$READERS/$name.cs")"
-        check "the merged proof $name is present" grep -Fxq "[PlaysFamily(\"$name\")]" \
-            <<<"$(file "$second" "$PROOFS/$name.cs")"
-    done
-    check "both owners survive regeneration" test "$(file "$second" "$CATALOG/catalog-owners.tsv")" == "$expected"
-    check "the merged catalog has the combined total" grep -qx "$(printf 'families\t%s\t10' "$((before + 3))")" \
-        <<<"$(file "$second" "$CATALOG/summary.tsv")"
-    run --branch "$second"
-    check "the second refresh is current" line "SKIPPED $second (up to date with main)"
-    git fetch -q origin "$second" && git merge -q --ff-only FETCH_HEAD && git push -q origin main
+        "$family" "$issue" "$family" "$family" >"$PROOFS/$family.cs"
+    printf 'line\t1\tfamily:%s\n' "$family" >"Majik.Core/CardData/Records/$family.tsv"
+    hash=$(printf 'family:%s' "$family" | sha256sum)
+    printf 'family:%s\t#%s\n' "$family" "$issue" >"$FACTS/owner-${hash%% *}.tsv"
+    printf 'row\t%s\t%s\n' "$row" "$family" >"$FACTS/row-$row.tsv"
+    printf 'node\t000000000001\t%s\n' "$family" >"$FACTS/node-000000000001-$family.tsv"
 }
 
-family_pair alpha-forward beta-forward 0
-family_pair beta-reverse alpha-reverse 3
+branch alpha 'family_branch alpha 11 000000000001'
+branch beta 'family_branch beta 12 000000000002'
+owner_hash=$(printf 'family:alpha' | sha256sum)
+branch duplicate-owner 'mkdir -p "$FACTS"; printf "family:alpha\t#99\n" >"$FACTS/owner-${owner_hash%% *}.tsv"'
+branch restore-report 'mkdir -p "$CATALOG"; echo restored >"$CATALOG/pairs.tsv"'
+
+text_merge() {
+    git -c merge.majik-rows.driver='git merge-file %A %O %B' merge-tree --write-tree --no-messages "$@"
+}
+forward=$(text_merge alpha beta); status=$?
+check "independent family facts merge as ordinary text" test "$status" == 0
+reverse=$(text_merge beta alpha); status=$?
+check "the reverse text merge also succeeds" test "$status" == 0
+check "both merge orders produce the identical tree" test "$forward" == "$reverse"
+text_merge alpha duplicate-owner >/dev/null; status=$?
+check "different edits to the same owner key still conflict" test "$status" == 1
+
+git merge -q --ff-only alpha && git push -q origin main
+no_drift
+rm -f "$FAKE_GH/dotnet-calls"
+run --rows-only beta
+check "rows-only skips the independent merge" line "SKIPPED beta (no conflict with main)"
+check "rows-only never pushes beta" untouched beta
+export MAJIK_CATALOG_OUT=ignored MAJIK_CATALOG_EVIDENCE=ignored
+run --branch beta
+unset MAJIK_CATALOG_OUT MAJIK_CATALOG_EVIDENCE
+check "an explicit merge needs no fact regeneration" line "REFRESHED beta"
+check "catalog equality ran without the writer" grep -q '^check .*CatalogFactGuardTests' "$FAKE_GH/dotnet-calls"
+no_catalog_writer() { ! grep -q '^MAJIK_UPDATE_CATALOG ' "$FAKE_GH/dotnet-calls"; }
+check "the writer was never called" no_catalog_writer
+check "the pushed merge has the ordinary merged tree" test "$(git -C "$T/origin.git" rev-parse 'beta^{tree}')" == "$forward"
+for name in alpha beta; do
+    hash=$(printf 'family:%s' "$name" | sha256sum)
+    check "the merged reader $name is present" grep -Fxq "public sealed class ${name}Family;" \
+        <<<"$(file beta "$READERS/$name.cs")"
+    check "the merged proof $name is present" grep -Fxq "[PlaysFamily(\"$name\")]" \
+        <<<"$(file beta "$PROOFS/$name.cs")"
+    check "the merged owner $name is present" grep -q "^family:$name" \
+        <<<"$(file beta "$FACTS/owner-${hash%% *}.tsv")"
+done
+no_reports() {
+    local found
+    found=$(git -C "$T/origin.git" ls-tree --name-only "$1:$CATALOG") &&
+        [[ $found == Facts ]]
+}
+check "the merged commit tracks facts only" no_reports beta
+run --branch beta
+check "the second refresh is current" line "SKIPPED beta (up to date with main)"
+run --branch restore-report
+check "a clean merge may not revive a report" line "NEEDS-AGENT restore-report retired catalog views are tracked:*pairs.tsv"
+check "the branch trying to revive a report is untouched" untouched restore-report
+
+no_drift
+drift MAJIK_UPDATE_CATALOG "$FACTS/row-000000000002.tsv" 'row\t000000000002\tupdated\n'
+run --regenerate --branch beta
+check "forced refresh writes facts from the current tree" line "REGENERATED beta*row-000000000002.tsv*"
+check "forced refresh still tracks no reports" no_reports beta
+check "forced refresh rechecks catalog facts" grep -q '^check .*CatalogFactGuardTests' "$FAKE_GH/dotnet-calls"
 check "the family refresh leaves no worktree or ref" no_leftovers
 
 if ((failures)); then

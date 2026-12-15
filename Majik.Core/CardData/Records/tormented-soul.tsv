@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tormented Soul	hash	e9ec8472d862b464	
+Tormented Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Spirit 1/1
+Tormented Soul	1	family:blocking-restriction(cant-block+unblockable)	This creature can't block and can't be blocked.

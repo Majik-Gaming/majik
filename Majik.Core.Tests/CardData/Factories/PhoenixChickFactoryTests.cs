@@ -102,19 +102,6 @@ public class PhoenixChickFactoryTests
                 "Phoenix Chick has Haste (CR 702.10)");
     }
 
-    // --- "This creature can't block" (CR 509.1b / 509.1c) ----------------
-
-    [Fact]
-    public void PhoenixChick_CantBlock()
-    {
-        var c = PhoenixChickFactory.Create(_alice);
-
-        c.ActiveEffects.Should().NotBeNull(
-            "the factory wires a ContinuousEffectsService so the can't-block restriction is queryable");
-        c.ActiveEffects!.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeTrue(
-            "Phoenix Chick can't block (CR 509.1b)");
-    }
-
     // --- Attack trigger condition (CR 508.1f / CR 603.6d graveyard) ------
 
     [Fact]

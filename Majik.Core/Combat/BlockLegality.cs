@@ -100,7 +100,8 @@ public static class BlockLegality
             reason = "an effect says the blocker can't block";
             return false;
         }
-        if (fx?.HasRestriction(attacker, CombatRestriction.CannotBeBlocked) == true)
+        if (fx?.HasRestriction(attacker, CombatRestriction.CannotBeBlocked) == true
+            || CombatAbilities.CantBeBlocked(attacker))
         {
             reason = "attacker can't be blocked";
             return false;

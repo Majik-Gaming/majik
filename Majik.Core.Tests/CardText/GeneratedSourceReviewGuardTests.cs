@@ -43,6 +43,13 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
+    [Theory]
+    [InlineData(CombatAbilities.Unblockable)]
+    [InlineData(CombatAbilities.CantBlock)]
+    [InlineData(CombatAbilities.CanBlockOnlyFlying)]
+    public void IntrinsicBlockingMarkersAreBuilderData(string marker) =>
+        Assert.Empty(UnexpectedText($"definition.WithKeyword(\"{marker}\");"));
+
     private static IEnumerable<string> UnexpectedText(string source)
     {
         var tree = CSharpSyntaxTree.ParseText(source);
@@ -85,7 +92,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
         return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
         {
-            ("WithKeyword", 0) => value == CombatAbilities.AttacksEachCombat || KeywordNames.All.Contains(value, StringComparer.Ordinal),
+            ("WithKeyword", 0) => KeywordMarkers.IsIntrinsicCombatMarker(value) || KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Target", 0) => value == "target creature",
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
                 => value.Length == 0,

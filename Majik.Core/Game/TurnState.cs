@@ -289,7 +289,6 @@ public sealed class TurnState
     /// </summary>
     public void RecordCardDrawn(Player player)
     {
-        player.RecordCardDrawn();
         _cardsDrawnByPlayer[player.Id] =
             _cardsDrawnByPlayer.GetValueOrDefault(player.Id) + 1;
     }

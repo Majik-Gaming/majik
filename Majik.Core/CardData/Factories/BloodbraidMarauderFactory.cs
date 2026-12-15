@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
@@ -23,9 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///    Put the exiled cards on the bottom in a random order.)"
 ///
 /// Bloodbraid Marauder composes three analogue shapes already in the engine:
-/// - <b>"This creature can't block." (CR 509.1c)</b> — same non-expiring
-///   <c>RuleEffects.Cant</c> rider as
-///   <see cref="GravecrawlerFactory"/> / Bloodghast.
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 /// - <b>Delirium-gated Cascade (CR 702.85 + CR 702.105)</b> — the cascade
 ///   <see cref="SpellCastEvent"/> trigger + <see cref="CascadeAction.Cascade"/>
 ///   routing from <see cref="ArdentPleaFactory"/> / <see cref="BloodbraidElfFactory"/>,
@@ -48,10 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - <b>Creature shape</b> at printed cost {1}{R} (mana value 2 — a cascade
 ///   source whose hit pool is nonland MV ≤ 1 when delirium is live).
-/// - <b>"This creature can't block." (CR 509.1c)</b> — non-expiring
-///   <see cref="CombatRestriction.CannotBlock"/> rider, registered only on
-///   the two-arg+ overloads (the shape-only path has no effects service,
-///   mirroring Gravecrawler).
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 /// - <b>Delirium-gated Cascade trigger (CR 702.85 / CR 702.105)</b>:
 ///   <see cref="TriggeredAbility"/> over <see cref="SpellCastEvent"/> for this
 ///   card, <see cref="TriggeredAbility.ActiveZones"/> = { Stack }. The
@@ -85,9 +81,7 @@ public static class BloodbraidMarauderFactory
 
     /// <summary>
     /// Single-arg dispatcher path (used by <see cref="NamedCardFactory"/>).
-    /// Attaches the cascade trigger structurally so the card shape is correct;
-    /// the can't-block rider is skipped (no effects service) and the cascade
-    /// effect has no result callback. No TriggerManager wiring.
+    /// Attaches the intrinsic block restriction and the cascade trigger. The full build wires cascade resolution.
     /// </summary>
     public static Creature Create(Player owner) =>
         Create(owner, effects: null, triggers: null, willCast: null,
@@ -105,9 +99,7 @@ public static class BloodbraidMarauderFactory
     /// Fully-wired construction.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="effects">Continuous-effects service for the non-expiring
-    /// can't-block rider (CR 509.1c). May be null — the rider is then skipped
-    /// (shape only, same posture as Gravecrawler).</param>
+    /// <param name="effects">The calling card builder’s effects service.</param>
     /// <param name="triggers">TriggerManager to register the cascade trigger
     /// against. May be null — the trigger is still attached to the card
     /// shape.</param>
@@ -136,16 +128,7 @@ public static class BloodbraidMarauderFactory
         }
         Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // "This creature can't block." — CR 509.1c. Non-expiring
-        // CombatRestriction.CannotBlock scoped to this creature so
-        // CombatValidator rejects block declarations naming it. Skipped on
-        // the shape-only path (no effects service), mirroring Gravecrawler.
-        // ----------------------------------------------------------------
-        effects?.Register(RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: card,
-            untilEndOfTurn: false));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
         // ----------------------------------------------------------------
         // Delirium — "This spell has cascade as long as there are four or

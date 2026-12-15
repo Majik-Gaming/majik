@@ -3,6 +3,7 @@ using Majik.Core.CardData.Adventures;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -86,7 +87,6 @@ public static class BrazenBorrowerFactory
 
     private const string FlashKeyword = "Flash";
     private const string FlyingKeyword = "Flying";
-    private const string CanBlockOnlyFlyingKeyword = "CanBlockOnlyFlying";
 
     /// <summary>
     /// Construct Brazen Borrower. The creature shape is materialised from the
@@ -118,7 +118,7 @@ public static class BrazenBorrowerFactory
         // The symmetric block restriction (read combat-side via
         // CombatAbilities.CanBlockOnlyCreaturesWithFlying): Brazen Borrower may
         // be declared as a blocker only against a flying attacker.
-        card.AddAbility(new KeywordAbility(CanBlockOnlyFlyingKeyword, card, owner));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CanBlockOnlyFlying, card, owner));
 
         // CR 715 — attach the Petty Theft Adventure half for the cast
         // pipeline. The AdventureSpec carries the alternative characteristics

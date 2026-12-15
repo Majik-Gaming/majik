@@ -211,7 +211,7 @@ Mikokoro, Center of the Sea	2	each player	ThreeSeatEachPlayerTests.Mikokoro_Each
 Mind Sculpt	1	target opponent	ThreeSeatTargetOpponentTests.MindSculpt_TheTargetedOpponentMillsSeven	Target opponent mills seven cards.
 Mindcrank	1	an opponent	ThreeSeatAnOpponentTests.Mindcrank_MillsWhicheverOpponentLostLife	Whenever an opponent loses life, that player mills that many cards.
 Molten Gatekeeper	1	each opponent	-	Whenever another creature you control enters, this creature deals 1 damage to each opponent.
-Narset, Parter of Veils	1	each opponent	-	Each opponent can't draw more than one card each turn.
+Narset, Parter of Veils	1	each opponent	ThreeSeatEachOpponentTests.Narset_EachOpponentDrawsNoMoreThanOneCardATurn	Each opponent can't draw more than one card each turn.
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
 Netherborn Phalanx	1	each opponent	-	When this creature enters, each opponent loses 1 life for each creature they control.
 Nettle Drone	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{T}: This creature deals 1 damage to each opponent.
@@ -273,7 +273,7 @@ Sorcerous Spyglass	1	an opponent	ThreeSeatAnOpponentControlsTests.AsItEnters_You
 Soul-Guide Lantern	2	each opponent	ThreeSeatEachOpponentTests.SoulGuideLantern_ExilesEachOpponentsGraveyard	{T}, Sacrifice this artifact: Exile each opponent's graveyard.
 Soul-Scar Mage	2	an opponent	ThreeSeatAnOpponentTests.SoulScarMage_WithersTheCreaturesOfBothOpponents	If a source you control would deal noncombat damage to a creature an opponent controls, put that many -1/-1 counters on that creature instead.
 Soured Springs	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this land enters, it deals 1 damage to target opponent.
-Spirit of the Labyrinth	1	each player	-	Each player can't draw more than one card each turn.
+Spirit of the Labyrinth	1	each player	ThreeSeatEachPlayerTests.SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn	Each player can't draw more than one card each turn.
 Static Prison	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield. You get {E}{E} .
 Stormbreath Dragon	3	each opponent	ThreeSeatEachOpponentTests.StormbreathDragon_BecomingMonstrous_DealsEachOpponentTheirHandSize	When this creature becomes monstrous, it deals damage to each opponent equal to the number of cards in that player's hand.
 Suffocating Fumes	1	an opponent	-	Creatures your opponents control get -1/-1 until end of turn.

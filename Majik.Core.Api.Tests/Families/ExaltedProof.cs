@@ -17,6 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// Every printed count of exalted on a definition-built 0/1 creature that never attacks (the ability is read on any permanent,
 /// CR 702.83a). A vanilla creature attacks alone through a real turn: each instance has its own trigger (CR 113.2c, 603.2), nothing
 /// changes until it resolves, and each gives +1/+1. A second game declares two attackers, where nothing triggers (CR 506.5).
+/// The reader takes a line that is exalted alone, once or more, on a single-face permanent (CR 207.2), in one partition. The
+/// per-card games play every card that prints the line, refused ones included, and add another player's lone attacker (CR 603.3a).
 /// </summary>
 public sealed class ExaltedProof : WholeLineProof<ExaltedKeywordFamily>
 {

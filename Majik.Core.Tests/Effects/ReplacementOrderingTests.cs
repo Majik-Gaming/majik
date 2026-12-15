@@ -187,7 +187,7 @@ public sealed class ReplacementOrderingTests
         "PreventDamageToPlayerFromCardTypeShield", "NoncombatDamagePreventionShield",
         // life, tokens, draw counts
         "CantGainLife", "LifeGainLock", "SkullcrackLifeGainBlocker", "TokenDoublerReplacement",
-        "QuantumRiddlerDrawCountReplacement",
+        "QuantumRiddlerDrawCountReplacement", nameof(DrawLimitReplacement),
         // zone changes
         "AngerOfTheGodsExileInsteadReplacement", "GraveyardToExileReplacement", "GraveyardExileReplacement",
         "FestivalOfEmbersGraveToExileReplacement", "ExileNonCastCreatureUntilEndOfTurnReplacement",

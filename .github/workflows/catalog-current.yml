@@ -1,0 +1,45 @@
+name: catalog-current
+
+on:
+  schedule:
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Compare the publication with the pinned checkout
+        run: |
+          revision=$(git rev-parse HEAD)
+          temp=$(mktemp -d "$RUNNER_TEMP/catalog-current.XXXXXX")
+          tools/catalog.sh --out "$temp/built"
+          status=0
+          node tools/status-page/catalog-current.mjs check "$temp/built" "$temp/published" "$revision" \
+            https://majik-gaming.github.io/majik/catalog/ || status=$?
+          tip=$(git ls-remote origin refs/heads/main | cut -f1) || tip=
+          if [[ $tip != "$revision" ]]; then
+            message="main moved from $revision to $tip during verification."
+            [[ -n $tip ]] || message="Could not confirm main still points to $revision."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
+          if ((status)); then
+            echo "Dispatch status-page on current main and rerun catalog-current." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
