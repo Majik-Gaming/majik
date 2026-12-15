@@ -335,19 +335,13 @@ public static class OracleTriggeredAbilityBinder
         @"(?:(?:that\s+player|they)\s+exiles?\s+the\s+top\s+card\s+of\s+(?:their|that\s+player'?s)\s+library|exile\s+the\s+top\s+card\s+of\s+that\s+player'?s\s+library)",
         RegexOptions.IgnoreCase);
 
-    /// <summary>Builds the ability of each paragraph that <paramref name="frameOf"/> reads whole, and blanks the paragraph.</summary>
-    private static string BindTypedFrames(string text, List<TriggeredAbility> built, ICard source, Player controller,
-        Func<string, Majik.Core.Definitions.TriggeredAbilityDef?> frameOf)
-    {
-        var paragraphs = text.Split('\n');
-        for (var i = 0; i < paragraphs.Length; i++)
-        {
-            if (frameOf(paragraphs[i]) is not { } frame) continue;
-            paragraphs[i] = "";
-            built.Add(frame.Build(source, controller));
-        }
-        return string.Join('\n', paragraphs);
-    }
+    private static readonly PumpUntilEndOfTurnFamily EntryPump = new();
+    private static readonly PutCountersOnTargetFamily EntryCounters = new();
+
+    private static Majik.Core.Definitions.TriggeredAbilityDef? EntryFrame(CardEntity entity, string paragraph) =>
+        EntryPump.Read(entity, paragraph) is { } pump ? PumpUntilEndOfTurnFamily.EntersFrame(pump)
+        : EntryCounters.Read(entity, paragraph) is { } counters ? PutCountersOnTargetFamily.EntersFrame(counters)
+        : null;
 
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
@@ -371,20 +365,17 @@ public static class OracleTriggeredAbilityBinder
         var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
         // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
         // it reads, so the legacy ETB scan below cannot bind it again.
-        var typed = new List<TriggeredAbility>();
-        if (PumpUntilEndOfTurnFamily.MayRead(text))
+        if (PumpUntilEndOfTurnFamily.MayRead(text) || PutCountersOnTargetFamily.MayRead(text))
         {
-            var entryPump = new PumpUntilEndOfTurnFamily();
-            text = BindTypedFrames(text, typed, source, ctrl,
-                paragraph => entryPump.Read(entity, paragraph) is { } reading ? PumpUntilEndOfTurnFamily.EntersFrame(reading) : null);
+            var paragraphs = text.Split('\n');
+            for (var i = 0; i < paragraphs.Length; i++)
+            {
+                if (EntryFrame(entity, paragraphs[i]) is not { } frame) continue;
+                paragraphs[i] = "";
+                yield return frame.Build(source, ctrl);
+            }
+            text = string.Join('\n', paragraphs);
         }
-        if (PutCountersOnTargetFamily.MayRead(text))
-        {
-            var entryCounters = new PutCountersOnTargetFamily();
-            text = BindTypedFrames(text, typed, source, ctrl,
-                paragraph => entryCounters.Read(entity, paragraph) is { } reading ? PutCountersOnTargetFamily.EntersFrame(reading) : null);
-        }
-        foreach (var frame in typed) yield return frame;
         if (!string.IsNullOrEmpty(entity.Name))
         {
             text = text.Replace(entity.Name, "~");

@@ -59,6 +59,7 @@ public sealed class PutCountersEffectFamilyTests
     [InlineData("put X +1/+1 counters on target creature")]
     [InlineData("put a -1/-1 counter on target creature")]
     [InlineData("put a shield counter on target creature")]
+    [InlineData("put on target creature")]
     [InlineData("put a +1/+1 counter")]
     [InlineData("put a +1/+1 counter on")]
     [InlineData("put a +1/+1 counter on this creature")]

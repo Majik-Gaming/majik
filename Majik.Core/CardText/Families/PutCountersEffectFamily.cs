@@ -47,7 +47,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         var text = phrase.Text;
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
         var on = text.IndexOf(On, StringComparison.Ordinal);
-        if (on < 0) return null;
+        if (on <= Put.Length) return null;
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
         if (text[Put.Length..on].Split(' ') is not [var number, var kind, var noun]
             || CounterOf(kind) is not { } counter) return null;

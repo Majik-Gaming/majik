@@ -105,7 +105,11 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         {
             var refused = CardPlayability.RefusedIn(Expected.Concat(Refused), EmbeddedCardRepository.Shared, seats);
             refused.Select(c => c.Name).Should().BeEquivalentTo(Refused);
-            foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
+            foreach (var card in refused)
+            {
+                card.Reason.Should().NotBeNullOrWhiteSpace();
+                output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
+            }
         }
     }
 
@@ -419,12 +423,15 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
     }
 
     // Plan test 13 (CR 603.3b, 101.4): two entries at once are two abilities, the active player's first, each with its own target.
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(16)]
-    [InlineData(64)]
-    public async Task SimultaneousEntriesKeepSeparateTargetsInApnapOrder_AndTheWorkDoesNotGrowWithTheBattlefield(int bystanders)
+    [Fact]
+    public async Task SimultaneousEntriesKeepSeparateTargetsInApnapOrder_AndTheWorkDoesNotGrowWithTheBattlefield()
+    {
+        var baseline = await ResolveEntries(0);
+        foreach (var bystanders in new[] { 1, 16, 64 })
+            (await ResolveEntries(bystanders)).Should().Be(baseline, "bystanders cause no extra layer invalidations");
+    }
+
+    private static async Task<long> ResolveEntries(int bystanders)
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
         var (alice, carol) = (game.Alice, game.Carol!);
@@ -440,6 +447,7 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         var placed = game.Record<CounterAddedEvent>();
         using (game.Game.EnterScope())
             game.Services.Zones.MoveCardsTo([new(second, ZoneType.Battlefield, carol), new(first, ZoneType.Battlefield, alice)]);
+        var generation = game.Services.Effects.Generation;
         await game.ResolveAsync();
 
         adds.Select(e => e.StackObject).OfType<TriggeredAbility>().Select(t => t.Source)
@@ -450,6 +458,7 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         // One placement for each legal target, and none for anything else: the battlefield's size does not enter into it.
         placed.Should().HaveCount(2);
         placed.Select(e => e.Target).Should().BeEquivalentTo(new object[] { target, other });
+        return game.Services.Effects.Generation - generation;
     }
 
     // Plan test 14 (CR 800.4a): a seat that leaves takes what it controls with it, and the game goes on.
@@ -504,8 +513,11 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
     }
 
     // Plan test 17 (replay) and 18 (a fork), with the target choice open and after resolution.
-    [Fact]
-    public async Task SnapshotReplayKeepsTheChosenTargetAndItsCounter_AndAForkAfterResolutionIsIndependent()
+    [Theory]
+    [InlineData("choosing")]
+    [InlineData("stacked")]
+    [InlineData("resolved")]
+    public async Task SnapshotReplayKeepsTheChosenTargetAndItsCounter_AndAForkAfterResolutionIsIndependent(string checkpoint)
     {
         const int seed = 6120;
         static GameFacade Position() => LiveTable.Create(
@@ -520,12 +532,16 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
         await live.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
         try
         {
+            GameSnapshot? snapshot = null;
             var prompt = await Read(prompts.Reader);
             while (live.LiveStack.Top is not ITriggeredAbility)
             {
                 GameCommand command;
                 if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+                {
+                    if (checkpoint == "choosing") snapshot = live.SaveSnapshot();
                     command = new ChooseTargetsCommand([Bear(live).InstanceId]);
+                }
                 else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
                     command = new ChooseManaCommand([]);
                 else if (prompt.PlayerId == live.Alice.Id && prompt.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true)
@@ -541,14 +557,25 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
             Assert.Throws<IncompleteStackCopyException>(() => pending.Driver);
             Count(Bear(live)).Should().Be(0);
 
-            var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+            if (checkpoint == "stacked") snapshot = live.SaveSnapshot();
+            var actual = await Finish(live, prompts.Reader, prompt);
+            if (checkpoint == "resolved") snapshot = live.SaveSnapshot();
+            snapshot.Should().NotBeNull();
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(snapshot))!;
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-            using var replay = await GameFacade.FromSnapshot(snapshot, Position,
+            using var replay = await GameFacade.FromSnapshot(saved, Position,
                 facade => facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(HangGuard.Bound);
             var replayPrompt = await Read(replayPrompts.Reader);
             while (replayPrompts.Reader.TryRead(out var later)) replayPrompt = later;
-            var actual = await Finish(live, prompts.Reader, prompt);
+            if (checkpoint == "choosing")
+            {
+                replayPrompt.ExpectedKinds.Should().Contain(nameof(ChooseTargetsCommand));
+                replayPrompt = await Answer(replay, replayPrompts.Reader, replayPrompt,
+                    new ChooseTargetsCommand([Bear(replay).InstanceId]));
+            }
+            if (checkpoint == "resolved") replay.LiveStack.Count.Should().Be(0);
+            else replay.LiveStack.Top.Should().BeAssignableTo<ITriggeredAbility>();
             (await Finish(replay, replayPrompts.Reader, replayPrompt)).Should().Be(actual);
         }
         finally
@@ -581,6 +608,7 @@ public sealed class PutCountersOnTargetProofTests(ITestOutputHelper output)
             (bear.Power, bear.Toughness).Should().Be((3, 3));
             var copy = Fork(facade);
             var copiedBear = (Creature)copy.State.CardMap[bear.InstanceId];
+            copiedBear.Should().NotBeSameAs(bear);
             Count(copiedBear).Should().Be(1);
             using (copy.Driver.Open()) await copy.Driver.RunTurnAsync(copy.State.Players[1], 2);
             Count(copiedBear).Should().Be(1, "the fork is independent and its turn takes no counter off");

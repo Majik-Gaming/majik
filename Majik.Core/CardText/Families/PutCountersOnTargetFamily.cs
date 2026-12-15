@@ -20,7 +20,6 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     private const string When = "When ";
     private const string Join = " enters, ";
     private const string Target = "target creature";
-    private const string Counters = " counter";
 
     // The target this frame reads, by its printed words; its rendering is a parameter of the citation.
     private static readonly TargetSpec Supported = TargetSpec.CreaturePermanent;
@@ -33,7 +32,6 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     // Keep the common binder and catalog misses out of the grammar.
     internal static bool MayRead(string text) =>
         text.Contains(Join + "put ", StringComparison.Ordinal)
-        && text.Contains(Counters, StringComparison.Ordinal)
         && text.Contains(" on " + Target, StringComparison.Ordinal);
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
