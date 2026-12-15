@@ -182,6 +182,17 @@ public sealed class SpellFaceGeneratorTests
     }
 
     [Fact]
+    public void TheGeneratedSpellCannotBeOverwrittenByTheFluentSpellCall()
+    {
+        var builder = CardDefinition.Sorcery("Zz Fixture Insight", "{U}").WithSpell(Draws);
+
+        var again = () => builder.Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(2)));
+
+        again.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("already has a spell ability");
+        builder.Build().Faces[0].Spell.Should().Be(Draws);
+    }
+
+    [Fact]
     public void ASpellWithATargetOfAFamily_IsKeptWithItsTargets_InTheMaterializedFace()
     {
         var targeted = new SpellDef(Seq.Of(TargetSpec.Target("target player")), new EffectDef.Draw(new QuantityDef.Fixed(1)));

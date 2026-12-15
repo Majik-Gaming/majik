@@ -110,10 +110,17 @@ public sealed class DrawCardsWriterTests
         Family.DefineSpell(reading).Should().Be(Draw(int.Parse(parameters, System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    [Fact]
-    public void AReadingWithASelfOrARest_HasNoSpell() =>
-        new[] { new LineReading("draw-cards", "1", "~"), new LineReading("draw-cards", "1", null, "Front") }
-            .Should().OnlyContain(reading => Family.DefineSpell(reading) == null);
+    [Theory]
+    [InlineData("bushido", null, null)]
+    [InlineData("draw-cards", "~", null)]
+    [InlineData("draw-cards", null, "Front")]
+    public void OnlyAnUnqualifiedReadingOfThisFamilyCanPrintOrDefineTheSpell(string family, string? self, string? rest)
+    {
+        var reading = new LineReading(family, "1", self, rest);
+
+        Family.DefineSpell(reading).Should().BeNull();
+        Family.TryRender(reading).Should().BeNull();
+    }
 
     [Fact]
     public void ASpellOfThisFamily_IsNotAnAbility()

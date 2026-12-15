@@ -106,8 +106,7 @@ public sealed class CardDefinitionBuilder
     {
         var targetList = new TargetListBuilder();
         targets(targetList);
-        _spell = new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect);
-        return this;
+        return WithSpell(new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect));
     }
 
     /// <summary>The spell ability of an instant or a sorcery, as a record (the definition generator's, which reads it from

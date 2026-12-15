@@ -30,18 +30,19 @@ public sealed class DrawCardsFamily() : WholeLineFamily("draw-cards", "CR 121.1"
             : null;
 
     protected override string? PrintLine(LineReading reading) =>
-        CountOf(reading.Parameters) is { } n ? $"Draw {Counts.First(c => c.Value == n).Key}." : null;
+        CountOf(reading) is { } n ? $"Draw {Counts.First(c => c.Value == n).Key}." : null;
 
     // The number of cards a citation's parameter stands for: the canonical invariant spelling of 1 to 5, the one
     // the reader writes, so a read, a print, a citation and the definition all accept and refuse the same values.
-    private static int? CountOf(string parameters) =>
-        int.TryParse(parameters, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
-        && n is >= Fewest and <= Most && n.ToString(CultureInfo.InvariantCulture) == parameters
+    private int? CountOf(LineReading reading) =>
+        reading.Family == Name && reading.Self is null && reading.Rest is null
+        && int.TryParse(reading.Parameters, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+        && n is >= Fewest and <= Most && n.ToString(CultureInfo.InvariantCulture) == reading.Parameters
             ? n
             : null;
 
     public override SpellDef? DefineSpell(LineReading reading) =>
-        reading.Self is null && reading.Rest is null && CountOf(reading.Parameters) is { } n
+        CountOf(reading) is { } n
             ? new SpellDef(Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(n)))
             : null;
 
