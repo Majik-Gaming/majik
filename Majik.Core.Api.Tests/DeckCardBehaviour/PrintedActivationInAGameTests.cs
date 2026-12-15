@@ -87,11 +87,12 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
                 && OracleActivatedAbilityBinder.HasMultiplePrintedActivations(text);
             var expected = PrintedLines.Of(row)
                 .TakeWhile(p => !p.Text.StartsWith("STATION ", StringComparison.Ordinal) && !p.Text.Contains("+ |", StringComparison.Ordinal))
-                .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal && p.Text.Contains(':')
-                    && (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
+                .Where(p => p.Section.Kind == SectionKind.None && !p.IsModal && p.Text.Contains(':'))
+                .Select(p => (p.Text, Frame: PumpUntilEndOfTurnFamily.ReadFrame(row, p.Text)
+                    ?? (ActivatedSelfBlockingFamily.EndsWithEffect(p.Text)
                         || RegenerateSelfFamily.IsLine(row, p.Text)
-                        || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))))
-                .Select(p => (p.Text, Frame: Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _)))
+                        || (usesEndOfTurn && p.Text.EndsWith(" until end of turn.", StringComparison.Ordinal))
+                        ? Grammar.Engine.ReadLine<ActivatedAbilityDef>(p.Text, row, out _) : null)))
                 .Where(p => p.Frame is not null).ToList();
             if (expected.Count == 0 || game.Game.CreateCard(game.Alice, row.Name) is not Permanent source) continue;
             var actual = source.AbilitiesOnUpFace.Select(a => a switch

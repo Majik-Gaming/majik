@@ -240,6 +240,7 @@ public static class PrintedStructure
             if (registrations.OfType<ActivatedAbility>().Any(ability => ability.Definition is ActivatedAbilityDef definition
                     && ability.Effects is [ActivatedAbilityDef.BoundEffect bound] && bound.Node == definition.Effect
                     && ability.Costs.Count == definition.Costs.Count && ability.IsSorcerySpeed == definition.Timing.SorcerySpeed
+                    && ability.OnceEachTurn == (definition.Timing.OnceEachTurn || definition.Boast)
                     && frames.OfType<PrintedTransformCreatureFaces.PrintedActivation>().Any(frame => frame.Ability == definition))) return null;
             return line;
         }
@@ -249,7 +250,8 @@ public static class PrintedStructure
             if (ability.Definition is not ActivatedAbilityDef node
                 || ability.Effects is not [ActivatedAbilityDef.BoundEffect bound]
                 || bound.Node != node.Effect || ability.Costs.Count != node.Costs.Count
-                || ability.IsSorcerySpeed != node.Timing.SorcerySpeed) continue;
+                || ability.IsSorcerySpeed != node.Timing.SorcerySpeed
+                || ability.OnceEachTurn != (node.Timing.OnceEachTurn || node.Boast)) continue;
             if (node == Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _)) return null;
             if (node is { Costs: [CostDef.Mana mana], Effect: EffectDef.TransformSelf, Targets.Count: 0 }
                 && node.Timing == TimingDef.AnyTime

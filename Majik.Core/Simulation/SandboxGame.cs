@@ -39,10 +39,13 @@ namespace Majik.Core.Simulation;
 ///   <item>
 ///     <description>
 ///       Siege defeat and speed triggers keep their pending or stacked firing in the copy.
-///       Firings from conditional self-grants also carry over while waiting for the stack.
-///       Explicit stack snapshots also restore stacked Prowess firings. The fork omits
-///       other pending card triggers. An explicit copy with a spell shell or an omitted
-///       stack entry is available for inspection only (#5533).
+///       Firings from conditional self-grants also carry over while waiting for the stack,
+///       and a keyword trigger a program restores (<see cref="TriggerProgram"/>) goes in
+///       either place. The copy omits every other triggered ability that was waiting, being put on
+///       the stack or resolving, and says so: <see cref="ClonedGame.OccurrenceIssues"/> and
+///       <see cref="ClonedGame.StackCopyIssues"/> name each, and <see cref="ClonedGame.IsComplete"/>
+///       is false. A copy made from a supplied stack that is not complete is available for
+///       inspection only (#5533, #6048).
 ///     </description>
 ///   </item>
 ///   <item>
@@ -62,10 +65,21 @@ public sealed class SandboxGame
 
     private readonly GameDriver _driver;
 
-    /// <summary>The game driver, available when all explicitly supplied stack entries can run.</summary>
-    public GameDriver Driver => State.StackCopyIssues.IsEmpty
-        ? _driver
-        : throw new IncompleteStackCopyException(State.StackCopyIssues);
+    /// <summary>
+    /// The game driver. A copy made from a supplied stack is refused while it is incomplete: an entry
+    /// of it cannot run, or a triggered ability that was waiting, being put on the stack or resolving
+    /// was left out (<see cref="ClonedGame.IsComplete"/>). A copy made with no supplied stack (the
+    /// bot's search) is returned as it is, with the same report on <see cref="State"/> to read first
+    /// (#6048, #5533).
+    /// </summary>
+    public GameDriver Driver => State.Stack is not null && !State.IsComplete
+        ? throw new IncompleteStackCopyException(State.StackCopyIssues, State.OccurrenceIssues)
+        : _driver;
+
+    /// <summary>The driver of a copy that may be incomplete, for a test that looks at what the copy does
+    /// with what it did carry. Never for play: <see cref="Driver"/> refuses such a copy because it plays on
+    /// as if what it lacks never happens.</summary>
+    internal GameDriver UncheckedDriver => _driver;
 
     /// <summary>The cloned game state produced by <see cref="GameStateCloner.Clone"/>.</summary>
     public ClonedGame State { get; }

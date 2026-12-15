@@ -9,8 +9,8 @@ using static Majik.Core.Tests.CardText.WriterTestKit;
 
 namespace Majik.Core.Tests.CardText.Families;
 
-/// <summary>#6076 — the writer of "When this creature enters, target creature gets +N/+N until end of turn." (CR 603.3d,
-/// 613.4c, 514.2): the whole frame, its target and slot and its duration.</summary>
+/// <summary>The generated frames for targeted entry pumps, mana-only team pumps, and limited self pumps
+/// (CR 603.3d, 602.5b, 613.4c, 514.2).</summary>
 [Trait("NotAGuard", "unit tests of one family's writer")]
 public sealed class PumpUntilEndOfTurnWriterTests
 {
@@ -78,6 +78,51 @@ public sealed class PumpUntilEndOfTurnWriterTests
 
         var write = () => DefinitionSource.Write(Hand(Pump(1, 1, targets: other)));
 
+        write.Should().Throw<NotSupportedException>();
+    }
+
+    [Theory]
+    [InlineData("Plated Rootwalla", true)]
+    [InlineData("Gerrard's Battle Cry", false)]
+    public void ManaOnlyPump_RegeneratesTheCommittedDefinition(string name, bool limited)
+    {
+        var row = Pool(name);
+        var generated = Written(row);
+        var frame = generated.Definition.Faces[0].Abilities.Should().ContainSingle()
+            .Which.Should().BeOfType<ActivatedAbilityDef>().Subject;
+        frame.Targets.Should().BeEmpty();
+        frame.Timing.OnceEachTurn.Should().Be(limited);
+        var pump = frame.Effect.Should().BeOfType<EffectDef.ModifyPt>().Subject;
+        pump.Duration.Should().Be(DurationDef.UntilEndOfTurn);
+        pump.Who.GetType().Should().Be(limited ? typeof(Affected.ThisObject) : typeof(Affected.Each));
+        var committed = typeof(CardDefinition).Assembly.GetTypes()
+            .Single(t => DefinitionGenerator.CardOfGenerated(t) == name);
+        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        var text = DefinitionSource.Write(generated);
+        text.Should().Contain("using Majik.Core.Layers;\n")
+            .And.NotContain("using Majik.Core.Targeting;").And.NotContain(row.OracleText!);
+        text.Should().Contain(limited ? "Affected.ThisObject.ThisCreature" : "EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn");
+        text.Contains("TimingDef.OncePerTurn", StringComparison.Ordinal).Should().Be(limited);
+    }
+
+    [Fact]
+    public void AShortSelfReference_WritesTheCardNamePrefix()
+    {
+        var generated = Written(Pool("Wolfsbane, Highland Hero"));
+
+        DefinitionSource.Write(generated).Should().Contain("new Affected.ThisObject(CardName[..9])");
+    }
+
+    [Theory]
+    [InlineData("Plated Rootwalla", true)]
+    [InlineData("Gerrard's Battle Cry", false)]
+    public void AChangedActivationTiming_HasNoWriter(string name, bool limited)
+    {
+        var frame = (ActivatedAbilityDef)Written(Pool(name)).Definition.Faces[0].Abilities[0];
+        var changed = new ActivatedAbilityDef(frame.Costs, frame.Targets, frame.Effect,
+            limited ? TimingDef.AnyTime : TimingDef.OncePerTurn);
+
+        var write = () => DefinitionSource.Write(Hand(changed));
         write.Should().Throw<NotSupportedException>();
     }
 }

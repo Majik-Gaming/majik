@@ -1,0 +1,4 @@
+card	line	proved by	text
+Darkthicket Wolf	hash	8a345d60841decbb	
+Darkthicket Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/2
+Darkthicket Wolf	1	family:pump-until-end-of-turn(limited-self;2;2;{2}{G})	{2}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

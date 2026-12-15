@@ -1,0 +1,5 @@
+card	line	proved by	text
+Screeching Phoenix	hash	b4f109708459ac9c	
+Screeching Phoenix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Phoenix 4/4
+Screeching Phoenix	1	family:combat-keyword(flying)	Flying
+Screeching Phoenix	2	family:pump-until-end-of-turn(team;1;0;{2}{R})	{2}{R}: Creatures you control get +1/+0 until end of turn.

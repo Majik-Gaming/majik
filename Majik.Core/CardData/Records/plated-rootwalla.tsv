@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plated Rootwalla	hash	9df543665db6c17b	
+Plated Rootwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Lizard 3/3
+Plated Rootwalla	1	family:pump-until-end-of-turn(limited-self;3;3;{2}{G})	{2}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn.
