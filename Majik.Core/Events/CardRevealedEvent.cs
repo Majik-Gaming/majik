@@ -40,6 +40,8 @@ public class CardRevealedEvent : GameEvent
     /// player, CR 701.20); the looking player for a "look at".</summary>
     public IReadOnlyList<Player>? Viewers { get; }
 
+    internal FaceDownReveal? FaceDownReveal { get; init; }
+
     public CardRevealedEvent(ICard card, Player player, ZoneType from, string reason, IReadOnlyList<Player>? viewers = null)
         : base()
     {
