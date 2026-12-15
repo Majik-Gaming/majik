@@ -39,7 +39,7 @@ public static class ClassLevelUp
             costs: new ICost[] { new ManaCostCost(classState.CostFor(targetLevel)) },
             effects: new IEffect[] { step },
             sorcerySpeed: true,
-            canActivateCheck: () => classState.CanLevelUpTo(targetLevel))
+            canActivateCheck: _ => classState.CanLevelUpTo(targetLevel))
         { Label = label };
     }
 
