@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{B}{B}: Regenerate self (CR 701.18 / 701.15a)</b>: wired as an
 ///   <see cref="ActivatedAbility"/> with a single
 ///   <see cref="ManaCostCost"/> <c>{B}{B}</c>. Resolution calls
-///   <see cref="Permanent.AddRegenerationShield"/> on Skithiryx — the
+///   <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/> on Skithiryx — the
 ///   next time it would be destroyed this turn the shield consumes
 ///   the destroy, taps Skithiryx, and clears damage (CR 701.15c).
 ///   Shields stack across multiple activations and clear during
@@ -145,33 +145,10 @@ public static class SkithiryxTheBlightDragonFactory
         // The current printing costs {B}{B} (the original printing's {B}
         // was errata'd to {B}{B}).
         //
-        // RE-SOURCE-SAFE (agatha-bespoke-factory-resolutioncontext-source-
-        // migration): the effect shields the live ResolutionContext.Source
-        // (the ability's own Source at resolution) rather than capturing
-        // `card`, falling back to `card` only on the context-less legacy sync
-        // path (ResolutionContext.Legacy, where Source is null). Marked
-        // RebindSafe so Agatha's Soul Cauldron's group-grant re-homes the REAL
-        // regenerate ability to each counter-bearing creature via
-        // ActivatedAbility.RebindTo (CR 707.2 / 613.1f) — necessary here because
-        // Skithiryx's printed line names the creature ("Regenerate Skithiryx"),
-        // which the OracleActivatedAbilityBinder fallback's
-        // "Regenerate this creature" form cannot reconstruct from text.
+        // The effect is the line's definition: it shields the ability's source while that is
+        // still the same object (CR 400.7), and a re-sourced ability its bearer (CR 707.2).
         // ----------------------------------------------------------------
-        var regenerateEffect = new Effect(
-            $"{CardName}: regenerate self (CR 701.18)",
-            ctx =>
-            {
-                var subject = (ctx.Source as Permanent) ?? abilitySource;
-                subject.AddRegenerationShield();
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new ActivatedAbility(
-            source: card,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost("{B}{B}") },
-            effects: new IEffect[] { regenerateEffect },
-            rebindSafe: true));
+        card.AddAbility(RegenerateSelfAbility.Printed(card, owner, "{B}{B}", "Skithiryx"));
 
         return card;
     }

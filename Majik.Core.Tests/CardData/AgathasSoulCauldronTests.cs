@@ -3648,9 +3648,11 @@ public class AgathasSoulCauldronTests
     public async Task BespokeRegenerate_ResolvesOnOwnSourceWhenNotRebound()
     {
         // Sanity: the migrated effect still shields its OWN source on the normal
-        // (un-rebound) resolution path — ResolutionContext.Source = the card.
+        // (un-rebound) resolution path — ResolutionContext.Source = the card, on the
+        // battlefield: only a permanent there is regenerated (CR 701.19a, 400.7).
         var alice = _game.Alice;
         var skithiryx = (Creature)_game.Game.CreateCard(alice, "Skithiryx, the Blight Dragon");
+        _game.Place(alice, skithiryx, ZoneType.Battlefield);
         var regen = skithiryx.Abilities.OfType<ActivatedAbility>()
             .Single(a => a is not IManaAbility && a.Effects.Any(e =>
                 e.Description.Contains("regenerate", StringComparison.OrdinalIgnoreCase)));

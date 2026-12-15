@@ -51,7 +51,7 @@ public abstract partial record Affected
                 SourceHasLeft = context.SourceHasLeft,
             };
             return [.. scope.Players
-                .SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Permanent>())
+                .SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
                 .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent))];
         }
     }

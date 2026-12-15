@@ -4,4 +4,4 @@ Skithiryx, the Blight Dragon	0	-	{3}{B}{B} Legendary Creature — Phyrexian Drag
 Skithiryx, the Blight Dragon	1	family:combat-keyword(flying)	Flying
 Skithiryx, the Blight Dragon	2	family:infect(this)	Infect
 Skithiryx, the Blight Dragon	3	-	{B}: Skithiryx gains haste until end of turn.
-Skithiryx, the Blight Dragon	4	-	{B}{B}: Regenerate Skithiryx.
+Skithiryx, the Blight Dragon	4	family:regenerate-self({B}{B})	{B}{B}: Regenerate Skithiryx.

@@ -36,17 +36,9 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 701.20a) + publishes <see cref="CardCycledEvent"/> for the
 ///   CR 702.32d "Whenever a player cycles" subscribers.
 ///
-/// ## Deferred (v1 gap)
-///
-/// - <b>"{B}: Regenerate this creature."</b> (CR 701.15) — regenerate
-///   is not yet a first-class engine surface. The "can't be
-///   regenerated" rider exists in destroy-effect closures (Terminate,
-///   Wrath of God, Boil) but no card today actually generates a
-///   regeneration shield. Wire the activated ability once the
-///   regenerate shield + SBA suppression hook ships (CR 701.15a — the
-///   replacement effect that overrides destruction). The cycle leg
-///   alone covers the Living End / swamp-tutor enabler role this card
-///   was printed for.
+/// - <b>"{B}: Regenerate this creature."</b> (CR 701.19a) — the shared
+///   <see cref="RegenerateSelfAbility"/>, whose effect is
+///   <see cref="Majik.Core.Definitions.EffectDef.Regenerate"/>.
 ///
 /// ## Wiring overloads
 ///
@@ -69,6 +61,7 @@ public static class TwistedAbominationFactory
     public const int Power = 5;
     public const int Toughness = 3;
     public const string CyclingCost = "{2}";
+    public const string RegenerateCost = "{B}";
 
     /// <summary>
     /// Construct Twisted Abomination. In a game
@@ -108,6 +101,10 @@ public static class TwistedAbominationFactory
             predicate: c => c.HasSubtype(CardSubtype.Swamp),
             typedKeyword: "Swampcycling",
             kindLabel: "Swamp card");
+
+        // CR 701.19a — {B}: Regenerate this creature. The line's definition, so the shield goes to
+        // the source only while it is the same object (CR 400.7).
+        card.AddAbility(RegenerateSelfAbility.Printed(card, owner, RegenerateCost));
 
         return card;
     }

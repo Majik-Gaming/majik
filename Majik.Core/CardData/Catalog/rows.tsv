@@ -2095,7 +2095,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 100cd946df63	{M}: Target attacking Rat you control gains deathtouch until end of turn.	unique	activated		1	1	0	0	Totentanz, Swarm Piper	not started		
 100f1e2f78ae	At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to N target land you control. It has enchant land and "Enchanted land has '{T}: Add N mana of any color.'"	unique	triggered		1	1	0	0	Preston Garvey, Minuteman	not started		
 1010c20772dd	Plainswalk	candidate:1010c20772dd	keyword		4	4	0	0	Boggart Arsonists | Graceful Antelope | Righteous Avengers	not started	#4891	
-101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	58	52	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
+101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	58	58	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
 101476d61381	Whenever a player casts a spell from a graveyard, draw a card.	unique	triggered		1	1	0	0	River Kelpie	not started		
 101568a52cbf	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, add {G}{G}.	unique	triggered		1	1	0	0	Hidden Herbalists	not started		
 10159ff08b61	If a source would deal damage to enchanted player, it deals double that damage to that player instead.	unique	replacement		1	1	0	0	Curse of Bloodletting	not started		
@@ -27911,7 +27911,7 @@ d7ea088eb841	Whenever day becomes night or night becomes day, put a +N/+N counte
 d7ebdb0eb420	Sacrifice a Saproling: Target creature gets +N/+N until end of turn.	unique	activated		1	1	0	0	Thallid Germinator	not started		
 d7ecb5182fc4	At the beginning of combat on your turn, you may clash with an opponent. If you win, this creature gets +N/+N and loses defender until end of turn.	unique	triggered		1	1	0	0	Sentry Oak	not started		
 d7ee8bbbd46d	Whenever ~ attacks, for each creature you control with power greater than that creature's base power, put a number of +N/+N counters on that creature equal to the difference.	unique	triggered		1	1	0	0	Sovereign Okinec Ahau	not started		
-d7ef087c8da2	{M}: Regenerate Skithiryx.	regenerate-self	activated		1	1	1	0	Skithiryx, the Blight Dragon	reader exists	#5906	
+d7ef087c8da2	{M}: Regenerate Skithiryx.	regenerate-self	activated		1	1	1	1	Skithiryx, the Blight Dragon	family proved	#5906	
 d7ef48a07242	I — Destroy all lands.	unique	triggered		1	1	0	0	Fall of the Thran	not started		
 d7f302afe992	Enchanted permanent has "{T}: Target player adds N mana of any N color. The next spell they cast this turn has cascade."	unique	static		1	1	0	0	Bigger on the Inside	not started		
 d7f6cda63931	When this creature enters, target artifact you control gains "{T}: This artifact deals N damage to any target" for as long as you control this creature.	unique	triggered		1	1	0	0	Quicksmith Rebel	not started		

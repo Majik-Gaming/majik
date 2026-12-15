@@ -33,6 +33,10 @@ public class TwistedAbominationFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
 
+    // The card has two activated abilities: swampcycling is the one that discards it.
+    private static ActivatedAbility Cycling(ICard card) =>
+        card.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<DiscardSelfCost>().Any());
+
     // -----------------------------------------------------------------------
     // Identity + dispatch
     // -----------------------------------------------------------------------
@@ -60,7 +64,7 @@ public class TwistedAbominationFactoryTests
     public void TwistedAbomination_HasSwampcyclingActivatedAbility_With2GenericAndDiscardSelf()
     {
         var card = TwistedAbominationFactory.Create(_alice);
-        var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
+        var cycling = Cycling(card);
 
         cycling.Costs.Should().HaveCount(2, "swampcycling = {2} + DiscardSelfCost");
         cycling.Costs.OfType<DiscardSelfCost>().Should().ContainSingle();
@@ -111,7 +115,7 @@ public class TwistedAbominationFactoryTests
         abomination.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));
 
-        var cycling = abomination.Abilities.OfType<ActivatedAbility>().Single();
+        var cycling = Cycling(abomination);
         foreach (var cost in cycling.Costs)
         {
             cost.CanPay(_alice).Should().BeTrue($"{cost.Description}");
@@ -146,7 +150,7 @@ public class TwistedAbominationFactoryTests
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 
-        var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
+        var cycling = Cycling(card);
         var discardCost = cycling.Costs.OfType<DiscardSelfCost>().Single();
 
         discardCost.CanPay(_alice).Should().BeFalse(
