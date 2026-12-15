@@ -2,7 +2,7 @@
 # Git Bash front end for test-slot.ps1; see that file.
 #   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
 #
-#   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [dotnet args, e.g. -c Release]
+#   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the
 # bot-server-gate guards leg; Majik-Gaming/majik.project#203, owner,
 # 2026-12-14), so it is not needed before a push; run it to diagnose that leg.
@@ -15,6 +15,14 @@
 # hold it for 60 minutes (#5795; -Timeout changes that). In a GitHub Actions
 # job on Linux there is no slot: the runner is its own machine and the slot
 # wrapper is Windows only, so the same projects and filter run directly.
+#
+# --project <Name> (repeatable) limits the sweep to those test projects.
+# --shard <name>, with --project, runs one shard of each of them (it must be
+# one scripts/ci-shards.json names for it; the filter is Category=Guard and
+# the shard's namespaces, from scripts/ci-shard.py). CI runs the guards as several legs this way, so that no
+# leg nears its time limit (#6058); scripts/ci-shard.py --self-test fails when a
+# project or shard is in no leg of .github/workflows/ci.yml. With neither
+# option the sweep is every project whole, as before.
 set -euo pipefail
 
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -46,10 +54,14 @@ fi
 options=(-Timeout 60m)
 build=1
 extra=()
+projects=()
+shard=
 while (($#)); do
     case $1 in
         --guards | --guards-held) ;;
         --no-build) build= ;;
+        --project) projects+=("${2:?test-slot: --project needs a test project name}"); shift ;;
+        --shard) shard=${2:?test-slot: --shard needs a shard name}; shift ;;
         -Slots | -Timeout) options+=("$1" "${2-}"); shift ;;
         -Slots:* | -Timeout:*) options+=("$1") ;;
         *) extra+=("$1") ;;
@@ -57,16 +69,26 @@ while (($#)); do
     shift
 done
 
+if [[ $shard && ${#projects[@]} -eq 0 ]]; then
+    echo "test-slot: --shard needs --project: shards belong to a test project" >&2
+    exit 2
+fi
+# The selection again, for the call inside the slot.
+selection=()
+for name in ${projects[@]+"${projects[@]}"}; do selection+=(--project "$name"); done
+[[ $shard ]] && selection+=(--shard "$shard")
+
 cd "$dir/.."
 SECONDS=0
+python=
+for candidate in python python3; do
+    if "$candidate" -E -c 'import sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1; then
+        python=$candidate
+        break
+    fi
+done
+
 if [[ $guards == --guards ]]; then
-    python=
-    for candidate in python python3; do
-        if "$candidate" -E -c 'import sys; sys.exit(sys.version_info < (3, 7))' >/dev/null 2>&1; then
-            python=$candidate
-            break
-        fi
-    done
     if [[ -z $python ]]; then
         echo "test-slot: Python 3.7 or newer is required on PATH for the generated-table merge self-test" >&2
         exit 127
@@ -74,20 +96,37 @@ if [[ $guards == --guards ]]; then
     # Ignore PYTHONOPTIMIZE so the self-test's assertions always run.
     "$python" -E scripts/merge-rows.py --self-test
     if [[ $build ]]; then
-        dotnet build Majik.sln --nologo -v quiet ${extra[@]+"${extra[@]}"}
+        if ((${#projects[@]})); then
+            for project in "${projects[@]}"; do
+                dotnet build "$project/$project.csproj" --nologo -v quiet ${extra[@]+"${extra[@]}"}
+            done
+        else
+            dotnet build Majik.sln --nologo -v quiet ${extra[@]+"${extra[@]}"}
+        fi
         echo "test-slot: built in ${SECONDS}s"
     fi
     # Wait for one slot and run every project inside it: this script again, as
     # the wrapper's command. The wrapper calls below then find the slot held.
     [[ $unslotted ]] || exec "${wrapper[@]}" "${options[@]}" -- "$(cygpath -w "$BASH")" "$(cygpath -w "$dir/test-slot.sh")" \
-        --guards-held --no-build ${extra[@]+"${extra[@]}"}
+        --guards-held --no-build ${selection[@]+"${selection[@]}"} ${extra[@]+"${extra[@]}"}
 fi
 
 failed=()
 for project in *.Tests*/*.csproj; do
+    name=${project%%/*}
+    if ((${#projects[@]})); then
+        wanted=
+        for candidate in "${projects[@]}"; do [[ $candidate == "$name" ]] && wanted=1; done
+        [[ $wanted ]] || continue
+    fi
+    filter=Category=Guard
+    if [[ $shard ]]; then
+        shard_filter=$("$python" -E scripts/ci-shard.py filter "$name" "$shard")
+        filter="Category=Guard&($shard_filter)"
+    fi
     started=$SECONDS
     "${wrapper[@]}" -- dotnet test "$project" --no-build --nologo \
-        --filter Category=Guard ${extra[@]+"${extra[@]}"} && status=0 || status=$?
+        --filter "$filter" ${extra[@]+"${extra[@]}"} && status=0 || status=$?
     # Stopped by Ctrl+C: the wrapper exits 130 itself, so bash would carry on.
     if ((status == 130)); then
         echo "test-slot: guards interrupted in ${project%%/*}" >&2

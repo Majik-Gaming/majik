@@ -3,11 +3,13 @@
 
   ci-shard.py filter <project> <shard>   print the `dotnet test --filter` expression for a shard
   ci-shard.py --self-test                check scripts/ci-shards.json against the test sources
+                                         and the guards legs of ci.yml against both (#6058)
 
 A test belongs to the first shard (in file order) whose namespace prefix matches;
 the shard with an empty list takes the rest. So every test runs in exactly one
 shard by construction, and a new namespace lands in the catch-all shard.
 """
+import collections
 import json
 import pathlib
 import re
@@ -27,6 +29,8 @@ def clause(project, prefix):
 
 
 def shard_filter(project, shard):
+    if project not in CONFIG or shard not in shards(project):
+        sys.exit(f"ci-shard: {project} has no shard '{shard}' in scripts/ci-shards.json")
     cfg = shards(project)
     names = list(cfg)
     earlier = [p for n in names[: names.index(shard)] for p in cfg[n]]
@@ -48,6 +52,88 @@ def shard_of(project, namespace, cfg=None):
         if any(rel.startswith(p + ".") for p in prefixes):
             return name
     return next(n for n, p in cfg.items() if not p)
+
+
+def guard_legs(ci_text):
+    """The `guards:` field of every leg of ci.yml: [(leg, {project: shard or None})]."""
+    legs = []
+    for leg, fields in re.findall(r"^ +- leg: (guards[\w-]*)\n((?: {12}.*\n)+)", ci_text, re.M):
+        m = re.search(r"^ +guards: (.+)$", fields, re.M)
+        words = m.group(1).split() if m else []
+        projects, shard = [], None
+        for i, w in enumerate(words):
+            if w == "--project":
+                projects.append(words[i + 1])
+            elif w == "--shard":
+                shard = words[i + 1]
+        legs.append((leg, projects, shard))
+    return legs
+
+
+def guard_coverage_errors(ci_text, test_projects, cfg_all):
+    """Why some guard test would run in no leg, or in two (the #6058 guard).
+
+    A guard class is in a shard by its namespace (every namespace falls in exactly
+    one shard of its project, checked above), so the classes of a project are all
+    run when its legs together cover every shard of it, or one leg takes it whole.
+    """
+    errors = []
+    legs = guard_legs(ci_text)
+    if not legs:
+        errors.append("ci.yml: no guards-* legs with a `guards:` field in bot-server-gate")
+    runs = collections.defaultdict(list)  # project -> [(leg, shard or None)]
+    for leg, projects, shard in legs:
+        if shard and len(projects) != 1:
+            errors.append(f"ci.yml leg {leg}: --shard needs exactly one --project")
+        for project in projects:
+            if project not in test_projects:
+                errors.append(f"ci.yml leg {leg}: --project {project} is not a test project of the repository")
+            runs[project].append((leg, shard))
+    for project in sorted(test_projects):
+        where = runs.get(project, [])
+        shard_names = list(shards_of(cfg_all, project))
+        if not where:
+            errors.append(f"{project}: in no guards leg, so its guards run nowhere in CI")
+        elif shard_names:
+            if any(sh is None for _, sh in where) and len(where) > 1:
+                errors.append(f"{project}: run whole by one leg and by another: {where}")
+            elif all(sh is not None for _, sh in where):
+                seen = [sh for _, sh in where]
+                for sh in seen:
+                    if sh not in shard_names:
+                        errors.append(f"{project}: no shard '{sh}' in scripts/ci-shards.json (legs {where})")
+                for sh in shard_names:
+                    if seen.count(sh) != 1:
+                        errors.append(f"{project}: shard '{sh}' is in {seen.count(sh)} guards legs, not 1")
+        elif any(sh is not None for _, sh in where) or len(where) > 1:
+            errors.append(f"{project}: has no shards but is in guards legs {where}")
+    return errors
+
+
+def shards_of(cfg_all, project):
+    return {k: v for k, v in cfg_all.get(project, {}).items() if not k.startswith("_")}
+
+
+def guard_coverage_self_test(ci_text, test_projects, cfg_all):
+    """The coverage check against the real workflow, then against broken copies of it."""
+    errors = guard_coverage_errors(ci_text, test_projects, cfg_all)
+    if errors:
+        return errors
+    legs = guard_legs(ci_text)
+    # Each mutation takes one leg's `guards:` field away or doubles it; each must be caught.
+    for leg, projects, shard in legs:
+        field = "guards: " + " ".join(
+            [x for p in projects for x in ("--project", p)] + (["--shard", shard] if shard else []))
+        if ci_text.count(field) != 1:
+            errors.append(f"guards leg {leg}: its `{field}` line is not found once (check the field's spelling)")
+            continue
+        dropped = guard_coverage_errors(ci_text.replace(field, "guards: "), test_projects, cfg_all)
+        if not dropped:
+            errors.append(f"coverage check missed leg {leg} being emptied")
+        doubled = guard_coverage_errors(ci_text.replace(field, field + " " + field.split(": ", 1)[1]), test_projects, cfg_all)
+        if shard and not doubled:
+            errors.append(f"coverage check missed leg {leg} running a shard twice")
+    return errors
 
 
 def self_test():
@@ -84,6 +170,11 @@ def self_test():
                 errors.append(f"{name} job {job}: JOB_LIMIT_MIN {env.group(1)} differs from timeout-minutes")
             if limit and not env and job in required:
                 errors.append(f"{name} job {job}: no JOB_LIMIT_MIN")
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    # The projects tools/test-slot.sh --guards visits: its glob `*.Tests*/*.csproj` (case-sensitive).
+    test_projects = sorted(d.name for d in ROOT.iterdir() if ".Tests" in d.name and (d / f"{d.name}.csproj").exists())
+    errors += guard_coverage_self_test(ci, test_projects, CONFIG)
+    print("guards legs: " + ", ".join(f"{leg}={'+'.join(p)}{':' + sh if sh else ''}" for leg, p, sh in guard_legs(ci)))
     if errors:
         print("\n".join(errors))
         return 1

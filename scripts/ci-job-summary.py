@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """CI job summary lines for the step summary (#5261).
 
-  ci-job-summary.py duration <name> <start-epoch> <limit-minutes>
+  ci-job-summary.py duration <name> <start-epoch> <limit-minutes> [<job-status>]
       one line: the job's elapsed time against its timeout-minutes, with a
-      warning above 70% (the share a passing run should stay under).
+      warning above 70% (the share a passing run should stay under). With the
+      job's status (job.status), a cancelled job is called a timeout when it
+      ran to its limit, so it is not mistaken for a test failure (#6058).
   ci-job-summary.py classes <trx-dir> [top-n]
       the slowest test classes of the TRX files in a directory, and the totals.
   ci-job-summary.py blame <results-dir>
@@ -26,11 +28,28 @@ def seconds(text):
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-def duration(name, start, limit_min):
+def duration(name, start, limit_min, status=""):
     elapsed = time.time() - float(start)
     pct = 100 * elapsed / (limit_min * 60)
     flag = " **over 70% of the limit: split or speed up (#5261)**" if pct > 70 else ""
     print(f"**{name}**: {int(elapsed // 60)}m{int(elapsed % 60):02d}s of {limit_min} min ({pct:.0f}%){flag}")
+    note = outcome(status, pct, limit_min)
+    if note:
+        print(f"\n{note}")
+
+
+def outcome(status, pct, limit_min):
+    """The sentence that tells a cancelled job from a failed one (#6058), or ""."""
+    if status == "cancelled":
+        if pct >= 95:
+            return (f"**CANCELLED at the {limit_min:g} minute time limit. This is a timeout, not a test failure:** "
+                    "the run was cut off with tests still running. Re-run the job; if it recurs on a quiet runner, "
+                    "the job has outgrown its limit (#6058).")
+        return ("**CANCELLED before its time limit** (a newer push to the pull request, or a person). "
+                "No test failed because of it.")
+    if status == "failure":
+        return "**FAILED:** a step failed. If a TIMED OUT note is above, it ran out of its budget; otherwise the failing tests or the step's error are in the log."
+    return ""
 
 
 def classes(trx_dir, top):
@@ -79,8 +98,8 @@ def blame(results_dir):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if len(a) == 4 and a[0] == "duration":
-        duration(a[1], a[2], float(a[3]))
+    if len(a) in (4, 5) and a[0] == "duration":
+        duration(a[1], a[2], float(a[3]), a[4] if len(a) == 5 else "")
     elif len(a) >= 2 and a[0] == "classes":
         classes(a[1], int(a[2]) if len(a) > 2 else 15)
     elif len(a) == 2 and a[0] == "blame":
