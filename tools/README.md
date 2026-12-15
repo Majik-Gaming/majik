@@ -168,23 +168,27 @@ works. A refusal is a pause, not a stop (`Majik-Gaming/majik#6170`):
 
 - The loop waits for the time GitHub states in the refused response: its `retry-after`, else the reset of the exhausted
   counter measured against that response's own `Date` header (never the local clock). With no stated time it waits
-  60 s, doubling to 900 s. No wait is under 5 s or over 3660 s. It writes one `PAUSED` event, reads again, and writes
-  one `RESUMED` after the first read that works. A restart during a pause waits out the rest of it.
+  60 s, doubling to 900 s. The server delay is clamped to 5 through 3660 seconds. The loop also respects the
+  poll interval, so a 42-second delay still waits at least 90 seconds before reading again. The watcher writes
+  one `PAUSED` event and one `RESUMED` after both reads work. A restart waits out the rest of a pause.
 - It stops (`ERROR`, exit 3) only when refusals go on after 3 full stated waits, or 6 in a row with no stated time.
-  `--once` does not wait: it exits 3 and says when the next read is allowed.
+  A successful read alone does not reset the count if the write keeps failing with a refusal.
+  `--once` exits 3 without waiting and reports the next allowed read, including during a saved pause.
 - A refusal is read from the response, never searched for in pull request text (`#6162`): an error of type
   `RATE_LIMIT` or code `graphql_rate_limit`, a message that starts `API rate limit exceeded` (or `already exceeded`),
   or, for a failed call, status 403 or 429 with `retry-after` or `x-ratelimit-remaining: 0`, or a line of `gh`'s own
   output that starts `gh:`, `GraphQL:` or `HTTP` and says so. The headers of each refusal are appended to
   `DIR/logs/rate-limit.log` (time, call, status, the `x-ratelimit-*` values, `retry-after`, the request id, the error
-  type and message without the account id): the cause of the 2026-12-15 outage was inferred, and this keeps the evidence.
-- The second write of a two-write action (removing `hold` after an enqueue; the comment after a label) is kept in
-  `DIR/owed/<pr>-<hold|comment>` until it is written, so a refusal or a kill between the two leaves nothing half done
-  and repeats nothing: the enqueue is recorded before the label is touched. A record is dropped, unwritten, when the pull
-  request is no longer open, has another head, got `hold` again after the record was made, no longer has it, or already
-  has the comment.
+  type and the fixed diagnostic phrase). It omits the account ID and free-form text, and keeps one previous file
+  when the log reaches 1 MiB.
+- After a successful enqueue or label addition, the watcher records the outstanding `hold` removal or comment in
+  `DIR/owed/<pr>-<hold|comment>` before trying it. On a later complete poll it checks the first write's state
+  record, repository, head, review, labels and history again. A changed or closed PR, a missing first write,
+  a comment already present, or a record older than six hours cancels the outstanding write. A targeted pass
+  leaves unrelated records alone. A failed replay other than a refusal or 404 raises `ERROR` for manual follow-up.
 - `--dry-run` prints what a pass costs GitHub (`points: open list <n> (<p> pages), lookup <n>; <t> a pass, about <h> an hour`).
-  The open list is read 25 pull requests to a page.
+  Each open PR is read once per pass, 25 per request. For example, 26 open PRs take two requests where a page
+  of 50 took one. The points total adds the reported costs of all pages and any tracked-number lookup.
 
 ### Approved heads
 
@@ -231,8 +235,7 @@ queue removal. It is also said when an enqueued head has neither a queue entry n
 auto-merge after 5 minutes, when a head enqueued before is approved again (enqueue that one
 by hand), and when an approved head without `hold` still waits after an hour. If older comments are
 unavailable, check the review and post fresh records if needed. A refusal from GitHub
-pauses the watcher; once the pause ends, the removal of `hold` that it left (`DIR/owed/`, below)
-is made without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
+pauses the watcher. It rechecks any outstanding `hold` removal after the pause without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
 budget and successful enqueues survive normal state pruning and restarts. A drop after
 enqueue needs investigation. The watcher reports it and skips automatic drop refreshes
 even after removing `hold`. Check the removal and failed run before retrying.
