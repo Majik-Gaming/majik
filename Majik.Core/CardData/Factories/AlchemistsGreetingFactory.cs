@@ -38,8 +38,7 @@ namespace Majik.Core.CardData.Factories;
 /// the central discard funnel (<see cref="Fx.DiscardCard"/>), which routes a
 /// discarded madness card to exile and offers it for its madness cost. No
 /// per-card wiring is required here; this factory implements only the
-/// printed damage body. Mirrors the damage shape of
-/// <see cref="FlameSlashFactory"/> ("deals 4 damage to target creature").
+/// printed damage body, which deals 4 damage to one creature.
 /// </summary>
 [CardName("Alchemist's Greeting")]
 public static class AlchemistsGreetingFactory
