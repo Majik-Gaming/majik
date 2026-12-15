@@ -25,7 +25,6 @@ Bloodbraid Elf	onCascadeResolved	Legacy factory overload retained until #4631.
 Bloodbraid Elf	willCast	Legacy factory overload retained until #4631.
 Bloodbraid Marauder	onCascadeResolved	Legacy factory overload retained until #4631.
 Bloodbraid Marauder	willCast	Legacy factory overload retained until #4631.
-Bloodrage Vampire	opponentResolver	The context build passes opponents from game services.
 Boromir, Warden of the Tower	allPlayersResolver	Legacy factory overload retained until #4631.
 Boromir, Warden of the Tower	ringBearerChooser	Legacy factory overload retained until #4631.
 Boseiju, Who Endures	opponentsResolver	Legacy factory overload retained until #4631.
@@ -73,7 +72,6 @@ Glissa Sunslayer	mode	Legacy factory overload retained until #4631.
 Goblin Piledriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Goblin Rabblemaster	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Goblin Wardriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
-Gorehorn Minotaurs	opponentResolver	The context build passes opponents from game services.
 Graveyard Trespasser	players	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	destroyTargetResolver	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	sacrificeResolver	Legacy factory overload retained until #4631.

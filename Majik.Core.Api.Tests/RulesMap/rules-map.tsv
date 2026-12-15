@@ -798,7 +798,7 @@ rule	status	mechanism	owner
 400.5	not started		
 400.6	not started		
 400.7	proved in a game	Card; OracleActivatedAbilityBinder; Permanent; ...	
-400.7a	proved in a game	TrackedObject	
+400.7a	proved in a game	TrackedObject; AbilityEffects; LegacyBoard	
 400.7b	not started		#5301
 400.7c	not started		#5301
 400.7d	proved in a game	Card; ObjectState; CastStamps; ...	
@@ -1172,7 +1172,7 @@ rule	status	mechanism	owner
 608.2f	cited elsewhere		
 608.2g	proved in a game	CardDefRuntime; ResolutionContext; RevealHandTopBottomChosenTemplate; ...	
 608.2h	proved in a game	ResolutionContext; OracleActivatedAbilityBinder; EffectDef; ...	
-608.2i	tested only		
+608.2i	proved in a game	Game	
 608.2j	cited elsewhere		
 608.2k	not started		
 608.2m	proved in a game	Card; StackResolver; SuspendAlternativeCost; ...	
@@ -1285,7 +1285,7 @@ rule	status	mechanism	owner
 614.2	not started		
 614.3	not started		
 614.4	not started		
-614.5	proved in a game	ReplacementBus; CommanderReturnReplacement; CopyEntryAbility; ...	
+614.5	proved in a game	ReplacementBus; BloodthirstReplacement; CommanderReturnReplacement; ...	
 614.6	proved in a game	MoxDiamondEntersReplacementEffect; ZoneService; DredgeFactory; ...	
 614.7	not started		
 614.7a	not started		
@@ -1940,9 +1940,9 @@ rule	status	mechanism	owner
 702.53a	proved in a game	Transmute; SpellTemplateCoverage	
 702.53b	not started		
 702.54	proved in a game	BloodthirstReplacement; Player	
-702.54a	tested only		
-702.54b	implemented	BloodthirstReplacement	
-702.54c	not started		
+702.54a	proved in a game	TurnState	
+702.54b	proved in a game	TurnState	
+702.54c	proved in a game	BloodthirstReplacement; KeywordBinder	
 702.55	not started		
 702.55a	not started		
 702.55b	not started		
@@ -2891,7 +2891,7 @@ rule	status	mechanism	owner
 800.4f	implemented	ChoiceOrigin; DecisionChannel; PayUnlessCounterRider	
 800.4g	implemented	ChoiceOrigin; ContextOpponents; DecisionChannel; ...	
 800.4h	implemented	ChoiceOrigin; Game; TargetCollection	
-800.4i	proved in a game	CombatState; DecisionChannel; QuantityDef	
+800.4i	proved in a game	CombatState; DecisionChannel; Game; ...	
 800.4j	proved in a game	Game; TurnDriver; PriorityManager	
 800.4k	proved in a game	ControlPlayerRegistry; GameDriver; TurnDriver	
 800.4m	proved in a game	Game; GameDriver; TurnDriver	

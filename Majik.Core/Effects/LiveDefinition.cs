@@ -150,7 +150,8 @@ internal static class LiveDefinition
                     // their ability objects are on the permanent (step 9.1).
                     if (added is not AbilityDef.Keyword keyword) continue;
                     // A grant with an attached ability object can already be in the seed.
-                    var numberedTrigger = Abilities.KeywordTriggers.RequiresValue(keyword.Name);
+                    var numberedTrigger = Abilities.KeywordTriggers.RequiresValue(keyword.Name)
+                        || BloodthirstReplacement.IsKeyword(keyword.Name);
                     if (numberedTrigger || keyword.Name.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase))
                         chars.Keywords.AddInstance(keyword.Name);
                     else
@@ -162,7 +163,7 @@ internal static class LiveDefinition
                 break;
             case AbilityChange.RemoveKeywordAbility remove:
                 chars.Keywords.Remove(remove.Keyword);
-                if (Abilities.KeywordTriggers.RequiresValue(remove.Keyword))
+                if (Abilities.KeywordTriggers.RequiresValue(remove.Keyword) || BloodthirstReplacement.IsKeyword(remove.Keyword))
                     chars.KeywordValues.RemoveAll(k => string.Equals(k.Keyword, remove.Keyword, StringComparison.OrdinalIgnoreCase));
                 break;
             case AbilityChange.RemoveAllAbilities:
