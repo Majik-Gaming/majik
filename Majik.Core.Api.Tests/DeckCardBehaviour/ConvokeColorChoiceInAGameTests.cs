@@ -21,7 +21,9 @@ public sealed class ConvokeColorChoiceInAGameTests
 {
     private const string Guardian = "Guardian of Vitu-Ghazi";
     private const string Wolf = "Watchwolf";
-    private const string ColorChoice = "Convoke: choose the mana left to pay (CR 702.51a)";
+
+    private static bool IsColorChoice(PromptDto prompt) =>
+        prompt.Label?.StartsWith("Convoke: choose the mana left to pay, or none for ", StringComparison.Ordinal) == true;
 
     private static LiveTable GuardianTable(string[] creatures, ZoneType zone = ZoneType.Hand) => LiveTable.Create(
         new Seat(Hand: zone == ZoneType.Hand ? [Guardian] : null,
@@ -31,7 +33,7 @@ public sealed class ConvokeColorChoiceInAGameTests
 
     private static GameCommand? Answer(PromptDto prompt, ICard[] creatures, string? rest) => prompt.Label switch
     {
-        ColorChoice => new ChoiceCommand(prompt.ChoiceView!.Kind, rest is null ? []
+        _ when IsColorChoice(prompt) => new ChoiceCommand(prompt.ChoiceView!.Kind, rest is null ? []
             : [prompt.ChoiceOptions!.Single(o => o.Label == $"pay {rest}").Id]),
         _ when prompt.Label?.StartsWith("Convoke:", StringComparison.Ordinal) == true
             => new ChoiceCommand(prompt.ChoiceView!.Kind, creatures.Select(c => c.InstanceId).ToList()),
@@ -62,7 +64,8 @@ public sealed class ConvokeColorChoiceInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
 
         t.Problems.Should().BeEmpty();
-        var prompt = t.Prompts.Single(p => p.Label == ColorChoice);
+        var prompt = t.Prompts.Single(IsColorChoice);
+        prompt.Label.Should().Be("Convoke: choose the mana left to pay, or none for {6}{G} (CR 702.51a)");
         prompt.ChoiceOptions!.Select(o => o.Label).Should().Equal("pay {6}{G}", "pay {6}{W}");
         (prompt.ChoiceView!.Kind, prompt.ChoiceView.Min, prompt.ChoiceView.Max).Should().Be(("PickN", 0, 1));
         prompt.ExpectedKinds.Should().Contain(nameof(CancelCastCommand));
@@ -88,12 +91,34 @@ public sealed class ConvokeColorChoiceInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
 
         t.Problems.Should().BeEmpty();
-        t.Prompts.Single(p => p.Label == ColorChoice).ChoiceOptions!.Select(o => o.Label)
+        t.Prompts.Single(IsColorChoice).ChoiceOptions!.Select(o => o.Label)
             .Should().Equal("pay {6}{W}", "pay {6}{G}");
         t.Prompts.Single(p => p.ManaPayment?.SourceCardId == guardian.InstanceId)
             .ManaPayment!.TotalCost.Should().Be("{6}{W}");
         (spare.Zone, spare.IsTapped).Should().Be((ZoneType.Battlefield, false));
         guardian.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData("both", "2 chosen, between 0 and 1 allowed")]
+    [InlineData("a card that is no option", "not in the offered candidate set")]
+    public async Task AnIllegalColorAnswerIsRefusedAndTheSamePromptTakesALegalOne(string answer, string why)
+    {
+        var t = GuardianTable([Wolf]);
+        using var facade = t.Facade;
+        var guardian = t.In(t.Alice, ZoneType.Hand, Guardian);
+        var wolf = (Permanent)t.In(t.Alice, ZoneType.Battlefield, Wolf);
+        var asked = 0;
+        t.ChoiceAnswer = p => IsColorChoice(p) && asked++ == 0
+            ? new ChoiceCommand(p.ChoiceView!.Kind, answer == "both" ? p.ChoiceOptions!.Select(o => o.Id).ToList() : [wolf.InstanceId])
+            : Answer(p, [wolf], "{6}{W}");
+
+        await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
+
+        t.Problems.Should().ContainSingle().Which.Should().StartWith("ChoiceCommand rejected").And.Contain(why);
+        t.Prompts.Should().ContainSingle(p => IsColorChoice(p), "the refusal leaves the same prompt open");
+        guardian.Zone.Should().Be(ZoneType.Battlefield);
+        wolf.IsTapped.Should().BeTrue();
     }
 
     [Fact]
@@ -104,14 +129,14 @@ public sealed class ConvokeColorChoiceInAGameTests
         var guardian = t.In(t.Alice, ZoneType.Hand, Guardian);
         var wolf = t.In(t.Alice, ZoneType.Battlefield, Wolf);
         t.ChoiceAnswer = p => Answer(p, [wolf], null);
-        t.CancelAt = p => p.Label == ColorChoice;
+        t.CancelAt = IsColorChoice;
         var casts = 0;
         facade.EventBus.Subscribe<SpellCastEvent>(_ => casts++);
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
 
         t.Problems.Should().BeEmpty();
-        t.Prompts.Should().ContainSingle(p => p.Label == ColorChoice);
+        t.Prompts.Should().ContainSingle(p => IsColorChoice(p));
         t.Prompts.Should().NotContain(p => p.ManaPayment != null && p.ManaPayment.SourceCardId == guardian.InstanceId);
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(c => !c.IsTapped);
         guardian.Zone.Should().Be(ZoneType.Hand);
@@ -130,7 +155,7 @@ public sealed class ConvokeColorChoiceInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
 
         t.Problems.Should().BeEmpty();
-        t.Prompts.Should().NotContain(p => p.Label == ColorChoice);
+        t.Prompts.Should().NotContain(p => IsColorChoice(p));
         t.Prompts.Single(p => p.ManaPayment?.SourceCardId == guardian.InstanceId)
             .ManaPayment!.TotalCost.Should().Be("{6}");
         wolves.Should().OnlyContain(c => c.IsTapped);
@@ -149,7 +174,7 @@ public sealed class ConvokeColorChoiceInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian) with { CastOptionId = "exile" }));
 
         t.Problems.Should().BeEmpty();
-        t.Prompts.Should().NotContain(p => p.Label == ColorChoice);
+        t.Prompts.Should().NotContain(p => IsColorChoice(p));
         guardian.Zone.Should().Be(ZoneType.Battlefield);
     }
 
@@ -226,7 +251,7 @@ public sealed class ConvokeColorChoiceInAGameTests
         var waste = t.In(t.Alice, ZoneType.Battlefield, "Wastes");
         Task? departure = null;
         var selections = 0;
-        t.ChoiceAnswer = p => p.Label?.StartsWith("Convoke:", StringComparison.Ordinal) == true && p.Label != ColorChoice
+        t.ChoiceAnswer = p => p.Label?.StartsWith("Convoke:", StringComparison.Ordinal) == true && !IsColorChoice(p)
             ? Answer(p, [selections++ == 0 ? borrowed : own], null)
             : Answer(p, [], departure is null ? "{6}{W}" : "{6}{G}");
         t.CancelPrompt = p =>
@@ -242,7 +267,7 @@ public sealed class ConvokeColorChoiceInAGameTests
 
         t.Problems.Should().BeEmpty();
         selections.Should().Be(2);
-        t.Prompts.Count(p => p.Label == ColorChoice).Should().Be(2);
+        t.Prompts.Count(IsColorChoice).Should().Be(2);
         var mana = t.Prompts.Where(p => p.ManaPayment?.SourceCardId == guardian.InstanceId)
             .Select(p => p.ManaPayment!).ToList();
         mana.Select(p => p.TotalCost).Should().Equal("{6}{W}", "{6}{G}");
@@ -266,7 +291,7 @@ public sealed class ConvokeColorChoiceInAGameTests
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
         t.Problems.Should().BeEmpty();
-        t.Prompts.Single(p => p.Label == ColorChoice).ChoiceOptions!
+        t.Prompts.Single(IsColorChoice).ChoiceOptions!
             .Select(o => o.Label).Should().Equal("pay {6}{G}", "pay {6}{W}");
 
         var saved = facade.SaveSnapshot();
@@ -279,23 +304,14 @@ public sealed class ConvokeColorChoiceInAGameTests
         battlefield.Single(c => c.Name == "Forest").IsTapped.Should().BeFalse();
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#6147")]
+    [Fact]
     public async Task ACreatureThatLeavesAndReturnsDuringManaProductionCannotPayForConvoke()
     {
         var t = GuardianTable([Wolf]);
         using var facade = t.Facade;
         var guardian = t.In(t.Alice, ZoneType.Hand, Guardian);
         var wolf = (Permanent)t.In(t.Alice, ZoneType.Battlefield, Wolf);
-        var green = ManaCost.Parse("{G}");
-        var source = new Artifact("Blinking mana source", "{0}");
-        source.ChangeOwner(t.Alice);
-        source.AddAbility(new ManaAbility(source, t.Alice, () =>
-        {
-            facade.Zones.MoveCard(wolf, ZoneType.Battlefield, ZoneType.Exile);
-            facade.Zones.MoveCard(wolf, ZoneType.Exile, ZoneType.Battlefield);
-            return green;
-        }, printedManaGenerated: green));
-        t.PlaceBuilt(t.Alice, source);
+        var source = ManaSourceThatMoves(t, "{G}", wolf, leaves: true);
         var initialObject = wolf.ZoneChangeCount;
         t.ChoiceAnswer = p => Answer(p, [wolf], "{6}{G}");
         t.ManaAnswer = _ => new ChooseManaCommand(t.Alice.Zones.Battlefield.GetCards()
@@ -307,6 +323,67 @@ public sealed class ConvokeColorChoiceInAGameTests
         wolf.ZoneChangeCount.Should().BeGreaterThan(initialObject);
         wolf.IsTapped.Should().BeFalse("the returned creature is a new object (CR 400.7)");
         guardian.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    /// <summary>#6147, CR 400.7, 601.2g-h — the same boundary for each keyword
+    /// that pays part of a total: the object chosen pays if it stayed where it
+    /// was, and one that left and came back is an object nobody chose.</summary>
+    [Theory]
+    [InlineData("Convoke", true)]
+    [InlineData("Convoke", false)]
+    [InlineData("Improvise", true)]
+    [InlineData("Improvise", false)]
+    [InlineData("Delve", true)]
+    [InlineData("Delve", false)]
+    public async Task OnlyTheObjectThatWasChosenPaysAfterTheManaAbilities(string keyword, bool leaves)
+    {
+        var (spellName, payerName, color, wastes, zone) = keyword switch
+        {
+            "Convoke" => (Guardian, Wolf, "{G}", 6, ZoneType.Battlefield),
+            "Improvise" => ("Kappa Cannoneer", "Ornithopter", "{U}", 4, ZoneType.Battlefield),
+            _ => ("Gurmag Angler", "Grizzly Bears", "{B}", 5, ZoneType.Graveyard),
+        };
+        var t = LiveTable.Create(new Seat(Hand: [spellName],
+            Battlefield: [.. Enumerable.Repeat("Wastes", wastes), .. zone == ZoneType.Battlefield ? [payerName] : Array.Empty<string>()],
+            Graveyard: zone == ZoneType.Graveyard ? [payerName] : null), new Seat());
+        using var facade = t.Facade;
+        var spell = t.In(t.Alice, ZoneType.Hand, spellName);
+        var payer = (Permanent)t.In(t.Alice, zone, payerName);
+        var source = ManaSourceThatMoves(t, color, payer, leaves);
+        t.ChoiceAnswer = p => p.Label?.StartsWith($"{keyword}:", StringComparison.Ordinal) == true
+            ? new ChoiceCommand(p.ChoiceView!.Kind, [payer.InstanceId]) : null;
+        t.ManaAnswer = _ => new ChooseManaCommand(t.Alice.Zones.Battlefield.GetCards()
+            .Where(c => c.Name == "Wastes").Append(source).Select(c => c.InstanceId).ToList());
+        var reversed = 0;
+        facade.EventBus.Subscribe<CastReversedEvent>(_ => reversed++);
+
+        await t.RunAsync(t.InMain(() => LiveTable.Cast(spell)));
+
+        t.Problems.Should().BeEmpty();
+        t.Prompts.Should().ContainSingle(p => p.Label != null && p.Label.StartsWith($"{keyword}:", StringComparison.Ordinal));
+        reversed.Should().Be(leaves ? 1 : 0);
+        spell.Zone.Should().Be(leaves ? ZoneType.Hand : ZoneType.Battlefield);
+        payer.Zone.Should().Be(!leaves && keyword == "Delve" ? ZoneType.Exile : zone);
+        payer.IsTapped.Should().Be(!leaves && keyword != "Delve");
+    }
+
+    private static Artifact ManaSourceThatMoves(LiveTable t, string color, ICard moved, bool leaves)
+    {
+        var mana = ManaCost.Parse(color);
+        var source = new Artifact("Blinking mana source", "{0}");
+        source.ChangeOwner(t.Alice);
+        source.AddAbility(new ManaAbility(source, t.Alice, () =>
+        {
+            if (leaves)
+            {
+                var zone = moved.Zone;
+                t.Facade.Zones.MoveCard(moved, zone, ZoneType.Exile);
+                t.Facade.Zones.MoveCard(moved, ZoneType.Exile, zone);
+            }
+            return mana;
+        }, printedManaGenerated: mana));
+        t.PlaceBuilt(t.Alice, source);
+        return source;
     }
 
     [Fact]
@@ -335,7 +412,7 @@ public sealed class ConvokeColorChoiceInAGameTests
         await t.RunAsync(t.InMain(() => LiveTable.Cast(guardian)));
 
         t.Problems.Should().BeEmpty();
-        t.Prompts.Should().ContainSingle(p => p.Label == ColorChoice);
+        t.Prompts.Should().ContainSingle(p => IsColorChoice(p));
         reversed.Should().Be(1, "the chosen {6}{W} requires a green creature at payment time");
         guardian.Zone.Should().Be(ZoneType.Hand);
         (wolf.IsTapped, plains.IsTapped, whiteSource.IsTapped).Should().Be((false, false, false));

@@ -185,7 +185,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var ordered = payable.OrderByDescending(p => p.BotPays).Select(p => p.Remaining).ToList();
         var options = ordered.Select((rest, i) => new CostOption(i, $"pay {rest.ToBraceString()}", IsMana: true));
         var chosen = await AgentDecisions.Of(context.Agent).Ask(DeclarativeChoice.Of(payment.Payer, context.Game,
-            new ChoiceRequest(ChoiceKind.PickN, "Convoke: choose the mana left to pay (CR 702.51a)",
+            new ChoiceRequest(ChoiceKind.PickN,
+                $"Convoke: choose the mana left to pay, or none for {ordered[0].ToBraceString()} (CR 702.51a)",
                 Min: 0, Max: 1, Candidates: options.Cast<object>().ToList(), Intent: BotIntent.CostOption, Optional: true)
             {
                 Chooser = payment.Payer,
