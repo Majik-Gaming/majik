@@ -217,6 +217,109 @@ public sealed class DrawInstructionInAGameTests
         liveDrawn.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task TwoLimitsStackAndEachEndsWithItsOwnSource()
+    {
+        using var game = NewGame(12);
+        var spirit = game.Place(game.Alice, Spirit);
+        var narset = game.Place(game.Alice, Narset);
+        await CastAndResolve(game, game.Alice, "Quick Study");
+        await CastAndResolve(game, game.Bob, "Quick Study");
+        (game.Alice.CardsDrawnThisTurn, game.Bob.CardsDrawnThisTurn).Should().Be((1, 1));
+
+        game.Leave(spirit, ZoneType.Exile);
+        await CastAndResolve(game, game.Alice, "Quick Study");
+        await CastAndResolve(game, game.Bob, "Quick Study");
+        (game.Alice.CardsDrawnThisTurn, game.Bob.CardsDrawnThisTurn).Should().Be((3, 1), "Narset limits only opponents");
+
+        game.Leave(narset, ZoneType.Exile);
+        await CastAndResolve(game, game.Bob, "Quick Study");
+        game.Bob.CardsDrawnThisTurn.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 3)]
+    public async Task ALimitThatComesOrGoesDuringAnInstructionAppliesToTheRemainingDraws(bool arrives, int expected)
+    {
+        using var game = NewGame(12);
+        var spirit = game.Place(game.Alice, Spirit, arrives ? ZoneType.Exile : ZoneType.Battlefield);
+        var moved = false;
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(_ =>
+        {
+            if (moved) return;
+            moved = true;
+            var (from, to) = arrives ? (ZoneType.Exile, ZoneType.Battlefield) : (ZoneType.Battlefield, ZoneType.Exile);
+            game.Services.Zones.MoveCard(spirit, from, to, game.Alice);
+        });
+
+        await CastAndResolve(game, game.Alice, "Concentrate");
+
+        game.Alice.CardsDrawnThisTurn.Should().Be(expected, "each draw is judged as it would happen (CR 121.2b)");
+    }
+
+    [Fact]
+    public async Task SpiritWithoutItsAbilitiesLimitsNobody()
+    {
+        using var game = NewGame(12);
+        game.Place(game.Alice, Spirit);
+        var dressDown = game.Place(game.Bob, "Dress Down");
+
+        await CastAndResolve(game, game.Alice, "Quick Study");
+        game.Alice.CardsDrawnThisTurn.Should().Be(2, "it has lost the ability (CR 613.1f)");
+
+        game.Leave(dressDown, ZoneType.Exile);
+        await CastAndResolve(game, game.Alice, "Quick Study");
+        game.Alice.CardsDrawnThisTurn.Should().Be(2, "the cards drawn meanwhile count");
+    }
+
+    [Fact]
+    public async Task ACopyOfSpiritLimitsDrawsAfterTheOriginalLeaves()
+    {
+        using var game = NewGame(12);
+        var spirit = game.Place(game.Alice, Spirit);
+        var clone = await game.EnterAsync(game.Bob, "Clone");
+        game.Leave(spirit, ZoneType.Exile);
+
+        await CastAndResolve(game, game.Alice, "Quick Study");
+        await CastAndResolve(game, game.Bob, "Quick Study");
+        (game.Alice.CardsDrawnThisTurn, game.Bob.CardsDrawnThisTurn).Should().Be((1, 1), "the copy has the ability (CR 707.2)");
+
+        game.Leave(clone, ZoneType.Exile);
+        await CastAndResolve(game, game.Bob, "Quick Study");
+        game.Bob.CardsDrawnThisTurn.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AForbiddenDrawIsNotReplacedByLaboratoryManiac(bool limited)
+    {
+        using var game = NewGame(1);
+        game.Place(game.Alice, "Laboratory Maniac");
+        if (limited) game.Place(game.Bob, Spirit);
+
+        await CastAndResolve(game, game.Alice, "Quick Study");
+
+        game.Alice.CardsDrawnThisTurn.Should().Be(1);
+        game.Alice.HasLost.Should().BeFalse();
+        game.Bob.HasLost.Should().Be(!limited, "a draw that can't happen can't be replaced (CR 614.17)");
+    }
+
+    [Theory]
+    [InlineData(Spirit, 1)]
+    [InlineData(Narset, 2)]
+    public async Task TheLimitCountsEachOfFourPlayersSeparately(string source, int controllersDraws)
+    {
+        using var game = new TestGame(alice: new(Deck: Islands(12)), bob: new(Deck: Islands(12)),
+            carol: new(Deck: Islands(12)), dave: new(Deck: Islands(12)));
+        game.Place(game.Alice, source);
+
+        foreach (var player in game.Players) await CastAndResolve(game, player, "Quick Study");
+
+        game.Players.Select(p => p.CardsDrawnThisTurn).Should().Equal(controllersDraws, 1, 1, 1);
+    }
+
     private static TestGame NewGame(int aliceCards) => new(alice: new(Deck: Islands(aliceCards)),
         bob: new(Deck: Islands(12)), carol: new(Deck: Islands(12)));
 
