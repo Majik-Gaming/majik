@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bogardan Rager	hash	52d62be97e6c4ec2	
+Bogardan Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental 3/4
+Bogardan Rager	1	family:flash(this)	Flash
+Bogardan Rager	2	family:pump-until-end-of-turn(enters;4;0)	When this creature enters, target creature gets +4/+0 until end of turn.

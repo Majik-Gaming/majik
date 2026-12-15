@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tenth District Guard	hash	cb5586f3faa25b5c	
+Tenth District Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Tenth District Guard	1	family:pump-until-end-of-turn(enters;0;1)	When this creature enters, target creature gets +0/+1 until end of turn.

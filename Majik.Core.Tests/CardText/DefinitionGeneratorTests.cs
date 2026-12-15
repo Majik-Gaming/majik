@@ -60,6 +60,22 @@ public sealed class DefinitionGeneratorTests
     private static IEnumerable<string> KeywordsOf(GeneratedCard card) =>
         card.Definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name);
 
+    [Fact]
+    public void TargetedEntryPump_RegeneratesTheCommittedDefinition()
+    {
+        var row = Pool("Kinsbaile Skirmisher");
+        var generated = Written(row);
+        var target = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 1, 1, new())
+            { Description = "target creature" };
+        generated.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
+            new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.ModifyPt(new Affected.Target(0),
+                new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn), Seq.Of(target)));
+        var committed = typeof(CardDefinition).Assembly.GetTypes()
+            .Single(t => DefinitionGenerator.CardOfGenerated(t) == row.Name);
+        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        DefinitionSource.Write(generated).Should().NotContain(row.OracleText!);
+    }
+
     [Theory]
     [InlineData("this creature", "")]
     [InlineData("Fixture", "CardName[..7]")]

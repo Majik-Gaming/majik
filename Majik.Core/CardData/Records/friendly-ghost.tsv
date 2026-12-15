@@ -1,0 +1,5 @@
+card	line	proved by	text
+Friendly Ghost	hash	0c9c449d499bc7e3	
+Friendly Ghost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 2/4
+Friendly Ghost	1	family:combat-keyword(flying)	Flying
+Friendly Ghost	2	family:pump-until-end-of-turn(enters;2;4)	When this creature enters, target creature gets +2/+4 until end of turn.
