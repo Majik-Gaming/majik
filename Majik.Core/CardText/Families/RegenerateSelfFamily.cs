@@ -12,7 +12,7 @@ namespace Majik.Core.CardText;
 /// A line of a section (a level band, CR 711) is conditional and is not read. The card built from its text binds the line
 /// through the activated frame (<c>OracleActivatedAbilityBinder.BindPrinted</c>).
 /// </summary>
-public sealed partial class RegenerateSelfFamily : WholeLineFamily
+public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a cost of generic and coloured symbols only.</summary>
     public const string Plain = "plain";
@@ -82,4 +82,12 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily
 
     internal static ActivatedAbilityDef Frame(string mana, Affected.ThisObject self) =>
         new(Seq.Of<CostDef>(new CostDef.Mana(mana)), default, new EffectDef.Regenerate(self), TimingDef.AnyTime);
+
+    // One valid mana cost and the whole frame (timing, no targets); the reference is the words the line uses for the card.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
+            && ManaCostFamily.IsCost(mana.Cost) && frame == Frame(mana.Cost, self)
+            ? new AbilitySourceCall($"Activated(static c => c.Mana({DefinitionLiterals.Literal(mana.Cost)}), static t => {{ }}, "
+                + $"new EffectDef.Regenerate(new Affected.ThisObject({DefinitionLiterals.SelfReference(self.PrintedReference, cardName)})))")
+            : null;
 }
