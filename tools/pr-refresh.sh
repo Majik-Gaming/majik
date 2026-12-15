@@ -726,7 +726,8 @@ merge_main() {
         return
     fi
 
-    local generators=() source=0
+    local generators=() source=0 retired_views
+    retired_views=$(retired_catalog_paths)
     if [[ $clean == 0 ]]; then
         while IFS= read -r path; do
             classify_path "$path"
@@ -756,7 +757,9 @@ merge_main() {
                 MERGE=conflict
                 return
             fi
-            if git -C "$wt" cat-file -e ":3:$path" 2>/dev/null; then
+            if [[ $'\n'$retired_views$'\n' == *$'\n'"$path"$'\n'* ]]; then
+                git -C "$wt" rm -q --force -- "$path" >>"$LOG" 2>&1
+            elif git -C "$wt" cat-file -e ":3:$path" 2>/dev/null; then
                 git -C "$wt" checkout --theirs -- "$path" >>"$LOG" 2>&1
                 git -C "$wt" add -- "$path" >>"$LOG" 2>&1
             else

@@ -975,11 +975,16 @@ branch legacy-owners 'printf "family:unknown\t#13\n" >>"$CATALOG/catalog-owners.
 echo 'class CatalogOwnerAttribute;' >"$TESTS/CatalogOwnerAttribute.cs"
 git add -A && git commit -qm 'owner declarations'
 branch legacy-summary 'printf "families\t1\t10\n" >>"$CATALOG/summary.tsv"'
-git rm -q "$CATALOG/"*.tsv
-echo 'class CatalogFactGuardTests;' >"$TESTS/CatalogFactGuardTests.cs"
-git add -A && git commit -qm 'catalog facts cutover' && git push -q origin main
+branch pre-cutover-main 'printf "families\t2\t10\n" >>"$CATALOG/summary.tsv"'
+branch catalog-cutover 'git rm -q "$CATALOG/"*.tsv; echo "class CatalogFactGuardTests;" >"$TESTS/CatalogFactGuardTests.cs"'
+git merge -q --ff-only pre-cutover-main && git push -q origin main
 
 no_drift
+run --no-regenerate --branch catalog-cutover
+check "refreshing the cutover itself drops views edited on main" line "REGENERATED catalog-cutover*"
+check "the merge deleted the view despite main's later edit" test -z "$(git -C "$T/origin.git" ls-tree catalog-cutover "$CATALOG/summary.tsv")"
+git fetch -q origin catalog-cutover && git merge -q --ff-only FETCH_HEAD && git push -q origin main
+
 run --branch legacy-owners
 check "legacy owner data must be migrated to declarations" line "NEEDS-AGENT legacy-owners migrate hand-written catalog owners*"
 check "the legacy owner branch was preserved" untouched legacy-owners
