@@ -318,23 +318,70 @@ public class Stack
     }
 
     /// <summary>Restore the triggers on the seated stack to a copy made with no supplied stack,
-    /// without announcing them again.</summary>
+    /// without announcing them again. Whatever it does not carry, a triggered ability or any other
+    /// entry, is reported as <see cref="CopyIssues"/>, with what an earlier copy had already
+    /// left out (#6048): the route has no supplied stack to refuse, so it is the copy's own to read.</summary>
     internal void CarryTriggersFrom(Stack live, TriggerBinder binder, Func<TriggeredAbility, TriggeredAbility> rebind)
     {
-        if (live.IsEmpty) return;
-        foreach (var (entry, id) in live.GetAll().Zip(live.GetEntryIds()))
+        var inherited = live.CopyIssues;
+        if (live.IsEmpty && inherited.IsEmpty) return;
+        var entries = live.GetAll();
+        var ids = live.GetEntryIds();
+
+        // Reasons an earlier copy had for an entry that is still here are kept; the ones it has
+        // no entry for are each reported once, where they were.
+        Dictionary<Guid, StackCopyIssue>? prior = null;
+        ImmutableArray<StackCopyIssue> omitted = [];
+        if (!inherited.IsEmpty)
         {
-            if (entry is not TriggeredAbility trigger) continue;
-            switch (TriggerProgram.Select(trigger, TriggerSite.StackSeated))
-            {
-                case TriggerCarry.Rebind:
-                    Install(rebind(trigger), id);
-                    break;
-                case TriggerCarry.Build:
-                    if (binder.Bind(trigger, id) is { } shell) Install(shell, id);
-                    break;
-            }
+            prior = inherited.ToDictionary(issue => issue.EntryId);
+            var present = new HashSet<Guid>(ids);
+            omitted = [.. inherited.Where(issue => !present.Contains(issue.EntryId))];
         }
+
+        var log = new IssueLog<StackCopyIssue>(omitted, static issue => issue.SourceOrdinal);
+        for (var at = 0; at < entries.Count; at++, log.Next())
+        {
+            log.Reach();
+            var (entry, id) = (entries[at], ids[at]);
+            var reasons = StackCopyReason.None;
+            var kind = StackCopyKind.Other;
+            if (entry is TriggeredAbility trigger)
+            {
+                kind = StackCopyKind.Trigger;
+                TriggeredAbility? shell = null;
+                switch (TriggerProgram.Select(trigger, TriggerSite.StackSeated))
+                {
+                    case TriggerCarry.Rebind:
+                        // A copy of the game holds no live player or card (CR 113.7a).
+                        if (binder.CanRebind(trigger)) shell = rebind(trigger);
+                        else reasons = StackCopyReason.UnmappedOperand;
+                        break;
+                    case TriggerCarry.Build:
+                        shell = binder.Bind(trigger, id);
+                        if (shell is null) reasons = StackCopyReason.UnmappedOperand;
+                        break;
+                    default:
+                        reasons = StackCopyReason.UnsupportedTrigger;
+                        break;
+                }
+                if (shell is not null) Install(shell, id);
+            }
+            else
+            {
+                // Not carried on this route (the entry has no executable form without a supplied stack).
+                (kind, reasons) = entry switch
+                {
+                    IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
+                    ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
+                    ISpell => (StackCopyKind.Spell, StackCopyReason.UnsupportedType),
+                    _ => (StackCopyKind.Other, StackCopyReason.UnsupportedType),
+                };
+            }
+            if (prior is not null && prior.TryGetValue(id, out var before)) reasons |= before.Reasons;
+            if (reasons != StackCopyReason.None) log.Add(new(log.Ordinal, id, kind, reasons));
+        }
+        CopyIssues = log.Finish();
     }
 
     /// <summary>Restore the selected stack into this game's stack, without any live actions.</summary>
@@ -388,19 +435,13 @@ public class Stack
         // A child keeps omissions that have no executable entry to enumerate.
         // Merge by ID so an inspectable shell contributes only one report.
         var prior = source.CopyIssues.IsEmpty ? null : source.CopyIssues.ToDictionary(issue => issue.EntryId);
-        using var omissions = source.CopyIssues.Where(issue => !byEntry.ContainsKey(issue.EntryId)).GetEnumerator();
-        bool hasOmission = omissions.MoveNext();
-        ImmutableArray<StackCopyIssue>.Builder? issues = null;
-        int ordinal = 0;
-        for (int i = objects.Length - 1; i >= 0; i--, ordinal++)
+        var log = new IssueLog<StackCopyIssue>(
+            source.CopyIssues.IsEmpty ? [] : [.. source.CopyIssues.Where(issue => !byEntry.ContainsKey(issue.EntryId))],
+            static issue => issue.SourceOrdinal);
+        for (int i = objects.Length - 1; i >= 0; i--, log.Next())
         {
-            while (hasOmission && omissions.Current.SourceOrdinal <= ordinal)
-            {
-                (issues ??= ImmutableArray.CreateBuilder<StackCopyIssue>()).Add(omissions.Current);
-                hasOmission = omissions.MoveNext();
-                ordinal++;
-            }
-
+            log.Reach();
+            var ordinal = log.Ordinal;
             var original = objects[i];
             var id = ids[i];
             var shell = byEntry[id];
@@ -416,8 +457,7 @@ public class Stack
             if (shell is Spell { Program: { } program } bound && reasons == StackCopyReason.MissingSpellProgram
                 && program.Restore(bound, services))
                 reasons = StackCopyReason.None;
-            if (reasons != StackCopyReason.None)
-                (issues ??= ImmutableArray.CreateBuilder<StackCopyIssue>()).Add(new(ordinal, id, kind, reasons));
+            if (reasons != StackCopyReason.None) log.Add(new(ordinal, id, kind, reasons));
 
             object Missing(Guid? stackId)
             {
@@ -437,12 +477,7 @@ public class Stack
                 _ => Missing(null),
             };
         }
-        while (hasOmission)
-        {
-            (issues ??= ImmutableArray.CreateBuilder<StackCopyIssue>()).Add(omissions.Current);
-            hasOmission = omissions.MoveNext();
-        }
-        CopyIssues = issues?.ToImmutable() ?? [];
+        CopyIssues = log.Finish();
 
         // CR 400.7, 707.10: an operand can still name a card held in no zone.
         // Reuse the rebinder's own copy when it belongs to one of the selected seats.
@@ -453,9 +488,7 @@ public class Stack
             TriggerProgram.Select(trigger, TriggerSite.StackSupplied) switch
             {
                 TriggerCarry.Build => binder.Bind(trigger, entryId),
-                TriggerCarry.Rebind when players.ContainsKey(trigger.Controller)
-                    && (trigger.Source is not Card sourceCard || CopyCard(sourceCard) is not null)
-                    => (TriggeredAbility)rebinder.Rebind(trigger)!,
+                TriggerCarry.Rebind when binder.CanRebind(trigger) => (TriggeredAbility)rebinder.Rebind(trigger)!,
                 _ => null,
             };
     }

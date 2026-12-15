@@ -196,14 +196,19 @@ public static class GameBuilder
         if (liveStack is not null)
             services.Stack.RestoreFrom(liveStack, state.CardMap, state.PlayerMap, state.Rebinder,
                 services);
-        if (source is not null) CarryTriggers(source, services, state);
+        // #6048 — what the copy could not carry is read from the copy's own services, so a copy made of
+        // this one keeps it.
+        state.CopyStack = services.Stack;
+        state.CopyTriggers = services.Triggers;
+        if (source is not null) CarryTriggers(source, services, state, liveStack ?? source.Services.Stack);
         return (game, state);
     }
 
     // CR 704.5v, 702.179d — rules triggers can be copied whether waiting or on the stack.
     // A method of its own: a closure over the cloner's state in BuildCopy would be shared with the
     // lambda the copy's services keep, and would hand the copy the source game's objects.
-    private static void CarryTriggers(Game source, GameServices services, ClonedGame state)
+    private static void CarryTriggers(Game source, GameServices services, ClonedGame state,
+        Majik.Core.Stack.Stack selected)
     {
         TriggeredAbility Copied(TriggeredAbility live)
         {
@@ -215,7 +220,7 @@ public static class GameBuilder
         // One binder, one decision (TriggerProgram.Select): waiting and stacked firings agree.
         var binder = new TriggerBinder(state.CardMap, state.PlayerMap, state.Rebinder);
         if (state.Stack is null) services.Stack.CarryTriggersFrom(source.Services.Stack, binder, Copied);
-        services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, binder, Copied);
+        services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, binder, Copied, selected);
     }
 
     /// <summary>

@@ -322,6 +322,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal TriggerFiring Firing { get; private set; }
     internal bool BeingAnnounced { get; set; }
 
+    /// <summary>While <see cref="BeingAnnounced"/>: this firing has been dealt with, either put on the
+    /// stack or left off it (no legal target, no mode, its controller left; CR 603.3c, 603.3d, 800.4d).
+    /// A copy of the game made while the group is being put on the stack reports the firings that are
+    /// not (#6048).</summary>
+    internal bool Announced { get; set; }
+
     /// <summary>
     /// CR 603.3 — "that player": the player this firing's event named, stamped
     /// by the condition as it matches and read at resolution off
@@ -720,6 +726,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _firingStamps.Clear();
         _entryStamps.Clear();
         BeingAnnounced = false;
+        Announced = false;
         Firing = default;
         SourceObject = null;
         ControllerWhenTriggered = null;
@@ -756,6 +763,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _firingOf = null;
         IsRestoredOccurrence = false;
         BeingAnnounced = false;
+        Announced = false;
         Firing = default;
         SourceObject = null;
         ControllerWhenTriggered = null;
@@ -797,6 +805,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy.ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
         copy._resolutionState = ResolutionState.NotResolving();
         copy.BeingAnnounced = false;
+        copy.Announced = false;
         copy._held = HeldTargets.None;
         copy._chosenModes = null;
         copy._chosenDamageDivision = null;

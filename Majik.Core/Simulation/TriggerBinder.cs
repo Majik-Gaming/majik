@@ -37,6 +37,15 @@ internal struct TriggerBinder(
             ? rebinder.CopyOfACardInNoZone(concrete) : null;
 
     /// <summary>
+    /// Whether a firing whose behaviour is copied as it is (<see cref="TriggerCarry.Rebind"/>) has its
+    /// controller among the copy's seats and its source among the copy's cards. Copying it otherwise
+    /// would leave it holding the live game's player or card (CR 113.7a): it is reported instead.
+    /// </summary>
+    internal bool CanRebind(TriggeredAbility firing) =>
+        players.ContainsKey(firing.Controller)
+        && (firing.Source is not Card source || CopyCard(source) is not null);
+
+    /// <summary>
     /// The copy's object for the firing <paramref name="original"/>, as <paramref name="entryId"/> of
     /// the stack it was on, or waiting when that is null; null when its program, source, seats or
     /// operands are not all the copy's.
