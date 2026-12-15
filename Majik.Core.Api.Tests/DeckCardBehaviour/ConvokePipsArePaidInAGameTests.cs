@@ -106,6 +106,24 @@ public sealed class ConvokePipsArePaidInAGameTests
         game.Alice.ManaPool.Total.Should().Be(4);
     }
 
+    // A bot takes the first way listed, so it taps no creature it need not.
+    [Fact]
+    public async Task MerrowSkyswimmer_WhatManaAlonePaysIsListedFirst()
+    {
+        using var game = new TestGame();
+        var merrow = InHand(game, game.Alice, "Merrow Skyswimmer");
+        Put(game, game.Alice, "Savannah Lions");
+        game.AddMana(game.Alice, "{U}{U}{C}{C}{C}");
+        var offered = new List<string>();
+        Announce(game, game.Alice, "pay {3}{U}{U}", offered);
+        TapAll(game, game.Alice);
+
+        (await game.CastAsync(game.Alice, merrow)).Should().BeTrue();
+
+        // {W}{U} needs the Lions to tap; {U}{U} does not.
+        offered.Should().Equal("pay {3}{U}{U}", "pay {3}{W}{U}");
+    }
+
     [Theory]
     [InlineData("{C}{C}{C}{C}{C}{C}{W}")]
     [InlineData("{C}{C}{C}{C}{C}{C}{G}")]
