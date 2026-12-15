@@ -4,6 +4,7 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -31,6 +32,7 @@ public sealed class BotPaysWithCardsTests
         public required GameFacade Facade { get; init; }
         public List<string> Cast { get; } = new();
         public List<string> Reversed { get; } = new();
+        public List<ManaAbilityActivatedEvent> Mana { get; } = new();
         public Player Alice => Facade.Alice;
         public ICard Card(string name) =>
             new[] { ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Battlefield, ZoneType.Library, ZoneType.Stack }
@@ -89,6 +91,10 @@ public sealed class BotPaysWithCardsTests
         seat.Reversed = game.Reversed;
         facade.ReplaceAliceAgent(proxy);
         facade.ReplaceBobAgent(new BotPlayerAgent(facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: seed + 1)));
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Player, facade.Alice)) game.Mana.Add(e);
+        });
         facade.EventBus.Subscribe<SpellCastEvent>(e =>
         {
             if (ReferenceEquals(e.Spell.Controller, facade.Alice)) lock (game.Cast) game.Cast.Add(e.Spell.Card.Name);
@@ -172,6 +178,21 @@ public sealed class BotPaysWithCardsTests
         g.Reversed.Should().BeEmpty();
         g.Cast.Should().Contain("Conclave Tribunal", "two Plains and two creatures pay {3}{W} (#3858)");
         g.Card("Conclave Tribunal").Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task Convoke_TheBotTakesTheFirstColorRemainder()
+    {
+        var g = await Play(
+            new Side(Hand: ["Guardian of Vitu-Ghazi"],
+                Battlefield: ["Brushland", "Watchwolf", .. Enumerable.Repeat("Wastes", 6)]),
+            new Side());
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Guardian of Vitu-Ghazi");
+        ((Permanent)g.Card("Watchwolf")).IsTapped.Should().BeTrue();
+        g.Mana.Single(e => ReferenceEquals(e.Source, g.Card("Brushland")))
+            .ManaGenerated.ToBraceString().Should().Be("{G}");
     }
 
     /// <summary>#5985 — a creature the bot can convoke with is not given up to an
