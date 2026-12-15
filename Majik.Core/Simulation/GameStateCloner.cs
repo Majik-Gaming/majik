@@ -98,14 +98,16 @@ public static class GameStateCloner
             foreach (var zoneType in AllZoneTypes)
             {
                 var zoneCards = p.Zones.GetZone(zoneType).CardsView;
+                if (seat is not null) zoneCards = seat.InOrder(zoneCards, zoneType);
                 for (var i = 0; i < zoneCards.Count; i++)
                 {
                     var src = (Card)zoneCards[i];
                     if (seat?.Build(src, playerMap.GetValueOrDefault(src.Owner ?? p, clonePlayer), cardMap) is { } assigned)
                     {
-                        var handle = seat.HandleOf(src);
-                        originalById[handle] = src;
-                        cardMap[handle] = assigned;
+                        // An unseen card of a hand or library takes no one's place: nothing may say which it is.
+                        var place = seat.HidesWhich(src) ? assigned.InstanceId : src.InstanceId;
+                        originalById[place] = src;
+                        cardMap[place] = assigned;
                         ZoneService.InstallCopiedCard(assigned, (Zone)clonePlayer.Zones.GetZone(zoneType));
                         continue;
                     }
@@ -174,7 +176,7 @@ public static class GameStateCloner
         {
             var card = (Card)clonedCard;
             if (seat is null && card.Zone == ZoneType.Library) card.RebindBehaviourWhenNeeded(rebinder);
-            else if (seat?.Conceals(id) != true) card.RebindBehaviour(rebinder);
+            else if (seat?.IsAssigned(card) != true) card.RebindBehaviour(rebinder);
             else if (card is ManifestedCreature wrapper && originalById.TryGetValue(id, out var original))
                 seat.RestorePublicState(wrapper, (Permanent)original, rebinder);
         }
@@ -196,7 +198,7 @@ public static class GameStateCloner
             // Into the copy's own service: its driver and the behaviour that
             // captured the live tally read this one (one tally per game).
             clonedTurnState = services.Services.TurnState;
-            clonedTurnState.CopyFrom(liveTurnState, cardMap, playerMap);
+            clonedTurnState.CopyFrom(liveTurnState, cardMap, playerMap, seat);
         }
 
         var clonedPlayers = players.Select(p => playerMap[p]).ToList();

@@ -42,6 +42,10 @@ public class Permanent : Card
     /// to an object that no longer exists (CR 400.7).</summary>
     internal bool HasLeftTheBattlefield => _hasBeenOnTheBattlefield && Zone != ZoneType.Battlefield;
 
+    /// <summary>In a seat's copy: whether it has is said only of a card the seat knows to have been there
+    /// (<see cref="Simulation.SeatLives"/>). What is on the battlefield now is not asked.</summary>
+    internal void TakeSeatPast(bool leftTheBattlefield) => _hasBeenOnTheBattlefield = leftTheBattlefield;
+
     /// <summary>
     /// Counters on this permanent (CR 122). +1/+1 and -1/-1 modify P/T
     /// via the layer system; others are opaque markers.
@@ -590,7 +594,7 @@ public class Permanent : Card
     {
         // Re-link AttachedTo: if the source permanent was attached to something,
         // point this clone at the cloned host.
-        State.EnchantOnly = sp.State.EnchantOnly?.CopyFor(c => (Card)cards[c.InstanceId]);
+        State.EnchantOnly = sp.State.EnchantOnly?.CopyFor((c, _) => (Card)cards[c.InstanceId]);
         State.PlayerHost = sp.State.PlayerHost is { } seat ? players[seat] : null;
         if (sp.State.Host?.Current is { } host && cards.TryGetValue(host.InstanceId, out var clonedHost))
         {

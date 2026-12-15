@@ -19,7 +19,11 @@ public sealed class ClonedGame
         get => _playerMap;
         init => _playerMap = value;
     }
-    public required IReadOnlyDictionary<Guid, ICard> CardMap { get; init; }        // InstanceId -> cloned card
+    private IReadOnlyDictionary<Guid, ICard> _cardMap = null!;
+
+    /// <summary>The copy's cards by id. A copy's card has the id of the card it is a copy of, except in a copy made
+    /// for one seat, whose ids are its own: <see cref="SeatForkHandles"/> says which card each stands for.</summary>
+    public required IReadOnlyDictionary<Guid, ICard> CardMap { get => _cardMap; init => _cardMap = value; }
 
     /// <summary>
     /// The game's own stack when explicitly selected, or null when no stack was supplied.
@@ -89,12 +93,14 @@ public sealed class ClonedGame
     /// in no zone (a face-down permanent that has left the battlefield, a
     /// token that has ceased to exist). Never the live card.
     /// </summary>
-    internal Card CopyOf(Card live) => Rebinder is { } rebinder ? rebinder.CopyOf(live) : (Card)CardMap[live.InstanceId];
+    internal Card CopyOf(Card live, ObjectRef life) =>
+        Rebinder is { } rebinder ? rebinder.CopyOf(live, life) : (Card)CardMap[live.InstanceId];
 
     // Lookup still accepts the source seat. Keeping the source chair as a
     // dictionary key would give a seat copy a reference back into the game.
-    internal void DropSeatCopyInputs()
+    internal void DropSeatCopyInputs(IReadOnlyDictionary<Guid, ICard> cards)
     {
+        _cardMap = cards;
         var byId = EqualityComparer<Player>.Create((left, right) => left!.Id == right!.Id, player => player.Id.GetHashCode());
         _playerMap = Players.ToDictionary(player => player, byId);
         PendingRegistrations = [];

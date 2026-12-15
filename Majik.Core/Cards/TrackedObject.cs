@@ -102,6 +102,17 @@ public sealed class TrackedObject
     /// the object.</summary>
     internal Card Card => _card;
 
+    /// <summary>Which object the card is followed as: the one named, or, while a permanent is awaited, the
+    /// card as it is now, on its way to the battlefield.</summary>
+    internal ObjectRef Life
+    {
+        get
+        {
+            Observe();
+            return _awaitsTheBattlefield ? _card.Ref : _object;
+        }
+    }
+
     /// <summary>Name the object the card is now instead: for the one rule that
     /// carries a link across a zone change (CR 303.4a, a resolving Aura and
     /// what it enchants).</summary>
@@ -132,10 +143,10 @@ public sealed class TrackedObject
     /// <summary>This reference in a simulated copy of the game, whose card for
     /// this one's is <paramref name="copyOf"/>'s: the copy's card is the same
     /// object there (<see cref="ObjectRef"/> survives the copy).</summary>
-    internal TrackedObject CopyFor(Func<Card, Card> copyOf)
+    internal TrackedObject CopyFor(Func<Card, ObjectRef, Card> copyOf)
     {
-        Observe();
-        return CopyState(copyOf(_card));
+        var life = Life;
+        return CopyState(copyOf(_card, life));
     }
 
     internal TrackedObject CopyFor(Card card)

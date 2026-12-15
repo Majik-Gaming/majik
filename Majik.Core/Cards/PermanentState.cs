@@ -148,7 +148,7 @@ public sealed class PermanentState
     // CR 603.10a — the links of an object that has ended, as they were when it
     // ended: its last known information does not change with what happens to
     // the other objects afterwards.
-    private (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments)? _asItEnded;
+    private (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments, IReadOnlyList<ObjectRef> Attached)? _asItEnded;
 
     // CR 400.7: the returned card is a new object, even if this link remembers the old host.
     internal Permanent? CurrentHost => _asItEnded is { } ended
@@ -157,7 +157,8 @@ public sealed class PermanentState
 
     internal void EndLinks()
     {
-        _asItEnded = (Enchanted, AttachedTo?.Ref, Attachments);
+        var attachments = Attachments;
+        _asItEnded = (Enchanted, AttachedTo?.Ref, attachments, attachments.Count == 0 ? [] : attachments.Select(a => a.Ref).ToArray());
         // Last known information keeps the goader mask (CR 608.2h). The
         // departed object no longer holds live duration bindings.
         if (!ConditionalGoads.IsEmpty) ConditionalGoads = [];
@@ -260,7 +261,7 @@ public sealed class PermanentState
 
     /// <summary>Point this copy's links at the copied cards for what
     /// <paramref name="source"/> was linked to.</summary>
-    internal void RelinkFrom(PermanentState source, Func<Card, Card> copyOf, IReadOnlyDictionary<Players.Player, Players.Player> players)
+    internal void RelinkFrom(PermanentState source, Func<Card, ObjectRef, Card> copyOf, IReadOnlyDictionary<Players.Player, Players.Player> players)
     {
         Host = source.Host?.CopyFor(copyOf);
         EnchantOnly = source.EnchantOnly?.CopyFor(copyOf);
@@ -269,9 +270,9 @@ public sealed class PermanentState
         if (source._asItEnded is { } ended)
         {
             _asItEnded = (
-                ended.Host switch { Card host => copyOf(host), Players.Player player => players[player], _ => null },
+                ended.Host switch { Card host => copyOf(host, ended.HostRef ?? host.Ref), Players.Player player => players[player], _ => null },
                 ended.HostRef,
-                ended.Attachments.Select(a => (Permanent)copyOf(a)).ToList());
+                ended.Attachments.Select((a, i) => (Permanent)copyOf(a, ended.Attached[i])).ToList(), ended.Attached);
         }
     }
 }

@@ -166,63 +166,68 @@ public sealed class SeatForkNoninterferenceTests
         }
     }
 
-    /// <summary>CR 708.5, 406.3 — the same with the card put face down from the library: whether it is the
-    /// one all have seen is hidden, and no fork is made whichever it is.</summary>
+    /// <summary>CR 400.7, 406.3, 708.5 — the same with the card put face down from the library: how often it has
+    /// moved, its id and its record do not say whether it is the one all have seen, whatever is then done to it.</summary>
     [Theory]
     [InlineData(Where.Manifest)]
     [InlineData(Where.Cloak)]
     [InlineData(Where.Exile)]
     public void APublicPastDoesNotNameAFaceDownCard(Where where)
     {
-        Assert.Equal(SeatForkRefusal.PublicPast, Refusal(0));
-        Assert.Equal(SeatForkRefusal.PublicPast, Refusal(1));
-        Assert.Equal(SeatForkRefusal.None, Refusal(null));
+        var first = Read(0);
+        AssertSame(first, Read(1), "another card is face down");
+        AssertSame(first, Read(2), "the third card is face down");
+        Assert.Contains("Wurmcoil Engine", first, StringComparison.Ordinal);
 
-        SeatForkRefusal Refusal(int? place)
+        string Read(int place)
         {
             using var ids = SameIds();
             using var game = new TestGame(bob: new(Deck: ["Wurmcoil Engine", "Forest", "Island"]));
             var seen = (Card)game.Bob.Zones.Library.CardsView[0];
             using var scope = game.Game.EnterScope();
-            if (place is not null)
-            {
-                game.Services.Zones.MoveCard(seen, seen.Zone, ZoneType.Battlefield, game.Bob);
-                game.Services.Zones.MoveCard(seen, ZoneType.Battlefield, ZoneType.Library);
-            }
+            game.Services.Zones.MoveCard(seen, seen.Zone, ZoneType.Battlefield, game.Bob);
+            game.Services.Zones.MoveCard(seen, ZoneType.Battlefield, ZoneType.Library);
             var at = game.Bob.Zones.Library.CardsView.ToList().IndexOf(seen);
             var rest = Enumerable.Range(0, 3).Where(i => i != at).ToList();
-            rest.Insert(place ?? 0, at);
+            rest.Insert(place, at);
             Reorder(game.Bob, [.. rest]);
+            var hidden = game.Bob.Zones.Library.CardsView[0];
             switch (where)
             {
                 case Where.Manifest: ManifestEffect.Resolve(game.Bob, game.Services.Zones); break;
                 case Where.Cloak: CloakEffect.Cloak(game.Bob, game.Services.Zones); break;
-                default:
-                    game.Services.Zones.ExileFaceDown(game.Bob.Zones.Library.CardsView[0], ZoneType.Library, [game.Bob], game.Bob);
-                    break;
+                default: game.Services.Zones.ExileFaceDown(hidden, ZoneType.Library, [game.Bob], game.Bob); break;
             }
-            GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out _, out var refusal);
-            return refusal;
+            if (where != Where.Exile)
+            {
+                var permanent = game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Single();
+                permanent.Tap();
+                permanent.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+                ((Permanent)game.Place(game.Alice, "Bonesplitter")).AttachTo(permanent);
+            }
+            return ReadFork(game);
         }
     }
 
     /// <summary>CR 401.2, 406.3 — a private look at one Forest must not tell which Forest was shuffled away.</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APrivateLookDoesNotChooseWhetherTheForkIsRefused(bool sameCard)
+    [Fact]
+    public void APrivateLookDoesNotTellWhichOfTwoTwinsWasShuffledAway()
     {
-        using var game = new TestGame(bob: new(Deck: ["Forest", "Forest", "Mountain"]));
-        using var scope = game.Game.EnterScope();
-        var cards = game.Bob.Zones.Library.CardsView.ToArray();
-        var zones = game.Services.Zones;
-        zones.MoveCard(cards[0], ZoneType.Library, ZoneType.Battlefield, game.Bob);
-        zones.MoveCard(cards[0], ZoneType.Battlefield, ZoneType.Library);
-        zones.ExileFaceDown(cards[2], ZoneType.Library, [game.Bob], game.Bob);
-        zones.ExileFaceDown(cards[sameCard ? 0 : 1], ZoneType.Library, [game.Alice], game.Bob);
-        Assert.False(GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out var copy, out var reason));
-        Assert.Null(copy);
-        Assert.Equal(SeatForkRefusal.PublicPast, reason);
+        AssertSame(Read(0), Read(1), "the other twin");
+
+        static string Read(int lookedAt)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: ["Forest", "Forest", "Mountain"]));
+            using var scope = game.Game.EnterScope();
+            var cards = game.Bob.Zones.Library.CardsView.ToArray();
+            var zones = game.Services.Zones;
+            zones.MoveCard(cards[0], ZoneType.Library, ZoneType.Battlefield, game.Bob);
+            zones.MoveCard(cards[0], ZoneType.Battlefield, ZoneType.Library);
+            zones.ExileFaceDown(cards[2], ZoneType.Library, [game.Bob], game.Bob);
+            zones.ExileFaceDown(cards[lookedAt], ZoneType.Library, [game.Alice], game.Bob);
+            return ReadFork(game);
+        }
     }
 
     /// <summary>A player's agent may remember what that player has seen: a copy that would take one is refused.</summary>

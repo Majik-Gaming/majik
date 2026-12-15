@@ -64,12 +64,11 @@ internal sealed class ReplayInstances
     internal ReplayInstanceKey? For(ObjectRef reference) => _keys.GetValueOrDefault(reference.CardId);
     internal IReadOnlyDictionary<Guid, ReplayInstanceKey> Snapshot() => (_snapshot ??= new(_keys)).AsReadOnly();
 
-    /// <summary>For a seat's copy, without the cards that seat cannot see: a card's key is its place
-    /// in its owner's deck list, which names it (CR 400.2).</summary>
-    internal void CopyFrom(ReplayInstances source, Simulation.SeatFork? seat = null)
+    /// <summary>Not for a seat's copy: a card's key is its place in its owner's deck list, which no seat knows
+    /// (CR 400.2, 401.2), and a place that is missing is that of a card it cannot see.</summary>
+    internal void CopyFrom(ReplayInstances source)
     {
-        foreach (var pair in source._keys)
-            if (seat?.Conceals(pair.Key) != true) _keys.Add(pair.Key, pair.Value);
+        foreach (var pair in source._keys) _keys.Add(pair.Key, pair.Value);
         foreach (var pair in source._slots) _slots.Add(pair.Key, pair.Value);
         _nextCreation = source._nextCreation;
     }

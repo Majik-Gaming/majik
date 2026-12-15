@@ -19,11 +19,17 @@ internal sealed class LastKnownStore
 
     public int Count => _snapshots.Count;
 
-    internal bool Any(Func<ObjectSnapshot, bool> which) => _snapshots.Values.Any(which);
+    /// <summary>Every record, in the order the objects left.</summary>
+    internal IReadOnlyCollection<ObjectSnapshot> All => _snapshots.Values;
 
     public void Record(ObjectSnapshot snapshot)
     {
         _snapshots[snapshot.Ref] = snapshot;
+        NoteLatest(snapshot);
+    }
+
+    private void NoteLatest(ObjectSnapshot snapshot)
+    {
         if (snapshot.Zone == ZoneType.Battlefield) _latestPermanent[snapshot.Ref.CardId] = snapshot;
         // A permanent spell that resolves is the permanent, which has its cast
         // information itself (CR 400.7d).
@@ -87,14 +93,14 @@ internal sealed class LastKnownStore
     /// that has ceased to exist) is of the copy's object for it.</summary>
     public void CopyFrom(
         LastKnownStore source,
-        Func<Card, Card> copyOf,
+        Func<Card, ObjectRef, Card> copyOf,
         IReadOnlyDictionary<Players.Player, Players.Player> players, Simulation.SimRebinder rebinder,
         Simulation.SeatFork? seat = null)
     {
         var copies = new Dictionary<ObjectSnapshot, ObjectSnapshot>(ReferenceEqualityComparer.Instance);
         foreach (var snapshot in source._snapshots.Values)
         {
-            if (seat?.Forgets(snapshot) == true) continue;
+            if (seat is not null && !Simulation.SeatLives.Knows(snapshot)) continue;
             var copy = snapshot.CopyFor(copyOf, players, rebinder);
             copies[snapshot] = copy;
             _snapshots[copy.Ref] = copy;
@@ -110,5 +116,20 @@ internal sealed class LastKnownStore
                 if (copies.TryGetValue(snapshot, out var copy)) into[cardId] = copy;
             }
         }
+    }
+
+    /// <summary>Forget which record is each card's last, until <see cref="Reindex"/>: what is kept for that is a
+    /// bare card id, which says two objects are one card.</summary>
+    internal void DropIndex()
+    {
+        _latestPermanent.Clear();
+        _latestCast.Clear();
+    }
+
+    /// <summary>Find each card's last object again from the records, whose cards have been given other ids.</summary>
+    internal void Reindex()
+    {
+        DropIndex();
+        foreach (var snapshot in _snapshots.Values) NoteLatest(snapshot);
     }
 }

@@ -31,10 +31,12 @@ internal struct TriggerBinder(
 
     /// <summary>CR 400.7, 707.10: an operand can still name a card held in no zone. The copy's own
     /// object for it, when it belongs to one of the selected seats.</summary>
-    internal ICard? CopyCard(ICard card)
+    /// <param name="life">Which object the operand is, when its holder says (CR 400.7).</param>
+    internal ICard? CopyCard(ICard card, ObjectRef? life = null)
     {
+        if (rebinder.HidesCards && card is Card operand && (operand.Owner is null || players.ContainsKey(operand.Owner)))
+            return life is { } one ? rebinder.CopyOf(operand, one) : rebinder.CopyOf(operand);
         if (cards.TryGetValue(card.InstanceId, out var mapped)) return mapped;
-        if (rebinder.AssignedStandInFor(card) is { } assigned) return assigned;
         return card is Card concrete
             && (concrete.Owner is null || players.ContainsKey(concrete.Owner))
             && (concrete.Controller is null || players.ContainsKey(concrete.Controller))
@@ -49,7 +51,7 @@ internal struct TriggerBinder(
     internal bool CanRebind(TriggeredAbility firing) =>
         players.ContainsKey(firing.Controller)
         && players.ContainsKey(firing.BuiltFor)
-        && (firing.Source is not Card source || CopyCard(source) is not null)
+        && (firing.Source is not Card source || CopyCard(source, firing.SourceObject) is not null)
         // The legacy rebinder leaves an unseated player as the original. Validate the
         // event's operands too (e.g. the attacking player who would take the initiative).
         // Storm keeps its existing spell binding until the stack operand migration.
@@ -63,7 +65,7 @@ internal struct TriggerBinder(
         for (var i = 0; i < slots.Count; i++)
             foreach (var target in slots[i])
                 if (target.Chosen is Player player && !players.ContainsKey(player)
-                    || target.Chosen is ICard card && CopyCard(card) is null)
+                    || target.Chosen is ICard card && CopyCard(card, target.Object) is null)
                     return false;
         return true;
     }
@@ -77,7 +79,7 @@ internal struct TriggerBinder(
     {
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         if (original.Source is not Permanent source) return null;
-        if (CopyCard(source) is not Permanent bearer)
+        if (CopyCard(source, original.SourceObject) is not Permanent bearer)
         {
             rebinder.RequireCompatibleSource(source);
             return null;
@@ -125,7 +127,7 @@ internal struct TriggerBinder(
                 object? mine = target.Chosen switch
                 {
                     Player player => Seat(player),
-                    ICard card => CopyCard(card),
+                    ICard card => CopyCard(card, target.Object),
                     _ => null,
                 };
                 if (mine is null) return false;
@@ -171,7 +173,7 @@ internal struct TriggerBinder(
             object? attacked = declared.Attacked switch
             {
                 Player seat => Seat(seat),
-                ICard card => CopyCard(card),
+                ICard card => CopyCard(card, declared.AttackedObject),
                 _ => null,
             };
             if (attacked is null) return false;
@@ -186,5 +188,5 @@ internal struct TriggerBinder(
     }
 
     private TriggeringObject? Named(TriggeringObject original) =>
-        CopyCard(original.Card) is Card card ? new TriggeringObject(card, original.Object) : null;
+        CopyCard(original.Card, original.Object) is Card card ? new TriggeringObject(card, original.Object) : null;
 }

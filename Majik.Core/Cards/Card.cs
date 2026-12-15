@@ -59,10 +59,10 @@ public partial class Card : ICard
     /// <paramref name="ability"/> was activated on turn
     /// <paramref name="turn"/> (also a <see cref="CardData.TurnFlag"/> of the
     /// object).</summary>
-    internal int TimesActivatedOnTurn(string ability, int turn) =>
+    internal int TimesActivatedOnTurn(AbilityUseKey ability, int turn) =>
         _object?.TimesUsedOnTurn(ability, turn) ?? 0;
 
-    internal void NoteActivatedOnTurn(string ability, int turn) =>
+    internal void NoteActivatedOnTurn(AbilityUseKey ability, int turn) =>
         CurrentObject.NoteUsedOnTurn(ability, turn);
 
     /// <summary>The ledger of the object the card is now, kept by a trigger that
@@ -449,23 +449,28 @@ public partial class Card : ICard
     }
 
     // CR 400.7. Installing the object already in this position is no move.
-    internal void TakeForkIdentity(Card source, ZoneType zone)
+    internal void TakeForkIdentity(Card source, ZoneType zone, Card? stampedAs = null)
     {
         InstanceId = source.InstanceId;
         ZoneChangeCount = source.ZoneChangeCount;
-        Timestamp = source.Timestamp;
+        Timestamp = (stampedAs ?? source).Timestamp;
         _zone = zone;
     }
 
     internal void UseForkAlias(Guid alias) => InstanceId = alias;
 
-    // CR 400.2. One of the cards of a hidden zone, with nothing that tells which.
-    internal void TakeHiddenIdentity(Guid handle, int moves)
+    // CR 400.2. A card built for a seat's copy, as one of the cards of a hidden zone (or, gone from the
+    // game, of none): it has nothing but what its own print gives it.
+    internal void StandInHiddenZone(ZoneType zone)
     {
-        InstanceId = handle;
-        ZoneChangeCount = moves;
-        Timestamp = default;
+        (ZoneChangeCount, Timestamp, _zone) = (1, default, zone);
+        _object = null;
     }
+
+    /// <summary>What this card is called in a seat's copy (<see cref="Majik.Core.Simulation.SeatCanonicalForm"/>).
+    /// Not a move. The count of its triggers is a place in the live game's replay, which no copy continues.</summary>
+    internal void TakeSeatIdentity(Guid id, int incarnation, Majik.Core.Layers.Timestamp stamp) =>
+        (InstanceId, ZoneChangeCount, Timestamp, _nextTriggerSlot) = (id, incarnation, stamp, 0);
 
     internal void TakeForkState(Card source, ZoneType zone)
     {
@@ -506,6 +511,9 @@ public partial class Card : ICard
         if (hiddenInHandOrLibrary) Controller = Owner;
         else if (src.Controller is { } c && players.TryGetValue(c, out var cc))
             Controller = cc;   // internal setter — ActiveEffects is null on clones, so no cache bump
+
+        // CR 400.2, 701.20. That another player has seen one of these cards is known. Which one is not.
+        if (hiddenInHandOrLibrary) return;
 
         // CR 701.20. A fork has its own grants naming its own seats.
         if (src.Reveals is { Count: > 0 } grants)
@@ -591,6 +599,9 @@ public partial class Card : ICard
     /// holds once it is turned face up (CR 708.8).
     /// </summary>
     public ObjectRef Ref => new(Identity.InstanceId, Identity.ZoneChangeCount);
+
+    /// <summary>This object's own id and moves, where <see cref="Ref"/> names the card it stands for.</summary>
+    internal ObjectRef OwnObject => new(InstanceId, ZoneChangeCount);
 
     // Host recovery identifies even unattached delayed triggers within the physical source.
     private int _nextTriggerSlot;
@@ -825,7 +836,7 @@ public partial class Card : ICard
     /// place, so it is copied; another card's is replaced when it moves.</summary>
     internal ObjectBefore RememberObject() => new(this,
         Zone == ZoneType.Battlefield ? _object?.CopyInPlace(this as Permanent) : _object,
-        new(InstanceId, ZoneChangeCount), Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId));
+        OwnObject, Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId));
 
     /// <summary>It is the object <paramref name="before"/> was again, with everything that
     /// belonged to it. Not a move: nothing is announced (CR 732.1). The caller has put it back

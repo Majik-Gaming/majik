@@ -87,7 +87,7 @@ public sealed class SeatForksInPlayedGamesTests
             GameBuilder.BuildCopy(game.Players, game.Services.Stack, game.Context().TurnState, game.Services.Cards);
             var before = GameGraph.Of(game.Game).Describe();
             var made = SandboxGame.TryFromSeat(game.Players, plan, new GameRandom(5), _ => new HeuristicBotAgent(),
-                out var sandbox, out var refusal, game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+                out var sandbox, out _, out var refusal, game.Services.Stack, game.Context().TurnState, game.Services.Cards);
             string asMade = "", playedOn = "";
             if (made)
             {

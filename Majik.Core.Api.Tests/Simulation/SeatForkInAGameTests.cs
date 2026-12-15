@@ -84,8 +84,10 @@ public sealed class SeatForkInAGameTests
         var fork = Fork(game.Game, hidden, "Elvish Mystic");
         var assigned = Assert.IsType<ManifestedCreature>(fork.Players[1].Zones.Battlefield.CardsView.Single());
         Assert.True(assigned.IsTapped);
-        Assert.Equal(hidden.FaceDownId, assigned.FaceDownId);
-        Assert.Equal(hidden.Ref, assigned.Ref);
+        // Its public handle is the copy's own, and is not the id of the card under it (CR 708.5).
+        Assert.Equal(assigned.InstanceId, assigned.FaceDownId);
+        Assert.NotEqual(hidden.FaceDownId, assigned.FaceDownId);
+        Assert.NotEqual(assigned.FaceDownId, assigned.Ref.CardId);
         Assert.Equal(hidden.GetEffectivePower(), assigned.GetEffectivePower());
         Assert.Equal("{G}", assigned.TurnUpManaCost);
         Assert.Equal(hidden.EffectiveAbilities.Select(a => a.ToString()), assigned.EffectiveAbilities.Select(a => a.ToString()));
@@ -103,7 +105,7 @@ public sealed class SeatForkInAGameTests
         var plan = new SeatForkPlan(game.Alice, new Dictionary<ICard, string> { [hidden] = "Forest" });
         Assert.False(SandboxGame.TryFromSeat(game.Players, plan, new GameRandom(1),
             _ => throw new InvalidOperationException("A refused copy was evaluated."),
-            out var copy, out var refusal, game.Services.Stack));
+            out var copy, out _, out var refusal, game.Services.Stack));
         Assert.Null(copy);
         Assert.Equal(SeatForkRefusal.StackEntry, refusal);
     }
@@ -181,9 +183,11 @@ public sealed class SeatForkInAGameTests
         {
             var assignments = new Dictionary<ICard, string>();
             if (viewer != game.Bob) assignments.Add(hidden, "Forest");
-            Assert.True(GameBuilder.TryBuildSeatCopy(game.Players, new(viewer, assignments), out var copy, out _));
-            var card = copy!.Value.State.CardMap[hidden.InstanceId];
-            Assert.Same(copy.Value.State.PlayerFor(game.Bob), card.Controller);
+            Assert.True(GameBuilder.TryBuildSeatCopy(game.Players, new(viewer, assignments), out var copy, out var handles, out _));
+            var card = handles!.CopyOf(hidden)!;
+            Assert.Same(hidden, handles.LiveOf(card));
+            Assert.Same(card, copy!.Value.State.CardMap[card.InstanceId]);
+            Assert.Same(copy!.Value.State.PlayerFor(game.Bob), card.Controller);
             Assert.Same(copy.Value.State.PlayerFor(game.Alice), card.Owner);
             Assert.Equal(viewer == game.Bob, card is not ManifestedCreature);
         }

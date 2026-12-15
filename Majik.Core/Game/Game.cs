@@ -291,8 +291,14 @@ public sealed partial class Game
             }
         }
 
+        if (supplied is LogicalClock stamped) SetUpEnds = stamped.Now;
         return Clock;
     }
+
+    /// <summary>The last moment of <see cref="Clock"/> the cards were made by. What has an earlier one was stamped
+    /// in the order of the deck lists, which no seat knows (CR 401.2). 0 in a seat's copy, which has no such
+    /// stamp.</summary>
+    internal long SetUpEnds { get; set; }
 
     /// <summary>The id source the game is started with. Before that (the deck
     /// build) the caller's ambient one applies, which is what fixes a replay's

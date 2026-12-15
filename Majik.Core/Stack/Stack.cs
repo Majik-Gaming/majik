@@ -429,7 +429,7 @@ public class Stack
                 shell = original switch
                 {
                     Spell spell when players.TryGetValue(spell.Controller, out var controller)
-                        && CopyCard(spell.Card) is { } card => RestoreSpell(spell, card, controller, players, rebinder),
+                        && CopyCard(spell.Card, spell.SourceObject) is { } card => RestoreSpell(spell, card, controller, players, rebinder),
                     TriggeredAbility trigger => RestoreTrigger(trigger, ids[i]),
                     _ => null,
                 };
@@ -455,7 +455,7 @@ public class Stack
                 if (spell.GiftRecipient is not null && restored.GiftRecipient is null)
                     reasons |= StackCopyReason.UnmappedOperand;
                 spell.CopyTargetsInto(restored, Remap, target => new Target(target.Id, target.TargetType,
-                    target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
+                    target is Target { TargetObject: { } raw } ? Remap(raw, spell.HeldObjectOf(raw)) : Missing(null)));
             }
             if (shell is Spell { Program: { } program } bound && reasons == StackCopyReason.MissingSpellProgram
                 && program.Restore(bound, services))
@@ -468,14 +468,14 @@ public class Stack
                 return new UnmappedStackOperand(stackId);
             }
 
-            object Remap(object raw) => raw switch
+            object Remap(object raw, ObjectRef? life) => raw switch
             {
                 StackEntry entry => byEntry.TryGetValue(entry.EntryId, out var mapped) && mapped is not null
                     ? new StackEntry(mapped, entry.EntryId) : Missing(entry.EntryId),
                 IStackObject onStack => byObject.TryGetValue(onStack, out var mapped) && mapped is not null
                     ? mapped : Missing(onStack.Id),
                 Player player => players.TryGetValue(player, out var copy) ? copy : Missing(null),
-                ICard card => CopyCard(card) is { } copy ? copy : Missing(null),
+                ICard card => CopyCard(card, life) is { } copy ? copy : Missing(null),
                 UnmappedStackOperand missing => Missing(missing.StackObject),
                 _ => Missing(null),
             };
@@ -484,7 +484,7 @@ public class Stack
 
         // CR 400.7, 707.10: an operand can still name a card held in no zone.
         // Reuse the rebinder's own copy when it belongs to one of the selected seats.
-        ICard? CopyCard(ICard card) => binder.CopyCard(card);
+        ICard? CopyCard(ICard card, ObjectRef? life) => binder.CopyCard(card, life);
 
         // The one decision (TriggerProgram.Select) says whether the firing is restored and how.
         TriggeredAbility? RestoreTrigger(TriggeredAbility trigger, Guid entryId) =>

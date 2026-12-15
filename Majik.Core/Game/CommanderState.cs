@@ -182,17 +182,20 @@ public sealed class CommanderState
     }
 
     /// <summary>For a seat's copy of the game (<see cref="Simulation.SeatFork"/>): each commander is
-    /// the card <paramref name="cardOf"/> gives for it, with every count kept for it.</summary>
-    internal void Redesignate(Func<CommanderInfo, Guid> cardOf)
+    /// the card <paramref name="cardOf"/> gives for it, with every count kept for it. What its owner chose to
+    /// leave where it is stays chosen while the commander is still that object, as the copy names it.</summary>
+    internal void Redesignate(Func<CommanderInfo, ObjectRef> cardOf, Func<ObjectRef, ObjectRef> nameOf)
     {
-        var cards = _commanders.ToDictionary(info => info.Card, cardOf);
-        if (cards.All(pair => pair.Key == pair.Value)) return;
+        var objects = _commanders.ToDictionary(info => info.Card, cardOf);
+        var cards = objects.ToDictionary(pair => pair.Key, pair => pair.Value.CardId);
+        var left = _leftWhereItIs.ToArray();
+        _leftWhereItIs.Clear();
+        foreach (var (card, which) in left)
+            if (nameOf(which) == objects[card]) _leftWhereItIs.Add(cards[card], objects[card]);
         for (var i = 0; i < _commanders.Count; i++)
             _commanders[i] = _commanders[i] with { Card = cards[_commanders[i].Card] };
         _byCard.Clear();
         foreach (var info in _commanders) _byCard.Add(info.Card, info);
-        foreach (var (was, now) in cards)
-            if (was != now) _leftWhereItIs.Remove(was);
         Rekey(_castsFromCommandZone);
         Rekey(_combatDamage);
 

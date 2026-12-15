@@ -49,7 +49,7 @@ public sealed class SeatForkGuardTests
     [InlineData(false, true, "Orcish Bowmasters")]
     [InlineData(true, false, "Orcish Bowmasters")]
     [InlineData(true, true, "Forest")]
-    public void ThePublicMeleeFiringSurvivesWhenItsSourceIsAssignedInHand(bool stacked, bool supplied, string hidden)
+    public void ThePublicMeleeFiringKeepsTheSourceAllSawWhenItIsHiddenInAHand(bool stacked, bool supplied, string hidden)
     {
         using var live = new TestGame(alice: new(Deck: [hidden]));
         var wings = (Creature)live.Place(live.Bob, "Wings of the Guard");
@@ -59,14 +59,19 @@ public sealed class SeatForkGuardTests
         live.Leave(wings, ZoneType.Hand);
 
         var parent = Fork(live.Game, wings, "Elvish Mystic");
-        var child = Fork(parent.Game, parent.State.CardMap[wings.InstanceId], "Grizzly Bears");
+        var child = Fork(parent.Game, parent.Game.Players[1].Zones.Hand.CardsView.Single(), "Grizzly Bears");
         foreach (var copy in new[] { parent, child })
         {
             var services = copy.Game.Services;
             var firing = stacked ? services.Stack.ObjectsTopFirst.OfType<TriggeredAbility>().Single()
                 : services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Single();
-            var assigned = copy.State.CardMap[wings.InstanceId];
-            Assert.Same(assigned, firing.Source);
+            // CR 400.7, 608.2h: the source is the permanent that attacked. Which card of the hand it is now is hidden.
+            var assigned = copy.Game.Players[1].Zones.Hand.CardsView.Single();
+            var gone = Assert.IsAssignableFrom<Creature>(firing.Source);
+            Assert.Equal("Wings of the Guard", gone.Name);
+            Assert.Equal(ZoneType.None, gone.Zone);
+            Assert.NotSame(assigned, gone);
+            Assert.NotEqual(assigned.InstanceId, gone.InstanceId);
             Assert.Same(copy.Game.Players[0], firing.TriggeringAttack!.Attacked);
             Assert.False(services.Triggers.IsRegistered(firing.RegisteredOriginal));
             Assert.Equal(supplied, copy.State.Stack is not null);
@@ -115,17 +120,19 @@ public sealed class SeatForkGuardTests
         }
         Assert.False(SeatCardView.Of(live.Alice, hidden).MayKnowFace);
 
-        var parent = Fork(live.Game, hidden, "Island");
-        var parentTarget = Assert.IsType<ManifestedCreature>(parent.State.CardMap[hidden.InstanceId]);
-        var child = Fork(parent.Game, parentTarget, "Mountain");
-        var childTarget = Assert.IsType<ManifestedCreature>(child.State.CardMap[parentTarget.InstanceId]);
+        var parent = Fork(live.Game, hidden, "Island", out var names);
+        var parentTarget = Assert.IsType<ManifestedCreature>(names.CopyOf(hidden));
+        var child = Fork(parent.Game, parentTarget, "Mountain", out var childNames);
+        var childTarget = Assert.IsType<ManifestedCreature>(childNames.CopyOf(parentTarget));
+        Assert.Equal(liveFiring.Id, names.LiveIdOf(parent.Game.Services.Stack.Top!.Id));
         foreach (var (copy, target, print) in new[] { (parent, parentTarget, "Island"), (child, childTarget, "Mountain") })
         {
             Assert.True(copy.State.IsComplete);
             var firing = Assert.IsType<TriggeredAbility>(copy.Game.Services.Stack.Top);
             var held = Assert.Single(Assert.Single(firing.HeldTargetsForChange.Slots));
-            Assert.Equal(liveFiring.Id, firing.Id);
-            Assert.Equal(stamp, held.Object);
+            Assert.NotEqual(liveFiring.Id, firing.Id);
+            Assert.NotEqual(stamp, held.Object);
+            Assert.Equal(target.Ref, held.Object);
             Assert.Same(target, held.Chosen);
             Assert.Same(target, held.Current);
             Assert.Equal(print, target.UnderlyingCard.Name);
@@ -141,11 +148,12 @@ public sealed class SeatForkGuardTests
         Assert.Equal(0, hidden.Counters.Count(CounterType.PlusOnePlusOne));
         Assert.Same(liveFiring, live.Services.Stack.Top);
 
-        SandboxGame Fork(Majik.Core.Game.Game source, ICard target, string print)
+        SandboxGame Fork(Majik.Core.Game.Game source, ICard target, string print, out SeatForkHandles handles)
         {
             var plan = new SeatForkPlan(source.Players[0], new Dictionary<ICard, string> { [target] = print });
             Assert.True(SandboxGame.TryFromSeat(source.Players, plan, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
-                out var copy, out var refusal, liveStack: supplied ? source.Services.Stack : null), refusal.ToString());
+                out var copy, out var made, out var refusal, liveStack: supplied ? source.Services.Stack : null), refusal.ToString());
+            handles = made!;
             return copy!;
         }
     }

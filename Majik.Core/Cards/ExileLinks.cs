@@ -73,13 +73,16 @@ internal sealed class ExileLinks
     /// <summary>The links of <paramref name="relation"/> for a simulated copy of
     /// its game, between the copy's cards. A copy's cards are the same objects
     /// by <see cref="ObjectRef"/>.</summary>
-    public void CopyFrom(ExileLinks relation, IReadOnlyDictionary<Guid, ICard> cards)
+    /// <param name="onlyStanding">Leave out links to a card that has moved since: a seat must not learn from one
+    /// that the card is the one now elsewhere (CR 400.7).</param>
+    public void CopyFrom(ExileLinks relation, IReadOnlyDictionary<Guid, ICard> cards, bool onlyStanding = false)
     {
         foreach (var (source, links) in relation._bySource)
         {
             var copies = new List<Link>(links.Count);
             foreach (var link in links)
             {
+                if (onlyStanding && !IsStillThere(link)) continue;
                 if (cards.TryGetValue(link.Exiled.CardId, out var card)) copies.Add(link with { Card = card });
             }
 

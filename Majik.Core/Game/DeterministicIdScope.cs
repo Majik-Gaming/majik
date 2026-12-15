@@ -67,7 +67,27 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     public Guid NextId()
     {
         var n = Interlocked.Increment(ref _counter);
-        return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
+        if (_domain == Domain.Live) return Compose(_seed, n);
+        var id = ComposeForACopy(_seed, n, _domain);
+        _handedOut?.Add(id);
+        return id;
+    }
+
+    private HashSet<Guid>? _handedOut;
+
+    /// <summary>Until the returned scope ends, this source knows the ids it gives: those of what a seat's copy
+    /// makes itself, beside what it took from the game (<see cref="Simulation.SeatCanonicalForm"/>).</summary>
+    internal IDisposable RememberIds()
+    {
+        _handedOut = [];
+        return new Remembering(this);
+    }
+
+    internal bool HandedOut(Guid id) => _handedOut!.Contains(id);
+
+    private sealed class Remembering(DeterministicIdSource source) : IDisposable
+    {
+        public void Dispose() => source._handedOut = null;
     }
 
     // #4757 — the ids of a simulated copy of a game: their own sequence, so a

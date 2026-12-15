@@ -141,6 +141,11 @@ public sealed class TimestampAuthority
         return new EnteringTogether(this);
     }
 
+    /// <summary>A seat's copy of a game counts the moments it took from the game anew
+    /// (<see cref="Simulation.SeatCanonicalForm"/>): the stamp at <paramref name="place"/> among them. Their
+    /// order is the one they had, and each is before every moment of the copy.</summary>
+    internal static Timestamp Recounted(long place) => new(place);
+
     private void Order()
     {
         var entered = _together!;

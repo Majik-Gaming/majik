@@ -90,7 +90,7 @@ public sealed class HeldTarget
     /// <summary>This target in a simulated copy of the game: the copy's object
     /// for what was chosen, the same object there (<see cref="ObjectRef"/>
     /// survives the copy).</summary>
-    internal HeldTarget CopyFor(Func<object, object> copyOf) => Mapped(copyOf(Chosen));
+    internal HeldTarget CopyFor(Func<object, ObjectRef?, object> copyOf) => Mapped(copyOf(Chosen, Object));
 
     /// <summary>This target as <paramref name="copied"/>, the copy's object for what was chosen: it
     /// is still the object it was (CR 400.7), however many times the game is copied.</summary>
@@ -162,6 +162,9 @@ public sealed class HeldTargetList : IList<object>
     /// <summary>The objects the card targets were when they became targets.</summary>
     public IEnumerable<ObjectRef> Objects => _held.Select(t => t.Object).OfType<ObjectRef>();
 
+    /// <summary>The object <paramref name="chosen"/> was when it became a target; null for one that is none.</summary>
+    internal ObjectRef? ObjectOf(object chosen) => _held.Find(t => ReferenceEquals(t.Chosen, chosen))?.Object;
+
     /// <summary>Replace the targets with <paramref name="held"/>, each kept as
     /// the object it already names (a copy has its original's targets,
     /// CR 707.10).</summary>
@@ -174,7 +177,7 @@ public sealed class HeldTargetList : IList<object>
 
     // CR 400.7: restore each held stamp directly. Adding the remapped
     // card to the list would take the stamp of its current incarnation.
-    internal void CopyFrom(HeldTargetList source, Func<object, object> copyOf)
+    internal void CopyFrom(HeldTargetList source, Func<object, ObjectRef?, object> copyOf)
     {
         _held.Clear();
         _held.EnsureCapacity(source._held.Count);

@@ -76,6 +76,7 @@ public static class GameBuilder
         }
 
         foreach (var observer in setup.Options.Observers) observer.Built(game);
+        game.SetUpEnds = (game.Clock as LogicalClock)?.Now ?? 0;
         return game;
     }
 
@@ -130,18 +131,36 @@ public static class GameBuilder
         out (Game Game, ClonedGame State)? copy, out SeatForkRefusal refusal,
         Majik.Core.Stack.Stack? liveStack = null, TurnState? liveTurnState = null,
         ICardRepository? cards = null)
+        => TryBuildSeatCopy(players, plan, out copy, out _, out refusal, liveStack, liveTurnState, cards);
+
+    /// <param name="handles">Which object of the game each object of the copy stands for: not part of the copy.</param>
+    internal static bool TryBuildSeatCopy(
+        IReadOnlyList<Player> players, SeatForkPlan plan,
+        out (Game Game, ClonedGame State)? copy, out SeatForkHandles? handles, out SeatForkRefusal refusal,
+        Majik.Core.Stack.Stack? liveStack = null, TurnState? liveTurnState = null,
+        ICardRepository? cards = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var seat = new SeatFork(players, plan);
         refusal = seat.Refusal(plan.Viewer, liveStack);
         copy = null;
+        handles = null;
         if (refusal != SeatForkRefusal.None) return false;
         try
         {
-            var built = BuildCopy(players, liveStack, liveTurnState, cards, seat);
+            var source = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
+            var ids = DeterministicIdSource.ForASeat(source?.IdSource ?? DeterministicIdScope.Current);
+            using var remembering = ids.RememberIds();
+            var clock = LogicalClock.From(SeatCanonicalForm.ClockStartAfter(
+                ((source?.Clock ?? LogicalClockScope.Current) as LogicalClock)?.Now ?? 0));
+            var starts = clock.Now;
+            var built = BuildCopy(players, liveStack, liveTurnState, cards, seat, ids, clock);
             using var scope = built.Game.EnterRegistryScope();
-            seat.Redeal(built.State.PlayerFor(plan.Viewer));
-            built.State.DropSeatCopyInputs();
+            using var identities = DeterministicIdScope.Push(ids);
+            // Whoever drives the copy gives it its chance; until then it is the same in every copy.
+            Majik.Core.Random.GameRandomRegistry.SetDefault(new(0));
+            handles = seat.TakeCanonicalForm(built.State, new(seat, ids, starts, source?.SetUpEnds ?? 0), players);
+            seat.Redeal(seat.Viewer);
             copy = built;
             return true;
         }
@@ -160,7 +179,7 @@ public static class GameBuilder
 
     private static (Game Game, ClonedGame State) BuildCopy(
         IReadOnlyList<Player> players, Majik.Core.Stack.Stack? liveStack, TurnState? liveTurnState,
-        ICardRepository? cards, SeatFork? seat)
+        ICardRepository? cards, SeatFork? seat, DeterministicIdSource? seatIds = null, LogicalClock? seatClock = null)
     {
         ArgumentNullException.ThrowIfNull(players);
 
@@ -169,11 +188,10 @@ public static class GameBuilder
         // the live run), where that game's are the ambient ones.
         var source = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
         var originalIds = source?.IdSource ?? DeterministicIdScope.Current;
-        var ids = seat is not null ? DeterministicIdSource.ForASeat(originalIds)
-            : (originalIds as DeterministicIdSource)?.ForACopy() ?? DeterministicIdSource.ForACopyOfNoSource();
-        var clock = (source?.Clock ?? LogicalClockScope.Current) is LogicalClock running
+        var ids = seatIds ?? (originalIds as DeterministicIdSource)?.ForACopy() ?? DeterministicIdSource.ForACopyOfNoSource();
+        var clock = seatClock ?? ((source?.Clock ?? LogicalClockScope.Current) is LogicalClock running
             ? running.ForACopy()
-            : new LogicalClock();
+            : new LogicalClock());
 
         // CR 601.3 — the casting restrictions the copy starts from are those of
         // the game running here, read before the copy's own stores are the
@@ -207,11 +225,8 @@ public static class GameBuilder
         // the copy's own, made by the rebinder like everything else (#4757).
         var commanders = source is null ? new CommanderState() : (CommanderState)state.Rebinder.Rebind(source.Commanders)!;
         var game = seat?.Game ?? Game.ForACopy(state.Players, services, OptionsForACopy(source), clock, ids, commanders, source);
-        if (seat is not null)
-        {
-            seat.Redesignate(commanders, state.CardMap);
-            game.Commanders = commanders;
-        }
+        if (seat is not null) game.Commanders = commanders;
+        else game.SetUpEnds = source?.SetUpEnds ?? 0;
         // What an object did this turn is read against the turn (CR 602.5b).
         if (source is not null)
         {
@@ -219,11 +234,11 @@ public static class GameBuilder
             // A fork can quote a cast before its turn driver resumes (CR 601.2f).
             if (source.Services.Effects.ActivePlayer is { } active)
                 services.Effects.ActivePlayer = state.PlayerMap.GetValueOrDefault(active);
-            game.ReplayInstances.CopyFrom(source.ReplayInstances, seat);
+            if (seat is null) game.ReplayInstances.CopyFrom(source.ReplayInstances);
             // CR 601.2f — a copy prices with the turn's history: the seated game's tally, when the
             // caller handed over none.
             if (liveTurnState is null)
-                services.TurnState.CopyFrom(source.Services.TurnState, state.CardMap, state.PlayerMap);
+                services.TurnState.CopyFrom(source.Services.TurnState, state.CardMap, state.PlayerMap, seat);
             game.RestoreDesignations(source, state);
             game.RestoreGoadsFrom(source, state);
         }
@@ -232,7 +247,7 @@ public static class GameBuilder
             game.Memory.CopyFrom(memory, state.CopyOf, state.PlayerMap, state.Rebinder, seat);
         // CR 607.2a — and what each object has exiled.
         foreach (var links in players.Select(p => p.ExileLinks).Distinct())
-            game.ExileLinks.CopyFrom(links, state.CardMap);
+            game.ExileLinks.CopyFrom(links, state.CardMap, onlyStanding: seat is not null);
         // #5822 — what is in force in the game is in force in the copy, its
         // players seated: effects, replacements, handlers and the cards' own
         // registrations while on the battlefield.

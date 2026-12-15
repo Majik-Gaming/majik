@@ -67,6 +67,8 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal Players.Player? Owner => _card.Owner;
 
+    internal Card Card => _card;
+
     public PermanentState Status { get; }
 
     /// <summary>CR 603.10a — who controlled it as it left the battlefield
@@ -91,9 +93,9 @@ public sealed class ObjectSnapshot : IObjectView
     /// face-down permanent that left the battlefield, the face-down object
     /// (CR 708.9: a 2/2 with no name), not the card it represented.</summary>
     internal ObjectSnapshot CopyFor(
-        Func<Card, Card> copyOf, IReadOnlyDictionary<Players.Player, Players.Player> players, Simulation.SimRebinder rebinder)
+        Func<Card, ObjectRef, Card> copyOf, IReadOnlyDictionary<Players.Player, Players.Player> players, Simulation.SimRebinder rebinder)
     {
-        var card = copyOf(_card);
+        var card = copyOf(_card, Ref);
         var status = Status.CopyFor(card as Permanent);
         status.RelinkFrom(Status, copyOf, players);
         var choices = _choices.Copy();

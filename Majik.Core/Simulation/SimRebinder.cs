@@ -41,7 +41,15 @@ internal sealed class SimRebinder
     private readonly IReadOnlyDictionary<Player, Player> _players;
     private readonly SimServices? _services;
     private readonly SeatFork? _seat;
-    private readonly Dictionary<object, object> _memo = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, object> _atRest = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<object, object> _memo;
+
+    // A seat's copy only (CR 400.7): the object each card was to whatever is being copied now, when that says so,
+    // and, for an object the seat does not know to be the card it is now, the copies made of what refers to it.
+    // An effect of a permanent that has left and the same ability of the card played again share their closures
+    // in the game. In the copy they must not: one is about the departed card.
+    private Dictionary<Guid, ObjectRef>? _lives;
+    private Dictionary<(Dictionary<object, object> Outer, ObjectRef Life), Dictionary<object, object>>? _memoOfPastLives;
 
     /// <summary>Objects that stand for others in the copy (a copy effect's own game for the template's); null for a simulated game.</summary>
     private readonly IReadOnlyDictionary<object, object>? _substitutes;
@@ -73,6 +81,7 @@ internal sealed class SimRebinder
         bool keepsOtherCards = false, SeatFork? seat = null)
     {
         _seat = seat;
+        _memo = _atRest;
         _substitutes = substitutes;
         _keepsOtherCards = keepsOtherCards;
         _cards = cards;
@@ -302,12 +311,21 @@ internal sealed class SimRebinder
     internal T Bound<T>(T original) where T : class => (T)Rebind(original)!;
 
     /// <summary>The copy already made for <paramref name="original"/>, or null.</summary>
-    internal object? Held(object original) => _memo.GetValueOrDefault(original);
+    internal object? Held(object original)
+    {
+        var outside = Enter(original);
+        var held = _memo.GetValueOrDefault(original);
+        Leave(outside);
+        return held;
+    }
 
     // The buses already know the type of a registration's owner. Skip the runtime
     // type lookup for every record, using the same mapping as Rebind.
     internal Card RebindCard(Card card) =>
         _substitutes is null ? (Card)MappedCard(card) : (Card)Rebind(card)!;
+
+    /// <summary>The copy is made for one seat, which may not see every card.</summary>
+    internal bool HidesCards => _seat is not null;
 
     internal void RequireCompatibleSource(Card source)
     {
@@ -322,19 +340,71 @@ internal sealed class SimRebinder
             ? carried : null;
     }
 
-    // A target can still name an earlier face-down stand-in (CR 708.8).
-    // Find its assignment by the physical object's handle before any no-zone copy.
-    internal ICard? AssignedStandInFor(ICard card)
+    private ICard MappedCard(Card card) =>
+        _seat is not null ? _seat.CopyOf(card, _lives is null ? null : LifeOf(card.Ref.CardId), this)
+        : _cards.TryGetValue(card.InstanceId, out var copy) ? copy
+        : _keepsOtherCards ? card
+        : CopyOfACardInNoZone(card);
+
+    private ObjectRef? LifeOf(Guid card) => _lives!.TryGetValue(card, out var life) ? life : null;
+
+    /// <summary>The copy's card that has taken the place of the card with this id; null when none has.</summary>
+    internal Card? CardOf(Guid id) => _cards.GetValueOrDefault(id) as Card;
+
+    /// <summary>The copy's card for <paramref name="live"/> as the object <paramref name="life"/> (CR 400.7). In a
+    /// copy that hides nothing every object of a card is the one card; a seat's has another for an object it
+    /// does not know to be the card now.</summary>
+    internal Card CopyOf(Card live, ObjectRef life) => _seat is null ? CopyOf(live) : _seat.CopyOf(live, life, this);
+
+    private static readonly ConcurrentDictionary<Type, FieldInfo[]> NamingFields = new();
+
+    // What says which object a card is to the things one object holds: its own ObjectRefs and TrackedObjects.
+    private static FieldInfo[] FieldsThatName(Type t) => NamingFields.GetOrAdd(t, static type =>
     {
-        if (_seat is null || card is not ManifestedCreature standIn) return null;
-        var physicalId = standIn.Ref.CardId;
-        return _seat.Conceals(physicalId) ? _cards.GetValueOrDefault(physicalId) : null;
+        var naming = new List<FieldInfo>();
+        for (var c = type; c is not null && c != typeof(object); c = c.BaseType)
+            naming.AddRange(c.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .Where(f => f.FieldType == typeof(ObjectRef) || f.FieldType == typeof(ObjectRef?) || f.FieldType == typeof(TrackedObject)));
+        return [.. naming];
+    });
+
+    private readonly record struct Outside(Dictionary<Guid, ObjectRef>? Lives, Dictionary<object, object> Memo);
+
+    /// <summary>From here to <see cref="Leave"/> each card is the object <paramref name="holder"/> names it as.</summary>
+    private Outside Enter(object holder)
+    {
+        var outside = new Outside(_lives, _memo);
+        if (_seat is null) return outside;
+        if (holder is TrackedObject { Life: var tracked }) Take(tracked);
+        else
+            foreach (var field in FieldsThatName(holder.GetType()))
+                if ((field.GetValue(holder) switch { ObjectRef one => one, TrackedObject it => it.Life, _ => (ObjectRef?)null }) is { } named)
+                    Take(named);
+        if (ReferenceEquals(_lives, outside.Lives)) return outside;
+        _memo = _atRest;
+        foreach (var life in _lives!.Values)
+        {
+            if (_seat.Lives.IsNow(life)) continue;
+            var key = (_memo, _seat.Lives.ThreadOf(life));
+            if (!(_memoOfPastLives ??= []).TryGetValue(key, out var past))
+                _memoOfPastLives.Add(key, past = new(ReferenceEqualityComparer.Instance));
+            _memo = past;
+        }
+        return outside;
+
+        void Take(ObjectRef life)
+        {
+            if (_seat!.Lives.Of(life.CardId) is null) return;
+            if (_lives?.TryGetValue(life.CardId, out var held) == true
+                    ? _seat.Lives.ThreadOf(held) == _seat.Lives.ThreadOf(life)
+                    // The card as it is now is what a card means where nothing is said.
+                    : _seat.Lives.IsNow(life)) return;
+            if (ReferenceEquals(_lives, outside.Lives)) _lives = _lives is null ? [] : new(_lives);
+            _lives![life.CardId] = life;
+        }
     }
 
-    private ICard MappedCard(Card card) =>
-        _cards.TryGetValue(card.InstanceId, out var copy) ? copy
-        : _keepsOtherCards || _seat is not null && card.Owner?.Game == _seat.Game ? card
-        : AssignedStandInFor(card) ?? CopyOfACardInNoZone(card);
+    private void Leave(Outside outside) => (_lives, _memo) = outside;
 
     /// <summary>
     /// The copy's version of <paramref name="o"/>: the copy's card or player,
@@ -366,6 +436,14 @@ internal sealed class SimRebinder
                 return _zones.TryGetValue(o, out var cz) ? cz : o;
         }
 
+        if (_seat is null || kind != Kind.Copy || t.IsValueType) return Made(o, t, kind);
+        var outside = Enter(o);
+        try { return Made(o, t, kind); }
+        finally { Leave(outside); }
+    }
+
+    private object Made(object o, Type t, Kind kind)
+    {
         if (_memo.TryGetValue(o, out var done)) return done;
 
         switch (kind)
@@ -411,8 +489,6 @@ internal sealed class SimRebinder
     /// </summary>
     internal Card CopyOfACardInNoZone(Card live)
     {
-        if (_seat?.Conceals(live) == true || _seat?.Conceals(live.Ref.CardId) == true)
-            throw new InvalidOperationException("A concealed card reached the no-zone copy path.");
         if (_madeHere.Contains(live)) return live;
         if (_inNoZone.TryGetValue(live, out var made)) return made;
         live.MaterializeBehaviour();
@@ -437,10 +513,15 @@ internal sealed class SimRebinder
     /// </summary>
     internal void RebindInPlace(object original, object made)
     {
-        _memo[original] = made;
-        _memo[made] = made;
-        // The same per-type plan that binds a copy Rebind makes itself.
-        FixupPlans.GetOrAdd(made.GetType(), BuildFixup)(made, this);
+        var outside = Enter(original);
+        try
+        {
+            _memo[original] = made;
+            _memo[made] = made;
+            // The same per-type plan that binds a copy Rebind makes itself.
+            FixupPlans.GetOrAdd(made.GetType(), BuildFixup)(made, this);
+        }
+        finally { Leave(outside); }
     }
 
     /// <summary>The copy's card for <paramref name="live"/>: the copied card

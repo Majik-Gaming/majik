@@ -550,7 +550,8 @@ public sealed class TurnState
     internal void CopyFrom(
         TurnState src,
         IReadOnlyDictionary<Guid, ICard> cardMap,
-        IReadOnlyDictionary<Player, Player> playerMap)
+        IReadOnlyDictionary<Player, Player> playerMap,
+        Simulation.SeatFork? seat = null)
     {
         // Build a fast original-Id → clone-Id lookup.
         var idRemap = new Dictionary<Guid, Guid>(playerMap.Count);
@@ -589,12 +590,34 @@ public sealed class TurnState
         // ── Permanents entered this turn — remap by InstanceId ───────────────
         foreach (var perm in src._permanentsEnteredThisTurn)
         {
-            if (cardMap.TryGetValue(perm.InstanceId, out var clonedCard)
+            // A seat follows the permanents that are still there (CR 400.7), in no order they came in.
+            if (seat is null && cardMap.TryGetValue(perm.InstanceId, out var clonedCard)
                 && clonedCard is Permanent clonedPerm)
             {
                 _permanentsEnteredThisTurn.Add(clonedPerm);
             }
             // If the permanent isn't in cardMap (e.g. token gone), skip.
+        }
+
+        if (seat is not null)
+        {
+            foreach (var (original, clone) in playerMap)
+            {
+                foreach (var card in original.Zones.Battlefield.CardsView)
+                    if (card is Permanent here && src._permanentsEnteredThisTurn.Contains(here)
+                        && cardMap.GetValueOrDefault(here.InstanceId) is Permanent copied)
+                        _permanentsEnteredThisTurn.Add(copied);
+                foreach (var (owner, buried) in src._permanentsToGraveyardByController)
+                foreach (var card in original.Zones.Graveyard.CardsView)
+                    if (buried.Contains(card) && seat.Lives.CameFromTheBattlefield((Card)card) && cardMap.TryGetValue(card.InstanceId, out var gone))
+                    {
+                        var seatId = idRemap.GetValueOrDefault(owner, owner);
+                        if (!_permanentsToGraveyardByController.TryGetValue(seatId, out var kept))
+                            _permanentsToGraveyardByController.Add(seatId, kept = []);
+                        kept.Add(gone);
+                    }
+            }
+            return;
         }
 
         // ── Permanents moved to graveyard (Guid → HashSet<ICard>) ────────────

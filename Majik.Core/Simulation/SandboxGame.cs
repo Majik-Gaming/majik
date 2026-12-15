@@ -158,15 +158,20 @@ public sealed class SandboxGame
         return RunCopy(game, cloned, rng, agentFactory, landDropsUsed);
     }
 
+    /// <summary>A copy that holds only what one seat knows (CR 400.2, 708.5), given the prints
+    /// <paramref name="plan"/> assigns to the cards it cannot see; false, with the reason, for a position that
+    /// cannot be copied that way. Its ids and moments are its own.</summary>
+    /// <param name="handles">What each object of the copy stands for in the game, to apply there what was chosen
+    /// in the copy. Nothing in the copy holds it, and no one who plays on the copy may be given it.</param>
     public static bool TryFromSeat(
         IReadOnlyList<Player> livePlayers, SeatForkPlan plan, GameRandom rng, Func<Player, IPlayerAgent> agentFactory,
-        out SandboxGame? sandbox, out SeatForkRefusal refusal,
+        out SandboxGame? sandbox, out SeatForkHandles? handles, out SeatForkRefusal refusal,
         Majik.Core.Stack.Stack? liveStack = null, TurnState? liveTurnState = null,
         Majik.Core.CardData.ICardRepository? cardRepo = null,
         IReadOnlyDictionary<Guid, int>? landDropsUsed = null)
     {
         sandbox = null;
-        if (!GameBuilder.TryBuildSeatCopy(livePlayers, plan, out var copy, out refusal, liveStack, liveTurnState, cardRepo))
+        if (!GameBuilder.TryBuildSeatCopy(livePlayers, plan, out var copy, out handles, out refusal, liveStack, liveTurnState, cardRepo))
             return false;
         var (game, cloned) = copy!.Value;
         sandbox = RunCopy(game, cloned, rng, agentFactory, landDropsUsed);

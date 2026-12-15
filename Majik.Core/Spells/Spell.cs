@@ -551,10 +551,12 @@ public class Spell : ISpell, IHoldsObjects
         (SourceObject is { } held ? _chosen.Objects.Prepend(held) : _chosen.Objects)
             .Concat(PaidObjects.SelectMany(part => part.Objects.Select(paid => paid.Object)));
 
+    internal ObjectRef? HeldObjectOf(object chosen) => _chosen.ObjectOf(chosen);
+
     /// <summary>This spell's targets in a simulated copy of the game, where
     /// <paramref name="copyOf"/> gives the copy's object for one of this
     /// game's: each is the same object there (CR 400.7).</summary>
-    internal void CopyTargetsInto(Spell copy, Func<object, object> copyOf, Func<ITarget, ITarget>? copyTarget = null)
+    internal void CopyTargetsInto(Spell copy, Func<object, ObjectRef?, object> copyOf, Func<ITarget, ITarget>? copyTarget = null)
     {
         if (copyTarget is not null)
         {
@@ -566,7 +568,7 @@ public class Spell : ISpell, IHoldsObjects
         copy._slotSizes = _slotSizes;
         copy.DamageDivisionSlot = DamageDivisionSlot;
         copy.ChosenDamageDivision = ChosenDamageDivision?.Select(share =>
-            share with { Target = copyOf(share.Target) }).ToArray();
+            share with { Target = copyOf(share.Target, _chosen.ObjectOf(share.Target)) }).ToArray();
     }
 
     public Spell(ICard card, Player controller, IEnumerable<ITarget>? targets = null, IEnumerable<ICost>? costs = null, IEnumerable<IEffect>? effects = null)

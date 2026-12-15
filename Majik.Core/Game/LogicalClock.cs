@@ -69,7 +69,13 @@ public sealed class LogicalClock : ILogicalClock
     /// than what the copy started with) and never advances this one.
     /// </summary>
     internal LogicalClock ForACopy() =>
-        new() { _counter = System.Threading.Interlocked.Read(ref _counter) };
+        new() { _counter = Now };
+
+    /// <summary>The last moment given.</summary>
+    internal long Now => System.Threading.Interlocked.Read(ref _counter);
+
+    /// <summary>A clock whose next moment is the one after <paramref name="moment"/>.</summary>
+    internal static LogicalClock From(long moment) => new() { _counter = moment };
 }
 
 /// <summary>

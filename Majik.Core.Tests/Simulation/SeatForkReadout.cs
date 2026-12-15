@@ -12,22 +12,18 @@ namespace Majik.Core.Tests.Simulation;
 
 /// <summary>
 /// Everything that can be read from a seat's fork, as text: every field of every object reachable
-/// from it, immutable values included, which <see cref="GameGraph.Describe"/> only names. An id is
-/// written as the order in which it is first met, so two forks read the same exactly when nothing in
-/// them but the spelling of an id differs. A timestamp is written as its place among those of the fork:
-/// building a card may take one, so the count itself sums up what all the decks of the game hold. Left
-/// out are the card pool, which every game shares, a copy's own random numbers and what a mana cost,
-/// shared by every game, has worked out about itself.
+/// from it, immutable values included, which <see cref="GameGraph.Describe"/> only names. Every value is
+/// written as it is: ids, move counts, timestamps, the fork's clock and how many ids it has handed out.
+/// None of them is ranked or renumbered here, because whatever a fork holds its reader can compare with
+/// another: two forks read the same only when they are the same. Left out are the card pool, which every
+/// game shares, and what a mana cost, shared by every game, has worked out about itself.
 /// </summary>
 internal static class SeatForkReadout
 {
-    private static readonly Regex Stamp = new("@(-?[0-9]+)@", RegexOptions.Compiled);
-
     public static string Of(params object[] roots)
     {
         var text = new StringBuilder();
         var seen = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-        var ids = new Dictionary<Guid, int>();
         var queue = new Queue<object>();
         foreach (var root in roots) Value(root);
         while (queue.TryDequeue(out var o))
@@ -36,27 +32,20 @@ internal static class SeatForkReadout
             Fields(o);
         }
 
-        // Each "@order@" as its rank.
-        var orders = Stamp.Matches(text.ToString()).Select(m => long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture))
-            .Distinct().Order().ToList();
-        return Stamp.Replace(text.ToString(),
-            m => "t" + orders.BinarySearch(long.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)));
+        return text.ToString();
 
         void Value(object? v)
         {
             switch (v)
             {
                 case null: text.Append("null"); return;
-                case Guid id:
-                    if (!ids.TryGetValue(id, out var order)) ids.Add(id, order = ids.Count);
-                    text.Append("id").Append(order);
-                    return;
+                case Guid id: text.Append(id.ToString("N")); return;
                 case string s: text.Append('"').Append(s).Append('"'); return;
-                case Timestamp stamp: text.Append('@').Append(stamp.Order).Append('@'); return;
+                case Timestamp stamp: text.Append('@').Append(stamp.Order); return;
                 case DateTime time when time.Year == LogicalClock.Epoch.Year:
-                    text.Append('@').Append((time - LogicalClock.Epoch).Ticks).Append('@');
+                    text.Append('@').Append((time - LogicalClock.Epoch).Ticks);
                     return;
-                case GameRandom or LogicalClock or MemberInfo or Module or Assembly or Regex or ICardRepository
+                case MemberInfo or Module or Assembly or Regex or ICardRepository
                     or Pointer or IntPtr or UIntPtr:
                     text.Append(v.GetType().Name);
                     return;

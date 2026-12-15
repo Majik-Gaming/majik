@@ -47,7 +47,7 @@ internal sealed class GameCopy : IDisposable
 
     public Player Of(Player live) => Sandbox.State.PlayerFor(live);
 
-    public T Of<T>(T live) where T : Card => (T)Sandbox.State.CopyOf(live);
+    public T Of<T>(T live) where T : Card => (T)Sandbox.State.CopyOf(live, live.Ref);
 
     public ScriptedAgent Script(Player live) => _scripts[Of(live)];
 
