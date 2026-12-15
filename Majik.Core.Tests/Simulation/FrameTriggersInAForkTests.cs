@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -335,6 +336,42 @@ public sealed class FrameTriggersInAForkTests
         agents.BySeat[fork.Game.Players[0].Id].TargetRequestsSeen.Should().ContainSingle();
         live.Script(live.Alice).TargetRequestsSeen.Should().BeEmpty("the live seat was not asked");
         PowerOf(live.Game, victim).Should().Be(2);
+    }
+
+    [Theory] // #6150: a targeted EntersSelf frame that puts a counter on the chosen creature.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(bool stacked, bool supplied)
+    {
+        using var live = Game();
+        var bears = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        var other = (Permanent)live.Place(live.Carol, "Hill Giant");
+        live.Script(live.Alice).QueueTargets([bears]);
+        live.Enter(live.Alice, "Bond Beetle");
+        var firing = Assert.IsType<TriggeredAbility>(live.Services.Triggers.WaitingOrDelayed.Single());
+        firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied, agents);
+        fork.State.IsComplete.Should().BeTrue();
+        var agent = agents.BySeat[live.Alice.Id];
+        var copiedBears = Of(fork.Game, bears);
+        var copiedOther = Of(fork.Game, other);
+        if (!stacked) agent.QueueTargets([copiedOther]);
+        await DriveAsync(fork);
+        agent.TargetRequestsSeen.Should().HaveCount(stacked ? 0 : 1);
+        Count(copiedBears).Should().Be(stacked ? 1 : 0);
+        Count(copiedOther).Should().Be(stacked ? 0 : 1);
+        Fingerprint(live.Game).Should().Be(before);
+        await DriveAsync(live);
+        Count(bears).Should().Be(1);
+        Count(other).Should().Be(0);
+        Count(copiedOther).Should().Be(stacked ? 0 : 1);
+
+        static int Count(Permanent card) => card.Counters.Count(CounterType.PlusOnePlusOne);
     }
 
     [Theory] // CR 400.7, 608.2b: a target that has since changed object stays illegal in the copy, as in the game.
