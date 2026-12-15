@@ -40,9 +40,6 @@ public sealed class WallClockInTestsGuardTests
             .Should().BeEmpty(
                 "a test waits for the thing itself (a task, a signal) or moves a FakeTimeProvider, " +
                 "and a performance check is Benchmark.Within (#5136)");
-        listed.Where(kv => found.GetValueOrDefault(kv.Key) < kv.Value)
-            .Select(kv => $"{kv.Key.Kind} {kv.Key.File} ({found.GetValueOrDefault(kv.Key)} of {kv.Value})")
-            .Should().BeEmpty($"a listed site is gone: lower or remove its entry; {GeneratedTables.HowToRegenerate("wallclock")}");
     }
 
     [Fact]

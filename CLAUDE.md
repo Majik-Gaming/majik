@@ -66,11 +66,11 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 
 ## Generated tables and counts that only fall
 
-- A generated table is changed only by its generator, never by hand. The failing guard names the command;
-  `tools/pr-refresh.sh --regenerate <PR>` runs it. [generated-tables](docs/reference/generated-tables.md)
+- A generated table is changed only by its generator. The failing guard names the command;
+  `tools/pr-refresh.sh --regenerate <PR>` runs the generators for current snapshots. [generated-tables](docs/reference/generated-tables.md)
 - A count that only falls has no checked-in total and no `const int Ceiling`: the guard compares it with `main`
-  (`Ratchet`). An intended rise is a row in `Majik.TestSupport/ratchet-growth.tsv`. Do not add rows to
-  `BannedApiBaseline.tsv`; lower it with `python scripts/banned-api-baseline.py --update`.
+  (`Ratchet`). An intended rise is a row in `Majik.TestSupport/ratchet-growth.tsv`. The scheduled maintenance PR
+  lowers committed ratchet allowances, including `BannedApiBaseline.tsv`.
 - A new table, folder snapshot or `MAJIK_UPDATE_*` / `MAJIK_REGEN_*` switch goes into
   `scripts/generated-tables.tsv` (and `.gitattributes`) with its **end state**: `permanent`, `zero by #N` or
   `deleted with #N`. `undecided` is not allowed for a new table. Install the merge driver once per clone:

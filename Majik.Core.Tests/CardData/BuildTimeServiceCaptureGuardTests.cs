@@ -158,9 +158,8 @@ public sealed class BuildTimeServiceCaptureGuardTests(ITestOutputHelper output)
         byFile.Where(kv => !Known.TryGetValue(kv.Key, out var k) || kv.Value > k.Sites)
             .Select(kv => $"{kv.Key}: {kv.Value}")
             .Should().BeEmpty("an effect registers on the game it resolves in (ResolvingGame), never a bus captured at build");
-        Known.Where(kv => !byFile.TryGetValue(kv.Key, out var n) || n < kv.Value.Sites)
-            .Select(kv => kv.Key)
-            .Should().BeEmpty("a fixed file leaves the list (shrink-only): lower or remove its entry");
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_BUILD_TIME_CAPTURES") == "1")
+            Ratchet.LowerCounts("Majik.Core.Tests/CardData/build-time-service-captures.tsv", byFile, countColumn: 2);
     }
 
     [Fact]

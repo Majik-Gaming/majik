@@ -9,8 +9,7 @@ namespace Majik.Core.Tests.Zones;
 /// #3929 — the source shapes that go around the zone funnel
 /// (<see cref="Majik.Core.Zones.Zone"/>), counted per file in
 /// <c>Majik.Core</c> against the checked-in, shrink-only list
-/// <c>Zones/zone-funnel-sites.tsv</c>. A new site fails; a listed file whose
-/// count drops must lower its entry, so the list cannot go stale.
+/// <c>Zones/zone-funnel-sites.tsv</c>. A new site fails. The scheduled ratchet job removes fixed sites.
 /// <list type="bullet">
 ///   <item><c>set-before-add</c> / <c>set-after-add</c>: a card's zone set by
 ///   hand next to its add to a graveyard, exile, battlefield or library. The funnel
@@ -63,18 +62,13 @@ public sealed class ZoneFunnelScanTests
         unlisted.Should().BeEmpty(
             "a move goes through the zone funnel: add the card to its new zone and set no zone by hand; " +
             "hand adds are funnelled next (#3932)");
-        var stale = listed.Where(kv => found.GetValueOrDefault(kv.Key) < kv.Value)
-            .Select(kv => $"{kv.Key.Kind} {kv.Key.File} ({found.GetValueOrDefault(kv.Key)} of {kv.Value})").ToList();
-        stale.Should().BeEmpty($"a listed site is gone: lower or remove its entry; {GeneratedTables.HowToRegenerate("zones")}");
 
         // #4039 — every remaining unpaired set has its verdict: each runs only
         // with no zone service (a shape test's game), where the zone service's
         // move it falls back from is the live one.
-        var unpaired = listed.Keys.Where(k => k.Kind == "set-unpaired").Select(k => k.File).ToList();
+        var unpaired = found.Keys.Where(k => k.Kind == "set-unpaired").Select(k => k.File).ToList();
         unpaired.Where(f => !UnpairedOnlyWithoutAZoneService.ContainsKey(f)).Should().BeEmpty(
             "a set-unpaired site is live: route it through the zone service, or say why it runs only with none");
-        UnpairedOnlyWithoutAZoneService.Keys.Where(f => !unpaired.Contains(f)).Should().BeEmpty(
-            "a justified site is gone: remove its verdict");
     }
 
     /// <summary>#4039 — the set-unpaired sites, each the fallback branch of a

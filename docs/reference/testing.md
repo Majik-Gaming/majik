@@ -39,7 +39,7 @@ only. The existing null-stack behavior still carries inherent rules firings from
 
 | Check | Why CI runs it separately |
 | --- | --- |
-| `scripts/banned-api-baseline.py --check` | Finds stale allowance rows using reports from a build with `-p:BannedApiReport=true`. The ordinary build already rejects uses above the baseline. |
+| `scripts/banned-api-baseline.py --check` | Checks uses against their allowances using reports from a build with `-p:BannedApiReport=true`. The ordinary build also rejects uses above the baseline. |
 | `tools/pr-refresh.tests.sh` | Exercises PR refresh and generator wiring against throwaway repositories. Its Git fixture suite can take several minutes on Windows. |
 | `tools/pr-shepherd.tests.sh` | Exercises PR and merge-queue decisions against canned GitHub responses. These fixtures cover the shepherd and its workflow assumptions. |
 | `dotnet run --project scripts/codemod --configuration Release -- --self-test` | Builds the separate codemod project and checks its rewrite fixtures. Run it locally when changing the codemod harness or a rewrite. |

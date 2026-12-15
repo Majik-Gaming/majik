@@ -110,7 +110,6 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_THREE_SEAT_TABLE") == "1")
         {
             File.WriteAllText(path, text);
-            RemoveProvedLines(rows);
             return;
         }
         var expected = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
@@ -159,11 +158,11 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
             .Select(r => r.Key).ToList();
         var list = UnprovedThreeSeatLines.Listed[wording];
         var listed = list.Keys.ToList();
+        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_UNPROVED_SEATS") == "1")
+            RemoveProvedLines(ThreeSeatTable.Rows());
 
         unproved.Except(listed).Should().BeEmpty(
             $"a \"{name}\" line with no three-seat proof must be listed in UnprovedThreeSeatLines with the open issue that says why (Card|Line)");
-        listed.Except(unproved).Should().BeEmpty(
-            $"these lines are proved (or do not exist) now: remove them from UnprovedThreeSeatLines, it only shrinks; {GeneratedTables.HowToRegenerate("seats")}");
         list.Where(e => e.Value <= 0).Select(e => e.Key)
             .Should().BeEmpty("every unproved line names its issue");
     }

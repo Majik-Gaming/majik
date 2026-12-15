@@ -19,8 +19,11 @@ public static class GeneratedTables
         var row = Ratchet.Rows(Ratchet.Working.Read(List)).FirstOrDefault(r => r[0] == name && r[6] != "-")
             ?? throw new InvalidOperationException($"{List} has no generator \"{name}\"");
         var filter = string.Join('|', row[6].Split(',').Select(test => $"FullyQualifiedName~{test}"));
+        var alternative = row[3] is "ratchet" or "count" or "total"
+            ? "or run `bash tools/lower-ratchets.sh` on a clean checkout"
+            : "or `tools/pr-refresh.sh --regenerate <PR>`";
         return $"regenerate with `{row[4]}=1 tools/test-slot.sh -- dotnet test {row[5]} --filter \"{filter}\"` " +
-               "(or `tools/pr-refresh.sh --regenerate <PR>`) and review the diff";
+               $"({alternative}) and review the diff";
     }
 
     /// <summary>The column of a registry row that says what ends the table (#5372).</summary>

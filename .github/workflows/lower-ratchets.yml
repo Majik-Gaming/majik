@@ -1,0 +1,36 @@
+name: Lower ratchet baselines
+
+on:
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: lower-ratchets
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  lower-ratchets:
+    if: github.repository == 'Majik-Gaming/majik' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+      - run: bash tools/lower-ratchets.sh
+      - name: Open maintenance PR for the merge queue
+        env:
+          # A user token lets the PR trigger CI and DCO. The merge queue has
+          # no bypass, so this token only pushes a maintenance branch.
+          GH_TOKEN: ${{ secrets.AUTOFIX_GH_PAT }}
+        run: bash tools/publish-ratchet-pr.sh
