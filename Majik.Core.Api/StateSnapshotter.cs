@@ -149,7 +149,7 @@ public static class StateSnapshotter
     {
         if (card.Owner?.Game?.Commanders is not { Commanders.Count: > 0 } commanders) return false;
         if (!commanders.IsCommander(card)) return false;
-        if (card is Card { IsExiledFaceDown: true } exiled) return exiled.MayLookAtFaceDownExile(viewer);
+        if (card is Card { IsExiledFaceDown: true } exiled) return MayLookAt(exiled, viewer);
         return !IsFaceDown(card) || MayLookAt(card, viewer);
     }
 
@@ -244,7 +244,7 @@ public static class StateSnapshotter
 
     /// <summary>The card a face-down permanent is: a manifested / cloaked
     /// permanent is a wrapper around the card it represents (CR 708.2c).</summary>
-    internal static ICard RepresentedCard(ICard card) => card is ManifestedCreature m ? m.UnderlyingCard : card;
+    internal static ICard RepresentedCard(ICard card) => SeatCardView.RepresentedCard(card);
 
     /// <summary>The name to show <paramref name="viewer"/> for <paramref name="card"/>:
     /// its name; for a face-down permanent or spell the represented card's name
@@ -299,7 +299,7 @@ public static class StateSnapshotter
         // only for a player the exiling effect lets look at it.
         if (card is Card { IsExiledFaceDown: true } exiledFaceDown)
         {
-            var looks = exiledFaceDown.MayLookAtFaceDownExile(viewer);
+            var looks = MayLookAt(exiledFaceDown, viewer);
             return new CardSnapshotDto(
                 InstanceId: IdFor(card, viewer),
                 Name: FaceDownExileName,
@@ -978,7 +978,7 @@ public static class StateSnapshotter
             ZoneType.Library => true,
             ZoneType.Hand => !ReferenceEquals(card.Owner, viewer),
             // CR 406.3 — exiled face down, and this viewer may not look at it.
-            ZoneType.Exile => card is Card c && !c.MayLookAtFaceDownExile(viewer),
+            ZoneType.Exile => IsExiledFaceDown(card) && !MayLookAt(card, viewer),
             _ => false,
         };
     }

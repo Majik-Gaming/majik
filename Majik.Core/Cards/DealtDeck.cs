@@ -36,10 +36,15 @@ internal sealed class DealtDeck
 
     internal static DealtDeck Of(IReadOnlyList<ICard> cards) => new(cards.Select(EntryFor).ToArray());
 
+    // Include the seat's own reserve in the accounting. Cards still outside
+    // the game are marked separately, even if other cards are hidden in exile.
+    internal DealtDeck WithSideboard(IReadOnlyList<ICard> cards) =>
+        new([.. _entries, .. cards.Select(EntryFor)]);
+
     // What the card prints, not what an effect on the battlefield has made of it.
     private static Entry EntryFor(ICard card) => card is Card printed
         ? new(card.InstanceId, printed.TypesForPrintInspection.Contains(CardType.Land),
-            Rules.SpellManaValue.Of(card), [.. printed.SubtypesForPrintInspection])
+            printed.ManaValueForPrintInspection, [.. printed.SubtypesForPrintInspection])
         : new(card.InstanceId, CurrentTypes.HasType(card, CardType.Land),
             Rules.SpellManaValue.Of(card), [.. CurrentTypes.Subtypes(card)]);
 

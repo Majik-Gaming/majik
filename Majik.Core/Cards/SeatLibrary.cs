@@ -28,6 +28,7 @@ public static class SeatLibrary
         ArgumentNullException.ThrowIfNull(subtypes);
         var deck = viewer.DealtDeck;
         Span<bool> seen = deck.Count <= OnStack ? stackalloc bool[deck.Count] : new bool[deck.Count];
+        seen.Clear();
 
         var unknown = 0;
         var library = viewer.Zones.Library.CardsView;
@@ -58,6 +59,7 @@ public static class SeatLibrary
         ArgumentNullException.ThrowIfNull(viewer);
         var deck = viewer.DealtDeck;
         Span<bool> seen = deck.Count <= OnStack ? stackalloc bool[deck.Count] : new bool[deck.Count];
+        seen.Clear();
 
         var unknown = 0;
         var nonland = 0;
@@ -90,6 +92,7 @@ public static class SeatLibrary
         ArgumentNullException.ThrowIfNull(viewer);
         var deck = viewer.DealtDeck;
         Span<bool> seen = deck.Count <= OnStack ? stackalloc bool[deck.Count] : new bool[deck.Count];
+        seen.Clear();
 
         var values = new List<int>();
         var unknown = 0;
@@ -104,11 +107,14 @@ public static class SeatLibrary
             Mark(deck, seen, library[i]);
             if (!face.HasType(CardType.Land)) values.Add(face.ManaValue);
         }
-        if (unknown == 0) return values;
-
-        MarkSeen(viewer, deck, seen);
-        for (var i = 0; i < deck.Count; i++)
-            if (!seen[i] && !deck[i].IsLand) values.Add(deck[i].ManaValue);
+        if (unknown != 0)
+        {
+            MarkSeen(viewer, deck, seen);
+            for (var i = 0; i < deck.Count; i++)
+                if (!seen[i] && !deck[i].IsLand) values.Add(deck[i].ManaValue);
+        }
+        // Supply a multiset, even when setup order happens to be draw order.
+        values.Sort();
         return values;
     }
 
@@ -125,11 +131,12 @@ public static class SeatLibrary
         var battlefields = player.Game is { } game
             ? game.Players.SelectMany(p => p.Zones.Battlefield.CardsView)
             : player.Zones.Battlefield.CardsView;
-        var seen = battlefields.Where(card => ReferenceEquals(card.Owner, player))
+        var seen = battlefields
             .Concat(player.Zones.Graveyard.CardsView)
             .Concat(player.Zones.Exile.CardsView)
             .Concat(player.Zones.Command.CardsView)
-            .Where(card => SeatCardView.Of(viewer, card).MayKnowFace)
+            .Where(card => card is not Permanent { IsToken: true } && ReferenceEquals(card.Owner, player)
+                && SeatCardView.Of(viewer, card).MayKnowFace)
             .Select(card => (ICard?)ZoneService.StandsFor(card) ?? card);
         player.DealtDeck = DealtDeck.Of([.. guessed, .. seen]);
     }
@@ -159,6 +166,9 @@ public static class SeatLibrary
         MarkVisible(viewer, deck, seen, viewer.Zones.Exile.CardsView);
         MarkVisible(viewer, deck, seen, viewer.Zones.Command.CardsView);
 
+        var reserve = viewer.Zones.Sideboard.CardsView;
+        for (var i = 0; i < reserve.Count; i++) Mark(deck, seen, reserve[i]);
+
         var unseen = 0;
         for (var i = 0; i < seen.Length; i++)
             if (!seen[i]) unseen++;
@@ -182,6 +192,7 @@ public static class SeatLibrary
     // (CR 708.9, 712.8a).
     private static void Mark(DealtDeck deck, Span<bool> seen, ICard card)
     {
+        if (card is Permanent { IsToken: true }) return;
         var index = deck.IndexOf((ZoneService.StandsFor(card) ?? card).InstanceId);
         if (index >= 0) seen[index] = true;
     }

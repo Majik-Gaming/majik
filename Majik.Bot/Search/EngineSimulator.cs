@@ -256,8 +256,8 @@ public sealed class EngineSimulator : ISearchSimulator
     /// <summary>
     /// Wraps a cached node state in a SimState so the shared drives can clone
     /// + resume + replay from it. The cached players ARE the position: a
-    /// perfect-info SimState (snapshots of determinized worlds are already
-    /// materialized, so no WorldSeed/decklist is attached).
+    /// snapshot of an already materialized world retains the sampled-hand
+    /// flag, with no WorldSeed/decklist attached.
     /// </summary>
     private static SimState StateFromCache(
         IReadOnlyList<Player> cachedPlayers, ResumeCtx ctx, Guid searchedSeatId)
@@ -269,9 +269,7 @@ public sealed class EngineSimulator : ISearchSimulator
 
         // AttackersDeclared: true only for the ROOT cache of a block-search
         // root (ResumeCtx.ForRoot) — child caches are post-combat by policy.
-        return SimState.Capture(
-            cachedPlayers, active, ctx.TurnNumber, ctx.Phase, searched,
-            attackersDeclared: ctx.AttackersDeclared);
+        return SimState.FromCache(cachedPlayers, active, searched, ctx);
     }
 
     /// <summary>
@@ -318,7 +316,8 @@ public sealed class EngineSimulator : ISearchSimulator
         var resumeCtx = new ResumeCtx(
             turnNumber, phase, activePlayerId,
             SuffixFromParent: path,
-            LandDropsUsed: CaptureLandDrops(sandbox));
+            LandDropsUsed: CaptureLandDrops(sandbox),
+            HasSampledHands: state.HasSampledHands);
 
         return (decision, new NodeSnapshot(frozen, resumeCtx, IsCacheEligible: true));
     }

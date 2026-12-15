@@ -53,9 +53,9 @@ public class NoPeekRacePlayTests
     /// uses a fixed seed). <paramref name="iters"/> is kept at/near the root
     /// branching factor so values are pure rollouts of each root move.
     /// </summary>
-    private static Mcts BuildMcts(ArchetypeWeights weights, int iters, int depth) =>
+    private static Mcts BuildMcts(ArchetypeWeights weights, int iters, int depth, bool reuse = false) =>
         new(new EngineSimulator(weights),
-            new MctsConfig(MaxIterations: iters, DepthTurns: depth, ExplorationC: 1.41));
+            new MctsConfig(MaxIterations: iters, DepthTurns: depth, ExplorationC: 1.41, TreeStateReuse: reuse));
 
     // ─────────────────────────────────────────────────────────────────────────
     // (1) HiddenReach eval lever — end-to-end through the determinized pipeline.
@@ -103,8 +103,10 @@ public class NoPeekRacePlayTests
         return root.WithDeterminization(deck, baseSeed);
     }
 
-    [Fact]
-    public void HiddenReachLever_ShiftsEverySampledWorldValue_ExactlyByPenalty_AndKillSwitchZeroesIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HiddenReachLever_ShiftsEverySampledWorldValue_ExactlyByPenalty_AndKillSwitchZeroesIt(bool reuse)
     {
         // penalty = reach 12 (4 sampled Bolts × 3) − (5 life − 1 margin) = 8.
         const double ExpectedPenalty = 8.0;
@@ -113,8 +115,8 @@ public class NoPeekRacePlayTests
         var wOff = ArchetypeWeights.Default with { HiddenReach = 0.0 };
         wOn.HiddenReach.Should().Be(1.0, "the preset default must be the ON state");
 
-        var mctsOn = BuildMcts(wOn, iters: 4, depth: 0);
-        var mctsOff = BuildMcts(wOff, iters: 4, depth: 0);
+        var mctsOn = BuildMcts(wOn, iters: 4, depth: 0, reuse: reuse);
+        var mctsOff = BuildMcts(wOff, iters: 4, depth: 0, reuse: reuse);
 
         var rootOn = BuildBoltReachRoot(baseSeed: 7);
         var rootOff = BuildBoltReachRoot(baseSeed: 7);
@@ -135,6 +137,8 @@ public class NoPeekRacePlayTests
             var statsOff = mctsOff.SearchWithStats(worldOff).RootStats
                 .ToDictionary(s => s.Move.Key, s => s.TotalValue / s.Visits);
 
+            if (reuse) mctsOn.ReuseRollouts.Should().BePositive();
+            statsOn.Should().NotBeEmpty();
             statsOn.Keys.Should().BeEquivalentTo(statsOff.Keys,
                 "the lever only changes leaf eval, never the legal-move set or rollout trajectory");
 

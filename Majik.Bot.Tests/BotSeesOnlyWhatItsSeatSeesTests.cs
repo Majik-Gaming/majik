@@ -118,7 +118,7 @@ public sealed class BotSeesOnlyWhatItsSeatSeesTests
 
     // Two games: the deck and every count the same, one unseen card in exile
     // and the other in the library.
-    private static double FetchDelta(string exiledFaceDown, params string[] lookers)
+    private static (double Delta, string Action) Fetch(string exiledFaceDown, params string[] lookers)
     {
         using var game = new TestGame(alice: new(Deck: ["Forest", "Grizzly Bears"]));
         FaceDownExile(game, FromLibrary(game.Alice, exiledFaceDown),
@@ -126,20 +126,24 @@ public sealed class BotSeesOnlyWhatItsSeatSeesTests
         var heath = (Land)game.Place(game.Alice, "Windswept Heath");
         var fetch = heath.Abilities.OfType<IActivatedAbility>().Single();
 
-        return ActivatedAbilityPolicy.ProjectActivateDelta(
-            fetch, game.Context(game.Alice), game.Alice, ArchetypeWeights.Default);
+        var ctx = game.Context(game.Alice);
+        var delta = ActivatedAbilityPolicy.ProjectActivateDelta(fetch, ctx, game.Alice, ArchetypeWeights.Default);
+        return (delta, Describe(new PriorityPolicy(ArchetypeWeights.Default).Pick(ctx, game.Alice)));
     }
 
     [Fact]
     public void AFetch_IsValuedAlike_WhetherItsTargetWasExiledUnseenOrNot()
     {
-        FetchDelta("Forest").Should().Be(FetchDelta("Grizzly Bears")).And.BePositive();
+        var result = Fetch("Forest");
+        result.Should().Be(Fetch("Grizzly Bears"));
+        result.Delta.Should().BePositive();
+        result.Action.Should().Be("activate Windswept Heath");
     }
 
     [Fact]
     public void AFetch_IsHeld_WhenTheBotMayLookAtItsOnlyTargetInExile()
     {
-        FetchDelta("Forest", "Alice").Should().BeNegative();
+        Fetch("Forest", "Alice").Delta.Should().BeNegative();
     }
 
     [Fact]
@@ -160,6 +164,30 @@ public sealed class BotSeesOnlyWhatItsSeatSeesTests
         SeatLibrary.MayHoldLand(game.Alice, [CardSubtype.Forest]).Should().BeTrue();
         SeatLibrary.SurelyNonland(game.Alice).Should().Be(0);
         SeatLibrary.LikelyNonlandManaValues(game.Alice).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AWishedLand_CanBeShuffledIn_EvenWithAnUnseenCardInExile()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Grizzly Bears"], Sideboard: ["Forest"]));
+        var alice = game.Alice;
+        var land = alice.Zones.Sideboard.CardsView.Single();
+        SeatLibrary.MayHoldLand(alice, []).Should().BeFalse();
+        game.Services.Zones.MoveCard(land, ZoneType.Sideboard, ZoneType.Hand);
+        SeatLibrary.MayHoldLand(alice, []).Should().BeFalse();
+        FaceDownExile(game, FromLibrary(alice, "Grizzly Bears"));
+        game.Services.Zones.MoveCard(land, ZoneType.Hand, ZoneType.Library);
+        SeatLibrary.MayHoldLand(alice, [CardSubtype.Forest]).Should().BeTrue();
+        SeatLibrary.SurelyNonland(alice).Should().Be(0);
+    }
+
+    [Fact]
+    public void ManaValues_DoNotDiscloseTheOrderOfAnUnshuffledDeck()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Grizzly Bears", "Elvish Mystic"]),
+            bob: new(Deck: ["Elvish Mystic", "Grizzly Bears"]));
+        SeatLibrary.LikelyNonlandManaValues(game.Alice).Should()
+            .Equal(SeatLibrary.LikelyNonlandManaValues(game.Bob));
     }
 
     private static string Belch(string exiledFaceDown, int opponentLife)
@@ -212,6 +240,24 @@ public sealed class BotSeesOnlyWhatItsSeatSeesTests
 
         SeatLibrary.MayHoldLand(game.Bob, []).Should().Be(mayHoldLand);
         SeatLibrary.SurelyNonland(game.Bob).Should().Be(surelyNonland);
+    }
+
+    [Theory]
+    [InlineData("Elvish Mystic", "Forest")]
+    [InlineData("Grizzly Bears", "Siege Rhino")]
+    [InlineData("Elvish Mystic", "Siege Rhino")]
+    [InlineData("Grizzly Bears", "Forest")]
+    public void Chalice_IgnoresBothAnUnknownLibrarySlotAndAFaceDownSpell(string exiled, string spellName)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Grizzly Bears", "Elvish Mystic"]));
+        FaceDownExile(game, FromLibrary(game.Alice, exiled));
+        var card = (Permanent)game.Place(game.Bob, spellName, ZoneType.Hand);
+        game.PushSpell(game.Bob, card);
+        card.MarkFaceDown();
+        var ctx = game.Context(game.Alice);
+        ManaValueLockX.OpponentHasShown(ctx, game.Alice, 4).Should().BeFalse();
+        ManaValueLockX.OpponentHasShown(ctx, game.Alice, 0).Should().BeFalse();
+        ManaValueLockX.Choose(ctx, game.Alice, 4, _ => true).Should().Be(1);
     }
 
     private static int ChaliceX(string ownExiled, string opponentCard, bool opponentFaceDown)

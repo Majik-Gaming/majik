@@ -43,6 +43,7 @@ public sealed class SeatCardViewTests : IDisposable
         view.Name.Should().BeEmpty();
         view.ManaValue.Should().BeNull();
         view.Power.Should().BeNull();
+        if (card.Zone is ZoneType.Hand or ZoneType.Library) view.Key.Should().Be(Guid.Empty);
         view.HasType(CardType.Creature).Should().BeFalse();
         view.HasType(CardType.Land).Should().BeFalse();
     }
@@ -188,6 +189,8 @@ public sealed class SeatCardViewTests : IDisposable
         var manifested = ManifestEffect.Resolve(Bob, _game.Services.Zones)!;
 
         AssertKnownOnlyTo(manifested, Bob);
+        AssertNothingObservable(manifested.UnderlyingCard, Alice);
+        SeatCardView.Of(Alice, manifested.UnderlyingCard).Key.Should().Be(Guid.Empty);
         SeatCardView.Of(Alice, manifested).ManaValue.Should().Be(0);
         SeatCardView.Of(Bob, manifested).TryGetFace(out var face).Should().BeTrue();
         face.ManaValue.Should().Be(4);
@@ -197,6 +200,18 @@ public sealed class SeatCardViewTests : IDisposable
 
         AssertKnownOnlyTo(manifested, Carol);
         AssertWireAgrees();
+    }
+
+    [Fact]
+    public void AConcealedDoubleFacedCard_HasAPrintOnlyForItsLooker()
+    {
+        var card = _game.Place(Bob, "Delver of Secrets", ZoneType.Library);
+        _game.Services.Zones.ExileFaceDown(card, ZoneType.Library, [Carol], Carol);
+        AssertNothingObservable(card, Alice);
+        SeatCardView.Of(Carol, card).TryGetFace(out var face).Should().BeTrue();
+        face.Name.Should().Be("Delver of Secrets");
+        face.ManaValue.Should().Be(1);
+        face.HasType(CardType.Creature).Should().BeTrue();
     }
 
     [Fact]
@@ -228,6 +243,24 @@ public sealed class SeatCardViewTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("Forest")]
+    [InlineData("Siege Rhino")]
+    public void AFaceDownSpell_ShowsTheSameBodyAndUsesTheSpellControllerForItsKey(string name)
+    {
+        var card = (Permanent)_game.Place(Bob, name, ZoneType.Stack);
+        card.MarkFaceDown();
+        var spell = new Spells.Spell(card, Carol);
+        foreach (var viewer in _game.Players)
+        {
+            var view = SeatCardView.Of(viewer, spell);
+            view.Power.Should().Be(2);
+            view.Toughness.Should().Be(2);
+            view.MayKnowFace.Should().Be(viewer == Carol);
+            (view.Key == card.InstanceId).Should().Be(viewer == Carol);
+        }
+    }
+
     [Fact]
     public void ASeatThatLeft_KnowsOnlyWhatIsPublic()
     {
@@ -239,7 +272,51 @@ public sealed class SeatCardViewTests : IDisposable
         using (_game.Game.EnterScope()) Carol.MarkLost();
 
         SeatCardView.Of(Carol, bolt).MayKnowFace.Should().BeFalse();
-        SeatCardView.Of(Carol, bears).MayKnowFace.Should().BeFalse();
+        var view = SeatCardView.Of(Carol, bears);
+        view.MayKnowFace.Should().BeFalse();
+        view.Key.Should().NotBe(bears.InstanceId);
+    }
+
+    [Fact]
+    public void AConditionalTopLook_EndsWhenItsConditionFails()
+    {
+        var card = _game.Place(Bob, "Forest", ZoneType.Library);
+        var token = new object();
+        var active = true;
+        Rules.ZonePlayPermissions.Add(token, Bob, Rules.LibraryTopPlayPermissions.Permission(
+            Rules.TopPlayFilter.Any, activeWhile: _ => active));
+        try
+        {
+            AssertKnownOnlyTo(card, Bob);
+            active = false;
+            AssertKnownOnlyTo(card);
+        }
+        finally
+        {
+            Rules.ZonePlayPermissions.Remove(token);
+        }
+    }
+
+    [Fact]
+    public void RepeatedLookups_AllocateNothing()
+    {
+        _game.Place(Bob, "Courser of Kruphix");
+        var top = _game.Place(Bob, "Forest", ZoneType.Library);
+        var hidden = _game.Place(Bob, "Grizzly Bears", ZoneType.Hand);
+        var exiled = _game.Place(Bob, "Lightning Bolt", ZoneType.Library);
+        _game.Services.Zones.ExileFaceDown(exiled, ZoneType.Library, [Carol], Carol);
+
+        bool Read() => SeatCardView.Of(Carol, top).MayKnowFace
+            && !SeatCardView.Of(Carol, hidden).MayKnowFace
+            && SeatCardView.Of(Carol, exiled).TryGetFace(out var face) && face.ManaValue == 1;
+        Read().Should().BeTrue();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var known = 0;
+        for (var i = 0; i < 100; i++)
+            if (Read()) known++;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        known.Should().Be(100);
+        allocated.Should().Be(0);
     }
 
     [Fact]

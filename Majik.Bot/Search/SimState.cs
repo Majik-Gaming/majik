@@ -46,7 +46,15 @@ public sealed class SimState
 
     /// <summary>Whether the sandbox's hidden cards are sampled ones, not the live
     /// game's: what <see cref="EngineSimulator"/> resamples.</summary>
-    public bool HasSampledHands => WorldSeed is not null && OpponentDecklist is not null;
+    internal bool HasSampledHands { get; private init; }
+
+    // Already materialized. Carry the hand provenance without a seed or list,
+    // so a cached rollout does not deal this position a second time.
+    internal static SimState FromCache(IReadOnlyList<Player> players, Player active, Player searched, ResumeCtx ctx) =>
+        new(players, active, ctx.TurnNumber, ctx.Phase, searched, attackersDeclared: ctx.AttackersDeclared)
+        {
+            HasSampledHands = ctx.HasSampledHands,
+        };
 
     /// <summary>
     /// The deterministic world seed for hidden-zone resampling. <c>null</c> means
@@ -113,6 +121,7 @@ public sealed class SimState
         SearchedSeat = searchedSeat;
         OpponentDecklist = opponentDecklist;
         WorldSeed = worldSeed;
+        HasSampledHands = worldSeed is not null && opponentDecklist is not null;
         ObservedPublic = observedPublic;
         AttackersDeclared = attackersDeclared;
     }

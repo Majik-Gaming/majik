@@ -372,5 +372,7 @@ public static class GameBuilder
             card.SetZone(ZoneType.Sideboard);
             owner.Zones.Sideboard.AddCard(card);
         }
+        if (shells.Count != 0)
+            owner.DealtDeck = owner.DealtDeck.WithSideboard(owner.Zones.Sideboard.CardsView);
     }
 }

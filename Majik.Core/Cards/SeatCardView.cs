@@ -45,13 +45,14 @@ public readonly struct SeatCardView
     }
 
     /// <summary>The id this seat knows the object by (CR 708.2, 406.3).</summary>
-    public Guid Key => KeyFor(_card, _viewer);
+    public Guid Key => IsFaceDown ? KeyFor(_card, _viewer, _spell, _viewer.IsInGame)
+        : MayKnowFace ? _card.InstanceId : Guid.Empty;
 
     /// <summary>CR 108.3. Public in every zone.</summary>
-    public Player? Owner => _card.Owner;
+    public Guid? OwnerId => _card.Owner?.Id;
 
     /// <summary>CR 109.4. A spell's controller, else the card's.</summary>
-    public Player? Controller => _spell?.Controller ?? _card.Controller;
+    public Guid? ControllerId => (_spell?.Controller ?? _card.Controller)?.Id;
 
     public ZoneType Zone => _card.Zone;
 
@@ -74,11 +75,12 @@ public readonly struct SeatCardView
                 case ZoneType.Battlefield:
                 case ZoneType.Stack:
                     return !IsFaceDownPermanent(_card)
-                        || _viewer.IsInGame && (_spell is { } spell
-                            ? ReferenceEquals(spell.Controller, _viewer)
-                            : MayLookAtFaceDown(_card, _viewer));
+                        || _viewer.IsInGame && MayLookAtFaceDown(_card, _viewer, _spell);
                 case ZoneType.Exile:
-                    return !IsExiledFaceDown(_card) || _viewer.IsInGame && MayLookAtFaceDown(_card, _viewer);
+                    // A manifest's underlying card is parked at Exile without
+                    // belonging to that zone. Only its wrapper may grant a look.
+                    return _card is not Card { HeldBy: null }
+                        && (!IsExiledFaceDown(_card) || _viewer.IsInGame && MayLookAtFaceDown(_card, _viewer));
                 case ZoneType.Hand:
                     return _viewer.IsInGame && HandReveals.IsVisibleTo(_card, _viewer);
                 case ZoneType.Library:
@@ -118,8 +120,7 @@ public readonly struct SeatCardView
         if (!HasCharacteristics) return false;
         // Without the layers (a spell, a hand-made card) a face-down object is
         // a creature and nothing else: never the card's printed types.
-        if (IsFaceDownPermanent(_card)
-            && _card is not Permanent { Zone: ZoneType.Battlefield, ActiveEffects: not null })
+        if (UsesFaceDownSeed)
             return type == CardType.Creature;
         return CurrentTypes.HasType(_card, type);
     }
@@ -141,12 +142,15 @@ public readonly struct SeatCardView
 
     /// <summary>The object's current power; null when it is no creature or the
     /// seat cannot see it.</summary>
-    public int? Power => HasType(CardType.Creature) && _card is Permanent permanent
-        ? permanent.GetEffectivePower() : null;
+    public int? Power => UsesFaceDownSeed ? Effects.ContinuousEffectsService.FaceDownSize
+        : HasType(CardType.Creature) && _card is Permanent permanent ? permanent.GetEffectivePower() : null;
 
     /// <summary>The object's current toughness; see <see cref="Power"/>.</summary>
-    public int? Toughness => HasType(CardType.Creature) && _card is Permanent permanent
-        ? permanent.GetEffectiveToughness() : null;
+    public int? Toughness => UsesFaceDownSeed ? Effects.ContinuousEffectsService.FaceDownSize
+        : HasType(CardType.Creature) && _card is Permanent permanent ? permanent.GetEffectiveToughness() : null;
+
+    private bool UsesFaceDownSeed => IsFaceDownPermanent(_card)
+        && _card is not Permanent { Zone: ZoneType.Battlefield, ActiveEffects: not null };
 
     // ── The physical card ───────────────────────────────────────────────
 
@@ -160,11 +164,14 @@ public readonly struct SeatCardView
             face = default;
             return false;
         }
-        face = new(ZoneService.StandsFor(_card) ?? _card);
+        face = new(ZoneService.StandsFor(_card) ?? RepresentedCard(_card));
         return true;
     }
 
     // ── The face-down judge, shared with the API ────────────────────────
+
+    internal static ICard RepresentedCard(ICard card) =>
+        card is ManifestedCreature manifested ? manifested.UnderlyingCard : card;
 
     /// <summary>CR 708.2 / 708.4 / 708.9 — a face-down permanent or spell: one
     /// that left the battlefield or stack was revealed, and its card is face up
@@ -178,10 +185,10 @@ public readonly struct SeatCardView
     /// <summary>CR 708.5 / 406.3 — may <paramref name="viewer"/> look at this
     /// face-down object: the controller of a face-down permanent or spell, the
     /// players an exiling effect names for a card exiled face down.</summary>
-    internal static bool MayLookAtFaceDown(ICard card, Player viewer) => card switch
+    internal static bool MayLookAtFaceDown(ICard card, Player viewer, ISpell? spell = null) => card switch
     {
         Card { IsExiledFaceDown: true } exiled => exiled.MayLookAtFaceDownExile(viewer),
-        Permanent permanent => ReferenceEquals(permanent.Controller ?? permanent.Owner, viewer),
+        Permanent permanent => ReferenceEquals(spell?.Controller ?? permanent.Controller ?? permanent.Owner, viewer),
         _ => false,
     };
 
@@ -193,8 +200,9 @@ public readonly struct SeatCardView
     /// <summary>The id <paramref name="viewer"/> knows <paramref name="card"/>
     /// by: its <see cref="ICard.InstanceId"/>, or for a face-down object they
     /// may not look at, <see cref="Card.FaceDownId"/>.</summary>
-    internal static Guid KeyFor(ICard card, Player viewer) =>
-        card is Card { FaceDownId: { } hidden } && !MayLookAtFaceDown(card, viewer) ? hidden : card.InstanceId;
+    internal static Guid KeyFor(ICard card, Player viewer, ISpell? spell = null, bool active = true) =>
+        card is Card { FaceDownId: { } hidden } && (!active || !MayLookAtFaceDown(card, viewer, spell))
+            ? hidden : card.InstanceId;
 }
 
 /// <summary>A physical card a seat may know (<see cref="SeatCardView.TryGetFace"/>).</summary>
@@ -204,19 +212,17 @@ public readonly struct SeatCardFace
 
     internal SeatCardFace(ICard card) => _card = card;
 
-    public string Name => _card.Name;
+    public string Name => _card is Card card ? card.SplitSpec?.Name ?? card.PrintedName : _card.Name;
 
-    public int ManaValue => SpellManaValue.Of(_card);
+    public int ManaValue => _card is Card card ? card.ManaValueForPrintInspection : SpellManaValue.Of(_card);
 
     // On the battlefield or stack the current types are the layers' (a face-down
     // Forest is no land): the card's are the ones it prints.
-    public bool HasType(CardType type) => Printed is { } card
+    public bool HasType(CardType type) => _card is Card card
         ? card.TypesForPrintInspection.Contains(type)
         : CurrentTypes.HasType(_card, type);
 
-    public bool HasSubtype(CardSubtype subtype) => Printed is { } card
+    public bool HasSubtype(CardSubtype subtype) => _card is Card card
         ? card.SubtypesForPrintInspection.Contains(subtype)
         : CurrentTypes.HasSubtype(_card, subtype);
-
-    private Card? Printed => _card is Card { Zone: ZoneType.Battlefield or ZoneType.Stack } card ? card : null;
 }
