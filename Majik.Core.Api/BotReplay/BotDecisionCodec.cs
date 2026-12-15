@@ -162,7 +162,7 @@ public static partial class BotDecisionCodec
             UnlockDoorPayload door => OfferedPriorityActions.For(ctx).OfType<PriorityAction.UnlockDoor>()
                 .Single(a => a.Room.InstanceId == door.PermanentId && a.DoorOrdinal == door.DoorOrdinal),
             TurnFaceUpPayload turnUp => OfferedPriorityActions.For(ctx).OfType<PriorityAction.TurnFaceUp>()
-                .Single(a => a.Permanent.InstanceId == turnUp.PermanentId && a.Cost == turnUp.Cost),
+                .Single(a => a.Permanent.InstanceId == turnUp.PermanentId && (turnUp.Cost is null || a.Cost == turnUp.Cost)),
             CastSpellPayload { FaceSelection: { } face } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
                     && FaceSelectionOf(c) == face) with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },

@@ -125,6 +125,8 @@ public static class EventPayloadBuilder
         PermanentFaceChanged x when x.Before is CardObservation was && x.After is CardObservation now
             && was.For(viewer) is { } before && now.For(viewer) is { } after =>
             SerializeCard(new PermanentFaceChangedPayload(after.InstanceId, x.Kind.ToString(), before, after)),
+        // Both IDs were frozen at the public reveal. The permanent may since have changed zones.
+        PermanentTurnedFaceUp x => Serialize(new PermanentTurnedFaceUpPayload(x.FaceDownId, x.CardId)),
         CardMovedEvent x => BuildCardMoved(x, viewer, stack),
         CardDrawnEvent x => BuildCardDrawn(x, viewer),
         CardRevealedEvent x => BuildCardRevealed(x, viewer),

@@ -401,13 +401,10 @@ public sealed class PriorityLoop
                 }
 
                 if (!applied && agent.RepromptsAfterReversal && action is PriorityAction.CastSpell
-                    or PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility)
+                    or PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.TurnFaceUp)
                 {
-                    // CR 732.1 — the engine reversed this player's cast or
-                    // activation (it turned out illegal, e.g. the chosen mana
-                    // could not pay it) and has told them why. A seat with a person behind it
-                    // is asked again, as after a cancel, instead of losing
-                    // priority to a forced pass.
+                    // CR 732.1 — a reversed cast or activation, or a cancelled turn-up
+                    // payment, leaves the human player with the same priority.
                     if (++withdrawnCount > kWithdrawnLimit) { WithdrawnLimitHit(current); return; }
                     continue;
                 }

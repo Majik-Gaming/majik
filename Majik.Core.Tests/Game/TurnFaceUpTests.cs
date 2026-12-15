@@ -42,6 +42,7 @@ public sealed class TurnFaceUpTests
         var faceDown = await FaceDownStandInTests.FaceDownAsync(game, how);
         var bears = (Permanent)faceDown.UnderlyingCard;
         var wasKnownAs = faceDown.InstanceId;
+        var sickness = faceDown.HasSummoningSickness;
         var onTheStack = game.Record<StackObjectAddedEvent>();
         var turned = game.Record<PermanentTurnedFaceUp>();
         var moved = game.Record<CardMovedEvent>();
@@ -64,6 +65,7 @@ public sealed class TurnFaceUpTests
         // CR 708.8 — the same permanent, not an entry: no move, and the event names both ids.
         moved.Should().BeEmpty();
         bears.Ref.Should().Be(faceDown.Ref);
+        bears.HasSummoningSickness.Should().Be(sickness);
         var tellsOfIt = turned.Should().ContainSingle().Which;
         tellsOfIt.Permanent.Should().BeSameAs(bears);
         tellsOfIt.FaceDownId.Should().Be(wasKnownAs);
@@ -115,6 +117,36 @@ public sealed class TurnFaceUpTests
 
         game.AddMana(game.Alice, "G");
         Offered(game, faceDown).Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("{0}", true)]
+    [InlineData("{X}", true)]
+    [InlineData("{G}", false)]
+    public async Task AnEmptyPoolCanPayZeroButNotAnAbsentManaCost(string cost, bool payable)
+    {
+        using var game = new TestGame();
+        var card = new Creature("Hidden creature", cost, 1, 1);
+        game.Place(game.Alice, card, ZoneType.Library);
+        ManifestedCreature hidden;
+        using (game.Game.EnterScope()) hidden = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
+        Offered(game, hidden).Any().Should().Be(payable);
+        (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(hidden))).Should().Be(payable);
+        hidden.IsFaceDown.Should().Be(!payable);
+    }
+
+    [Fact]
+    public async Task AnEffectTurnsItUpWithoutPayingItsCostAndPublishesOnce()
+    {
+        using var game = FaceDownStandInTests.WithOnTop("Kalonian Tusker", "Mountain");
+        var hidden = await FaceDownStandInTests.FaceDownAsync(game, "manifest");
+        hidden.ClearSummoningSickness();
+        var turned = game.Record<PermanentTurnedFaceUp>();
+        var creature = hidden.TryTurnFaceUp()!;
+        hidden.TryTurnFaceUp().Should().BeNull();
+        turned.Should().ContainSingle().Which.Permanent.Should().BeSameAs(creature);
+        creature.HasSummoningSickness.Should().BeFalse();
     }
 
     // ── Timing: priority, not the sorcery window (CR 116.2b) ────────────

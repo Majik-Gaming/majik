@@ -677,11 +677,7 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
                     : PriorityAction.Pass, // not found → pass (safe fallback)
 
             // CR 116.2b — the sandbox's copy of the face-down permanent, never the live one.
-            PriorityAction.TurnFaceUp up =>
-                _seat.Zones.Battlefield.GetCards().OfType<Permanent>()
-                    .FirstOrDefault(p => p.InstanceId == up.Permanent.InstanceId) is { } clonedPermanent
-                    ? up with { Permanent = clonedPermanent }
-                    : PriorityAction.Pass, // turned up or gone in this sandbox → pass
+            PriorityAction.TurnFaceUp up => SimMove.RebindTurnFaceUp(up, ctx) ?? PriorityAction.Pass,
 
             _ => action, // Pass, ActivateManaAbility, ActivateAbility: return as-is
         };

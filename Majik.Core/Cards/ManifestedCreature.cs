@@ -137,10 +137,7 @@ public sealed class ManifestedCreature : Creature
     /// nothing. Either way <see cref="PermanentTurnedFaceUp"/> is published.
     /// </summary>
     /// <param name="zones">
-    /// Optional <see cref="ZoneService"/>; when supplied the swap is
-    /// routed through it so ETB / LTB events fire and replacement
-    /// effects can rewrite the move. Otherwise a raw-zone fallback is
-    /// used (no events).
+    /// Retained for existing callers. Turning face up never moves the permanent.
     /// </param>
     public Permanent? TryTurnFaceUp(ZoneService? zones = null)
     {
@@ -157,7 +154,7 @@ public sealed class ManifestedCreature : Creature
 
         // Mark flag off first so any zone-event listeners that consult
         // IsFaceDown see the face-up state during the swap.
-        TurnFaceUp();
+        ClearFaceDownState();
 
         // CR 708.8 — not a zone change: the creature takes this face-down
         // object's place and status; nothing leaves or enters (#3929). With
@@ -168,8 +165,7 @@ public sealed class ManifestedCreature : Creature
 
         // CR 708.8 — it is the same permanent, turned face up: an ability that triggers on that
         // reads this, whichever way it was turned.
-        controller.Bus?.Publish(new Events.PermanentTurnedFaceUp(
-            creatureUnderneath, faceDownId, creatureUnderneath.InstanceId));
+        creatureUnderneath.AnnounceTurnFaceUp(faceDownId);
         return creatureUnderneath;
     }
 }

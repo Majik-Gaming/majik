@@ -297,13 +297,28 @@ public class Permanent : Card
     private protected virtual Guid NewFaceDownId() => Majik.Core.Game.DeterministicIdScope.NewId();
 
     /// <summary>
-    /// CR 708.6 — turn this permanent face-up, restoring native
-    /// characteristics. Idempotent. Caller (typically the
-    /// "turn face up for mana cost" activated ability resolution body)
-    /// is responsible for paying any cost; this method only flips the
-    /// flag.
+    /// CR 708.8 — restore the permanent's characteristics and announce the change once.
+    /// The caller is responsible for any payment.
     /// </summary>
     public void TurnFaceUp()
+    {
+        if (!IsFaceDown) return;
+        if (this is ManifestedCreature wrapper && Zone == ZoneType.Battlefield)
+        {
+            wrapper.TryTurnFaceUp();
+            return;
+        }
+        var alias = FaceDownId ?? InstanceId;
+        ClearFaceDownState();
+        if (Zone == ZoneType.Battlefield) AnnounceTurnFaceUp(alias);
+    }
+
+    internal void AnnounceTurnFaceUp(Guid alias) =>
+        (Controller ?? Owner)?.Bus?.Publish(new Events.PermanentTurnedFaceUp(this, alias, InstanceId));
+
+    // A stand-in is also revealed on departure. Only a completed turn-up on the
+    // battlefield publishes the event, after the represented card takes its place.
+    internal void ClearFaceDownState()
     {
         // CR 613.7f — a permanent receives a new timestamp each time it is
         // turned face up.

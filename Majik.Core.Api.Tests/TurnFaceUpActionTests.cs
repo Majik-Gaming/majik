@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -95,6 +96,44 @@ public sealed class TurnFaceUpActionTests
     }
 
     [Fact]
+    public async Task CancellingThePaymentKeepsPriorityAndRevealsNothing()
+    {
+        var (t, hidden) = TableWithAManifest("Grizzly Bears", "Forest", "Forest");
+        var turned = 0;
+        t.Facade.EventBus.Subscribe<Events.PermanentTurnedFaceUp>(_ => turned++);
+        var cancelled = false;
+        var retried = false;
+        var submitted = false;
+        t.CancelAt = p =>
+        {
+            if (!submitted || cancelled || p.ManaPayment is null) return false;
+            cancelled = true;
+            return true;
+        };
+        await t.RunAsync(p =>
+        {
+            if (!AlicesFirstMain(t, p) || retried) return null;
+            if (submitted)
+            {
+                cancelled.Should().BeTrue();
+                hidden.IsFaceDown.Should().BeTrue();
+                turned.Should().Be(0);
+                t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(c => !c.IsTapped);
+                retried = true;
+            }
+            submitted = true;
+            return t.TurnFaceUp(hidden);
+        }, bob: p =>
+        {
+            if (cancelled && !retried) throw new InvalidOperationException("Bob got priority after Alice cancelled.");
+            return null;
+        });
+        t.Problems.Should().BeEmpty();
+        retried.Should().BeTrue();
+        turned.Should().Be(1);
+    }
+
+    [Fact]
     public async Task ASecondOrForgedCommand_IsRefused_AndSpendsNothing()
     {
         var (t, faceDown) = TableWithAManifest("Grizzly Bears", "Forest", "Forest", "Forest", "Forest");
@@ -164,16 +203,19 @@ public sealed class TurnFaceUpActionTests
     [Fact]
     public async Task ASavedGame_ReplaysTheTurnUp_ByItsOfferedWay()
     {
-        var (t, _) = TableWithAManifest("Grizzly Bears", "Forest", "Forest");
-        var done = false;
-        await t.RunAsync(p =>
-        {
-            if (!AlicesFirstMain(t, p)) return null;
-            if (done) return null;
-            done = true;
-            var option = p.LegalActions!.TurnFaceUpOptions!.Single();
-            return new TurnFaceUpCommand(option.PermanentInstanceId, option.Id);
-        });
+        static LiveTable Position() => LiveTable.Create(
+            new Seat(Hand: ["Reality Shift"], Battlefield: ["Island", "Island", "Forest", "Forest", "Innocuous Rat"],
+                Library: Enumerable.Repeat("Grizzly Bears", 12).ToArray(), Wastes: 0), new Seat());
+        var t = Position();
+        GameSnapshot? saved = null;
+        await t.RunAsync(t.InMain(
+            () =>
+            {
+                t.PreferTargets.Insert(0, t.In(t.Alice, ZoneType.Battlefield, "Innocuous Rat").InstanceId);
+                return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Reality Shift"));
+            },
+            () => t.TurnFaceUp(t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single()),
+            () => { saved = t.Facade.SaveSnapshot(); return null; }));
         t.Problems.Should().BeEmpty();
         var logged = t.Facade.Log.Actions.Single(a => a.Command is TurnFaceUpCommand);
 
@@ -184,6 +226,14 @@ public sealed class TurnFaceUpActionTests
         logged.OfferedChoice.Cost.Should().Be("{1}{G}");
         JsonSerializer.Deserialize<GameCommand>(JsonSerializer.Serialize<GameCommand>(logged.Command))
             .Should().BeOfType<TurnFaceUpCommand>();
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        var log = snapshot.Log.Select(a => a.Command is TurnFaceUpCommand up
+            ? a with { Command = up with { OptionId = "expired" } } : a).ToArray();
+        using var restored = await GameFacade.FromSnapshot(snapshot with { Log = log }, () => Position().Facade)
+            .WaitAsync(HangGuard.Bound);
+        restored.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().BeEmpty();
+        restored.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Grizzly Bears").Should().Be(1);
     }
 
     [Fact]
@@ -195,6 +245,8 @@ public sealed class TurnFaceUpActionTests
         using (game.Game.EnterScope()) faceDown = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
         game.AddMana(game.Alice, "1G");
         var context = game.Context();
+        PriorityKinds.Build(context).Should().Contain(typeof(TurnFaceUpCommand));
+        PriorityKinds.Build(game.Context(game.Bob)).Should().NotContain(typeof(TurnFaceUpCommand));
 
         var offered = OfferedPriorityActions.For(context).OfType<PriorityAction.TurnFaceUp>().Should().ContainSingle().Which;
         var payload = BotDecisionCodec.EncodePriority(offered);
@@ -203,5 +255,7 @@ public sealed class TurnFaceUpActionTests
 
         payload.Should().BeOfType<TurnFaceUpPayload>().Which.PermanentId.Should().Be(faceDown.InstanceId);
         decoded.Should().BeOfType<PriorityAction.TurnFaceUp>().Which.Should().Be(offered);
+        var onlyRoute = BotDecisionCodec.EncodePriority(new PriorityAction.TurnFaceUp(faceDown));
+        BotDecisionCodec.DecodePriority(onlyRoute, context, game.Alice).Should().Be(offered);
     }
 }

@@ -83,7 +83,7 @@ public static class PriorityLegalActions
         if (self.HasLost)
         {
             return new(new LegalActionsDto(Array.Empty<Guid>(), Array.Empty<Guid>(), Array.Empty<AbilityRefDto>(),
-                Array.Empty<CastOptionDto>()), [], new Dictionary<string, RoomDoor>(), new Dictionary<string, TurnFaceUp>());
+                Array.Empty<CastOptionDto>()), [], new Dictionary<string, RoomDoor>(), NoFaceUps);
         }
 
         // CR 117.1 — the offer is the dry run of the stages: one for this
@@ -97,8 +97,8 @@ public static class PriorityLegalActions
         var unavailable = new List<UnavailableAbilityDto>();
         var doors = new Dictionary<string, RoomDoor>();
         var doorOptions = new List<UnlockDoorOptionDto>();
-        var faceUps = new Dictionary<string, TurnFaceUp>();
-        var faceUpOptions = new List<TurnFaceUpOptionDto>();
+        Dictionary<string, TurnFaceUp>? faceUps = null;
+        List<TurnFaceUpOptionDto>? faceUpOptions = null;
 
         // CR 305.1 / 305.2 — land plays.
         if (sorceryWindow && ctx.LandPlayAvailable)
@@ -148,12 +148,16 @@ public static class PriorityLegalActions
                 var list = Guard<IReadOnlyList<IAbility>>(permanent, "abilities", () => permanent.Abilities.ToList(), fallback: Array.Empty<IAbility>());
                 CollectAbilities(permanent, list, self, dry, abilities, unavailable);
                 // CR 116.2b — a special action at any priority, so before the sorcery-speed ones.
-                foreach (var turnUp in Guard<IReadOnlyList<TurnFaceUp>>(permanent, "turn face up",
-                             () => TurnFaceUp.Offered(permanent, ctx, dry.Mana).ToList(), fallback: []))
+                if (permanent.IsFaceDown)
                 {
-                    var id = $"{self.Id:N}/{promptNumber}/f{faceUps.Count}";
-                    faceUps.Add(id, turnUp);
-                    faceUpOptions.Add(new(id, permanent.InstanceId, "Turn face up", turnUp.Cost));
+                    foreach (var turnUp in Guard<IReadOnlyList<TurnFaceUp>>(permanent, "turn face up",
+                                 () => TurnFaceUp.Offered(permanent, ctx, dry.Mana).ToList(), fallback: []))
+                    {
+                        faceUps ??= new();
+                        var id = $"{self.Id:N}/{promptNumber}/f{faceUps.Count}";
+                        faceUps.Add(id, turnUp);
+                        (faceUpOptions ??= []).Add(new(id, permanent.InstanceId, "Turn face up", turnUp.Cost));
+                    }
                 }
                 if (!sorceryWindow) continue;
                 foreach (var door in RoomDoor.Offered(permanent, ctx, dry.Mana))
@@ -191,8 +195,11 @@ public static class PriorityLegalActions
         }
 
         return new(new LegalActionsDto(lands, casts, abilities, castOptions.Select(ToDto).ToList(), unavailable,
-            doorOptions, faceUpOptions), castOptions, doors, faceUps);
+            doorOptions, faceUpOptions), castOptions, doors, faceUps ?? NoFaceUps);
     }
+
+    private static readonly IReadOnlyDictionary<string, TurnFaceUp> NoFaceUps =
+        System.Collections.ObjectModel.ReadOnlyDictionary<string, TurnFaceUp>.Empty;
 
     private static CastOptionDto ToDto(CastOption option) =>
         new(option.Id, option.Card.InstanceId, option.Zone.ToString(), option.Kind,

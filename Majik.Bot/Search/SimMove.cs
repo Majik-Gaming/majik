@@ -1,3 +1,5 @@
+using Majik.Core.Cards;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Bot.Search;
@@ -64,6 +66,16 @@ public sealed class SimMove
 
     internal static SimMove FromBlockPlan(BlockPlan plan)
         => new(Majik.Bot.Combat.BlockCombatEval.PlanKey(plan), plan);
+
+    // Use the destination game's permanent in both directions. A control effect can leave
+    // it in another seat's battlefield list. The priority loop checks the payment again.
+    internal static PriorityAction.TurnFaceUp? RebindTurnFaceUp(PriorityAction.TurnFaceUp up, GameContext ctx)
+    {
+        var permanent = ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .FirstOrDefault(p => p.InstanceId == up.Permanent.InstanceId && p.IsFaceDown
+                && (p.Controller ?? p.Owner) == ctx.Self);
+        return permanent is null ? null : up with { Permanent = permanent };
+    }
 
     internal static SimMove FromPriorityAction(PriorityAction action)
     {
