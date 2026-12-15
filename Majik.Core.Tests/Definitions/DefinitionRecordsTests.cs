@@ -125,6 +125,7 @@ public class DefinitionRecordsTests
         (typeof(EffectDef.AtNextMainPhase), () => new EffectDef.AtNextMainPhase(new EffectDef.Draw(QuantityDef.Of(1)))),
         (typeof(EffectDef.Draw), () => new EffectDef.Draw(QuantityDef.Of(2))),
         (typeof(EffectDef.Discard), () => new EffectDef.Discard(1)),
+        (typeof(EffectDef.DealDamage), () => new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4))),
         (typeof(EffectDef.GainLife), () => new EffectDef.GainLife(QuantityDef.Of(2))),
         (typeof(EffectDef.CreateCreatureTokens), () => new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 1, ManaColor.Red,
             Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"))),

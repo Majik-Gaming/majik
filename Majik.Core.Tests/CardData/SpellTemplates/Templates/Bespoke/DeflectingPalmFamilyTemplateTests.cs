@@ -30,6 +30,23 @@ public class DeflectingPalmFamilyTemplateTests
             .Should().NotBeNull();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReturnDamageGoesToTheCopyControllerOnce(bool template)
+    {
+        var bus = _game.Services.Replacements;
+        var palm = template
+            ? new DeflectingPalmFamilyTemplate().Rehydrate(new Dictionary<string, string> { ["rider"] = "bounce" }, Ctx(""))
+            : Majik.Core.CardData.Factories.DeflectingPalmFactory.BuildSpellDefinition(_game.Alice, bus);
+        foreach (var effect in palm.EffectFactory(new(null, null, [], Majik.Core.Payments.PaymentPlan.Empty)))
+            effect.Execute();
+        var bolt = _game.Place(_game.Bob, "Lightning Bolt", Majik.Core.Zones.ZoneType.Stack);
+        using var scope = DamageSourceScope.Enter(new Majik.Core.Spells.Spell(bolt, _game.Carol));
+        Assert.Equal(0, DamageFunnel.Deal(_game.Alice, 3, bolt, bus: bus));
+        Assert.Equal((20, 20, 17), (_game.Alice.LifeTotal, _game.Bob.LifeTotal, _game.Carol.LifeTotal));
+    }
+
     [Fact]
     public void HonorablePassage_Binds()
     {

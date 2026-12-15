@@ -82,6 +82,58 @@ public class DamageFunnelTests
     }
 
     [Fact]
+    public void AnAbilityUsesItsSourcesLastControllerAfterTheCardReturns()
+    {
+        var bear = _game.Place(_game.Alice, Bear(_game.Alice));
+        var ability = new ActivatedAbility(bear, _game.Alice) { SourceObject = bear.Ref };
+        bear.ChangeController(_game.Bob);
+        _game.Leave(bear, Majik.Core.Zones.ZoneType.Hand);
+        _game.Enter(_game.Alice, bear);
+        using var scope = DamageSourceScope.Enter(ability);
+        Assert.Same(_game.Alice, bear.Controller);
+        Assert.Same(_game.Bob, DamageSourceInfo.Of(bear).Controller);
+        Assert.Same(_game.Alice, DamageSourceInfo.Of(Bear(_game.Alice)).Controller);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAwaitedReplacementCanRedirectButCannotDamageAReturningObject(bool redirect)
+    {
+        var original = _game.Place(_game.Alice, Bear(_game.Alice));
+        var other = _game.Place(_game.Bob, Bear(_game.Bob));
+        var hits = _game.Record<DamageDealtEvent>();
+        _game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
+            (_, _) => true, (_, _) => throw new InvalidOperationException("Expected the awaited replacement"),
+            async (intent, _, _) =>
+            {
+                await Task.Yield();
+                _game.Leave(original, Majik.Core.Zones.ZoneType.Hand);
+                _game.Enter(_game.Alice, original);
+                return redirect ? intent with { TargetCreature = other } : intent;
+            }));
+        var context = new ResolutionContext(_game.Alice, null, _game.Context(), []);
+        var dealt = await DamageFunnel.DealWithResultAsync(original, 1, context, source: _game.Alice);
+        Assert.Equal(0, original.MarkedDamage);
+        Assert.Equal(redirect ? 1 : 0, other.MarkedDamage);
+        Assert.Equal(redirect ? 1 : 0, hits.Count);
+        Assert.Equal(redirect ? other : null, dealt.Recipient);
+    }
+
+    [Fact]
+    public async Task AnIllegalPickOrDepartedPlayerNeverStartsDamage()
+    {
+        var context = new ResolutionContext(_game.Alice, null, _game.Context(), []);
+        var withoutSource = _game.Record<DamageWithoutSourceEvent>();
+        var hits = _game.Record<DamageDealtEvent>();
+        _game.Bob.MarkLost();
+        foreach (var target in new object[] { Majik.Core.Spells.IllegalTarget.Instance, _game.Bob })
+            Assert.Equal(0, (await DamageFunnel.DealWithResultAsync(target, 2, context)).Amount);
+        Assert.Empty(withoutSource);
+        Assert.Empty(hits);
+    }
+
+    [Fact]
     public void APreventedIntent_DealsNothing()
     {
         var bus = _game.Services.Replacements;
