@@ -74,7 +74,7 @@ catalog	Majik.Core/CardData/Catalog/next.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	
 catalog	Majik.Core/CardData/Catalog/pairs.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
 catalog	Majik.Core/CardData/Catalog/summary.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
 catalog	Majik.Core/CardData/Catalog/catalog-owners.tsv	-	old	MAJIK_UPDATE_CATALOG	-	-	-	-	2	deleted with #5973
-rulesmap	Majik.Core.Api.Tests/RulesMap/rules-map.tsv	1	-	MAJIK_UPDATE_RULES_MAP	Majik.Core.Api.Tests	RulesMapGuardTests.TheMap_IsCurrent	RulesMapGuardTests	-	2	permanent
+rulesmap	Majik.Core.Api.Tests/RulesMap/rules-map.tsv	-	old	-	-	-	-	-	2	deleted with #6148
 rulesmap-owners	Majik.Core.Api.Tests/RulesMap/rule-owners.tsv	2	-	-	Majik.Core.Api.Tests	-	RulesMapGuardTests	-	2	permanent
 copies	Majik.Core.Tests/Definitions/copied-registrations-other-kind.tsv	0	ratchet	MAJIK_UPDATE_COPIED_REGISTRATIONS_OTHER_KIND	Majik.Core.Tests	CopiedRegistrationsGuardTests.ARegistrationTypedOnAnotherKindOfCard_CannotBeMadeForAPermanentOfADifferentKind_AndOnlyTheListedOnes	CopiedRegistrationsGuardTests	-	2	zero by #5432
 pilot-part1	Majik.Core.Api.Tests/NodePilot/part1-lines.tsv	2	-	-	Majik.Core.Api.Tests	-	NodeReaderGuardTests	-	2	deleted with #5382
