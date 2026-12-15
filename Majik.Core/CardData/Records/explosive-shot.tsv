@@ -1,0 +1,4 @@
+card	line	proved by	text
+Explosive Shot	hash	4aa45842518b6b5d	
+Explosive Shot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Explosive Shot	1	family:targeted-damage(spell;4;creature)	Explosive Shot deals 4 damage to target creature.

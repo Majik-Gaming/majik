@@ -155,5 +155,11 @@ public sealed class TargetListBuilder
 {
     internal List<TargetSpec> Specs { get; } = [];
 
-    public TargetListBuilder Target(string phrase) { Specs.Add(TargetSpec.Target(phrase)); return this; }
+    public TargetListBuilder Target(string phrase) => Target(TargetSpec.Target(phrase));
+
+    internal TargetListBuilder Target(TargetSpec spec)
+    {
+        Specs.Add(spec);
+        return this;
+    }
 }

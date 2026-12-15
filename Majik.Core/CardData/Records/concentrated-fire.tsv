@@ -1,0 +1,4 @@
+card	line	proved by	text
+Concentrated Fire	hash	9234442a9bf8c498	
+Concentrated Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Concentrated Fire	1	family:targeted-damage(spell;5;creature)	Concentrated Fire deals 5 damage to target creature.
