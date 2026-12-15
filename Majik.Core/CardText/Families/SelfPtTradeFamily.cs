@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>A mana-only activation exchanging power for toughness or vice versa on the same object
 /// until cleanup (CR 602.2, 611.2c, 613.4c, 514.2).</summary>
-public sealed partial class SelfPtTradeFamily : WholeLineFamily
+public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string PowerUp = "power-up";
     public const string ToughnessUp = "toughness-up";
@@ -120,6 +120,20 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Definition(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    // Layers alone: the pump is on the object itself, with no target. The reference is the words the line uses for the card,
+    // or the generic "this creature" (Affected.ThisObject.ThisCreature).
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef frame && Of(frame) is { } trade
+            ? AbilitySourceCall.Needing($"Activated(static c => c.Mana({DefinitionLiterals.Literal(trade.Cost)}), static t => {{ }}, "
+                + $"new EffectDef.ModifyPt({SelfSource(trade.Self, cardName)}, new QuantityDef.Fixed({DefinitionLiterals.Number(trade.Power)}), "
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(trade.Toughness)}), DurationDef.UntilEndOfTurn))", "Majik.Core.Layers")
+            : null;
+
+    private static string SelfSource(string? reference, string cardName) =>
+        reference == Affected.ThisObject.ThisCreature.PrintedReference
+            ? "Affected.ThisObject.ThisCreature"
+            : $"new Affected.ThisObject({DefinitionLiterals.SelfReference(reference, cardName)})";
 
     internal static Trade? Of(ActivatedAbilityDef frame)
     {
