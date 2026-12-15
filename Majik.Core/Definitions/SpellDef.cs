@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -35,7 +36,7 @@ public sealed record SpellDef : IDefinitionData
     internal SpellDefinition ToSpellDefinition(ICard card, PrintedFace printed) =>
         ToSpellDefinition(card, printed.Name, printed.ManaCost);
 
-    internal SpellDefinition ToSpellDefinition(ICard? card, string name, string? manaCost)
+    internal SpellDefinition ToSpellDefinition(ICard? card, string name, string? manaCost, Player? builtFor = null)
     {
         var effect = Effect;
         // What was chosen as the spell was cast (CR 601.2b-c, 700.2) is the cast's parameters: the
@@ -44,6 +45,8 @@ public sealed record SpellDef : IDefinitionData
             [new Effect($"{card?.Name ?? name}: spell", resolution => effect.Resolve(new EffectContext(
                 resolution with
                 {
+                    // A template can also be executed without a stack context.
+                    Controller = resolution.YouOf(builtFor!),
                     ChosenTargets = chosen.Targets,
                     ChosenModes = chosen.ModeIndexes ?? (chosen.ModeIndex is { } mode ? [mode] : null),
                     ChosenX = chosen.X,
