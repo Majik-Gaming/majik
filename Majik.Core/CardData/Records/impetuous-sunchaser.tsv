@@ -1,0 +1,5 @@
+card	line	proved by	text
+Impetuous Sunchaser	hash	7f2aa61afa75b87e	
+Impetuous Sunchaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Soldier 1/1
+Impetuous Sunchaser	1	family:combat-keyword(flying;haste)	Flying, haste
+Impetuous Sunchaser	2	family:attack-each-combat(this)	This creature attacks each combat if able.

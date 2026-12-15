@@ -10,6 +10,8 @@ namespace Majik.Core.Combat;
 /// </summary>
 public static class CombatAbilities
 {
+    internal const string AttacksEachCombat = "AttacksEachCombat";
+
     public static bool HasFirstStrike(Permanent c) => Has(c, "First strike");
     public static bool HasDoubleStrike(Permanent c) => Has(c, "Double strike");
     internal static bool HasFirstOrDoubleStrike(Permanent c) => Has(c, "First strike", "Double strike");
@@ -137,8 +139,8 @@ public static class CombatAbilities
         c != null && Has(c, "MustBeBlockedByAllAble");
 
     /// <summary>
-    /// CR 508.1a / 702.43 — the "attacks each combat if able" / "attacks this
-    /// combat if able" must-attack combat restriction. Returns true iff this
+    /// CR 508.1d — the "attacks each combat if able" / "attacks this
+    /// combat if able" requirement. Returns true iff this
     /// creature carries the <c>"AttacksEachCombat"</c> marker (the permanent
     /// static — Ulamog's Crusher, Insatiable Gorgers) OR the
     /// <c>"AttacksThisCombat"</c> marker (the one-combat instance the Legion
@@ -146,7 +148,7 @@ public static class CombatAbilities
     /// marker is read from a printed <see cref="KeywordAbility"/> (the factory-
     /// stamped form) or the layer-computed keyword set (a granted instance).
     ///
-    /// Both forms impose the SAME declaration-time obligation (CR 508.1a — a
+    /// Both forms impose the same declaration-time obligation (CR 508.1d — a
     /// creature that must attack is declared as an attacker if it is able);
     /// they differ only in duration, which is irrelevant to a per-combat
     /// must-attack check. Consulted at declare-attackers so such a creature is
@@ -154,7 +156,7 @@ public static class CombatAbilities
     /// the must-block enforcement of <see cref="MustBeBlockedByAllAble"/>.
     /// </summary>
     public static bool MustAttackEachCombat(Permanent? c) =>
-        c != null && (Has(c, "AttacksEachCombat") || Has(c, "AttacksThisCombat"));
+        c != null && (Has(c, AttacksEachCombat) || Has(c, "AttacksThisCombat"));
 
     /// <summary>The numbers of a numbered keyword, read through the layers as
     /// <see cref="Has"/> reads the keyword (CR 613.1f: lost abilities have

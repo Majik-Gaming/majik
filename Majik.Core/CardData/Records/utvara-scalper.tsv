@@ -1,0 +1,5 @@
+card	line	proved by	text
+Utvara Scalper	hash	eec783ed8b0616af	
+Utvara Scalper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Scout 1/2
+Utvara Scalper	1	family:combat-keyword(flying)	Flying
+Utvara Scalper	2	family:attack-each-combat(this)	This creature attacks each combat if able.

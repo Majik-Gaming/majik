@@ -99,6 +99,14 @@
 #           by commas). When the same pass also labelled one, WAKE follows DONE.
 #   Both    exit 3 on an error it cannot get past (a query that keeps failing,
 #           a rate limit that does not clear), 2 on a bad command line.
+#   Both    exit 0 with a final DISK line if free space is still below 10 GiB.
+#           Each pass checks the umbrella's volume. Below 30 GiB it runs
+#           tools/prune-worktrees.mjs --apply from the umbrella, except in --dry-run.
+#           A prune takes minutes and reads GitHub, so it runs at most once an hour.
+#           The DISK wake also comes at most once an hour while space stays low,
+#           so that a restarted shepherd goes on watching the pull requests.
+#           Set SHEPHERD_UMBRELLA for a separate engine worktree. For a test,
+#           SHEPHERD_PRUNE_GIB and SHEPHERD_WAKE_GIB override the thresholds.
 # A session starts it as `tools/pr-shepherd.sh --loop` in the background and is
 # woken by its exit alone. Agents never poll GitHub themselves.
 #
@@ -141,6 +149,7 @@ DROP_MAX_AGE=21600   # a drop older than this was dealt with or left alone on pu
 RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull request and commit
 MAX_TRIES=3
 KEEP_STATE=259200
+DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
 KEEP_QUIET=2592000   # the quiet timer's lines are kept longer: a wake is once for each head commit
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
 NEEDS_LABEL=needs-agent
@@ -157,9 +166,65 @@ SLEEP=${SHEPHERD_SLEEP:-sleep}
 say() { echo "pr-shepherd: $*" >&2; }
 now() { echo "${SHEPHERD_NOW:-$(date +%s)}"; }
 
+# ---- disk space -----------------------------------------------------------------
+
+disk_free_gib() {
+    "$PYTHON" -I -c 'import shutil, sys; print(shutil.disk_usage(sys.argv[1]).free // 1024**3)' "$DISK_ROOT"
+}
+
+# disk_due <key> — whether what <key> records is DISK_EVERY old (or never was)
+disk_due() {
+    local last=0
+    [[ ! -f $STATE ]] || last=$(awk -v key="$1" '$1 == key { last = $2 } END { print last + 0 }' "$STATE")
+    (($(now) - last >= DISK_EVERY))
+}
+
+check_disk() {
+    local before after summary logfile=$LOGS/prune-worktrees.log
+    if ! before=$(disk_free_gib); then
+        say "could not measure free disk space on $DISK_ROOT"
+        return 0
+    fi
+    before=${before%$'\r'}
+    # Out of the critical range: the next fall into it wakes at once.
+    ((before < WAKE_GIB)) || disk_due disk:wake || state_put_at disk:wake "$(($(now) - DISK_EVERY))"
+    ((before < PRUNE_GIB)) || return 0
+    if ! disk_due disk:prune; then
+        after=$before
+    elif [[ $DRY_RUN == 1 ]]; then
+        say "$before GiB free (below $PRUNE_GIB GiB); would prune finished worktrees"
+    elif [[ ! -f $DISK_ROOT/tools/prune-worktrees.mjs ]]; then
+        say "$before GiB free; could not find the umbrella prune script (set SHEPHERD_UMBRELLA)"
+    else
+        say "$before GiB free (below $PRUNE_GIB GiB); pruning finished worktrees"
+        state_put disk:prune # before the run: one stopped half way is not started again at once
+        if (cd "$DISK_ROOT" && node tools/prune-worktrees.mjs --apply) >"$logfile" 2>&1 </dev/null; then
+            summary=$(grep -E '^removed [0-9]+ worktrees,' "$logfile" | tail -1)
+            say "${summary%$'\r'} (log: $logfile)"
+        else
+            say "worktree prune failed (log: $logfile)"
+        fi
+    fi
+    if [[ -z ${after:-} ]]; then
+        if ! after=$(disk_free_gib); then
+            say "could not measure free disk space after the prune check"
+            return 0
+        fi
+        after=${after%$'\r'}
+        say "$after GiB free after the prune check"
+    fi
+    if ((after < WAKE_GIB)) && disk_due disk:wake; then
+        state_put disk:wake
+        echo "DISK $after GiB free (below $WAKE_GIB GiB) after the prune check"
+        return 1
+    fi
+    return 0
+}
+
 # ---- the state file: "<key> <epoch>" per line ---------------------------------
 
-state_put() { [[ $DRY_RUN == 1 ]] || echo "$1 $(now)" >>"$STATE"; }
+state_put() { state_put_at "$1" "$(now)"; }
+state_put_at() { [[ $DRY_RUN == 1 ]] || echo "$1 $2" >>"$STATE"; }
 
 state_prune() {
     [[ -f $STATE ]] || return 0
@@ -831,6 +896,17 @@ main() {
 
     PYTHON=$(command -v python || command -v python3) || { echo "pr-shepherd: python is not on PATH" >&2; exit 3; }
     command -v gh >/dev/null || { echo "pr-shepherd: gh is not on PATH" >&2; exit 3; }
+    PRUNE_GIB=${SHEPHERD_PRUNE_GIB:-30} WAKE_GIB=${SHEPHERD_WAKE_GIB:-10}
+    if ! [[ $PRUNE_GIB =~ ^(0|[1-9][0-9]{0,8})$ && $WAKE_GIB =~ ^(0|[1-9][0-9]{0,8})$ ]] ||
+        ((WAKE_GIB > PRUNE_GIB)); then
+        say "disk thresholds must be whole GiB, with the wake threshold at or below the prune threshold"
+        exit 2
+    fi
+    DISK_ROOT=${SHEPHERD_UMBRELLA:-$SCRIPT_DIR/../..}
+    if [[ -z ${SHEPHERD_UMBRELLA:-} && ! -f $DISK_ROOT/tools/prune-worktrees.mjs ]]; then
+        DISK_ROOT=$SCRIPT_DIR
+        [[ ! -f $PWD/tools/prune-worktrees.mjs ]] || DISK_ROOT=$PWD
+    fi
     LOGS=${TMPDIR:-/tmp}/pr-shepherd-logs
     mkdir -p "$LOGS"
     STATE=${SHEPHERD_STATE:-${TMPDIR:-/tmp}/pr-shepherd-state-${REPO//\//-}}
@@ -842,6 +918,7 @@ main() {
 
     local code failures=0 limited=0 wait extra
     while :; do
+        check_disk || exit 0
         pass
         code=$?
         if ((code == 0)); then
