@@ -133,15 +133,12 @@ public static class BlockLegality
             return false;
         }
 
-        // CR 509.1b — any "can't be blocked except by …" restriction on the
-        // attacker must be satisfied. Restrictions intersect: a would-be
-        // blocker must satisfy EVERY active RuleEffects.BlockableOnlyBy
-        // attached to this attacker. The effect is queried via the
-        // attacker's ActiveEffects service (CR 613); attackers without an
-        // attached service simply have no such restrictions.
-        if (!CantBeBlockedExceptBySatisfied(attacker, blocker))
+        // CR 509.1b — a restriction between the two ("can't be blocked by F", "can't be blocked except by F", "can't
+        // block F") is data held by the game's effects, asked once for this pair. Restrictions intersect: any one that
+        // forbids the pair forbids it, besides flying, protection and the rest.
+        if (fx?.ForbiddenBlock(attacker, blocker) is { } forbidden)
         {
-            reason = "attacker has \"can't be blocked except by …\" restriction not satisfied";
+            reason = forbidden;
             return false;
         }
 
@@ -228,20 +225,6 @@ public static class BlockLegality
     {
         var svc = fx ?? p.ActiveEffects;
         return svc is null ? CurrentTypes.Types(p) : svc.Compute(p).Types;
-    }
-
-    /// <summary>
-    /// CR 509.1b — walks the attacker's <see cref="Creature.ActiveEffects"/>
-    /// for every active <c>RuleEffects.BlockableOnlyBy</c> and returns
-    /// true iff EVERY predicate accepts <paramref name="blocker"/>. Multiple
-    /// restrictions intersect — any single one rejecting the blocker forbids
-    /// the block.
-    /// </summary>
-    public static bool CantBeBlockedExceptBySatisfied(Permanent attacker, Permanent blocker)
-    {
-        var svc = attacker.ActiveEffects;
-        if (svc == null) return true;
-        return svc.CanBlockUnderExceptByRestrictions(attacker, blocker);
     }
 
     /// <summary>

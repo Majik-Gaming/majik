@@ -51,6 +51,18 @@ public sealed partial class ContinuousEffectsService
     {
         if (effect is DefinedStaticEffect source) _staticGoads?.Remove(source);
     }
+
+    // CR 509.1b — the restrictions between an attacker and a blocker, kept apart so that the block legality check, which
+    // asks once for each pair of every offer, reads only them (and nothing at all when none is in play).
+    private List<ContinuousEffect>? _blockPairRules;
+
+    private void NoteBlockPairRule(ContinuousEffect effect)
+    {
+        if (effect.Layer == Layer.Rules && DefinedEffects.RuleOf(effect) is RuleChange.ForbidsBlock)
+            (_blockPairRules ??= []).Add(effect);
+    }
+
+    private void ForgetBlockPairRule(ContinuousEffect effect) => _blockPairRules?.Remove(effect);
     private GrantMutation _grantInputs = GrantMutation.All;
     private HashSet<Permanent>? _desiredBearers;
 
@@ -562,6 +574,7 @@ public sealed partial class ContinuousEffectsService
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
         NoteStaticGoad(effect);
+        NoteBlockPairRule(effect);
         NoteAbilityTaker(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
         TrackSelfAbilityGrant(effect);
@@ -617,6 +630,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             ForgetStaticGoad(effect);
+            ForgetBlockPairRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(effect);
@@ -1329,6 +1343,7 @@ public sealed partial class ContinuousEffectsService
         _effects.Add(effect);
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         NoteStaticGoad(effect);
+        NoteBlockPairRule(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
         {
@@ -1357,6 +1372,7 @@ public sealed partial class ContinuousEffectsService
             dropped.Add(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             ForgetStaticGoad(e);
+            ForgetBlockPairRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             _grantEffects.Remove(e);
@@ -1637,29 +1653,29 @@ public sealed partial class ContinuousEffectsService
     }
 
     /// <summary>
-    /// CR 509.1b — return true iff every active
-    /// <see cref="RuleEffects.BlockableOnlyBy"/> effect of
-    /// <paramref name="attacker"/> accepts <paramref name="blocker"/>.
-    /// Multiple such effects intersect (any single rejecting effect forbids
-    /// the block). Returns true when no restriction is registered.
+    /// CR 509.1b — whether a restriction between the two creatures forbids <paramref name="blocker"/> from blocking
+    /// <paramref name="attacker"/>: the words of the first live <see cref="RuleChange.ForbidsBlock"/> that does, or null
+    /// when none does. The rule's selector picks the affected creature (the attacker or the blocker); its filter is read
+    /// against the creature on the other side as both are now (CR 613.4), with the rule's source as its source. Restrictions
+    /// intersect: any one that forbids the pair forbids it (CR 509.1b). It is asked as blockers are declared and never again
+    /// (CR 509.1h): a creature already blocking stays blocking.
     /// </summary>
-    public bool CanBlockUnderExceptByRestrictions(Permanent attacker, Permanent blocker)
+    internal string? ForbiddenBlock(Permanent attacker, Permanent blocker)
     {
-        if (attacker == null) throw new ArgumentNullException(nameof(attacker));
-        if (blocker == null) throw new ArgumentNullException(nameof(blocker));
-        foreach (var e in _effects)
+        if (_blockPairRules is not { Count: > 0 } rules) return null;
+        for (var i = 0; i < rules.Count; i++)
         {
-            var (allowed, anchor) = e switch
-            {
-                DefinedEffect { Rule.Blockers: { } created } r => (created, r.Anchor),
-                DefinedStaticEffect { Rule.Blockers: { } printed } s => (printed, s.Anchor),
-                _ => (null, null),
-            };
-            if (allowed is null || !e.IsLive()) continue;
-            if (!ReferenceEquals(anchor, attacker)) continue;
-            if (!allowed(blocker)) return false;
+            var effect = rules[i];
+            if (effect is not IDefinedEffect data || DefinedEffects.RuleOf(effect) is not RuleChange.ForbidsBlock rule
+                || !effect.IsLive()) continue;
+            var (affected, other) = rule.Affected == BlockSide.Attacker ? (attacker, blocker) : (blocker, attacker);
+            if (!effect.AppliesTo(affected)
+                || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this), other)) continue;
+            return rule.Affected == BlockSide.Attacker
+                ? $"{data.Anchor?.Name}: a restriction says the attacker can't be blocked by this creature (CR 509.1b)"
+                : $"{data.Anchor?.Name}: a restriction says the blocker can't block this creature (CR 509.1b)";
         }
-        return true;
+        return null;
     }
 
     /// <summary>

@@ -227,6 +227,7 @@ public sealed class CharacteristicSetGuardTests
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power less than the source", ObjectFilter.PowerLessThanSource, (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
+        { "power greater than the source", ObjectFilter.PowerGreaterThanSource, (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "the attached host", ObjectFilter.AttachedHost, (int)(CharacteristicSet.None) },
         { "shares a creature type with the host", ObjectFilter.SharesCreatureTypeWithAttachedHost, (int)(CharacteristicSet.Subtypes) },
         { "you control one", ObjectFilter.YouControlA(Creatures), (int)(CharacteristicSet.Types | CharacteristicSet.Controller) },
@@ -245,7 +246,7 @@ public sealed class CharacteristicSetGuardTests
         var selector = (ViewSelector)Selector.Permanents(filter);
         selector.Reads.Should().Be(expected, "a selector over a zone reads what its filter reads");
         string Select(EffectScope scope) => string.Join(",", selector.Select(scope));
-        var observed = filter is ObjectFilter.LowerPowerThanSource
+        var observed = filter is ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             ? Read(Select, sourcePower: 3)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached);
         // At strength 2, changing only the type cannot reveal a threshold of 3.

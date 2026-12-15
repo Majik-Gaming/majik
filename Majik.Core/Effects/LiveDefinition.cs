@@ -41,7 +41,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
-            or ObjectFilter.LowerPowerThanSource
+            or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
             or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking
             or ObjectFilter.IsBlockedNow or ObjectFilter.HasName or ObjectFilter.SharesTheSourcesName
@@ -76,6 +76,9 @@ internal static class LiveDefinition
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } source && source.IsEffectivelyCreature()
             && candidate.GetEffectivePower() < source.GetEffectivePower(),
+        ObjectFilter.HigherPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
+            && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
+            && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),
         ObjectFilter.ControlledByYou => ReferenceEquals(obj.Controller, scope.You),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),

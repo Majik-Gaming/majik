@@ -216,15 +216,15 @@ public class LegionLoyalistFactoryTests
         // CR 509.1b — a creature token may not block the attacker; a
         // non-token creature may.
         loyalist.ActiveEffects!
-            .CanBlockUnderExceptByRestrictions(loyalist, tokenBlocker)
-            .Should().BeFalse("creatures can't be blocked by creature tokens this turn");
+            .ForbiddenBlock(loyalist, tokenBlocker)
+            .Should().NotBeNull("creatures can't be blocked by creature tokens this turn");
         loyalist.ActiveEffects!
-            .CanBlockUnderExceptByRestrictions(loyalist, realBlocker)
-            .Should().BeTrue("non-token creatures may still block");
+            .ForbiddenBlock(loyalist, realBlocker)
+            .Should().BeNull("non-token creatures may still block");
 
         ally.ActiveEffects!
-            .CanBlockUnderExceptByRestrictions(ally, tokenBlocker)
-            .Should().BeFalse("the restriction applies to every creature you control");
+            .ForbiddenBlock(ally, tokenBlocker)
+            .Should().NotBeNull("the restriction applies to every creature you control");
     }
 
     [Fact]
