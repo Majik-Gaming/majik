@@ -78,6 +78,7 @@ EOF
 chmod +x "$T/bin/gh" "$T/bin/pr-refresh" "$T/bin/sleepstub"
 export PATH="$T/bin:$PATH" FAKE_GH=$T/gh
 export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHERD_STATE=$T/state
+export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 NOW=1800000000
 
 # world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
@@ -1170,6 +1171,91 @@ check "an interval under 90 s is refused" test "$CODE" == 2
 fresh
 shep --bogus
 check "so is an unknown option" test "$CODE" == 2
+
+# ---- disk space -------------------------------------------------------------------------------
+
+export SHEPHERD_UMBRELLA="$T/test umbrella"
+mkdir -p "$SHEPHERD_UMBRELLA/tools"
+touch "$SHEPHERD_UMBRELLA/tools/prune-worktrees.mjs"
+cat >"$T/bin/node" <<'EOF'
+#!/usr/bin/env bash
+[[ $PWD == "$SHEPHERD_UMBRELLA" && $# == 2 && $1 == tools/prune-worktrees.mjs && $2 == --apply ]] || exit 2
+echo pruned >>"$FAKE_GH/calls"
+[[ ! -f $FAKE_GH/prune-fails ]] || exit 1
+echo "removed 2 worktrees, 1.25 GB"
+EOF
+chmod +x "$T/bin/node"
+
+fresh
+world '[]'
+shep --once
+check "enough disk space leaves worktrees alone" uncalled pruned
+check "and the PR pass still runs" last_is QUIET
+
+fresh
+world '[]'
+SHEPHERD_PRUNE_GIB=999999999 shep --once
+check "low disk prunes from the umbrella" called pruned
+check "the prune summary is logged" grep -qF "removed 2 worktrees, 1.25 GB" "$T/stderr"
+check "space is reported after prune" grep -qF "GiB free after the prune check" "$T/stderr"
+check "above the wake threshold the PR pass still runs" last_is QUIET
+
+fresh
+SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 shep --loop
+check "critically low disk prunes before waking" called pruned
+check "critically low disk wakes via a final DISK line" has "DISK "
+check "the disk wake exits 0" test "$CODE" == 0
+check "the disk wake stops the loop before querying GitHub" test ! -f "$FAKE_GH/graphql-count"
+
+fresh
+touch "$FAKE_GH/prune-fails"
+SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 shep --once
+check "a prune failure is logged" grep -qF "worktree prune failed" "$T/stderr"
+check "and still wakes if space is critical" has "DISK "
+
+fresh
+world '[]'
+SHEPHERD_PRUNE_GIB=999999999 shep --once --dry-run
+check "a dry run reports the prune" grep -qF "would prune finished worktrees" "$T/stderr"
+check "a dry run leaves worktrees alone" uncalled pruned
+check "and performs the PR pass" last_is QUIET
+
+# A prune takes minutes and reads GitHub: once an hour, however low the disk stays.
+pruned_times() { [[ $(count_calls pruned) == "$1" ]]; }
+disk_at() { SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=${2:-0} NOW=$1 shep --once; }
+fresh
+world '[]'
+disk_at 1800000000
+disk_at 1800000090
+check "a second pass does not prune again" pruned_times 1
+check "and still reads the pull requests" last_is QUIET
+disk_at 1800003599
+check "nor just before the hour" pruned_times 1
+disk_at 1800003600
+check "an hour later it prunes again" pruned_times 2
+
+# A DISK wake too: the session restarts the shepherd, which must go on watching.
+fresh
+world '[]'
+disk_at 1800000000 999999999
+check "the first pass below the wake threshold wakes" has "DISK "
+disk_at 1800000090 999999999
+check "a restart straight after does not wake again" lacks "DISK "
+check "and watches the pull requests" last_is QUIET
+check "without another prune" pruned_times 1
+disk_at 1800003600 999999999
+check "still critical an hour later it wakes again" has "DISK "
+
+fresh
+world '[]'
+disk_at 1800000000 999999999
+disk_at 1800000090 0
+disk_at 1800000180 999999999
+check "after space recovers, the next fall wakes at once" has "DISK "
+
+fresh
+SHEPHERD_WAKE_GIB=1 shep --once
+check "a wake threshold above the prune threshold is refused" test "$CODE" == 2
 
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
