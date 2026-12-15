@@ -152,7 +152,7 @@ public sealed class DrawSpellSiblingsInAGameTests
         PartialRefusalIsGone(card);
     }
 
-    // CR 702.29e, 701.19: a hidden-zone search may fail even with a match.
+    // CR 702.29e, 701.23b: a hidden-zone search may fail even with a match.
     // Breeding Pool has basic land subtypes but lacks the basic supertype.
     [Theory]
     [InlineData(true)]

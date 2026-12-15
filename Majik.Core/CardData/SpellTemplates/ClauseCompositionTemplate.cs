@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.SpellTemplates;
 public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCoverage.IRulesOutCandidates
 {
     private static readonly Regex ReminderText = new(@"\([^)]*\)", RegexOptions.Compiled);
-    private static readonly ProliferateFamily Proliferation = new();
+    private readonly ProliferateFamily _proliferation = new();
     private const string ProliferateClause = "__Proliferate";
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
@@ -289,8 +289,8 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
         return SplitClauses(cleaned).SelectMany(SplitSequence).ToList();
     }
 
-    private static EncodedClause? IndependentAction(string clause) =>
-        clause.StartsWith("Proliferate", StringComparison.Ordinal) && Proliferation.ReadAction(clause + ".") is not null
+    private EncodedClause? IndependentAction(string clause) =>
+        clause.StartsWith("Proliferate", StringComparison.Ordinal) && _proliferation.ReadAction(clause + ".") is not null
             ? new EncodedClause { t = ProliferateClause, p = new() }
             : null;
 
