@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #5907 — the family of the printed line that is wholly "Equipped creature gets +N/+M." (CR 301.5, 611.3a, 613.4c).
-/// Every card with a definition that prints the line is played in real games: beside two 3/5s and an opponent's, the
+/// Every card with a factory or a definition that prints the line is played in real games: beside two 3/5s and an opponent's, the
 /// Equipment gives nothing until it is attached; attached, the creature it is on gets exactly the printed change and
 /// no other creature does; attached again to the second creature, the first is back at 3/5 and the second has the
 /// change (CR 301.5c); when the Equipment leaves, the change ends at once (CR 611.3b). The scenarios seat the same
@@ -42,9 +42,9 @@ public sealed class EquippedCreatureGetsLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    /// <summary>Only a card with a factory is built with the static ability; a card built from its text alone has
-    /// none, and no equip ability, until definitions carry static abilities (majik#5915). Its line is not read for
-    /// it here, so no family plays or claims it on this line's account.</summary>
+    /// <summary>A card with a factory or a definition (a generated one carries the static ability, majik#5915) has
+    /// the ability; a card built from its text alone has none, and no equip ability, so its line is not read for it
+    /// here and no family plays or claims it on this line's account.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) => EmbeddedCardRepository.HasFactory(card.Name);
 
     /// <summary>The creature the Equipment goes on: a 3/5.</summary>

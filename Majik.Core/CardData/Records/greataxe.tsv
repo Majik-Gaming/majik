@@ -1,0 +1,5 @@
+card	line	proved by	text
+Greataxe	hash	6ba85d06590fcaf5	
+Greataxe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Greataxe	1	family:equipped-creature-gets(+4/+0)	Equipped creature gets +4/+0.
+Greataxe	2	family:equip({5})	Equip {5}

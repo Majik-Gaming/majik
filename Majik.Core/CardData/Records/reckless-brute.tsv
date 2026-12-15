@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reckless Brute	hash	06a219436e62056f	
+Reckless Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre Warrior 3/1
+Reckless Brute	1	family:combat-keyword(haste)	Haste
+Reckless Brute	2	family:attack-each-combat(this)	This creature attacks each combat if able.
