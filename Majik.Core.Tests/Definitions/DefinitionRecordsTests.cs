@@ -33,7 +33,7 @@ public class DefinitionRecordsTests
         new(ChoiceSlot.Creature, ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other, "Choose another creature");
 
     /// <summary>One way to make each concrete record of a definition. A new leaf of any base
-    /// fails <see cref="EveryRecordOfADefinitionIsCovered"/> until it has a row.</summary>
+    /// fails <see cref="EveryRecordOfADefinitionIsCovered_ByAMakerHere"/> until it has a row.</summary>
     private static readonly (Type Type, Func<object> Make)[] Makers =
     [
         (typeof(CostDef.Mana), () => new CostDef.Mana("{X}{B}")),
@@ -124,6 +124,7 @@ public class DefinitionRecordsTests
         (typeof(EffectDef.SacrificeAtNextEndStep), () => new EffectDef.SacrificeAtNextEndStep(new Affected.Target(0))),
         (typeof(EffectDef.AtNextMainPhase), () => new EffectDef.AtNextMainPhase(new EffectDef.Draw(QuantityDef.Of(1)))),
         (typeof(EffectDef.Draw), () => new EffectDef.Draw(QuantityDef.Of(2))),
+        (typeof(EffectDef.Discard), () => new EffectDef.Discard(1)),
         (typeof(EffectDef.GainLife), () => new EffectDef.GainLife(QuantityDef.Of(2))),
         (typeof(EffectDef.CreateCreatureTokens), () => new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 1, ManaColor.Red,
             Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"))),
@@ -214,6 +215,7 @@ public class DefinitionRecordsTests
         a.Should().NotBe(CardDefinition.Creature("Name", "{1}{R}", 1, 3).WithKeyword("Flying").Build());
         a.Should().NotBe(CardDefinition.Creature("Name", "{1}{R}", 1, 2).WithKeyword("Flying").WithKeyword("Reach").Build());
         a.Should().NotBe(new CardDefinition("Name", Layout.Split, a.Faces));
+        new EffectDef.Discard(1).Should().NotBe(new EffectDef.Discard(2), "the count is part of the instruction");
         new EffectDef.Sequence(Seq.Of(
                 EffectDef.Grant(new Affected.ThisObject(), "Flying"), EffectDef.Grant(new Affected.ThisObject(), "Reach")))
             .Should().NotBe(new EffectDef.Sequence(Seq.Of(
@@ -245,6 +247,7 @@ public class DefinitionRecordsTests
         ((Action)(() => new EffectDef.Modal(1, 1, Seq.Of(Mode("a"))))).Should().Throw<ArgumentException>("a modal spell has modes");
         ((Action)(() => new CostDef.Sacrifice(Artifact(), 0, "nothing"))).Should().Throw<ArgumentOutOfRangeException>();
         ((Action)(() => new CostDef.Discard(0))).Should().Throw<ArgumentOutOfRangeException>();
+        ((Action)(() => new EffectDef.Discard(0))).Should().Throw<ArgumentOutOfRangeException>();
         ((Action)(() => new EffectDef.Sequence(Seq.Of<EffectDef>(EffectDef.Grant(new Affected.ThisObject(), "Flying")))))
             .Should().Throw<ArgumentException>("one step is not a sequence");
         ((Action)(() => EffectDef.Grant(new Affected.ThisObject()))).Should().Throw<ArgumentException>("no keyword");
