@@ -7,7 +7,7 @@ namespace Majik.TestSupport;
 
 /// <summary>
 /// Which test classes are guards, so that <c>tools/test-slot.sh --guards</c>
-/// (<c>--filter Category=Guard</c>) runs all of them before a push (#5217).
+/// (<c>--filter Category=Guard</c>), which CI runs, runs all of them (#5217).
 /// <para>
 /// A test class must carry <c>[Trait("Category", "Guard")]</c> when
 /// </para>

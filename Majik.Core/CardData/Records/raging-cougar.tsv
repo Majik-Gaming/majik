@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raging Cougar	hash	1829aceeb9a5d141	
+Raging Cougar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Cat 2/2
+Raging Cougar	1	family:combat-keyword(haste)	Haste

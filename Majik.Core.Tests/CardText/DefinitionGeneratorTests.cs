@@ -68,6 +68,14 @@ public sealed class DefinitionGeneratorTests
             .Should().ContainSingle().Which.Should().Contain("line 2").And.Contain("not read whole");
 
     [Fact]
+    public void AnEquipmentBonusWithAKeyword_IsRefusedAsAWhole()
+    {
+        var row = Row("Zz Fixture Wing", "Artifact — Equipment",
+            "Equipped creature gets +1/+1 and has flying.\nEquip {1}", power: null, toughness: null);
+        Refused(row).Should().ContainSingle().Which.Should().Contain("line 1").And.Contain("not read whole");
+    }
+
+    [Fact]
     public void ANewPoolCardOneLineShort_StaysRefusedAsNew()
     {
         var card = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
@@ -88,6 +96,28 @@ public sealed class DefinitionGeneratorTests
 
         Refused(sentinel).Should().ContainSingle().Which.Should().Contain("zone-keyword").And.Contain("no definition form");
         NewCards.AwaitsDefinition(sentinel.Name).Should().BeTrue();
+    }
+
+    [Fact]
+    public void RadiantsDragoons_StillNeedsItsEchoLine()
+    {
+        var row = Pool("Radiant's Dragoons");
+
+        Refused(row).Should().Equal("line 1 is not read whole by any family");
+        NewCards.AwaitsDefinition(row.Name).Should().BeTrue();
+        CardImplementation.IsPlayable(row.Name, out var reason).Should().BeFalse();
+        reason.Should().Contain("new card with no card definition");
+    }
+
+    [Fact]
+    public void ACombatKeywordAndAnEntryGain_AreWrittenInPrintedOrder()
+    {
+        var card = Written(Pool("Valkyrior Skyrider"));
+
+        card.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Flying"),
+            new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));
+        DefinitionSource.Write(card).Should().Contain(
+            ".WithKeyword(\"Flying\")\n        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));\n");
     }
 
     [Theory]

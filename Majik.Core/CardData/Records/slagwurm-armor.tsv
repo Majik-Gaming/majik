@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slagwurm Armor	hash	06a91604b5c932fd	
+Slagwurm Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Slagwurm Armor	1	family:equipped-creature-gets(+0/+6)	Equipped creature gets +0/+6.
+Slagwurm Armor	2	family:equip({3})	Equip {3}

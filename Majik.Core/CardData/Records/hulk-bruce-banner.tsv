@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hulk, Bruce Banner	hash	c305f1ceadf37c04	
+Hulk, Bruce Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Gamma Berserker Hero 7/4
+Hulk, Bruce Banner	1	family:combat-keyword(trample)	Trample

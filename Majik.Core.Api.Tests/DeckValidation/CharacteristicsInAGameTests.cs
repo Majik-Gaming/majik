@@ -6,8 +6,11 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -173,6 +176,18 @@ public sealed class CharacteristicsInAGameTests
     {
         var t = Table(printed, PayingLands(printed));
         var card = t.In(t.Alice, ZoneType.Hand, printed.Name);
+        // A newly cast creature with haste can already have a binding attack requirement (CR 508.1d, 702.10).
+        t.AttackAnswer = p =>
+        {
+            if (p.RequirementsToObey is not > 0) return null;
+            var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
+            var services = t.Facade.Services;
+            var request = new AttackRequest(active, CombatDeclarationRules.EligibleAttackers(active, services.Effects),
+                t.Facade.Seats, services.Effects, services.AttackRestrictions);
+            return new DeclareAttackersCommand(request.Repair(CombatPlan.None).Attackers.Select(attack =>
+                new AttackerDeclarationDto(attack.Attacker.InstanceId, attack.DefendingPlayerOrPlaneswalker is Player seat
+                    ? seat.Id : ((Permanent)attack.DefendingPlayerOrPlaneswalker).InstanceId)).ToArray());
+        };
         // A card whose own ability changes its characteristics off the
         // battlefield (Grist, #4171) shows them in hand too.
         if (printed.OffBattlefield is not null || printed.IsFlip)

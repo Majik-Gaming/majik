@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ascended Lawmage	hash	1736956e721f2c4c	
+Ascended Lawmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Vedalken Wizard 3/2
+Ascended Lawmage	1	family:combat-keyword(flying)	Flying
+Ascended Lawmage	2	family:static-keyword(hexproof)	Hexproof

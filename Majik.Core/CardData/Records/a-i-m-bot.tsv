@@ -1,0 +1,4 @@
+card	line	proved by	text
+A.I.M. Bot	hash	dcdfad5130451d6d	
+A.I.M. Bot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Robot Villain 2/3
+A.I.M. Bot	1	family:combat-keyword(flying)	Flying

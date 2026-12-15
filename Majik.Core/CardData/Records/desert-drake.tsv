@@ -1,0 +1,4 @@
+card	line	proved by	text
+Desert Drake	hash	6b45db9265276b0c	
+Desert Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Drake 2/2
+Desert Drake	1	family:combat-keyword(flying)	Flying

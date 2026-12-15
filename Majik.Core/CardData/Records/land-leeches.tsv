@@ -1,0 +1,4 @@
+card	line	proved by	text
+Land Leeches	hash	fa6fc2048d07fdfc	
+Land Leeches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Leech 2/2
+Land Leeches	1	family:combat-keyword(first strike)	First strike

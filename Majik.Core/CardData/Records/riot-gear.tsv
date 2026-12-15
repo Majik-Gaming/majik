@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riot Gear	hash	2c1aa6448af7889f	
+Riot Gear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Riot Gear	1	family:equipped-creature-gets(+1/+2)	Equipped creature gets +1/+2.
+Riot Gear	2	family:equip({2})	Equip {2}

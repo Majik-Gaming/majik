@@ -78,8 +78,8 @@ def self_test():
     for name, required in (("ci.yml", ("core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
         ci = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci, re.M):
-            limit = re.search(r"^    timeout-minutes: (\d+)", body, re.M)
-            env = re.search(r"^      JOB_LIMIT_MIN: (\d+)", body, re.M)
+            limit = re.search(r"^    timeout-minutes: (.+)$", body, re.M)
+            env = re.search(r"^      JOB_LIMIT_MIN: (.+)$", body, re.M)
             if env and (not limit or limit.group(1) != env.group(1)):
                 errors.append(f"{name} job {job}: JOB_LIMIT_MIN {env.group(1)} differs from timeout-minutes")
             if limit and not env and job in required:

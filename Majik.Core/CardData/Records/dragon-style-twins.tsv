@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon-Style Twins	hash	a21d530012672769	
+Dragon-Style Twins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Human Monk 3/3
+Dragon-Style Twins	1	family:combat-keyword(double strike)	Double strike
+Dragon-Style Twins	2	family:prowess(prowess)	Prowess

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Torch Gauntlet	hash	97263d5a17b222ad	
+Torch Gauntlet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Torch Gauntlet	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Torch Gauntlet	2	family:equip({2})	Equip {2}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontline Rebel	hash	dbb85903c90fc888	
+Frontline Rebel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 3/3
+Frontline Rebel	1	family:attack-each-combat(this)	This creature attacks each combat if able.

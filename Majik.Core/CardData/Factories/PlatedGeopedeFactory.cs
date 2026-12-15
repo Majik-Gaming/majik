@@ -1,7 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -37,12 +37,9 @@ namespace Majik.Core.CardData.Factories;
 ///   shared <see cref="Triggers.OnLandEntersUnderControl"/> predicate. No
 ///   <see cref="TargetRequest"/>: the pump always affects the Geopede itself
 ///   (CR 603.6a — the effect names "this creature").
-/// - <b>Resolve — +2/+2 until end of turn</b>: registers a
-///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+2, +2) on the Geopede's own
-///   <see cref="Creature.ActiveEffects"/> (Layer 7c CR 613.1g; expiry
-///   CR 514.2). When <see cref="Creature.ActiveEffects"/> is null (shape-only
-///   tests with no live <see cref="Majik.Core.Services.ContinuousEffectsService"/>)
-///   the registration is a no-op — mirrors <see cref="SteppeLynxFactory"/>.
+/// - <b>Resolve — +2/+2 until end of turn</b>: the typed self-pump of
+///   <see cref="TriggeredAbilityDef"/> (#5964): layer 7c (CR 613.4c), ends in cleanup
+///   (CR 514.2), and only the object that triggered it gets it (CR 400.7).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Trigger registration</b>: the shape-only <see cref="Create(Player)"/>
@@ -86,37 +83,15 @@ public static class PlatedGeopedeFactory
         // First strike + landfall are layered on below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
         // CR 702.7 — First strike marker. Combat-damage step enforces
         // first-strike damage assignment before regular combat damage.
         card.AddAbility(new KeywordAbility("First strike", card, owner));
 
-        // ----------------------------------------------------------------
-        // Landfall — CR 603.1 / 603.6a / CR 702.142.
-        //   "Whenever a land you control enters, this creature gets +2/+2
-        //    until end of turn."
-        // Predicate shared with Steppe Lynx / Hedron Crab / Lotus Cobra.
-        // No target: the pump always affects the Geopede itself. On resolve,
-        // register a self-targeted +2/+2 PumpUntilEndOfTurnEffect (Layer 7c
-        // CR 613.1g; expiry CR 514.2) on the Geopede's own ActiveEffects.
-        // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
-            $"{CardName}: landfall — this creature gets +{PumpAmount}/+{PumpAmount} until end of turn",
-            () =>
-            {
-                // ActiveEffects is null in shape-only tests (no live
-                // ContinuousEffectsService) — no-op, mirroring Steppe Lynx.
-                abilitySource.ActiveEffects?.Register(
-                    PtEffects.PumpUntilEndOfTurn(abilitySource, PumpAmount, PumpAmount));
-            });
-
-        var landfallTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnLandEntersUnderControl(owner),
-            effects: new IEffect[] { pumpEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+        // Landfall (CR 603.6a): the typed self-pump the definition frame builds.
+        var landfallTrigger = TriggeredAbilityDef
+            .SelfPump(new TriggerDef.LandEntersUnderYourControl(), PumpAmount, PumpAmount)
+            .Build(card, owner);
 
         card.AddAbility(landfallTrigger);
         triggers?.RegisterTriggeredAbility(landfallTrigger);

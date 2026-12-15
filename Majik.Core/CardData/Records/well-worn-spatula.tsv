@@ -1,0 +1,6 @@
+card	line	proved by	text
+Well-Worn Spatula	hash	63f9c55e4185fdb2	
+Well-Worn Spatula	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Well-Worn Spatula	1	family:enters-gain-life(2)	When this Equipment enters, you gain 2 life.
+Well-Worn Spatula	2	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Well-Worn Spatula	3	family:equip({1})	Equip {1}

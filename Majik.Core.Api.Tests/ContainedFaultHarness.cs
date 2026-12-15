@@ -1,5 +1,6 @@
 using System.Reflection;
 using Majik.Core.Api;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Xunit.Sdk;
 
@@ -47,6 +48,10 @@ public sealed class ExpectsRefusedAnswerAttribute(Type decision, params Type[] m
 public sealed class FailOnUnexpectedContainedFaultAttribute : BeforeAfterTestAttribute
 {
     private static readonly AsyncLocal<FaultCollector?> Current = new();
+    private static readonly object CheckedRefusal = new();
+
+    // A scenario has checked this specific refusal from its scripted answer.
+    internal static void Acknowledge(IllegalAnswerException refusal) => refusal.Data[CheckedRefusal] = true;
 
     public override void Before(MethodInfo methodUnderTest) => Current.Value = EngineDiagnostics.Collect();
 
@@ -56,7 +61,9 @@ public sealed class FailOnUnexpectedContainedFaultAttribute : BeforeAfterTestAtt
         Current.Value = null;
         if (collector is null) return;
         collector.Dispose();
-        var faults = collector.Faults;
+        IReadOnlyList<ContainedFault> faults = collector.Faults
+            .Where(f => f.Exception is not IllegalAnswerException illegal || !illegal.Data.Contains(CheckedRefusal))
+            .ToArray();
         if ((methodUnderTest.GetCustomAttribute<ExpectsRefusedAnswerAttribute>()
                 ?? methodUnderTest.DeclaringType?.GetCustomAttribute<ExpectsRefusedAnswerAttribute>()) is { } refused)
         {

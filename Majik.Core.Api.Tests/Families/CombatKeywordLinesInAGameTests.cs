@@ -5,8 +5,10 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -87,7 +89,6 @@ public sealed class CombatKeywordLinesInAGameTests
     // and here it is the subject: each game below names the faults it expects
     // and fails on any other.
     [ExpectsContainedFault]
-    [ProvesFamily("line.combat-keyword", Scenario.Baseline)]
     public Task EveryCombatKeywordLine_ActsOnItsCreatureInCombat(string name) => PlaysCard(name, Variant.Plain);
 
     /// <summary>The family's games of one card, under a generated scenario.</summary>
@@ -125,7 +126,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>The expected card's text sets the combat frame, and the definition supplies the actual permanent.
     /// By-name games check each result immediately; the reading proof saves the same checks for its Check phase.</summary>
     internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
-        CardDefinition? Definition = null, List<Action>? Checks = null)
+        CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false)
     {
         public Permanent Put(TestGame game, bool testingDefender = false)
         {
@@ -179,6 +180,8 @@ public sealed class CombatKeywordLinesInAGameTests
                     ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
                     : [(bears, card)];
                 var fought = await Fight(g, You(g), [card], blocks);
+                fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
+                    $"Grizzly Bears can't block {name}: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
                 subject.Check(g, () =>
                 {
                     fought.Attacked(card).Should().BeTrue($"{name} attacks");
@@ -210,6 +213,9 @@ public sealed class CombatKeywordLinesInAGameTests
             var card = subject.Put(g);
             var crow = Other(g, Foe(g), "Storm Crow");
             var fought = await Fight(g, Foe(g), [crow], (card, crow));
+            if (subject.RemovedFlying)
+                fought.AcknowledgeRefusal<DeclareBlockers>(You(g),
+                    $"{name} can't block Storm Crow: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
             subject.Check(g, () =>
             {
                 fought.Blocked(card, crow).Should().BeTrue($"{name} has flying: it blocks a creature with flying (CR 702.9b)");
@@ -292,10 +298,12 @@ public sealed class CombatKeywordLinesInAGameTests
             {
                 mine.Add(table.TakeNow(staged));
                 mine.Add(table.TakeNow(stagedBears));
-                g.Script(you).QueueAttackers(new CombatPlan(mine.Select(a => new AttackerDeclaration(a, Foe(g))).ToList()));
+                g.Script(you).QueueAttackers(new CombatPlan(
+                    [new AttackerDeclaration(mine[1], Foe(g)), new AttackerDeclaration(mine[0], Foe(g))]));
                 return PriorityAction.Pass;
             });
             var combat = await Fight(g, you, []);
+            combat.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
             subject.Check(g, () =>
             {
                 mine.Should().HaveCount(2, "both came under your control this turn");
@@ -328,7 +336,9 @@ public sealed class CombatKeywordLinesInAGameTests
                 return new PriorityAction.CastSpell(bears, []);
             });
         }
-        var fought = await Fight(g, you, [card, bears]);
+        // Check the deliberate illegal attacker first, even when the reading under mutation also loses haste.
+        var fought = await Fight(g, you, [bears, card]);
+        fought.AcknowledgeRefusal<DeclareAttackers>(you, "Grizzly Bears can't attack (CR 508.1a).");
         subject.Check(g, () =>
         {
             arrived.Should().Contain(m => ReferenceEquals(m.Card, card) && m.ToZone == ZoneType.Battlefield, $"{name} was cast this turn");
@@ -456,6 +466,8 @@ public sealed class CombatKeywordLinesInAGameTests
             var one = Other(g, Foe(g), first);
             Other(g, Foe(g), second);
             var fought = await Fight(g, You(g), [card], (one, card));
+            fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
+                $"{name} can't be blocked except by 2 or more creatures (CR 509.1b).");
             subject.Check(g, () =>
             {
                 fought.Attacked(card).Should().BeTrue($"{name} attacks");
@@ -517,7 +529,17 @@ public sealed class CombatKeywordLinesInAGameTests
 
     private static readonly string[] Library = ["Wastes", "Wastes", "Wastes"];
 
-    internal static TestGame NewGame(Variant v = Variant.Plain) => Table.New(v, Library);
+    internal static TestGame NewGame(Variant v = Variant.Plain)
+    {
+        var game = Table.New(v, Library);
+        if (v == Variant.ThreeSeats)
+        {
+            game.Place(game.Bob, "Mountain");
+            game.Place(game.Bob, "Forest", ZoneType.Hand);
+            game.Place(game.Bob, "Island", ZoneType.Graveyard);
+        }
+        return game;
+    }
 
     private static Player You(TestGame g) => Table.Of(g).You;
 
@@ -558,8 +580,18 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>What one combat did, and the declarations the game refused.</summary>
     internal sealed record Fought(
         List<CreatureAttacksEvent> Attacks, List<CreatureBlocksEvent> Blocks, List<CombatDamageDealtEvent> Damage,
-        IReadOnlyList<string> Refused)
+        IReadOnlyList<ContainedFault> Faults)
     {
+        public IReadOnlyList<string> Refused => Faults.Select(f => $"{f.Context}: {f.Exception.Message}").ToList();
+
+        public void AcknowledgeRefusal<TDecision>(Player player, string problem) where TDecision : Decision
+        {
+            if (Faults is [{ Exception: IllegalAnswerException refusal }]
+                && refusal.Refused.Decision is TDecision decision && ReferenceEquals(decision.For, player)
+                && refusal.Refused.Check.Problem == problem)
+                FailOnUnexpectedContainedFaultAttribute.Acknowledge(refusal);
+        }
+
         public bool Attacked(Permanent creature) => Attacks.Any(a => ReferenceEquals(a.Attacker, creature));
 
         public bool Blocked(Permanent blocker, Permanent attacker) =>
@@ -585,13 +617,47 @@ public sealed class CombatKeywordLinesInAGameTests
         if (attackers.Count > 0)
             g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToList()));
         g.Script(defender).QueueBlockers(new BlockPlan(blocks.Select(b => new BlockerDeclaration(b.Blocker, b.Attacker)).ToList()));
+        var bystander = Table.Of(g).Bystanders.SingleOrDefault();
+        var bystanderSeat = bystander is null ? -1 : Array.IndexOf(g.Players.ToArray(), bystander);
+        var bystanderPermanents = bystander?.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Select(p => (Card: p, p.IsTapped)).ToArray();
+        var before = bystander is null ? null : Snapshot.Of(g);
+
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
-        using var faults = Majik.Core.Game.EngineDiagnostics.Collect();
+        using var faults = EngineDiagnostics.Collect();
         await g.RunTurnAsync(attacker);
-        foreach (var bystander in Table.Of(g).Bystanders)
-            damage.Should().NotContain(d => attackers.Contains(d.Source) && ReferenceEquals(d.TargetPlayer, bystander),
-                "a creature deals combat damage to the player it attacks and no other (CR 510.1b)");
-        return new Fought(attacks, blocked, damage, faults.Faults.Select(x => $"{x.Context}: {x.Exception.Message}").ToList());
+        if (bystander is not null)
+        {
+            attacks.Should().NotContain(a => !ReferenceEquals(a.DefendingPlayer, defender),
+                "the attackers were declared against the chosen defender (CR 508.1b)");
+            blocked.Should().NotContain(b => !ReferenceEquals(b.Blocker.Controller, defender),
+                "the defending seat declares the blocks (CR 509.1a)");
+            var expected = before!.Seats.ToArray();
+            var bystanderDamage = damage.Where(d => ReferenceEquals(d.TargetPlayer, bystander)
+                || ReferenceEquals(d.TargetCard?.Controller, bystander));
+            if (attacks.Any(a => a.Attacker.Name == "Adeline, Resplendent Cathar"))
+            {
+                // Adeline's separate attack trigger puts a 1/1 Human into combat against each opponent (CR 508.4).
+                var hit = bystanderDamage.Should().ContainSingle().Which;
+                hit.Source.Name.Should().Be("Human");
+                hit.Source.IsToken.Should().BeTrue();
+                hit.Source.Controller.Should().BeSameAs(attacker);
+                hit.TargetPlayer.Should().BeSameAs(bystander);
+                hit.Amount.Should().Be(1);
+                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 1 };
+            }
+            else
+            {
+                bystanderDamage.Should().BeEmpty("combat only involves the combatants and the defending player (CR 510.1b–d)");
+            }
+            ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), bystanderSeat);
+            foreach (var (card, wasTapped) in bystanderPermanents!)
+            {
+                card.IsTapped.Should().Be(wasTapped);
+                card.WasDealtDamageThisTurn.Should().BeFalse();
+            }
+        }
+        return new Fought(attacks, blocked, damage, faults.Faults);
     }
 
     private static readonly Dictionary<char, string> BasicFor = new()

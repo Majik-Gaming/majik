@@ -108,14 +108,14 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     }
 
     /// <summary>The guard bites: a keyword added to a row with no test of its
-    /// own (Exalted, which Noble Hierarch prints) is reported.</summary>
+    /// own, such as Horsemanship, is reported.</summary>
     [Fact]
     public void AKeywordWithNoProof_WouldBeReported()
     {
         var proven = Proofs().Select(p => KeywordEnforcement.Family(p.Proof.Keyword)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        proven.Should().NotContain("Exalted");
+        proven.Should().NotContain("Horsemanship");
         proven.Should().NotContain("Shroud", "shroud has no real-game proof, so it is in no row");
-        KeywordEnforcement.Rows.Values.SelectMany(k => k).Should().NotContain(new[] { "Exalted", "Shroud", "Toxic", "Horsemanship" });
+        KeywordEnforcement.Rows.Values.SelectMany(k => k).Should().NotContain(new[] { "Shroud", "Toxic", "Horsemanship" });
     }
 
     /// <summary>Instants and sorceries that print a cast-option keyword but

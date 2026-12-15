@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mistral Singer	hash	b392d36284fedb05	
+Mistral Singer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Siren 2/2
+Mistral Singer	1	family:combat-keyword(flying)	Flying
+Mistral Singer	2	family:prowess(prowess)	Prowess

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angel of Light	hash	d84d288be1dda2f3	
+Angel of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/3
+Angel of Light	1	family:combat-keyword(flying;vigilance)	Flying, vigilance

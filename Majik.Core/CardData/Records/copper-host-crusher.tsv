@@ -1,0 +1,5 @@
+card	line	proved by	text
+Copper Host Crusher	hash	980f79455ccbba6a	
+Copper Host Crusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Creature — Phyrexian Bear Rhino 8/8
+Copper Host Crusher	1	family:combat-keyword(trample)	Trample
+Copper Host Crusher	2	family:static-keyword(hexproof)	Hexproof

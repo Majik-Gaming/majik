@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mandroid Squadron	hash	d9e20cfb6d60ca55	
+Mandroid Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Human Soldier 0/4
+Mandroid Squadron	1	family:enters-gain-life(2)	When this creature enters, you gain 2 life.

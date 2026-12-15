@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon Bell Monk	hash	60e56b86725df429	
+Dragon Bell Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk 2/2
+Dragon Bell Monk	1	family:combat-keyword(vigilance)	Vigilance
+Dragon Bell Monk	2	family:prowess(prowess)	Prowess

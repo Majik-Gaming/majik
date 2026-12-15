@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riot Piker	hash	9bd6dfb9bd0c0b87	
+Riot Piker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Berserker 2/1
+Riot Piker	1	family:combat-keyword(first strike)	First strike
+Riot Piker	2	family:attack-each-combat(this)	This creature attacks each combat if able.

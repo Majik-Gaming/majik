@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rubbleback Rhino	hash	2ce8888c3638e27f	
+Rubbleback Rhino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Rhino 3/4
+Rubbleback Rhino	1	family:static-keyword(hexproof)	Hexproof

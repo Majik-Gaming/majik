@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valley Dasher	hash	386c3f9d84f62d3b	
+Valley Dasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Berserker 2/2
+Valley Dasher	1	family:combat-keyword(haste)	Haste
+Valley Dasher	2	family:attack-each-combat(this)	This creature attacks each combat if able.
