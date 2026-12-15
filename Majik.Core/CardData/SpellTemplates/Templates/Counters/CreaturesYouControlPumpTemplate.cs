@@ -1,8 +1,9 @@
 using System.Text.RegularExpressions;
-using Majik.Core.CardData.SpellTemplates;
-using Majik.Core.Game;
-
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+
 namespace Majik.Core.CardData.SpellTemplates.Templates.Counters;
 
 public sealed class CreaturesYouControlPumpTemplate : ISpellTemplate
@@ -32,9 +33,12 @@ public sealed class CreaturesYouControlPumpTemplate : ISpellTemplate
             : null;
     }
 
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        CountersSpellFactory.CreaturesYouControlPumpSpell(
-            int.Parse(@params["p"]),
-            int.Parse(@params["t"]),
-            ctx.Caster, ctx.Effects!);
+    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
+    {
+        var pump = EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(
+            int.Parse(@params["p"]), int.Parse(@params["t"]));
+        // This clause has no X of its own, including when composed with an X clause.
+        return new SpellDef(Seq<TargetSpec>.Empty, pump)
+            .ToSpellDefinition(ctx.Card, ctx.Entity.Name, manaCost: null, builtFor: ctx.Caster);
+    }
 }

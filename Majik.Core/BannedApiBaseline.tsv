@@ -3577,8 +3577,8 @@ non-static card lambda	CardData/SpellTemplates/Templates/Counter/CounterAndDrawT
 ICard.HasType(CardType)	CardData/SpellTemplates/Templates/Counter/CounterSpellFactory.cs	4
 non-static card lambda	CardData/SpellTemplates/Templates/Counter/CounterSpellFactory.cs	10
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	3
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	4
-non-static card lambda	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	19
+PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	3
+non-static card lambda	CardData/SpellTemplates/Templates/Counters/CountersSpellFactory.cs	17
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/SpellTemplates/Templates/Counters/MultiKeywordGrantTilEotTemplate.cs	2
 non-static card lambda	CardData/SpellTemplates/Templates/Counters/MultiKeywordGrantTilEotTemplate.cs	2
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/SpellTemplates/Templates/Counters/SameNamePumpTemplate.cs	1
