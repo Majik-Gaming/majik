@@ -21,6 +21,8 @@ namespace Majik.Core.CardText;
 /// <remarks>
 /// The two partitions are a card that draws one card and a card that draws more than one (the second attempt and what limits it).
 /// Split cards, adventures and prepared cards are not read: their paragraph belongs to one face of several (CR 712, 715).
+/// When #5969 added the reader, no card in the pool with a draw paragraph and other paragraphs had a definition form for
+/// every paragraph that composed with the draw spell.
 /// </remarks>
 public sealed class DrawCardsFamily : WholeLineFamily, IAbilitySourceWriter
 {

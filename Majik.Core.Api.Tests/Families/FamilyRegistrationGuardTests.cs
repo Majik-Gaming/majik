@@ -52,14 +52,14 @@ public sealed class FamilyRegistrationGuardTests
     public void TheReferenceDocumentsHaveNoFamilyEntries()
     {
         var folder = Path.Combine(Directory.GetParent(SourceFolder())!.Parent!.FullName, "docs", "reference");
-        var documents = Directory.GetFiles(folder, "*.md");
-        documents.Select(Path.GetFileName).Should().Contain(["proofs.md", "card-data.md"]);
+        File.Exists(Path.Combine(folder, "proofs.md")).Should().BeTrue();
+        File.Exists(Path.Combine(folder, "card-data.md")).Should().BeTrue();
         var names = FamilyRegistry.LineFamilies.SelectMany(f => f.CitationNames.Append(f.Id).Append(f.Name))
             .ToHashSet(StringComparer.Ordinal);
-        documents.SelectMany(path => Entries(File.ReadAllLines(path), names)
-                .Select(found => $"{Path.GetFileName(path)}({found.Line}): {found.Name}"))
-            .Should().BeEmpty("a family's text goes in the doc comments of its reader and proof classes, never in docs/reference/; " +
-                "tools/catalog.sh lists the families with their rules, partitions, reader and games (docs/reference/proofs.md)");
+        var offenders = DocumentEntries(folder, names).ToArray();
+        Assert.True(offenders.Length == 0,
+            "Move each family's text into the doc comments of its reader and proof classes (see docs/reference/proofs.md).\n" +
+            string.Join('\n', offenders));
     }
 
     [Theory]
@@ -70,10 +70,15 @@ public sealed class FamilyRegistrationGuardTests
     [InlineData("  * `sample` (#1) reads a line.")]
     [InlineData("3. `sample` (#1) reads a line.")]
     [InlineData("## `sample` (#1)")]
+    [InlineData("###### line.sample")]
     [InlineData("> `sample` (#1) reads a line.")]
     [InlineData("| `sample` | reads a line |")]
+    [InlineData("| family:sample | reads a line |")]
+    [InlineData("| [sample](x.md) | reads a line |")]
     [InlineData("**`sample`** (#1) reads a line.")]
     [InlineData("- **The `sample` family** reads a line.")]
+    [InlineData("- **A temporary grant (#1).** The `line.sample` family reads a line.")]
+    [InlineData("- **A temporary grant (#1).** The `line.old-name` family reads a line.")]
     [InlineData("[`sample`](x.md) (#1) reads a line.")]
     [InlineData("[`old-name`](x.md) (#1) reads a line.")]
     [InlineData("**`old-name`** (#1) reads a line.")]
@@ -90,6 +95,8 @@ public sealed class FamilyRegistrationGuardTests
     [Theory]
     [InlineData("A line that names the `sample` family later is an example.")]
     [InlineData("Like `sample` (#1) in a sentence.")]
+    [InlineData("See [`sample`](x.md) for a worked example.")]
+    [InlineData("[`sample`](x.md).")]
     [InlineData("```\n`sample` (#1) reads a line.\n```")]
     [InlineData("```csharp\nThe `sample` family reads a line.\n```")]
     [InlineData("| `records` | a table row that opens with another code span |")]
@@ -118,9 +125,9 @@ public sealed class FamilyRegistrationGuardTests
         var folder = Directory.CreateTempSubdirectory("reference-docs");
         try
         {
-            File.WriteAllText(Path.Combine(folder.FullName, "new-topic.md"), "# Topic\n\nThe `sample-new` family reads it.\n");
-            Directory.GetFiles(folder.FullName, "*.md").SelectMany(p => Entries(File.ReadAllLines(p), Sample))
-                .Select(e => e.Name).Should().Equal("sample-new");
+            var subfolder = folder.CreateSubdirectory("nested");
+            File.WriteAllText(Path.Combine(subfolder.FullName, "new-topic.md"), "# Topic\n\nThe `sample-new` family reads it.\n");
+            DocumentEntries(folder.FullName, Sample).Should().Equal("docs/reference/nested/new-topic.md(3): sample-new");
         }
         finally
         {
@@ -130,21 +137,32 @@ public sealed class FamilyRegistrationGuardTests
 
     private static readonly HashSet<string> Sample = new(["sample", "line.sample"], StringComparer.Ordinal);
 
-    // After any list, heading, quote or table marker, bold, link bracket or leading "The": a code span opens the line.
+    private static IEnumerable<string> DocumentEntries(string folder, IReadOnlySet<string> names) =>
+        Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .SelectMany(path => Entries(File.ReadAllLines(path), names).Select(found =>
+                $"docs/reference/{Path.GetRelativePath(folder, path).Replace('\\', '/')}({found.Line}): {found.Name}"));
+
+    // A code span can open the line or follow a bold entry label and leading "The".
     private static readonly Regex EntryStart = new(
-        @"^\s*(?:(?:>|[-*+]|\d+[.)]|#{1,6}|\|)\s*)*(?:\*\*|__)?\[?(?:[Tt]he\s+)?(?:\*\*|__)?\[?`(?<name>[^`]+)`(?<rest>.*)$",
+        @"^\s*(?:(?:>|[-*+]|\d+[.)])\s*)*(?<structural>#{1,6}|\|)?\s*(?:(?:\*\*[^*`]+\*\*|__[^_`]+__)\s+)?(?:\*\*|__)?\[?(?:[Tt]he\s+)?(?:\*\*|__)?\[?`(?<name>[^`]+)`(?<rest>.*)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static readonly Regex HeadingOrFirstCell = new(
+        @"^\s*(?:>\s*)*(?:#{1,6}\s+|\|\s*)(?:\*\*|__)?\[?(?<name>[a-z][a-z0-9:.()\-]*)(?:\]\([^)]*\))?(?:\*\*|__)?\s*(?:\||\(#|#*\s*$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex EntryShaped = new(
         @"^(?:\*\*|__)?(?:\]\([^)]*\))?(?:\*\*|__)?(?:\s*\(#|\s+family\b|'s\b)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    private static readonly Regex LinkOnly = new(@"^\]\([^)]*\)(?:\*\*|__)?[.\s]*$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex Hyphenated = new(@"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Each line of a document (fenced code skipped) that is an entry for a family: it opens with a code span that is a
     /// registered name (as <c>family:name</c>, <c>line.name</c> or by a citation name), or a lower-case hyphenated name that
     /// reads as an entry (<c>(#</c>, <c>family</c> or <c>'s</c> follows), which also finds a family renamed or not yet
-    /// registered. A family named later in the line is an example and allowed.
+    /// registered. Headings and the first cell of a table can also use a bare registered name. A prose mention or a
+    /// standalone link is allowed.
     /// </summary>
     private static IEnumerable<(int Line, string Name)> Entries(IReadOnlyList<string> lines, IReadOnlySet<string> names)
     {
@@ -156,12 +174,17 @@ public sealed class FamilyRegistrationGuardTests
                 fenced = !fenced;
                 continue;
             }
-            if (fenced || EntryStart.Match(lines[i]) is not { Success: true } start) continue;
+            if (fenced) continue;
+            var start = EntryStart.Match(lines[i]);
+            if (!start.Success) start = HeadingOrFirstCell.Match(lines[i]);
+            if (!start.Success) continue;
             var name = start.Groups["name"].Value;
             var bare = name.StartsWith("family:", StringComparison.Ordinal) ? name["family:".Length..] : name;
             bare = bare.Split('(')[0];
             var rest = start.Groups["rest"].Value;
-            if (names.Contains(bare) || (Hyphenated.IsMatch(bare) && EntryShaped.IsMatch(rest)))
+            if (!start.Groups["structural"].Success && LinkOnly.IsMatch(rest)) continue;
+            var slug = bare.StartsWith("line.", StringComparison.Ordinal) ? bare["line.".Length..] : bare;
+            if (names.Contains(bare) || names.Contains(slug) || (Hyphenated.IsMatch(slug) && EntryShaped.IsMatch(rest)))
                 yield return (i + 1, bare);
         }
     }

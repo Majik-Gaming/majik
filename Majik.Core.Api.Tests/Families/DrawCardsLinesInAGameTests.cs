@@ -15,8 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// with fewer cards in the library the controller draws what is there and loses the game the next time state-based
 /// actions are checked (CR 704.5b). The citation is <c>family:draw-cards(3)</c>. A card with another paragraph is
 /// played when that paragraph is read by a family these games drive (a creature pump, cycling, a type cycling, proliferate,
-/// scry, surveil or milling a player) or has a real game of its own in a done record (a cost, a delve, a mana effect): any
-/// other card is left unclaimed, each by its unproved line, until its paragraph has a proof (<see cref="Plays"/>).
+/// scry, surveil or milling a player) or has a real game of its own in a done record (affinity, delve, a cost reduction or a
+/// mana effect). Other cards are read and left unclaimed until their unproved paragraphs have proof (<see cref="Plays"/>).
 /// </summary>
 /// <remarks>
 /// The control-change cell is a card of another player cast from exile by its caster; the three-seat cell casts it as the third

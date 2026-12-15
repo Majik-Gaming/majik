@@ -18,6 +18,7 @@ namespace Majik.Core.CardText;
 /// a second sentence is another family's.
 /// </summary>
 /// <remarks>
+/// The <see cref="ActivatedAbilityDef"/> pays mana, taps, then pays <c>CostDef.SacrificeSelf.ThisArtifact</c>.
 /// The text binder (<c>OracleActivatedAbilityBinder</c>) and <c>generate-definitions</c> build the same frame, and a card with a
 /// named factory keeps its factory. A card with a second line that no family reads stays refused (#5996).
 /// </remarks>
