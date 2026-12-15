@@ -1274,6 +1274,12 @@ cat >"$T/during-push.sh" <<DURING
 cd "$OTHER" && git fetch -q origin && git switch -q -C "\$DURING_BRANCH" "origin/\$DURING_BRANCH" &&
     echo during >>"during-\$DURING_BRANCH.txt" && git add -A && git commit -qm "during" && git push -q origin "\$DURING_BRANCH"
 DURING
+cat >"$T/during-rewind.sh" <<DURING
+#!/usr/bin/env bash
+[[ ! -e "$T/during-done" ]] || exit 0
+: >"$T/during-done"
+git -C "$T/origin.git" update-ref "refs/heads/\$DURING_BRANCH" "\$(git -C "$T/origin.git" rev-parse "refs/heads/\$DURING_BRANCH^")"
+DURING
 cat >"$T/during-slow.sh" <<DURING
 #!/usr/bin/env bash
 : >"$T/slow-started"
@@ -1306,6 +1312,7 @@ for name in mo mo-queue mo-unmergeable mo-auto mo-dropped mo-fork mo-moved mo-ra
     branch "j-$name" "echo $name >j-$name.txt"
 done
 branch j-mo-race 'record theirs-j'
+branch j-mo-rew 'record theirs-j'
 mk_newline_file() { printf 'branch\n' >$'we\nird.cs'; }
 newline_files=0
 if printf x >"$T/probe"$'\n'x 2>/dev/null; then
@@ -1463,6 +1470,11 @@ check "a main that is no commit of main is refused" line "SKIPPED 54 (the main t
 check "and nothing is kept" test -z "$(job_ref job-main-gone)"
 pub job-main-moves 53 j-main-moves "$H"
 check "publishing after main moved pushes the candidate as it is" line "REFRESHED 53 (published *"
+H=$(tip_now j-old)
+prep job-pinned 71 j-old "$H" "$B"
+check "a main older than the newest is merged as it was given" test "$(parents_of "$(job_ref job-pinned)")" == "$(job_ref job-pinned) $H $B"
+check "though main has moved on since" test "$B" != "$B2"
+disc job-pinned
 
 # -- the builder pushes while the build runs, or before it starts
 no_drift
@@ -1690,6 +1702,16 @@ DURING_BRANCH=j-mo-race FAKE_DURING=$T/during-push.sh run --merge-only 7
 check "a builder who pushes while the tables are rebuilt is not overwritten" line "SKIPPED 7 (push refused*"
 check "their commit stays the head" test "$(git -C "$T/origin.git" log -1 --format=%s j-mo-race)" == during
 check "and the merge was not pushed" bash -c '! git -C "$1" merge-base --is-ancestor "$2" j-mo-race' _ "$T/origin.git" "$B2"
+no_drift
+
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+pr OPEN j-mo-rew MERGEABLE - false -
+H=$(tip_now j-mo-rew)
+rewound=$(git -C "$T/origin.git" rev-parse "$H^")
+rm -f "$T/during-done"
+DURING_BRANCH=j-mo-rew FAKE_DURING=$T/during-rewind.sh run --merge-only 7
+check "a branch rewound while the tables are rebuilt is not pushed over, though the merge would fast-forward it" line "SKIPPED 7 (push refused*"
+check "and stays where it was rewound to" test "$(tip_now j-mo-rew)" == "$rewound"
 no_drift
 
 git -C "$OTHER" fetch -q origin && git -C "$OTHER" switch -q -C j-mo-source origin/j-mo-source &&
