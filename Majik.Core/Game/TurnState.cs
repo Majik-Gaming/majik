@@ -57,7 +57,32 @@ public sealed class TurnState
     /// <summary>Records damage that was dealt. <see cref="Effects.DamageFunnel"/>, the one place
     /// damage is dealt, calls this with the amount left after prevention, replacement and
     /// redirection (CR 614, 615).</summary>
-    internal void RecordDamage(in DamageDealt damage) => _damage.Add(damage);
+    internal void RecordDamage(in DamageDealt damage)
+    {
+        _damage.Add(damage);
+        DamageVersion++;
+    }
+
+    internal long DamageVersion { get; private set; }
+    internal int DamageCount => _damage.Count;
+
+    internal void ReverseDamage(int start, int count)
+    {
+        if (count == 0) return;
+        _damage.RemoveRange(start, count);
+        DamageVersion++;
+    }
+
+    /// <summary>CR 702.54a–b, 120.3 — actual damage to opposing seats this turn.</summary>
+    internal int DamageDealtToOpponents(Player controller)
+    {
+        if (controller.Game is not { } game) return 0;
+        var total = 0;
+        foreach (var row in _damage)
+            if (row.Amount > 0 && row.Player is { } seat && game.AreOpponents(controller.Id, seat))
+                total = checked(total + row.Amount);
+        return total;
+    }
 
     /// <summary>Whether <paramref name="source"/> (an object, CR 400.7) has dealt
     /// <paramref name="player"/> damage this turn: combat damage (CR 510) or noncombat.</summary>
@@ -65,7 +90,7 @@ public sealed class TurnState
     {
         ArgumentNullException.ThrowIfNull(player);
         foreach (var row in _damage)
-            if (row.Combat == combat && row.Player == player.Id && row.Source == source) return true;
+            if (row.Combat == combat && row.Player == player.Id && !row.UnknownSource && row.Source == source) return true;
         return false;
     }
 
@@ -74,7 +99,7 @@ public sealed class TurnState
     public bool WasDealtDamageBy(ObjectRef recipient, ObjectRef source, bool combat)
     {
         foreach (var row in _damage)
-            if (row.Combat == combat && row.Object == recipient && row.Source == source) return true;
+            if (row.Combat == combat && row.Object == recipient && !row.UnknownSource && row.Source == source) return true;
         return false;
     }
 
@@ -618,7 +643,7 @@ public sealed class TurnState
         return () =>
         {
             (CreaturesDiedThisTurn, PermanentsLeftBattlefieldThisTurn) = (died, left);
-            if (_damage.Count > damages) _damage.RemoveRange(damages, _damage.Count - damages);
+            if (_damage.Count > damages) ReverseDamage(damages, _damage.Count - damages);
             if (_spellsCast.Count > casts)
             {
                 _spellsCast.RemoveRange(casts, _spellsCast.Count - casts);
@@ -655,6 +680,7 @@ public sealed class TurnState
         PermanentsLeftBattlefieldThisTurn = 0;
         CombatPhasesThisTurn = 0;
         _damage.Clear();
+        DamageVersion++;
         _creatureExitsByController.Clear();
         _permanentsLeftByController.Clear();
         _cardsDrawnByPlayer.Clear();
@@ -677,7 +703,10 @@ public sealed class TurnState
 /// <param name="Object">The creature, planeswalker or battle dealt the damage.</param>
 /// <param name="Amount">The damage dealt, after prevention and replacement.</param>
 /// <param name="Combat">Whether it was combat damage (CR 510).</param>
-public readonly record struct DamageDealt(ObjectRef Source, Guid? Player, ObjectRef? Object, int Amount, bool Combat);
+public readonly record struct DamageDealt(ObjectRef Source, Guid? Player, ObjectRef? Object, int Amount, bool Combat)
+{
+    internal bool UnknownSource { get; init; }
+}
 
 /// <summary>One spell cast this turn (CR 601.2i), as it was cast.</summary>
 /// <param name="Caster">The <see cref="Players.Player.Id"/> of the player who cast it.</param>

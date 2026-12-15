@@ -95,6 +95,8 @@ public static class PriorityKinds
         if (sorceryWindow && battlefield.OfType<Permanent>().Any(p =>
                 RoomDoor.Offered(p, ctx, new Payments.ManaAvailability(Payments.PaymentContext.For(ctx.Self))).Any()))
             kinds.Add(typeof(UnlockDoorCommand));
+        // CR 116.2b — at any priority, with no sorcery window: its own check, not the one above.
+        if (CanTurnFaceUp(ctx)) kinds.Add(typeof(TurnFaceUpCommand));
         var hasManaSource = battlefield.Any(c =>
             c.Abilities.OfType<IManaAbility>().Any(a => a.CanActivate()));
         if (hasManaSource)
@@ -153,6 +155,20 @@ public static class PriorityKinds
         }
 
         return kinds.ToArray();
+    }
+
+    private static bool CanTurnFaceUp(GameContext ctx)
+    {
+        Payments.ManaAvailability? mana = null;
+        foreach (var player in ctx.AllPlayers)
+        foreach (var card in player.Zones.Battlefield.CardsView)
+        {
+            if (card is not Permanent { IsFaceDown: true } hidden || (hidden.Controller ?? hidden.Owner) != ctx.Self)
+                continue;
+            mana ??= new Payments.ManaAvailability(Payments.PaymentContext.For(ctx.Self));
+            if (TurnFaceUp.Offered(hidden, ctx, mana).Any()) return true;
+        }
+        return false;
     }
 
     /// <summary>

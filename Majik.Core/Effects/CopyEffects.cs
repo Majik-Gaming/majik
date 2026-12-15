@@ -248,7 +248,9 @@ public static class CopyEffects
         // "AttacksThisCombat" represents an instruction for this combat, outside the copiable values.
         var granted = source.ActiveEffects?.GrantedAbilityObjects(source);
         var keywords = source.AbilitiesOnUpFace
-            .Where(ability => granted?.Contains(ability) != true)
+            .Where(ability => granted?.Contains(ability) != true
+                && (ability is not KeywordAbility marker || !BloodthirstReplacement.IsKeyword(marker.Keyword)
+                    || BloodthirstReplacement.IsMarker(marker)))
             .Select(ability => (Name: KeywordAbility.NameOf(ability), Arg: (ability as KeywordAbility)?.Arg))
             .Where(keyword => keyword.Name is not null and not "AttacksThisCombat").ToList();
         var numbers = source.PrintedPowerToughness;
@@ -265,7 +267,8 @@ public static class CopyEffects
             Supertypes = source.Supertypes.ToImmutableHashSet(),
             Abilities = [.. keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Name!) { Value = k.Arg })),
                 .. Keywords((source.UpBackFace?.Keywords ?? Array.Empty<string>()).Where(name =>
-                    !keywords.Any(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))))],
+                    !BloodthirstReplacement.IsKeyword(name)
+                    && !keywords.Any(k => string.Equals(k.Name, name, StringComparison.OrdinalIgnoreCase))))],
             Power = numbers?.Power,
             Toughness = numbers?.Toughness,
         })

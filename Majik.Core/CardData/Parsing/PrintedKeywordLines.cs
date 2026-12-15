@@ -84,7 +84,7 @@ public static class PrintedKeywordLines
         {
             if (line.Length > name.Length && line[name.Length] == '—'
                 && line.StartsWith(name, StringComparison.OrdinalIgnoreCase)
-                && !KeywordTriggers.RequiresValue(name))
+                && !KeywordTriggers.RequiresValue(name) && !Effects.BloodthirstReplacement.IsKeyword(name))
             {
                 keywords.Add(new PrintedKeyword(name, line[name.Length..], null));
                 return true;
@@ -139,6 +139,7 @@ public static class PrintedKeywordLines
 
             if (tail.Length == 0)
             {
+                if (Effects.BloodthirstReplacement.IsKeyword(name)) return false;
                 keyword = new PrintedKeyword(name, null, null);
                 return true;
             }
@@ -154,11 +155,13 @@ public static class PrintedKeywordLines
             var number = Number.Match(tail);
             if (number.Success)
             {
-                keyword = new PrintedKeyword(name, number.Groups[1].Value,
-                    int.TryParse(number.Groups[1].Value, out var n) ? n : null);
+                var digits = number.Groups[1].Value;
+                int? value = int.TryParse(digits, out var n) ? n : null;
+                if (Effects.BloodthirstReplacement.IsKeyword(name) && value is null && digits != "X") return false;
+                keyword = new PrintedKeyword(name, digits, value);
                 return true;
             }
-            if (KeywordTriggers.RequiresValue(name)) return false;
+            if (KeywordTriggers.RequiresValue(name) || Effects.BloodthirstReplacement.IsKeyword(name)) return false;
             var numberThenCost = NumberThenCost.Match(tail);
             if (numberThenCost.Success)
             {

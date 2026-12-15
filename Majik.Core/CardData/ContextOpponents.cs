@@ -94,7 +94,7 @@ public static class ContextOpponents
         {
             if (p == null) continue;
             // CR 102.1 — a player is never their own opponent.
-            if (ReferenceEquals(p, controller)) continue;
+            if (p.Id == controller.Id || controller.Game?.AreOpponents(controller.Id, p.Id) == false) continue;
             // CR 800.4a — a player who has left the game is no longer an opponent.
             if (p.HasLost) continue;
             yield return p;

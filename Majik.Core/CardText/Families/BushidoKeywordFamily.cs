@@ -10,7 +10,7 @@ namespace Majik.Core.CardText;
 /// A whole line of fixed Bushido instances on a single-face creature (CR 702.45a).
 /// Each instance triggers separately (CR 702.45b), so the citation keeps the values in printed order.
 /// </summary>
-public sealed class BushidoKeywordFamily : WholeLineFamily
+public sealed class BushidoKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string One = "1";
     public const string GreaterThanOne = ">1";
@@ -54,6 +54,14 @@ public sealed class BushidoKeywordFamily : WholeLineFamily
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && Values(reading) is { } values
             ? new Seq<AbilityDef>(values.Select(value => (AbilityDef)new AbilityDef.Keyword(Bushido.Keyword) { Value = value }))
+            : null;
+
+    // The numbered keywords that build a trigger from their value (KeywordTriggers.RequiresValue: Bushido, and the other
+    // numbered ones a later family reads) are written as WithKeyword("Name", n); this family owns that one shape, so a
+    // family for another numbered keyword has no writer of its own. A keyword with no value, or a negative one, is not it.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is AbilityDef.Keyword { Value: >= 0 and int value } keyword && KeywordTriggers.RequiresValue(keyword.Name)
+            ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)}, {DefinitionLiterals.Number(value)})")
             : null;
 
     private static int[]? Values(LineReading reading)

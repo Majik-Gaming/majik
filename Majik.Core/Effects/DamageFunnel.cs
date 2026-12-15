@@ -215,14 +215,15 @@ public static class DamageFunnel
     /// </summary>
     private static void Record(object? source, object target, int dealt, bool combat)
     {
-        if (source is not Card card) return;
+        var card = source as Card;
         var targetPlayer = target as Player;
         var targetCard = target as Card;
+        if (card is null && targetPlayer is null) return;
         if (targetPlayer is null && targetCard is null) return;
         var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;
         turn?.RecordDamage(new DamageDealt(
-            card.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)),
-            targetPlayer?.Id, targetCard?.Ref, dealt, combat));
+            card?.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)) ?? default,
+            targetPlayer?.Id, targetCard?.Ref, dealt, combat) { UnknownSource = card is null });
     }
 
     /// <summary>The <see cref="DamageDealtEvent"/> for damage the funnel dealt

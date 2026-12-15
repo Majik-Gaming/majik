@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -49,10 +50,12 @@ public static class GameBuilder
         foreach (var player in players) player.Venture.SetOutsideTheGame(DungeonCatalog.All);
 
         var services = ComposeServices(() => players.ToArray(), setup.Cards);
+        var setupPlayers = setup.Seats.Select(seat => players[IndexOfSeat(seats, seat)]).ToArray();
         var game = new Game(players, services, setup.Options, setup.Clock)
         {
             Spectator = spectator,
-            PlayersAsSetUp = setup.Seats.Select(seat => players[IndexOfSeat(seats, seat)]).ToArray(),
+            PlayersAsSetUp = setupPlayers,
+            TeamsByPlayer = setup.Options.SeatTeams?.ToImmutableDictionary(pair => setupPlayers[pair.Key].Id, pair => pair.Value),
         };
 
         // Whatever the host, the observers and the card builds register is this

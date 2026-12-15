@@ -35,6 +35,9 @@ public static class DefinitionGenerator
     private static readonly Lazy<IReadOnlyList<WholeLineFamily>> Families = new(() =>
         [.. NodeFamilyRegistry.Discover(typeof(DefinitionGenerator).Assembly).OfType<WholeLineFamily>()]);
 
+    /// <summary>The whole-line families of the engine, discovered once, in the registry's order (ordinal by type name).</summary>
+    internal static IReadOnlyList<WholeLineFamily> Readers => Families.Value;
+
     // The engine's top-level type names, each with the card a generated class of that name is for (null for any
     // other type). A generated class takes a name no other type has, and no name of a member of its own.
     private static readonly Lazy<ILookup<string, (Type? Type, string? Card)>> Taken = new(() =>

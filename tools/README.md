@@ -40,7 +40,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | State | Meaning | What it does |
 | --- | --- | --- |
 | `MERGING` | In the merge queue (read from the queue entry; GitHub clears the auto-merge flag when it queues) | nothing |
-| `WAITING` | Checks running, or within 90 s of a push, or left the queue less than a minute ago (the entry clears shortly before the state flips to merged) | nothing |
+| `WAITING` | GitHub is computing mergeability, checks are running, the push was less than 90 s ago, or the pull request recently left the queue | nothing |
 | `OK` | All green, nothing wanted | nothing |
 | `RED` | A required check failed (a CI job or `dco`). A pull request with a failed check keeps auto-merge on and never queues | runs `pr-refresh.sh --rerun-flaky` (known flaky failures, table drift); what it cannot fix gets the label `needs-agent` and one comment naming the failed checks |
 | `CONFLICT` | Conflicts with `main`, so GitHub starts no CI run | runs `pr-refresh.sh`; `NEEDS-AGENT` from it gets the label |
@@ -109,12 +109,12 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
-Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
-and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
-`needs-agent` or a reviewer has started (a comment beginning `<!-- review:start -->`). `hold` does not hide a draft.
+Every open draft is read. A draft with successful `build-test` and `dco`, all other checks successful, neutral or
+skipped, and GitHub reporting `MERGEABLE` with no conflict gets `READY` once per head. The `needs-agent` label
+or a review-start comment (beginning `<!-- review:start -->`) suppresses the event.
 If the required checks passed on the current head but the draft conflicts with `main`, the first pass that sees
 the conflict wakes the session so the builder can refresh. The wake is recorded once per head across restarts.
-A subsequent pass can report `READY` when the conflict clears and the draft meets the usual readiness criteria.
+The shepherd waits for a scheduled pass to confirm mergeability before reporting `READY`.
 Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
 new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
 
@@ -126,9 +126,10 @@ new commit or comment, unless the failing client contract has its own wake. The 
   out of draft, the shepherd leaves its refreshes and triage to the holder, reports its conflicts
   (`HELD`), times it (`hold, no activity for <m> min`), and tracks it to its merge or closure.
 - **`READY`** is said for a green draft (above) and for a green pull request out of draft with no
-  reviewer, once for each head commit. The second needs: no `hold`, no `needs-agent`, no `shepherd`
+  reviewer, once for each head commit. Both require GitHub to report `MERGEABLE` with no conflict. Out of
+  draft the shepherd looks for a pull request with no `hold`, no `needs-agent`, no `shepherd`
   label, no review start comment (`<!-- review:start -->`, which the reviewer posts first), no auto-merge
-  request, no queue entry or queue event, no conflict, and 90 s since the later of the commit time and the
+  request, no queue entry or queue event, and 90 s since the later of the commit time and the
   last pull request update (giving auto-merge time to settle). On a draft only a review start or `needs-agent`
   hides it, not `hold`. A pull request
   whose older comments the poll cannot all read (it reads the last 100) and that has no recorded review
@@ -147,11 +148,10 @@ new commit or comment, unless the failing client contract has its own wake. The 
   [`review-routes.txt`](review-routes.txt) (the umbrella `CLAUDE.md` list of crucial or complex changes, as path
   regexes), else `route reviewer`. Missing routes, incomplete file lists and renames whose source path
   GitHub does not return go to the architect. A row that matches no tracked file fails the tests.
-- **Provider.** `built by claude|codex, review with <the other>`, from the body line `Built by:`, the
-  commits' `Co-Authored-By` trailers, or the legacy Claude Code footer, in that order. With no match it
-  reports `built by unknown`.
-- The open-list poll reads readiness, the first 100 changed files and the latest 50 commit messages together.
-  It does not make another read to emit `READY`. On a rate limit the shepherd exits without retrying.
+- **Provider.** The body's `Built by: Claude` or `Built by: Codex` line supplies the provider. The event names
+  the other provider for review. With no recognized attribution, it reports `built by unknown`.
+- The open-list poll reads readiness, the first 100 changed files and the pull request body together.
+  The shepherd uses that response to emit `READY`. On a rate limit it exits without retrying.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
 `tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
@@ -196,4 +196,4 @@ already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by
 It puts one label on, `needs-agent`, and writes one comment with it. Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
-`engine` shard.
+`factories` shard of `core-tests` (the script checks need no test run of their own, #6111).

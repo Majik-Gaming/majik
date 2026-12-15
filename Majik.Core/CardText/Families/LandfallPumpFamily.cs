@@ -16,7 +16,7 @@ namespace Majik.Core.CardText;
 /// <para>The creature front of a modal double-faced card prints the same line (CR 712.1): its parameters are
 /// <c>front;P;T</c>, and only the front's line is read, never the back's. The back face prints no creature.</para>
 /// </summary>
-public sealed class LandfallPumpFamily : WholeLineFamily
+public sealed class LandfallPumpFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a bonus that leaves toughness alone (+P/+0).</summary>
     public const string PowerOnly = "power only";
@@ -89,6 +89,19 @@ public sealed class LandfallPumpFamily : WholeLineFamily
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Family == Name && Bonus(reading) is var (_, power, toughness)
             ? Seq.Of<AbilityDef>(Ability(power, toughness))
+            : null;
+
+    // The whole frame is compared: the trigger, the self reference (no printed reference), the duration and no target.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is TriggeredAbilityDef
+        {
+            When: TriggerDef.LandEntersUnderYourControl,
+            Effect: EffectDef.ModifyPt { Who: Affected.ThisObject { PrintedReference: null }, Duration: var duration,
+                Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness },
+            Targets.Count: 0,
+        } frame && duration == DurationDef.UntilEndOfTurn && frame == Ability(power.Value, toughness.Value)
+            ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(power.Value)}), new QuantityDef.Fixed({DefinitionLiterals.Number(toughness.Value)}))))")
             : null;
 
     /// <summary>The definition of "Landfall — Whenever a land you control enters, this creature gets +power/+toughness until end of

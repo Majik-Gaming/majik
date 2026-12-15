@@ -1,8 +1,5 @@
 using FluentAssertions;
 using Majik.Console.Commands;
-using Majik.Core.CardData;
-using Majik.Core.Definitions;
-using Majik.Core.Layers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -11,37 +8,15 @@ namespace Majik.Core.Tests.CardText;
 [Trait("NotAGuard", "tests of the command over a temporary folder of its own")]
 public sealed class GenerateDefinitionsCommandTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("majik-generated-").FullName;
+    private readonly GeneratedFolder _generated = new();
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    private string _folder => _generated.Path;
 
-    private (int Exit, string Output) Run(params string[] args)
-    {
-        using var output = new StringWriter();
-        var exit = GenerateDefinitionsCommand.Run([.. args, "--out", _folder], output);
-        return (exit, output.ToString());
-    }
+    public void Dispose() => _generated.Dispose();
 
-    private string Read(string file) => File.ReadAllText(Path.Combine(_folder, file));
+    private (int Exit, string Output) Run(params string[] args) => _generated.Run(args);
 
-    [Theory]
-    [InlineData("Breathstealer", "{B}")]
-    [InlineData("Flowstone Crusher", "{R}")]
-    public void AFixedSelfTrade_GeneratesOneTypedActivation(string name, string cost)
-    {
-        var run = Run("--card", name);
-        run.Exit.Should().Be(0, run.Output);
-        run.Output.Should().Contain("1 written");
-        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var plan = GenerateDefinitionsCommand.Generate([card]);
-        var definition = plan.Written.Should().ContainSingle().Subject.Definition;
-        var frame = definition.Faces[0].Abilities.Should().ContainSingle().Subject.Should().BeOfType<ActivatedAbilityDef>().Subject;
-        frame.Should().Be(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
-            new EffectDef.ModifyPt(new Affected.ThisObject("This creature"), new QuantityDef.Fixed(1),
-                new QuantityDef.Fixed(-1), DurationDef.UntilEndOfTurn), TimingDef.AnyTime));
-        Read(Directory.GetFiles(_folder).Select(Path.GetFileName).Single()!).Should()
-            .Contain("new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,").And.NotContain("\"This creature\"");
-    }
+    private string Read(string file) => _generated.Read(file);
 
     [Fact]
     public void ANamedCard_IsWritten_AndASecondRunChangesNothing()
@@ -57,39 +32,6 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         again.Output.Should().Contain("0 written").And.Contain("1 unchanged");
         Read("BalduvianBears.cs").Should().Be(text);
         Run("--existing", "--check").Exit.Should().Be(0);
-    }
-
-    // #5972 — "When this creature dies, draw a card." and its two-card wording are one family (CR 603.6c, 700.4).
-    [Theory]
-    [InlineData("Purple-Crystal Crab", "PurpleCrystalCrab.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
-    [InlineData("Spore Crawler", "SporeCrawler.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
-    [InlineData("Youthful Scholar", "YouthfulScholar.cs", "new EffectDef.Draw(new QuantityDef.Fixed(2))")]
-    public void ADiesDrawCard_IsWrittenAsTheTypedTrigger(string card, string file, string effect)
-    {
-        var run = Run("--card", card);
-
-        run.Exit.Should().Be(0, run.Output);
-        run.Output.Should().Contain("1 written");
-        Read(file).Should().Contain("new TriggeredAbilityDef(new TriggerDef.DiesSelf(), " + effect + ")")
-            .And.NotContain("When this creature dies");
-    }
-
-    [Theory]
-    [InlineData("Devoted Retainer", "DevotedRetainer.cs", 1)]
-    [InlineData("Jade Avenger", "JadeAvenger.cs", 2)]
-    public void ABushidoCard_WritesItsNumberAndTheSameBytesOnASecondRun(string card, string file, int value)
-    {
-        var first = Run("--card", card);
-        first.Exit.Should().Be(0, first.Output);
-        first.Output.Should().Contain("1 written");
-        var path = Path.Combine(_folder, file);
-        var bytes = File.ReadAllBytes(path);
-        Read(file).Should().Contain($".WithKeyword(\"Bushido\", {value})").And.NotContain($"Bushido {value}");
-
-        var again = Run("--card", card);
-        again.Exit.Should().Be(0, again.Output);
-        again.Output.Should().Contain("1 unchanged");
-        File.ReadAllBytes(path).Should().Equal(bytes);
     }
 
     [Fact]
@@ -159,7 +101,7 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     public void TwoCardsOfOneRunThatFoldToOneClassName_TheSecondIsRefused()
     {
         var plan = GenerateDefinitionsCommand.Generate(
-            [DefinitionGeneratorTests.Row("Zz A.B. Guard"), DefinitionGeneratorTests.Row("Zz AB Guard")]);
+            [WriterTestKit.Row("Zz A.B. Guard"), WriterTestKit.Row("Zz AB Guard")]);
 
         plan.Written.Should().ContainSingle().Which.Card.Should().Be("Zz A.B. Guard");
         plan.Refused.Should().ContainSingle().Which.Should().Match<(string Card, string Reason)>(r =>

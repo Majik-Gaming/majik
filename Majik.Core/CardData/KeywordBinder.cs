@@ -110,11 +110,13 @@ public static class KeywordBinder
         var result = new List<PrintedKeyword>();
         foreach (var name in listed)
         {
-            if (KeywordNames.TryCanonical(name, out var printed) && !KeywordTriggers.RequiresValue(printed))
+            if (KeywordNames.TryCanonical(name, out var printed)
+                && !KeywordTriggers.RequiresValue(printed) && !BloodthirstReplacement.IsKeyword(printed))
                 result.Add(new PrintedKeyword(printed, null, null));
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.
-        result.AddRange(PrintedKeywordLines.Parse(entity.OracleText).Where(k => KeywordTriggers.RequiresValue(k.Name)));
+        result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
+            .Where(k => KeywordTriggers.RequiresValue(k.Name) || IsBloodthirst(k)));
         return result;
     }
 
@@ -130,12 +132,13 @@ public static class KeywordBinder
         BindBlockingRestrictions(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
+        if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
         var prowessCount = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
-            if (kw.Name == SpeedRules.MaxSpeed) continue;
+            if (kw.Name == SpeedRules.MaxSpeed || BloodthirstReplacement.IsKeyword(kw.Name)) continue;
             if (KeywordTriggers.RequiresValue(kw.Name) && card is Permanent
                 && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name)))
             {
@@ -246,6 +249,24 @@ public static class KeywordBinder
             if (creature.Controller == null) creature.SetController(controller);
             card.AddAbility(EvokeFactory.Build(creature));
         }
+    }
+
+    private static bool IsBloodthirst(PrintedKeyword keyword) =>
+        BloodthirstReplacement.IsKeyword(keyword.Name) && (keyword.Parameter == "X"
+            || keyword.Arg is >= 0 && keyword.Parameter is { } parameter && parameter.All(char.IsAsciiDigit));
+
+    // CR 702.54c. A factory's marker and the same printed occurrence are one ability.
+    private static void BindBloodthirst(Permanent card, IReadOnlyList<PrintedKeyword> printed, Player controller)
+    {
+        if (!printed.Any(IsBloodthirst)) return;
+        var values = printed.Where(IsBloodthirst).Select(k => k.Arg).ToArray();
+        var existing = card.AbilitiesOnUpFace.OfType<KeywordAbility>()
+            .Where(k => BloodthirstReplacement.IsKeyword(k.Keyword) && !k.FromNumberedKeywordGrant).ToArray();
+        if (existing.All(BloodthirstReplacement.IsMarker) && values.SequenceEqual(existing.Select(k => k.Arg))) return;
+
+        foreach (var marker in existing) card.RemoveAbility(marker);
+        foreach (var value in values)
+            card.AddAbility(BloodthirstReplacement.Marker(card, controller, value, fromCardData: true));
     }
 
     /// <summary>Reconcile the intrinsic multiset. A layer 6 grant has its own lifetime and instance (CR 613.1f).</summary>

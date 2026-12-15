@@ -676,6 +676,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
                     ? (PriorityAction?)CastCostRemap.Rebind(cs, clonedCard, _seat, cs.Targets, ctx.AllPlayers) ?? PriorityAction.Pass
                     : PriorityAction.Pass, // not found → pass (safe fallback)
 
+            // CR 116.2b — the sandbox's copy of the face-down permanent, never the live one.
+            PriorityAction.TurnFaceUp up => SimMove.RebindTurnFaceUp(up, ctx) ?? PriorityAction.Pass,
+
             _ => action, // Pass, ActivateManaAbility, ActivateAbility: return as-is
         };
     }

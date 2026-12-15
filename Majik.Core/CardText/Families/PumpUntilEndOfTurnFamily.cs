@@ -8,7 +8,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2). This frame reads a
 /// creature's own entry with one unrestricted creature target (CR 603.6a, 603.3d, 608.2b).</summary>
-public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily
+public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "pump-until-end-of-turn";
     internal const string Enters = "enters";
@@ -93,6 +93,18 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         EntersFrame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    // The whole frame is compared, never a part of it: the trigger, the target and its slot, and the duration.
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is TriggeredAbilityDef
+        {
+            Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power, Toughness: QuantityDef.Fixed { Value: >= 0 } toughness },
+        } frame && frame == Frame(power.Value, toughness.Value)
+            ? AbilitySourceCall.Needing("WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),\n"
+                + $"            new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed({DefinitionLiterals.Number(power.Value)}), "
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(toughness.Value)}), DurationDef.UntilEndOfTurn),\n"
+                + "            Seq.Of(TargetSpec.CreaturePermanent)))", "Majik.Core.Layers", "Majik.Core.Targeting")
+            : null;
 
     internal static TriggeredAbilityDef? EntersFrame(LineReading reading)
     {
