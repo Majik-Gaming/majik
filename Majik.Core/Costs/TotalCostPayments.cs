@@ -311,13 +311,10 @@ public static class TotalCostPayments
     }
 
     /// <summary>
-    /// The ways <paramref name="spell"/>'s kinds could pay part of
-    /// <paramref name="total"/>: for 1, 2, ... objects in the order
-    /// <see cref="ChooseAsync"/> offers them, what is left and what is tapped.
-    /// The largest first. The offer asks whether the player's mana pays any
-    /// rest; a bot's answer is sized by the same order
-    /// (<see cref="TotalCostPaymentHint.Needed"/>), so a spell offered because
-    /// of a plan is one the bot then pays that way.
+    /// The cast offer checks prefixes of the same ordered subset used for
+    /// <see cref="TotalCostPaymentHint.Recommended"/>, largest first. Each
+    /// plan gives the mana left to pay and the objects reserved for payment.
+    /// The player's prompt can also list objects outside that subset.
     /// </summary>
     public static IEnumerable<TotalCostPaymentPlan> Plans(ICard spell, Player caster, ManaCost total, IAlternativeCost? alternative,
         IReadOnlyList<IPaysPartOfTotal>? already = null)
@@ -359,8 +356,8 @@ public static class TotalCostPayments
         }
     }
 
-    // What the prompt offers: the kind's candidates that could each pay for
-    // one mana of the rest, less what another cost of this cast uses.
+    // The subset used by Plans and the bot. Every member can pay one mana
+    // together with the others, leaving enough cards for escape.
     private static IReadOnlyList<ICard> Offered(
         TotalCostPaymentKind kind, ICard spell, Player caster, ManaCost rest, IAlternativeCost? alternative, HashSet<ICard> used)
     {

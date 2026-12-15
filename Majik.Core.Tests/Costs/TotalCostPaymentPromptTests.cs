@@ -60,6 +60,77 @@ public sealed class TotalCostPaymentPromptTests
 
     // ── The menu and what may be chosen ─────────────────────────────────
 
+    // CR 601.2f-h: of {1}{G} only the {1} admits a white creature,
+    // artifact or graveyard card. A green creature raises the convoke
+    // maximum to two, but the two white creatures still cannot pay together.
+    [Theory]
+    [InlineData("Convoke", "Savannah Lions", false)]
+    [InlineData("Convoke", "Savannah Lions", true)]
+    [InlineData("Improvise", "Ornithopter", false)]
+    [InlineData("Delve", "Opt", false)]
+    public async Task OneGenericMana_EitherObjectCanPayIt_ButNeverBoth(string keyword, string name, bool withGreen)
+    {
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var spell = game.Place(caster, "Grizzly Bears", ZoneType.Hand);
+        spell.AddAbility(new KeywordAbility(keyword, spell, caster));
+        var zone = keyword == "Delve" ? ZoneType.Graveyard : ZoneType.Battlefield;
+        var first = game.Place(caster, name, zone);
+        var second = game.Place(caster, name, zone);
+        var theirs = game.Place(game.Bob, name, zone);
+        var green = withGreen ? Creature(game, caster, "Grizzly Bears") : null;
+        game.AddMana(caster, "{G}");
+        var seeing = Watch(game, caster);
+        seeing.Answer = request =>
+        {
+            request.Candidates.Should().BeEquivalentTo(green is null
+                ? new object[] { first, second } : new object[] { first, second, green });
+            request.Max.Should().Be(withGreen ? 2 : 1);
+            Check(caster, request).IsLegal.Should().BeTrue();
+            Check(caster, request, first).IsLegal.Should().BeTrue();
+            Check(caster, request, second).IsLegal.Should().BeTrue();
+            Check(caster, request, theirs).IsLegal.Should().BeFalse();
+            Check(caster, request, first, first).IsLegal.Should().BeFalse();
+            var refusal = Check(caster, request, first, second);
+            refusal.IsLegal.Should().BeFalse();
+            if (withGreen) refusal.Problem.Should().Contain("only 1 of the 2");
+            return [second];
+        };
+
+        (await game.CastAsync(caster, spell)).Should().BeTrue();
+        seeing.Requests.Should().ContainSingle(r => r.PaysPartOfTotal != null);
+        if (zone == ZoneType.Graveyard)
+            (first.Zone, second.Zone).Should().Be((ZoneType.Graveyard, ZoneType.Exile));
+        else
+            (((Permanent)first).IsTapped, ((Permanent)second).IsTapped).Should().Be((false, true));
+        if (green != null) green.IsTapped.Should().BeFalse();
+    }
+
+    // CR 601.2g-h, 702.51a: the Pilgrim can pay {1} by convoking, but
+    // only its mana ability can pay {W}. It cannot do both.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Convoke_TheOnlyWhiteSource_CanPayGenericButLeavesNoWhiteMana(bool convokeWithPilgrim)
+    {
+        using var game = new TestGame();
+        var guardian = game.Place(game.Alice, "Ledev Guardian", ZoneType.Hand);
+        var bears = Enumerable.Range(0, 3).Select(_ => Creature(game, game.Alice, "Grizzly Bears")).ToList();
+        var pilgrim = Creature(game, game.Alice, "Avacyn's Pilgrim");
+        var seeing = Watch(game, game.Alice);
+        seeing.Answer = _ => [bears[0], bears[1], convokeWithPilgrim ? pilgrim : bears[2]];
+
+        var cast = await game.CastAsync(game.Alice, guardian);
+
+        var request = seeing.Requests.Single(r => r.PaysPartOfTotal != null);
+        request.Candidates.Should().HaveCount(4).And.Contain(pilgrim);
+        request.Max.Should().Be(3);
+        request.PaysPartOfTotal!.Recommended.Should().Equal(bears);
+        cast.Should().Be(!convokeWithPilgrim);
+        guardian.Zone.Should().Be(cast ? ZoneType.Stack : ZoneType.Hand);
+        bears.Append(pilgrim).Should().OnlyContain(c => c.IsTapped == cast);
+    }
+
     /// <summary>Stoke the Flames {2}{R}{R}: three Savannah Lions (only {1}), a
     /// Raging Goblin ({R}). Every creature is on the menu; three can pay
     /// together, and the answers are judged by whether each pays.</summary>
