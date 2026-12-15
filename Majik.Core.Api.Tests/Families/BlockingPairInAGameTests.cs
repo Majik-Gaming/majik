@@ -1,6 +1,9 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -20,8 +23,13 @@ namespace Majik.Core.Api.Tests.Families;
 /// refuses, what a declaration prompt offers, and how long each rule lasts. A restriction is checked only as blockers
 /// are declared (CR 509.1h, 506.4): a creature already blocking stays blocking.
 /// </summary>
+[Trait("Category", "Guard")]
+[CatalogOwner(typeof(BlockingPairFamily))]
+[PlaysFamily(BlockingPairFamily.FamilyName)]
 public sealed class BlockingPairInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     private static BlockPlan Block(Permanent attacker, params Permanent[] blockers) =>

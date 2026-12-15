@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sunweb	hash	64fb3db1d78c870d	
+Sunweb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Wall 5/6
+Sunweb	1	family:combat-keyword(defender)	Defender
+Sunweb	2	family:combat-keyword(flying)	Flying
+Sunweb	3	family:blocking-pair(block;creatures with power 2 or less)	This creature can't block creatures with power 2 or less.

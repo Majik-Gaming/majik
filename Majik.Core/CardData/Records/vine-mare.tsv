@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vine Mare	hash	59838f7129f34027	
+Vine Mare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elemental Horse 5/3
+Vine Mare	1	family:static-keyword(hexproof)	Hexproof
+Vine Mare	2	family:blocking-pair(by;black creatures)	This creature can't be blocked by black creatures.

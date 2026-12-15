@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mudbrawler Raiders	hash	fb6d7833d2366dee	
+Mudbrawler Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R/G}{R/G} Creature — Goblin Warrior 3/3
+Mudbrawler Raiders	1	family:blocking-pair(by;blue creatures)	This creature can't be blocked by blue creatures.

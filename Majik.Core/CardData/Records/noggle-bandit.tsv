@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noggle Bandit	hash	29bf9297816f530a	
+Noggle Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R}{U/R} Creature — Noggle Rogue 2/2
+Noggle Bandit	1	family:blocking-pair(except;creatures with defender)	This creature can't be blocked except by creatures with defender.

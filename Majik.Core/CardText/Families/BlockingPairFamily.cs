@@ -54,6 +54,7 @@ public sealed class BlockingPairFamily : WholeLineFamily
     {
         Info = Info with
         {
+            Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#6138",
             Exclusions = [new(Scenario.Replacement, "CR 509.1b, 614.1: checking a declaration is a rules check with no event to replace")],
         };
@@ -204,6 +205,16 @@ public sealed class BlockingPairFamily : WholeLineFamily
 
     protected override string SelfOf(CardEntity? card) => "This creature";
 
+    /// <summary>The reading of a citation as the card prints it: the card's own line with these parameters, which says how it names
+    /// itself.</summary>
+    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    {
+        var reading = base.Uncite(citation, card);
+        if (reading is null || card is null) return reading;
+        return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => ReadLine(line.RecordText, card))
+            .FirstOrDefault(found => found?.Parameters == reading.Parameters);
+    }
+
     /// <summary>Gives the printed lines of a card built from its text to the permanent, as its own static abilities.</summary>
     internal static void Bind(ICard card, CardEntity entity, ContinuousEffectsService? effects)
     {
@@ -211,13 +222,20 @@ public sealed class BlockingPairFamily : WholeLineFamily
             || !text.Contains("can't block", StringComparison.Ordinal) && !text.Contains("can't be blocked", StringComparison.Ordinal)) return;
 
         var family = new BlockingPairFamily();
-        var context = new FrameBuildContext(permanent, faceOrdinal: 0, effects);
         foreach (var line in LineSplitter.Lines(text))
         {
             if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading || Frames(reading, entity) is not { } frames) continue;
-            context.SourceParagraph = new FaceParagraph(line.Number, line.Text);
-            foreach (var frame in frames) frame.Materialize(context);
+                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
+    }
+
+    /// <summary>Makes the rules a reading stands for the creature's own static abilities, from the printed line.</summary>
+    internal static void Give(LineReading reading, CardEntity entity, Permanent permanent, ContinuousEffectsService effects,
+        int lineNumber, string lineText)
+    {
+        if (Frames(reading, entity) is not { } frames) return;
+        var context = new FrameBuildContext(permanent, faceOrdinal: 0, effects) { SourceParagraph = new FaceParagraph(lineNumber, lineText) };
+        foreach (var frame in frames) frame.Materialize(context);
     }
 }

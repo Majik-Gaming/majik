@@ -1,0 +1,5 @@
+card	line	proved by	text
+Beloved Princess	hash	46fa98b5f4aa036f	
+Beloved Princess	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Noble 1/1
+Beloved Princess	1	family:combat-keyword(lifelink)	Lifelink
+Beloved Princess	2	family:blocking-pair(by;creatures with power 3 or greater)	This creature can't be blocked by creatures with power 3 or greater.
