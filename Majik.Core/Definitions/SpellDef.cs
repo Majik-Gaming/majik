@@ -46,7 +46,7 @@ public sealed record SpellDef : IDefinitionData
                 resolution with
                 {
                     // A template can also be executed without a stack context.
-                    Controller = resolution.YouOf(builtFor!),
+                    Controller = builtFor is null ? resolution.Controller : resolution.YouOf(builtFor),
                     ChosenTargets = chosen.Targets,
                     ChosenModes = chosen.ModeIndexes ?? (chosen.ModeIndex is { } mode ? [mode] : null),
                     ChosenX = chosen.X,

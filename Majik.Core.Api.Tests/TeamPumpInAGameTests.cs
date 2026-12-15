@@ -96,6 +96,29 @@ public sealed class TeamPumpInAGameTests
     }
 
     [Fact]
+    public async Task LandThatStopsBeingACreatureKeepsTheBonusForWhenItIsOneAgain()
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var land = (Permanent)game.Place(game.Alice, "Plains");
+        var effects = game.Services.Effects;
+        var before = effects.RegisteredEffects.ToHashSet();
+        TypeEffects.RegisterLandAnimation(effects, land, null, 2, 3, grantsHaste: false);
+        var animation = effects.RegisteredEffects.Where(e => !before.Contains(e)).ToList();
+        await Cast(game, "Glorious Charge", "1W");
+        await game.ResolveAsync();
+        AssertStats(3, 4, land);
+
+        foreach (var effect in animation) effects.Unregister(effect);
+        Assert.False(land.IsEffectivelyCreature());
+
+        // CR 611.2c: the set was fixed at resolution, so the same object still has the bonus.
+        TypeEffects.RegisterLandAnimation(effects, land, null, 2, 3, grantsHaste: false);
+        AssertStats(3, 4, land);
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
+        AssertStats(2, 3, land);
+    }
+
+    [Fact]
     public async Task ReverberateCopyPumpsOnlyTheCopyControllersTeam()
     {
         using var game = new TestGame(carol: new TestSeat());
