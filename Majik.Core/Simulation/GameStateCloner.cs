@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Simulation;
@@ -91,7 +92,7 @@ public static class GameStateCloner
         // CardsView (no-copy) instead of GetCards (defensive copy per zone per
         // clone): safe here — nothing mutates the SOURCE zones during the walk
         // (clones are added to the CLONE player's zones).
-        foreach (var p in players)
+        foreach (var p in ApnapOrdering.Players(players, activePlayer: null))
         {
             var clonePlayer = playerMap[p];
             foreach (var zoneType in AllZoneTypes)
@@ -104,7 +105,7 @@ public static class GameStateCloner
                     {
                         originalById[src.InstanceId] = src;
                         cardMap[src.InstanceId] = assigned;
-                        ((Zone)clonePlayer.Zones.GetZone(zoneType)).Place(assigned, index: null);
+                        ZoneService.InstallCopiedCard(assigned, (Zone)clonePlayer.Zones.GetZone(zoneType));
                         continue;
                     }
                     // A copy's library card that was never needed is bound
@@ -114,7 +115,7 @@ public static class GameStateCloner
                     originalById[src.InstanceId] = src;
                     var cc = src.CloneForSim();
                     cardMap[cc.InstanceId] = cc;
-                    ((Zone)clonePlayer.Zones.GetZone(zoneType)).Place(cc, index: null);
+                    ZoneService.InstallCopiedCard(cc, (Zone)clonePlayer.Zones.GetZone(zoneType));
                     // CR 708.9 / 712.8a — the card a face-down or back-face
                     // object stands for is in no zone list; it is copied too,
                     // so a move in the copy moves the copy's card.

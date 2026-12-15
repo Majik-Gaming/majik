@@ -498,6 +498,18 @@ public partial class ZoneService
     }
 
     /// <summary>
+    /// Install an object already in this zone in the game being copied (CR 400.7).
+    /// Its zone and incarnation were copied before it was bound to a list, so
+    /// adding it to that list causes no entry replacements or move announcements.
+    /// </summary>
+    internal static void InstallCopiedCard(Card card, Zone destination)
+    {
+        if (card.Zone != destination.Type || card.HeldBy is not null)
+            throw new InvalidOperationException("A copied card must already be in the destination zone and still need a list.");
+        destination.Place(card, index: null);
+    }
+
+    /// <summary>
     /// #4510 — put <paramref name="card"/> into <paramref name="destination"/>
     /// as a starting position (<see cref="Majik.Core.Game.Game.Place"/>): the
     /// commit of a move without the move. Nothing replaces it and nothing is
