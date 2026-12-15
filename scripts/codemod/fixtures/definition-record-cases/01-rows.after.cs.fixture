@@ -1,0 +1,36 @@
+using System;
+
+namespace Cases;
+
+/// <summary>The earlier examples.</summary>
+internal static class Earlier
+{
+    internal sealed class ModeDefCase : RecordCase<ModeDef>
+    {
+        protected override ModeDef Make() => new ModeDef("a");
+    }
+
+    internal sealed class EffectDefDrawCase : RecordCase<EffectDef.Draw>
+    {
+        protected override EffectDef.Draw Make() => new EffectDef.Draw(2);
+    }
+
+    internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
+    {
+        protected override EffectDef.Tap Make() => (EffectDef.Tap)EffectDef.Pump(1);
+    }
+
+    internal sealed class ChoiceCase : RecordCase<Choice>
+    {
+        protected override Choice Make() => Picked();
+    }
+
+    internal sealed class WideCase : RecordCase<Wide>
+    {
+        protected override Wide Make() => new Wide(
+            1,
+            2);
+    }
+
+    private static Choice Picked() => new(3);
+}
