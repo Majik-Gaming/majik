@@ -83,7 +83,8 @@ public static class PrintedKeywordLines
         foreach (var name in NamesLongestFirst)
         {
             if (line.Length > name.Length && line[name.Length] == '—'
-                && line.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+                && line.StartsWith(name, StringComparison.OrdinalIgnoreCase)
+                && !KeywordTriggers.RequiresValue(name))
             {
                 keywords.Add(new PrintedKeyword(name, line[name.Length..], null));
                 return true;
@@ -157,6 +158,7 @@ public static class PrintedKeywordLines
                     int.TryParse(number.Groups[1].Value, out var n) ? n : null);
                 return true;
             }
+            if (KeywordTriggers.RequiresValue(name)) return false;
             var numberThenCost = NumberThenCost.Match(tail);
             if (numberThenCost.Success)
             {

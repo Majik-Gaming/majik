@@ -175,15 +175,22 @@ public static class TokenFactory
 
         foreach (var kw in spec.Keywords ?? Array.Empty<string>())
         {
+            if (KeywordTriggers.RequiresValue(kw)) KeywordTriggers.ValidateValue(kw, value: null);
             token.AddAbility(new KeywordAbility(kw, token, controller));
             // CR 702.73a, 111.4 — a token created with changeling is every creature type, in every zone.
             if (string.Equals(kw, Changeling.Keyword, StringComparison.OrdinalIgnoreCase)) Changeling.Define(token);
         }
         foreach (var type in spec.ExtraTypes ?? Array.Empty<CardType>()) token.AddCardType(type);
         foreach (var supertype in spec.Supertypes ?? Array.Empty<CardSupertype>()) token.AddSupertype(supertype);
+        List<CardData.Parsing.PrintedKeyword>? numbered = null;
         if (spec.Abilities is { } abilities)
         {
-            foreach (var ability in abilities(token, controller)) token.AddAbility(ability);
+            foreach (var ability in abilities(token, controller))
+            {
+                token.AddAbility(ability);
+                if (ability is KeywordAbility k && KeywordTriggers.RequiresValue(k.Keyword))
+                    (numbered ??= []).Add(new(k.Keyword, k.Parameter, k.Arg));
+            }
         }
         // CR 111.4, 702 — a keyword the token is created with is the ability it
         // stands for, not only the word. Bound after the abilities above, so a
@@ -201,6 +208,8 @@ public static class TokenFactory
         }
         if (prowessCount > 0 && controller.Game?.Services.Effects is { } effects)
             CardData.KeywordBinder.BindProwess(token, prowessCount, controller, effects);
+        if (numbered is not null)
+            CardData.KeywordBinder.BindNumberedTriggers(token, numbered, controller, effects: null, bindMarkers: false);
         // CR 707.2 — what a copy of this token copies: the characteristics
         // the effect that created it gave it.
         token.TokenDefinition = spec;
@@ -219,9 +228,9 @@ public static class TokenFactory
     {
         var copied = snapshot.Spec;
         var values = copied.Values;
-        var numbered = copied.KeywordValues.Distinct().ToArray();
+        var numbered = copied.KeywordValues;
         var makeAbilities = snapshot.CreateAbilities;
-        var seen = numbered.Select(k => k.Keyword).ToHashSet();
+        var seen = numbered.Select(k => k.Keyword).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return new TokenSpec(
             Name: values.Name,
             Power: values.Power ?? 0,
