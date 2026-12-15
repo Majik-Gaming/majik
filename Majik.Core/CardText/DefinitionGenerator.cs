@@ -79,7 +79,13 @@ public static class DefinitionGenerator
     }
 
     /// <summary>The definition of a card of the card data, or why the generator writes none.</summary>
-    public static GenerationResult Generate(CardEntity row) => Generate(row, replacing: null);
+    public static GenerationResult Generate(CardEntity row)
+    {
+        var result = Generate(row, replacing: null);
+        if (result.Card is null && (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace)))
+            throw new InvalidOperationException($"{row.Name}: the definition generator refused the card without a reason.");
+        return result;
+    }
 
     /// <summary>Whether generation would succeed after removing the card's hand-written registration.</summary>
     internal static bool CanGenerateReplacing(CardEntity row, Type registration) =>

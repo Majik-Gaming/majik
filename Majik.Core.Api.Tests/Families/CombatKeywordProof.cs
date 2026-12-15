@@ -29,11 +29,12 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
     public override void Arrange(LineReading node, Scene scene) =>
         scene.Facts.Add(CaseKey, new CombatCase(node, DefinitionOf(node)));
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var games = (CombatCase)scene.Facts[CaseKey]!;
         var expected = KeywordsOf(games.Reading);
-        var definition = node == games.Reading ? games.Definition : DefinitionOf(node);
+        var definition = omitLine ? CardDefinition.Creature(HostName, "{0}", 2, 2).Build()
+            : node == games.Reading ? games.Definition : DefinitionOf(node);
         // The mutant gets the original's combat declarations, opponents and checks.
         var subject = new CombatSubject(HostName, Variant.Plain, expected.Contains, true, definition, games.Checks);
         foreach (var keyword in expected) await Plays(subject, keyword);

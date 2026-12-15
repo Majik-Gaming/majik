@@ -31,13 +31,13 @@ public sealed class EquippedCreatureGetsProof : WholeLineProof<EquippedCreatureG
         scene.Facts[Theirs] = game.Place(game.Bob, EquippedCreatureGetsLinesInAGameTests.Host);
     }
 
-    protected override Task PlayReading(LineReading node, Scene scene)
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (power, toughness) = EquippedCreatureGetsLinesInAGameTests.Change(node.Parameters);
         var game = scene.Game;
         var blade = game.Place(scene.You, new Artifact(Equipment.Name, "{1}", subtypes: [CardSubtype.Equipment]));
         using var scope = game.Game.EnterScope();
-        game.Services.Effects.Register(PtEffects.AttachedBoost(blade, power, toughness));
+        if (!omitLine) game.Services.Effects.Register(PtEffects.AttachedBoost(blade, power, toughness));
         blade.AttachTo((Permanent)scene.Facts[Equipped]!);
         return Task.CompletedTask;
     }

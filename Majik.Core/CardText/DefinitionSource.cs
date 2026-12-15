@@ -15,6 +15,9 @@ namespace Majik.Core.CardText;
 /// </summary>
 public static class DefinitionSource
 {
+    /// <summary>The exact UTF-8 bytes written by the generator, without a byte order mark.</summary>
+    public static byte[] WriteBytes(GeneratedCard card) => Encoding.UTF8.GetBytes(Write(card));
+
     /// <summary>The file text of a generated card.</summary>
     /// <exception cref="NotSupportedException">The definition has an ability this writer has no call for.</exception>
     public static string Write(GeneratedCard card)
