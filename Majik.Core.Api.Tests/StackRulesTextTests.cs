@@ -61,6 +61,26 @@ public class StackRulesTextTests
     }
 
     [Fact]
+    public async Task ANewCardLabelDoesNotRepeatTheCostOnTheStackOrChangeTheEvent()
+    {
+        _game.SetTurn(_alice);
+        var source = _game.Place(_alice, "Trip Noose");
+        var target = _game.Place(_bob, "Grizzly Bears");
+        var ability = source.Abilities.OfType<ActivatedAbility>().Single();
+        StateSnapshotter.SnapshotCard(source, _bob).Abilities.Single(a => a.Id == ability.Id)
+            .Description.Should().Be("{2}, {T}: Tap target creature.");
+
+        _game.AddMana(_alice, "2");
+        (await _game.ActivateAsync(_alice, ability, target)).Should().BeTrue();
+        var stack = _game.Services.Stack;
+        var dto = Top(stack, _bob);
+        dto.Description.Should().Be("Trip Noose: ability");
+        dto.RulesText.Should().Be("{2}, Tap Trip Noose: Trip Noose: ability");
+        EventPayloadBuilder.Build(new StackObjectAddedEvent(stack.Top!), _bob)
+            .GetProperty("description").GetString().Should().Be(dto.Description);
+    }
+
+    [Fact]
     public void ATriggeredAbility_ShipsItsText_AndTheIdTheTriggeredEventCarried()
     {
         var bear = OnBattlefield(new Creature("Bear", "{1}{G}", 2, 2));

@@ -143,16 +143,19 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool IsRestoredOccurrence { get; private set; }
 
     /// <summary>
-    /// Whether the program is the whole of this ability: it holds no target, mode, division, "may",
-    /// limit, intervening "if" or face gate of its own, and no choice has been made for the firing
-    /// (CR 603.3c, 603.3d, 603.4, 603.5). A program that is more than that is restored when its
-    /// builder is known to bind each of them, not before.
+    /// Whether the program is the whole of this ability: it holds no mode, division, "may", limit,
+    /// intervening "if" or face gate of its own, and no target, choice or mode beyond the ones the
+    /// program builds (CR 603.3c, 603.3d, 603.4, 603.5). A program that is more than that is restored
+    /// when its builder is known to bind each of them, not before. The targets a program builds are
+    /// chosen as the firing goes on the stack, so a firing waiting holds none and a stacked one holds
+    /// one list for each requirement (CR 603.3d, 115.1); the binder maps them.
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
-        GetType() == typeof(TriggeredAbility)
-        && _held.Slots.Count == 0 && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
+        GetType() == typeof(TriggeredAbility) && Program is { } program
+        && _chosenModes is null && _chosenDamageDivision is null && ModalPlay is null
         && OptionalPrompt is null && OnceEachTurnLine is null && RoomDoorOrdinal is null && !IsReflexive
-        && TargetRequests.Count == 0 && ModeRequest is null && DamageDivision is null && _targets.Count == 0
+        && TargetRequests.Count == program.Targets && ModeRequest is null && DamageDivision is null && _targets.Count == 0
+        && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && InterveningIf is null && ActiveWhen is null && _targetRequestsFor is null && _interveningIfFor is null;
 
     public DateTime Timestamp { get; private set; }
@@ -684,12 +687,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// This ability, built for a copy of the game, takes the firing <paramref name="occurrence"/>
     /// (#6048): its stamps for the stack entry or the queue, its controller and what its event named,
     /// mapped to the copy by the caller. It is a firing of <paramref name="registered"/>, the copy's
-    /// own registration of the ability, when the copy has one.
+    /// own registration of the ability, when the copy has one. <paramref name="targets"/> are the
+    /// ones its original chose as it went on the stack, held as they were and mapped to the copy
+    /// (CR 603.3d, 400.7); none for a firing still waiting.
     /// </summary>
     internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence, Player? controller,
-        TriggerFiring firing, TriggeredAbility? registered)
+        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null)
     {
         _firingOf = registered;
+        if (targets is not null) _held = targets;
         IsRestoredOccurrence = true;
         Firing = firing;
         SourceObject = occurrence.SourceObject;
