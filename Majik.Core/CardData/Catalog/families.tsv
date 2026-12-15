@@ -3,7 +3,7 @@ adapt	1	0	22	22	per-card games	unowned	activated		5/6	0	per-card games	the six s
 amass	6	0	23	23	per-card games	unowned	spell		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3377	183	19553	19708	-		keyword		-	-	-	
+candidate	3376	183	19475	19629	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 combat-keyword	11	0	7873	7945	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -58,6 +58,7 @@ royal-role	1	0	2	2	per-card games	unowned	triggered		0/6	0	per-card games	not re
 sacrifice-for-a-basic-land	2	0	9	9	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 scavenge	1	0	14	14	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 scry	4	0	67	67	per-card games	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
+static-keyword	1	1	78	79	family proved	#5945	keyword	1	5/5	1	definition-built	
 surveil	5	0	62	62	per-card games	unowned	triggered		5/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 tap-for-mana	41	0	1317	1319	per-card games	unowned	mana		5/5	1	per-card games	proved per card: the readings and mutations are not audited yet (L16)
 tap-for-mana-and-damage	20	0	26	26	per-card games	unowned	mana		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)

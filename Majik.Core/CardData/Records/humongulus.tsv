@@ -1,0 +1,4 @@
+card	line	proved by	text
+Humongulus	hash	28b33adefab5727d	
+Humongulus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Homunculus 2/5
+Humongulus	1	family:static-keyword(hexproof)	Hexproof

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scaled Behemoth	hash	47381b93cab2141c	
+Scaled Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Crocodile 6/7
+Scaled Behemoth	1	family:static-keyword(hexproof)	Hexproof
