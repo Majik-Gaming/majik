@@ -38,6 +38,7 @@ public sealed class SnowIsNotGenericGuardTests
         ["Combine"] = c => ManaCost.Parse("{1}").Combine(c),
         ["WithPlainPips"] = c => c.WithPlainPips(0, 0, 0, 0, 0, 0),
         ["WithGeneric"] = c => c.WithGeneric(0),
+        ["WithSymbols"] = c => c.WithSymbols(0, 0, 0, 0, 0, 0, [], [], []),
         ["PayPhyrexian"] = c => c.PayPhyrexian([ManaColor.Green]),
         ["WithColoredFoldedToGeneric"] = c => c.WithColoredFoldedToGeneric(),
         ["WithSpendColors"] = c => c.ForPaymentBy(Anyone()),

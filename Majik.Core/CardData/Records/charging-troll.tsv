@@ -1,0 +1,5 @@
+card	line	proved by	text
+Charging Troll	hash	4d9ae30fa8dc8612	
+Charging Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Troll 3/3
+Charging Troll	1	family:combat-keyword(vigilance)	Vigilance
+Charging Troll	2	family:regenerate-self({G})	{G}: Regenerate this creature.

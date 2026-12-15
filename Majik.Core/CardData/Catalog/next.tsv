@@ -1,5 +1,5 @@
 rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
-1	definition	definition	179	180	4308.231	10255	18781	#4625	needs a definition
+1	definition	definition	155	156	4284.231	10231	18743	#4625	needs a definition
 2	row:f49be9588792	candidate row	19	10	18.000	27	27	#4890	Landfall — Whenever a land you control enters, this creature gets +N/+N until end of turn.
 3	node:18e2cf45c58d	candidate node	18	3	28.725	104	104		keyword: Convoke
 4	node:cea614e28011	candidate node	18	5	14.088	34	34		keyword: Exalted
@@ -201,7 +201,7 @@ rank	unit	kind	unlocks	completes	share	cards	lines	owner	unit text
 200	row:c0cd49257664	candidate row	4	1	2.500	4	4	unowned	When this creature enters, it endures N.
 201	row:204fe02b9bb0	candidate row	4	0	2.367	6	6	unowned	Other creatures you control with flying get +N/+N.
 202	row:0111258eb023	candidate row	4	0	1.333	4	4	unowned	When this land enters, sacrifice it unless you pay {M}.
-203	family:combat-keyword	family	3	711	3429.139	6693	7945	#5882	combat-keyword
+203	family:combat-keyword	family	3	712	3429.639	6693	7945	#5882	combat-keyword
 204	family:counter-target-spell	family	3	15	35.333	57	57	unowned	counter-target-spell
 205	row:0d5e1b0e1fc1	candidate row	3	10	26.250	47	47	unowned	Echo {M}
 206	row:63a4eebf809e	candidate row	3	0	16.667	41	41	unowned	Disguise {M}
