@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   in the controller's graveyard is chosen then (removed with no legal
 ///   target, CR 603.3d), and it returns that card to the battlefield under
 ///   their control with a <see cref="CounterType.Finality"/> counter on it
-///   (CR 122.1m). Only on the no-game direct-resolution path does it pick
+///   (CR 122.1h). Only on the no-game direct-resolution path does it pick
 ///   the first eligible card in the graveyard.</item>
 /// </list>
 ///
@@ -70,7 +70,7 @@ namespace Majik.Core.CardData.Factories;
 /// <b>Finality counter wiring</b>: the factory eagerly calls
 /// <see cref="FinalityCounterReplacement.Register"/> on the supplied
 /// <see cref="ReplacementBus"/> so the die-redirect is in place for any
-/// finality-marked permanent Zoraline returns (CR 122.1m — a permanent with
+/// finality-marked permanent Zoraline returns (CR 122.1h — a permanent with
 /// a finality counter that would die is exiled instead). Idempotent.
 /// </para>
 ///
@@ -103,7 +103,7 @@ public static class ZoralineCosmosCallerFactory
         Create(owner, triggers: null, zoneService: null,
             replacements: null);
 
-    /// <summary>The real game's build (#4006): finality counters (CR 122.1m) are a rule of the game once a card can put them, registered on the game's bus when the card is built and kept after it leaves; the counters it puts go through the bus of the game they are put in (CountersService).</summary>
+    /// <summary>The real game's build (#4006): finality counters (CR 122.1h) are a rule of the game once a card can put them, registered on the game's bus when the card is built and kept after it leaves; the counters it puts go through the bus of the game they are put in (CountersService).</summary>
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
@@ -145,7 +145,7 @@ public static class ZoralineCosmosCallerFactory
 
         // Finality counter infrastructure — register the global die-redirect
         // (idempotent). Without this, the counter ability 3 stamps does
-        // nothing on the returned permanent's eventual death (CR 122.1m).
+        // nothing on the returned permanent's eventual death (CR 122.1h).
         if (replacements != null)
         {
             FinalityCounterReplacement.Register(replacements);
@@ -289,7 +289,7 @@ public static class ZoralineCosmosCallerFactory
                         await Fx.ReturnFromGraveyardToBattlefieldAsync(pick, controller, returnRc, ResolvingGame.Zones(returnRc, zoneService))
                             .ConfigureAwait(false);
 
-                        // "With a finality counter on it" — CR 122.1m. Route
+                        // "With a finality counter on it" — CR 122.1h. Route
                         // through CountersService.Add so the placement publishes
                         // its post-commit event and honours the replacement bus.
                         if (pick is Permanent finalityTarget)

@@ -135,9 +135,12 @@ public static class MdfcCastFlow
 
         var player = game.Self;
         int firstReplacement = replacements?.Count ?? 0;
+        // #6099 — what building the land registers is the land's: CR 712.9.
+        using var origin = CardData.BuildOrigin.Begin(replacements, player.Game?.Services.EventBus, firstReplacement);
         var land = backFace.BuildCard(player, replacements);
         if (frontCard is Permanent front && land is Permanent back)
             CardData.LegacyPermanentFaces.BindLandPlay(front, back, player, replacements, firstReplacement);
+        origin.Stamp(land);
         land.SetOwner(player);
         if (land is Permanent perm && effects != null)
         {

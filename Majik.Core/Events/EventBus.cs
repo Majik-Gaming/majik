@@ -32,6 +32,92 @@ public class EventBus : IEventBus
     /// (#5822). Shared with <see cref="Game.GameServices.Wiring"/>.</summary>
     internal HashSet<object> Wiring { get; init; } = new(ReferenceEqualityComparer.Instance);
 
+    // #6099 — whose each handler is, when the card that subscribed it can be named: the card whose build
+    // or copy subscribed it. In subscription order, beside the handlers and not in them, so publishing
+    // never reads it. A handler that no card subscribed (the game's wiring, a resolution's) has no entry.
+    private readonly record struct HandlerOrigin(Type Event, Delegate Handler, Cards.Card Card);
+
+    private List<HandlerOrigin>? _origins;
+
+    // The handlers subscribed since the outermost open build began, in order, while one is open.
+    private List<(Type Event, Delegate Handler)>? _made;
+    private int _building;
+
+    /// <summary>
+    /// #6099 — a card's build begins: what is subscribed until <see cref="EndBuild"/> is that card's
+    /// (CR 603.6, 614.12: what it does from a zone it is not in, the subscriptions it keeps as it is built).
+    /// Builds nest (a token or a template is built during a build), so the returned mark is an index, the
+    /// inner build claims its own handlers first and the outer one the rest.
+    /// </summary>
+    internal int BeginBuild()
+    {
+        _building++;
+        return (_made ??= []).Count;
+    }
+
+    /// <summary>#6099 — the build that began at <paramref name="mark"/> ends: its handlers are
+    /// <paramref name="card"/>'s (none are, when it is null: a build that failed). Nothing is kept
+    /// once the outermost build has ended.</summary>
+    internal void EndBuild(int mark, Cards.Card? card)
+    {
+        var made = _made!;
+        if (card is not null)
+            for (var i = mark; i < made.Count; i++)
+                (_origins ??= []).Add(new HandlerOrigin(made[i].Event, made[i].Handler, card));
+        made.RemoveRange(mark, made.Count - mark);
+        if (--_building == 0) _made = null;
+    }
+
+    /// <summary>#6099 — the card whose build or copy subscribed <paramref name="handler"/>; null when no
+    /// card did. One delegate object subscribed by two cards (a lambda that holds nothing) is the first's:
+    /// <see cref="HandlersMadeFor"/> tells them apart.</summary>
+    internal Cards.Card? MadeFor(Delegate handler)
+    {
+        if (_origins is null) return null;
+        foreach (var origin in _origins)
+            if (ReferenceEquals(origin.Handler, handler)) return origin.Card;
+        return null;
+    }
+
+    /// <summary>#6099 — every handler subscribed to one kind of event, in subscription order, and the card
+    /// each was subscribed for (null: no card).</summary>
+    internal IReadOnlyList<(Type Event, Delegate Handler, Cards.Card? Card)> HandlersMadeFor()
+    {
+        var used = _origins is null ? null : new bool[_origins.Count];
+        return [.. TypedHandlers().Select(h => (h.Event, h.Handler, OriginOf(h.Event, h.Handler, used)?.Card))];
+    }
+
+    // The first origin of this handler that no earlier handler has taken (one delegate object may be subscribed twice).
+    private HandlerOrigin? OriginOf(Type eventType, Delegate handler, bool[]? taken)
+    {
+        if (_origins is null) return null;
+        for (var i = 0; i < _origins.Count; i++)
+        {
+            if (taken![i] || !ReferenceEquals(_origins[i].Handler, handler) || _origins[i].Event != eventType) continue;
+            taken[i] = true;
+            return _origins[i];
+        }
+        return null;
+    }
+
+    /// <summary>#6099 — a build is open: what is subscribed is being recorded for its card (guards read it).</summary>
+    internal bool IsRecordingABuild => _building > 0;
+
+    /// <summary>#6099 — how many handlers a card is recorded for (guards read it).</summary>
+    internal int OriginCount => _origins?.Count ?? 0;
+
+    private void Made(Type eventType, Delegate handler) => _made?.Add((eventType, handler));
+
+    private void Forget(Type eventType, Delegate handler)
+    {
+        if (_origins is not null)
+        {
+            var at = _origins.FindIndex(o => o.Event == eventType && Equals(o.Handler, handler));
+            if (at >= 0) _origins.RemoveAt(at);
+        }
+        _made?.RemoveAll(m => m.Event == eventType && Equals(m.Handler, handler));
+    }
+
     // Copy-on-write handler stores. Each value/field below holds an
     // IMMUTABLE list reference. Subscribe/Unsubscribe replace the reference
     // with a fresh list (never mutate in place); Publish/PublishAsync read
@@ -66,11 +152,14 @@ public class EventBus : IEventBus
             .ToList();
 
     /// <summary>Subscribe a handler whose event type is known only at run time (one taken from <see cref="TypedHandlers"/>, or made from it).</summary>
-    internal void SubscribeTyped(Type eventType, Delegate handler)
+    /// <param name="madeFor">The card the handler is subscribed for, when it is a card's (#6099): a permanent
+    /// that is a copy of another card (CR 707.2).</param>
+    internal void SubscribeTyped(Type eventType, Delegate handler, Cards.Card? madeFor = null)
     {
         ArgumentNullException.ThrowIfNull(handler);
         if (handler.Method.ReturnType == typeof(Task)) Add(ref _asyncHandlers, eventType, handler);
         else Add(ref _syncHandlers, eventType, handler);
+        if (madeFor is not null) (_origins ??= []).Add(new HandlerOrigin(eventType, handler, madeFor));
     }
 
     /// <summary>Undo <see cref="SubscribeTyped"/>.</summary>
@@ -78,6 +167,7 @@ public class EventBus : IEventBus
     {
         if (handler.Method.ReturnType == typeof(Task)) Remove(ref _asyncHandlers, eventType, handler);
         else Remove(ref _syncHandlers, eventType, handler);
+        Forget(eventType, handler);
     }
 
     /// <summary>
@@ -89,13 +179,15 @@ public class EventBus : IEventBus
     /// </summary>
     internal void CarryInto(EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
     {
-        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, rebinder, wiring);
-        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, rebinder, wiring);
+        var taken = _origins is null ? null : new bool[_origins.Count];
+        if (_origins is not null) (copy._origins ??= []).EnsureCapacity(copy._origins.Count + _origins.Count);
+        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, copy, rebinder, wiring, taken);
+        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, copy, rebinder, wiring, taken);
     }
 
-    private static Dictionary<Type, IReadOnlyList<Delegate>> Carried(
+    private Dictionary<Type, IReadOnlyList<Delegate>> Carried(
         Dictionary<Type, IReadOnlyList<Delegate>> source, Dictionary<Type, IReadOnlyList<Delegate>> target,
-        Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
+        EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, bool[]? taken)
     {
         Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
         foreach (var (type, handlers) in source)
@@ -106,7 +198,11 @@ public class EventBus : IEventBus
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
                 list ??= target.TryGetValue(type, out var have) ? [.. have] : new List<Delegate>(handlers.Count);
-                list.Add((Delegate)rebinder.Rebind(handler)!);
+                var made = (Delegate)rebinder.Rebind(handler)!;
+                list.Add(made);
+                // #6099 — the copy's handler is the copy's card's, as the source's is its card's.
+                if (OriginOf(type, handler, taken) is { } origin)
+                    (copy._origins ??= []).Add(new HandlerOrigin(type, made, (Cards.Card)rebinder.Rebind(origin.Card)!));
             }
             if (list is not null) (next ??= new(target))[type] = list;
         }
@@ -154,6 +250,7 @@ public class EventBus : IEventBus
     {
         ArgumentNullException.ThrowIfNull(handler);
         Add(ref _syncHandlers, typeof(T), handler);
+        Made(typeof(T), handler);
     }
 
     /// <summary>Subscribe a handler that is part of a game's own wiring
@@ -168,13 +265,20 @@ public class EventBus : IEventBus
     {
         ArgumentNullException.ThrowIfNull(handler);
         Add(ref _asyncHandlers, typeof(T), handler);
+        Made(typeof(T), handler);
     }
 
     public void Unsubscribe<T>(Action<T> handler) where T : GameEvent
-        => Remove(ref _syncHandlers, typeof(T), handler);
+    {
+        Remove(ref _syncHandlers, typeof(T), handler);
+        Forget(typeof(T), handler);
+    }
 
     public void Unsubscribe<T>(Func<T, Task> handler) where T : GameEvent
-        => Remove(ref _asyncHandlers, typeof(T), handler);
+    {
+        Remove(ref _asyncHandlers, typeof(T), handler);
+        Forget(typeof(T), handler);
+    }
 
     public void Publish<T>(T @event) where T : GameEvent
     {

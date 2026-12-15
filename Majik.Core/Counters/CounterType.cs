@@ -114,7 +114,7 @@ public sealed record CounterType(string Name)
     public static readonly CounterType Stasis = new("Stasis");
 
     /// <summary>
-    /// CR 122.1m — Finality counters. "If a creature with one or more
+    /// CR 122.1h — Finality counters. "If a creature with one or more
     /// finality counters on it would die, exile it instead." Introduced
     /// in Ravnica Allegiance (Judith, the Scourge Diva's death-rider
     /// variants) and reused widely on modern reanimator-with-rider

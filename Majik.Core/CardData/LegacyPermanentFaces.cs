@@ -29,7 +29,9 @@ internal static class LegacyPermanentFaces
         card.PrintedDefinition = EmbeddedCardRepository.Shared.GetByName(name)?.Print
             ?? throw new InvalidOperationException($"Missing transforming print {name}.");
         var replacements = card.Owner?.Replacements;
+        using var origin = BuildOrigin.Begin(replacements, card.Owner?.Game?.Services.EventBus);
         Bind(card, replacements, replacements?.Count ?? 0, zones, triggers);
+        origin.Stamp(card);
     }
 
     internal static void Bind(ICard built, ReplacementBus? replacements, int firstReplacement,
