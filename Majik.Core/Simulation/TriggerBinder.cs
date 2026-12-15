@@ -37,6 +37,33 @@ internal struct TriggerBinder(
             ? rebinder.CopyOfACardInNoZone(concrete) : null;
 
     /// <summary>
+    /// Whether a firing whose behaviour is copied as it is (<see cref="TriggerCarry.Rebind"/>) has its
+    /// controller among the copy's seats and its source among the copy's cards. Copying it otherwise
+    /// would leave it holding the live game's player or card (CR 113.7a): it is reported instead.
+    /// </summary>
+    internal bool CanRebind(TriggeredAbility firing) =>
+        players.ContainsKey(firing.Controller)
+        && players.ContainsKey(firing.BuiltFor)
+        && (firing.Source is not Card source || CopyCard(source) is not null)
+        // The legacy rebinder leaves an unseated player as the original. Validate the
+        // event's operands too (e.g. the attacking player who would take the initiative).
+        // Storm keeps its existing spell binding until the stack operand migration.
+        && TryMap(firing.Firing with { CastSpell = null }, out _)
+        && (firing.Firing.CastSpell is not { } cast || players.ContainsKey(cast.Controller))
+        && CanRebindTargets(firing);
+
+    private bool CanRebindTargets(TriggeredAbility firing)
+    {
+        var slots = firing.HeldTargetsForChange.Slots;
+        for (var i = 0; i < slots.Count; i++)
+            foreach (var target in slots[i])
+                if (target.Chosen is Player player && !players.ContainsKey(player)
+                    || target.Chosen is ICard card && CopyCard(card) is null)
+                    return false;
+        return true;
+    }
+
+    /// <summary>
     /// The copy's object for the firing <paramref name="original"/>, as <paramref name="entryId"/> of
     /// the stack it was on, or waiting when that is null; null when its program, source, seats or
     /// operands are not all the copy's.

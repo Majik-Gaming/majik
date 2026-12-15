@@ -165,6 +165,70 @@ public sealed class SandboxPerfTests
         await Task.CompletedTask;
     }
 
+    /// <summary>
+    /// #6048, PR 2 — what reporting the firings a fork cannot carry costs: N dead Doomed Traveler tokens, whose triggers have no
+    /// program a copy can build, waiting or on the stack, forked with the stack supplied and with the one the game is seated
+    /// with, and the fork of that fork. Bytes per fork are reported with the number of reports, so the slope is read from the
+    /// 1, 5 and 32 rows. Nothing is carried, so this is the cost of the report alone; the matched workload with nothing to
+    /// report is <see cref="SeededForks_ReportProcessCpuAndAllocations"/>.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task SeededForks_WithFiringsToReport_ReportProcessCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var location in new[] { "waiting", "stacked" })
+        foreach (var firings in new[] { 0, 1, 5, 32 })
+        foreach (int seed in new[] { 103, 271 })
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var deck = Enumerable.Repeat("Forest", 20).ToArray();
+            using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: new(Deck: deck), seed: seed);
+            for (int i = 0; i < firings; i++)
+            {
+                var traveler = (Majik.Core.Cards.Permanent)game.Place(game.Carol, "Doomed Traveler");
+                traveler.MarkAsToken();
+                game.Leave(traveler, ZoneType.Graveyard);
+            }
+            game.CheckStateBasedActions();
+            if (location == "stacked") game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            game.Services.Triggers.PendingCount.Should().Be(location == "waiting" ? firings : 0);
+            game.Services.Stack.Count.Should().Be(location == "stacked" ? firings : 0);
+
+            foreach (var supplied in new[] { true, false })
+            foreach (var depth in new[] { 1, 2 })
+            {
+                SandboxGame Fork()
+                {
+                    var copy = SandboxGame.From(game.Players, new GameRandom(seed), _ => new DeterministicBotAgent(),
+                        supplied ? game.Services.Stack : null, game.Services.TurnState, game.Services.Cards);
+                    return depth == 1 ? copy : SandboxGame.From(copy.Game.Players, new GameRandom(seed),
+                        _ => new DeterministicBotAgent(), supplied ? copy.State.Stack : null, copy.Game.Services.TurnState,
+                        copy.Game.Services.Cards);
+                }
+
+                for (int i = 0; i < 20; i++) _ = Fork();
+                var sample = Fork();
+                var reports = sample.State.OccurrenceIssues.Length + sample.State.StackCopyIssues.Length;
+                reports.Should().Be(firings);
+                var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StateFingerprint.Of(
+                    sample.Game.Players, sample.Game.Services.Stack, sample.Game.Services.Triggers.PendingCount,
+                    includeStackIdentity: true))))[..16];
+                const int forks = 150;
+                var allocations = GC.GetTotalAllocatedBytes(precise: true);
+                var cpu = process.TotalProcessorTime;
+                for (int i = 0; i < forks; i++) _ = Fork();
+                double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / (forks * depth);
+                long bytes = (GC.GetTotalAllocatedBytes(precise: true) - allocations) / (forks * depth);
+                _out.WriteLine(FormattableString.Invariant(
+                    $"[FORK-PERF] reports-{location} supplied={supplied} depth={depth} firings={firings} reports={reports} seed={seed} n={forks} cpuMs={cpuMs:F4} bytes={bytes} fingerprint={fingerprint}"));
+            }
+        }
+
+        await Task.CompletedTask;
+    }
+
     [Fact]
     [Trait("Category", "Measurement")]
     public async Task SeededLiveCasts_ReportProcessCpuAndAllocations()
