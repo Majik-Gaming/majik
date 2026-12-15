@@ -47,7 +47,7 @@ public static class DefinitionSource
             TriggeredAbilityDef
             {
                 When: TriggerDef.DiesSelf,
-                Effect: EffectDef.Draw { Count: QuantityDef.Fixed count },
+                Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed({Number(count.Value)}))))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame

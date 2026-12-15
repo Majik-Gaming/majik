@@ -150,7 +150,12 @@ public sealed class DiesTriggerForkTests
     private static SandboxGame Fork(TestGame game, bool supplied) =>
         Fork(game.Players, game.Services.Stack, game.Services.TurnState, supplied);
 
-    private static int Waiting(SandboxGame fork) => fork.Game.Services.Triggers.PendingCount + fork.Game.Services.Stack.Count;
+    private static void CheckFirings(SandboxGame fork, bool stacked, int count)
+    {
+        fork.State.StackCopyIssues.Should().BeEmpty();
+        fork.Game.Services.Triggers.PendingCount.Should().Be(stacked ? 0 : count);
+        fork.Game.Services.Stack.Count.Should().Be(stacked ? count : 0);
+    }
 
     private static IEnumerable<string[]> Hands(IEnumerable<Player> seats) =>
         seats.Select(p => p.Zones.Hand.GetCards().Select(c => c.Name).ToArray());
@@ -174,11 +179,7 @@ public sealed class DiesTriggerForkTests
 
         var fork = Fork(game, supplied);
         var again = Fork(fork.State.Players, fork.Game.Services.Stack, fork.State.TurnState, supplied);
-        foreach (var copy in new[] { fork, again })
-        {
-            copy.State.StackCopyIssues.Should().BeEmpty("a dies trigger is restored on the stack (CR 603.3)");
-            Waiting(copy).Should().Be(firings, "every firing is carried, waiting or stacked (CR 603.2c)");
-        }
+        foreach (var copy in new[] { fork, again }) CheckFirings(copy, stacked, firings);
 
         await Settle(fork);
         await Settle(again);
@@ -189,6 +190,33 @@ public sealed class DiesTriggerForkTests
 
         await game.ResolveAsync();
         Hands(game.Players).Should().BeEquivalentTo(Drawn(expected), o => o.WithStrictOrdering(), "the live game draws the same");
+    }
+
+    // CR 603.3a, 603.10a. Exercise the actual registration of every claimed card, including factories.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EveryClaimedCardByName_CarriesItsOwnDrawIntoTheFork(bool stacked, bool supplied)
+    {
+        var proof = new DiesDrawProof();
+        var names = proof.CardsIn(DiesDrawProofTests.One).Concat(proof.CardsIn(DiesDrawProofTests.More)).ToList();
+        names.Should().Contain(["Spore Crawler", "Youthful Scholar", "Filigree Familiar"]);
+        foreach (var name in names)
+        {
+            using var game = Table3();
+            var card = ControlledNotOwned.Put(game, game.Alice, game.Bob, name);
+            await game.ResolveAsync(); // Settle any entry trigger first.
+            Kill(game, card);
+            if (stacked) PutOnTheStack(game);
+            var fork = Fork(game, supplied);
+            CheckFirings(fork, stacked, 1);
+            await Settle(fork);
+            var count = DiesDrawProof.Cards(DiesDrawProofTests.Family.LinesOf(name).Single().Reading);
+            Hands(fork.State.Players).Should().BeEquivalentTo(Drawn([0, count, 0]), o => o.WithStrictOrdering(), name);
+            Hands(game.Players).Should().OnlyContain(hand => hand.Length == 0, name);
+        }
     }
 
     /// <summary>CR 101.4, 603.3b: each controller orders their own; the copy stacks them as the live game does.</summary>
@@ -239,9 +267,11 @@ public sealed class DiesTriggerForkTests
     /// <summary>CR 400.7, 603.3a: in one copy the creature comes back under its owner and dies again; the firing it left
     /// behind is still its former controller's, and the second death is its owner's.</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ACreatureReturnedInOneCopyOnly_LeavesTheLiveFiringAlone(bool stacked)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ACreatureReturnedInOneCopyOnly_LeavesTheLiveFiringAlone(bool stacked, bool supplied)
     {
         using var game = Table3();
         var card = Put(game, game.Alice);
@@ -249,8 +279,8 @@ public sealed class DiesTriggerForkTests
         Kill(game, card);
         if (stacked) PutOnTheStack(game);
 
-        var fork = Fork(game, supplied: true);
-        var other = Fork(game, supplied: true);
+        var fork = Fork(game, supplied);
+        var other = Fork(game, supplied);
         var copy = (Permanent)fork.State.CardMap[card.InstanceId];
         using (fork.Game.EnterScope()) fork.Game.Services.Zones.MoveCard(copy, ZoneType.Graveyard, ZoneType.Battlefield, fork.State.PlayerFor(game.Alice));
         using (fork.Game.EnterScope())

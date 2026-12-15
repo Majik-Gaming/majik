@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -27,8 +28,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #5972, the adversarial games of the plan and of the design check of 2026-12-15, for "When this creature dies, draw a card."
-/// The cards are the family's: a generated definition (Purple-Crystal Crab), a card built from its text (Spore Crawler) and a
-/// card of two (Youthful Scholar). Each case runs on three seats with distinguishable libraries; the fork cases are
+/// The generated cards draw one (Purple-Crystal Crab and Spore Crawler) or two (Youthful Scholar).
+/// The fork cases are
 /// <see cref="DiesTriggerForkTests"/>, the per-card scenarios <see cref="DiesDrawProofTests"/>.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -147,6 +148,43 @@ public sealed class DiesDrawAdversarialTests(ITestOutputHelper output)
 
         game.Alice.HasLost.Should().BeTrue("a draw from an empty library loses (CR 704.5b)");
         game.Bob.HasLost.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheTwoCardDraw_RespectsTheLimitOnActualDraws()
+    {
+        using var scene = new Scene(seats: 3);
+        var game = scene.Game;
+        game.Place(game.Bob, "Narset, Parter of Veils");
+        DiesDrawProof.Kill(game, (Permanent)game.Place(game.Alice, Scholar));
+        await game.ResolveAsync();
+        Hand(game.Alice).Should().Equal(Top(1));
+        game.Alice.CardsDrawnThisTurn.Should().Be(1);
+    }
+
+    // CR 712, 603.10a. Only the face up immediately before leaving can trigger.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheBackFaceAbility_TriggersOnlyIfTransformedAtDeath(bool transform)
+    {
+        using var scene = new Scene(seats: 3);
+        var game = scene.Game;
+        var front = CardDefinition.Creature("Front", "{1}", 1, 1).Build().Faces[0];
+        var back = CardDefinition.Creature("Back", "", 2, 2)
+            .WithAbility(DiesDrawProof.WithTrigger(new TriggerDef.DiesSelf(), 1)).Build().Faces[0];
+        var definition = new CardDefinition("Front // Back", Layout.Transform, Seq.Of(front, back));
+        var card = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice));
+        if (transform)
+        {
+            using var scope = game.Game.EnterScope();
+            Transforming.Transform(ResolutionContext.For(game.Alice, null, game.Context(), null), card).Should().BeTrue();
+        }
+        card.Name.Should().Be(transform ? "Back" : "Front");
+        DiesDrawProof.Kill(game, card);
+        game.Services.Triggers.PendingCount.Should().Be(transform ? 1 : 0);
+        await game.ResolveAsync();
+        Hand(game.Alice).Should().Equal(Top(transform ? 1 : 0));
     }
 
     // ── Controller and last-known information (CR 109.5, 400.7, 603.3a, 603.10a) ──
@@ -445,7 +483,11 @@ public sealed class DiesDrawAdversarialTests(ITestOutputHelper output)
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
             using var replay = await GameFacade.FromSnapshot(saved, Position,
                 f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), stop.Token).WaitAsync(HangGuard.Bound);
-            replay.LiveStack.Top.Should().BeAssignableTo<ITriggeredAbility>();
+            var restored = replay.LiveStack.Top.Should().BeAssignableTo<ITriggeredAbility>().Which;
+            restored.Controller.Should().BeSameAs(replay.Alice);
+            ((ICard)restored.Source!).InstanceId.Should().Be(creature.InstanceId);
+            StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount, includeStackIdentity: true)
+                .Should().Be(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount, includeStackIdentity: true));
             replay.Alice.Zones.Hand.Count.Should().Be(handBefore, "nothing is drawn until the trigger resolves");
             var replayPrompt = await Read(replayPrompts.Reader);
             while (replayPrompts.Reader.TryRead(out var later)) replayPrompt = later;

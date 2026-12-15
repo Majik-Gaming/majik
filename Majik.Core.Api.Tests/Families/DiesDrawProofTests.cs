@@ -132,8 +132,8 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
         foreach (var (card, text, reading) in lines)
         {
             var rendered = Family.TryRender(reading!)!;
-            if (reading!.Rest is null) LineText.Prints(rendered, text, card).Should().BeTrue(card.Name);
-            else Family.Read(card, rendered).Should().Be(reading, "a face's line is printed with its face's name in front");
+            LineText.Prints(rendered, text, card).Should().BeTrue(card.Name);
+            Family.Read(card, rendered).Should().Be(reading, card.Name);
             Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
             var ability = Family.Define(reading!)!.Value.Should().ContainSingle(card.Name).Which.Should().BeOfType<TriggeredAbilityDef>().Subject;
             ability.When.Should().Be(new TriggerDef.DiesSelf());
@@ -275,6 +275,10 @@ public sealed class DiesDrawProofTests(ITestOutputHelper output)
         var you = table.You;
         var card = table.Put(name);
         card.Controller.Should().BeSameAs(you);
+        var trigger = card.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>()
+            .Single(t => t.Condition.ZoneTiming == Majik.Core.Abilities.ZoneTriggerTiming.LookBack);
+        trigger.Condition.Should().BeSameAs(Majik.Core.Abilities.ThisLeavesTheBattlefield.Dies,
+            $"{name} must use the condition proved by the fork matrix");
         var before = Snapshot.Of(game);
         var seat = game.Players.ToList().IndexOf(you);
 

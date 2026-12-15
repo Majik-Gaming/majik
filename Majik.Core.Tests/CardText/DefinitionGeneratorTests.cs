@@ -77,6 +77,18 @@ public sealed class DefinitionGeneratorTests
             $".Activated(static c => c.Mana(\"{{1}}{{B/G}}\"), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({referenceSource})))");
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void DiesDraw_OnlyWritesCountsSupportedByTheFamily(int count)
+    {
+        var card = Written(Row("Fixture Dier", text: "When this creature dies, draw a card."));
+        var unsupported = CardDefinition.Creature(card.Card, "{1}", 2, 2)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(count))))
+            .Build();
+        Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = unsupported }));
+    }
+
     // ── what a line must be ─────────────────────────────────────────────
 
     [Fact]
