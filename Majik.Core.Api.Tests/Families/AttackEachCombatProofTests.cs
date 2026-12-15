@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -48,6 +49,7 @@ public sealed class AttackEachCombatProof : WholeLineProof<AttackEachCombatFamil
 }
 
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(AttackEachCombatFamily))]
 [PlaysFamily(AttackEachCombatFamily.FamilyName)]
 public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
 {

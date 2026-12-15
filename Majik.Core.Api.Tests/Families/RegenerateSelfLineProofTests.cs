@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Catalog;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -177,6 +178,9 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(RegenerateSelfFamily),
+    "row:101348383e7b", "row:f4bbe66dee6c", "row:81ae17281c14", "row:c48c5432c51e", "row:b385e6ea76e4",
+    "row:d7ef087c8da2", "row:dcceb440d723", "row:ac7d1186ebe5", "row:df5946763e0a")]
 [PlaysFamily("regenerate-self")]
 public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 {

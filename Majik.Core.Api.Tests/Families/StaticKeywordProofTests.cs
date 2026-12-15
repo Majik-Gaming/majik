@@ -11,6 +11,7 @@ using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.Core.Api.Tests.Catalog;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -113,6 +114,7 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 }
 
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(StaticKeywordFamily))]
 [PlaysFamily("static-keyword")]
 public sealed class StaticKeywordProofTests(ITestOutputHelper output)
 {

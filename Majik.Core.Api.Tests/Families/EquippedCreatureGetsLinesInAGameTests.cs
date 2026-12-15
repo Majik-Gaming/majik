@@ -1,6 +1,7 @@
 using System.Globalization;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -29,6 +30,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(EquippedCreatureGetsFamily), "row:2a4e679deb90")]
 [PlaysFamily("equipped-creature-gets")]
 public sealed class EquippedCreatureGetsLinesInAGameTests
 {
