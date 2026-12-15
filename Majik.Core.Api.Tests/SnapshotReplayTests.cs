@@ -111,6 +111,60 @@ public class SnapshotReplayTests
     }
 
     [Fact]
+    public async Task SelfSacrificeDraw_ReplaysPaymentOnActivationAndTheDrawOnResolution()
+    {
+        // #6005, CR 602.2b, 601.2h, 121.2 — the three costs are paid as the ability is activated and
+        // the ability resolves on its own: the rebuilt game has the same stone in the graveyard and the same card drawn.
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: ["Mind Stone", "Plains"], Library: ["Forest", "Island", "Swamp"]),
+            new Seat(Battlefield: ["Plains"])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var cancel = new CancellationTokenSource();
+        using var original = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Mind Stone");
+        var sacrifices = new List<Majik.Core.Events.PermanentSacrificedEvent>();
+        original.EventBus.Subscribe<Majik.Core.Events.PermanentSacrificedEvent>(sacrifices.Add);
+        var activated = false;
+        try
+        {
+            await original.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 3, rng: new GameRandom(Seed), ct: cancel.Token);
+            while (true)
+            {
+                var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                if (activated && original.LiveStack.Count == 0 && original.Alice.Zones.Hand.CardsView.Any()
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) break;
+
+                GameCommand command;
+                if (!activated && prompt.PlayerId == original.Alice.Id &&
+                    prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == stone.InstanceId) == true)
+                {
+                    command = new ActivateAbilityCommand(stone.InstanceId,
+                        stone.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id);
+                    activated = true;
+                }
+                else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                    command = new ChooseManaCommand([]);
+                else command = NextCommand(original, prompt);
+                await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+            }
+            sacrifices.Should().ContainSingle();
+            stone.Zone.Should().Be(ZoneType.Graveyard);
+            using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, ct: cancel.Token)
+                .WaitAsync(HangGuard.Bound);
+            Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
+            replay.Alice.Zones.Graveyard.CardsView.Select(c => c.Name).Should().Contain("Mind Stone");
+            replay.Alice.Zones.Hand.CardsView.Select(c => c.Name).Should().Equal(original.Alice.Zones.Hand.CardsView.Select(c => c.Name));
+        }
+        finally
+        {
+            await cancel.CancelAsync();
+        }
+    }
+
+    [Fact]
     public async Task EquipmentEntry_ReplaysFromPriorityAndAttachesTheSameDoubledToken()
     {
         const string equipmentName = "Batterskull";

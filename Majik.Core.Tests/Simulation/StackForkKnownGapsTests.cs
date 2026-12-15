@@ -284,6 +284,40 @@ public sealed class StackForkKnownGapsTests
             .Should().Be((1, life), "CR 603.3d, 608.2h");
     }
 
+    [Fact]
+    public async Task SelfSacrificeDraw_ForksBeforePaymentAndAfterResolutionAreIndependent_AndAStackedOneIsReported()
+    {
+        using var live = new TestGame(alice: new TestSeat(Deck: ["Forest", "Island", "Swamp"]), carol: new());
+        var stone = (Permanent)live.Place(live.Alice, "Mind Stone");
+        var early = Fork(live.Game);
+        var ability = stone.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
+        live.AddMana(live.Alice, "C");
+        (await live.ActivateAsync(live.Alice, ability)).Should().BeTrue();
+        stone.Zone.Should().Be(ZoneType.Graveyard, "CR 602.2b: paid as it is activated");
+
+        // A fork made while the ability is on the stack reports it as one it cannot copy (CR 602, #5533).
+        var expected = live.Services.Stack.GetEntryIds().Select((id, ordinal) =>
+            new StackCopyIssue(ordinal, id, StackCopyKind.Activation, StackCopyReason.UnsupportedActivation));
+        await ObserveForksAsync(live, copy =>
+        {
+            copy.State.StackCopyIssues.Should().Equal(expected);
+            copy.State.IncompleteStackEntryCount.Should().Be(1);
+        });
+
+        await live.ResolveAsync();
+        live.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
+        var late = Fork(live.Game);
+
+        // The fork from before the payment still has the stone and no card in hand; the late one has what resolved.
+        early.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain("Mind Stone");
+        early.Game.Players[0].Zones.Hand.GetCards().Should().BeEmpty();
+        late.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain("Mind Stone");
+        late.Game.Players[0].Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain("Mind Stone");
+        late.Game.Players[0].Zones.Hand.GetCards().Should().HaveCount(1);
+        live.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
+        live.Alice.ManaPool.Total.Should().Be(0);
+    }
+
     private static async Task ActivateWolfRun(TestGame live, Permanent target, int x)
     {
         var land = (Permanent)live.Place(live.Alice, "Kessig Wolf Run");

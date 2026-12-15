@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -23,22 +24,14 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaCost.Parse"/> folds {C} into the generic bucket per
 ///   CR 107.4c (see <c>ManaCost.cs:170</c>). Same shape as Sol Ring /
 ///   Mana Crypt's tap-for-colourless body.
-/// - <b>{1}, {T}, Sacrifice Mind Stone: Draw a card</b> — a sorcery-shape
-///   <see cref="ActivatedAbility"/> with three costs:
-///   <see cref="ManaCostCost"/>("{1}") for the mana pip,
-///   <see cref="AdditionalCost.Tap"/> on Mind Stone, and
-///   <see cref="AdditionalCost.Sacrifice"/> on Mind Stone itself.
-///   Resolution sacrifices the stone (battlefield → owner's graveyard) and
-///   draws one card via <see cref="Fx.DrawCards"/>. Empty library is a
-///   silent no-op (SBAs handle the loss flag via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Sacrifice payment side effects</b>: the engine's generic
-///   <see cref="AdditionalCost"/> sacrifice payment is currently a no-op
-///   stub. The effect closure performs the zone move directly so behaviour
-///   is observable — same posture as Pyrite Spellbomb / Aether Spellbomb /
-///   Lotus Petal. Remove the explicit move-to-graveyard once
-///   <see cref="AdditionalCost.Pay"/> performs the sacrifice itself.
+/// - <b>{1}, {T}, Sacrifice Mind Stone: Draw a card</b> — an
+///   <see cref="ActivatedAbility"/> bound from <see cref="ArtifactSacrificeDraw"/>: the three
+///   costs are paid as it is activated (CR 602.2b applying 601.2h), once, by the activating
+///   player, and the sacrifice publishes one <see cref="PermanentSacrificedEvent"/> (CR 701.21a).
+///   Resolving only draws a card for the player who controls the ability (CR 109.5, 121.2): the
+///   stone may have come back as a new object since (CR 400.7) and is not moved again, and a copy
+///   of the ability pays nothing (CR 707.10). Empty library is a silent no-op (SBAs handle the
+///   loss flag via <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>).
 /// </summary>
 [CardName("Mind Stone")]
 public static class MindStoneFactory
@@ -50,10 +43,9 @@ public static class MindStoneFactory
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
-    /// overload — Festival-Crasher pattern). Threads <c>effects.EventBus</c>
-    /// into the self-sacrifice cost so paying it publishes a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a) crediting the
-    /// cost-payer — the seam aristocrat payoffs read.
+    /// overload — Festival-Crasher pattern). The self-sacrifice is paid as a
+    /// cost and the game publishes its <see cref="PermanentSacrificedEvent"/>
+    /// (CR 701.21a), so the overload takes nothing from <paramref name="effects"/>.
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
         Create(owner);
@@ -66,7 +58,6 @@ public static class MindStoneFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var stone = new Artifact(CardName, PrintedManaCost);
-        Permanent abilitySource = stone;
         stone.SetOwner(owner);
         stone.SetController(owner);
 
@@ -79,58 +70,13 @@ public static class MindStoneFactory
 
         // ----------------------------------------------------------------
         // {1}, {T}, Sacrifice Mind Stone: Draw a card.
-        // CR 602 — activated ability with three costs (mana pip, tap, sac).
-        // Empty library marks the loss flag via Fx.DrawCards (CR 120.3 /
-        // 704.5b) without throwing.
+        // CR 602.2b, 601.2h — the costs are paid as the ability is activated, once; the ability
+        // resolves on its own (CR 113.7a) and only draws, for its controller (CR 109.5).
         // ----------------------------------------------------------------
-        var drawEffect = new Effect(
-            "Mind Stone: draw a card + sac self",
-            async rc =>
-            {
-                await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
-                Fx.DrawCards(owner, 1);
-            });
-
-        var drawAbility = new ActivatedAbility(
-            source: stone,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost("{1}"),
-                AdditionalCost.Tap(stone),
-                // CR 701.16a — bus on the SAC COST so the live activation path
-                // (CostPayment → cost.Pay) publishes PermanentSacrificedEvent;
-                // the closure's SacrificeSelf is the bus-aware fallback for the
-                // resolve-only dispatcher/test path.
-                AdditionalCost.Sacrifice(stone),
-            },
-            effects: new IEffect[] { drawEffect });
-
-        stone.AddAbility(drawAbility);
+        stone.AddAbility(ArtifactSacrificeDraw.Bind(
+            stone, owner, new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("Mind Stone"), 1,
+            "{1}, {T}, Sacrifice Mind Stone: Draw a card."));
 
         return stone;
-    }
-
-    /// <summary>
-    /// Move <paramref name="stone"/> from the battlefield to its owner's
-    /// graveyard. Idempotent — no-op if already off the battlefield. When
-    /// <paramref name="eventBus"/> is supplied (prod effects-aware build) the
-    /// move routes through
-    /// <see cref="Fx.Sacrifice(ICard)"/>, publishing a
-    /// <see cref="PermanentSacrificedEvent"/> (CR 701.16a). Null bus = bare
-    /// owner-routed move. In the live activation path the cost already moved
-    /// the stone, so this closure no-ops (single publish either way).
-    /// </summary>
-    private static async ValueTask SacrificeSelfAsync(Permanent stone, Player owner, IEventBus? eventBus, ResolutionContext rc)
-    {
-        if (stone.Zone != ZoneType.Battlefield) return;
-
-        if (eventBus != null)
-        {
-            await Fx.SacrificeAsync(stone, rc).ConfigureAwait(false);
-            return;
-        }
-
-        await Fx.SacrificeAsync(stone, rc).ConfigureAwait(false);
     }
 }

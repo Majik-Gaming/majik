@@ -7,6 +7,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -105,50 +106,42 @@ public class HedronArchiveTests
     // --------------------------------------------------------------
 
     [Fact]
-    public void Activate_Cantrip_DrawsTwoCards_AndSacrificesHedronArchive()
+    public async Task Activate_Cantrip_DrawsTwoCards_AndSacrificesHedronArchive()
     {
-        var top = new Card("Top of library", "");
-        top.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(top);
-        top.SetZone(ZoneType.Library);
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Forest", "Island"]));
+        var alice = game.Alice;
+        var top = alice.Zones.Library.GetCards().ToList();
+        var archive = (Artifact)game.Place(alice, "Hedron Archive");
 
-        var second = new Card("Second of library", "");
-        second.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(second);
-        second.SetZone(ZoneType.Library);
+        game.AddMana(alice, "CC");
+        (await game.ActivateAsync(alice, archive.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<ManaCostCost>().Any())))
+            .Should().BeTrue();
+        archive.Zone.Should().Be(ZoneType.Graveyard, "the sacrifice is paid on activation (CR 602.2b)");
+        await game.ResolveAsync();
 
-        var archive = HedronArchiveFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(archive);
-        archive.SetZone(ZoneType.Battlefield);
+        alice.Zones.Hand.GetCards().Should().BeEquivalentTo(top);
+        alice.Zones.Library.GetCards().Should().BeEmpty();
 
-        var draw = archive.Abilities.OfType<ActivatedAbility>().Single();
-
-        draw.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(top);
-        _alice.Zones.Hand.GetCards().Should().Contain(second);
-        _alice.Zones.Hand.GetCards().Should().HaveCount(2);
-        _alice.Zones.Library.GetCards().Should().BeEmpty();
-
-        _alice.Zones.Graveyard.GetCards().Should().Contain(archive);
+        alice.Zones.Graveyard.GetCards().Should().Contain(archive);
         archive.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]
-    public void Activate_Cantrip_EmptyLibrary_NoDraw_StillSacrifices()
+    public async Task Activate_Cantrip_EmptyLibrary_NoDraw_StillSacrifices()
     {
-        var archive = HedronArchiveFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(archive);
-        archive.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var archive = (Artifact)game.Place(alice, "Hedron Archive");
 
-        var draw = archive.Abilities.OfType<ActivatedAbility>().Single();
+        game.AddMana(alice, "CC");
+        (await game.ActivateAsync(alice, archive.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<ManaCostCost>().Any())))
+            .Should().BeTrue();
+        await game.ResolveAsync();
 
-        draw.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty();
-        _alice.Zones.Graveyard.GetCards().Should().Contain(archive);
+        alice.Zones.Hand.GetCards().Should().BeEmpty();
+        alice.Zones.Graveyard.GetCards().Should().Contain(archive);
         archive.Zone.Should().Be(ZoneType.Graveyard);
-        // Fx.DrawCards marks CR 704.5b loss flag on empty library.
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue();
+        // CR 704.5b — a player who tried to draw from an empty library loses.
+        alice.HasLost.Should().BeTrue();
     }
 }
