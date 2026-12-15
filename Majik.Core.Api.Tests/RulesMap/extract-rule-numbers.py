@@ -10,7 +10,7 @@ into rule-numbers.txt, never any text or heading. The guard test needs only that
 A rule is a numbered line of sections 1 to 9 (before the glossary), a rule with a
 decimal (704.5) or a lettered subrule (704.5j). A section head (704.) is not a rule and
 is left out. Run it again when a new edition of the rules adds or removes a number, and
-read the diff: a row of rules-map.tsv that loses its rule goes with it.
+review the Rules map report for any rules removed from the list.
 
 --check  print how many numbers the text has and whether the file is current; write nothing.
 """
