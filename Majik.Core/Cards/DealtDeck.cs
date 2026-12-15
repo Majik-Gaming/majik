@@ -36,10 +36,12 @@ internal sealed class DealtDeck
 
     internal static DealtDeck Of(IReadOnlyList<ICard> cards) => new(cards.Select(EntryFor).ToArray());
 
-    // Include the seat's own reserve in the accounting. Cards still outside
-    // the game are marked separately, even if other cards are hidden in exile.
-    internal DealtDeck WithSideboard(IReadOnlyList<ICard> cards) =>
-        new([.. _entries, .. cards.Select(EntryFor)]);
+    // Include the seat's own reserve in the accounting: this deck and the sideboard
+    // cards added now (never the ones an earlier call added: they are in it).
+    // Cards still outside the game are marked separately, even if other cards are
+    // hidden in exile.
+    internal DealtDeck WithSideboard(IEnumerable<ICard> added) =>
+        new([.. _entries, .. added.Select(EntryFor)]);
 
     // What the card prints, not what an effect on the battlefield has made of it.
     private static Entry EntryFor(ICard card) => card is Card printed

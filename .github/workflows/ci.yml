@@ -516,7 +516,17 @@ jobs:
 
       - name: Job time
         if: always()
-        run: python3 scripts/ci-job-summary.py duration "bot-server-gate (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        # #6146: a guards leg also lists its slowest classes (it logs trx), as the
+        # core and api legs do. One test of the rest leg ran for about 5 minutes
+        # alone, at the inactivity limit of --blame-hang, and no summary showed it.
+        run: |
+          {
+            python3 scripts/ci-job-summary.py duration "bot-server-gate (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}"
+            if [[ "${{ matrix.leg }}" == guards* ]]; then
+              echo
+              python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Full-game gate warnings
         # Turn the gate's warnings (allow-list entries not reached on a pull

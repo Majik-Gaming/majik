@@ -51,7 +51,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var total = proposal.Total!.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
         RequireEachPartPaysOneMana(card, total);
-        total = LeavingWhatCanBePaid(total, new ManaAvailability(paymentContext), card);
+        if (!total.PaidAnotherWay.IsEmpty)
+            total = await ChooseManaRemainderAsync(total, card, context, paymentContext, ct).ConfigureAwait(false);
 
         var cost = total;
         var plan = PaymentPlan.Empty;
@@ -150,16 +151,51 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     private static ManaCost Matched(TotalCost total, ManaCost rest) =>
         total.SpendAsAnyColor ? rest.WithColoredFoldedToGeneric() : rest;
 
-    /// <summary>CR 702.51a — where what pays part of the total can leave
-    /// different mana, the first the payer's mana pays; the first of them when
-    /// it pays none, and the cast is then reversed at the mana payment.</summary>
-    private static TotalCost LeavingWhatCanBePaid(TotalCost total, ManaAvailability mana, ICard card)
+    /// <summary>CR 702.51a — the caster chooses between distinct payable
+    /// remainders. If none is payable, keep the first assignment for the
+    /// usual mana-payment refusal and reversal (CR 732.1).</summary>
+    private static async ValueTask<TotalCost> ChooseManaRemainderAsync(TotalCost total, ICard card,
+        CastStageContext context, PaymentContext payment, CancellationToken ct)
     {
-        if (total.PaidAnotherWay.IsEmpty) return total;
         var rests = TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay);
         if (rests.Count == 1) return total;
-        var rest = rests.FirstOrDefault(left => mana.CanPayWithAnySource(Matched(total, left), total.Spend, card));
-        return total.Leaving(rest ?? rests[0]);
+
+        var undominated = ConvokeAssignment.Undominated(rests);
+        if (undominated.Count == 1 && ReferenceEquals(undominated[0], rests[0])) return total;
+
+        var distinct = undominated
+            .Select(rest => (Remaining: rest, Match: Matched(total, rest)))
+            // ManaCost equality omits hybrid and Phyrexian symbols.
+            .DistinctBy(option => option.Match.ToBraceString()).ToList();
+        if (distinct.Count == 1 && ReferenceEquals(distinct[0].Remaining, rests[0])) return total;
+
+        var allMana = new ManaAvailability(payment);
+        var hasOtherSources = allMana.Abilities.Any(source => source.Abilities.Any(a => !BotManaPolicy.MayTapOrSpend(a)));
+        var botMana = hasOtherSources ? new ManaAvailability(payment, BotManaPolicy.MayTapOrSpend) : allMana;
+        var payable = new List<(ManaCost Remaining, bool BotPays)>();
+        foreach (var (rest, match) in distinct)
+        {
+            // A witness using the bot's sources also proves the any-source question.
+            var botPays = CanPay(botMana, match);
+            if (botPays || (hasOtherSources && CanPay(allMana, match))) payable.Add((rest, botPays));
+        }
+        if (payable.Count == 0) return total.Leaving(rests[0]);
+        if (payable.Count == 1) return total.Leaving(payable[0].Remaining);
+
+        var ordered = payable.OrderByDescending(p => p.BotPays).Select(p => p.Remaining).ToList();
+        var options = ordered.Select((rest, i) => new CostOption(i, $"pay {rest.ToBraceString()}", IsMana: true));
+        var chosen = await AgentDecisions.Of(context.Agent).Ask(DeclarativeChoice.Of(payment.Payer, context.Game,
+            new ChoiceRequest(ChoiceKind.PickN,
+                $"Convoke: choose the mana left to pay, or none for {ordered[0].ToBraceString()} (CR 702.51a)",
+                Min: 0, Max: 1, Candidates: options.Cast<object>().ToList(), Intent: BotIntent.CostOption, Optional: true)
+            {
+                Chooser = payment.Payer,
+                Cancellable = true,
+            }), ct).ConfigureAwait(false);
+        var index = chosen.Count == 0 ? 0 : ((CostOption)chosen[0]).Index;
+        return total.Leaving(ordered[index]);
+
+        bool CanPay(ManaAvailability mana, ManaCost match) => mana.CanPayWithAnySource(match, total.Spend, card);
     }
 
     /// <summary>CR 601.2h — each exiled card or tapped permanent pays one mana:

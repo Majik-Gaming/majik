@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blood Ogre	hash	49a1ce13ad374fa7	
+Blood Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Ogre Warrior 2/2
+Blood Ogre	1	family:bloodthirst(1)	Bloodthirst 1
+Blood Ogre	2	family:combat-keyword(first strike)	First strike
