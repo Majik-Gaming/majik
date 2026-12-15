@@ -85,8 +85,11 @@ public sealed class ArtifactSacrificeDrawFamilyTests
     [InlineData("{1}{U} ", "two cards")]
     [InlineData("{T}", "two cards")]
     [InlineData("{1}{U}{T}", "two cards")]
-    public void ADifferentManaOrCount_IsNotThisFamilys(string mana, string cards) =>
-        Family.Read(Rock(), Line(mana, cards)).Should().BeNull();
+    public void ADifferentManaOrCount_IsNotThisFamilys(string mana, string cards)
+    {
+        var line = Line(mana, cards);
+        Family.Read(Rock(text: line), line).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("{1}{U}, {T}, Sacrifice this creature: Draw two cards.")]

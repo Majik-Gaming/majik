@@ -31,13 +31,8 @@ public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourc
     /// <summary>What the line calls the artifact (CR 201.5).</summary>
     public const string ThisArtifact = "this artifact";
 
-    private const string Middle = ", {T}, Sacrifice " + ThisArtifact + ": Draw ";
-
-    private static readonly string[] Wordings = ["", "a card", "two cards", "three cards", "four cards", "five cards"];
-
-    private static readonly Regex Shape = new(
-        @"^(?<mana>(?:\{[^{}]+\})+), \{T\}, Sacrifice this artifact: Draw (?<cards>a card|two cards|three cards|four cards|five cards)\.\z",
-        RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture);
+    private const string CostEnd = ", {T}, Sacrifice " + ThisArtifact;
+    private const string Middle = CostEnd + ": ";
 
     private static readonly Regex Digits = new(@"^[1-5]\z", RegexOptions.CultureInvariant);
 
@@ -55,7 +50,7 @@ public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourc
     /// <summary>The ability the printed <paramref name="line"/> of <paramref name="card"/> is, or null when the line is not
     /// this family's. The text binder of a card built from its words asks this of each printed activation.</summary>
     internal static ActivatedAbilityDef? Frame(CardEntity card, string line) =>
-        line.Contains(Middle, StringComparison.Ordinal) && Parse(line, card) is { } read ? Frame(read.Mana, read.Cards) : null;
+        Parse(line, card) is { } read ? ArtifactSacrificeDraw.Definition(read.Mana, read.Tap, read.Sacrifice, read.Cards) : null;
 
     /// <summary>The frame of "{mana}, {T}, Sacrifice this artifact: Draw N cards." with the line's own spelling of its source.</summary>
     internal static ActivatedAbilityDef Frame(string mana, int cards) =>
@@ -76,24 +71,28 @@ public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourc
         Of(frame) is { } of ? Line(of.Mana, of.Cards) : null;
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is not null && text.Contains(Middle, StringComparison.Ordinal) && Parse(text, card) is { } read
-            ? new LineReading(Name, Parameters(read.Mana, read.Cards), ThisArtifact)
+        card is not null && Parse(text, card) is { } read
+            ? new LineReading(Name, Parameters(read.Mana.Cost, read.Cards), read.Sacrifice.PrintedReference)
             : null;
 
-    private static (string Mana, int Cards)? Parse(string text, CardEntity card)
+    private static (CostDef.Mana Mana, CostDef.TapSelf Tap, CostDef.SacrificeSelf Sacrifice, int Cards)? Parse(string text, CardEntity card)
     {
-        if (Shape.Match(text) is not { Success: true } match) return null;
-        var mana = match.Groups["mana"].Value;
-        if (!PayAndTapTargetFamily.IsManaCost(mana)) return null;
+        var split = text.IndexOf(Middle, StringComparison.Ordinal);
+        if (split < 1 || FixedDraw.Read(text[(split + Middle.Length)..]) is not { } cards) return null;
         if (!LineText.HasOneFace(card) || !LineText.IsA(card, "Artifact")) return null;
+        var costs = text[..(split + CostEnd.Length)].Split(", ");
+        var grammar = Grammar.Engine.Start();
+        if (costs.Length != 3 || !PayAndTapTargetFamily.IsManaCost(costs[0])
+            || grammar.Read<CostDef.TapSelf>(NodeKind.Cost, new Phrase(costs[1], card)) is not { } tap
+            || grammar.Read<CostDef.SacrificeSelf>(NodeKind.Cost, new Phrase(costs[2], card)) is not { } sacrifice) return null;
         // CR 113.6, 711.2, 700.2: a line of a section or a mode holds only in its state.
         if (!PrintedLines.Of(card).Any(l => l.Face is null && l.Text == text && l.Section.Kind == SectionKind.None && !l.IsModal)) return null;
-        return (mana, Array.IndexOf(Wordings, match.Groups["cards"].Value));
+        return (new CostDef.Mana(costs[0]), tap, sacrifice, cards);
     }
 
     private static string Parameters(string mana, int cards) => $"{mana};{cards.ToString(CultureInfo.InvariantCulture)}";
 
-    private static string Line(string mana, int cards) => $"{mana}{Middle}{Wordings[cards]}.";
+    private static string Line(string mana, int cards) => $"{mana}{Middle}{FixedDraw.Print(cards)}";
 
     // The mana and the number of cards a reading carries, as its citation holds them; null when it carries something else.
     private static (string Mana, int Cards)? Carried(LineReading reading)

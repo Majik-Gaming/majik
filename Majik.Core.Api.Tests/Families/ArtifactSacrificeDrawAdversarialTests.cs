@@ -2,7 +2,9 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -38,6 +40,54 @@ public sealed class ArtifactSacrificeDrawAdversarialTests
         [.. player.Zones.Library.GetCards().Take(cards).Select(c => c.Name)];
 
     // ── What pays and what does not (CR 107.4, 118.3, 602.2b, 605.1a) ───
+
+    [Fact]
+    public async Task EveryLocket_AcceptsEitherColorOrAMixture()
+    {
+        var family = ArtifactSacrificeDrawProofTests.Family;
+        var lockets = family.PlayedCards().Where(name => Line(name).Mana.Contains('/')).ToList();
+        lockets.Should().HaveCount(10);
+        foreach (var name in lockets)
+        {
+            var (mana, cards) = Line(name);
+            var first = mana[1];
+            var second = mana[3];
+            foreach (var paid in new[] { new string(first, 4), new string(second, 4), $"{first}{second}{first}{second}" })
+            {
+                using var game = ThreeSeats();
+                var artifact = (Permanent)game.Place(game.Alice, name);
+                game.AddMana(game.Alice, paid);
+                (await game.ActivateAsync(game.Alice, ArtifactSacrificeDrawGame.AbilityOf(artifact, mana))).Should().BeTrue(name);
+                game.Alice.ManaPool.Units.Should().BeEmpty();
+                await game.ResolveAsync();
+                Hand(game.Alice).Should().Equal(ScenarioKit.Library.Take(cards));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ANewlyControlledAnimatedArtifact_NeedsHaste_AndCannotActivateAgainFromTheGraveyard()
+    {
+        using var game = ThreeSeats();
+        var rock = ScenarioKit.Steal(game, game.Bob, game.Alice, Capsule);
+        var ability = ArtifactSacrificeDrawGame.AbilityOf(rock, Line(Capsule).Mana);
+        game.Services.Effects.Register(TypeEffects.AddType(rock, CardType.Creature));
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(rock, 1, 1, untilEndOfTurn: false));
+        rock.HasSummoningSickness.Should().BeTrue();
+        game.AddMana(game.Alice, "1U");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse("CR 302.6");
+        game.Alice.ManaPool.Total.Should().Be(2);
+        rock.IsTapped.Should().BeFalse();
+        rock.AddAbility(new KeywordAbility("Haste", rock, game.Alice));
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        rock.Zone.Should().Be(ZoneType.Graveyard);
+        game.AddMana(game.Bob, "1U");
+        (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse("CR 701.21a");
+        game.Bob.ManaPool.Total.Should().Be(2);
+        await game.ResolveAsync();
+        Hand(game.Alice).Should().Equal(ScenarioKit.Library.Take(2));
+        Hand(game.Bob).Should().BeEmpty();
+    }
 
     // A hybrid symbol is paid with either of its colors, alone or in any mixture, and with nothing else.
     [Theory]
@@ -221,22 +271,25 @@ public sealed class ArtifactSacrificeDrawAdversarialTests
     // ── A seat that leaves the game (CR 800.4a) ─────────────────────────
 
     // Carol controls Alice's artifact and pays; Alice concedes. The ability is Carol's, so it still resolves for Carol.
-    [Fact]
-    public async Task TheOwnerConceding_AfterTheControllerPaid_ChangesNothingForTheController()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheOwnerOrBystanderConceding_AfterTheControllerPaid_ChangesNothingForTheController(bool owner)
     {
         using var game = ThreeSeats();
         var artifact = ScenarioKit.Steal(game, game.Alice, game.Carol, Capsule);
         var (mana, cards) = Line(Capsule);
         var activation = await ArtifactSacrificeDrawGame.ActivateAsync(game, game.Carol, artifact, mana, cards);
 
-        var concession = game.Game.ConcedeWhenNextChecked(game.Alice);
+        var leaving = owner ? game.Alice : game.Bob;
+        var concession = game.Game.ConcedeWhenNextChecked(leaving);
         await game.ResolveAsync();
         await concession.WaitAsync(HangGuard.Bound);
 
-        game.Game.Departures.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Alice);
+        game.Game.Departures.Should().ContainSingle().Which.Player.Should().BeSameAs(leaving);
         Hand(game.Carol).Should().Equal(ScenarioKit.Library.Take(cards), "an ability stays on the stack when its source's owner leaves");
         activation.Drawn.Select(d => d.Player).Should().AllBeEquivalentTo(game.Carol);
-        Hand(game.Bob).Should().BeEmpty();
+        Hand(owner ? game.Bob : game.Alice).Should().BeEmpty();
     }
 
     // The controller concedes with the ability on the stack: it leaves with them, and nobody draws.
@@ -258,21 +311,58 @@ public sealed class ArtifactSacrificeDrawAdversarialTests
         Hand(game.Bob).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ADrawLimitAfterAnEarlierDraw_PreventsBothDrawsWithoutRefundingTheCost()
+    {
+        using var game = ThreeSeats();
+        await ScenarioKit.Cast(game, game.Alice, "Reach Through Mists", "U");
+        await game.ResolveAsync();
+        game.Place(game.Bob, "Spirit of the Labyrinth");
+        var rock = (Permanent)game.Place(game.Alice, Capsule);
+        var activation = await ArtifactSacrificeDrawGame.ActivateAsync(game, game.Alice, rock, Line(Capsule).Mana, 2);
+        await game.ResolveAsync();
+        activation.Drawn.Should().BeEmpty();
+        Hand(game.Alice).Should().Equal(ScenarioKit.Library.Take(1));
+        rock.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task TheControllerOrdersCompetingReplacements_OnlyTheFirstDrawIsReplaced(int choice)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library[..8]));
+        var imps = Enumerable.Range(0, 2).Select(_ => game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard)).ToArray();
+        var rock = (Permanent)game.Place(game.Alice, Capsule);
+        game.Script(game.Alice).QueueReplacementOrder(choice);
+        game.Script(game.Alice).QueueYesNo(true);
+        var activation = await ArtifactSacrificeDrawGame.ActivateAsync(game, game.Alice, rock, Line(Capsule).Mana, 2);
+        await game.ResolveAsync();
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().ContainSingle();
+        game.Alice.Zones.Hand.CardsView.First().Should().BeSameAs(imps[choice]);
+        activation.Drawn.Should().ContainSingle().Which.Card.Name.Should().Be(ScenarioKit.Library[5]);
+    }
+
     // ── An empty library (CR 121.4, 704.5b) ─────────────────────────────
 
-    // Every attempt to draw is its own: with one card left, the first draws it, the second finds none and the seat loses at the
-    // next check; and a draw of an earlier ability the same turn does not change what this one draws.
-    [Fact]
-    public async Task ADrawOfTwo_WithOneCardLeft_DrawsIt_ThenLosesAtTheNextStateBasedCheck()
+    // The second attempt fails. Replacing a third attempt cannot undo that failure.
+    [Theory]
+    [InlineData(Capsule, 2)]
+    [InlineData("Dreamstone Hedron", 3)]
+    public async Task WithOneCardLeft_EveryDrawIsAttemptedBeforeTheLoss(string name, int count)
     {
         using var game = new TestGame(new TestSeat(Deck: ["Forest"]), new TestSeat(Deck: ScenarioKit.Library));
-        var artifact = (Permanent)game.Place(game.Alice, Capsule);
-        var (mana, cards) = Line(Capsule);
-        cards.Should().Be(2);
+        var artifact = (Permanent)game.Place(game.Alice, name);
+        var (mana, cards) = Line(name);
+        cards.Should().Be(count);
+        var attempts = 0;
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (_, _) => ++attempts == 3, (_, _) => null, oneShot: true));
 
         var activation = await ArtifactSacrificeDrawGame.ActivateAsync(game, game.Alice, artifact, mana, cards);
         await game.ResolveAsync();
 
+        attempts.Should().Be(count);
         Hand(game.Alice).Should().Equal(["Forest"]);
         activation.Drawn.Should().ContainSingle("only one card was there to be drawn");
         game.CheckStateBasedActions();

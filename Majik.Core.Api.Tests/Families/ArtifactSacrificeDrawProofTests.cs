@@ -111,6 +111,14 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
             .Where(x => x.Reading is not null).ToList();
 
         lines.Should().HaveCount(36, "the guard of #6005 finds the same 36 printed lines");
+        foreach (var seats in new[] { 2, 3 })
+        {
+            var refused = CardPlayability.RefusedIn(lines.Select(l => l.Card.Name), EmbeddedCardRepository.Shared, seats);
+            refused.Select(r => r.Name).Should().BeEquivalentTo(["Courier's Briefcase", "Supply Drop", "Vexing Bauble"]);
+            foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name} — {card.Reason}");
+            lines.Count(l => !l.Reading!.Parameters.EndsWith(";1", StringComparison.Ordinal)
+                && !refused.Any(r => r.Name == l.Card.Name)).Should().Be(13);
+        }
         lines.Select(x => x.Reading!.Parameters.Substring(x.Reading.Parameters.LastIndexOf(';') + 1)).GroupBy(p => p)
             .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<string, int> { ["1"] = 22, ["2"] = 12, ["3"] = 2 });
         foreach (var (card, text, reading) in lines)
@@ -224,7 +232,8 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
             artifact.Ref.Should().NotBe(first, "it came back as a new object (CR 400.7)");
         }
         await ArtifactSacrificeDrawGame.ResolveAsync(activation);
-        if (artifact.Zone == ZoneType.Battlefield) artifact.Controller.Should().BeSameAs(owner, "the new object is its owner's");
+        artifact.Zone.Should().Be(ZoneType.Battlefield, "the returned object must survive resolution");
+        artifact.Controller.Should().BeSameAs(owner, "the new object is its owner's");
     }
 
     [Theory]

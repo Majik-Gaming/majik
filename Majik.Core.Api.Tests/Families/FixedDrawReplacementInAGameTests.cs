@@ -99,14 +99,21 @@ public sealed class FixedDrawReplacementInAGameTests(ITestOutputHelper output)
         SpellLines.HasResolved(game, card, row);
     }
 
-    [Fact]
-    public async Task Divination_WaitsForDredgeBeforeMovingAnyCard()
+    [Theory]
+    [InlineData("Divination")]
+    [InlineData("Courier's Capsule")]
+    public async Task DrawTwo_WaitsForDredgeBeforeMovingAnyCard(string name)
     {
         using var game = NewGame();
         var imp = PutImp(game, game.Alice);
         var top = game.Alice.Zones.Library.GetCards().ToArray();
         var drawn = game.Record<CardDrawnEvent>();
-        await Cast(game, game.Alice, "Divination");
+        if (name == "Divination") await Cast(game, game.Alice, name);
+        else
+        {
+            var rock = (Permanent)game.Place(game.Alice, name);
+            await ArtifactSacrificeDrawGame.ActivateAsync(game, game.Alice, rock, "{1}{U}", 2);
+        }
         var deferred = new DeferredDredge();
         game.SetAgent(game.Alice, deferred);
         var log = Watch(game);

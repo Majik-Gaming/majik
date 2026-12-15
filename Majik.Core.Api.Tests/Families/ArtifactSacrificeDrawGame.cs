@@ -89,6 +89,8 @@ internal static partial class ArtifactSacrificeDrawGame
         a.Game.Services.Stack.GetAll().Should().BeEmpty();
         foreach (var other in Enumerable.Range(0, after.Seats.Count).Where(s => s != a.Seat))
         {
+            if (a.Game.Players[other] != a.Artifact.Owner)
+                ScenarioKit.Unchanged(a.Before, after, other);
             after[other].Hand.Should().Equal(a.Before[other].Hand, $"seat {other} did not control the ability (CR 109.5)");
             after[other].Library.Should().Be(a.Before[other].Library);
             after[other].Life.Should().Be(a.Before[other].Life);
