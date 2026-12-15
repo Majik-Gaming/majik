@@ -149,7 +149,6 @@ set-after-add	CardData/Factories/CreepingChillFactory.cs	1
 set-after-add	CardData/Factories/CynicalLonerFactory.cs	1
 set-after-add	CardData/Factories/DecreeOfPainFactory.cs	1
 set-after-add	CardData/Factories/DemolitionFieldFactory.cs	1
-set-after-add	CardData/Factories/DominatorDroneFactory.cs	1
 set-after-add	CardData/Factories/EldritchEvolutionFactory.cs	1
 set-after-add	CardData/Factories/EmberheartChallengerFactory.cs	1
 set-after-add	CardData/Factories/EmperorOfBonesFactory.cs	2
@@ -213,7 +212,6 @@ set-after-add	CardData/Factories/RenegadeRallierFactory.cs	1
 set-after-add	CardData/Factories/ReshapeFactory.cs	1
 set-after-add	CardData/Factories/RestorationAngelFactory.cs	1
 set-after-add	CardData/Factories/RobberOfTheRichFactory.cs	1
-set-after-add	CardData/Factories/RuinationGuideFactory.cs	1
 set-after-add	CardData/Factories/SakuraTribeScoutFactory.cs	1
 set-after-add	CardData/Factories/ScapeshiftFactory.cs	1
 set-after-add	CardData/Factories/SeverancePriestFactory.cs	1
@@ -248,7 +246,6 @@ set-after-add	CardData/Factories/UroTitanFactory.cs	1
 set-after-add	CardData/Factories/UrzaLordHighArtificerFactory.cs	1
 set-after-add	CardData/Factories/VengevineFactory.cs	1
 set-after-add	CardData/Factories/VeteranExplorerFactory.cs	1
-set-after-add	CardData/Factories/VileAggregateFactory.cs	1
 set-after-add	CardData/Factories/WakerOfWavesFactory.cs	1
 set-after-add	CardData/Factories/WhirOfInventionFactory.cs	1
 set-after-add	CardData/Factories/WoodElvesFactory.cs	1

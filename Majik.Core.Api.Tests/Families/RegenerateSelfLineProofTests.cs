@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.Catalog;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -102,17 +103,19 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 
     internal static string CardThatPrints(LineReading node) => Exemplars.Value[node];
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
         var creature = (Permanent)scene.Facts["creature"]!;
         var near = (List<Permanent>)scene.Facts["near"]!;
         var line = Family.TryRender(node)!;
         // The card's own ability where it prints this very line; a mutant's is bound from its line, as a text card binds it.
-        var ability = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line)
+        var printed = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line);
+        if (omitLine && printed is not null) creature.RemoveAbility(printed);
+        var ability = omitLine ? null : printed
             ?? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!.Bind(creature, you, line);
 
-        scene.Facts["near refused"] = !await game.ActivateAsync(you, ability);
+        scene.Facts["near refused"] = ability is null || !await game.ActivateAsync(you, ability);
         await game.ResolveAsync();
         foreach (var land in near.Where(l => !l.IsTapped)) land.Tap();
 
@@ -121,7 +124,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         foreach (var way in (IReadOnlyList<IReadOnlyList<string>>)scene.Facts["ways"]!)
         {
             paid.AddRange(way.Select(land => (Permanent)game.Place(you, land)));
-            activations.Add(await game.ActivateAsync(you, ability));
+            activations.Add(ability is not null && await game.ActivateAsync(you, ability));
             await game.ResolveAsync();
         }
 
@@ -177,6 +180,9 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(RegenerateSelfFamily),
+    "row:101348383e7b", "row:f4bbe66dee6c", "row:81ae17281c14", "row:c48c5432c51e", "row:b385e6ea76e4",
+    "row:d7ef087c8da2", "row:dcceb440d723", "row:ac7d1186ebe5", "row:df5946763e0a")]
 [PlaysFamily("regenerate-self")]
 public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 {

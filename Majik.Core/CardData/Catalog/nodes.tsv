@@ -5758,7 +5758,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 364a149bcafe	effect	Shuffle the chosen <F> into your library and put the rest onto the battlefield	unique	crude split	1	0	0	Ecological Appreciation	not started
 364b5d0619ba	condition	an exiled <F> with a blood counter on it has <KW>	unique	crude split	1	0	0	Rayami, First of the Fallen	not started
 364ba63835e0	effect	<F> can't be blocked if you've cast N or more <F> <DUR>	unique	crude split	1	0	0	Illvoi Infiltrator	not started
-364e3c911a7f	keyword	Basic landcycling {M}	candidate:364e3c911a7f	crude split	41	6	37	A.I.M. Scientists | Absorb Vis | Ancient Excavation	reader exists
+364e3c911a7f	keyword	Basic landcycling {M}	candidate:364e3c911a7f	crude split	41	7	37	A.I.M. Scientists | Absorb Vis | Ancient Excavation	reader exists
 3650a8cdb778	trigger	Whenever you cast an <F> that targets only this <F>	candidate:3650a8cdb778	crude split	2	0	0	Beamsplitter Mage | Reflective Golem	not started
 36596a4570c5	effect	Otherwise, discard a <F>	unique	crude split	1	0	0	Flubs, the Fool	not started
 3659f3a388c3	condition	you cast them and there are N or more <F> in your graveyard	unique	crude split	1	0	0	Ran and Shaw	not started
@@ -16135,7 +16135,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 9b2abc37667c	effect	You may put target <F> from your graveyard on top of your library	candidate:9b2abc37667c	crude split	9	3	6	Aphetto Vulture | Bloodwater Entity | Dead Reckoning	implemented
 9b2ef086adc5	effect	Put up to N target <F> from a <F>'s graveyard on top of their library in any order	unique	crude split	1	0	0	Lodestone Bauble	not started
 9b2f7137a9c9	condition	it was dealt damage <DUR>	unique	crude split	1	0	0	Sold Out	not started
-9b3241c178f7	effect	Draw N <F>	candidate:9b3241c178f7	crude split	393	53	243	Aetherflux Conduit | Agent of Treachery | Aggressive Mining	implemented
+9b3241c178f7	effect	Draw N <F>	candidate:9b3241c178f7	crude split	393	54	243	Aetherflux Conduit | Agent of Treachery | Aggressive Mining	implemented
 9b33d3c2e206	filter	target artifact	candidate:9b33d3c2e206	crude split	4	1	1	Slobad, Goblin Tinkerer | Tezzeret, Agent of Bolas | Tezzeret, Betrayer of Flesh	implemented
 9b37432c9858	effect	Create a N/N <F> if an <F> lost N or more life <DUR>	unique	crude split	1	0	0	Davros, Dalek Creator	not started
 9b384f9afec9	effect	Add {C}{C} <QTY>	candidate:9b384f9afec9	crude split	2	0	0	Metalworker | Rosheen, Roaring Prophet	not started
@@ -17591,7 +17591,7 @@ a99a67ea95e0	effect	Exile this <F>, all <F> and <F> with mana value less than or
 a99bbad69cdf	effect	Choose an <F> at random that this <F> didn't attack during your last combat	unique	crude split	1	0	0	Territorial Hellkite	not started
 a99bcfc6929d	effect	You may gain <QTY> life	unique	crude split	1	0	0	Earth Kingdom General	not started
 a9a230aa86ce	effect	Up to N target <F> gets -X/-X <DUR>	unique	crude split	1	0	0	Black Sun's Twilight	not started
-a9a4d04a7f36	filter	cards	candidate:a9a4d04a7f36	crude split	3381	299	1194	A Little Chat | Aang's Journey | Aang, at the Crossroads // Aang, Destined Savior	implemented
+a9a4d04a7f36	filter	cards	candidate:a9a4d04a7f36	crude split	3381	300	1194	A Little Chat | Aang's Journey | Aang, at the Crossroads // Aang, Destined Savior	implemented
 a9a5695cf9af	filter	attacking artifact creatures you control	unique	crude split	1	0	0	Losheel, Clockwork Scholar	not started
 a9a5d94821e2	quantity	equal to twice the number of <F> and <F> in your graveyard	unique	crude split	1	0	0	Melek, Reforged Researcher	not started
 a9aa64b5dd30	filter	creature or player	candidate:a9aa64b5dd30	crude split	3	0	0	Comet, Stellar Pup | Ertha Jo, Frontier Mentor | Firesong and Sunspeaker	not started

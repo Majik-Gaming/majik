@@ -197,19 +197,21 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
         var repo = new EmbeddedCardRepository();
         var defined = CardRecords.CardsWithADefinition().Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         var released = new List<string>();
+        var missingReasons = new List<string>();
         var undefinedOnlyThisRule = new List<CardEntity>();
         var playableNames = new List<string>();
         int cards = 0, playable = 0;
         foreach (var chunk in repo.Search(null, implementedOnly: false, limit: int.MaxValue).Chunk(2000))
         {
-            var refused = CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo).ToDictionary(r => r.Name, r => r.Reason, StringComparer.Ordinal);
+            var refused = CardPlayability.RefusedIn(chunk.Select(r => r.Name), repo).ToDictionary(r => r.Name, StringComparer.Ordinal);
             foreach (var row in chunk)
             {
                 cards++;
-                var reason = refused.GetValueOrDefault(row.Name);
-                if (reason is not null)
+                if (refused.TryGetValue(row.Name, out var refusal))
                 {
-                    if (!defined.Contains(row.Name) && reason == CardImplementation.NotProved(row.Name)?.Reason)
+                    if (string.IsNullOrWhiteSpace(refusal.Reason) || refusal.Reason.EndsWith(" is not playable.", StringComparison.Ordinal))
+                        missingReasons.Add(row.Name);
+                    if (!defined.Contains(row.Name) && refusal.Reason == CardImplementation.NotProved(row.Name)?.Reason)
                         undefinedOnlyThisRule.Add(row);
                     continue;
                 }
@@ -225,6 +227,8 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
             + $"({undefinedOnlyThisRule.Count(IsSpell)} instants and sorceries)");
         foreach (var r in released.Take(40)) output.WriteLine(r);
         released.Should().BeEmpty("a card a player can cast or play has every printed line proved in a real game (#4884, #4937)");
+        Assert.True(missingReasons.Count == 0, "These refused cards need a specific reason in CardPlayability: "
+            + string.Join(", ", missingReasons.Take(20)));
         playable.Should().BePositive();
 
         // One verdict: the deck check refuses none of the cards a game plays,

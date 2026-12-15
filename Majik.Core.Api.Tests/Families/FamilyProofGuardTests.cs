@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Api.Tests.Families.Fixtures;
@@ -40,6 +41,21 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
     public async Task EveryProof_FailsWhenItsReadingIsMutated() =>
         (await FamilyAudit.Mutations(FamilyRegistry.Audited)).Should().BeEmpty();
 
+    [Fact]
+    [ExpectsContainedFault]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task EveryWholeLineBaseline_FailsWhenItsLineIsRemoved()
+    {
+        var families = FamilyRegistry.Audited;
+        output.WriteLine("Line removal covered: " + string.Join(", ", families.Where(f => f.Proof is { SupportsLineRemoval: true })
+            .Select(f => f.Id).Order(StringComparer.Ordinal)));
+        output.WriteLine("Line removal uncovered: " + string.Join(", ", families.Where(f => f.Proof is not { SupportsLineRemoval: true })
+            .Select(f => f.Id).Order(StringComparer.Ordinal)));
+        var failures = await FamilyAudit.LineRemovals(families);
+        Assert.True(failures.Count == 0, "The original game assertion must fail when the printed line is removed.\n"
+            + string.Join("\n", failures));
+    }
+
     // ── The guards catch a family that is wrong ──────────────────────────
 
     private static AuditedFamily Family(FamilyInfo? info = null, ProofRunner? proof = null) =>
@@ -67,6 +83,43 @@ public sealed class FamilyProofGuardTests(ITestOutputHelper output)
         var family = new AuditedFamily("line.unproved", Info() with { Form = ProofForm.Scenarios }, null);
         FamilyAudit.Cells([family], Cells(family.Id), Real)
             .Should().ContainSingle().Which.Kind.Should().Be(FailureKind.NoProof);
+    }
+
+    [Theory]
+    [InlineData(ProofForm.Scenarios)]
+    [InlineData(ProofForm.PerCardGames)]
+    public void ARunnerForAnotherNodeTypeCannotPromoteALine(ProofForm form)
+    {
+        var family = new AuditedFamily("fixture.wrong", Info() with { Form = form },
+            ProofRunner.For(new Variant()), typeof(LineReading));
+        var cells = Cells();
+        var failures = FamilyAudit.Cells([family], cells, Real);
+        if (form == ProofForm.Scenarios)
+            failures.Should().ContainSingle().Which.Should().Match<AuditFailure>(f =>
+                f.Family == family.Id && f.Kind == FailureKind.WrongNodeType && f.Message.Contains(nameof(LineReading)));
+        else
+            failures.Should().BeEmpty();
+
+        AbilityCatalog.Standings([family.Id], [family], cells, Real)[family.Id].Proved.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TwoRunnersForTheSameIdAreRejected()
+    {
+        var runner = ProofRunner.For(new Variant());
+        var duplicate = () => FamilyRegistry.Audit([new GainLifeFixtureFamily()], [runner, runner]);
+        duplicate.Should().Throw<InvalidOperationException>().WithMessage($"*{runner.FamilyId}*");
+    }
+
+    [Fact]
+    public void APartialWholeLineKitLeavesTheDeclaredPerCardForm()
+    {
+        var fixture = FamilyRegistry.Audited.Single(f => f.Id == EntersGainLifeFixtureFamily.FamilyId);
+        var family = fixture with { Info = fixture.Info with { Form = ProofForm.PerCardGames } };
+        var partial = Cells(family.Id, fixture.Info.Partitions[0]).Take(1).ToArray();
+        family.HasMatchingProof.Should().BeTrue();
+        FamilyAudit.Cells([family], partial, Real).Should().BeEmpty();
+        AbilityCatalog.Standings([family.Id], [family], partial, Real)[family.Id].Proved.Should().BeFalse();
     }
 
     [Fact]

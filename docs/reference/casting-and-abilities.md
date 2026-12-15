@@ -55,6 +55,12 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+The spell template composer resolves whole instructions in printed order (CR 608.2c).
+Alongside a fixed draw it reads a standalone Proliferate instruction through the Proliferate
+family and uses the shared action (CR 701.34a). A fixed draw can also appear alongside a
+multiword typecycling paragraph. The printed keyword reader must recognize that full
+paragraph and the hand-ability binder must be able to build it (CR 702.29e).
+
 ### Announced X
 
 The cast or activation proposal owns the announced number until it puts its object on the stack (CR 107.3, 601.2b, 602.2b). Target selection uses the proposal. A target recheck, mana value on the stack, resolution, and copies read the stack object's choice (CR 202.3e, 608.2b, 707.10). Rules that read an unannounced X use zero. Activation offers with a mana-value-X target test the candidate mana values through the payment planner. The resolving permanent spell passes X through its battlefield entry, including when a copy resolves as a token. Entry replacements and ensuing triggers capture that entry's X (CR 107.3m).
@@ -133,6 +139,15 @@ Every cast and activation stage has a `DryRun`: whether the step has a legal ans
 Dispatchers that collect targets must not swallow `CastCancelledException` as an illegal action (it is an `InvalidOperationException`): rethrow it so `PriorityLoop` sees it. Bots (`IPlayerAgent`s that are not `RemoteAgent`) never send it.
 
 ## Abilities + effects
+
+A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
+template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
+Both await `Fx.DrawCardsAsync` with the live resolution. The draw count can
+be replaced once for the instruction, then the affected seat receives any
+replacement choice for each individual draw. Finish the replacement before
+proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
+608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
+controller of that occurrence.
 
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 

@@ -131,6 +131,13 @@ public static class ZoneKeywords
         return null;
     }
 
+    internal static bool IsMultiwordTypecyclingLine(string line) =>
+        line.Contains(CyclingSuffix, StringComparison.OrdinalIgnoreCase)
+        && PrintedKeywordLines.Parse(line) is [var keyword]
+        && keyword.Name.Contains(' ', StringComparison.Ordinal)
+        && Family(keyword.Name)?.Name == Typecycling
+        && Reads(keyword);
+
     private static readonly Regex Reminder = new(@"\s*\([^()]*\)", RegexOptions.Compiled);
     private static readonly Regex Mentioned = new(
         "cycling|Transmute|Reinforce|Unearth|Embalm|Eternalize|Scavenge", RegexOptions.Compiled | RegexOptions.IgnoreCase);

@@ -41,11 +41,13 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
         var line = Family.TryRender(node);
         if (line is null || !node.Equals(Family.Read(Host(node), line)))
             throw new NotSupportedException($"{Family.Id} cannot render {node} back: the line it prints as ({line ?? "none"}) is not read as it.");
-        return PlayReading(node, scene);
+        return PlayReading(node, scene, omitLine: false);
     }
 
     /// <summary>The reading applied in the smallest frame that holds it.</summary>
-    protected abstract Task PlayReading(LineReading node, Scene scene);
+    protected abstract Task PlayReading(LineReading node, Scene scene, bool omitLine);
+
+    public Func<LineReading, Scene, Task> PlayWithoutLine => (node, scene) => PlayReading(node, scene, omitLine: true);
 
     public abstract void Check(LineReading node, Scene scene, Snapshot before, Snapshot after);
 
@@ -70,8 +72,9 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
 
     /// <summary>One generated scenario of one partition: the per-card game of every card of the partition, seated as
     /// <paramref name="variant"/> says.</summary>
-    public Task Sweep(string partition, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output) =>
-        ScenarioSweep.Run($"{Family.Name} \"{partition}\"", CardsIn(partition), variant, play, output);
+    public Task Sweep(string partition, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output,
+        Func<string, Variant, Task>? playWithoutLine = null) =>
+        ScenarioSweep.Run($"{Family.Name} \"{partition}\"", CardsIn(partition), variant, play, output, playWithoutLine);
 
     private static IReadOnlyList<LineReading> ReadThePool(TFamily family) =>
     [

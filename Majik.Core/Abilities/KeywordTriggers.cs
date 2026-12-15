@@ -28,6 +28,7 @@ public static class KeywordTriggers
             ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
             ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false), // CR 702.91a
             [Bushido.Keyword] = new(null, OnAnyPermanent: false, Bushido.Build), // CR 702.45a
+            ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when <paramref name="keyword"/> is one of these.</summary>

@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData.SpellTemplates.Templates.Resource;
+using Majik.Core.Keywords;
 
 namespace Majik.Core.CardData.SpellTemplates;
 
@@ -202,6 +204,16 @@ public static class OracleTextNormalizer
             var paragraphs = s.Split('\n');
             s = string.Join('\n', paragraphs.Where(p =>
                 CardText.Families.CostModifierFamily.ReadSpellReduction(p.Trim()) is null));
+        }
+
+        // CR 702.29e. Read the independent hand ability from its own
+        // paragraph before folding keywords and resolution text together.
+        if (s.Contains("cycling", StringComparison.OrdinalIgnoreCase))
+        {
+            var paragraphs = s.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var spell = paragraphs.Where(p => !ZoneKeywords.IsMultiwordTypecyclingLine(p)).ToArray();
+            if (spell.Length == 1 && spell.Length < paragraphs.Length && DrawCardsTemplate.IsWholeInstruction(spell[0]))
+                s = spell[0];
         }
 
         // Pass 1: curly quotes → ASCII. Done early so any subsequent regex

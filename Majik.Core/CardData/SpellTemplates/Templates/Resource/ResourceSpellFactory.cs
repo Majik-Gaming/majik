@@ -13,7 +13,7 @@ internal static class ResourceSpellFactory
     internal static SpellDefinition DrawNSpell(int n, Player caster) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { Effect.WithContext($"draw {n}", rc => DrawCards_(rc.YouOf(caster), n)) });
+        EffectFactory: _ => [Fx.ControllerDraws(n, $"draw {n}", caster)]);
 
     internal static SpellDefinition DiscardNSpell(int n, Func<object, object> resolver) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
@@ -66,17 +66,4 @@ internal static class ResourceSpellFactory
                 if (target is Player pl) Fx.LoseLife(pl, n);
             }) };
         });
-
-    // ---------- Primitives ----------
-
-    // CR 121.1 — route the shared "draw N cards" cantrip path through the
-    // centralised Fx.DrawCards primitive (cantrip-factory-harvest pay-down).
-    // Fx.DrawCards applies the CR 614 draw-replacement bus per draw AND, on a
-    // draw past an empty library, flags the draw-from-empty state-based loss
-    // (CR 120.3 / 704.5b) via Player.MarkTriedToDrawFromEmptyLibrary — both of
-    // which the prior hand-rolled loop silently skipped (it `return`ed without
-    // marking the flag). This is the same primitive the JSON `draw_card` verb
-    // and Opt / Serum Visions already resolve through.
-    private static void DrawCards_(Player player, int n)
-        => Majik.Core.Primitives.Fx.DrawCards(player, n);
 }

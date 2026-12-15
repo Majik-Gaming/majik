@@ -22,10 +22,10 @@ public static class FalseDawnFactory
 
     public static SpellDefinition Definition(SpellBindContext context) =>
         new(Modes: [], HasVariableX: false, TargetRequests: [],
-            EffectFactory: static _ => [Effect.WithContext("Replace colored mana until end of turn and draw a card", static rc =>
+            EffectFactory: static _ => [new Effect("Replace colored mana until end of turn and draw a card", static async rc =>
             {
                 var caster = (Player)rc.Controller!;
                 ResolvingGame.Replacements(rc)?.Register(new ReplaceColoredMana(caster, ManaColor.White));
-                Fx.DrawCards(caster, 1);
+                await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
             })]);
 }

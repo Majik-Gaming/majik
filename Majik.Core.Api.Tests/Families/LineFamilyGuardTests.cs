@@ -382,12 +382,14 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
             var cards = family.All().Select(l => l.Card).Distinct().ToList();
             output.WriteLine($"{family.Name}: {family.All().Count} lines on {cards.Count} cards with a definition "
                 + $"({family.NotYet().Count} not yet; {cards.Count(whole.Contains)} made of families in full)");
+            foreach (var (card, why) in family.NotYet()) output.WriteLine($"  not yet: {card}: {why}");
         }
         output.WriteLine($"made of families in full: {whole.Count} cards");
         whole.Should().Contain(["Serra Angel", "Boros Signet", "Battlefield Forge", "Talisman of Conviction", "Watery Grave",
             "Clifftop Retreat", "Polluted Delta", "Shock", "Disenchant", "Counterspell", "Negate", "Harmonize",
             // #4999 — the land lines.
             "Akoum Refuge", "Radiant Fountain", "Azorius Chancery", "Mystic Gate", "Deathcap Glade", "Blackcleave Cliffs",
-            "Canopy Vista", "Evolving Wilds", "Fields of Strife", "Ominous Asylum", "Shimmering Grotto", "Mana Cylix"]);
+            "Canopy Vista", "Evolving Wilds", "Fields of Strife", "Ominous Asylum", "Shimmering Grotto", "Mana Cylix",
+            "Barren Moor", "Darksteel Citadel", "Glistener Elf", "Elvish Visionary", "Giant Growth", "Disfigure"]);
     }
 }

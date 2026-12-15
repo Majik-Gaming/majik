@@ -128,8 +128,7 @@ public static class CleansingWildfireFactory
                 .ConfigureAwait(false);
         }
 
-        // Draw a card. Routed through Fx.DrawCards so replacement effects
-        // (e.g. Dredge, CR 614) get a chance.
-        Fx.DrawCards(caster, 1);
+        // CR 608.2c, 121.6 — finish the land instruction before the draw.
+        await Fx.DrawCardsAsync(ctx.YouOf(caster), 1, ctx).ConfigureAwait(false);
     }
 }
