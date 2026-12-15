@@ -211,31 +211,26 @@ public static class StateSnapshotter
     /// player the exiling effect does not let look at it.</summary>
     internal const string FaceDownExileName = "Face-down card";
 
+    // The face-down rules are SeatCardView's, the one judge of what a seat sees
+    // (the bot reads it too). The wire adds the null viewer: all revealed.
+
     /// <summary>CR 406.3 — a card in exile face down (Bomat Courier, Vivien,
     /// Champion of the Wilds, Necropotence).</summary>
-    internal static bool IsExiledFaceDown(ICard? card) => card is Card { IsExiledFaceDown: true };
+    internal static bool IsExiledFaceDown(ICard? card) => SeatCardView.IsExiledFaceDown(card);
 
-    // CR 708.2 / 708.4 / 708.9 — a face-down permanent or spell: one that left
-    // the battlefield or stack was revealed, and its card is face up in its new
-    // zone.
-    internal static bool IsFaceDown(ICard? card) =>
-        card is Permanent { IsFaceDown: true, Zone: ZoneType.Battlefield or ZoneType.Stack };
+    // CR 708.2 / 708.4 / 708.9 — a face-down permanent or spell.
+    internal static bool IsFaceDown(ICard? card) => SeatCardView.IsFaceDownPermanent(card);
 
     /// <summary>CR 708.5 / 406.3 — may <paramref name="viewer"/> look at this
-    /// face-down object: the controller of a face-down permanent or spell, the
-    /// players an exiling effect names for a card exiled face down. A null
+    /// face-down object (<see cref="SeatCardView.MayLookAtFaceDown"/>). A null
     /// viewer is the all-revealed (spectator / debug) view.</summary>
-    internal static bool MayLookAt(ICard card, Player? viewer) => viewer is null || card switch
-    {
-        Card { IsExiledFaceDown: true } exiled => exiled.MayLookAtFaceDownExile(viewer),
-        Permanent p => ReferenceEquals(p.Controller ?? p.Owner, viewer),
-        _ => false,
-    };
+    internal static bool MayLookAt(ICard card, Player? viewer) =>
+        viewer is null || SeatCardView.MayLookAtFaceDown(card, viewer);
 
     /// <summary>True when <paramref name="card"/> is a face-down object that
     /// <paramref name="viewer"/> may not look at: they get none of its identity.</summary>
     internal static bool IsFaceDownTo(ICard? card, Player? viewer) =>
-        card is Card { FaceDownId: not null } && !MayLookAt(card, viewer);
+        viewer is not null && SeatCardView.IsConcealedFrom(card, viewer);
 
     /// <summary>
     /// The id <paramref name="viewer"/> knows <paramref name="card"/> by: its
@@ -245,7 +240,7 @@ public static class StateSnapshotter
     /// player's command is looked up the same way.
     /// </summary>
     internal static Guid IdFor(ICard card, Player? viewer) =>
-        card is Card { FaceDownId: { } hidden } && !MayLookAt(card, viewer) ? hidden : card.InstanceId;
+        viewer is null ? card.InstanceId : SeatCardView.KeyFor(card, viewer);
 
     /// <summary>The card a face-down permanent is: a manifested / cloaked
     /// permanent is a wrapper around the card it represents (CR 708.2c).</summary>

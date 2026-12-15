@@ -44,6 +44,10 @@ public sealed class SimState
     /// </summary>
     public IReadOnlyList<string>? OpponentDecklist { get; }
 
+    /// <summary>Whether the sandbox's hidden cards are sampled ones, not the live
+    /// game's: what <see cref="EngineSimulator"/> resamples.</summary>
+    public bool HasSampledHands => WorldSeed is not null && OpponentDecklist is not null;
+
     /// <summary>
     /// The deterministic world seed for hidden-zone resampling. <c>null</c> means
     /// perfect-info search (no resampling). When set together with

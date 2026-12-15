@@ -232,6 +232,9 @@ public sealed class SimRebinderTests
             // CR 309.2: dungeon data. Its room effects are delegates, which hold no state in the catalog
             // (TheDungeonCatalogsRoomsHoldNoState); the graph tests walk through it.
             if (t == typeof(Majik.Core.Dungeons.DungeonDefinition) && AllReadonly(t)) continue;
+            // CR 401.2: the dealt list. Its array and index are filled in its
+            // constructor and hand out only values; the graph tests walk them.
+            if (t == typeof(Majik.Core.Cards.DealtDeck) && AllReadonly(t)) continue;
             wrong.Add(t.FullName!);
         }
         wrong.Should().BeEmpty("a type shared by every copy as immutable must be immutable (#4148)");

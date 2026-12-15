@@ -192,6 +192,7 @@ public partial class Card : ICard
     /// card elsewhere has both halves' names, "Wear // Tear"
     /// (CR 709.4a); otherwise <see cref="PrintedName"/>.</summary>
     internal IReadOnlyList<CardType> TypesForPrintInspection => _cardTypes;
+    internal IReadOnlyList<CardSubtype> SubtypesForPrintInspection => _subtypes;
 
     internal Definitions.SelectedFaces? SelectedPrint => Definitions.SelectedFaces.Multi(this);
     public string Name => SelectedPrint is { } faces ? faces.ActiveNames.Display

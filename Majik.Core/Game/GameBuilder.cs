@@ -338,9 +338,11 @@ public static class GameBuilder
     /// </summary>
     private static void AddDeck(Game game, Player owner, SeatSetup seat)
     {
+        var dealt = new List<ICard>(seat.Deck.Count);
         foreach (var shell in seat.Deck)
         {
             var card = DeckCardBuilder.BuildForGame(shell, owner, game);
+            dealt.Add(card);
             game.ReplayInstances.Setup(game, owner, card, "Deck");
             if (seat.Commanders.Count > 0 && seat.Commanders.Any(c => ReferenceEquals(c, shell)))
             {
@@ -355,6 +357,8 @@ public static class GameBuilder
                 ((Card)card).StampAsSetUp(game.Timestamps);
             }
         }
+        // CR 401.2 — nobody looks at a library; its owner knows their deck.
+        owner.DealtDeck = DealtDeck.Of(dealt);
     }
 
     /// <summary>CR 100.4 / 408 — build each shell for <paramref name="owner"/>

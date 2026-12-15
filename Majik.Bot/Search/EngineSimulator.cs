@@ -552,10 +552,16 @@ public sealed class EngineSimulator : ISearchSimulator
         }
 
         var ctx = BuildLeafContext(clonedSeat, sandbox.State.Players);
-        return BoardEval.Score(ctx, clonedSeat, _weights);
+        return LeafScore(root, ctx, clonedSeat, deck: null);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    // Only a sampled world's hands may be read by the leaf score.
+    private double LeafScore(SimState root, GameContext ctx, Player seat, IDeckStrategy? deck) =>
+        root.HasSampledHands
+            ? BoardEval.ScoreSampled(ctx, seat, _weights, deck)
+            : BoardEval.Score(ctx, seat, _weights, deck);
 
     /// <summary>
     /// Agent factory called by <see cref="SandboxGame.From"/> for each cloned player.
@@ -632,7 +638,7 @@ public sealed class EngineSimulator : ISearchSimulator
         // BoardEval can compute the leaf score.
         var allPlayers = clonedState.Players;
         var ctx = BuildLeafContext(clonedSeat, allPlayers);
-        return BoardEval.Score(ctx, clonedSeat, _weights, _deck);
+        return LeafScore(root, ctx, clonedSeat, _deck);
     }
 
     /// <summary>
