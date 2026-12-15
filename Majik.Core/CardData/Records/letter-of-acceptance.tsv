@@ -1,0 +1,5 @@
+card	line	proved by	text
+Letter of Acceptance	hash	7b11541257b12d5b	
+Letter of Acceptance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Letter of Acceptance	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Letter of Acceptance	2	family:artifact-sacrifice-draw({2};1)	{2}, {T}, Sacrifice this artifact: Draw a card.
