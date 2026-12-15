@@ -765,7 +765,7 @@ internal sealed class SearchStrategy : IBotStrategy
     /// sandbox-cloned objects to the LIVE engine objects by InstanceId.
     /// Falls back to heuristic on any remap failure.
     /// </summary>
-    private PriorityAction RemapPriorityAction(SimMove chosen, GameContext ctx, Player self)
+    internal PriorityAction RemapPriorityAction(SimMove chosen, GameContext ctx, Player self)
     {
         var action = chosen.PriorityAction;
         if (action == null)
@@ -791,6 +791,9 @@ internal sealed class SearchStrategy : IBotStrategy
                 // non-empty (future extension) we fall through to heuristic
                 // for any target that cannot be remapped.
                 RemapCastSpell(cs, ctx, self),
+
+            PriorityAction.TurnFaceUp up =>
+                SimMove.RebindTurnFaceUp(up, ctx) ?? _heuristic.PickPriorityAction(ctx, self),
 
             PriorityAction.ActivateAbility =>
                 // ActivateAbility remap deferred to Phase 2 (ability lookup

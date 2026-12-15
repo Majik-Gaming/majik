@@ -53,6 +53,10 @@ public static class OfferedPriorityActions
         foreach (var door in offers.Doors.Values)
             result.Add(new PriorityAction.UnlockDoor(door.Room, door.Ordinal));
 
+        // CR 116.2b — turning a face-down permanent face up, a special action.
+        foreach (var turnUp in offers.FaceUps.Values)
+            result.Add(new PriorityAction.TurnFaceUp(turnUp.Permanent, turnUp.Cost));
+
         // CR 601.2b — each offered way to cast, with the costs it casts with.
         foreach (var option in options)
         {

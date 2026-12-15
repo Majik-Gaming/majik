@@ -10,6 +10,9 @@
       "$ref": "#/components/schemas/GameCommandUnlockDoorCommand"
     },
     {
+      "$ref": "#/components/schemas/GameCommandTurnFaceUpCommand"
+    },
+    {
       "$ref": "#/components/schemas/GameCommandCastSpellCommand"
     },
     {
@@ -101,6 +104,7 @@
       "pass": "#/components/schemas/GameCommandPassPriorityCommand",
       "play-land": "#/components/schemas/GameCommandPlayLandCommand",
       "targets": "#/components/schemas/GameCommandChooseTargetsCommand",
+      "turnFaceUp": "#/components/schemas/GameCommandTurnFaceUpCommand",
       "unlockDoor": "#/components/schemas/GameCommandUnlockDoorCommand",
       "x": "#/components/schemas/GameCommandChooseXCommand"
     },

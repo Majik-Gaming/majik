@@ -83,15 +83,13 @@ public class ManifestDreadTests
 
         var wrapper = ManifestDreadEffect.Resolve(_alice)!;
 
-        // Wrapper has its own FaceDownActivatedAbility for turn-face-up;
+        // Turning it face up is a special action, no ability of the wrapper's;
         // the underlying creature's Flying does NOT leak through.
-        wrapper.EffectiveAbilities.Should().OnlyContain(a => a is FaceDownActivatedAbility);
-        wrapper.EffectiveAbilities.OfType<KeywordAbility>().Should().BeEmpty(
-            "face-down creatures have no abilities other than the face-up activation");
+        wrapper.EffectiveAbilities.Should().BeEmpty("face-down creatures have no abilities (CR 708.2)");
     }
 
     [Fact]
-    public void ManifestedCreature_CreatureUnderlying_GrantsTurnFaceUpAbility()
+    public void ManifestedCreature_CreatureUnderlying_CanBeTurnedFaceUpForItsManaCost()
     {
         var underlying = new Creature("Underlying Creature", "{2}{B}", 3, 3);
         underlying.SetOwner(_alice);
@@ -99,13 +97,12 @@ public class ManifestDreadTests
 
         var wrapper = ManifestDreadEffect.Resolve(_alice)!;
 
-        var faceUpAbility = wrapper.Abilities.OfType<FaceDownActivatedAbility>().Single();
-        faceUpAbility.Costs.Should().HaveCount(1,
+        wrapper.TurnUpManaCost.Should().Be("{2}{B}",
             "the turn-face-up cost is the underlying creature's printed mana cost");
     }
 
     [Fact]
-    public void ManifestedCreature_NonCreatureUnderlying_NoTurnFaceUpAbility()
+    public void ManifestedCreature_NonCreatureUnderlying_NoTurnFaceUpAction()
     {
         var sorcery = new Sorcery("Some Sorcery", "{1}{R}");
         sorcery.SetOwner(_alice);
@@ -114,8 +111,8 @@ public class ManifestDreadTests
         var wrapper = ManifestDreadEffect.Resolve(_alice)!;
 
         wrapper.UnderlyingCard.Should().BeSameAs(sorcery);
-        wrapper.Abilities.OfType<FaceDownActivatedAbility>().Should().BeEmpty(
-            "CR 701.59c — turn-face-up granted only if the card is a creature");
+        wrapper.TurnUpManaCost.Should().BeNull(
+            "CR 701.59c — it is turned face up for its mana cost only if the card is a creature card");
     }
 
     [Fact]
