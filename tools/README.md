@@ -104,7 +104,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed or commented on.
 Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
 and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
-`needs-agent`; `hold` does not hide it. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
+`needs-agent` or a reviewer has started. `hold` does not hide it. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
 wakes once per head (`red draft, no activity`) unless its failing client contract has its own wake. The shepherd never marks a draft ready.
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
@@ -113,19 +113,23 @@ wakes once per head (`red draft, no activity`) unless its failing client contrac
   nobody has queued or asked to merge (no auto-merge, no queue event, no label `shepherd` or `needs-agent`, no
   review started). Out of draft it waits for the 90 s grace period first. A label someone removes is not put
   back (`first:<number>` in the state file).
-- **Its own `hold` comes off** when a pull request out of draft is asked to merge (auto-merge, or the queue),
-  so that one set to merge by something that does not know of the label is still refreshed. A `hold` somebody
-  else put on is never removed.
-- **`READY`** is said for a green draft (above) and, once, for a green pull request that is out of draft with no
-  reviewer: no `READY` yet, no comment beginning with `<!-- review:start -->`, never queued, no auto-merge.
+- **Automatic release.** The watcher records the holds it applies in its state file. When a pull request
+  leaves draft and is asked to merge, it uses that record to remove `hold`. This record cannot distinguish
+  a hold replaced between polls and is lost if the state directory is deleted.
+- **`READY`** is said for a green draft (above) and for a green pull request out of draft with no reviewer,
+  once per head. For an open pull request out of draft, the shepherd also checks that it has never queued
+  and has no auto-merge request. The reviewer posts a comment beginning with `<!-- review:start -->`.
+  If the poll cannot see all the comments and has no record of a review start, it wakes the session to
+  check the older comments.
 - **Route.** `route architect (<what>: <file>)` when a changed file matches a row of
   [`review-routes.txt`](review-routes.txt) (the umbrella `CLAUDE.md` list of crucial or complex changes, as path
-  regexes), else `route reviewer`. A row that matches no tracked file fails the tests.
-- **Provider.** `built by claude|codex, review with <the other>`, from the body line `Built by:`, else the
-  commits' `Co-Authored-By` trailers; `built by unknown` when neither says.
-- The route and provider are one more query, made only for a `READY` pull request (a page for each 100 files).
-  If it fails the line says `route unknown`; on a rate limit nothing is recorded and `READY` is said by the next
-  run.
+  regexes), else `route reviewer`. Missing routes, incomplete file lists and renames whose source path
+  GitHub does not return go to the architect. A row that matches no tracked file fails the tests.
+- **Provider.** `built by claude|codex, review with <the other>`, from the body line `Built by:`, the
+  commits' `Co-Authored-By` trailers, or the legacy Claude Code footer, in that order. With no match it
+  reports `built by unknown`.
+- The open-list poll reads readiness, the first 100 changed files and the latest 50 commit messages together.
+  It does not make another read to emit `READY`. On a rate limit the shepherd exits without retrying.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
 `tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout

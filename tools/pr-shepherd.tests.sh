@@ -38,25 +38,8 @@ cat >"$T/bin/gh" <<'EOF'
 # from $FAKE_GH/lookup.json, or the n-th of $FAKE_GH/lookup-seq/<n>, the same way;
 # with $FAKE_GH/lookup-exit it also fails with that status, as gh does when the
 # answer holds errors beside its data.
-# The query about a pull request that is about to be READY is answered from
-# $FAKE_GH/describe-<PR>.json (a file starting with "ERROR " fails), else as one
-# with no body, commit or file.
 case "$1 $2" in
     "api graphql")
-        if [[ $* == *"query describe("* ]]; then
-            number=$(sed -nE 's/.* number=([0-9]+) .*/\1/p' <<<"$*" | head -1)
-            echo "$number" >>"$FAKE_GH/describes"
-            file=$FAKE_GH/describe-$number.json
-            if [[ ! -f $file ]]; then
-                echo '[{"data":{"repository":{"pullRequest":{"body":"","commits":{"nodes":[]},"files":{"nodes":[]}}}}}]'
-            elif [[ $(head -c 6 "$file") == ERROR\  ]]; then
-                tail -c +7 "$file" >&2
-                exit 1
-            else
-                cat "$file"
-            fi
-            exit 0
-        fi
         if [[ $* == *"pullRequest(number:"* ]]; then
             n=$(($(cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0) + 1))
             echo "$n" >"$FAKE_GH/lookup-count"
@@ -154,7 +137,9 @@ for p in json.load(sys.stdin):
         'labels': {'nodes': [{'name': x} for x in p.get('labels', [])]},
         'autoMergeRequest': {'enabledAt': iso(0)} if p.get('auto') else None,
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
-        'comments': {'nodes': comments},
+        'comments': {'pageInfo': {'hasPreviousPage': p.get('more_comments', False)}, 'nodes': comments},
+        'body': '', 'builderCommits': {'nodes': []},
+        'files': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
         'timelineItems': {'nodes': events},
         'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
@@ -625,7 +610,8 @@ check "and it wakes, with the reason" last_is "WAKE 80 (needs-agent, no activity
 check "exit 0" test "$CODE" == 0
 check "nothing is written to GitHub and nothing refreshed" test ! -s "$FAKE_GH/calls"
 check "one read a pass, no other call" test "$(cat "$FAKE_GH/graphql-count")" == 3
-check "which asks when each comment was last written" grep -qF 'comments(last: 20) { nodes { body updatedAt } }' "$FAKE_GH/queries"
+check "which asks if older comments were omitted" grep -qE 'comments\(last: [0-9]+\) \{ pageInfo \{ hasPreviousPage \}' "$FAKE_GH/queries"
+check "and when each comment was last written" grep -qF 'nodes { body updatedAt }' "$FAKE_GH/queries"
 at 47 "$(labelled 80)"
 check "once for each head commit" last_is "QUIET"
 check "the line is the plain one again" has "80 NEEDS-AGENT (labelled needs-agent, an agent has it)"
@@ -1852,11 +1838,24 @@ green_pr() { echo '[{"n":'"$1"',"contexts":'"$CI_GREEN${2:+,$2}"'}]'; }
 described() { # described <number> <body> <commit message> <path>... — what the query about it answers
     local number=$1
     shift
-    "$PY" -c 'import json, sys
-body, message, *paths = sys.argv[1:]
-pull = {"body": body, "commits": {"nodes": [{"commit": {"message": message}}]},
-        "files": {"nodes": [{"path": p} for p in paths]}}
-print(json.dumps([{"data": {"repository": {"pullRequest": pull}}}]))' "$@" >"$FAKE_GH/describe-$number.json"
+    "$PY" -I - "$FAKE_GH/graphql.json" "$number" "$@" <<'PY'
+import json, sys
+from pathlib import Path
+file, number, body, message, *paths = sys.argv[1:]
+path = Path(file)
+answer = json.loads(path.read_text(encoding='utf-8'))
+pull = next(p for p in answer['data']['repository']['pullRequests']['nodes'] if p['number'] == int(number))
+pull['body'] = body
+pull['builderCommits'] = {'nodes': [{'commit': {'message': message}}]}
+pull['files'] = {'pageInfo': {'hasNextPage': False}, 'nodes': []}
+for name in paths:
+    if name == '--more-files':
+        pull['files']['pageInfo']['hasNextPage'] = True
+    else:
+        change, _, name = name.partition(':') if ':' in name else ('MODIFIED', '', name)
+        pull['files']['nodes'].append({'path': name, 'changeType': change})
+path.write_text(json.dumps(answer), encoding='utf-8')
+PY
 }
 ready_line() { grep -F "$1 READY" <<<"$OUT"; }
 ready_has() { ready_line "$1" | grep -qF -- "$2"; }
@@ -1875,7 +1874,7 @@ shep --once
 check "removed by a person, it is not put back, days later too" test "$(count_calls "issues/200$HOLD_CALL")" == 1
 now_is 1800000000
 
-# Out of draft with no reviewer: held and READY, once.
+# Out of draft with no reviewer: held and READY, once per head.
 fresh
 world "$(green_pr 201)"
 shep --once
@@ -1887,7 +1886,10 @@ shep --once
 check "said once" lacks "READY"
 world '[{"n":201,"sha":"beef","labels":["hold"],"contexts":'"$CI_GREEN"'}]'
 shep --once
-check "not again when a reviewer pushes" lacks "READY"
+check "an unreviewed new head is READY" has "201 READY"
+world '[{"n":201,"sha":"cafe","labels":["hold"],"comments":["<!-- review:start --> Review started."],"contexts":'"$CI_GREEN"'}]'
+shep --once
+check "not again when a reviewer starts and pushes" lacks "READY"
 
 # The draft was reported: leaving draft does not report it again.
 fresh
@@ -2004,6 +2006,22 @@ world "$(draft 209 "$CI_GREEN" '"labels":["hold"],"mergeable":"CONFLICTING"')"
 shep --once
 check "a conflicted held draft is its builder's: no HELD" lacks "HELD"
 
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"comments":["<!-- review:start --> Review started."]')"
+shep --once
+check "a draft with a review start is not READY" lacks "207 READY"
+fresh
+world "$(draft 207 "$CI_GREEN" '"labels":["hold"],"more_comments":true')"
+loop 2
+check "an incomplete comment history wakes once for a manual check" test "$(event_count 'WAKE 207 ')" == 1
+check "an incomplete comment history is never called READY" test "$(event_count 'READY 207 ')" == 0
+
+fresh
+world '[{"n":209,"mergeable":"CONFLICTING","contexts":'"$CI_RED"'}]'
+shep --once --wake-on-merge 209
+check "first sight holds a named conflicted unreviewed PR" called "issues/209$HOLD_CALL"
+check "the same pass cannot refresh or triage it" only_held
+
 # A held pull request that waits for a reviewer too long wakes.
 fresh
 at 0 "$(green_pr 210 '"labels":["hold"]')"
@@ -2043,55 +2061,44 @@ route_of 221 Majik.Core.Api/GameFacade.cs
 check "the engine API: the architect" ready_has 221 "route architect (the engine API the client uses:"
 for path in Majik.Core/Stack/Stack.cs Majik.Core/Game/Casting/CastPipeline.cs Majik.Core/Rules/StateBasedActions.cs \
     Majik.Core/Effects/ReplacementBus.cs Majik.Core/Layers/LayerEngine.cs Majik.Core/Targeting/Target.cs \
-    Majik.Core/Payments/Payment.cs Majik.Server/Matches/Match.cs Majik.Core/Zones/Zone.cs; do
+    Majik.Core/Payments/Payment.cs Majik.Server/Matches/Match.cs Majik.Core/Zones/Zone.cs Majik.Core/StateMachine/GameStateType.cs \
+    Majik.Core/CardData/Definitions/CardDefinition.cs Majik.Server/appsettings.json; do
     route_of 222 "$path"
     check "architect: $path" ready_has 222 "route architect ("
 done
 route_of 223 Majik.Core/CardData/Catalog/rows.tsv Majik.Core/CardText/Families/EquipFamily.cs \
     Majik.Core.Tests/Combat/CombatTests.cs Majik.Core/Combat/notes.tsv
 check "cards, families, tests and tables: the reviewer" ready_has 223 "route reviewer"
-# every page of files counts
-fresh
-world "$(draft 224 "$CI_GREEN")"
-echo '[{"data":{"repository":{"pullRequest":{"body":"","commits":{"nodes":[]},"files":{"nodes":[{"path":"a.txt"}]}}}}},{"data":{"repository":{"pullRequest":{"body":"","commits":{"nodes":[]},"files":{"nodes":[{"path":"Majik.Core/Stack/Stack.cs"}]}}}}}]' >"$FAKE_GH/describe-224.json"
+# One GraphQL read includes readiness, changed files and the builder's evidence.
+route_of 224 a.txt --more-files
+check "files beyond the response route to the architect" ready_has 224 "route architect (more changed files"
+check "READY uses only the open-list query" test "$(cat "$FAKE_GH/graphql-count")" == 1
 shep --once
-check "a file on the second page routes too" ready_has 224 "route architect (the stack: Majik.Core/Stack/Stack.cs)"
-check "one query for it" test "$(grep -c . "$FAKE_GH/describes")" == 1
-shep --once
-check "and none on a later pass" test "$(grep -c . "$FAKE_GH/describes")" == 1
-
-fresh
-world "$(draft 225 "$CI_GREEN")"
-echo "ERROR something broke" >"$FAKE_GH/describe-225.json"
-shep --once
-check "files that cannot be read: READY all the same, and said" ready_has 225 "route unknown (its files could not be read"
-fresh
-world "$(draft 225 "$CI_GREEN")"
-echo "not json" >"$FAKE_GH/describe-225.json"
-shep --once
-check "nor an answer that is no JSON" ready_has 225 "route unknown (its files could not be read"
-fresh
-world "$(draft 226 "$CI_GREEN")"
-echo "ERROR HTTP 429: secondary rate limit" >"$FAKE_GH/describe-226.json"
-shep --once
-check "a rate limit on that query stops the shepherd" test "$CODE" == 3
-rm "$FAKE_GH/describe-226.json"
-shep --once
-check "and READY is still to be said" has "226 READY"
+check "the next pass also uses one query" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "the next pass does not repeat READY" lacks "224 READY"
+route_of 225 RENAMED:a.txt
+check "a rename may have moved an architect file" ready_has 225 "route architect (GitHub lists only the new path"
+route_of 225
+check "no readable files route to the architect" ready_has 225 "route architect (its files could not be read"
 fresh
 world "$(draft 227 "$CI_GREEN")"
 SHEPHERD_ROUTES=$T/no-such-file shep --once
-check "no routes file: said, not guessed" ready_has 227 "route unknown (the routes could not be read"
+check "no routes file: route to the architect" ready_has 227 "route architect (the routes could not be read"
+fresh
+world "$(draft 227 "$CI_GREEN")"
+printf '\n# no patterns\n' >"$T/empty-routes"
+SHEPHERD_ROUTES=$T/empty-routes shep --once
+check "empty routes file: route to the architect" ready_has 227 "route architect (the routes could not be read"
 fresh
 world "$(draft 228 "$CI_GREEN")"
 shep --once --repo Majik-Gaming/majik.client
-check "another repository has no routes" ready_has 228 "route unknown (the routes are the engine's"
+check "another repository has no routes" ready_has 228 "route architect (no routes for this repository"
 
 # The builder's provider, and so the reviewer's.
 built() { # built <body> <commit message> — the READY line of a draft said that way
     fresh
     world "$(draft 230 "$CI_GREEN")"
-    described 230 "$1" "$2"
+    described 230 "$1" "$2" README.md
     shep --once
 }
 built "" $'Fix a thing\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>'
