@@ -1,0 +1,6 @@
+card	line	proved by	text
+Poison Dart Frog	hash	af679f78b8273c08	
+Poison Dart Frog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Frog 1/1
+Poison Dart Frog	1	family:combat-keyword(reach)	Reach
+Poison Dart Frog	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Poison Dart Frog	3	family:self-keyword-grant({2};Deathtouch)	{2}: This creature gains deathtouch until end of turn.

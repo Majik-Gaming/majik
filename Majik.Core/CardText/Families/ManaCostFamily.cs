@@ -32,7 +32,10 @@ public sealed partial class ManaCostFamily : INodeFamily<CostDef.Mana>
         if (!IsCost(cost)) return false;
         try
         {
-            return !ManaCost.Parse(cost).HasX;
+            var parsed = ManaCost.Parse(cost);
+            // Colorless and snow are included in Generic. If that bucket or the total
+            // wraps, the cost cannot be offered or paid as a fixed mana cost.
+            return !parsed.HasX && parsed.Generic >= parsed.Colorless + parsed.Snow && parsed.TotalValue >= 0;
         }
         catch (Exception ex) when (ex is OverflowException or FormatException)
         {
