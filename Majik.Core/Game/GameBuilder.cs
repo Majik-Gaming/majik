@@ -379,14 +379,23 @@ public static class GameBuilder
     /// into their sideboard, by the same route as the main deck.</summary>
     internal static void AddToSideboard(Game game, Player owner, IReadOnlyList<ICard> shells)
     {
-        foreach (var shell in shells)
+        var originalCount = owner.Zones.Sideboard.Count;
+        try
         {
-            var card = DeckCardBuilder.BuildForGame(shell, owner, game);
-            game.ReplayInstances.Setup(game, owner, card, "Sideboard");
-            card.SetZone(ZoneType.Sideboard);
-            owner.Zones.Sideboard.AddCard(card);
+            foreach (var shell in shells)
+            {
+                var card = DeckCardBuilder.BuildForGame(shell, owner, game);
+                game.ReplayInstances.Setup(game, owner, card, "Sideboard");
+                card.SetZone(ZoneType.Sideboard);
+                owner.Zones.Sideboard.AddCard(card);
+            }
         }
-        if (shells.Count != 0)
-            owner.DealtDeck = owner.DealtDeck.WithSideboard(owner.Zones.Sideboard.CardsView);
+        finally
+        {
+            // Count only cards the zone accepted, even if building a later card failed.
+            var sideboard = owner.Zones.Sideboard;
+            if (sideboard.Count > originalCount)
+                owner.DealtDeck = owner.DealtDeck.WithSideboard(sideboard.CardsView.Skip(originalCount));
+        }
     }
 }
