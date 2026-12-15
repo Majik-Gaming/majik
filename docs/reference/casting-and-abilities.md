@@ -181,6 +181,14 @@ and the resolution waits for the answer with nothing dealt and no change checkpo
 there. While a spell resolves, the controller of its damage is the spell's, so a copy made by another player is that player's
 (CR 707.10): lifelink's gain, infect's poison and "sources you control" read it from `DamageSourceInfo`.
 
+A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
+`DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
+all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
+A planeswalker loses loyalty (120.3c), a creature gets -1/-1 counters from wither or infect or has
+damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For example, if an effect
+adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
+gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
+
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
