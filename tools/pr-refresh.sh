@@ -726,7 +726,7 @@ merge_main() {
         return
     fi
 
-    local generators=() source=0 retired_views
+    local generators=() source=0 retired_views unresolved
     retired_views=$(retired_catalog_paths)
     if [[ $clean == 0 ]]; then
         while IFS= read -r path; do
@@ -748,7 +748,10 @@ merge_main() {
         # the baseline rows of a ban this branch adds are nowhere else (#5184).
         (cd "$wt" && "$PYTHON" scripts/merge-rows.py --resolve) >>"$LOG" 2>&1
         # What is left has a row both sides changed. A hand-kept table needs an
-        # agent; a generated file takes main's side and is rebuilt below.
+        # agent; a generated file takes main's side and is rebuilt below. The list
+        # is read to its end first: a diff still running refreshes the index, and
+        # its lock would make the first command of the loop fail.
+        unresolved=$(git -C "$wt" -c core.quotePath=false diff --name-only --diff-filter=U)
         while IFS= read -r path; do
             [[ -n $path ]] || continue
             classify_path "$path"
@@ -765,7 +768,7 @@ merge_main() {
             else
                 git -C "$wt" rm -q --force -- "$path" >>"$LOG" 2>&1
             fi
-        done < <(git -C "$wt" -c core.quotePath=false diff --name-only --diff-filter=U)
+        done <<<"$unresolved"
     fi
 
     views=$(tracked_catalog_views "$wt") || return
