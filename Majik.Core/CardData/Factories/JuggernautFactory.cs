@@ -104,7 +104,7 @@ public static class JuggernautFactory
             // subtype. The subtype is read continuously, so a creature that
             // gains/loses the Wall type via the layer system (CR 613) is judged
             // on its CURRENT subtypes at block-declaration time.
-            effects.Register(RuleEffects.BlockableOnlyBy(
+            effects.Register(RuleEffects.StaticBlockableOnlyBy(
                 source: card,
                 blocker => blocker is Creature c
                     && !c.HasSubtype(CardSubtype.Wall)));

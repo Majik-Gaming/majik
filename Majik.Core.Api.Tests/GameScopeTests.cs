@@ -120,10 +120,11 @@ public class GameScopeTests
 
     /// <summary>
     /// What a card registers while it is built is live for the whole game, with
-    /// the card still in a library or sideboard. So an entry made there must
-    /// ask where the card is when it is read. Both listed here do ("Skip your
-    /// draw step" while on the battlefield); register on entry instead of
-    /// adding to the list.
+    /// the card still in a library or sideboard. So nothing is registered
+    /// there: a card's own registrations are made through its battlefield
+    /// lifetime (<c>Card.AddBattlefieldRegistration</c>, which is installed on
+    /// entry and removed on leaving or on being turned face down, CR 708.2a),
+    /// as "Skip your draw step" is.
     /// </summary>
     [Fact]
     public void BuildingACard_RegistersNothing()
@@ -140,9 +141,7 @@ public class GameScopeTests
             wrote.AddRange(after.Where(r => !r.Value.SequenceEqual(before[r.Key])).Select(r => $"{name}: {r.Key}"));
         }
 
-        // Necropotence is refused as not playable (#4798); its entry asks where the card is, as the others do.
-        wrote.Should().BeEquivalentTo(
-            "Necrodominance: SkipDrawRegistry", "Necropotence: SkipDrawRegistry", "Solitary Confinement: SkipDrawRegistry");
+        wrote.Should().BeEmpty("a built card registers nothing: what it makes lives on the battlefield, face up (CR 708.2a)");
 
         static Dictionary<string, IReadOnlyList<(string Field, object? Value)>> InGame(Game.Game game)
         {

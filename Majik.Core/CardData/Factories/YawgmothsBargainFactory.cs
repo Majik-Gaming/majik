@@ -32,13 +32,11 @@ namespace Majik.Core.CardData.Factories;
 /// - Card identity: Enchantment, {4}{B}{B}, owner/controller.
 /// - <b>Static "Skip your draw step"</b>: wired against
 ///   <see cref="SkipDrawRegistry"/> using the same posture as Necropotence
-///   — predicate gates on Yawgmoth's Bargain being on the battlefield, so
-///   a bounced/destroyed Bargain mid-turn stops skipping immediately
-///   (CR 117.5 / 614.12 — replacements function only from the
-///   battlefield). The skip is registered eagerly at card-build time
-///   when the registry-aware overload is used; callers must dispose the
-///   returned <see cref="YawgmothsBargainWiring.Cleanup"/> handle when
-///   the card leaves the battlefield.
+///   — the skip is in force only while Yawgmoth's Bargain is on the battlefield
+///   face up (CR 117.5, 614.12, 708.2a), so a bounced or destroyed Bargain
+///   mid-turn stops skipping at once. It is registered with the card, as it
+///   enters the battlefield; callers may dispose the returned
+///   <see cref="YawgmothsBargainWiring.Cleanup"/> handle to take it away for good.
 /// - <b>Activated ability — "Pay 1 life: Draw a card"</b>: cost is
 ///   <see cref="PayLifeCost"/>(1); effect draws the top card of the
 ///   controller's library directly to hand (no exile staging, no
@@ -105,16 +103,13 @@ public static class YawgmothsBargainFactory
         // Static — "Skip your draw step."
         //
         // Registered via SkipDrawRegistry; consulted by TurnDriver before
-        // performing the active player's draw-step draw. Predicate gates
-        // on Yawgmoth's Bargain's zone so a bounced enchantment stops
-        // skipping immediately (CR 614.12).
+        // performing the active player's draw-step draw. In force only while
+        // this enchantment is on the battlefield face up (CR 614.12, 708.2a).
         // -----------------------------------------------------------------
-        object? skipToken = null;
+        IDisposable? skip = null;
         if (registerSkipDraw)
         {
-            skipToken = new object();
-            SkipDrawRegistry.AddSkip(skipToken, p =>
-                ReferenceEquals(p, abilitySource.Controller) && abilitySource.Zone == ZoneType.Battlefield);
+            skip = SkipDrawRegistry.WhileOnBattlefield(card);
         }
 
         // Surface a static-ability marker on the card for shape inspection.
@@ -155,8 +150,8 @@ public static class YawgmothsBargainFactory
 
         card.AddAbility(activated);
 
-        IDisposable cleanup = skipToken != null
-            ? new YawgmothsBargainCleanup(skipToken)
+        IDisposable cleanup = skip != null
+            ? new YawgmothsBargainCleanup(skip)
             : NoOpCleanup.Instance;
 
         return new YawgmothsBargainWiring(card, cleanup);
@@ -180,19 +175,19 @@ public sealed record YawgmothsBargainWiring(
 /// </summary>
 internal sealed class YawgmothsBargainCleanup : IDisposable
 {
-    private readonly object _skipToken;
+    private readonly IDisposable _skip;
     private bool _disposed;
 
-    public YawgmothsBargainCleanup(object skipToken)
+    public YawgmothsBargainCleanup(IDisposable skip)
     {
-        _skipToken = skipToken ?? throw new ArgumentNullException(nameof(skipToken));
+        _skip = skip ?? throw new ArgumentNullException(nameof(skip));
     }
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        SkipDrawRegistry.RemoveSkip(_skipToken);
+        _skip.Dispose();
     }
 }
 

@@ -93,9 +93,8 @@ public static class VivienChampionOfTheWildsFactory
     /// <summary>
     /// Effects-aware build — the overload the production
     /// <c>NamedCardFactory.CreateGeneratedWithEffects</c> dispatch invokes. When
-    /// <paramref name="continuousEffects"/> carries an event bus the
-    /// cast-creature-spells-as-though-flash static attaches (live while Vivien is
-    /// on the battlefield).
+    /// the cast-creature-spells-as-though-flash static is registered as she
+    /// enters the battlefield and ends as she leaves it or is turned face down.
     /// </summary>
     public static Planeswalker Create(Player owner, ContinuousEffectsService? continuousEffects)
         => Create(owner, continuousEffects, targetResolver: null);
@@ -104,8 +103,7 @@ public static class VivienChampionOfTheWildsFactory
     /// Construct Vivien, Champion of the Wilds.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="continuousEffects">When non-null, its event bus drives the
-    /// flash-grant static lifecycle.</param>
+    /// <param name="continuousEffects">The game's continuous effects, for the +1.</param>
     /// <param name="targetResolver">Returns candidate creatures for the +1
     /// "up to one target creature gains vigilance and reach" clause. v1 buffs the
     /// first legal candidate. May be null — the clause no-ops.</param>
@@ -124,15 +122,11 @@ public static class VivienChampionOfTheWildsFactory
         // flash." Battlefield-gated FlashGrantRegistry predicate matching the
         // controller's CREATURE cards (inverse of Valley Floodcaller's
         // noncreature predicate).
-        var bus = continuousEffects?.EventBus;
-        if (bus != null)
-        {
-            new FlashGrantStaticEffect(
-                source: vivien,
-                eventBus: bus,
-                predicate: c => c.HasType(CardType.Creature)
-                    && ReferenceEquals(c.Owner, owner)).Attach();
-        }
+        // CR 611.3a, 708.2a — a static ability of Vivien: in force while she is on the
+        // battlefield face up; the card owns that lifetime.
+        FlashGrantRegistry.WhileOnBattlefield(
+            vivien,
+            c => c.HasType(CardType.Creature) && ReferenceEquals(c.Owner, owner));
 
         // -- +1: Until your next turn, up to one target creature gains vigilance
         //    and reach. (CR 606 + CR 611) -------------------------------------

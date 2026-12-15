@@ -123,6 +123,10 @@ public sealed class ReplacementBus
     private bool ItsAbilityIsLost(object effect) =>
         _staticOf.TryGetValue(effect, out var permanent) && permanent.HasLostItsOwnAbilities;
 
+    /// <summary>The effect is held but does not apply: it is a static ability of a permanent that has none now (face
+    /// down, CR 708.2a; "loses all abilities", CR 613.1f). For the guard that no concealed print applies.</summary>
+    internal bool IsGatedByItsSource(object effect) => ItsAbilityIsLost(effect);
+
     /// <summary>#5822 — every replacement in force here is in force in
     /// <paramref name="copy"/>, a simulated copy's bus, in the same order
     /// (CR 614): each bound to the copy. <paramref name="wiring"/> are the

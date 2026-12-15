@@ -32,6 +32,11 @@ namespace Majik.Core.CardData;
 /// made as it enters, undone as it leaves for any zone (graveyard, exile,
 /// hand, library, stack), whatever moved it. Back on the battlefield it is a
 /// new object (CR 400.7) and registers afresh.</item>
+/// <item><b>On being turned face down</b> (CR 708.2, 708.2a) the permanent has no
+/// abilities of its own, so every one of these registrations is undone, and made again
+/// as it is turned face up (CR 708.8): a face-down permanent holds in the game only what
+/// other objects gave it. This is the same lifetime, not another mechanism, and a factory
+/// need not know of it.</item>
 /// <item><b>On a control change</b> (CR 108.4, 110.2) the battlefield
 /// registrations are undone and redone, so one that reads the permanent's
 /// controller (Teferi's "each opponent") follows the new controller.</item>

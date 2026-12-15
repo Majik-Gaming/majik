@@ -81,6 +81,32 @@ public static class SkipDrawRegistry
     }
 
     /// <summary>
+    /// CR 117.5, 611.3a, 708.2a — "Skip your draw step" as the static ability of
+    /// <paramref name="source"/>: its controller's draw step is skipped while it is
+    /// on the battlefield face up. The card owns the lifetime
+    /// (<see cref="Majik.Core.Cards.BattlefieldRegistrations"/>), so nothing is in the
+    /// store while it is in a hand or library, or face down. Disposing the result takes
+    /// the registration away for good.
+    /// </summary>
+    internal static IDisposable WhileOnBattlefield(Majik.Core.Cards.Card source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var entry = new Majik.Core.Cards.BattlefieldRegistrations.Entry(() =>
+        {
+            var token = new object();
+            AddSkip(token, p => ReferenceEquals(p, source.Controller));
+            return () => RemoveSkip(token);
+        });
+        source.InstallBattlefieldRegistration(entry);
+        return new Removal(source, entry);
+    }
+
+    private sealed class Removal(Majik.Core.Cards.Card source, Majik.Core.Cards.BattlefieldRegistrations.Entry entry) : IDisposable
+    {
+        public void Dispose() => source.RemoveBattlefieldRegistration(entry);
+    }
+
+    /// <summary>
     /// Remove the skip-draw predicate registered under
     /// <paramref name="token"/>. Used when a source permanent leaves the
     /// battlefield. Idempotent (no-op if the token isn't registered).

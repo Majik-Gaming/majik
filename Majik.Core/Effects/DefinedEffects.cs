@@ -474,6 +474,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
                 SelfGrant = SelfGrant,
                 Rule = Rule,
                 RequiredAbility = RequiredAbility,
+                Given = Given,
             }
             : null;
 }

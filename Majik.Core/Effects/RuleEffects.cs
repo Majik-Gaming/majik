@@ -209,6 +209,16 @@ public static class RuleEffects
             untilEndOfTurn ? ObjectTracking.ThisObject : ObjectTracking.None, fromItself: true);
     }
 
+    /// <summary>CR 509.1b, 611.3 — "<paramref name="source"/> can't be blocked except by ...",
+    /// as the static ability of <paramref name="source"/>: it applies while it is on the battlefield
+    /// and face up (CR 708.2a).</summary>
+    public static DefinedStaticEffect StaticBlockableOnlyBy(Permanent source, Func<ICard, bool> blockers)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(blockers);
+        return Static(source, new RuleChange.BlockableOnlyBy(), new RuleBinding(Blockers: blockers));
+    }
+
     /// <summary>CR 602.5 — "[target]'s activated abilities can't be activated";
     /// a null target means every permanent's.</summary>
     public static DefinedEffect CantActivate(
