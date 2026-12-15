@@ -248,6 +248,16 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     throw new InvalidOperationException("This Room door is not offered on the current prompt.");
                 complete = Done<PriorityAction>(tcs, new PriorityAction.UnlockDoor(door.Room, door.Ordinal));
                 break;
+            case TurnFaceUpCommand turnUp:
+                // CR 116.2b — only what this prompt lists, and still so: a stale option, a permanent that
+                // changed hands, or one already turned up spends nothing.
+                if (_pendingPriorityContext is not { } turnUpContext || _pendingFaceUps is null
+                    || !_pendingFaceUps.TryGetValue(turnUp.OptionId, out var faceUp)
+                    || faceUp.Permanent.InstanceId != turnUp.PermanentInstanceId
+                    || TurnFaceUp.Current(faceUp.Permanent, faceUp.Cost, turnUpContext) != faceUp)
+                    throw new InvalidOperationException("This permanent cannot be turned face up on the current prompt.");
+                complete = Done<PriorityAction>(tcs, new PriorityAction.TurnFaceUp(faceUp.Permanent, faceUp.Cost));
+                break;
             case PlayLandCommand pl:
                 var land = ResolveCard(pl.LandInstanceId);
                 // #4156 — CR 305.1: a land the engine does not implement is
@@ -787,6 +797,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     {
         if (command is UnlockDoorCommand unlock && _pendingDoors?.GetValueOrDefault(unlock.OptionId) is { } door)
             return new("UnlockDoor", door.Ordinal, door.Printed.ManaCost);
+        if (command is TurnFaceUpCommand turnUp && _pendingFaceUps?.GetValueOrDefault(turnUp.OptionId) is { } faceUp)
+            return new("TurnFaceUp", null, faceUp.Cost);
         if (command is CastSpellCommand { CastOptionId: not null } cast &&
             _pendingPayload?.LegalActions?.CastOptions?.SingleOrDefault(o => o.CardInstanceId == cast.CardInstanceId
                 && o.Id == cast.CastOptionId) is { } offered)
@@ -937,6 +949,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     {
         if (legal is null) yield break;
         if (legal.UnlockDoorOptions is { Count: > 0 }) yield return typeof(UnlockDoorCommand);
+        if (legal.TurnFaceUpOptions is { Count: > 0 }) yield return typeof(TurnFaceUpCommand);
         if (legal.PlayableLandIds.Count > 0) yield return typeof(PlayLandCommand);
         if (legal.CastableCardIds.Count > 0) yield return typeof(CastSpellCommand);
         foreach (var kind in legal.ActivatableAbilities.Select(a => a.Kind).Distinct())
@@ -1006,6 +1019,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             var offers = PriorityLegalActions.BuildWithOptions(ctx, Layers, ++_priorityOfferNumber);
             var (dto, options) = offers;
             _pendingDoors = offers.Doors;
+            _pendingFaceUps = offers.FaceUps;
             _pendingCastOptions = options;
             return dto;
         }
@@ -2866,12 +2880,14 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingCastOptions = null;
         _pendingPriorityContext = null;
         _pendingDoors = null;
+        _pendingFaceUps = null;
     }
 
     // The cast options offered on the pending priority prompt, with the
     // engine objects each one casts with (CastSpellCommand.CastOptionId).
     private IReadOnlyList<CastOption>? _pendingCastOptions;
     private IReadOnlyDictionary<string, RoomDoor>? _pendingDoors;
+    private IReadOnlyDictionary<string, TurnFaceUp>? _pendingFaceUps;
     private long _priorityOfferNumber;
 
     // The context of the pending priority prompt: a cast command is checked

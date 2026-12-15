@@ -377,6 +377,21 @@ public sealed partial class ContinuousEffectsService
     // Most games never register a copy effect. They can answer layer-one type
     // queries without searching every continuous effect for each permanent.
     internal bool HasRegisteredCopyEffect { get; private set; }
+    private int _bloodthirstGrants;
+    internal bool HasRegisteredBloodthirstGrant => _bloodthirstGrants > 0;
+
+    internal bool EntryAbilitiesReadCounters()
+    {
+        foreach (var effect in _effects)
+        {
+            if (!effect.ChangesCharacteristics) continue;
+            if (effect is not IDefinedEffect data) return true;
+            if (effect.Layer == Layer.Abilities
+                && (AbilityGrant.ReadsSelector(data.Def.Affects) & GrantMutation.Counters) != 0)
+                return true;
+        }
+        return false;
+    }
 
     // A battlefield callback may create its static effect on entry, change of control or restoration.
     // Rule 613.7a: each registration inherits the original granting effect's timestamp.
@@ -551,6 +566,7 @@ public sealed partial class ContinuousEffectsService
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
         TrackSelfAbilityGrant(effect);
         if (effect.Layer == Layer.Copy) HasRegisteredCopyEffect = true;
+        if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (effect.Layer == Layer.Text || effect.Layer == Layer.Copy && effect is not DefinedEffect { Copy: not null })
             _hasNameLayerEffect = true;
         effect.OnRegistered(this);
@@ -599,6 +615,7 @@ public sealed partial class ContinuousEffectsService
         }
         if (_effects.Remove(effect))
         {
+            if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             ForgetStaticGoad(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -974,6 +991,11 @@ public sealed partial class ContinuousEffectsService
         {
             if (ability is KeywordAbility { FromNumberedKeywordGrant: true }) continue;
             if (KeywordAbility.NameOf(ability) is not { } keyword || granted?.Contains(ability) == true) continue;
+            if (BloodthirstReplacement.IsKeyword(keyword))
+            {
+                if (ability is not KeywordAbility marker || !BloodthirstReplacement.IsMarker(marker)) continue;
+                (chars.PrintedBloodthirst ??= []).Add(marker.Arg);
+            }
             chars.Keywords.AddInstance(keyword);
             if (ability is KeywordAbility { Arg: { } value }) chars.KeywordValues.Add((keyword, value));
         }
@@ -1305,6 +1327,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         NoteStaticGoad(effect);
         NoteAbilityTaker(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1332,6 +1355,7 @@ public sealed partial class ContinuousEffectsService
         {
             if (!ended(e)) return false;
             dropped.Add(e);
+            if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             ForgetStaticGoad(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);

@@ -106,13 +106,22 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
         service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;
 
-    // Apart from Latest so that a game with no copy effect allocates nothing: every read of a static
-    // ability's marker asks, and the lambda's closure over asEntering is made on entry to its method.
-    private static DefinedEffect? LatestOf(ContinuousEffectsService service, Permanent permanent, bool asEntering) =>
-        On(service, permanent)
-            // Rule 614.12: the entering object's replacements must already participate in its move.
-            .Where(e => asEntering ? e.IsActive() && !e.TrackedObjectGone() : e.IsLive())
-            .MaxBy(e => e.Timestamp);
+    // Every read of a static ability's marker asks this, so it walks the list and allocates nothing.
+    private static DefinedEffect? LatestOf(ContinuousEffectsService service, Permanent permanent, bool asEntering)
+    {
+        DefinedEffect? latest = null;
+        var effects = service.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            if (effects[i] is not DefinedEffect { Layer: Layer.Copy } copy || !ReferenceEquals(copy.Anchor, permanent))
+                continue;
+            // CR 614.12: the entering object's replacements participate in its move.
+            if ((latest is null || copy.Timestamp > latest.Timestamp)
+                && (asEntering ? copy.IsActive() && !copy.TrackedObjectGone() : copy.IsLive()))
+                latest = copy;
+        }
+        return latest;
+    }
 
     private static IEnumerable<DefinedEffect> On(ContinuousEffectsService service, Permanent permanent) =>
         service.RegisteredEffects.OfType<DefinedEffect>()

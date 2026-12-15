@@ -140,6 +140,9 @@ public sealed record GameOptions
     /// </summary>
     internal bool UnprovedCardsArePlayable { get; init; } = CardRecords.ProvingGamesByDefault;
 
+    // CR 102.3–4. Keys are the stable setup seat indices, before seating is drawn.
+    internal System.Collections.Immutable.ImmutableDictionary<int, int>? SeatTeams { get; init; }
+
     /// <summary>Watchers attached to the game as it is built.</summary>
     public IReadOnlyList<IGameObserver> Observers { get; init; } = Array.Empty<IGameObserver>();
 }

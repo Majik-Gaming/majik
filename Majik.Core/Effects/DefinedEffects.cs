@@ -289,6 +289,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
 
     Player? IDefinedEffect.You => _you ?? _anchor?.Controller ?? _anchor?.Owner;
 
+    internal bool AffectsNextBattlefieldObject => _tracking == ObjectTracking.NextBattlefieldObject;
+
     public override Layer Layer => _layer;
     public override Permanent? Source => _fromItself ? _anchor : null;
     internal override Permanent? SimAnchorPermanent => _anchor;

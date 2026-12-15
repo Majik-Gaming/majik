@@ -20,13 +20,13 @@ public sealed class LandfallPumpFamilyTests
     private static readonly LandfallPumpFamily Family = new();
 
     private static CardEntity Hound(string typeLine = "Creature — Dog", string name = "Fixture Hound") =>
-        DefinitionGeneratorTests.Row(name, typeLine, power: "1", toughness: "1");
+        WriterTestKit.Row(name, typeLine, power: "1", toughness: "1");
 
     private static string Pump(string self, string bonus = "+2/+2") => $"{Head}{self} gets {bonus} until end of turn.";
 
     private static CardEntity Mammoth(string layout = "modal_dfc", string backType = "Land", string frontType = "Creature — Elephant")
     {
-        var card = DefinitionGeneratorTests.Row("Fixture Mammoth // Fixture Valley", $"{frontType} // {backType}",
+        var card = WriterTestKit.Row("Fixture Mammoth // Fixture Valley", $"{frontType} // {backType}",
             power: null, toughness: null, layout: layout);
         card.Faces =
         [
@@ -351,7 +351,7 @@ public sealed class LandfallPumpFamilyTests
     [Fact]
     public void TheSourceOfTheDefinition_IsOneBuilderCall()
     {
-        var card = DefinitionGenerator.Generate(DefinitionGeneratorTests.Row("Zz Fixture Rover", "Artifact Creature — Construct",
+        var card = DefinitionGenerator.Generate(WriterTestKit.Row("Zz Fixture Rover", "Artifact Creature — Construct",
             text: Pump("this creature", "+1/+0"), cost: "{4}", power: "2", toughness: "2"));
 
         card.Refusals.Should().BeEmpty();
@@ -365,7 +365,7 @@ public sealed class LandfallPumpFamilyTests
     [Fact]
     public void AKeywordBesideTheLine_IsWrittenInPrintedOrder()
     {
-        var card = DefinitionGenerator.Generate(DefinitionGeneratorTests.Row("Zz Fixture Trampler", "Creature — Beast",
+        var card = DefinitionGenerator.Generate(WriterTestKit.Row("Zz Fixture Trampler", "Creature — Beast",
             text: "Trample\n" + Pump("this creature", "+1/+0"), cost: "{3}{G}", power: "4", toughness: "4"));
 
         card.Refusals.Should().BeEmpty();
@@ -383,7 +383,7 @@ public sealed class LandfallPumpFamilyTests
     public void AnotherPumpFrame_HasNoSourceCall()
     {
         // Another duration, another recipient and a target each leave the writer with no call for them.
-        var card = DefinitionGenerator.Generate(DefinitionGeneratorTests.Row("Zz Fixture Plain", "Creature — Dog",
+        var card = DefinitionGenerator.Generate(WriterTestKit.Row("Zz Fixture Plain", "Creature — Dog",
             text: null, cost: "{1}", power: "1", toughness: "1")).Card!;
         var pump = LandfallPumpFamily.Ability(1, 1);
         var conditional = new DurationDef.Conditional([new(DurationObject.Source, DurationState.OnBattlefield)]);

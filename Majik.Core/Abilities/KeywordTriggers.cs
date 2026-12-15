@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using Majik.Core.Cards;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Abilities;
 
@@ -17,12 +18,15 @@ public static class KeywordTriggers
     private sealed record Entry(
         Func<Permanent, Player, TriggeredAbility>? Build,
         bool OnAnyPermanent,
-        Func<Permanent, Player, int, TriggeredAbility>? BuildNumbered = null);
+        Func<Permanent, Player, int, TriggeredAbility>? BuildNumbered = null,
+        // The builder a copy of the game uses to carry a firing of it (#6048): the same ability, with the
+        // identity the firing had. Only a keyword whose whole behaviour is known to be restored has one.
+        Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>? BuildRestoring = null);
 
     private static readonly FrozenDictionary<string, Entry> ByName =
         new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Melee"] = new(Melee.Build, OnAnyPermanent: false), // CR 702.121a
+            ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: Melee.Build), // CR 702.121a
             [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false), // CR 702.108a
             // CR 702.83a — a permanent's: Cathedral of War is a land.
             ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
@@ -47,6 +51,9 @@ public static class KeywordTriggers
     public static TriggeredAbility Build(string keyword, Permanent bearer, Player controller) =>
         Build(keyword, bearer, controller, value: null);
 
+    /// <summary>True when a copy of the game can build <paramref name="keyword"/> again for a firing it carries.</summary>
+    internal static bool CanRestore(string keyword) => ByName.TryGetValue(keyword, out var entry) && entry.BuildRestoring is not null;
+
     internal static void ValidateValue(string keyword, int? value)
     {
         if (RequiresValue(keyword))
@@ -58,13 +65,16 @@ public static class KeywordTriggers
             throw new ArgumentException($"{keyword} does not take a number.", nameof(value));
     }
 
-    internal static TriggeredAbility Build(string keyword, Permanent bearer, Player controller, int? value)
+    internal static TriggeredAbility Build(string keyword, Permanent bearer, Player controller, int? value,
+        TriggerIdentity? restored = null)
     {
         ArgumentNullException.ThrowIfNull(bearer);
         ArgumentNullException.ThrowIfNull(controller);
         if (!ByName.TryGetValue(keyword, out var entry))
             throw new ArgumentException($"{keyword} is not a keyword trigger built from its bearer.", nameof(keyword));
         ValidateValue(keyword, value);
+        if (restored is not null)
+            return (entry.BuildRestoring ?? throw new ArgumentException($"{keyword} is not restored by a copy of the game.", nameof(keyword)))(bearer, controller, restored);
         return entry.BuildNumbered is { } build ? build(bearer, controller, value!.Value) : entry.Build!(bearer, controller);
     }
 }

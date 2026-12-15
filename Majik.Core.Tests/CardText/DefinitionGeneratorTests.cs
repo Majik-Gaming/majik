@@ -15,120 +15,24 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
 
 namespace Majik.Core.Tests.CardText;
 
 /// <summary>
 /// #5893, the whole-line part of the definition generator (#4625): the card it writes a
 /// definition for, the reasons it writes none, the class name and the file text.
-/// The pool cards named here are read from the embedded seed.
+/// The pool cards named here are read from the embedded seed. What one family writes is tested in the file of its
+/// writer (<c>Families/&lt;Family&gt;WriterTests.cs</c>, #6076), not here.
 /// </summary>
 [Trait("NotAGuard", "unit tests of the generator; the guard over the generated cards is GeneratedDefinitionGuardTests")]
 public sealed class DefinitionGeneratorTests
 {
-    internal static CardEntity Row(
-        string name, string typeLine = "Creature — Bird", string? text = null, string? cost = "{1}{W}",
-        string? power = "2", string? toughness = "2", string layout = "normal", IReadOnlyList<string>? indicator = null) => new()
-    {
-        Name = name,
-        TypeLine = typeLine,
-        OracleText = text,
-        ManaCost = cost,
-        Power = power,
-        Toughness = toughness,
-        Layout = layout,
-        ColorIndicator = indicator,
-        JoinedPool = "2026-12-07",
-    };
-
-    private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
-
-    private static GeneratedCard Written(CardEntity row)
-    {
-        var result = DefinitionGenerator.Generate(row);
-        result.Refusals.Should().BeEmpty($"{row.Name} should be written");
-        return result.Card!;
-    }
-
-    private static IReadOnlyList<string> Refused(CardEntity row)
-    {
-        var result = DefinitionGenerator.Generate(row);
-        result.Card.Should().BeNull($"{row.Name} must get no definition");
-        return result.Refusals;
-    }
-
     private static IEnumerable<string> KeywordsOf(GeneratedCard card) =>
         card.Definition.Faces[0].Abilities.OfType<AbilityDef.Keyword>().Select(k => k.Name);
 
-    [Fact]
-    public void TargetedEntryPump_RegeneratesTheCommittedDefinition()
-    {
-        var row = Pool("Kinsbaile Skirmisher");
-        var generated = Written(row);
-        var target = new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 1, 1, new())
-            { Description = "target creature" };
-        generated.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
-            new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.ModifyPt(new Affected.Target(0),
-                new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn), Seq.Of(target)));
-        var committed = typeof(CardDefinition).Assembly.GetTypes()
-            .Single(t => DefinitionGenerator.CardOfGenerated(t) == row.Name);
-        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
-        DefinitionSource.Write(generated).Should().NotContain(row.OracleText!);
-    }
 
-    [Theory]
-    [InlineData("this creature", "")]
-    [InlineData("Fixture", "CardName[..7]")]
-    [InlineData("Fixture the Guardian", "CardName")]
-    [InlineData("this permanent", "\"this permanent\"")]
-    public void RegenerateSelf_WritesTheTypedActivationWithoutItsRulesLine(string subject, string referenceSource)
-    {
-        var line = $"{{1}}{{B/G}}: Regenerate {subject}.";
-        var row = Row("Fixture the Guardian", "Legendary Creature — Bird", text: line);
-        var card = Written(row);
 
-        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which
-            .Should().Be(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, row, out _));
-        DefinitionSource.Write(card).Should().NotContain(line).And.Contain(
-            $".Activated(static c => c.Mana(\"{{1}}{{B/G}}\"), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({referenceSource})))");
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(4)]
-    public void DiesDraw_OnlyWritesCountsSupportedByTheFamily(int count)
-    {
-        var card = Written(Row("Fixture Dier", text: "When this creature dies, draw a card."));
-        var unsupported = CardDefinition.Creature(card.Card, "{1}", 2, 2)
-            .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(count))))
-            .Build();
-        Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = unsupported }));
-    }
-
-    [Theory]
-    [InlineData("Bushido", 2)]
-    [InlineData("Soulshift", 0)]
-    public void NumberedTriggers_ShareTheSourceWriter(string name, int value)
-    {
-        var card = Written(Row("Fixture Keyword Bearer"));
-        var definition = CardDefinition.Creature(card.Card, "{1}", 2, 2)
-            .WithAbility(new AbilityDef.Keyword(name) { Value = value })
-            .Build();
-        DefinitionSource.Write(card with { Definition = definition }).Should().Contain($".WithKeyword(\"{name}\", {value})");
-    }
-
-    [Theory]
-    [InlineData("Flying", 1)]
-    [InlineData("Prowess", 1)]
-    [InlineData("Bushido", -1)]
-    public void TheWriterRefusesUnsupportedValuedKeywords(string name, int value)
-    {
-        var card = Written(Row("Fixture Keyword Bearer"));
-        var definition = CardDefinition.Creature(card.Card, "{1}", 2, 2)
-            .WithAbility(new AbilityDef.Keyword(name) { Value = value })
-            .Build();
-        Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = definition }));
-    }
 
     // ── what a line must be ─────────────────────────────────────────────
 
@@ -179,22 +83,7 @@ public sealed class DefinitionGeneratorTests
         reason.Should().Contain("new card with no card definition");
     }
 
-    [Fact]
-    public void ACombatKeywordAndAnEntryGain_AreWrittenInPrintedOrder()
-    {
-        var card = Written(Pool("Valkyrior Skyrider"));
 
-        card.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Flying"),
-            new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));
-        DefinitionSource.Write(card).Should().Contain(
-            ".WithKeyword(\"Flying\")\n        .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(4))));\n");
-    }
-
-    [Theory]
-    [InlineData("Ward {2}")]
-    [InlineData("Flying, ward {2}")]
-    public void AKeywordWithACost_IsNotReadByTheCombatFamily_AndWritesNothing(string line) =>
-        Refused(Row("Zz Fixture Warden", text: line)).Should().ContainSingle().Which.Should().Contain("not read whole");
 
     [Fact]
     public void AHandMadeWardKeyword_IsRefusedByTheBuilder()

@@ -196,4 +196,4 @@ already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by
 It puts one label on, `needs-agent`, and writes one comment with it. Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
-`engine` shard.
+`factories` shard of `core-tests` (the script checks need no test run of their own, #6111).

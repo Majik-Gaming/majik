@@ -24,7 +24,7 @@ internal sealed class ProducedMana
     private sealed record Activation(
         IManaAbility Ability, ManaCost Made, IReadOnlyList<(Player Player, IReadOnlyList<ManaUnit> Units)> Added,
         IReadOnlyList<Permanent> Tapped, IReadOnlyList<ITriggeredAbility> Triggered, bool TouchedALibrary,
-        IReadOnlyList<Action> UndoDamage, bool RetainRider);
+        IReadOnlyList<Action> UndoDamage, int DamageStart, int DamageCount, bool RetainRider);
 
     /// <summary>Nothing was produced (the pool already paid, or nothing could).</summary>
     public static ProducedMana None => new(null);
@@ -48,6 +48,8 @@ internal sealed class ProducedMana
     {
         var payer = _payer!;
         var triggers = payer.Game?.Services.Triggers;
+        var turn = payer.Game?.Services.TurnState;
+        var damageStart = turn?.DamageCount ?? 0;
         var queued = triggers?.PendingCount ?? 0;
         var seats = payer.Game?.Players ?? [payer];
         var before = seats.Select(p => new SeatState(p, p.ManaPool.Units.ToList(), p.RecordDamageForReversal())).ToList();
@@ -66,9 +68,11 @@ internal sealed class ProducedMana
             var added = before.Select(seat => (seat.Player, Units: (IReadOnlyList<ManaUnit>)NewUnits(seat))).ToList();
             var tapped = untapped.Where(p => p.IsTapped).ToList();
             var triggered = triggers?.QueuedSince(queued) ?? [];
-            if (made is not null || added.Any(a => a.Units.Count > 0) || tapped.Count > 0 || triggered.Count > 0 || retainRider)
+            var damageCount = (turn?.DamageCount ?? 0) - damageStart;
+            if (made is not null || added.Any(a => a.Units.Count > 0) || tapped.Count > 0 || triggered.Count > 0 || retainRider || damageCount > 0)
                 _activations.Add(new Activation(ability, made ?? ManaCost.Zero, added, tapped, triggered,
-                    !libraries.SequenceEqual(LibrarySizes(payer)), before.Select(p => p.FinishDamage()).ToArray(), retainRider));
+                    !libraries.SequenceEqual(LibrarySizes(payer)), before.Select(p => p.FinishDamage()).ToArray(),
+                    damageStart, damageCount, retainRider));
         }
     }
 
@@ -102,6 +106,7 @@ internal sealed class ProducedMana
             {
                 foreach (var (player, units) in activation.Added) player.TakeBackMana(units);
                 foreach (var undo in activation.UndoDamage) undo();
+                _payer?.Game?.Services.TurnState.ReverseDamage(activation.DamageStart, activation.DamageCount);
                 foreach (var permanent in activation.Tapped)
                 {
                     if (permanent.Zone == Zones.ZoneType.Battlefield) permanent.ReverseTap(); // CR 732.1: reversed, not untapped

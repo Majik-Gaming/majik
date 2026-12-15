@@ -7,7 +7,7 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>CR 603.6a and 119.3. A one-face permanent's own entry triggers a fixed life gain.</summary>
-public sealed class EntersGainLifeFamily : WholeLineFamily
+public sealed class EntersGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private static readonly Regex Shape = new(@"^When ~ enters, you gain ([1-9][0-9]?) life\.$", RegexOptions.CultureInvariant);
     private static readonly Regex Parameters = new(@"^[1-9][0-9]?\z", RegexOptions.CultureInvariant);
@@ -34,6 +34,12 @@ public sealed class EntersGainLifeFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount }, Targets.Count: 0 }
+            ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife("
+                + $"new QuantityDef.Fixed({DefinitionLiterals.Number(amount.Value)}))))")
+            : null;
 
     /// <summary>The existing enters frame with the life-gain instruction.</summary>
     public static TriggeredAbilityDef Ability(LineReading reading) => new(new TriggerDef.EntersSelf(),
