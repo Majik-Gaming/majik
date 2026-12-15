@@ -118,6 +118,34 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             .Which.Should().Contain("Serra Angel line 1");
     }
 
+    /// <summary>#6076 — every ability a family defines for a line of the pool has exactly one writer. The cached hits are
+    /// all the lines the families read, so a family with no committed output yet (or one that never will) is covered; a
+    /// shape no family writes, or two that write it, fails here with the card, the line and the family.</summary>
+    [Fact]
+    public void EveryAbilityAFamilyDefines_HasExactlyOneWriter()
+    {
+        var failed = new List<string>();
+        var checkedAbilities = 0;
+        foreach (var hit in Pool.Value)
+        {
+            if (hit.Family.Define(hit.Reading) is not { Count: > 0 } abilities) continue;
+            for (var i = 0; i < abilities.Count; i++)
+            {
+                checkedAbilities++;
+                try
+                {
+                    _ = AbilitySource.Write(hit.Card.Name, i, abilities[i], AbilitySource.Writers);
+                }
+                catch (Exception e) when (e is NotSupportedException or InvalidOperationException)
+                {
+                    failed.Add($"{hit.Card.Name} line {hit.Number} ({hit.Family.Id}): {e.Message}");
+                }
+            }
+        }
+        checkedAbilities.Should().BeGreaterThan(0);
+        failed.Take(25).Should().BeEmpty("each ability a family defines is written by one family (IAbilitySourceWriter, #6076)");
+    }
+
     [Fact]
     public void EveryLineAFamilyReads_RendersBackToItself()
     {

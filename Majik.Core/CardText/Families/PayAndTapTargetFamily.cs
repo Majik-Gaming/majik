@@ -7,7 +7,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A mana payment and a tap of the bearer to tap one creature (CR 107.5, 602.2, 701.26a).</summary>
-public sealed class PayAndTapTargetFamily : WholeLineFamily
+public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string Wording = ", {T}: Tap target creature.";
     private const string Parameters = ";tap;creature";
@@ -53,6 +53,13 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         ManaOf(reading) is { } mana ? new Seq<AbilityDef>([Frame(mana)]) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame
+            && IsManaCost(mana.Cost) && frame == Frame(mana.Cost)
+            ? new AbilitySourceCall($"Activated(static costs => costs.Mana({DefinitionLiterals.Literal(mana.Cost)}).Tap(), "
+                + "static targets => targets.Target(\"target creature\"), new EffectDef.Tap(new Affected.Target(0)))")
+            : null;
 
     private string? ManaOf(LineReading reading)
     {
