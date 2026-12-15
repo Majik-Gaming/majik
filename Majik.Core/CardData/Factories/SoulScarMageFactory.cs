@@ -250,18 +250,7 @@ public sealed class SoulScarMageDamageReplacement : IReplacementEffect<DamageInt
         if (ReferenceEquals(target.Controller, _source.Controller)) return false;
 
         // Source must be controlled by Soul-Scar Mage's controller.
-        // Today spell damage threads the casting Player as Source; ability
-        // damage doesn't route through the bus yet. ICard branch covers
-        // future card-aware threading.
-        var sourceController = intent.Source switch
-        {
-            Player p => p,
-            ICard c => c.Controller,
-            _ => null,
-        };
-        if (!ReferenceEquals(sourceController, _source.Controller)) return false;
-
-        return true;
+        return ReferenceEquals(intent.SourceController, _source.Controller);
     }
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
