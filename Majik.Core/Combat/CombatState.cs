@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -114,6 +115,8 @@ public sealed class CombatState
         ImmutableHashSet<ObjectRef> Blocked,
         ImmutableDictionary<ObjectRef, Attack> EverAttacking,
         ImmutableHashSet<ObjectRef> EverBlocking,
+        ImmutableHashSet<ObjectRef> DeclaredBlockers,
+        ImmutableHashSet<ObjectRef> NewlyBlockedAttackers,
         bool BlockersDeclared,
         bool CombatDamageDealt)
     {
@@ -122,6 +125,8 @@ public sealed class CombatState
             ImmutableList<Block>.Empty,
             ImmutableHashSet<ObjectRef>.Empty,
             ImmutableDictionary<ObjectRef, Attack>.Empty,
+            ImmutableHashSet<ObjectRef>.Empty,
+            ImmutableHashSet<ObjectRef>.Empty,
             ImmutableHashSet<ObjectRef>.Empty,
             BlockersDeclared: false,
             CombatDamageDealt: false);
@@ -323,6 +328,13 @@ public sealed class CombatState
     public bool IsBlocked(Permanent? creature) =>
         AttackOf(creature) is { } attack && _data.Blocked.Contains(attack.Attacker);
 
+    /// <summary>CR 509.3a,c — membership in the most recent declaration, by object identity.</summary>
+    internal bool BlockedOrBecameBlockedInDeclaration(ObjectRef creature)
+    {
+        var data = _data;
+        return data.DeclaredBlockers.Contains(creature) || data.NewlyBlockedAttackers.Contains(creature);
+    }
+
     /// <summary>CR 509.1h — <paramref name="creature"/> is an unblocked
     /// creature: it is attacking, blockers have been declared, and none was
     /// declared for it. One put onto the battlefield attacking after blockers
@@ -493,10 +505,26 @@ public sealed class CombatState
     {
         ArgumentNullException.ThrowIfNull(declared);
         var added = new List<(Permanent Blocker, Permanent Attacker)>();
+        // With no earlier blocks, the combat's own sets are exactly the declaration.
+        var blockers = _data.EverBlocking.IsEmpty ? null : ImmutableHashSet.CreateBuilder<ObjectRef>();
+        var newlyBlocked = _data.Blocked.IsEmpty ? null : ImmutableHashSet.CreateBuilder<ObjectRef>();
         foreach (var block in declared)
-            if (AddBlock(block.Blocker, block.Attacker, declared: true))
+        {
+            if (AddBlock(block.Blocker, block.Attacker, declared: true, out _))
+            {
                 added.Add((block.Blocker, block.Attacker));
-        Current = _data with { BlockersDeclared = true };
+                blockers?.Add(block.Blocker.Ref);
+                // CR 509.3c — a declared blocker counts whatever was put blocking before the
+                // declaration: no attacker was an unblocked creature then (CR 509.1h).
+                newlyBlocked?.Add(block.Attacker.Ref);
+            }
+        }
+        Current = _data with
+        {
+            BlockersDeclared = true,
+            DeclaredBlockers = blockers?.ToImmutable() ?? _data.EverBlocking,
+            NewlyBlockedAttackers = newlyBlocked?.ToImmutable() ?? _data.Blocked,
+        };
         foreach (var (blocker, attacker) in added)
             Flanking.OnBlocked(Game.Services.Triggers, attacker, blocker);
     }
@@ -506,21 +534,26 @@ public sealed class CombatState
     /// a blocked creature from now on (CR 509.1h). It was never declared.</summary>
     internal void PutBlocking(Permanent blocker, Permanent attacker)
     {
-        if (AddBlock(blocker, attacker, declared: false))
-            Flanking.OnBlocked(Game.Services.Triggers, attacker, blocker);
+        if (!AddBlock(blocker, attacker, declared: false, out var becameBlocked)) return;
+        var triggers = Game.Services.Triggers;
+        Flanking.OnBlocked(triggers, attacker, blocker);
+        if (becameBlocked && _data.BlockersDeclared)
+            triggers.EvaluateTriggers(new AttackerBecameBlockedEvent(attacker.Ref));
     }
 
-    private bool AddBlock(Permanent blocker, Permanent attacker, bool declared)
+    private bool AddBlock(Permanent blocker, Permanent attacker, bool declared, out bool becameBlocked)
     {
         ArgumentNullException.ThrowIfNull(blocker);
         ArgumentNullException.ThrowIfNull(attacker);
         var data = _data;
         var block = new Block(blocker.Ref, attacker.Ref, declared);
+        var blocked = data.Blocked.Add(block.Attacker);
+        becameBlocked = !ReferenceEquals(data.Blocked, blocked);
         if (data.Blocks.Any(b => b.Blocker == block.Blocker && b.Attacker == block.Attacker)) return false;
         Current = data with
         {
             Blocks = data.Blocks.Add(block),
-            Blocked = data.Blocked.Add(block.Attacker),
+            Blocked = blocked,
             EverBlocking = data.EverBlocking.Add(block.Blocker),
         };
         return true;

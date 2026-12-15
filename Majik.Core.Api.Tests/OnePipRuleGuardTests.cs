@@ -20,6 +20,8 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/ValueObjects/ManaCost.cs"] = (25, "copying the cost for a spend-as-though permission and the cost itself: parsing, mana value, combining, reducing, paying X (each {X} symbol), display, the resolutions, what produced mana leaves of a resolved cost (#3949), paying its Phyrexian pips and keeping a minimum for them (#3885)"),
         ["Majik.Core/Game/Devotion.cs"] = (1, "a hybrid symbol counts toward devotion (CR 700.5): counted, not paid"),
         ["Majik.Core/Cards/CardColors.cs"] = (1, "a card's colours include its hybrid pips' colours (CR 202.2d)"),
+        ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (2, "the halves a player announces (CR 601.2b): replaced by mana before the total is locked, not paid (#3923)"),
+        ["Majik.Core/Costs/ConvokeAssignment.cs"] = (1, "which symbols tapped creatures pay (CR 702.51a); what is left is paid by the one rule (#3923)"),
     };
 
     private static readonly Regex Read = new(@"\.HybridPips\b|\bHybridPips\b");
@@ -65,6 +67,8 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Costs/ReturnAPermanentAdditionalCost.cs"] = (1, "mana value to order which permanent a bot returns, not a payment bound"),
         ["Majik.Core/Costs/ExileGreenMVXAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Costs/ManaPaymentOptions.cs"] = (2, "a mana ability's output, not a cost: zero means known only when activated (#3916)"),
+        ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (1, "announced mana, which has no hybrid pip, to order the announcements (#3923)"),
+        ["Majik.Core/Costs/TotalCostPayments.cs"] = (1, "how many delve, improvise or convoke objects can each pay one mana: two can pay a {2/W}, so the mana value bounds them (#3923)"),
         ["Majik.Core/Costs/PayLifeEqualToManaValueAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Game/Casting/BecomeCast.cs"] = (1, "mana spent on the resolved total cost (CR 118.10)"),
         ["Majik.Core/Game/TurnDriver.cs"] = (1, "'is there any mana to pay' (> 0) for suspend"),

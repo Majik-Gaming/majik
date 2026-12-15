@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -21,8 +22,7 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 ///   - Card identity (name, Vampire Spirit, 2/1, {1}{B}, owner/controller).
 ///   - <see cref="NamedCardFactory"/> dispatch produces the same shape.
-///   - Can't-block restriction present when <see cref="ContinuousEffectsService"/>
-///     is wired (<see cref="CombatRestriction.CannotBlock"/> permanent).
+///   - The block judge enforces Bloodghast's printed restriction after cleanup (CR 509.1b).
 ///   - Landfall trigger in graveyard → card returns to battlefield when a
 ///     land enters under the controller's control.
 ///   - Landfall trigger does NOT fire when a land enters an opponent's
@@ -78,25 +78,20 @@ public class BloodghastTests
     }
 
     // -----------------------------------------------------------------------
-    // Can't block — CR 509.1c
+    // Can't block — CR 509.1b
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Bloodghast_CantBlockRestriction_RegisteredOnContinuousEffectsService()
+    public void Bloodghast_CantBlockBeforeOrAfterCleanup()
     {
+        var card = (Permanent)_game.Place(_alice, "Bloodghast");
+        var attacker = (Permanent)_game.Place(_bob, "Grizzly Bears");
         var effects = _game.Services.Effects;
-        var card = (Creature)_game.Game.CreateCard(_alice, "Bloodghast");
-        _game.Place(_alice, card);
 
-        var restriction = GetRegisteredEffects(effects)
-            .OfType<DefinedEffect>()
-            .SingleOrDefault(r => DefinedEffects.RuleOf(r) is Majik.Core.Layers.RuleChange.CantBlock
-                               && ReferenceEquals(r.Anchor, card));
-
-        restriction.Should().NotBeNull(
-            "can't block is a permanent restriction on Bloodghast (CR 509.1c)");
-        restriction!.ExpiresAtEndOfTurn.Should().BeFalse(
-            "can't block is not an end-of-turn effect — it is always active");
+        BlockLegality.CanBlock(card, attacker, out _).Should().BeFalse();
+        effects.ExpireEndOfTurn();
+        effects.Prune();
+        BlockLegality.CanBlock(card, attacker, out _).Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------
@@ -188,14 +183,5 @@ public class BloodghastTests
         var stack = _game.Services.Stack;
         var triggers = _game.Services.Triggers;
         return (zones, stack, triggers, rep);
-    }
-
-    private static IEnumerable<ContinuousEffect> GetRegisteredEffects(ContinuousEffectsService svc)
-    {
-        var field = typeof(ContinuousEffectsService).GetField(
-            "_effects",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var list = (System.Collections.IEnumerable)field!.GetValue(svc)!;
-        foreach (var e in list) yield return (ContinuousEffect)e;
     }
 }

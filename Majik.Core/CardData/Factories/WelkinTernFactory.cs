@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -57,6 +58,7 @@ public static class WelkinTernFactory
         // CR 702.9 — Flying marker. Block restrictions enforced by
         // CombatRules.
         card.AddAbility(new KeywordAbility("Flying", card, owner));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CanBlockOnlyFlying, card, owner));
 
         return card;
     }

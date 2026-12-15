@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Champion	hash	956425cfd8414855	
+Goblin Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 0/1
+Goblin Champion	1	family:combat-keyword(haste)	Haste
+Goblin Champion	2	family:exalted(1)	Exalted

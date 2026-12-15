@@ -28,8 +28,8 @@ namespace Majik.Core.Tests.Game;
 ///
 /// <para><see cref="ConvokeAlternativeCost.ReduceCost"/> is a pure
 /// function — tests exercise it directly to confirm the deterministic
-/// strategy (each tap = one generic OR one coloured pip in WUBRG order)
-/// works as documented.</para>
+/// assignment (each tap = one generic mana or one mana of its colour,
+/// CR 702.51a) works as documented.</para>
 /// </summary>
 public class ConvokeTests
 {
@@ -72,9 +72,10 @@ public class ConvokeTests
     }
 
     [Fact]
-    public void ReduceCost_ConsumesGenericFirst()
+    public void ReduceCost_ACreaturePaysForManaOfItsColour_ThenGeneric()
     {
-        // Printed {3}{W}{W}, tap 2 creatures → {1}{W}{W} (generic only).
+        // #3923, CR 702.51a — two green creatures on {3}{W}{W} cannot pay
+        // white, so each pays {1}.
         var printed = ManaCost.Parse("3WW");
         var taps = new[] { Bear(), Bear() };
         var reduced = ConvokeAlternativeCost.ReduceCost(printed, taps);
@@ -83,26 +84,24 @@ public class ConvokeTests
     }
 
     [Fact]
-    public void ReduceCost_OverflowConsumesColouredPip()
+    public void ReduceCost_NeverPaysAColourTheCreatureHasNot()
     {
-        // Printed {1}{W}{W}, tap 2 creatures → {0}{W}{W} after 1 generic,
-        // then the second creature eats {W} → final {0}{W}.
         var printed = ManaCost.Parse("1WW");
         var taps = new[] { Bear(), Bear() };
         var reduced = ConvokeAlternativeCost.ReduceCost(printed, taps);
         reduced.Generic.Should().Be(0);
-        reduced.White.Should().Be(1);
+        reduced.White.Should().Be(2, "green creatures pay no white mana (CR 702.51a)");
     }
 
     [Fact]
     public void ReduceCost_DoesNotGoNegative_WhenMoreCreaturesThanCost()
     {
-        // Printed {1}{W}, tap 5 creatures → {0}{0} (floored at 0, no neg pips).
-        var printed = ManaCost.Parse("1W");
+        // Printed {1}{G}, tap 5 creatures → {0}{0} (floored at 0, no neg pips).
+        var printed = ManaCost.Parse("1G");
         var taps = new[] { Bear(), Bear(), Bear(), Bear(), Bear() };
         var reduced = ConvokeAlternativeCost.ReduceCost(printed, taps);
         reduced.Generic.Should().Be(0);
-        reduced.White.Should().Be(0);
+        reduced.Green.Should().Be(0);
         reduced.TotalValue.Should().Be(0);
     }
 

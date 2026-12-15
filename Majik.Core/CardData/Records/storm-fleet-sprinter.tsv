@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storm Fleet Sprinter	hash	b9d7eb66c9e18442	
+Storm Fleet Sprinter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Human Pirate 2/2
+Storm Fleet Sprinter	1	family:combat-keyword(haste)	Haste
+Storm Fleet Sprinter	2	family:blocking-restriction(unblockable)	This creature can't be blocked.

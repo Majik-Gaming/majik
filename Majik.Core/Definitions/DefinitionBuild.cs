@@ -137,10 +137,11 @@ public static class DefinitionBuild
             {
                 // A keyword that is a triggered ability built from its bearer: the marker on a card being
                 // built, and the trigger on it or on a copy of it (CR 707.2).
-                case AbilityDef.Keyword { Value: null } keyword
+                case AbilityDef.Keyword keyword
                     when KeywordTriggers.Has(keyword.Name) && card is Permanent bearer:
-                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
-                    frames.Add(KeywordTriggers.Build(keyword.Name, bearer, owner));
+                    var trigger = KeywordTriggers.Build(keyword.Name, bearer, owner, keyword.Value);
+                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    frames.Add(trigger);
                     break;
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.

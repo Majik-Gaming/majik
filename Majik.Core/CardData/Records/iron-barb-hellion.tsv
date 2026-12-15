@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron-Barb Hellion	hash	808b56fe731ab4c5	
+Iron-Barb Hellion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Hellion Beast 5/4
+Iron-Barb Hellion	1	family:combat-keyword(haste)	Haste
+Iron-Barb Hellion	2	family:blocking-restriction(cant-block)	This creature can't block.

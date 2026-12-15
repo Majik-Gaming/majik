@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -64,7 +65,6 @@ public static class ShacklegeistFactory
     public const int SpiritsToTap = 2;
 
     private const string FlyingKeyword = "Flying";
-    private const string CanBlockOnlyFlyingKeyword = "CanBlockOnlyFlying";
 
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
@@ -90,7 +90,7 @@ public static class ShacklegeistFactory
         // The symmetric block restriction (read combat-side via
         // CombatAbilities.CanBlockOnlyCreaturesWithFlying): Shacklegeist may be
         // declared as a blocker only against a flying attacker.
-        card.AddAbility(new KeywordAbility(CanBlockOnlyFlyingKeyword, card, owner));
+        card.AddAbility(new KeywordAbility(CombatAbilities.CanBlockOnlyFlying, card, owner));
 
         // CR 602 — "Tap two untapped Spirits you control: Tap target creature
         // you don't control." Layered on here because the JSON ability schema

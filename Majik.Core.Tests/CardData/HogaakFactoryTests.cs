@@ -89,7 +89,7 @@ public class HogaakFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Hogaak_BuildAlternativeCost_SurfacesPrintedCost_AndReducesByTappedCreatures()
+    public void Hogaak_BuildAlternativeCost_GreenCreaturesCanOnlyPayTheFactoryCostsGreenPips()
     {
         var convoke = HogaakFactory.BuildAlternativeCost();
         convoke.Description.Should().Be("Convoke");
@@ -100,11 +100,10 @@ public class HogaakFactoryTests
         var reduced = ConvokeAlternativeCost.ReduceCost(
             convoke.AlternativeManaCost, new[] { bear1, bear2 });
 
-        // Printed cost has 0 generic + 2 black + 2 green pips. Two taps
-        // (no generic to peel first) consume two pips in WUBRG order —
-        // both blacks first, leaving 0 black + 2 green.
-        reduced.Black.Should().Be(0);
-        reduced.Green.Should().Be(2);
+        // The legacy factory uses {B}{B}{G}{G} (#4798). CR 702.51a allows
+        // green creatures to pay its green pips and neither black one.
+        reduced.Black.Should().Be(2);
+        reduced.Green.Should().Be(0);
         reduced.Generic.Should().Be(0);
     }
 

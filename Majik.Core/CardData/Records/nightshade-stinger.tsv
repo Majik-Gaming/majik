@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightshade Stinger	hash	779546ec1c3bc1c7	
+Nightshade Stinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Faerie Rogue 1/1
+Nightshade Stinger	1	family:combat-keyword(flying)	Flying
+Nightshade Stinger	2	family:blocking-restriction(cant-block)	This creature can't block.

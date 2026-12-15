@@ -91,6 +91,28 @@ public class ThreeSeatEachOpponentTests
         (await _game.CastAsync(Alice, mine, Bob)).Should().BeTrue();
     }
 
+    [Fact]
+    [ThreeSeatProof("Narset, Parter of Veils", 1, Each)]
+    public async Task Narset_EachOpponentDrawsNoMoreThanOneCardATurn()
+    {
+        _game.Enter(Alice, "Narset, Parter of Veils");
+        foreach (var player in _game.Players) GiveLibrary(player, 3);
+
+        foreach (var player in _game.Players)
+        {
+            // Divination: draw two cards.
+            var draw = _game.Place(player, "Divination", ZoneType.Hand);
+            _game.AddMana(player, "2U");
+            _game.SetTurn(player);
+            (await _game.CastAsync(player, draw)).Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+
+        Alice.Zones.Hand.Count.Should().Be(2);
+        Bob.Zones.Hand.Count.Should().Be(1);
+        Carol.Zones.Hand.Count.Should().Be(1);
+    }
+
     // ── When this enters ────────────────────────────────────────────────
 
     [Theory]

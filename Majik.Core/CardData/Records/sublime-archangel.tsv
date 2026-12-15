@@ -2,5 +2,5 @@ card	line	proved by	text
 Sublime Archangel	hash	e91d7e03620daabf	
 Sublime Archangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Angel 4/3
 Sublime Archangel	1	SublimeArchangelInAGameTests.ArchangelFliesAndItsOwnExaltedFiresOnce, family:combat-keyword(flying)	Flying
-Sublime Archangel	2	SublimeArchangelInAGameTests.ArchangelFliesAndItsOwnExaltedFiresOnce	Exalted
+Sublime Archangel	2	SublimeArchangelInAGameTests.ArchangelFliesAndItsOwnExaltedFiresOnce, family:exalted(1)	Exalted
 Sublime Archangel	3	SublimeArchangelInAGameTests.OneAttackerGetsBothExaltedBonuses	Other creatures you control have exalted.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ogre Taskmaster	hash	bcf5eb641cd3cd18	
+Ogre Taskmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre 4/3
+Ogre Taskmaster	1	family:blocking-restriction(cant-block)	This creature can't block.

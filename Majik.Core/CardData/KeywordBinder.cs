@@ -41,6 +41,21 @@ public static class KeywordBinder
             card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
     }
 
+    private static void BindBlockingRestrictions(ICard card, CardEntity entity, Player controller)
+    {
+        if (entity.OracleText is not { } text
+            || (!text.Contains("can't b", StringComparison.Ordinal) && !text.Contains("can block only", StringComparison.Ordinal))
+            || !BlockingRestrictionFamily.CanRead(entity)) return;
+
+        // CR 509.1b, 613.1f — the marker is an intrinsic ability read at declaration.
+        foreach (var line in PrintedLines.Of(entity))
+        foreach (var marker in BlockingRestrictionFamily.MarkersFor(entity, line))
+        {
+            if (!card.Abilities.OfType<KeywordAbility>().Any(k => string.Equals(k.Keyword, marker, StringComparison.OrdinalIgnoreCase)))
+                card.AddAbility(new KeywordAbility(marker, card, controller));
+        }
+    }
+
     /// <summary>#3892 — adds the printed protection unless the card already
     /// has a protection from each of its qualities.</summary>
     internal static void BindPrintedProtection(ICard card, string from)
@@ -95,9 +110,11 @@ public static class KeywordBinder
         var result = new List<PrintedKeyword>();
         foreach (var name in listed)
         {
-            if (KeywordNames.TryCanonical(name, out var printed))
+            if (KeywordNames.TryCanonical(name, out var printed) && !KeywordTriggers.RequiresValue(printed))
                 result.Add(new PrintedKeyword(printed, null, null));
         }
+        // The keyword-name list has neither the number nor reliable occurrence counts.
+        result.AddRange(PrintedKeywordLines.Parse(entity.OracleText).Where(k => KeywordTriggers.RequiresValue(k.Name)));
         return result;
     }
 
@@ -110,13 +127,21 @@ public static class KeywordBinder
         Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the keyword binder");
 
         BindAttackRequirement(card, entity, controller);
+        BindBlockingRestrictions(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
+        List<PrintedKeyword>? numbered = null;
         var prowessCount = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
             if (kw.Name == SpeedRules.MaxSpeed) continue;
+            if (KeywordTriggers.RequiresValue(kw.Name) && card is Permanent
+                && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name)))
+            {
+                (numbered ??= []).Add(kw);
+                continue;
+            }
             if (kw.Name == ProwessFactory.Keyword && ++prowessCount > 1) continue;
             var existing = card.Abilities.OfType<KeywordAbility>()
                 .Where(k => string.Equals(k.Keyword, kw.Name, StringComparison.OrdinalIgnoreCase))
@@ -155,6 +180,8 @@ public static class KeywordBinder
 
             if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
+        if (numbered is not null && card is Permanent numberedBearer)
+            BindNumberedTriggers(numberedBearer, numbered, controller, effects, bindMarkers: true);
         if (prowessCount > 0 && effects is not null && BuiltCard.AsCreature(card) is { } bearer)
             BindProwess(bearer, prowessCount, controller, effects);
 
@@ -219,6 +246,63 @@ public static class KeywordBinder
             if (creature.Controller == null) creature.SetController(controller);
             card.AddAbility(EvokeFactory.Build(creature));
         }
+    }
+
+    /// <summary>Reconcile the intrinsic multiset. A layer 6 grant has its own lifetime and instance (CR 613.1f).</summary>
+    internal static void BindNumberedTriggers(Permanent bearer, IEnumerable<PrintedKeyword> printed, Player controller,
+        ContinuousEffectsService? effects, bool bindMarkers)
+    {
+        var grants = (effects ?? bearer.ActiveEffects)?.GrantedAbilityObjects(bearer, includeCopied: false);
+        var liveTriggers = bearer.Zone == ZoneType.Battlefield ? controller.Game?.Services.Triggers : null;
+        foreach (var group in printed.GroupBy(k => k.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            var values = group.Where(k => k.Arg is >= 0).ToArray();
+            var missingTriggers = values.CountBy(k => k.Arg!.Value).ToDictionary();
+            var missingMarkers = bindMarkers ? new Dictionary<int, int>(missingTriggers) : null;
+            List<IAbility>? surplus = null;
+            foreach (var ability in bearer.AbilitiesOnUpFace)
+            {
+                if (grants?.Contains(ability) == true) continue;
+                if (ability is TriggeredAbility trigger && string.Equals(trigger.KeywordName, group.Key, StringComparison.OrdinalIgnoreCase)
+                    && !Consume(missingTriggers, trigger.KeywordValue))
+                    (surplus ??= []).Add(trigger);
+                if (missingMarkers is not null && ability is KeywordAbility marker
+                    && string.Equals(marker.Keyword, group.Key, StringComparison.OrdinalIgnoreCase)
+                    && !Consume(missingMarkers, marker.Arg))
+                    (surplus ??= []).Add(marker);
+            }
+            if (surplus is not null)
+            {
+                foreach (var ability in surplus)
+                {
+                    bearer.RemoveAbility(ability);
+                    if (ability is TriggeredAbility trigger) liveTriggers?.RetireTriggeredAbility(trigger);
+                }
+            }
+            foreach (var kw in values)
+            {
+                var value = kw.Arg!.Value;
+                if (missingMarkers is not null && Consume(missingMarkers, value))
+                    bearer.AddAbility(new KeywordAbility(kw.Name, bearer, controller, value)
+                    {
+                        Parameter = kw.Parameter,
+                        FromCardData = true,
+                    });
+                if (Consume(missingTriggers, value))
+                {
+                    var trigger = KeywordTriggers.Build(kw.Name, bearer, controller, value);
+                    bearer.AddAbility(trigger);
+                    liveTriggers?.RegisterTriggeredAbility(trigger);
+                }
+            }
+        }
+    }
+
+    private static bool Consume(Dictionary<int, int> counts, int? value)
+    {
+        if (value is not { } number || counts.GetValueOrDefault(number) == 0) return false;
+        counts[number]--;
+        return true;
     }
 
     /// <summary>

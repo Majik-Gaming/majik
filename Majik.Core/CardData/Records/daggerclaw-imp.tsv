@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daggerclaw Imp	hash	134ad7cd40addd06	
+Daggerclaw Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Imp 3/1
+Daggerclaw Imp	1	family:combat-keyword(flying)	Flying
+Daggerclaw Imp	2	family:blocking-restriction(cant-block)	This creature can't block.

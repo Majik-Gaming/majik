@@ -32,8 +32,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity (name, type, subtypes, cost, mana value, P/T, owner/controller).
 /// - NamedCardFactory dispatch.
-/// - "This creature can't block." (CR 509.1c) — non-expiring CannotBlock
-///   restriction registered on the supplied ContinuousEffectsService
 ///   (mirrors <see cref="GravecrawlerFactory"/>).
 /// - Delirium-gated Cascade (CR 702.85 / CR 702.105): the cascade trigger
 ///   fires on cast ONLY when there are 4+ card types in the controller's
@@ -93,30 +91,6 @@ public class BloodbraidMarauderFactoryTests
         creature.Owner.Should().BeSameAs(_alice);
         creature.Controller.Should().BeSameAs(_alice);
     }
-    // ── "This creature can't block." ─────────────────────────────────────
-
-    [Fact]
-    public void CantBlock_RegistersNonExpiringCannotBlockRestriction()
-    {
-        // CR 509.1c — a non-expiring CannotBlock restriction scoped to this
-        // creature; CombatValidator consults it directly.
-        var svc = _game.Services.Effects;
-        var card = (Creature)_game.Game.CreateCard(_alice, "Bloodbraid Marauder");
-        _game.Place(_alice, card);
-
-        svc.HasRestriction(card, CombatRestriction.CannotBlock).Should().BeTrue(
-            "Bloodbraid Marauder can't block (CR 509.1c).");
-    }
-
-    [Fact]
-    public void CantBlock_ShapeOnlyPath_DoesNotThrow()
-    {
-        // Single-arg path has no effects service — restriction is skipped,
-        // card shape is still correct (mirrors Gravecrawler).
-        var card = BloodbraidMarauderFactory.Create(_alice);
-        card.Name.Should().Be("Bloodbraid Marauder");
-    }
-
     // ── Cascade trigger shape ────────────────────────────────────────────
 
     [Fact]

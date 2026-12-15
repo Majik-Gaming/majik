@@ -22,9 +22,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 2/1 Vampire Spirit with mana cost {1}{B}, owner/controller assigned.
-/// - <b>Can't block (CR 509.1b)</b> — a
-///   <see cref="CombatRestriction.CannotBlock"/> restriction, made as
-///   Bloodghast enters the battlefield and gone as it leaves (CR 611.3a).
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 /// - <b>Landfall trigger (CR 603.6d — graveyard-resident trigger)</b>:
 ///   watches <see cref="CardMovedEvent"/>; fires when a Land card enters
 ///   the battlefield under Bloodghast's controller's control (destination =
@@ -58,11 +56,6 @@ public static class BloodghastFactory
         Permanent source = card;
         var players = ctx.Services.Players;
 
-        // "Bloodghast can't block." CR 509.1b, 611.3a.
-        ctx.ContinuousEffectWhileOnBattlefield(card, () => RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: source,
-            untilEndOfTurn: false));
 
         // "Bloodghast has haste as long as an opponent has 10 or less life."
         ctx.ContinuousEffectWhileOnBattlefield(card, () => new ConditionalSelfKeywordEffect(
@@ -155,6 +148,7 @@ public static class BloodghastFactory
             activeZones: new[] { ZoneType.Graveyard });
 
         card.AddAbility(landfallTrigger);
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
 
         return card;
     }
