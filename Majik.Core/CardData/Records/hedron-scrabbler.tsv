@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hedron Scrabbler	hash	4c12ae66ce5a4667	
+Hedron Scrabbler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/1
+Hedron Scrabbler	1	family:landfall-pump(1;1)	Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowstone Wyvern	hash	7e282aefae4f5a6c	
+Flowstone Wyvern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Drake 3/3
+Flowstone Wyvern	1	family:combat-keyword(flying)	Flying
+Flowstone Wyvern	2	family:self-pt-trade({R};+2;-2)	{R}: This creature gets +2/-2 until end of turn.

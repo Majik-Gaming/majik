@@ -1,0 +1,4 @@
+card	line	proved by	text
+Territorial Baloth	hash	bda30c40608adc8a	
+Territorial Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 4/4
+Territorial Baloth	1	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Metropolis Sprite	hash	1bf30fd3d6c3dd8f	
+Metropolis Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 1/2
+Metropolis Sprite	1	family:combat-keyword(flying)	Flying
+Metropolis Sprite	2	family:self-pt-trade({U};+1;-1)	{U}: This creature gets +1/-1 until end of turn.

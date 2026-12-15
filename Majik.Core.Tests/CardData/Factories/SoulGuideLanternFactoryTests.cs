@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -158,51 +159,31 @@ public class SoulGuideLanternFactoryTests
     }
 
     [Fact]
-    public void SweepAbility_ExilesOpponentsGraveyards_AndSacrificesLantern()
+    public async Task SweepAbility_ExilesOpponentsGraveyards_AndSacrificesLantern()
     {
-        // Bob has two cards in his graveyard.
-        var card1 = new Card("Bob's 1", "{2}");
-        card1.SetOwner(_bob);
-        _bob.Zones.Graveyard.AddCard(card1);
-        card1.SetZone(ZoneType.Graveyard);
-
-        var card2 = new Card("Bob's 2", "{1}");
-        card2.SetOwner(_bob);
-        _bob.Zones.Graveyard.AddCard(card2);
-        card2.SetZone(ZoneType.Graveyard);
-
-        // Alice has a card in HER graveyard — must NOT be exiled.
-        var aliceCard = new Card("Alice's Card", "{1}");
-        aliceCard.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(aliceCard);
-        aliceCard.SetZone(ZoneType.Graveyard);
-
-        var lantern = SoulGuideLanternFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(lantern);
-        lantern.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        // Bob has two cards in his graveyard; Alice has one in hers, which must NOT be exiled.
+        var card1 = game.Place(bob, "Grizzly Bears", ZoneType.Graveyard);
+        var card2 = game.Place(bob, "Hill Giant", ZoneType.Graveyard);
+        var aliceCard = game.Place(alice, "Memnite", ZoneType.Graveyard);
+        var lantern = (Artifact)game.Place(alice, "Soul-Guide Lantern");
 
         // The sweep ability has tap + sac costs, no mana cost, no targets.
         var sweep = lantern.Abilities.OfType<ActivatedAbility>()
             .Single(a => !a.Costs.OfType<ManaCostCost>().Any());
-
-        // The sweep reads opponents off the LIVE resolution context — resolve
-        // it through a GameContext exactly as the live engine does.
-        ResolveWithGame(sweep, _alice, _alice, _bob);
+        (await game.ActivateAsync(alice, sweep)).Should().BeTrue();
+        lantern.Zone.Should().Be(ZoneType.Graveyard, "the sacrifice is paid on activation (CR 602.2b)");
+        await game.ResolveAsync();
 
         // Bob's graveyard fully exiled.
-        _bob.Zones.Graveyard.GetCards().Should().BeEmpty();
-        _bob.Zones.Exile.GetCards().Should().Contain(new[] { card1, card2 });
-        card1.Zone.Should().Be(ZoneType.Exile);
-        card2.Zone.Should().Be(ZoneType.Exile);
+        bob.Zones.Graveyard.GetCards().Should().BeEmpty();
+        bob.Zones.Exile.GetCards().Should().BeEquivalentTo(new[] { card1, card2 });
 
-        // Alice's own graveyard untouched.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(aliceCard);
+        // Alice's own graveyard untouched, and the Lantern is in it.
+        alice.Zones.Graveyard.GetCards().Should().BeEquivalentTo(new ICard[] { aliceCard, lantern });
         aliceCard.Zone.Should().Be(ZoneType.Graveyard);
-
-        // Lantern sacrificed (and now also in Alice's graveyard).
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(lantern);
-        _alice.Zones.Graveyard.GetCards().Should().Contain(lantern);
-        lantern.Zone.Should().Be(ZoneType.Graveyard);
+        alice.Zones.Battlefield.GetCards().Should().NotContain(lantern);
     }
 
     /// <summary>
@@ -258,29 +239,23 @@ public class SoulGuideLanternFactoryTests
     }
 
     [Fact]
-    public void DrawAbility_DrawsACard_AndSacrificesLantern()
+    public async Task DrawAbility_DrawsACard_AndSacrificesLantern()
     {
-        var top = new Card("Top of Library", "");
-        top.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(top);
-        top.SetZone(ZoneType.Library);
-
-        var lantern = SoulGuideLanternFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(lantern);
-        lantern.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Forest"]));
+        var alice = game.Alice;
+        var top = alice.Zones.Library.GetCards().Single();
+        var lantern = (Artifact)game.Place(alice, "Soul-Guide Lantern");
 
         var draw = lantern.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
+        game.AddMana(alice, "C");
+        (await game.ActivateAsync(alice, draw)).Should().BeTrue();
+        lantern.Zone.Should().Be(ZoneType.Graveyard, "the sacrifice is paid on activation (CR 602.2b)");
+        await game.ResolveAsync();
 
-        draw.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(top);
-        _alice.Zones.Library.GetCards().Should().NotContain(top);
+        alice.Zones.Hand.GetCards().Should().Equal(top);
+        alice.Zones.Library.GetCards().Should().NotContain(top);
         top.Zone.Should().Be(ZoneType.Hand);
-
-        // Lantern sacrificed.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(lantern);
-        lantern.Zone.Should().Be(ZoneType.Graveyard);
+        alice.Zones.Graveyard.GetCards().Should().Contain(lantern);
     }
 }
-

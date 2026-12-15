@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowstone Wall	hash	07930d893567592e	
+Flowstone Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wall 0/6
+Flowstone Wall	1	family:combat-keyword(defender)	Defender
+Flowstone Wall	2	family:self-pt-trade({R};+1;-1)	{R}: This creature gets +1/-1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Crusher	hash	62b2bb2ee9c832ef	
+Flowstone Crusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Beast 4/4
+Flowstone Crusher	1	family:self-pt-trade({R};+1;-1)	{R}: This creature gets +1/-1 until end of turn.

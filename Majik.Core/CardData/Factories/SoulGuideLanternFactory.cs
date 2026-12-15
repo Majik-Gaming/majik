@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -32,26 +33,20 @@ namespace Majik.Core.CardData.Factories;
 ///   target card must still be in a graveyard), then routes the move
 ///   through the target's owner's Graveyard → Exile (mirrors Cling to
 ///   Dust's exile branch).
-/// - <b>{T}, Sacrifice: Exile each opponent's graveyard.</b> Wired as an
-///   <see cref="ActivatedAbility"/> with <see cref="AdditionalCost.Tap"/>
-///   + <see cref="AdditionalCost.Sacrifice"/>. The self-sac zone move is
-///   performed by the effect closure because the generic Sacrifice cost
-///   path is a no-op stub today (same posture as Tormod's Crypt / Relic of
-///   Progenitus). Resolution reads the opponents from the LIVE game
-///   (<c>rc.Game.AllPlayers</c>, filtered to non-controller) at resolution —
-///   NOT a captured resolver — and moves every card in each opponent's
-///   graveyard to that opponent's exile zone. Without a live game context
-///   (shape-only path) the sweep is a safe no-op.
-/// - <b>{1}, {T}, Sacrifice: Draw a card.</b> Wired as a second
-///   <see cref="ActivatedAbility"/> with <see cref="ManaCostCost"/>{1} +
-///   <see cref="AdditionalCost.Tap"/> + <see cref="AdditionalCost.Sacrifice"/>.
-///   The self-sac zone move is also in-closure (same rationale). Empty
+/// - <b>{T}, Sacrifice this artifact: Exile each opponent's graveyard.</b> Wired as an
+///   <see cref="ActivatedAbility"/> with <see cref="AdditionalCost.Tap"/> +
+///   <see cref="AdditionalCost.Sacrifice"/>, both paid as it is activated (CR 602.2b applying
+///   601.2h). Resolving only exiles: the opponents are read from the LIVE game at resolution
+///   (<c>rc.Game.AllPlayers</c>, every player but the one who controls the ability, CR 109.5),
+///   NOT a captured resolver, and every card in each opponent's graveyard moves to that
+///   opponent's exile zone. Without a live game context (shape-only path) the sweep is a safe
+///   no-op. The Lantern may have come back as a new object since (CR 400.7) and is not moved again.
+/// - <b>{1}, {T}, Sacrifice this artifact: Draw a card.</b> An <see cref="ActivatedAbility"/>
+///   bound from <see cref="ArtifactSacrificeDraw"/>: the costs are paid as it is activated, once,
+///   and resolving draws a card for the player who controls the ability (CR 109.5, 121.2). Empty
 ///   library is a silent no-op (SBAs handle the loss condition).
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>Self-sacrifice additional cost</b>: <see cref="AdditionalCost.Pay"/>'s
-///   sacrifice path is a TODO stub today (same gap shared by every
-///   sac-self artifact in the cycle). Closures perform the zone move.
 /// - <b>Choose-time target filtering</b>: ETB
 ///   <see cref="TargetRequest.LegalCandidates"/> is empty by default —
 ///   the agent picks any object; resolve-time legality is the live
@@ -99,7 +94,6 @@ public static class SoulGuideLanternFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var lantern = new Artifact(CardName, PrintedManaCost);
-        Permanent abilitySource = lantern;
         lantern.SetOwner(owner);
         lantern.SetController(owner);
 
@@ -131,23 +125,13 @@ public static class SoulGuideLanternFactory
 
         // ----------------------------------------------------------------
         // {T}, Sacrifice this artifact: Exile each opponent's graveyard.
-        // CR 605 — not a mana ability; goes on the stack.
-        // Cost: tap + self-sac (closure performs the sacrifice zone move).
+        // CR 605 — not a mana ability; goes on the stack. Tap and sacrifice are paid as it is
+        // activated (CR 602.2b applying 601.2h); the effect only exiles. "Each opponent" is read
+        // for the player who controls the ability as it resolves (CR 109.5).
         // ----------------------------------------------------------------
-        var sweepEffect = new Effect(
+        var sweepEffect = Effect.WithContext(
             $"{CardName}: exile each opponent's graveyard",
-            async rc =>
-            {
-                await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
-                // Read opponents from the LIVE game at resolution
-                // (rc.Game.AllPlayers, filtered to non-controller) — NOT a
-                // captured resolver — so the sweep is correct on the routed
-                // prod build (the resolver-null bug this fix addresses). With no
-                // game context (shape-only Resolve) there are no opponents, so
-                // the sweep is a safe no-op.
-                var controller = abilitySource.Controller ?? owner;
-                ExileEachOpponentGraveyard(controller, rc.Game?.AllPlayers);
-            });
+            rc => ExileEachOpponentGraveyard(rc.YouOf(owner), rc.Game?.AllPlayers));
 
         var sweepAbility = new ActivatedAbility(
             source: lantern,
@@ -155,7 +139,7 @@ public static class SoulGuideLanternFactory
             costs: new ICost[]
             {
                 AdditionalCost.Tap(lantern),
-                AdditionalCost.Sacrifice(lantern), // self-sac; zone move in closure
+                AdditionalCost.Sacrifice(lantern),
             },
             effects: new IEffect[] { sweepEffect }) { ExilesGraveyardCards = true };
 
@@ -163,27 +147,12 @@ public static class SoulGuideLanternFactory
 
         // ----------------------------------------------------------------
         // {1}, {T}, Sacrifice this artifact: Draw a card.
+        // CR 602.2b, 601.2h — the costs are paid as the ability is activated, once; the ability
+        // resolves on its own (CR 113.7a) and only draws, for its controller (CR 109.5).
         // ----------------------------------------------------------------
-        var drawEffect = new Effect(
-            $"{CardName}: draw a card",
-            async resolving =>
-            {
-                await SacrificeSelfAsync(abilitySource, owner, resolving).ConfigureAwait(false);
-                DrawOne(owner);
-            });
-
-        var drawAbility = new ActivatedAbility(
-            source: lantern,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost("{1}"),
-                AdditionalCost.Tap(lantern),
-                AdditionalCost.Sacrifice(lantern), // self-sac; zone move in closure
-            },
-            effects: new IEffect[] { drawEffect });
-
-        lantern.AddAbility(drawAbility);
+        lantern.AddAbility(ArtifactSacrificeDraw.Bind(
+            lantern, owner, new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"), 1,
+            "{1}, {T}, Sacrifice this artifact: Draw a card."));
 
         return lantern;
     }
@@ -210,14 +179,6 @@ public static class SoulGuideLanternFactory
         targetCard.SetZone(ZoneType.Exile);
     }
 
-    private static async ValueTask SacrificeSelfAsync(Permanent lantern, Player owner, ResolutionContext rc)
-    {
-        // Self-sacrifice: Battlefield → Graveyard. Idempotent (mirrors
-        // Tormod's Crypt).
-        if (lantern.Zone != ZoneType.Battlefield) return;
-        await Fx.SacrificeAsync(lantern, rc).ConfigureAwait(false);
-    }
-
     private static void ExileEachOpponentGraveyard(
         Player controller,
         IReadOnlyList<Player>? allPlayers)
@@ -227,12 +188,5 @@ public static class SoulGuideLanternFactory
             .Where(player => player != controller)
             .SelectMany(player => player.Zones.Graveyard.GetCards());
         Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(cards, ZoneType.Exile);
-    }
-
-    private static void DrawOne(Player owner)
-    {
-        // Empty library = silent no-op (SBAs handle the loss condition;
-        // mirrors Pyrite Spellbomb's cantrip mode).
-        Fx.DrawCards(owner, 1);
     }
 }

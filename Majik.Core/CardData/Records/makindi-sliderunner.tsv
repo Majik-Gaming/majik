@@ -1,0 +1,5 @@
+card	line	proved by	text
+Makindi Sliderunner	hash	f0c362471a7310d3	
+Makindi Sliderunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Beast 2/1
+Makindi Sliderunner	1	family:combat-keyword(trample)	Trample
+Makindi Sliderunner	2	family:landfall-pump(1;1)	Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
