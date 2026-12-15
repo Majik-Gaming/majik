@@ -315,7 +315,7 @@ shep --once
 check "green for 10 minutes only: not yet" lacks "51 "
 check "label hold opts out" lacks "52 "
 check "a red pull request nobody queued is not judged" lacks "53 "
-check "nor is a draft" lacks "54 "
+check "nor is a draft" lacks "54 UNQUEUED"
 check "nothing written" test ! -s "$FAKE_GH/calls"
 fresh
 world '[{"n":55,"committed":3000,"updated":3000,"contexts":'"$CI_RUNNING"'}]'
@@ -1111,6 +1111,9 @@ check "and writes nothing" test ! -s "$FAKE_GH/calls"
 
 fresh
 world '[{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
+shep --once --wake-on-merge 54
+check "a named green draft is reported like any other" has "54 READY draft is green"
+world '[{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_RUNNING"'}]'
 shep --once --wake-on-merge 54
 check "a named draft is watched" has "54 WAITING (draft)"
 

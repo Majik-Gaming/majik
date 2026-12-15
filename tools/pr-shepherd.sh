@@ -373,7 +373,7 @@ stop_loop() {
         say "no loop is running on $DIR"
         return 0
     fi
-    say "asking the loop (process $pid) to stop; it finishes its refresh first"
+    say "asking the loop (process $pid) to stop; it finishes a running refresh or prune first"
     kill -TERM "$pid" 2>/dev/null
     while alive "$pid" pr-shepherd; do sleep 1; done
     say "stopped"
