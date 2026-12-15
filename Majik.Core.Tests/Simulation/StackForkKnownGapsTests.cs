@@ -5,6 +5,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -289,9 +290,11 @@ public sealed class StackForkKnownGapsTests
     {
         using var live = new TestGame(alice: new TestSeat(Deck: ["Forest", "Island", "Swamp"]), carol: new());
         var stone = (Permanent)live.Place(live.Alice, "Mind Stone");
+        live.AddMana(live.Alice, "C");
+        live.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (_, _) => true, (intent, _) => intent, oneShot: true, tag: "first draw"));
         var early = Fork(live.Game);
         var ability = stone.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
-        live.AddMana(live.Alice, "C");
         (await live.ActivateAsync(live.Alice, ability)).Should().BeTrue();
         stone.Zone.Should().Be(ZoneType.Graveyard, "CR 602.2b: paid as it is activated");
 
@@ -309,6 +312,10 @@ public sealed class StackForkKnownGapsTests
         var late = Fork(live.Game);
 
         // The fork from before the payment still has the stone and no card in hand; the late one has what resolved.
+        early.Game.Players[0].ManaPool.Total.Should().Be(1);
+        late.Game.Players[0].ManaPool.Total.Should().Be(0);
+        early.Game.Services.Replacements.FindByTag<DrawCardIntent>("first draw").Should().NotBeNull();
+        late.Game.Services.Replacements.FindByTag<DrawCardIntent>("first draw").Should().BeNull();
         early.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain("Mind Stone");
         early.Game.Players[0].Zones.Hand.GetCards().Should().BeEmpty();
         late.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain("Mind Stone");

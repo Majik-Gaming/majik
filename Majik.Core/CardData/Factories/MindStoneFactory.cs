@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Artifact. Oracle text:
 ///   "{T}: Add {C}.
-///    {1}, {T}, Sacrifice Mind Stone: Draw a card."
+///    {1}, {T}, Sacrifice this artifact: Draw a card."
 ///
 /// ## Implemented (v1)
 /// - Card identity (Artifact, mana cost {2}, owner / controller wiring).
@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaCost.Parse"/> folds {C} into the generic bucket per
 ///   CR 107.4c (see <c>ManaCost.cs:170</c>). Same shape as Sol Ring /
 ///   Mana Crypt's tap-for-colourless body.
-/// - <b>{1}, {T}, Sacrifice Mind Stone: Draw a card</b> — an
+/// - <b>{1}, {T}, Sacrifice this artifact: Draw a card</b> — an
 ///   <see cref="ActivatedAbility"/> bound from <see cref="ArtifactSacrificeDraw"/>: the three
 ///   costs are paid as it is activated (CR 602.2b applying 601.2h), once, by the activating
 ///   player, and the sacrifice publishes one <see cref="PermanentSacrificedEvent"/> (CR 701.21a).
@@ -69,13 +69,13 @@ public static class MindStoneFactory
         stone.AddAbility(new ManaAbility(stone, owner, ManaCost.Parse("C")));
 
         // ----------------------------------------------------------------
-        // {1}, {T}, Sacrifice Mind Stone: Draw a card.
+        // {1}, {T}, Sacrifice this artifact: Draw a card.
         // CR 602.2b, 601.2h — the costs are paid as the ability is activated, once; the ability
         // resolves on its own (CR 113.7a) and only draws, for its controller (CR 109.5).
         // ----------------------------------------------------------------
         stone.AddAbility(ArtifactSacrificeDraw.Bind(
-            stone, owner, new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("Mind Stone"), 1,
-            "{1}, {T}, Sacrifice Mind Stone: Draw a card."));
+            stone, owner, new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"), 1,
+            "{1}, {T}, Sacrifice this artifact: Draw a card."));
 
         return stone;
     }

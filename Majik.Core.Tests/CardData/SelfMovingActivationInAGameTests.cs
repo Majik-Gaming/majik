@@ -2,7 +2,12 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -76,6 +81,99 @@ public sealed class SelfMovingActivationInAGameTests
 
     private static int Hand(Player player) => player.Zones.Hand.GetCards().Count();
 
+    [Fact]
+    public async Task ConscriptsStealsArchive_OnlyTheActivatorSacrificesAndDraws_TheReturnedObjectStays()
+    {
+        using var game = ThreeSeats();
+        var (owner, payer) = (game.Alice, game.Carol);
+        var archive = (Permanent)game.Place(owner, "Hedron Archive");
+        game.SetTurn(payer);
+        game.Script(payer).QueueTargets([archive]);
+        game.AddMana(payer, "4R");
+        (await game.CastAsync(payer, game.Place(payer, "Zealous Conscripts", ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+        archive.Controller.Should().BeSameAs(payer);
+
+        var original = archive.Ref;
+        var top = payer.Zones.Library.GetCards().Take(2).ToArray();
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        game.AddMana(payer, "CC");
+        (await game.ActivateAsync(payer, DrawAbility(archive))).Should().BeTrue();
+        var payment = sacrifices.Should().ContainSingle().Which;
+        payment.SacrificingPlayer.Should().BeSameAs(payer);
+        payment.SacrificedCard.Should().BeSameAs(archive);
+        payment.Cause.IsCost.Should().BeTrue();
+        payment.Move!.DepartingObject.Should().Be(original);
+        owner.Zones.Graveyard.GetCards().Should().Contain(archive);
+        game.Players.Should().OnlyContain(player => Hand(player) == 0);
+
+        Return(game, archive, owner);
+        var returned = archive.Ref;
+        returned.Should().NotBe(original);
+        await game.ResolveAsync();
+
+        sacrifices.Should().ContainSingle();
+        archive.Ref.Should().Be(returned);
+        owner.Zones.Battlefield.GetCards().Should().Contain(archive);
+        archive.Controller.Should().BeSameAs(owner);
+        payer.Zones.Hand.GetCards().Should().Equal(top);
+        Hand(owner).Should().Be(0);
+        Hand(game.Bob).Should().Be(0);
+    }
+
+    [Theory]
+    [MemberData(nameof(Draws))]
+    public async Task PrintedDefinition_ResolvingWithoutActivationNeverPaysACost(string name, string mana, int cards)
+    {
+        using var game = ThreeSeats();
+        var artifact = (Permanent)game.Place(game.Alice, name);
+        var ability = DrawAbility(artifact);
+        var printed = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText!.Split('\n').Last();
+        ability.Label.Should().Be(printed);
+        var expected = ArtifactSacrificeDraw.Definition(new CostDef.Mana("{" + mana.Length + "}"),
+            new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"), cards);
+        ability.Definition.Should().Be(expected);
+        var sacrificed = game.Record<PermanentSacrificedEvent>();
+        var moved = game.Record<CardMovedEvent>();
+
+        await ability.ResolveAsync(game.Script(game.Alice), game.Context());
+
+        Hand(game.Alice).Should().Be(cards);
+        sacrificed.Should().BeEmpty();
+        moved.Should().BeEmpty();
+        artifact.Zone.Should().Be(ZoneType.Battlefield);
+        artifact.IsTapped.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CopiedArchive_PaysWithTheBearerAndLeavesItsTemplateAlone(bool token)
+    {
+        using var game = ThreeSeats();
+        var template = (Permanent)game.Place(game.Alice, "Hedron Archive");
+        var bearer = (Permanent)game.Place(game.Carol, "Darksteel Relic");
+        bearer.IsToken = token;
+        CopyEffects.RegisterCopy(game.Services.Effects, bearer, template);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        game.AddMana(game.Carol, "CC");
+        (await game.ActivateAsync(game.Carol, DrawAbility(bearer))).Should().BeTrue();
+        sacrifices.Should().ContainSingle().Which.SacrificedCard.Should().BeSameAs(bearer);
+        var original = (StackActivation)game.Services.Stack.Top!;
+        Majik.Core.Stack.OntoTheStack.CopyActivation(game.Services.Stack, original, game.Bob, game.Services.EventBus);
+        if (!token) Return(game, bearer, game.Carol);
+        await game.ResolveAsync();
+
+        game.Carol.Zones.Graveyard.GetCards().Should().NotContain(bearer);
+        game.Carol.Zones.Battlefield.GetCards().Contains(bearer).Should().Be(!token);
+        template.Zone.Should().Be(ZoneType.Battlefield);
+        template.IsTapped.Should().BeFalse();
+        sacrifices.Should().ContainSingle();
+        Hand(game.Bob).Should().Be(2);
+        Hand(game.Carol).Should().Be(2);
+        Hand(game.Alice).Should().Be(0);
+    }
+
     [Theory]
     [MemberData(nameof(DrawsEverywhere))]
     public async Task TheCostIsPaidOnce_AndWhatResolvesDrawsForTheControllerOfTheAbility(
@@ -85,23 +183,27 @@ public sealed class SelfMovingActivationInAGameTests
         var owner = game.Alice;
         var payer = stolen ? game.Carol : game.Alice;
         var artifact = await PutAsync(game, owner, payer, name);
+        var top = payer.Zones.Library.GetCards().Take(cards).ToArray();
+        var original = artifact.Ref;
         var sacrificed = game.Record<PermanentSacrificedEvent>();
         var drawn = game.Record<CardDrawnEvent>();
 
         game.AddMana(payer, mana);
         (await game.ActivateAsync(payer, DrawAbility(artifact))).Should().BeTrue();
 
+        ((StackActivation)game.Services.Stack.Top!).SourceObject.Should().Be(original);
+        payer.ManaPool.Total.Should().Be(0);
         // CR 602.2b, 601.2h — paid before anyone has priority, by the player who activated.
         artifact.Zone.Should().Be(ZoneType.Graveyard);
         sacrificed.Should().ContainSingle().Which.Should().Match<PermanentSacrificedEvent>(
-            e => e.SacrificedCard == artifact && e.SacrificingPlayer == payer);
+            e => e.SacrificedCard == artifact && e.SacrificingPlayer == payer && e.Cause.IsCost);
 
         if (returned) Return(game, artifact, owner);
         var back = artifact.Ref;
         await game.ResolveAsync();
 
         // CR 109.5, 121.2 — the ability's controller draws; nobody else does.
-        Hand(payer).Should().Be(cards);
+        payer.Zones.Hand.GetCards().Should().Equal(top);
         game.Players.Where(p => p != payer).Should().OnlyContain(p => Hand(p) == 0);
         drawn.Should().HaveCount(cards).And.OnlyContain(e => e.Player == payer);
 
@@ -125,6 +227,7 @@ public sealed class SelfMovingActivationInAGameTests
 
         game.AddMana(payer, mana);
         (await game.ActivateAsync(payer, DrawAbility(artifact))).Should().BeTrue();
+        var drawn = game.Record<CardDrawnEvent>();
         var original = (StackActivation)game.Services.Stack.Top!;
         Majik.Core.Stack.OntoTheStack.CopyActivation(game.Services.Stack, original, game.Bob, game.Services.EventBus);
         if (returned) Return(game, artifact, owner);
@@ -132,6 +235,7 @@ public sealed class SelfMovingActivationInAGameTests
 
         // CR 707.10 — the copy was not activated, so it paid no cost: one sacrifice for the two of them.
         sacrificed.Should().ContainSingle();
+        drawn.Select(e => e.Player).Should().Equal(Enumerable.Repeat(game.Bob, cards).Concat(Enumerable.Repeat(payer, cards)));
         Hand(game.Bob).Should().Be(cards);
         Hand(payer).Should().Be(cards);
         artifact.Zone.Should().Be(returned ? ZoneType.Battlefield : ZoneType.Graveyard);
@@ -190,6 +294,8 @@ public sealed class SelfMovingActivationInAGameTests
         // CR 118.3, 601.2h — not enough mana: nothing is sacrificed and nothing is spent.
         (await game.ActivateAsync(game.Alice, DrawAbility(artifact))).Should().BeFalse();
         artifact.Zone.Should().Be(ZoneType.Battlefield);
+        artifact.IsTapped.Should().BeFalse();
+        game.Alice.ManaPool.Total.Should().Be(mana.Length);
         sacrificed.Should().BeEmpty();
         game.Services.Stack.Count.Should().Be(0);
     }
@@ -279,6 +385,9 @@ public sealed class SelfMovingActivationInAGameTests
     [InlineData("Mind Stone", "C", 1, 16)]
     [InlineData("Mind Stone", "C", 1, 64)]
     [InlineData("Hedron Archive", "CC", 2, 16)]
+    [InlineData("Vexing Bauble", "", 1, 1)]
+    [InlineData("Vexing Bauble", "", 1, 16)]
+    [InlineData("Vexing Bauble", "", 1, 64)]
     public async Task EachActivationMovesOneArtifactAndDrawsOnlyItsCards_WhateverTheNumberOfThem(string name, string mana, int cards, int count)
     {
         using var game = new TestGame(alice: new TestSeat(Deck: Enumerable.Repeat("Forest", 200).ToArray()));
@@ -286,10 +395,19 @@ public sealed class SelfMovingActivationInAGameTests
         var sacrificed = game.Record<PermanentSacrificedEvent>();
         var drawn = game.Record<CardDrawnEvent>();
         var moved = game.Record<CardMovedEvent>();
+        var canPay = mana.Length != 0;
         foreach (var artifact in artifacts)
         {
-            game.AddMana(game.Alice, mana);
-            (await game.ActivateAsync(game.Alice, DrawAbility(artifact))).Should().BeTrue();
+            if (canPay) game.AddMana(game.Alice, mana);
+            (await game.ActivateAsync(game.Alice, DrawAbility(artifact))).Should().Be(canPay);
+        }
+        if (!canPay)
+        {
+            artifacts.Should().OnlyContain(a => !a.IsTapped && a.Zone == ZoneType.Battlefield);
+            moved.Should().BeEmpty();
+            sacrificed.Should().BeEmpty();
+            game.Services.Stack.Count.Should().Be(0);
+            return;
         }
         sacrificed.Should().HaveCount(count, "one sacrifice for each activation, as it is paid");
         var movesBeforeResolution = moved.Count;
@@ -303,6 +421,94 @@ public sealed class SelfMovingActivationInAGameTests
     }
 
     [Theory]
+    [InlineData("Mind Stone", "C", 1)]
+    [InlineData("Hedron Archive", "CC", 2)]
+    [InlineData("Dreamstone Hedron", "CCC", 3)]
+    public async Task OneDrawInstruction_OnlyItsFirstAttemptIsSkipped(string name, string mana, int cards)
+    {
+        using var game = ThreeSeats();
+        var artifact = (Permanent)game.Place(game.Alice, name);
+        var top = game.Alice.Zones.Library.GetCards().Take(cards - 1).ToList();
+        var counts = new List<int>();
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCountIntent>(
+            (_, _) => true, (intent, _) => { counts.Add(intent.Count); return intent; }));
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (_, _) => true, (_, _) => null, oneShot: true));
+        game.AddMana(game.Alice, mana);
+        (await game.ActivateAsync(game.Alice, DrawAbility(artifact))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        counts.Should().Equal(cards);
+        game.Alice.Zones.Hand.GetCards().Should().Equal(top);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task ThePayerOrdersCompetingDredgesForTheFirstDraw(int choice)
+    {
+        using var game = ThreeSeats();
+        var archive = await PutAsync(game, game.Alice, game.Carol, "Hedron Archive");
+        var imps = Enumerable.Range(0, 2).Select(_ => game.Place(game.Carol, "Stinkweed Imp", ZoneType.Graveyard)).ToArray();
+        var sixth = game.Carol.Zones.Library.GetCards().ElementAt(5);
+        game.Script(game.Carol).QueueReplacementOrder(choice);
+        game.Script(game.Carol).QueueYesNo(true);
+        game.AddMana(game.Carol, "CC");
+        (await game.ActivateAsync(game.Carol, DrawAbility(archive))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Script(game.Carol).ReplacementOrdersAsked.Should().ContainSingle();
+        game.Carol.Zones.Hand.GetCards().Should().Equal(imps[choice], sixth);
+        imps[1 - choice].Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private sealed class DeferredDredge : StubAgent, IPlayerAgent
+    {
+        internal TaskCompletionSource<string?> Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) =>
+            Task.FromResult(PriorityAction.Pass);
+        public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct)
+        {
+            Asked.TrySetResult(sourceCardName);
+            return Answer.Task.WaitAsync(ct);
+        }
+    }
+
+    [Fact]
+    public async Task BystanderConcedesDuringDredge_PaymentAndDrawResumeOnce()
+    {
+        using var game = ThreeSeats();
+        var archive = await PutAsync(game, game.Alice, game.Carol, "Hedron Archive");
+        var imp = game.Place(game.Carol, "Stinkweed Imp", ZoneType.Graveyard);
+        var top = game.Carol.Zones.Library.GetCards().ToArray();
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        game.AddMana(game.Carol, "CC");
+        (await game.ActivateAsync(game.Carol, DrawAbility(archive))).Should().BeTrue();
+        var agent = new DeferredDredge();
+        game.SetAgent(game.Carol, agent);
+        var resolving = game.ResolveAsync();
+        Task departed;
+        try
+        {
+            (await Task.WhenAny(resolving, agent.Asked.Task)).Should().BeSameAs(agent.Asked.Task);
+            (await agent.Asked.Task).Should().Be(imp.Name);
+            sacrifices.Should().ContainSingle();
+            archive.Zone.Should().Be(ZoneType.Graveyard);
+            game.Carol.Zones.Library.GetCards().Should().Equal(top);
+            departed = game.Game.ConcedeWhenNextChecked(game.Bob);
+        }
+        finally
+        {
+            agent.Answer.TrySetResult(true);
+            await resolving;
+        }
+        await departed;
+        sacrifices.Should().ContainSingle();
+        game.Carol.Zones.Hand.GetCards().Should().Equal(imp, top[5]);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task ADredgeOfferedForTheDrawIsAnsweredAfterThePaymentAndTheCostIsNotPaidAgain(bool accept)
@@ -310,7 +516,7 @@ public sealed class SelfMovingActivationInAGameTests
         using var game = ThreeSeats();
         var artifact = await PutAsync(game, game.Alice, game.Carol, "Hedron Archive");
         var imp = game.Place(game.Carol, "Stinkweed Imp", ZoneType.Graveyard);
-        for (var i = 0; i < 8; i++) game.Place(game.Carol, "Forest", ZoneType.Library);
+        var top = game.Carol.Zones.Library.GetCards().ToArray();
         var sacrificed = game.Record<PermanentSacrificedEvent>();
         var library = game.Carol.Zones.Library.Count;
         game.AddMana(game.Carol, "CC");
@@ -324,6 +530,7 @@ public sealed class SelfMovingActivationInAGameTests
         sacrificed.Should().ContainSingle();
         artifact.Zone.Should().Be(ZoneType.Battlefield);
         (imp.Zone == ZoneType.Hand).Should().Be(accept);
+        game.Carol.Zones.Hand.GetCards().Should().Equal(accept ? new[] { imp, top[5] } : top.Take(2));
         Hand(game.Carol).Should().Be(2, "one draw is the dredge's card, the other a drawn card");
         game.Carol.Zones.Library.Count.Should().Be(library - (accept ? 5 + 1 : 2), "a dredge mills five and replaces one draw");
     }

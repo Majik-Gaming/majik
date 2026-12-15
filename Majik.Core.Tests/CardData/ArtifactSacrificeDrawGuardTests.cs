@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
+using Majik.Core.Tests.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -42,7 +43,16 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
 
     private sealed record Outcome(bool Built, string? Failure);
 
-    private sealed record Line(string Card, string Mana, int Cards, string Text);
+    private sealed record Line(string Card, string Mana, int Cards, string Text, CardEntity? Row = null)
+    {
+        // Faces builds the actual deck route, including modal and transforming backs, for Bob.
+        public Permanent? Build(TestGame game)
+        {
+            if (Row is null) return game.Place(game.Bob, Card) as Permanent;
+            var face = CopiedTriggersGuardTests.Faces(game, Row).FirstOrDefault(f => f.Name == Card).Card;
+            return face is null ? null : game.Place(game.Bob, face);
+        }
+    }
 
     private static IEnumerable<Line> LinesOf(CardEntity row)
     {
@@ -51,7 +61,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
             foreach (var line in (text ?? "").Split('\n'))
                 if (PrintedLine().Match(line.Trim()) is { Success: true } match
                     && (!match.Groups["name"].Success || match.Groups["name"].Value == face))
-                    yield return new Line(face, match.Groups["mana"].Value, Cards(match.Groups["count"].Value), line.Trim());
+                    yield return new Line(face, match.Groups["mana"].Value, Cards(match.Groups["count"].Value), line.Trim(), row);
     }
 
     private static readonly string[] Deck =
@@ -83,7 +93,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         {
             using (var game = NewGame())
             {
-                var artifact = game.Place(game.Alice, line.Card) as Permanent;
+                var artifact = line.Build(game);
                 var matches = artifact?.Abilities.OfType<ActivatedAbility>().Where(a => HasTheCostShape(a, artifact, line.Mana)).ToList() ?? [];
                 if (matches.Count == 0) return new Outcome(false, null);
                 if (matches.Count > 1) return new Outcome(true, $"{line.Card} [{line.Text}]: {matches.Count} built abilities have its cost shape, not one");
@@ -106,11 +116,12 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
     private static async Task<string?> JudgeAsync(Line line, Func<Permanent, ActivatedAbility, ActivatedAbility> Bind)
     {
         using var game = NewGame();
-        var (owner, payer, bystander) = (game.Alice, game.Carol, game.Bob);
+        var (owner, payer, bystander) = (game.Bob, game.Carol, game.Alice);
         game.SetAgent(owner, new LegalAnswers());
-        var artifact = (Permanent)game.Place(owner, line.Card);
+        var artifact = line.Build(game)!;
         var found = artifact.Abilities.OfType<ActivatedAbility>().Single(a => HasTheCostShape(a, artifact, line.Mana));
         var ability = Bind(artifact, found);
+        var original = artifact.Ref;
         // CR 108.3, 110.2 — the seat that pays does not own the artifact, so "you" is told from its owner.
         ((Card)artifact).ChangeController(payer);
 
@@ -125,10 +136,15 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         if (sacrificed.Count != 1 || sacrificed[0].SacrificingPlayer != payer || sacrificed[0].SacrificedCard != artifact)
             return $"{sacrificed.Count} sacrifices once the cost was paid, by {string.Join("+", sacrificed.Select(s => s.SacrificingPlayer.Name))}";
 
+        if (!sacrificed[0].Cause.IsCost || sacrificed[0].Move?.DepartingObject != original ||
+            !owner.Zones.Graveyard.GetCards().Contains(artifact)) return "the payment did not move the original object to its owner's graveyard";
+        if (drawn.Count != 0) return "a draw occurred before resolution";
+
         // CR 400.7 — the card comes back before the ability resolves: a new object it knows nothing about.
         using (game.Game.EnterScope())
             game.Services.Zones.MoveCard(artifact, ZoneType.Graveyard, ZoneType.Battlefield, owner);
         var back = artifact.Ref;
+        if (back == original) return "the returned object has the original Ref";
         await game.ResolveAsync();
 
         var holding = game.Game.Players.SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None)
@@ -136,6 +152,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         if (artifact.Ref != back || artifact.Zone != ZoneType.Battlefield || holding.Count != 1)
             return $"the returned artifact ended in {artifact.Zone}, held by {string.Join("+", holding)}, moved {artifact.Ref.Incarnation - back.Incarnation} more times";
         if (sacrificed.Count != 1) return $"{sacrificed.Count} sacrifices in all, not one";
+        if (owner.Zones.Battlefield.GetCards().Count(c => c == artifact) != 1) return "the owner's battlefield must hold the returned artifact exactly once";
         if (artifact.Controller != owner) return "the returned artifact is not under its owner's control";
 
         // CR 109.5, 121.2 — the seat that controls the ability draws, in library order.
@@ -178,7 +195,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
             artifact.AddAbility(bad);
             return bad;
         });
-        failure.Should().NotBeNull($"{how} must not pass");
+        failure.Should().Contain(how == "the owner draws" ? "paying seat holds" : "returned artifact ended");
         output.WriteLine($"{card} [{how}]: {failure}");
     }
 
