@@ -44,6 +44,12 @@ public static class DefinitionSource
                 Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
+            TriggeredAbilityDef
+            {
+                When: TriggerDef.DiesSelf,
+                Effect: EffectDef.Draw { Count: QuantityDef.Fixed count },
+                Targets.Count: 0,
+            } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed({Number(count.Value)}))))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
                 when ManaCostFamily.IsCost(mana.Cost) && frame == RegenerateSelfFamily.Frame(mana.Cost, self) =>
                 $"Activated(static c => c.Mana({Literal(mana.Cost)}), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({SelfReferenceSource(self, card.Card)})))",

@@ -72,6 +72,11 @@ public sealed class DiesTriggerForkTests
             Kill(game, Copy(game, original, game.Bob));
             return Task.FromResult(new[] { 0, 1, 0 });
         },
+        ["a generated card by name, taken by another seat"] = game =>
+        {
+            Kill(game, ControlledNotOwned.Put(game, game.Alice, game.Bob, "Purple-Crystal Crab"));
+            return Task.FromResult(new[] { 0, 1, 0 });
+        },
         ["a third seat's token"] = game =>
         {
             var original = Put(game, game.Alice);
