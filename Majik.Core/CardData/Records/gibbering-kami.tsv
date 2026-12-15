@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gibbering Kami	hash	bed8235a9296f0f1	
+Gibbering Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Spirit 2/2
+Gibbering Kami	1	family:combat-keyword(flying)	Flying
+Gibbering Kami	2	family:soulshift(3)	Soulshift 3

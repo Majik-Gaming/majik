@@ -470,9 +470,7 @@ public sealed class ChangelingInAGameTests
 
         CurrentTypes.Subtypes(manifested).Should().BeEmpty("a face-down permanent has no subtypes (CR 708.2a)");
         game.AddMana(alice, "1G");
-        var turnUp = manifested.Abilities.OfType<FaceDownActivatedAbility>().Single();
-        (await game.ActivateAsync(alice, turnUp)).Should().BeTrue();
-        await game.ResolveAsync();
+        (await game.ActAsync(alice, new PriorityAction.TurnFaceUp(manifested))).Should().BeTrue("CR 116.2b: a special action");
         var up = (Permanent)alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Woodland Changeling");
         IsEveryCreatureType(up, "face up again");
     }

@@ -119,13 +119,19 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         NumberedInstancesMatch(printed, abilities).Should().Be(matches);
     }
 
-    [Fact]
-    public void GaramiHasExactlyTwoPrintedSoulshiftFours()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GaramiHasExactlyTwoPrintedSoulshiftFours(bool bindFromPrint)
     {
         using var game = new TestGame();
         const string name = "Forked-Branch Garami";
-        var garami = game.Place(game.Alice, name);
-        var printed = KeywordBinder.PrintedKeywords(Repo.GetByName(name)!);
+        var row = Repo.GetByName(name)!;
+        var garami = bindFromPrint
+            ? game.Place(game.Alice, new Creature("Soulshift binder fixture", "{3}{G}{G}", 4, 4))
+            : game.Place(game.Alice, name);
+        if (bindFromPrint) KeywordBinder.Bind((Permanent)garami, row, game.Alice, game.Services.Effects);
+        var printed = KeywordBinder.PrintedKeywords(row);
         printed.Select(k => (k.Name, k.Arg)).Should().Equal(("Soulshift", (int?)4), ("Soulshift", (int?)4));
         NumberedInstancesMatch(printed, garami.Abilities).Should().BeTrue();
 

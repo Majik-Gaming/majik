@@ -59,6 +59,31 @@ public sealed class DamageHistoryInACopyInAGameTests : IDisposable
         await copy.ResolveAsync();
     }
 
+    [Fact]
+    public void BloodthirstXReadsTheIndependentHistoryInEachFork()
+    {
+        var source = Put(Alice, "Grizzly Bears");
+        var bearer = new Creature("Bloodthirst test creature", "1", 2, 2);
+        bearer.AddAbility(BloodthirstReplacement.Marker(bearer, Alice, null));
+        _game.Place(Alice, bearer, ZoneType.Library);
+        DamageFunnel.Deal(Bob, 2, source);
+        _game.Leave(source, ZoneType.Exile);
+
+        using var first = new GameCopy(_game);
+        using var second = new GameCopy(_game);
+        using (first.Game.EnterScope()) DamageFunnel.Deal(first.Of(Carol), 3, first.Of(source));
+        Enter(first.Game, first.Of(Alice), first.Of(bearer)).Should().Be(5);
+        Enter(second.Game, second.Of(Alice), second.Of(bearer)).Should().Be(2);
+        Enter(_game.Game, Alice, bearer).Should().Be(2);
+
+        static int Enter(Majik.Core.Game.Game game, Player player, Permanent creature)
+        {
+            using var scope = game.EnterScope();
+            game.Services.Zones.MoveCard(creature, ZoneType.Library, ZoneType.Battlefield, player);
+            return creature.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
+        }
+    }
+
     // CR 510.2 — the damage is dealt inside the copy, by the copy's creature.
     [Fact]
     public async Task HellkiteThatHitsInACopy_DestroysInTheCopyOnly()

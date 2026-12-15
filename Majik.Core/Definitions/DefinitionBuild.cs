@@ -146,6 +146,9 @@ public static class DefinitionBuild
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.Add(trigger);
                     break;
+                case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
+                    if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
+                    break;
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
                     // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors); changeling

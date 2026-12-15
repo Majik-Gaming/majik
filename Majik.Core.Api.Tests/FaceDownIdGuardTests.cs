@@ -38,7 +38,7 @@ public class FaceDownIdGuardTests
     /// event itself shows to everyone.</summary>
     private static readonly HashSet<string> NameNoFaceDownObject = new()
     {
-        nameof(CardDrawnEvent), "CardRevealedEvent", "CardCycledEvent", "DiscardedEvent", "SurveilEvent",
+        nameof(CardDrawnEvent), "CardRevealedEvent", nameof(PermanentTurnedFaceUp), "CardCycledEvent", "DiscardedEvent", "SurveilEvent",
         nameof(LifeChangedEvent), "LifePaidEvent", "CostsPaidEvent", "GameStateChangedEvent",
         "PhaseStateChangedEvent", "StepStartedEvent", nameof(TurnStartedEvent), "TurnEndedEvent",
         "ExtraPhaseAddedEvent", "ExtraTurnAddedEvent", "PlayerLostEvent", "CombatEndedEvent", "LibraryShuffledEvent", "LoopSafetyNetTrippedEvent",
@@ -217,6 +217,36 @@ public class FaceDownIdGuardTests
             {
                 Delivered(e, opponent).Should().Contain(id, "{0} names it", e.GetType().Name);
             }
+        }
+    }
+
+    [Fact]
+    public void ADepartureRevealsTheCardWithoutTurningItUp()
+    {
+        var (hidden, _) = Hide("manifest");
+        var turned = _game.Record<PermanentTurnedFaceUp>();
+        _game.Services.Zones.MoveCard(hidden, ZoneType.Battlefield, ZoneType.Graveyard, Alice);
+        turned.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("manifest")]
+    [InlineData("cloak")]
+    [InlineData("face-down permanent")]
+    public void ACompletedTurnUpLinksBothPublicIdsExactlyOnce(string kind)
+    {
+        var (hidden, card) = Hide(kind);
+        var alias = StateSnapshotter.IdFor(hidden, Bob);
+        var turned = _game.Record<PermanentTurnedFaceUp>();
+        hidden.TurnFaceUp();
+        hidden.TurnFaceUp();
+        var change = turned.Should().ContainSingle().Which;
+        change.Permanent.Should().BeSameAs(card);
+        foreach (var seat in new[] { Alice, Bob, Carol })
+        {
+            var payload = EventPayloadBuilder.Build(change, seat);
+            payload.GetProperty("faceDownId").GetGuid().Should().Be(alias);
+            payload.GetProperty("cardId").GetGuid().Should().Be(card.InstanceId);
         }
     }
 

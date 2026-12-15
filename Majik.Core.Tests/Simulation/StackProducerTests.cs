@@ -28,8 +28,6 @@ public sealed class StackProducerTests
     {
         { typeof(ActivatedAbility), "Kessig Wolf Run", "2RG" },
         { typeof(EquipActivatedAbility), "Bonesplitter", "1" },
-        // Current producer until #3914 replaces it with a special action.
-        { typeof(FaceDownActivatedAbility), "Grizzly Bears", "1G" },
         { typeof(BurrentonForgeTenderAbility), "Burrenton Forge-Tender", "" },
         { typeof(CarrionFeederAbility), "Carrion Feeder", "" },
         { typeof(ClawsOfGixAbility), "Claws of Gix", "1" },
@@ -65,14 +63,7 @@ public sealed class StackProducerTests
         var alice = game.Alice;
         var bear = (Permanent)game.Place(alice, "Grizzly Bears");
         var opposingBear = game.Place(game.Bob, "Grizzly Bears");
-        Permanent source;
-        if (type == typeof(FaceDownActivatedAbility))
-        {
-            await game.EnterAsync(alice, "Cryptic Coat");
-            await game.ResolveAsync();
-            source = alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
-        }
-        else source = (Permanent)game.Place(alice, name);
+        var source = (Permanent)game.Place(alice, name);
         source.ClearSummoningSickness();
         var ability = source.Abilities.OfType<IActivatedAbility>().Single(a => a.GetType() == type);
         if (mana.Length > 0) game.AddMana(alice, mana);
@@ -106,7 +97,7 @@ public sealed class StackProducerTests
         game.Services.Stack.Count.Should().Be(0);
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#3914")]
+    [Fact]
     public async Task TurningFaceUpDoesNotUseTheStack()
     {
         using var game = new TestGame(alice: new(Deck: ["Grizzly Bears"]));
@@ -114,8 +105,9 @@ public sealed class StackProducerTests
         await game.ResolveAsync();
         var cloaked = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
         game.AddMana(game.Alice, "1G");
-        var turnUp = cloaked.Abilities.OfType<FaceDownActivatedAbility>().Single();
-        (await game.ActivateAsync(game.Alice, turnUp)).Should().BeTrue();
+        // CR 116.2b — a special action: no activated ability, nothing on the stack, face up at once.
+        cloaked.Abilities.OfType<IActivatedAbility>().Should().BeEmpty();
+        (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(cloaked))).Should().BeTrue();
         game.Services.Stack.Count.Should().Be(0);
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(cloaked.UnderlyingCard);
     }

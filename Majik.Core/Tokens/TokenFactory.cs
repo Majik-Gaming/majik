@@ -228,9 +228,12 @@ public static class TokenFactory
     {
         var copied = snapshot.Spec;
         var values = copied.Values;
-        var numbered = copied.KeywordValues;
+        var numbered = copied.KeywordValues.Where(k => !BloodthirstReplacement.IsKeyword(k.Keyword)).ToArray();
+        var bloodthirst = values.Abilities.Select(a => a.Def).OfType<AbilityDef.Keyword>()
+            .Where(k => BloodthirstReplacement.IsKeyword(k.Name)).ToArray();
         var makeAbilities = snapshot.CreateAbilities;
         var seen = numbered.Select(k => k.Keyword).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        seen.Add(BloodthirstReplacement.Keyword);
         return new TokenSpec(
             Name: values.Name,
             Power: values.Power ?? 0,
@@ -245,6 +248,7 @@ public static class TokenFactory
             Supertypes: values.Supertypes.ToArray(),
             Abilities: (token, controller) => numbered
                 .Select(k => (IAbility)new KeywordAbility(k.Keyword, token, controller, arg: k.Value))
+                .Concat(bloodthirst.Select(k => BloodthirstReplacement.Marker(token, controller, k.Value)))
                 .Concat(makeAbilities?.Invoke(token, controller).Where(a => a is not KeywordAbility) ?? []));
     }
 

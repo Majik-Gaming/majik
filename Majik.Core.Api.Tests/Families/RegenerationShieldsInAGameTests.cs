@@ -686,12 +686,11 @@ public sealed class RegenerationShieldsInAGameTests
         await game.EnterAsync(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
         var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
-        faceDown.Abilities.OfType<ActivatedAbility>().Where(a => a is not FaceDownActivatedAbility)
+        faceDown.Abilities.OfType<ActivatedAbility>()
             .Should().BeEmpty("a face-down permanent has no abilities of its card (CR 708.2)");
 
         game.AddMana(game.Alice, "G");
-        (await game.ActivateAsync(game.Alice, faceDown.Abilities.OfType<FaceDownActivatedAbility>().Single())).Should().BeTrue();
-        await game.ResolveAsync();
+        (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(faceDown))).Should().BeTrue("CR 116.2b: a special action");
         var warden = (Permanent)game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Kin-Tree Warden");
 
         await Shield(game, game.Alice, warden, "2");

@@ -20,6 +20,12 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
     public static GrantedAbility Keyword(string name, int? value = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Keyword required", nameof(name));
+        if (BloodthirstReplacement.IsKeyword(name))
+        {
+            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+            return new(new AbilityDef.Keyword(BloodthirstReplacement.Keyword) { Value = value },
+                bearer => [BloodthirstReplacement.Marker(bearer, bearer.Controller ?? bearer.Owner!, value, granted: true)]);
+        }
         var triggers = KeywordTriggers.Has(name);
         if (triggers) KeywordTriggers.ValidateValue(name, value);
         var numbered = triggers && value.HasValue;
@@ -128,7 +134,9 @@ internal sealed class AbilityGrant
     // These mutations can be ruled out by a declarative selector. A new selector,
     // custom candidate source or ability builder input takes the conservative path.
     internal GrantMutation Reads(Selector selector) =>
-        Candidates is not null || While is not null || BuiltFrom is not null ? GrantMutation.All : selector switch
+        Candidates is not null || While is not null || BuiltFrom is not null ? GrantMutation.All : ReadsSelector(selector);
+
+    internal static GrantMutation ReadsSelector(Selector selector) => selector switch
         {
             ZoneSelector zone => Reads(zone.Filter),
             SourceSelector source => Reads(source.Filter),

@@ -1,67 +1,148 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
-/// <summary>
-/// CR 702.54 — Bloodthirst N. "If an opponent was dealt damage this turn, this
-/// creature enters the battlefield with N +1/+1 counters on it."
-///
-/// <para>An ETB replacement (CR 614.1d / 702.54b) that watches the card's own
-/// move onto the battlefield and, only when at least one of the card
-/// controller's opponents has <see cref="Player.WasDealtDamageThisTurn"/> set,
-/// stamps <see cref="ZoneMoveIntent.PlusOneCountersOnEnter"/> += N. When no
-/// opponent took damage this turn the replacement is inert and the creature
-/// enters with no counters.</para>
-///
-/// <para>The bloodthirst condition is checked at the moment the creature would
-/// enter (CR 702.54b — "as this creature enters"), so a burn spell earlier the
-/// same turn that hit an opponent satisfies it regardless of intervening
-/// life-gain (damage already happened; the per-turn flag latches).</para>
-/// </summary>
-public sealed class BloodthirstReplacement : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
+/// <summary>CR 702.54, 614.1c — one static ability's addition to the entry event.</summary>
+internal sealed class BloodthirstReplacement(Permanent card, int amount, object key)
+    : IReplacementEffect<ZoneMoveIntent>, IReplacementSource
 {
-    Majik.Core.Cards.ICard? IReplacementSource.Source => _card;
+    internal const string Keyword = "Bloodthirst";
 
-    private readonly ICard _card;
-    private readonly int _amount;
-    private readonly Func<IReadOnlyList<Player>> _opponents;
+    internal static bool IsKeyword(string name) => string.Equals(name, Keyword, StringComparison.OrdinalIgnoreCase);
 
-    /// <param name="card">The Bloodthirst creature.</param>
-    /// <param name="amount">N — the number of +1/+1 counters granted when an
-    /// opponent was dealt damage this turn.</param>
-    /// <param name="opponents">Resolver for the card controller's opponents,
-    /// checked for <see cref="Player.WasDealtDamageThisTurn"/> at ETB time.</param>
-    public BloodthirstReplacement(ICard card, int amount, Func<IReadOnlyList<Player>> opponents)
+    internal static bool IsMarker(KeywordAbility marker) =>
+        IsKeyword(marker.Keyword) && (marker.Arg is >= 0 || marker.Arg is null && marker.Parameter == "X");
+
+    internal static KeywordAbility Marker(ICard card, Player controller, int? value,
+        bool fromCardData = false, bool granted = false)
     {
-        _card = card ?? throw new ArgumentNullException(nameof(card));
-        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), "Bloodthirst N ≥ 0.");
-        _amount = amount;
-        _opponents = opponents ?? throw new ArgumentNullException(nameof(opponents));
+        if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
+        return new KeywordAbility(Keyword, card, controller, value)
+        {
+            Parameter = value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "X",
+            FromCardData = fromCardData,
+            FromNumberedKeywordGrant = granted,
+        };
     }
 
-    public ICard EntryAbilitySource => _card;
+    internal static bool Grants(ContinuousEffect effect) => effect is { Layer: Layer.Abilities } and IDefinedEffect defined
+        && defined.Def.Parts.Any(p => p is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
+            && add.Added.Any(a => a is AbilityDef.Keyword k && IsKeyword(k.Name)));
+
+    ICard? IReplacementSource.Source => card;
+    public object Tag => key;
     public bool OneShot => false;
-    public object? Tag => this;
+    public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) => true;
+    public ZoneMoveIntent Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
+        intent with { PlusOneCountersOnEnter = checked(intent.PlusOneCountersOnEnter + amount) };
 
-    public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        ReferenceEquals(intent.Card, _card)
-        && intent.ToZone == ZoneType.Battlefield
-        && intent.FromZone != ZoneType.Battlefield
-        && AnyOpponentDamaged();
+    // CR 614.5, 702.54c. A stamp distinguishes each layer 1 or 6 effect.
+    // Separate occurrences from the same effect retain their order.
+    private readonly record struct Occurrence(ObjectRef Entrant, Timestamp Since, bool Granted, int Ordinal);
 
-    public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
-        intent with { PlusOneCountersOnEnter = intent.PlusOneCountersOnEnter + _amount };
+    internal static bool MayApply(ZoneMoveIntent move, Permanent card) =>
+        !card.HasLeftTheGame && (card.HasBloodthirstMarker
+            || EntryCounters.EnteringController(move, card)?.Game?.Services.Effects is { } effects
+            && (effects.HasRegisteredBloodthirstGrant || CopyGifts.Latest(effects, card, asEntering: true) is not null));
 
-    private bool AnyOpponentDamaged()
+    /// <summary>One move's ordered offers, shared by successive commuting applications.</summary>
+    internal sealed class Entry
     {
-        var opps = _opponents();
-        if (opps == null) return false;
-        foreach (var opp in opps)
+        private ZoneMoveIntent? _move;
+        private Player? _controller;
+        private long _damageVersion = -1;
+        private long _generation;
+        private int _damage;
+        private List<BloodthirstReplacement>? _instances;
+        private int _index;
+        private int _historyCount = -1;
+        private bool _counterSensitive;
+
+        internal int Remaining => (_instances?.Count ?? 0) - _index;
+
+        internal BloodthirstReplacement? Next(ZoneMoveIntent move, Permanent card, IReadOnlyList<object> history,
+            ReplacementBus bus, ref bool readEntrant, ref ObjectCharacteristics? entrant)
         {
-            if (opp != null && opp.WasDealtDamageThisTurn) return true;
+            if (EntryCounters.EnteringController(move, card) is not { HasLost: false, Game: { } game } controller)
+                return null;
+            var turn = game.Services.TurnState;
+            var effects = game.Services.Effects;
+            var newDamage = !ReferenceEquals(_controller, controller) || _damageVersion != turn.DamageVersion;
+            if (newDamage)
+            {
+                _controller = controller;
+                _damageVersion = turn.DamageVersion;
+                _damage = turn.DamageDealtToOpponents(controller);
+            }
+            var sameView = !newDamage && _generation == effects.Generation;
+            if (sameView && ReferenceEquals(move, _move) && _historyCount == history.Count)
+                return Current;
+
+            if (sameView && !_counterSensitive && _historyCount + 1 == history.Count
+                && history.Count > 0 && Current is { } previous && Equals(previous.Tag, history[^1]))
+            {
+                _index++;
+            }
+            else
+            {
+                _generation = effects.Generation;
+                _instances = null;
+                _index = 0;
+                if (_damage > 0)
+                {
+                    if (!readEntrant)
+                    {
+                        entrant = LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Abilities, bus);
+                        readEntrant = true;
+                    }
+                    _counterSensitive = entrant is not null && effects.EntryAbilitiesReadCounters();
+                    Read(move, card, history, entrant);
+                }
+            }
+
+            _move = move;
+            _historyCount = history.Count;
+            return Current;
         }
-        return false;
+
+        private BloodthirstReplacement? Current =>
+            _instances is { } instances && _index < instances.Count ? instances[_index] : null;
+
+        private void Read(ZoneMoveIntent move, Permanent card, IReadOnlyList<object> history,
+            ObjectCharacteristics? entrant)
+        {
+            HashSet<object>? used = history.Count == 0 ? null : new(history);
+            if (entrant is null)
+            {
+                var ordinal = 0;
+                foreach (var ability in card.BloodthirstMarkersOnEntryFace(move.EnteringFaceOrdinal))
+                    if (ability is KeywordAbility marker && IsMarker(marker) && !marker.FromNumberedKeywordGrant)
+                        Add(marker.Arg, new(card.Ref, default, false, ordinal++));
+                return;
+            }
+
+            var ordinals = new Dictionary<(Timestamp, bool), int>();
+            foreach (var ability in entrant.Abilities)
+            {
+                if (ability.Def is not AbilityDef.Keyword keyword || !IsKeyword(keyword.Name)) continue;
+                var origin = (ability.Since, ability.IsGranted);
+                var ordinal = ordinals.GetValueOrDefault(origin);
+                ordinals[origin] = ordinal + 1;
+                Add(keyword.Value, new(card.Ref, origin.Since, origin.IsGranted, ordinal));
+            }
+
+            void Add(int? value, Occurrence occurrence)
+            {
+                var count = value ?? _damage;
+                if (count <= 0 || used?.Contains(occurrence) == true) return;
+                (_instances ??= []).Add(new(card, count, occurrence));
+            }
+        }
     }
 }
