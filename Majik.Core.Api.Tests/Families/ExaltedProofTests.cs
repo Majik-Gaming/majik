@@ -96,7 +96,7 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
         Family.Define(reading).Should().BeNull();
     }
 
-    // CR 702.83b — one ability for each printed instance.
+    // CR 113.2c — one ability for each printed instance.
     [Theory]
     [InlineData("1", 1)]
     [InlineData("2", 2)]
@@ -130,7 +130,7 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
     public Task Baseline_EveryPrintedCount(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading("exalted", parameters));
 
-    // No card prints it twice on one line; a definition may, and each instance triggers (CR 702.83b).
+    // No card prints it twice on one line; a definition may, and each instance triggers (CR 113.2c, 603.2).
     [Fact]
     public Task Baseline_TwoInstancesOnOneBearer() => ProofRunner.For(Proof()).Baseline(new LineReading("exalted", "2"));
 
@@ -242,7 +242,7 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
 
         fired.Should().ContainSingle();
         saved.Should().Be((1, 3, true, false, ZoneType.Battlefield));
-        attacker.Ref.Should().NotBe(original, "the second bolt destroyed it (CR 701.19b)");
+        attacker.Ref.Should().NotBe(original, "the first bolt used up the shield (CR 701.19a)");
         attacker.Zone.Should().Be(ZoneType.Graveyard);
         bob.LifeTotal.Should().Be(20);
     }
@@ -302,7 +302,7 @@ public sealed class ExaltedProofTests(ITestOutputHelper output)
         bob.LifeTotal.Should().Be(19);
     }
 
-    // CR 613.1f, 702.83b — a granted instance ends with the permanent that grants it.
+    // CR 613.1f, 611.3b — a granted instance ends with the permanent that grants it.
     [Fact]
     public async Task AGrantedInstance_EndsWithThePermanentThatGrantsIt()
     {

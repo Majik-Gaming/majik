@@ -15,7 +15,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// Every printed count of exalted on a definition-built 0/1 creature that never attacks (the ability is read on any permanent,
-/// CR 702.83a). A vanilla creature attacks alone through a real turn: each instance has its own trigger (CR 702.83b), nothing
+/// CR 702.83a). A vanilla creature attacks alone through a real turn: each instance has its own trigger (CR 113.2c, 603.2), nothing
 /// changes until it resolves, and each gives +1/+1. A second game declares two attackers, where nothing triggers (CR 506.5).
 /// </summary>
 public sealed class ExaltedProof : WholeLineProof<ExaltedKeywordFamily>
@@ -53,7 +53,7 @@ public sealed class ExaltedProof : WholeLineProof<ExaltedKeywordFamily>
         var games = (ExaltedCase)scene.Facts[CaseKey]!;
         games.Checks.Should().NotBeEmpty();
         foreach (var check in games.Checks) check();
-        // The attack goes to the second seat; nobody else is named by the line (CR 102.3).
+        // The attack goes to the second seat. The other seats are uninvolved.
         for (var seat = 2; seat < before.Seats.Count; seat++) ScenarioKit.Unchanged(before, after, seat);
     }
 
@@ -84,7 +84,7 @@ public sealed class ExaltedProof : WholeLineProof<ExaltedKeywordFamily>
         var life = foe.LifeTotal;
         checks.Add(() =>
         {
-            fired.Should().HaveCount(instances, "each instance of exalted triggers separately (CR 702.83b)");
+            fired.Should().HaveCount(instances, "each instance of exalted triggers separately (CR 113.2c, 603.2)");
             waiting.Should().Be((1, 1), "nothing changes before a trigger resolves (CR 603.3)");
             resolved.Should().Be((1 + instances, 1 + instances), "each instance gives +1/+1 (CR 702.83a)");
             life.Should().Be(20 - 1 - instances, "the pumped creature dealt the combat damage");

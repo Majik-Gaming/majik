@@ -261,7 +261,7 @@ rule	status	mechanism	owner
 113.2	proved in a game	LineSplitter; OracleLines; StackObjectDto	
 113.2a	not started		
 113.2b	not started		
-113.2c	proved in a game	GrantedActivatedAbilities	
+113.2c	proved in a game	ExaltedKeywordFamily; GrantedActivatedAbilities	
 113.2d	not started		
 113.3	proved in a game	ChoiceRequest; LineSplitter; OracleManaBinder; ...	
 113.3a	implemented	FaceDef; SpellDef; SpellDefinitionResolverFactory	

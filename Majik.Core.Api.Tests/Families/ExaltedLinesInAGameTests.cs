@@ -61,7 +61,7 @@ public sealed class ExaltedLinesInAGameTests
         await AnotherPlayersCreatureAttacksAlone(name, variant);
     }
 
-    /// <summary>The instances the card prints (CR 702.83b).</summary>
+    /// <summary>The instances the card prints (CR 113.2c).</summary>
     private static int InstancesOf(string name)
     {
         var (card, lines) = FamilyCards.PoolLines().Single(c => c.Card.Name == name);
@@ -95,7 +95,7 @@ public sealed class ExaltedLinesInAGameTests
 
         await game.RunTurnAsync(you);
 
-        fired(card).Should().Be(instances, $"{name} triggers once for each instance (CR 702.83b)");
+        fired(card).Should().Be(instances, $"{name} triggers once for each instance (CR 113.2c, 603.2)");
         waiting.Should().Be((1, 1), "nothing changes before a trigger resolves (CR 603.3)");
         resolved.Should().Be((1 + all(), 1 + all()), "each instance gives +1/+1 (CR 702.83a)");
         // A refused card's other line may change the combat beside exalted (double strike on a lone attacker).
