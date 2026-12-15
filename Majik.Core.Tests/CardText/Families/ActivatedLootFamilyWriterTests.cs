@@ -30,7 +30,10 @@ public sealed class ActivatedLootFamilyWriterTests
         Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
 
         var card = Written(row);
-        card.Definition.Faces[0].Abilities.Should().Contain(Family.Define(reading)!.Value[0]);
+        var ability = Family.Define(reading)!.Value[0];
+        card.Definition.Faces[0].Abilities.Should().Contain(ability);
+        AbilitySource.PrintedLine(ability, out var labelOnly).Should().Be(line.Text);
+        labelOnly.Should().BeFalse();
         DefinitionSource.Write(card).Should().Contain($".Activated(static costs => costs.{payment}, static _ => {{ }}, "
             + $"new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed({draws})), new EffectDef.Discard(1))))")
             .And.NotContain(line.Text);
@@ -101,7 +104,10 @@ public sealed class ActivatedLootFamilyWriterTests
                 new EffectDef.Draw(new QuantityDef.X()), new EffectDef.Discard(1))), frame.Timing),
         ];
         foreach (var mutant in mutants)
+        {
             writer.TryWriteAbility(mutant, generated.Card).Should().BeNull();
+            writer.TryPrintAbility(mutant).Should().BeNull();
+        }
 
         var changed = WithAbilities(generated, new ActivatedAbilityDef(frame.Costs, default,
             new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)), new EffectDef.Discard(1))), frame.Timing));

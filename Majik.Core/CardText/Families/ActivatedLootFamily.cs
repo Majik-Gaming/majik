@@ -83,6 +83,9 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
             + "new EffectDef.Discard(1))))");
     }
 
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame ? ActivatedLoot.Of(frame)?.Render() : null;
+
     private ActivatedLoot? ShapeOf(LineReading reading)
     {
         if (reading.Family != Name || reading.Self is not null || reading.Rest is "") return null;
