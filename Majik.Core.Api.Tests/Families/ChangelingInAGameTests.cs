@@ -410,6 +410,12 @@ public sealed class ChangelingInAGameTests
 
         IsEveryCreatureType(image, "Phantasmal Image copying a changeling");
         CurrentTypes.HasSubtype(image, CardSubtype.Illusion).Should().BeTrue();
+        var snapshot = StateSnapshotter.SnapshotCard(image, bob);
+        snapshot.Subtypes.Should().HaveCount(CreatureTypes.AllSubtypes.Count);
+        snapshot.FaceStatus!.SelectionSource.Faces!.Single().TypeLine.Split(' ').Should()
+            .BeEquivalentTo("Creature", "—", "Shapeshifter", "Illusion");
+        snapshot.Keywords.Should().Contain(Changeling.Keyword);
+        snapshot.UnprovenKeywords.Should().NotContain(Changeling.Keyword);
         game.Leave(original, ZoneType.Exile);
         IsEveryCreatureType(token, "the token copy");
         IsEveryCreatureType(image, "the Image, once the original has left");

@@ -30,10 +30,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory.Build"/> — same JSON-first posture as
 ///   <see cref="TarfireFactory"/>. The JSON lists <c>Instant</c> and
 ///   <c>Kindred</c> (CR 308) with the Shapeshifter creature type.
-/// - <b>Changeling (CR 702.73a, 604.3)</b> — the card is built from the card data
-///   with every creature type in every zone
-///   (<see cref="PrintedCharacteristics.ApplyChangeling"/>); the factory adds the
-///   "Changeling" keyword marker.
+/// - <b>Changeling (CR 702.73a, 604.3)</b> — every creature type in every zone,
+///   including when this factory is called directly.
 /// - <b>+3/-3 and loses all creature types until end of turn</b> —
 ///   <see cref="BuildDefinition"/> wires the resolve effect: a single 1..1
 ///   "target creature" <see cref="TargetRequest"/>. On resolve (target still a
@@ -82,11 +80,8 @@ public static class NamelessInversionFactory
                 + $"'{built.GetType().Name}'.");
         }
 
-        // CR 702.73 / 312 — Changeling keyword marker. Observational: the
-        // printed Shapeshifter subtype rides on the JSON shape; this marker
-        // lets Changeling-aware enumerations detect the keyword without
-        // scanning subtypes (same posture as MutableExplorerFactory).
-        card.AddAbility(new KeywordAbility("Changeling", card, owner));
+        Changeling.Define(card);
+        card.AddAbility(new KeywordAbility(Changeling.Keyword, card, owner));
 
         return card;
     }

@@ -54,6 +54,30 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void EveryShellAndNamedBuild_HasTheTypesBeforeTheGameBindsIt()
+    {
+        using var game = new TestGame();
+        var rows = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(ChangelingFamily.Matches).ToArray();
+        rows.Should().Contain(row => row.Name == "Nameless Inversion");
+        foreach (var row in rows)
+        {
+            Changeling.IsEveryCreatureType(DeckCardShellBuilder.Build(row)).Should().BeTrue(row.Name);
+            if (ImplementedCardNames.HasRealFactory(row.Name))
+                Changeling.IsEveryCreatureType(NamedCardFactory.Create(row.Name, game.Alice)).Should().BeTrue(row.Name);
+        }
+    }
+
+    [Fact]
+    public void AFluentOrJsonDefinition_BuildsTheCharacteristicWithTheKeyword()
+    {
+        using var game = new TestGame();
+        var definition = CardData.Definitions.CardDef.Creature("Shapeshifter", "{1}", 1, 1).WithKeyword(Changeling.Keyword);
+        var card = CardData.Definitions.CardDefRuntime.Build(definition, game.Alice);
+        Changeling.IsEveryCreatureType(card).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task EveryReadingAndItsMutants_AreAudited()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);

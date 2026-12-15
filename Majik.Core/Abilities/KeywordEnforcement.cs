@@ -120,7 +120,10 @@ public static class KeywordEnforcement
                 && ActivationZone.Of(zoned) == Majik.Core.Keywords.ZoneKeywords.Family(family)?.Zone,
             CrewOrSaddleAbility => card.Abilities.OfType<ActivatedAbility>()
                 .Any(a => a.Label?.StartsWith(family + " ", StringComparison.OrdinalIgnoreCase) == true),
-            Characteristic => Cards.Changeling.IsEveryCreatureType(card),
+            // A copy takes its characteristic from the copied object, even if a later effect removes the types.
+            Characteristic => card is Card concrete && Definitions.SelectedFaces.CopyOn(concrete) is { } copy
+                ? copy.Values.Subtypes.IsSupersetOf(Effects.CreatureTypes.AllSubtypes)
+                : Cards.Changeling.IsEveryCreatureType(card),
             // #3963 ruling — a cast option on a spell the game cannot cast
             // (no spell definition, #3836 / #4076) is never offered: not proven.
             CastOption => Majik.Core.Game.SpellSupport.HasADefinitionInAGame(card) && family.ToLowerInvariant() switch

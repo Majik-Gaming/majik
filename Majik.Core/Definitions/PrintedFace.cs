@@ -35,7 +35,9 @@ public sealed record PrintedFace(
     /// <summary>The characteristics of the face as printed (CR 707.2): its colours are those
     /// of the mana symbols in its cost and of its colour indicator (CR 105.2, 202.2, 204), unless
     /// its text defines them (CR 604.3), and its subtypes include every creature type when its text says so.</summary>
-    public ObjectCharacteristics ToCharacteristics()
+    public ObjectCharacteristics ToCharacteristics() => ToCharacteristics(includeDefinedSubtypes: true);
+
+    internal ObjectCharacteristics ToCharacteristics(bool includeDefinedSubtypes)
     {
         // The one reading of a cost's colours (CardColors), the card's own.
         var colors = DefinedColors
@@ -47,7 +49,8 @@ public sealed record PrintedFace(
             ManaCost = ManaCost,
             Colors = colors,
             Types = [.. Types],
-            Subtypes = DefinesEveryCreatureType ? [.. Subtypes, .. Effects.CreatureTypes.AllSubtypes] : [.. Subtypes],
+            Subtypes = includeDefinedSubtypes && DefinesEveryCreatureType
+                ? [.. Subtypes, .. Effects.CreatureTypes.AllSubtypes] : [.. Subtypes],
             Supertypes = [.. Supertypes],
             Power = Power,
             Toughness = Toughness,
