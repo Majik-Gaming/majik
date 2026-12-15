@@ -18,7 +18,11 @@ namespace Majik.Core.Abilities;
 public static class Melee
 {
     /// <summary>The melee trigger of <paramref name="source"/>.</summary>
-    public static TriggeredAbility Build(Permanent source, Player controller)
+    public static TriggeredAbility Build(Permanent source, Player controller) => Build(source, controller, restored: null);
+
+    /// <summary>As <see cref="Build(Permanent, Player)"/>; <paramref name="restored"/> is the identity of a
+    /// firing a copy of the game carries (#6048).</summary>
+    internal static TriggeredAbility Build(Permanent source, Player controller, TriggerIdentity? restored)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(controller);
@@ -40,7 +44,9 @@ public static class Melee
                         .Resolve(new EffectContext(rc, source));
                 }),
             },
-            activeZones: new[] { ZoneType.Battlefield })
+            activeZones: new[] { ZoneType.Battlefield },
+            targets: null, interveningIf: null, targetRequests: null, activeWhen: null, modeRequest: null,
+            damageDivision: null, optionalPrompt: null, interveningIfFor: null, targetRequestsFor: null, restored: restored)
         {
             KeywordName = "Melee",
             // A copy of the game builds this again for its own bearer (#6048, CR 113.7a, 603.3a).

@@ -116,9 +116,8 @@ public sealed class TriggerProgramTests
 
         TriggeredAbility restored, ordinary;
         using (DeterministicIdScope.Push(ids))
-        using (TriggeredAbility.Restoring(id, stamp, slot))
         {
-            restored = Melee.Build(wings, game.Alice);
+            restored = TriggerProgram.OfKeyword("Melee").Build(wings, game.Alice, new TriggerIdentity(id, stamp, slot));
             ordinary = Melee.Build(wings, game.Alice);
         }
 

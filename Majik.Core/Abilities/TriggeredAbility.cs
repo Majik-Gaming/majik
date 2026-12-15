@@ -566,6 +566,30 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         OptionalTriggerPrompt? optionalPrompt = null,
         Func<TriggeredAbility, bool>? interveningIfFor = null,
         Func<TriggeredAbility, IReadOnlyList<TargetRequest>>? targetRequestsFor = null)
+        : this(source, controller, condition, targets, effects, interveningIf, activeZones, targetRequests, activeWhen,
+            modeRequest, damageDivision, optionalPrompt, interveningIfFor, targetRequestsFor, restored: null)
+    {
+    }
+
+    /// <summary>The ability built for a copy of the game to carry a firing (#6048): with
+    /// <paramref name="restored"/>, the identity that firing had, and none taken from the copy's own id
+    /// sequence, replay slots or clock. Null is the ordinary construction.</summary>
+    internal TriggeredAbility(
+        object source,
+        Player controller,
+        ITriggerCondition condition,
+        IEnumerable<ITarget>? targets,
+        IEnumerable<IEffect>? effects,
+        Func<bool>? interveningIf,
+        IEnumerable<ZoneType>? activeZones,
+        IEnumerable<TargetRequest>? targetRequests,
+        Func<bool>? activeWhen,
+        ModeRequest? modeRequest,
+        Game.DamageDivisionSpec? damageDivision,
+        OptionalTriggerPrompt? optionalPrompt,
+        Func<TriggeredAbility, bool>? interveningIfFor,
+        Func<TriggeredAbility, IReadOnlyList<TargetRequest>>? targetRequestsFor,
+        Simulation.TriggerIdentity? restored)
     {
         Source = source ?? throw new ArgumentNullException(nameof(source));
         _builtFor = controller ?? throw new ArgumentNullException(nameof(controller));
@@ -576,12 +600,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // PLAN 08 — per-game deterministic id. Reseeded from the ambient
         // DeterministicIdSource inside a game scope; Guid.NewGuid() fallback
         // outside one.
-        if (_restoring is { } saved)
+        if (restored is { } saved)
         {
             // #6048 — the firing a copy of the game restores is the one it was: it takes nothing from
             // the copy's id sequence, replay slots or clock.
             (Id, ReplayTriggerSlot, Timestamp) = (saved.Id, saved.ReplaySlot, saved.Timestamp);
-            _restoring = null;
         }
         else
         {
@@ -621,24 +644,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             _effects.AddRange(effects);
         }
-    }
-
-    private readonly record struct SavedIdentity(Guid Id, DateTime Timestamp, int? ReplaySlot);
-
-    [ThreadStatic] private static SavedIdentity? _restoring;
-
-    /// <summary>The next ability built on this thread has the identity of the firing a copy of the
-    /// game restores (#6048), and allocates none.</summary>
-    internal static IDisposable Restoring(Guid id, DateTime timestamp, int? replaySlot)
-    {
-        var previous = _restoring;
-        _restoring = new SavedIdentity(id, timestamp, replaySlot);
-        return new Restore(previous);
-    }
-
-    private sealed class Restore(SavedIdentity? previous) : IDisposable
-    {
-        public void Dispose() => _restoring = previous;
     }
 
     /// <summary>

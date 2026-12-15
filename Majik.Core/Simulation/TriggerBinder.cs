@@ -48,9 +48,7 @@ internal sealed class TriggerBinder(
         if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
         if (!TryMap(occurrence.Firing, out var firing)) return null;
 
-        TriggeredAbility shell;
-        using (TriggeredAbility.Restoring(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot))
-            shell = program.Build(bearer, builtFor);
+        var shell = program.Build(bearer, builtFor, new TriggerIdentity(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot));
 
         // A firing the registration of its ability made, or the registered object itself: either way
         // the copy's registration is the one the copy carried. A source that has left has none.

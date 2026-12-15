@@ -30,6 +30,10 @@ internal enum TriggerCarry
     Build,
 }
 
+/// <summary>The identity a firing had in the game it is copied from (CR 113.7a, 603.3): the copy's
+/// ability takes it and none from the copy's own id sequence, replay slots or clock (#6048).</summary>
+internal readonly record struct TriggerIdentity(Guid Id, DateTime Timestamp, int? ReplaySlot);
+
 /// <summary>
 /// Where a triggered ability's behaviour came from, as data (#6048): the exact builder that made it
 /// and its parameter. A copy of the game builds the same ability again for its own bearer and seats
@@ -48,17 +52,22 @@ internal sealed record TriggerProgram(string Keyword, int? Value = null)
 {
     // Each program is restored only once its whole behaviour is known to be: its condition, its
     // effect, and that the ability carries no target, mode, division, "may" or limit of its own.
-    private static readonly FrozenSet<string> Restored = new[] { "Melee" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenDictionary<string, Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>> Restored =
+        new Dictionary<string, Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Melee"] = Melee.Build,
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
     internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new(keyword, value);
 
     /// <summary>Whether a copy of the game can build this program for its own bearer.</summary>
-    internal bool CanBuild => Restored.Contains(Keyword);
+    internal bool CanBuild => Restored.ContainsKey(Keyword);
 
-    /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source.</summary>
-    internal TriggeredAbility Build(Permanent bearer, Player builtFor) =>
-        KeywordTriggers.Build(Keyword, bearer, builtFor, Value);
+    /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
+    /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
+    internal TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity = null) =>
+        Restored[Keyword](bearer, builtFor, identity);
 
     /// <summary>
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
