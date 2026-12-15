@@ -23,6 +23,13 @@
     "reason": {
       "type": "string"
     },
+    "revealedCardId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
     "viewerIds": {
       "items": {
         "format": "uuid",

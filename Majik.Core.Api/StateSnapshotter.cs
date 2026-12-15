@@ -324,7 +324,6 @@ public static class StateSnapshotter
     private static CardSnapshotDto SnapshotFaceUp(ICard card, bool includeImprints, Player? viewer)
     {
         var f = BuildPermanentFields(card, viewer: viewer);
-        var chars = CharacteristicsOf(card);
 
         // CR 702.49 — imprinted cards are exiled face up: visible to all.
         IReadOnlyList<CardSnapshotDto> imprinted = System.Array.Empty<CardSnapshotDto>();
@@ -338,6 +337,7 @@ public static class StateSnapshotter
         if (IsFaceDown(card))
             return SnapshotFaceDown((Permanent)card, f, imprinted, viewer);
 
+        var chars = CharacteristicsOf(card);
         var keywords = KeywordsWithOrigins(card, viewer);
         var playable = CardPlayability.Of(card);
         var concrete = card as Card;
@@ -459,6 +459,7 @@ public static class StateSnapshotter
         // Off the battlefield the card's own lists are its printed ones, which
         // a face-down spell does not have (CR 708.2a).
         var onBattlefield = perm.Zone == ZoneType.Battlefield;
+        var layered = onBattlefield ? perm.ActiveEffects?.Compute(perm) : null;
         var keywords = onBattlefield
             ? KeywordsWithOrigins(perm, viewer)
             : (Enforced: System.Array.Empty<string>(), Unproven: System.Array.Empty<string>(),
@@ -467,9 +468,9 @@ public static class StateSnapshotter
             InstanceId: IdFor(perm, viewer),
             Name: FaceDownName,
             ManaCost: "",
-            Types: new[] { nameof(CardType.Creature) },
-            Power: onBattlefield ? f.Power ?? 2 : 2,
-            Toughness: onBattlefield ? f.Toughness ?? 2 : 2,
+            Types: layered?.Types.Select(t => t.ToString()).ToArray() ?? [nameof(CardType.Creature)],
+            Power: onBattlefield && layered is not null ? f.Power : 2,
+            Toughness: onBattlefield && layered is not null ? f.Toughness : 2,
             Tapped: f.Tapped,
             SummoningSickness: f.SummoningSickness,
             Abilities: looks
@@ -482,6 +483,9 @@ public static class StateSnapshotter
             Keywords: keywords.Enforced,
             UnprovenKeywords: keywords.Unproven,
             KeywordDetails: keywords.Details,
+            Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray(),
+            Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray(),
+            Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray(),
             FaceDownCard: looks ? ReferenceEquals(represented, perm)
                 ? ConcealedPrint(perm) : SnapshotCard(represented, includeImprints: false, viewer: null) : null);
     }

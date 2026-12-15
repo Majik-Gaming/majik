@@ -164,7 +164,9 @@ internal sealed class WireTable : IDisposable
                 Problem($"the script threw: {ex.Message}");
                 answer = prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) ? new PassPriorityCommand() : null;
             }
-            if (answer is null) return;
+            // A scripted fixture can settle a departure from a prompt.
+            if (answer is null || Facade.Seats[SeatOf(prompt.PlayerId)].HasLost
+                || Facade.Seats.Count(p => !p.HasLost) <= 1) return;
             var sent = answer with { PlayerId = prompt.PlayerId };
             _ = Facade.SubmitAsync(sent).ContinueWith(refused =>
             {

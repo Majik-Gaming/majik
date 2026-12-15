@@ -106,7 +106,11 @@ public sealed record CardRevealedPayload(
     string From,
     string Reason,
     IReadOnlyList<Guid>? ViewerIds = null,
-    bool? Hidden = null);
+    bool? Hidden = null)
+{
+    /// <summary>CR 708.9 — the real ID when a game-end reveal links a face-down object to its print.</summary>
+    public Guid? RevealedCardId { get; init; }
+}
 
 /// <summary>CR 119 — a player's life total changing.</summary>
 public sealed record LifeChangedPayload(

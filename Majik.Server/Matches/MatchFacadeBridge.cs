@@ -636,11 +636,9 @@ public sealed class MatchFacadeBridge
         // Capture BEFORE publish so a hub-publish fault doesn't lose the
         // record from the replay log. Capture is best-effort — the buffer
         // swallows its own exceptions, so the live broadcast can't be
-        // perturbed by a replay-side failure. The replay buffer stores
-        // the full-reveal Public variant — replay is a spectator surface
-        // (no per-viewer masking), matching the StateSnapshotter
-        // viewer == null path used by GET /matches/{id}/replay.
-        _replay?.RecordEvent(matchId, envelope.Public);
+        // perturbed by a replay-side failure. Capture each seat's projection
+        // now so a later reveal cannot change what it saw at this point.
+        _replay?.RecordEnvelope(matchId, envelope, routing.AliceId, routing.BobId);
 
         // CR 117 / 103.7 — keep the server clock holder aligned with the
         // engine's active player. Engine typed handlers update

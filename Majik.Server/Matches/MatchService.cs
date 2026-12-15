@@ -1573,15 +1573,11 @@ public sealed class MatchService
         if (!isParty)
             return Result.Fail<MatchReplayDto>(new MatchError("forbidden"));
 
-        var dto = _replayBuffer.GetReplay(matchId);
+        var dto = _replayBuffer.GetSeatReplay(matchId, asCreator: callerSub == match.Creator.Sub);
         if (dto == null)
             return Result.Fail<MatchReplayDto>(new MatchError("match-not-found"));
 
-        // The buffer is the full-information stream (every hidden zone, the
-        // public variant of each event). During a live match that would show
-        // a seated player the opponent's hand, so it is served only once the
-        // match ended and the buffer was sealed (MatchFacadeBridge detach).
-        // A live player's own view stays on the per-viewer hub stream.
+        // Replay downloads are available after the match ends and the bridge seals the buffer.
         if (dto.SealedAt == null)
             return Result.Fail<MatchReplayDto>(new MatchError("match-in-progress"));
 

@@ -118,6 +118,8 @@ public sealed partial class Game
         FinishLeave(Record(players, reason), reason);
     }
 
+    private bool _faceDownRevealedAtGameEnd;
+
     private void FinishLeave(IReadOnlyList<Player> leaving, LeaveReason reason)
     {
         if (leaving.Count == 0) return;
@@ -129,6 +131,13 @@ public sealed partial class Game
             using var scope = EnterRegistryScope();
             PassDesignationsOnDeparture();
             foreach (var player in leaving) PerformLeave(player);
+        }
+        else if (!_faceDownRevealedAtGameEnd)
+        {
+            _faceDownRevealedAtGameEnd = true;
+            var permanents = Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Card>();
+            var spells = Services.Stack.GetAll().OfType<Spell>().Where(s => !s.IsCopy).Select(s => s.Card).OfType<Card>();
+            Services.Zones.RevealFaceDownAtGameEnd(permanents.Concat(spells).ToArray());
         }
 
         foreach (var player in leaving)
@@ -223,7 +232,7 @@ public sealed partial class Game
         // abilities that see it leave trigger (the player's own are dropped in
         // step 3), and what lasted "until it leaves the battlefield" ends
         // (CR 610.3). Their cards' abilities are bound until then.
-        Services.Zones.RemoveFromGame(owned);
+        Services.Zones.RemoveFromGame(owned, stack.BeingCast);
         foreach (var card in owned) Services.Triggers.UnbindCard(card);
         using (Services.Effects.ChangeTogether())
         {

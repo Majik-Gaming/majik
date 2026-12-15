@@ -9,8 +9,9 @@ namespace Majik.Server.Matches;
 /// In-memory, per-match capture of the ordered <see cref="EventDto"/> +
 /// <see cref="BotDecision"/> stream that crosses the engine→hub seam.
 /// Powers the <c>GET /matches/{id}/replay</c> endpoint: a minimal
-/// "share a finished game" feature that lets a player download the
-/// full event stream as JSON after the match ends.
+/// "share a finished game" feature that lets a player download the events
+/// shown to their seat as JSON after the match ends. Host diagnostics read
+/// the full events and bot decisions through <see cref="GetReplay"/>.
 ///
 /// <para>This is a side-channel — capture is wired in addition to the
 /// existing SignalR fan-out, NOT in place of it. A capture fault (full
@@ -68,12 +69,21 @@ public sealed class MatchReplayBuffer
     /// (active + sealed).</summary>
     internal int BufferCount => _buffers.Count;
 
-    /// <summary>Capture an engine event for <paramref name="matchId"/>.
+    /// <summary>Capture a host-only event for <paramref name="matchId"/>.
     /// Safe to call on a sealed buffer (no-op).</summary>
     public void RecordEvent(Guid matchId, EventDto evt)
     {
         ArgumentNullException.ThrowIfNull(evt);
         TryAppend(matchId, ReplayEntry.ForEvent(NextSeq(), _clock.UtcNow, evt));
+    }
+
+    internal void RecordEnvelope(Guid matchId, EventEnvelope envelope, Guid creator, Guid opponent)
+    {
+        var entry = ReplayEntry.ForEvent(NextSeq(), _clock.UtcNow, envelope.Public);
+        EventDto? ForSeat(Guid id) => envelope.PerPlayer is null
+            ? envelope.Public
+            : envelope.PerPlayer.GetValueOrDefault(id) ?? envelope.Spectator;
+        TryAppend(matchId, entry, ForSeat(creator), ForSeat(opponent));
     }
 
     /// <summary>Capture a bot decision for <paramref name="matchId"/>.
@@ -113,15 +123,18 @@ public sealed class MatchReplayBuffer
         {
             return null;
         }
-        return buf.Snapshot(matchId);
+        return buf.Snapshot(matchId, asCreator: null);
     }
 
-    private void TryAppend(Guid matchId, ReplayEntry entry)
+    internal MatchReplayDto? GetSeatReplay(Guid matchId, bool asCreator) =>
+        _buffers.TryGetValue(matchId, out var buf) ? buf.Snapshot(matchId, asCreator) : null;
+
+    private void TryAppend(Guid matchId, ReplayEntry entry, EventDto? creator = null, EventDto? opponent = null)
     {
         var buf = _buffers.GetOrAdd(matchId, _ => new Buffer());
         try
         {
-            buf.Append(entry);
+            buf.Append(new RecordedEntry(entry, creator, opponent));
         }
         catch (Exception ex)
         {
@@ -134,6 +147,16 @@ public sealed class MatchReplayBuffer
     }
 
     private long NextSeq() => Interlocked.Increment(ref _seqCounter);
+
+    private sealed record RecordedEntry(ReplayEntry Full, EventDto? Creator, EventDto? Opponent)
+    {
+        internal ReplayEntry? For(bool? asCreator)
+        {
+            if (asCreator is null) return Full;
+            var evt = asCreator.Value ? Creator : Opponent;
+            return evt is null ? null : Full with { Event = evt };
+        }
+    }
 
     private void EvictIfOver()
     {
@@ -159,11 +182,11 @@ public sealed class MatchReplayBuffer
     private sealed class Buffer
     {
         private readonly object _gate = new();
-        private readonly List<ReplayEntry> _entries = new();
+        private readonly List<RecordedEntry> _entries = new();
         private bool _overflowed;
         public DateTime? SealedAt { get; private set; }
 
-        public void Append(ReplayEntry entry)
+        public void Append(RecordedEntry entry)
         {
             lock (_gate)
             {
@@ -185,17 +208,18 @@ public sealed class MatchReplayBuffer
             }
         }
 
-        public MatchReplayDto Snapshot(Guid matchId)
+        public MatchReplayDto Snapshot(Guid matchId, bool? asCreator)
         {
             lock (_gate)
             {
                 // Defensive copy: callers can iterate without taking the lock.
+                var entries = _entries.Select(e => e.For(asCreator)).OfType<ReplayEntry>().ToArray();
                 return new MatchReplayDto(
                     MatchId: matchId,
                     SealedAt: SealedAt,
                     Truncated: _overflowed,
-                    EntryCount: _entries.Count,
-                    Entries: _entries.ToArray());
+                    EntryCount: entries.Length,
+                    Entries: entries);
             }
         }
     }

@@ -86,6 +86,7 @@ public partial class ZoneService
         Decisions.IDecisions? Decisions,
         ObjectRef? Expected = null)
     {
+        public bool IsReversal { get; init; }
         public bool IsCurrent => Card.Zone == From && Card is not Card { HasLeftTheGame: true }
             && (Expected == null || Card is Card card && card.Ref == Expected);
     }
@@ -371,10 +372,10 @@ public partial class ZoneService
             : null;
 
     private static Announcement Occurrence(PendingMove move) =>
-        Occurrence(move.Card, move.From, move.Intent.ToZone, move.Intent);
+        Occurrence(move.Card, move.From, move.Intent.ToZone, move.Intent, move.IsReversal);
 
     private static Announcement Occurrence(ICard card, ZoneType from, ZoneType to,
-        ZoneMoveIntent? intent = null)
+        ZoneMoveIntent? intent = null, bool isReversal = false)
     {
         var lki = CaptureLki(card, from);
         var moved = new CardMovedEvent(card, from, to, lki.Controller, lki.LeftFaceDownExile)
@@ -390,6 +391,9 @@ public partial class ZoneService
             LkiCardTypes = lki.Types,
             LkiSubtypes = lki.Subtypes,
             LeftFaceDown = lki.LeftFaceDown,
+            IsReversal = isReversal,
+            FaceDownReveal = !isReversal && from != to && to != ZoneType.Battlefield
+                ? RevealFaceDown(card, from, lki.LeftFaceDown) : null,
             CastX = to == ZoneType.Battlefield ? intent?.CastX : null,
         };
         var sacrifice = intent is null ? null : SacrificeOf(intent, from, card, lki);

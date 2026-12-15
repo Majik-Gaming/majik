@@ -24,6 +24,7 @@ public partial class ZoneService
 {
     private readonly IEventBus? _eventBus;
     private readonly ReplacementBus? _replacements;
+    private HashSet<Guid>? _announcedFaceDownReveals;
     internal TriggerManager? Triggers { get => field ?? (_eventBus as EventBus)?.ZoneTriggers; init; }
 
     public ZoneService(IEventBus? eventBus = null, ReplacementBus? replacements = null)
@@ -120,7 +121,7 @@ public partial class ZoneService
     internal void PutBackReversed(ICard card, ZoneType fromZone, ZoneType toZone, Player? controller = null)
     {
         card = Revealed(card);
-        CommitMove(card, fromZone, BuildIntent(card, fromZone, toZone, controller));
+        CommitMove(card, fromZone, BuildIntent(card, fromZone, toZone, controller), isReversal: true);
     }
 
     /// <summary>
@@ -545,16 +546,20 @@ public partial class ZoneService
     /// battlefield: once all of them are gone, each one's leave is announced
     /// with its last known information, so leaves-the-battlefield abilities of
     /// the players still in the game trigger and an "until this leaves the
-    /// battlefield" duration ends. An object in any other zone leaves without
-    /// an announcement: no rule makes anything trigger on it.</para>
+    /// battlefield" duration ends. Face-down spells also have an announcement
+    /// for their required reveal (CR 708.9).</para>
     /// Called only by the one procedure for leaving the game
     /// (<see cref="Majik.Core.Game.Game.Leave(Player, Majik.Core.Game.LeaveReason)"/>).
     /// </summary>
-    internal void RemoveFromGame(IReadOnlyList<Card> objects)
+    internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals)
     {
         var announcements = new List<Announcement>();
         foreach (var card in objects)
-            if (!card.HasLeftTheGame && card.Zone == ZoneType.Battlefield)
+            if (!card.HasLeftTheGame && (card.Zone == ZoneType.Battlefield
+                // CR 732.1 — a proposal that the leaving player cannot
+                // complete is undone. It was never a spell to reveal.
+                || card is Permanent { Zone: ZoneType.Stack, IsFaceDown: true }
+                    && !proposals.Any(p => ReferenceEquals(p.Card, card))))
                 announcements.Add(Occurrence(card, card.Zone, ZoneType.None));
         MatchDepartures(announcements);
         using (Triggers?.Layers?.ChangeTogether()) CommitDepartures(objects, announcements);
@@ -892,7 +897,7 @@ public partial class ZoneService
 
     private void CommitMove(ICard card, ZoneType fromZone, ZoneMoveIntent intent,
         IReadOnlyCollection<Player>? faceDownLookers = null, (Zone Zone, int? Index)? direct = null, Action<Permanent>? onEntered = null,
-        Decisions.IDecisions? decisions = null, ZoneType? requested = null)
+        Decisions.IDecisions? decisions = null, ZoneType? requested = null, bool isReversal = false)
     {
         if (intent.ToZone == fromZone && (requested ?? direct?.Zone.Type) is { } destination && destination != fromZone)
         {
@@ -906,7 +911,8 @@ public partial class ZoneService
         // apply to them. A no-op when MoveCardAsync already resolved them.
         intent = BattleProtection.BeforeEntry(intent);
         intent = EntryCounters.Resolve(intent, _replacements);
-        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions);
+        var move = new PendingMove(card, fromZone, intent, faceDownLookers, direct, onEntered, decisions)
+            { IsReversal = isReversal };
         if (_simultaneous is { } together && (direct is null || intent.ToZone == ZoneType.Battlefield || direct.Value.Zone.Type == ZoneType.Battlefield))
         {
             together.Add(move);
@@ -1051,6 +1057,8 @@ public partial class ZoneService
 
         intent.CompleteExile(card);
         commit.End();
+        if (finalToZone is ZoneType.Stack or ZoneType.Battlefield)
+            occurrence.Moved.EnteredFaceDown = FaceDownBeforeTheMove(card);
         occurrence.Moved.Arrival = card.Owner?.Game?.ObserveCard?.Invoke(card, finalToZone);
         occurrence.Moved.CompleteDeparture();
         return occurrence with { EntryCounters = entryCounters, UnlockedDoor = enteringDoor };
@@ -1082,6 +1090,8 @@ public partial class ZoneService
     /// simultaneous one, <see cref="AnnounceTogether"/>).</summary>
     private void Announce(Announcement announcement)
     {
+        if (announcement.Moved.FaceDownReveal is { } reveal)
+            announcement.Moved.FaceDownRevealAlreadyAnnounced = !FirstReveal(reveal);
         _eventBus?.Publish(announcement.Moved);
         if (announcement.UnlockedDoor is { } ordinal && announcement.Moved.Card is Permanent room)
             _eventBus?.Publish(new RoomDoorUnlocked(room, ordinal, false));
@@ -1105,6 +1115,30 @@ public partial class ZoneService
             : (faceDown.Controller ?? faceDown.Owner) is { } controller ? [controller] : [];
         return new FaceDownDeparture(id, lookers);
     }
+
+    // CR 708.9. The physical card can differ from the spell or permanent that
+    // represented it, and an object's characteristics can change on reset.
+    private static FaceDownReveal? RevealFaceDown(ICard card, ZoneType from, FaceDownDeparture? departure)
+    {
+        if (departure is null || from is not (ZoneType.Stack or ZoneType.Battlefield)
+            || card is not Permanent { IsFaceDown: true, IsToken: false }) return null;
+        var print = StandsFor(card) ?? (Card)card;
+        return new FaceDownReveal(departure, print.InstanceId, print.PrintedName);
+    }
+
+    internal void RevealFaceDownAtGameEnd(IEnumerable<Card> objects)
+    {
+        foreach (var card in objects)
+        {
+            if (card.Owner is not { } owner
+                || RevealFaceDown(card, card.Zone, FaceDownBeforeTheMove(card)) is not { } reveal
+                || !FirstReveal(reveal)) continue;
+            _eventBus?.Publish(new CardRevealedEvent(card, owner, card.Zone, "GameEnd") { FaceDownReveal = reveal });
+        }
+    }
+
+    // The alias denotes the occurrence, even if a cost journal restores it.
+    private bool FirstReveal(FaceDownReveal reveal) => (_announcedFaceDownReveals ??= []).Add(reveal.Object.Id);
 
     /// <summary>
     /// Move a card to a zone (automatically determines source zone).

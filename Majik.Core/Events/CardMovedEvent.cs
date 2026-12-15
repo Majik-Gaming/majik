@@ -71,6 +71,14 @@ public class CardMovedEvent : GameEvent
     /// object's): the id it was known by and who could look at it. A player who
     /// could not still knows it by that id only.</summary>
     internal FaceDownDeparture? LeftFaceDown { get; init; }
+    internal FaceDownDeparture? EnteredFaceDown { get; set; }
+
+    /// <summary>CR 732.1 — this move puts back a card from an undone action.</summary>
+    internal bool IsReversal { get; init; }
+
+    /// <summary>CR 708.9 — the print identified by this departure, captured before the zone resets.</summary>
+    internal FaceDownReveal? FaceDownReveal { get; init; }
+    internal bool FaceDownRevealAlreadyAnnounced { get; set; }
 
     /// <summary>CR 708.9 / 712.8a — set when an object standing in for a card
     /// left: a face-down permanent leaving the battlefield, or a back-face
@@ -135,8 +143,15 @@ public class CardMovedEvent : GameEvent
         var publicDestination = ToZone is ZoneType.Graveyard or ZoneType.Battlefield or ZoneType.Stack or ZoneType.Command
             || ToZone == ZoneType.Exile && ArrivedCard is Card { IsExiledFaceDown: false };
         var ownHand = ReferenceEquals(ArrivedCard.Owner, chooser) && (FromZone == ZoneType.Hand || ToZone == ZoneType.Hand);
-        var name = publicDestination ? ArrivedCard.Name :
-            (VisibleBefore.Includes(chooser) || ownHand) && LeftFaceDown is null ? DepartedCard.Name : "Card";
+        var name = this switch
+        {
+            { IsReversal: true, LeftFaceDown: not null } => "Card",
+            { FaceDownReveal: { } reveal } => reveal.Name,
+            { EnteredFaceDown: { } entered } when !entered.Lookers.Contains(chooser) => "Face-down card",
+            _ when publicDestination => ArrivedCard.Name,
+            _ when (VisibleBefore.Includes(chooser) || ownHand) && LeftFaceDown is null => DepartedCard.Name,
+            _ => "Card",
+        };
         // The public destination's position distinguishes identically named cards.
         var destination = ToZone.ToString();
         if ((publicDestination || ownHand && ToZone == ZoneType.Hand) && ArrivedCard is Card { HeldBy: { } held })
@@ -207,6 +222,11 @@ public class CardMovedEvent : GameEvent
 /// <summary>CR 708.5 / 406.3 — a face-down object that moved: its
 /// <see cref="Card.FaceDownId"/> and the players who could look at it.</summary>
 internal sealed record FaceDownDeparture(Guid Id, IReadOnlyList<Player> Lookers);
+
+internal sealed record FaceDownReveal(FaceDownDeparture Object, Guid CardId, string Name)
+{
+    internal bool UsesAlias(Player? viewer) => viewer is not null && !Object.Lookers.Contains(viewer);
+}
 
 /// <summary>CR 603.10a. The players who could see the object just before the event.
 /// Public zones expose even a face-down permanent as an object (CR 708.2).</summary>
