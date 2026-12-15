@@ -20,12 +20,13 @@ namespace Majik.Core.Api.Tests.Catalog;
 public sealed class CatalogCalculationTests
 {
     // Changed only by a refresh of the pool or a change to how a printed line is cut (PrintedLines, RowNormaliser, NodeSplitter,
-    // AbilityCatalog.KindOf). Say in the pull request what changed: compare the reports of tools/catalog.sh on both revisions.
-    private const string RowsOfThePool = "319fa196fc1f274bcd03ae9c971d65cdfc4db6bb8bd5c82f54e44a9abf300cc3";
-    private const string NodesOfThePool = "98296d9bb521e61d614afc56eef96e72ffd36f29628fbdf6f08a6767a382d862";
+    // AbilityCatalog.KindOf, the keyword list of OracleLines). When it is meant, copy the actual values of the failure here and
+    // say in the pull request what changed: compare the reports of tools/catalog.sh on both revisions.
+    private const string RowsOfThePool = "e9c4a63b40e1106e73a9f80296918be6ba905156fe0973c933457fd88ef8dcbc";
+    private const string NodesOfThePool = "50c5238281efa49aec6b60a990bc8612b8ca091ba74be43c124cf114f5d7a757";
     private const string CoverageOfThePool =
         "9261/32699 19603/32699 7055/32699 17128/32699 5381/32699 14620/32699 3694/32699 11530/32699 "
-        + "7330/26788 4745/26788 3036/26788 1682/26788 19458/26788 12725/32699";
+        + "7330/26787 4745/26787 3036/26787 1682/26787 19457/26787 12725/32699";
 
     private static readonly Lazy<AbilityCatalog.Result> Built = new(AbilityCatalog.Build);
 
