@@ -1,0 +1,5 @@
+card	line	proved by	text
+Izzet Locket	hash	439a3a728737cb38	
+Izzet Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Izzet Locket	1	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.
+Izzet Locket	2	family:artifact-sacrifice-draw({U/R}{U/R}{U/R}{U/R};2)	{U/R}{U/R}{U/R}{U/R}, {T}, Sacrifice this artifact: Draw two cards.

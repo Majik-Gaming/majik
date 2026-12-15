@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Banner	hash	c9ce9e16eea21b4a	
+Jeskai Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Jeskai Banner	1	family:tap-for-mana(U or R or W)	{T}: Add {U}, {R}, or {W}.
+Jeskai Banner	2	family:artifact-sacrifice-draw({U}{R}{W};1)	{U}{R}{W}, {T}, Sacrifice this artifact: Draw a card.

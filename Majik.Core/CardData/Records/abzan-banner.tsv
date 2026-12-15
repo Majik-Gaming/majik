@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abzan Banner	hash	674f7c747c5891b0	
+Abzan Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Abzan Banner	1	family:tap-for-mana(W or B or G)	{T}: Add {W}, {B}, or {G}.
+Abzan Banner	2	family:artifact-sacrifice-draw({W}{B}{G};1)	{W}{B}{G}, {T}, Sacrifice this artifact: Draw a card.

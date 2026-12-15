@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mardu Banner	hash	34f6351a16d359f8	
+Mardu Banner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Mardu Banner	1	family:tap-for-mana(R or W or B)	{T}: Add {R}, {W}, or {B}.
+Mardu Banner	2	family:artifact-sacrifice-draw({R}{W}{B};1)	{R}{W}{B}, {T}, Sacrifice this artifact: Draw a card.

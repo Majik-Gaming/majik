@@ -1,0 +1,5 @@
+card	line	proved by	text
+Torii Watchward	hash	d02617be14f2f38b	
+Torii Watchward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 3/3
+Torii Watchward	1	family:combat-keyword(vigilance)	Vigilance
+Torii Watchward	2	family:soulshift(4)	Soulshift 4

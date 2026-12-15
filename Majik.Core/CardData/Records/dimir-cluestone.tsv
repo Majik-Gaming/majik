@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dimir Cluestone	hash	d1ea3c510e2331af	
+Dimir Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dimir Cluestone	1	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.
+Dimir Cluestone	2	family:artifact-sacrifice-draw({U}{B};1)	{U}{B}, {T}, Sacrifice this artifact: Draw a card.

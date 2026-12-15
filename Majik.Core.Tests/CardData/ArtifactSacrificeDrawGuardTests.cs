@@ -105,8 +105,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         lines.Select(l => l.Card).Should().Contain(["Hedron Archive", "Mind Stone", "Soul-Guide Lantern", "Vexing Bauble"],
             "the four named factories carry this printed line");
 
-        // A line the build does not read as an ability (a Banner, a Cluestone: #5996) is no claim of this
-        // guard; it is judged the day a build reads it. A line that two abilities answer is a defect.
+        // Every such line is an ability of its card (#5996): one that no built ability answers, or that two answer, is a defect.
         var results = await GuardSweep.SelectAsync(lines, async line =>
         {
             using (var game = NewGame())
@@ -122,8 +121,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
 
         var built = lines.Where((_, i) => results[i].Built).Select(l => l.Card).ToList();
         output.WriteLine($"{lines.Count} printed lines, {built.Count} built and judged: {string.Join(", ", built)}");
-        output.WriteLine($"not built: {string.Join(", ", lines.Where((_, i) => !results[i].Built).Select(l => l.Card))}");
-        built.Should().Contain(["Dreamstone Hedron", "Hedron Archive", "Mind Stone", "Soul-Guide Lantern", "Vexing Bauble"]);
+        lines.Where((_, i) => !results[i].Built).Select(l => l.Card).Should().BeEmpty("every printed line of the pool is built as an ability");
         var failures = results.Select(r => r.Failure).OfType<string>().ToList();
         foreach (var failure in failures) output.WriteLine(failure);
         failures.Should().BeEmpty();
@@ -158,9 +156,13 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
             !owner.Zones.Graveyard.GetCards().Contains(artifact)) return "the payment did not move the original object to its owner's graveyard";
         if (drawn.Count != 0) return "a draw occurred before resolution";
 
-        // CR 400.7 — the card comes back before the ability resolves: a new object it knows nothing about.
+        // CR 400.7 — the card comes back before the ability resolves: a new object it knows nothing about. What the
+        // new object does as it enters (Spare Supplies draws) is another ability and is not judged here (CR 603.2).
+        var entry = new object();
+        game.Services.Triggers.AddSourceSuppression(entry, source => ReferenceEquals(source, artifact));
         using (game.Game.EnterScope())
             game.Services.Zones.MoveCard(artifact, ZoneType.Graveyard, ZoneType.Battlefield, owner);
+        game.Services.Triggers.RemoveSourceSuppression(entry);
         var back = artifact.Ref;
         if (back == original) return "the returned object has the original Ref";
         await game.ResolveAsync();

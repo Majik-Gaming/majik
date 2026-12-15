@@ -1,0 +1,59 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Payments;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>
+/// CR 601.2g — which mana abilities a bot is willing to activate for a cast.
+/// One policy for every place that decides it: the bot's choice of sources
+/// (<c>BotPlayerAgent</c>) and the answer it gives to what pays part of a
+/// spell's total cost (<see cref="TotalCostPayments"/>, #5985), so the objects
+/// it taps for convoke or improvise are the ones its mana does not need.
+/// </summary>
+public static class BotManaPolicy
+{
+    /// <summary>
+    /// A source a bot spends for mana: its cost sacrifices only itself and it
+    /// is a token or not a creature (a Treasure, an Eldrazi Spawn or Scion,
+    /// Lotus Bloom, Chromatic Sphere). A creature card that sacrifices itself
+    /// (Wild Cantor) or a cost that sacrifices another permanent (Phyrexian
+    /// Tower) is never chosen this way.
+    /// </summary>
+    public static bool MadeToBeSpent(IManaAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return ability.CostSacrificesOnlyItsSource
+            && ability.Source is Permanent source
+            && (source.IsToken || !source.IsEffectivelyCreature());
+    }
+
+    /// <summary>
+    /// An ability that takes no other object: it sacrifices, discards, exiles
+    /// or taps nothing but its own source. What a bot's mana can pay without
+    /// costing it another permanent or card, the first thing it asks about
+    /// when it chooses what to tap for convoke or improvise.
+    /// </summary>
+    public static bool TakesNoOtherObject(IManaAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return !ability.CostSacrificesOrDiscards
+            && !ManaPaymentState.IsOpaque(ability)
+            && ability.ExtraCost?.Component is not ITapChoiceCost
+            && ManaPaymentState.CardChoiceOf(ability, ability.Controller) is null;
+    }
+
+    /// <summary>
+    /// What a bot may count on once the first question finds nothing: also a
+    /// tap of another permanent (Springleaf Drum) and a source made to be
+    /// spent (<see cref="MadeToBeSpent"/>). Never a sacrifice of a creature to
+    /// another permanent's ability (Phyrexian Altar).
+    /// </summary>
+    public static bool MayTapOrSpend(IManaAbility ability)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        return TakesNoOtherObject(ability) || MadeToBeSpent(ability)
+            || (ability.ExtraCost?.Component is ITapChoiceCost && !ability.CostSacrificesOrDiscards);
+    }
+}

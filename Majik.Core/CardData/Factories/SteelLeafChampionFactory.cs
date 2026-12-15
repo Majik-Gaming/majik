@@ -98,7 +98,7 @@ public static class SteelLeafChampionFactory
             // blocker iff it is a creature whose CURRENT (layer-computed) power
             // is at least MinBlockerPower. Non-creature blockers are already
             // disallowed by CR 509.1a; we narrow to Creature for the power read.
-            effects.Register(RuleEffects.BlockableOnlyBy(
+            effects.Register(RuleEffects.StaticBlockableOnlyBy(
                 source: card,
                 blocker => blocker is Creature c
                     && c.Power >= MinBlockerPower));

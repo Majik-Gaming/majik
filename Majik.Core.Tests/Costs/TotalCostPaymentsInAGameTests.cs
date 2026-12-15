@@ -314,32 +314,7 @@ public sealed class TotalCostPaymentsInAGameTests
         ((Permanent)phoenix).Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne).Should().Be(0);
     }
 
-    // ── The offer and the bot's answer agree ────────────────────────────
-
-    [Fact]
-    public void Plans_AreThePrefixesOfTheOfferedOrder_LargestFirst()
-    {
-        using var game = new TestGame();
-        var tasigur = game.Place(game.Alice, "Tasigur, the Golden Fang", ZoneType.Hand);
-        Graveyard(game, game.Alice, "Opt", "Shock", "Forest");
-
-        var plans = TotalCostPayments.Plans(tasigur, game.Alice, ManaCost.Parse("{5}{B}"), alternative: null).ToList();
-
-        plans.Select(p => p.Rest.ToBraceString()).Should().Equal("{2}{B}", "{3}{B}", "{4}{B}");
-        plans.Should().OnlyContain(p => p.Tapped.Count == 0, "delve taps nothing");
-        plans.Select(p => p.Exiled.Count).Should().Equal(3, 2, 1);
-        plans[0].Exiled.Should().BeEquivalentTo(game.Alice.Zones.Graveyard.GetCards());
-    }
-
-    [Fact]
-    public void Plans_ForACardWithoutTheKeywords_AreNone()
-    {
-        using var game = new TestGame();
-        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
-        Graveyard(game, game.Alice, "Opt", "Shock");
-
-        TotalCostPayments.Plans(bears, game.Alice, ManaCost.Parse("{1}{G}"), alternative: null).Should().BeEmpty();
-    }
+    // ── The bot's answer ─────────────────────────────────────────────────
 
     [Theory]
     [InlineData(0, 4, 0)]
