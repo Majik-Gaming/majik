@@ -113,11 +113,13 @@ Majik.Core/Abilities/**	Majik.Core.Tests	class	Abilities.OneOrMoreTriggerInvento
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.AuraOwnTriggerControllerGuardTests	0.27	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.ClassLevelUpGuardTests	0.671	#6171: focused behaviour or mixed scan and game
 Majik.Core/Abilities/**	Majik.Core.Tests	class	CardData.LoyaltyTargetsGuardTests	0.352	#6171: focused behaviour or mixed scan and game
+Majik.Core/Abilities/ActivatedAbility.cs	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	#6189: the guard checks held-target writes in both ability classes
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	#6189: the guard checks held-target writes in both ability classes
 Majik.Core/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
 Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTests	0.603	#6171: focused behaviour or mixed scan and game
 Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.GraveyardExileInventoryTests	0.09	#6171: focused behaviour or mixed scan and game

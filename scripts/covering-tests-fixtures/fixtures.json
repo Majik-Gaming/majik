@@ -2,6 +2,61 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr6189-79085007b",
+   "pr": 6189,
+   "base": "415dd19f695280b552c1f10691ab3aa8b8f29d5f",
+   "head": "79085007b6ebaf4e04c95e99c6d14edb4bd5e75e",
+   "digest": "bc9722bbe813c9822319edb3ea232e8779150b75e0c34d0366f2e0dc3f82ac02",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.EntersGainLifeProof"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.EntersGainLifeProofTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SandboxMeasurements"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SandboxPerfTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.TextProgramPoolGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.TextTriggersInAForkTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "StackObjects.BecomesTargetedGuardTests",
+     "methods": [
+      "OnlyTargetChangeCommitsAndAnnouncesAChange"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/EntersGainLifeProofTests.cs",
+    "Majik.Core.Tests/Simulation/SandboxPerfTests.cs",
+    "Majik.Core.Tests/Simulation/TextProgramPoolGuardTests.cs",
+    "Majik.Core.Tests/Simulation/TextTriggersInAForkTests.cs",
+    "Majik.Core/Abilities/TriggeredAbility.cs",
+    "Majik.Core/Abilities/Triggers.cs",
+    "Majik.Core/CardData/OracleTriggeredAbilityBinder.cs",
+    "Majik.Core/Simulation/TriggerProgram.cs"
+   ],
+   "run": 49657931375
+  },
+  {
    "name": "pr6128-818c11550",
    "pr": 6128,
    "base": "ba1da763fa4890337dc1d633c3f4a920cc29459e",

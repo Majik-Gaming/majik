@@ -730,10 +730,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void ClearOccurrenceState()
     {
         if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
-        // An earlier firing may have left choices on the registration. Drop those without
-        // installing the live game's shared empty holder on the copy.
-        if (_held.Slots.Count != 0) _held = new HeldTargets([]);
-        ForgetChoices();
+        ForgetChoices(forGameCopy: true);
         ModalPlay = null;
         _firingStamps.Clear();
         _entryStamps.Clear();
@@ -1079,11 +1076,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// anew each time the ability is put on the stack; once it has resolved
     /// none of them may be read by a later firing.
     /// </summary>
-    private void ForgetChoices()
+    private void ForgetChoices(bool forGameCopy = false)
     {
-        // Targets already empty stay the object they are: an ability of a game copy holds its own, which the
-        // shared HeldTargets.None would replace with the one every game's abilities hold (#6048).
-        _held = _held.Slots.Count == 0 ? _held : HeldTargets.None;
+        // Keep an already empty holder. A copied registration with an earlier firing's choices
+        // needs its own empty holder when we discard those choices (#6048, CR 603.3d).
+        if (_held.Slots.Count != 0)
+            _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
         _chosenModes = null;
         _chosenDamageDivision = null;
         // The stack object the firing held is not kept past it: a game copy would copy it.

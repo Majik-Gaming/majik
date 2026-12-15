@@ -398,7 +398,7 @@ public sealed class TextTriggersInAForkTests
         using var live = Game();
         var victim = (Permanent)live.Place(live.Bob, "Grizzly Bears");
         live.Script(live.Alice).QueueTargets([victim]);
-        live.Enter(live.Alice, Peaks);
+        var peaks = live.Enter(live.Alice, Peaks);
         await StackAsync(live);
         ((TriggeredAbility)live.Services.Stack.Top!).Program.Should().BeOfType<TriggerProgram.TextProgram>();
         var before = Fingerprint(live.Game);
@@ -410,6 +410,9 @@ public sealed class TextTriggersInAForkTests
         {
             copy.State.IsComplete.Should().BeTrue();
             AssertIsolated(copy, live);
+            var standing = Of(copy.Game, peaks).Abilities.OfType<TriggeredAbility>().Single();
+            standing.HeldTargetsForChange.Slots.Should().BeEmpty("only the stacked firing keeps its choice");
+            standing.HeldTargetsForChange.Should().NotBeSameAs(HeldTargets.None);
             var held = ((TriggeredAbility)copy.Game.Services.Stack.Top!).HeldTargetsForChange.Slots.Single().Single();
             held.Chosen.Should().BeSameAs(Of(copy.Game, victim), "the copy's own object, never the live one");
             held.Object.Should().Be(victim.Ref);
