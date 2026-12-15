@@ -78,11 +78,15 @@ closed, also after the label is gone; this alone never refreshes or labels it.
 A session starts the watcher once, in the background, and follows its events file (#5975):
 
 ```bash
-tools/pr-shepherd.sh --loop &                        # or the harness's background run
-tail -n 0 -F "${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik/events"   # each new line is one event
+shepherd_dir="${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik"
+mkdir -p "$shepherd_dir"
+touch "$shepherd_dir/events"
+# Start the follower and watcher as separate background tasks, in this order:
+tail -n 0 -F "$shepherd_dir/events"
+tools/pr-shepherd.sh --loop
 ```
 
-The loop runs until it is stopped. A wake is a line appended to `events`, never an exit:
+Each wake is appended as a line to `events`. The file rotates at 1 MiB and the previous file is retained as `events.1`. Keep the follower on `events`.
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
@@ -92,15 +96,15 @@ The loop runs until it is stopped. A wake is a line appended to `events`, never 
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
 | `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
-| `ERROR <what>` | GitHub cannot be read (three failures in a row, or a rate limit that does not clear), or a bad word in the list. The loop goes on |
+| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. The loop stops on a rate limit |
 | `OK <what>` | It reads again |
-| `STOPPED (exit <n>)` | The loop ended: start it again |
+| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
 Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
-and `dco` among them and no conflict, is reported `READY` once for each head commit, unless it has the label
+and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
 `hold` or `needs-agent`. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
-wakes once per head (`red draft, no activity`). The shepherd never marks a draft ready.
+wakes once per head (`red draft, no activity`) unless its failing client contract has its own wake. The shepherd never marks a draft ready.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
 `tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
@@ -115,19 +119,19 @@ echo 5975 >>"${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik/wake-on-merge"
 ```
 
 It is read every pass, so add and remove numbers without a restart. These numbers (and `--wake-on-merge`)
-are also watched and refreshed like any other. Pull requests labelled `hold` need no entry.
+are also watched and refreshed like any other. Pull requests labelled `hold` need no entry. A new watch skips merges and closures from before the watch began.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
-`wake-on-merge`, `state`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
+`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
 copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
-**Restarting.** One loop runs on a directory; a second `--loop` exits 4. After the script changes,
+**Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,
 run `tools/pr-shepherd.sh --restart` (in the background, like `--loop`); to end it, `--stop`. Both,
 and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. A loop that
 was killed outright (a harness that stops the background task) leaves a marker in `refreshing/`: the
-next one waits for that refresh if it still runs, and otherwise runs it again at once.
+next one waits for that refresh, checks the current pull request head before applying a completed answer, and retries an interrupted attempt.
 
-- `--interval N` (N of 90 or more) sets the time between passes.
+- `--interval N` (N of 90 or more) sets the time between passes. Open pull requests are read by page. A separate batch reads tracked numbers outside the open list.
 - `--once` makes one pass and prints `WAKE <numbers>` or `QUIET` (and `DONE merged=... closed=...`
   for `--wake-on-merge` numbers), exit 0; 3 when GitHub cannot be read.
 - `--dry-run` decides and prints what it would do, writes nothing to GitHub, runs no refresh and
