@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -5,6 +6,8 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -42,6 +45,9 @@ public sealed class ActivationConditionControlGuardTests
         { "Sea Gate Wreckage", "Empty hand" },
         { "Hired Claw", "Opponent lost life" },
         { "Tectonic Edge", "Opponent controls four lands" },
+        { "Barbarian Ring", "Seven cards in graveyard" },
+        { "Cephalid Coliseum", "Seven cards in graveyard" },
+        { "Shifting Woodland", "Four card types in graveyard" },
     };
 
     public static TheoryData<string, string> GraveyardLines => new()
@@ -50,7 +56,17 @@ public sealed class ActivationConditionControlGuardTests
         { "Fleshless Gladiator", "Poisoned opponent" },
         { "Heron-Blessed Geist", "Glorious Anthem" },
         { "Bloodsoaked Champion", "Attacked" },
+        { "Dread Wanderer", "Small hand" },
+        { "Gutterbones", "Opponent lost life" },
+        { "Kuldotha Phoenix", "Three artifacts in upkeep" },
+        { "Resurrected Cultist", "Four card types in graveyard" },
+        { "Uchbenbak, the Great Mistake", "Eight permanent cards in graveyard" },
     };
+
+    // Lines whose "Activate only if" is about the source, not about a player.
+    private static readonly string[] NotAboutAPlayer = ["Glint-Horn Buccaneer", "Mirrex"];
+
+    private static readonly Regex ConditionalRestriction = new(@"Activate only\b[^.]*\bif\b", RegexOptions.Compiled);
 
     [Fact]
     public void EveryImplementedCatalogOccurrenceHasAScenario()
@@ -58,8 +74,7 @@ public sealed class ActivationConditionControlGuardTests
         var cards = AbilityCatalog.Pool()
             .Where(card => card.IsImplemented || CardRecords.All.ContainsKey(card.Name))
             .SelectMany(card => PrintedLines.Of(card)
-                .Where(line => line.Text.Contains("Activate only if you ", StringComparison.Ordinal)
-                            || line.Text.Contains("Activate only if an opponent ", StringComparison.Ordinal))
+                .Where(line => ConditionalRestriction.IsMatch(line.Text) && !NotAboutAPlayer.Contains(card.Name))
                 .Select(_ => card.Name));
         var scenarios = ManaLines.Select(row => (string)row[0])
             .Concat(BattlefieldLines.Select(row => (string)row[0]))
@@ -148,12 +163,23 @@ public sealed class ActivationConditionControlGuardTests
                         game.Place(otherPlayer, "Forest");
                     targets = [game.Place(game.Carol, "Mutavault")];
                     break;
+                case "Seven cards in graveyard":
+                    for (var i = 0; i < 7; i++)
+                        game.Place(qualifyingPlayer, "Forest", ZoneType.Graveyard);
+                    targets = [game.Carol];
+                    break;
+                case "Four card types in graveyard":
+                    // Bob always has a card to copy; only the qualifying player has delirium.
+                    var copied = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+                    PlaceFourCardTypes(game, qualifyingPlayer);
+                    targets = [copied];
+                    break;
                 default:
                     game.Place(qualifyingPlayer, requirement);
                     break;
             }
 
-            game.AddMana(game.Bob, "5CR");
+            game.AddMana(game.Bob, "5CRUGG");
             var ability = source.Abilities.OfType<ActivatedAbility>().Single();
             (await game.ActivateAsync(game.Bob, ability, targets)).Should().Be(bobMeetsCondition, name);
         }
@@ -168,12 +194,35 @@ public sealed class ActivationConditionControlGuardTests
             using var game = new TestGame(carol: new());
             var qualifyingPlayer = aliceMeetsCondition ? game.Alice : game.Bob;
             var otherPlayer = aliceMeetsCondition ? game.Bob : game.Alice;
-            game.SetTurn(requirement == "Attacked" ? qualifyingPlayer : game.Alice, turn: 2);
+            game.SetTurn(
+                requirement == "Attacked" ? qualifyingPlayer : game.Alice,
+                requirement == "Three artifacts in upkeep" ? StepStateType.Upkeep : StepStateType.PreCombatMain,
+                turn: 2);
             var source = Steal(game, name);
             game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard);
             game.Alice.Zones.Graveyard.GetCards().Should().Contain(source);
             switch (requirement)
             {
+                case "Small hand":
+                    game.Place(otherPlayer, "Forest", ZoneType.Hand);
+                    game.Place(otherPlayer, "Forest", ZoneType.Hand);
+                    break;
+                case "Opponent lost life":
+                    // Bob losing life is Alice's opponent losing life; the reverse is not.
+                    otherPlayer.LoseLife(1);
+                    break;
+                case "Three artifacts in upkeep":
+                    game.Place(qualifyingPlayer, "Ornithopter");
+                    game.Place(qualifyingPlayer, "Memnite");
+                    game.Place(qualifyingPlayer, "Darksteel Citadel");
+                    break;
+                case "Four card types in graveyard":
+                    PlaceFourCardTypes(game, qualifyingPlayer);
+                    break;
+                case "Eight permanent cards in graveyard":
+                    for (var i = 0; i < 8; i++)
+                        game.Place(qualifyingPlayer, "Forest", ZoneType.Graveyard);
+                    break;
                 case "Poisoned opponent":
                     otherPlayer.PoisonCounters = 3;
                     break;
@@ -189,12 +238,18 @@ public sealed class ActivationConditionControlGuardTests
                     break;
             }
 
-            game.AddMana(game.Alice, "5WBG");
-            game.AddMana(game.Bob, "5WBG");
+            game.AddMana(game.Alice, "5WUBBG");
+            game.AddMana(game.Bob, "5WUBBG");
             var ability = source.Abilities.OfType<ActivatedAbility>().Single();
             (await game.ActivateAsync(game.Bob, ability)).Should().BeFalse("only the owner can activate from a graveyard");
             (await game.ActivateAsync(game.Alice, ability)).Should().Be(aliceMeetsCondition, name);
         }
+    }
+
+    private static void PlaceFourCardTypes(TestGame game, Player player)
+    {
+        foreach (var name in new[] { "Forest", "Grizzly Bears", "Lightning Bolt", "Divination" })
+            game.Place(player, name, ZoneType.Graveyard);
     }
 
     private static Permanent Steal(TestGame game, string name)
