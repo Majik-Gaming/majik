@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thought Courier	hash	f2b995ac5c4080ef	
+Thought Courier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/1
+Thought Courier	1	family:activated-loot(;1;1)	{T}: Draw a card, then discard a card.
