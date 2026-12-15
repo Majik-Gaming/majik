@@ -350,10 +350,9 @@ new Player	CardData/Factories/CastleVantressFactoryTests.cs	7
 new ReplacementBus	CardData/Factories/CastleVantressFactoryTests.cs	4
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CatharticPyreFactoryTests.cs	4
 new Player	CardData/Factories/CatharticPyreFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CathedralOfWarFactoryTests.cs	5
-new ContinuousEffectsService	CardData/Factories/CathedralOfWarFactoryTests.cs	3
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CathedralOfWarFactoryTests.cs	1
 new EventBus	CardData/Factories/CathedralOfWarFactoryTests.cs	1
-new Player	CardData/Factories/CathedralOfWarFactoryTests.cs	2
+new Player	CardData/Factories/CathedralOfWarFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/CathedralOfWarFactoryTests.cs	1
 new ZoneService	CardData/Factories/CathedralOfWarFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CaveOfTemptationFactoryTests.cs	1
@@ -1787,9 +1786,8 @@ new Player	CardData/Factories/IfnirDeadlandsFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IgneousPouncerFactoryTests.cs	7
 new EventBus	CardData/Factories/IgneousPouncerFactoryTests.cs	1
 new Player	CardData/Factories/IgneousPouncerFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IgnobleHierarchFactoryTests.cs	5
-new ContinuousEffectsService	CardData/Factories/IgnobleHierarchFactoryTests.cs	3
-new Player	CardData/Factories/IgnobleHierarchFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/IgnobleHierarchFactoryTests.cs	1
+new Player	CardData/Factories/IgnobleHierarchFactoryTests.cs	1
 new Player	CardData/Factories/IllegitimateBusinessTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ImperiousPerfectFactoryTests.cs	3
 new Player	CardData/Factories/ImperiousPerfectFactoryTests.cs	2
@@ -5420,9 +5418,8 @@ new EventBus	CardData/NishobaBrawlerTests.cs	1
 new Player	CardData/NishobaBrawlerTests.cs	1
 new ZoneService	CardData/NishobaBrawlerTests.cs	1
 new Player	CardData/NoManaCostShellTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NobleHierarchTests.cs	5
-new ContinuousEffectsService	CardData/NobleHierarchTests.cs	3
-new Player	CardData/NobleHierarchTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NobleHierarchTests.cs	1
+new Player	CardData/NobleHierarchTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/NullRodTests.cs	12
 new EventBus	CardData/NullRodTests.cs	1
 new Player	CardData/NullRodTests.cs	2
