@@ -32,12 +32,9 @@ namespace Majik.Core.Costs;
 ///
 /// <para>Mirror of <see cref="ImproviseAdditionalCost"/>'s shape. Difference:
 /// Improvise reduces only GENERIC pips per CR 702.126; Convoke reduces
-/// generic OR a coloured pip matching any of the creature's colours
-/// per CR 702.51. The reduction strategy implemented here is the same one
-/// pinned by <see cref="ConvokeAlternativeCost.ReduceCost"/>: greedy generic
-/// first, then peel coloured pips in WUBRG order constrained to the
-/// creature's colours. This is deterministic and well-defined; richer
-/// per-tap policy (preserving specific coloured pips) is a follow-up.</para>
+/// generic mana or one mana of the creature's colours per CR 702.51a, as
+/// <see cref="ConvokeAssignment"/> decides it, which
+/// <see cref="ConvokeAlternativeCost.ReduceCost"/> uses too.</para>
 ///
 /// <para>The legacy <see cref="ConvokeAlternativeCost"/> remains as a thin
 /// IAlternativeCost discovery shim that wraps an underlying
@@ -142,57 +139,32 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
 
     /// <summary>
     /// The mana left once the chosen creatures pay their part (CR 702.51a:
-    /// each pays for {1} or for one mana of that creature's colour). The
-    /// player may assign them either way; the result is the same or easier to
-    /// pay when a creature pays for a coloured mana of its colour while one is
-    /// left, and for generic mana otherwise, because the mana that pays the
-    /// rest then has fewer colours to match. Creatures with fewer colours in
-    /// the cost are assigned first, so one that could pay for a coloured mana
-    /// is not left with nothing to pay for. A creature that can pay for
-    /// nothing leaves the cost as it is.
+    /// each pays for {1} or for one mana of that creature's colour, a half of
+    /// a hybrid symbol or a Phyrexian symbol included). Where the creatures
+    /// could leave different mana, this is the first of
+    /// <see cref="RestsAfter"/>. A creature that can pay for nothing leaves
+    /// the cost as it is.
     ///
     /// <para>X is announced before this runs (CR 601.2b, 601.2f), so the
     /// generic mana here includes it.</para>
     /// </summary>
-    public ManaCost ApplyTo(ManaCost printedCost)
+    public ManaCost ApplyTo(ManaCost printedCost) => RestsAfter(printedCost)[0];
+
+    /// <summary>Every mana the chosen creatures can leave of
+    /// <paramref name="total"/> (<see cref="ConvokeAssignment"/>).</summary>
+    public IReadOnlyList<ManaCost> RestsAfter(ManaCost total)
     {
-        if (printedCost == null) throw new ArgumentNullException(nameof(printedCost));
-
-        var generic = printedCost.Generic;
-        var w = printedCost.White;
-        var u = printedCost.Blue;
-        var b = printedCost.Black;
-        var r = printedCost.Red;
-        var g = printedCost.Green;
-
-        int ColoursInTheCost(Permanent creature)
-        {
-            var its = CardColors.GetColors(creature);
-            return (printedCost.White > 0 && its.Contains(ManaColor.White) ? 1 : 0)
-                + (printedCost.Blue > 0 && its.Contains(ManaColor.Blue) ? 1 : 0)
-                + (printedCost.Black > 0 && its.Contains(ManaColor.Black) ? 1 : 0)
-                + (printedCost.Red > 0 && its.Contains(ManaColor.Red) ? 1 : 0)
-                + (printedCost.Green > 0 && its.Contains(ManaColor.Green) ? 1 : 0);
-        }
-
-        foreach (var c in Chosen.Where(c => c != null).OrderBy(ColoursInTheCost))
-        {
-            var colours = CardColors.GetColors(c);
-
-            if (w > 0 && colours.Contains(ManaColor.White)) { w--; continue; }
-            if (u > 0 && colours.Contains(ManaColor.Blue))  { u--; continue; }
-            if (b > 0 && colours.Contains(ManaColor.Black)) { b--; continue; }
-            if (r > 0 && colours.Contains(ManaColor.Red))   { r--; continue; }
-            if (g > 0 && colours.Contains(ManaColor.Green)) { g--; continue; }
-            // CR 702.51a — a creature pays generic or coloured mana, never {C} or {S}.
-            if (generic > printedCost.Colorless + printedCost.Snow) generic--;
-        }
-
-        // #3718 — hybrid, Phyrexian and {C} pips are kept: convoke here
-        // reduces only generic and coloured pips.
-        return printedCost.WithPlainPips(generic, w, u, b, r, g);
+        ArgumentNullException.ThrowIfNull(total);
+        return ConvokeAssignment.For(total, Chosen).Rests;
     }
 
+    /// <summary>How many of the chosen creatures each pay one mana of
+    /// <paramref name="total"/>.</summary>
+    public int ManaPaid(ManaCost total)
+    {
+        ArgumentNullException.ThrowIfNull(total);
+        return ConvokeAssignment.For(total, Chosen).Paid;
+    }
 
     /// <summary>
     /// Convenience: enumerate untapped creatures the caster currently

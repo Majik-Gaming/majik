@@ -101,6 +101,8 @@ public sealed record TotalCost
     /// <param name="face">The face cast, when the caller has it; else read
     /// from <paramref name="alternative"/> (<see cref="CastFaces.For"/>).</param>
     /// <param name="x">The announced X, when the mana cost has {X}.</param>
+    /// <param name="announced">The announced hybrid and Phyrexian symbols
+    /// (CR 601.2b); their life is one of <paramref name="additional"/>.</param>
     public static TotalCost ForCast(
         ICard card,
         Player caster,
@@ -110,11 +112,12 @@ public sealed record TotalCost
         SpellFace? face = null,
         int? x = null,
         bool spendAsAnyColor = false,
-        Player? activePlayer = null)
+        Player? activePlayer = null,
+        AnnouncedSymbols? announced = null)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(caster);
-        var mana = CostReduction.TotalCost(card, caster, allPlayers, alternative, additional, face, x, activePlayer);
+        var mana = CostReduction.TotalCost(card, caster, allPlayers, alternative, additional, face, x, activePlayer, announced);
         var parts = (additional ?? []).OfType<IPaysPartOfTotal>().ToImmutableArray();
         return new TotalCost
         {
@@ -147,6 +150,11 @@ public sealed record TotalCost
                 .Taking(parts.OfType<DelveCost>().SelectMany(part => part.PaidWith).ToArray()),
         };
     }
+
+    /// <summary>This cost with <paramref name="rest"/> the mana left to pay:
+    /// one of <see cref="TotalCostPayments.Rests"/> for what pays part of it,
+    /// the one the payer's mana pays (CR 702.51a).</summary>
+    internal TotalCost Leaving(ManaCost rest) => this with { ManaToPay = rest };
 
     internal TotalCost ReduceGeneric(int amount)
     {

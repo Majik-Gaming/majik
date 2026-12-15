@@ -40,11 +40,9 @@ namespace Majik.Core.Costs;
 /// uniformity, mirroring
 /// <see cref="Majik.Core.Players.Agents.ImproviseAlternativeCost"/>.</para>
 ///
-/// <para><see cref="ReduceCost"/> is preserved as a pure-function legacy
-/// reducer for callers/tests that pre-date the additional-cost rail. It
-/// uses a colour-AGNOSTIC WUBRG strategy and is therefore weaker than
-/// <see cref="ConvokeAdditionalCost.ApplyTo"/>; new code should call the
-/// latter (which honours per-creature colour identity per CR 702.51b).</para>
+/// <para><see cref="ReduceCost"/> is a pure function for callers that
+/// pre-date the additional-cost rail; it assigns as
+/// <see cref="ConvokeAdditionalCost.ApplyTo"/> does.</para>
 ///
 /// <para>CR rule references: 702.51 (Convoke definition), 117.7
 /// (cost-reduction floor), 601.2f (additional-cost timing).</para>
@@ -132,57 +130,18 @@ public sealed class ConvokeAlternativeCost : IPaysPartOfTotalCost
     }
 
     /// <summary>
-    /// Future-hook: given the printed cost + a creature pick list, return
-    /// the cost AFTER applying Convoke reductions per CR 702.51b. v1
-    /// returns <paramref name="printedCost"/> unchanged when
-    /// <paramref name="tappedCreatures"/> is empty or null. When creatures
-    /// are supplied, applies the deterministic strategy: each creature
-    /// removes one generic pip first; once generic is exhausted, each
-    /// creature removes one coloured pip of any of its colours (in
-    /// W,U,B,R,G order).
-    ///
-    /// Not called from the cast flow today — exposed so tests + future
-    /// callers can exercise the reduction in isolation. CR 117.7c floor
-    /// (no negative pips) is honoured.
+    /// The mana left of <paramref name="printedCost"/> once
+    /// <paramref name="tappedCreatures"/> pay their part, by the one convoke
+    /// assignment (<see cref="ConvokeAssignment"/>, CR 702.51a): the first of
+    /// the ways they could. Not called from the cast flow.
     /// </summary>
     public static ManaCost ReduceCost(ManaCost printedCost, IReadOnlyList<Permanent>? tappedCreatures)
     {
         if (printedCost == null) throw new ArgumentNullException(nameof(printedCost));
-        if (tappedCreatures == null || tappedCreatures.Count == 0) return printedCost;
-
-        var generic = printedCost.Generic;
-        var w = printedCost.White;
-        var u = printedCost.Blue;
-        var b = printedCost.Black;
-        var r = printedCost.Red;
-        var g = printedCost.Green;
-
-        foreach (var c in tappedCreatures)
-        {
-            if (c == null) continue;
-            // CR 702.51a — a creature pays generic or coloured mana, never {C} or {S}.
-            if (generic > printedCost.Colorless + printedCost.Snow) { generic--; continue; }
-
-            // Out of generic — try to discount a coloured pip matching one
-            // of the creature's colours. We can't easily inspect a
-            // Creature's colour identity here without coupling to the
-            // colour subsystem; v1 picks any remaining coloured pip in
-            // WUBRG order. Real implementation will consult
-            // creature.ManaCost / colour identity per CR 702.51b.
-            if (w > 0) { w--; continue; }
-            if (u > 0) { u--; continue; }
-            if (b > 0) { b--; continue; }
-            if (r > 0) { r--; continue; }
-            if (g > 0) { g--; continue; }
-            // All pips paid; further creatures contribute nothing.
-            break;
-        }
-
-        // #3718 — hybrid, Phyrexian and {C} pips are kept: convoke here
-        // reduces only generic and coloured pips.
-        return printedCost.WithPlainPips(generic, w, u, b, r, g);
+        return tappedCreatures == null
+            ? printedCost
+            : ConvokeAssignment.For(printedCost, tappedCreatures).Rests[0];
     }
-
 
     public bool CanCastFor(ICard card, Player caster) =>
         card != null

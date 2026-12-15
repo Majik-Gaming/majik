@@ -23,6 +23,16 @@ public interface IPaysPartOfTotal : IAdditionalCost
 
     /// <summary>The mana left to pay once this pays its part of <paramref name="total"/>.</summary>
     ManaCost PayPartOf(ManaCost total);
+
+    /// <summary>Every mana left there can be once this pays its part, where
+    /// the payer chooses which mana each object pays for (convoke, CR
+    /// 702.51a); <see cref="PayPartOf"/> is the first of them.</summary>
+    IReadOnlyList<ManaCost> RestsAfter(ManaCost total) => [PayPartOf(total)];
+
+    /// <summary>How many of <see cref="PaidWith"/> each pay one mana of
+    /// <paramref name="total"/> (CR 601.2h). Without a choice of symbol
+    /// (delve, improvise: CR 702.66a, 702.126a) it is the generic mana taken off.</summary>
+    int ManaPaid(ManaCost total) => total.Generic - PayPartOf(total).Generic;
 }
 
 /// <summary>One keyword that pays part of a total cost (<see cref="IPaysPartOfTotal"/>).</summary>
@@ -120,6 +130,24 @@ public static class TotalCostPayments
         return total;
     }
 
+    /// <summary>Every mana that can be left of <paramref name="total"/> once
+    /// <paramref name="costs"/> have paid their part, the one
+    /// <see cref="Remaining"/> gives first. The payer chooses which by what
+    /// their mana pays.</summary>
+    public static IReadOnlyList<ManaCost> Rests(ManaCost total, IEnumerable<IAdditionalCost>? costs)
+    {
+        ArgumentNullException.ThrowIfNull(total);
+        IReadOnlyList<ManaCost> rests = [total];
+        if (costs is null) return rests;
+        foreach (var part in costs.OfType<IPaysPartOfTotal>())
+        {
+            rests = rests.Count == 1
+                ? part.RestsAfter(rests[0])
+                : rests.SelectMany(part.RestsAfter).DistinctBy(rest => rest.ToBraceString()).ToList();
+        }
+        return rests;
+    }
+
     /// <summary>CR 702.51a / 702.126a — the permanents <paramref name="costs"/>
     /// tap to pay part of the total. A permanent tapped for the cost is not
     /// also tapped for mana (CR 601.2g-h).</summary>
@@ -139,13 +167,10 @@ public static class TotalCostPayments
     {
         ArgumentNullException.ThrowIfNull(kind);
         var useful = new List<ICard>();
-        var left = total.CheapestTotal;
         foreach (var candidate in chosen)
         {
             useful.Add(candidate);
-            var after = kind.Build(spell, useful).PayPartOf(total).CheapestTotal;
-            if (after < left) left = after;
-            else useful.RemoveAt(useful.Count - 1);
+            if (kind.Build(spell, useful).ManaPaid(total) < useful.Count) useful.RemoveAt(useful.Count - 1);
         }
         return useful;
     }
@@ -276,7 +301,8 @@ public static class TotalCostPayments
             for (var count = offered.Count; count >= 1; count--)
             {
                 var with = offered.Take(count).ToList();
-                yield return TotalCostPaymentPlan.From(kind.Build(spell, with).PayPartOf(rest), used.Concat(with));
+                foreach (var left in kind.Build(spell, with).RestsAfter(rest))
+                    yield return TotalCostPaymentPlan.From(left, used.Concat(with));
             }
             if (offered.Count == 0 && used.Count > 0)
                 yield return TotalCostPaymentPlan.From(rest, used);
@@ -308,8 +334,8 @@ public static class TotalCostPayments
         for (var count = 0; count <= offered.Count; count++)
         {
             var with = offered.Take(count).ToList();
-            var left = count == 0 ? rest : kind.Build(spell, with).PayPartOf(rest);
-            if (canPayRest(TotalCostPaymentPlan.From(left, used.Concat(with)))) return count;
+            IReadOnlyList<ManaCost> rests = count == 0 ? [rest] : kind.Build(spell, with).RestsAfter(rest);
+            if (rests.Any(left => canPayRest(TotalCostPaymentPlan.From(left, used.Concat(with))))) return count;
         }
         return offered.Count;
     }

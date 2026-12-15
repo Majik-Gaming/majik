@@ -55,6 +55,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var total = proposal.Total.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
         RequireEachPartPaysOneMana(card, total);
+        total = LeavingWhatCanBePaid(total, new ManaAvailability(paymentContext), card);
 
         var cost = total;
         var plan = PaymentPlan.Empty;
@@ -121,16 +122,30 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
-        if (Pays(total.Match, spend)) return true;
+        foreach (var left in TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay))
+            if (Pays(Matched(total, left), spend)) return true;
         foreach (var plan in TotalCostPayments.Plans(card, caster, total.Mana, alternative))
         {
-            var rest = total.SpendAsAnyColor ? plan.Rest.WithColoredFoldedToGeneric() : plan.Rest;
-            if (Pays(rest, plan.ReserveIn(spend))) return true;
+            if (Pays(Matched(total, plan.Rest), plan.ReserveIn(spend))) return true;
         }
         return false;
 
         bool Pays(ManaCost mana, Mana.ManaSpendContext under) =>
             context.Mana.CanPayWithAnySource(mana, under, card);
+    }
+
+    private static ManaCost Matched(TotalCost total, ManaCost rest) =>
+        total.SpendAsAnyColor ? rest.WithColoredFoldedToGeneric() : rest;
+
+    /// <summary>CR 702.51a — where what pays part of the total can leave
+    /// different mana, the first the payer's mana pays; the first of them when
+    /// it pays none, and the cast is then reversed at the mana payment.</summary>
+    private static TotalCost LeavingWhatCanBePaid(TotalCost total, ManaAvailability mana, ICard card)
+    {
+        var rests = TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay);
+        if (rests.Count == 1) return total;
+        var rest = rests.FirstOrDefault(left => mana.CanPayWithAnySource(Matched(total, left), total.Spend, card));
+        return total.Leaving(rest ?? rests[0]);
     }
 
     /// <summary>CR 601.2h — each exiled card or tapped permanent pays one mana:
@@ -140,14 +155,14 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var left = total.Mana;
         foreach (var part in total.PaidAnotherWay)
         {
-            var rest = part.PayPartOf(left);
-            if (left.CheapestTotal - rest.CheapestTotal != part.PaidWith.Count)
+            var paid = part.ManaPaid(left);
+            if (paid != part.PaidWith.Count)
             {
                 throw new InvalidOperationException(
                     $"Cannot cast {card.Name}: {part.Description} names {part.PaidWith.Count} to pay with, "
-                    + $"but only {left.CheapestTotal - rest.CheapestTotal} mana of {left} can be paid that way (CR 601.2h).");
+                    + $"but only {paid} mana of {left} can be paid that way (CR 601.2h).");
             }
-            left = rest;
+            left = part.PayPartOf(left);
             // The number delve exiles, for a permanent that counts them as it
             // enters (Murktide Regent).
             if (part is DelveCost delve && card is Card concrete) concrete.SetPendingDelveExiledCount(delve.ReductionAmount);
