@@ -64,7 +64,7 @@ internal static class ConvokeAssignment
     private static int MaskOf(Permanent creature)
     {
         var mask = 0;
-        var colours = CardColors.GetColors(creature);
+        var colours = creature.ActiveEffects?.EffectiveColors(creature) ?? CardColors.GetColors(creature);
         for (var i = 0; i < Colours.Length; i++)
             if (colours.Contains(Colours[i])) mask |= 1 << i;
         return mask;

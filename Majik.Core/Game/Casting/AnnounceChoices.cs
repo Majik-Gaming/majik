@@ -101,16 +101,15 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             Modes = modes,
             X = x,
         };
-        return MayAnnounceSymbols(announced601)
+        return proposal.Payment is not null && MayAnnounceSymbols(announced601)
             ? await AnnounceSymbolsAsync(announced601, context, ct).ConfigureAwait(false)
             : announced601;
     }
 
     // A player is paying for a convoke spell with a creature to tap. Asked of
     // every cast, so it allocates nothing for a card without convoke.
-    private static bool MayAnnounceSymbols(CastProposal proposal)
+    internal static bool MayAnnounceSymbols(CastProposal proposal)
     {
-        if (proposal.Payment is null) return false;
         foreach (var ability in proposal.Card.Abilities)
         {
             if (ability is KeywordAbility marker && marker.Keyword.Equals("Convoke", StringComparison.OrdinalIgnoreCase))
@@ -120,6 +119,27 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             }
         }
         return false;
+    }
+
+    // Both the offer and the live choice price each branch separately.
+    // Reducing {2/W} or applying a minimum before choosing life can otherwise
+    // give a different answer from the payment.
+    internal static IEnumerable<(CastProposal Proposal, TotalCost Total)> PayableAnnouncements(
+        CastProposal proposal, CastDryContext trial, ManaCost price)
+    {
+        foreach (var announcement in AnnouncedSymbols.Of(price))
+        {
+            if (announcement.Life > 0 && !Rules.LifePayment.CanPay(proposal.Caster, announcement.Life)) continue;
+            var with = proposal with
+            {
+                Announced = announcement,
+                Additional = announcement.Life == 0
+                    ? proposal.Additional
+                    : proposal.Additional.Add(new PayLifeAdditionalCost(announcement.Life)),
+            };
+            var total = DetermineTotalCost.Cheapest(with, trial);
+            if (ActivateManaAbilities.CanPay(with, trial, total)) yield return (with, total);
+        }
     }
 
     /// <summary>
@@ -140,23 +160,14 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         if (!AnnouncedSymbols.In(price)) return proposal;
 
         var payable = new List<(CastProposal Proposal, string Label, bool ManaAlonePays)>();
-        foreach (var announcement in AnnouncedSymbols.Of(price))
+        foreach (var (with, total) in PayableAnnouncements(proposal, trial, price))
         {
-            var with = proposal with
-            {
-                Announced = announcement,
-                Additional = announcement.Life == 0
-                    ? proposal.Additional
-                    : proposal.Additional.Add(new PayLifeAdditionalCost(announcement.Life)),
-            };
-            if (announcement.Life > 0 && !Rules.LifePayment.CanPay(caster, announcement.Life)) continue;
-            if (!ActivateManaAbilities.CanPayOption(with, trial)) continue;
-            var total = DetermineTotalCost.Cheapest(with, trial);
+            var announcement = with.Announced!;
             var mana = total.Mana;
             var label = announcement.Life == 0 ? $"pay {mana.ToBraceString()}"
                 : mana.IsZero ? $"pay {announcement.Life} life"
                 : $"pay {mana.ToBraceString()} and {announcement.Life} life";
-            payable.Add((with, label, trial.Mana.CanPayWithAnySource(mana, total.Spend, card)));
+            payable.Add((with, label, trial.Mana.CanPayWithAnySource(total.Match, total.Spend, card)));
         }
         // None: refused here. Paid unannounced instead, a minimum (Trinisphere)
         // would not apply to the mana left when a Phyrexian pip is paid with life.

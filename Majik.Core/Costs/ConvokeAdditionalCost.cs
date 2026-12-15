@@ -7,45 +7,15 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 702.51 — Convoke. "Your creatures can help cast this spell. Each
-/// creature you tap while casting this spell pays for {1} or one mana of
-/// that creature's color."
+/// CR 702.51a-b — a way to pay the locked total. Each untapped creature
+/// the caster controls can pay one generic mana or one mana of a colour it
+/// currently has. The spell may be cast for any permitted price.
 ///
-/// <para>Convoke is the creature analogue of <see cref="ImproviseAdditionalCost"/>
-/// (CR 702.126 — artifacts). It is technically a cost-modifier rather than a
-/// true alternative cost: the caster announces the spell at its printed mana
-/// cost, then for each untapped creature they control that they choose to tap
-/// during cost payment, the cost is reduced by either {1} (one generic pip)
-/// OR by one pip matching ANY colour of that creature (CR 702.51b — the
-/// per-tap colour-vs-generic choice is the caster's, made independently per
-/// tapped creature).</para>
-///
-/// <para><b>Modeled as an <see cref="IAdditionalCost"/>:</b> the caller (a
-/// player agent, a bot probe, or a test) pre-selects untapped creatures the
-/// caster controls and hands the resulting <see cref="ConvokeAdditionalCost"/>
-/// to <see cref="Majik.Core.Game.SpellCastFlow.CastAsync"/> via the
-/// <c>additionalCosts</c> list. The cast flow's CR 601.2f additional-cost
-/// loop calls <see cref="CanPay"/> then <see cref="Pay"/>; <see cref="Pay"/>
-/// taps the selected creatures, and the cast-flow's mana-cost computation
-/// calls <see cref="ApplyTo"/> to reduce both coloured and generic pips
-/// before prompting the agent for the remaining mana payment.</para>
-///
-/// <para>Mirror of <see cref="ImproviseAdditionalCost"/>'s shape. Difference:
-/// Improvise reduces only GENERIC pips per CR 702.126; Convoke reduces
-/// generic mana or one mana of the creature's colours per CR 702.51a, as
-/// <see cref="ConvokeAssignment"/> decides it, which
-/// <see cref="ConvokeAlternativeCost.ReduceCost"/> uses too.</para>
-///
-/// <para>The legacy <see cref="ConvokeAlternativeCost"/> remains as a thin
-/// IAlternativeCost discovery shim that wraps an underlying
-/// <see cref="ConvokeAdditionalCost"/>, mirroring
-/// <see cref="Majik.Core.Players.Agents.ImproviseAlternativeCost"/>. The cast
-/// flow consumes Convoke through the additional-cost rail only — the
-/// alt-cost shim exists for the bot's probe surface.</para>
-///
-/// <para>CR rule references: 702.51 (Convoke), 702.126 (Improvise analogue),
-/// 605.1 (mana abilities resolve first), 117.7c (cost-reduction floor),
-/// 601.2f (additional-cost timing).</para>
+/// <para><see cref="IPaysPartOfTotal"/> uses the additional-cost interface
+/// for payment and reversal. Convoke adds nothing to the total and leaves
+/// its mana value alone. <see cref="TotalCostPayments"/> asks for creatures
+/// before the mana prompt, reserves them during mana activation and leaves
+/// <see cref="Pay"/> to tap them at CR 601.2h.</para>
 /// </summary>
 public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
 {
@@ -62,7 +32,7 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
     public IReadOnlyList<Permanent> Chosen { get; }
 
     /// <summary>
-    /// Total pip reduction granted by tapping the chosen creatures —
+    /// Mana paid by tapping the chosen creatures —
     /// equal to <c>Chosen.Count</c>. Always non-negative.
     /// </summary>
     public int ReductionAmount => Chosen.Count;
@@ -111,16 +81,8 @@ public sealed class ConvokeAdditionalCost : IPaysPartOfTotal
     }
 
     /// <summary>
-    /// CR 702.51a + CR 605.1 — tap each chosen creature. The cast flow has
-    /// already settled mana-ability activations (the agent's
-    /// ChooseManaSources prompt fires AFTER the additional-cost loop), so
-    /// tapping here happens strictly after any tap-for-mana on the same
-    /// creature could have occurred (CR 601.2g cost-payment order).
-    ///
-    /// Returns false on illegal selection. Already-paid creatures (tapped
-    /// mid-flight by an outside effect) are NOT untapped — the cost
-    /// short-circuits and reports failure so the cast flow can rewind
-    /// per CR 601.2g.
+    /// CR 601.2h — check the selected creatures after mana abilities
+    /// have resolved, then tap them together.
     /// </summary>
     public bool Pay(Player caster)
     {

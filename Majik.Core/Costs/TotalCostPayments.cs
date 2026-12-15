@@ -277,7 +277,8 @@ public static class TotalCostPayments
     /// (<see cref="TotalCostPaymentHint.Needed"/>), so a spell offered because
     /// of a plan is one the bot then pays that way.
     /// </summary>
-    public static IEnumerable<TotalCostPaymentPlan> Plans(ICard spell, Player caster, ManaCost total, IAlternativeCost? alternative)
+    public static IEnumerable<TotalCostPaymentPlan> Plans(ICard spell, Player caster, ManaCost total, IAlternativeCost? alternative,
+        IReadOnlyList<IPaysPartOfTotal>? already = null)
     {
         ArgumentNullException.ThrowIfNull(spell);
         ArgumentNullException.ThrowIfNull(caster);
@@ -285,9 +286,14 @@ public static class TotalCostPayments
         var kinds = KindsOn(spell);
         if (kinds.Count == 0) yield break;
 
-        // Kinds before the last pay all they can; the last one varies. No card
-        // prints two of these keywords, so this is exact for every real card.
+        // As in ChooseAsync, a preselected payment has already paid its
+        // part. Kinds before the last pay all they can, the last one varies.
         var used = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        if (already is { Count: > 0 })
+        {
+            used.UnionWith(already.SelectMany(p => p.PaidWith));
+            kinds = kinds.Where(kind => !already.Any(p => p.GetType() == kind.Build(spell, []).GetType())).ToList();
+        }
         var rest = total;
         for (var i = 0; i < kinds.Count; i++)
         {

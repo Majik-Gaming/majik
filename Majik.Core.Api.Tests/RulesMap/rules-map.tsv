@@ -1118,7 +1118,7 @@ rule	status	mechanism	owner
 604.5	not started		
 604.6	not started		
 604.7	not started		
-605.1	proved in a game	OracleManaBinder; ConvokeAdditionalCost; ImproviseAdditionalCost; ...	
+605.1	proved in a game	OracleManaBinder; ImproviseAdditionalCost; ManaAbility; ...	
 605.1a	proved in a game	OracleManaBinder; ActivatedAbilityRestrictions; ManaAbility; ...	
 605.1b	proved in a game	TriggeredMana; TriggeredManaAbility	
 605.2	tested only		
@@ -1928,9 +1928,9 @@ rule	status	mechanism	owner
 702.50	cited elsewhere		
 702.50a	not started		
 702.50b	cited elsewhere		
-702.51	proved in a game	ConvokeAdditionalCost; ConvokeAltCostProbe; ConvokeAlternativeCost; ...	
+702.51	proved in a game	ConvokeAdditionalCost; ConvokeAltCostProbe; AlternativeCostProbeRegistry; ...	
 702.51a	proved in a game	ConvokeAdditionalCost; ActivateManaAbilities; ConvokeAlternativeCost; ...	
-702.51b	proved in a game	ConvokeAdditionalCost; ConvokeAlternativeCost; IPaysPartOfTotal; ...	
+702.51b	proved in a game	ConvokeAdditionalCost; IPaysPartOfTotal; ManaCost	
 702.51c	implemented	ConvokeAlternativeCost	
 702.51d	not started		
 702.52	proved in a game	DredgeFactory; Fx; DrawCardIntent; ...	
@@ -2195,7 +2195,7 @@ rule	status	mechanism	owner
 702.125a	not started		
 702.125b	not started		
 702.125c	not started		
-702.126	proved in a game	ImproviseAdditionalCost; ConvokeAdditionalCost; TotalCostPayments	
+702.126	proved in a game	ImproviseAdditionalCost; TotalCostPayments	
 702.126a	proved in a game	ImproviseAdditionalCost; IPaysPartOfTotal; TotalCostPayments; ...	
 702.126b	implemented	IPaysPartOfTotal	
 702.126c	not started		
