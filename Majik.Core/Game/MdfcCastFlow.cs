@@ -103,7 +103,7 @@ public static class MdfcCastFlow
     /// <paramref name="game"/>'s own player. The play is judged as every land
     /// play is (<see cref="LandPlay.WhyNot"/>); refused, the front card stays
     /// where it is and the result is false. Otherwise a back-face land built by
-    /// <see cref="MdfcFace.BuildCard"/> takes the front card's place and is
+    /// <see cref="MdfcFace.BuildFace"/> takes the front card's place and is
     /// played as an ordinary land is: an entry replacement on it ("As this land
     /// enters, you may pay 3 life. If you don't, it enters tapped.",
     /// CR 614.1c) asks the player's agent off <paramref name="resolution"/>.
@@ -134,10 +134,8 @@ public static class MdfcCastFlow
         if (LandPlay.WhyNot(frontCard, game, backFace: true) is not null) return false;
 
         var player = game.Self;
-        int firstReplacement = replacements?.Count ?? 0;
-        var land = backFace.BuildCard(player, replacements);
-        if (frontCard is Permanent front && land is Permanent back)
-            CardData.LegacyPermanentFaces.BindLandPlay(front, back, player, replacements, firstReplacement);
+        // CR 712.9. Record the land and its front-face bindings together.
+        var land = backFace.BuildFace(player, replacements, frontCard as Permanent);
         land.SetOwner(player);
         if (land is Permanent perm && effects != null)
         {
