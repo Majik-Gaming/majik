@@ -33,8 +33,8 @@ public sealed class SeatForkGuardTests
         {
             foreach (var card in originals.Concat(library))
             {
-                Assert.False(fork.Paths.ContainsKey(card));
-                if (card.PrintedBuild is { } print) Assert.False(fork.Paths.ContainsKey(print));
+                Assert.False(fork.Reaches(card));
+                if (card.PrintedBuild is { } print) Assert.False(fork.Reaches(print));
             }
         }
         Assert.Equal(builds, library.Select(card => deferred.GetValue(card)).ToArray());

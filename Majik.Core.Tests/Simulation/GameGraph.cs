@@ -29,6 +29,8 @@ internal sealed class GameGraph
 
     private readonly HashSet<object> _leavesWalked = new(ReferenceEqualityComparer.Instance);
 
+    internal bool Reaches(object value) => Paths.ContainsKey(value) || _leavesWalked.Contains(value);
+
     public static GameGraph Of(params object?[] roots)
     {
         var graph = new GameGraph();
