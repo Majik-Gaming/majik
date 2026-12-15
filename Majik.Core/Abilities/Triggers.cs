@@ -342,16 +342,18 @@ public static class Triggers
     }
 
     /// <summary>
-    /// CR 614 / Zendikar — Landfall. "Whenever a land enters the battlefield
-    /// under your control, …" Fires on CardMovedEvent → Battlefield where
-    /// the card is a Land and its controller is <paramref name="controller"/>.
+    /// "Whenever a land you control enters, …" (CR 603.6a; "landfall" is an
+    /// ability word, CR 207.2c): once for each land that enters (CR 603.2c)
+    /// under the control of the ability's "you" as it triggers (CR 109.5,
+    /// 603.3a), which is <paramref name="builtFor"/> only while nothing says
+    /// otherwise (#5964).
     /// </summary>
-    public static ITriggerCondition OnLandEntersUnderControl(Player controller)
+    public static ITriggerCondition OnLandEntersUnderControl(Player builtFor)
     {
-        return Triggers.AfterZoneChange((e, _) =>
+        return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
             && CurrentTypes.HasType(e.Card, CardType.Land)
-            && ReferenceEquals(e.Card.Controller, controller));
+            && ReferenceEquals(e.Card.Controller, You(ability, builtFor)));
     }
 
     /// <summary>

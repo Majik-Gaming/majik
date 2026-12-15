@@ -2,7 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -36,13 +36,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Targeting.TargetRequest"/>: the pump always affects
 ///   the Hellhound itself, so there is nothing to target (CR 603.6a — the
 ///   effect names "this creature").
-/// - <b>Resolve — +2/+2 until end of turn</b>: registers a
-///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+2, +2) on the Hellhound's own
-///   <see cref="Creature.ActiveEffects"/> (Layer 7c CR 613.1g; expiry
-///   CR 514.2 — the cleanup step). When <see cref="Creature.ActiveEffects"/>
-///   is null (shape-only tests with no live
-///   <see cref="ContinuousEffectsService"/>) the registration is a no-op,
-///   mirroring <see cref="SteppeLynxFactory"/> / Giant Growth.
+/// - <b>Resolve — +2/+2 until end of turn</b>: the typed self-pump of
+///   <see cref="TriggeredAbilityDef"/> (#5964): layer 7c (CR 613.4c), ends in cleanup
+///   (CR 514.2), and only the object that triggered it gets it (CR 400.7).
 ///
 /// ## Wiring overloads
 /// - <see cref="Create(Player)"/> — shape only; the landfall trigger is
@@ -87,34 +83,11 @@ public static class AkoumHellhoundFactory
         // the landfall trigger is layered on below.
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // Landfall — CR 603.1 / 603.6a / CR 702.142.
-        //   "Whenever a land you control enters, this creature gets +2/+2
-        //    until end of turn."
-        // Predicate is shared with Steppe Lynx / Hedron Crab / Lotus Cobra.
-        // No target: the pump always affects the Hellhound itself. On
-        // resolve, register a self-targeted +2/+2 PumpUntilEndOfTurnEffect
-        // (Layer 7c CR 613.1g; expiry CR 514.2) on the Hellhound's own
-        // ActiveEffects — the same pump primitive used by Giant Growth.
-        // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
-            $"{CardName}: landfall — this creature gets +{PumpAmount}/+{PumpAmount} until end of turn",
-            () =>
-            {
-                // ActiveEffects is null in shape-only tests (no live
-                // ContinuousEffectsService) — no-op, mirroring Steppe Lynx.
-                abilitySource.ActiveEffects?.Register(
-                    PtEffects.PumpUntilEndOfTurn(abilitySource, PumpAmount, PumpAmount));
-            });
-
-        var landfallTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnLandEntersUnderControl(owner),
-            effects: new IEffect[] { pumpEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+        // Landfall (CR 603.6a): the typed self-pump the definition frame builds.
+        var landfallTrigger = TriggeredAbilityDef
+            .SelfPump(new TriggerDef.LandEntersUnderYourControl(), PumpAmount, PumpAmount)
+            .Build(card, owner);
 
         card.AddAbility(landfallTrigger);
         triggers?.RegisterTriggeredAbility(landfallTrigger);
