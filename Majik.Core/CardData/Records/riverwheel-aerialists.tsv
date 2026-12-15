@@ -1,0 +1,5 @@
+card	line	proved by	text
+Riverwheel Aerialists	hash	3f400a5c3df9f32b	
+Riverwheel Aerialists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Djinn Monk 4/5
+Riverwheel Aerialists	1	family:combat-keyword(flying)	Flying
+Riverwheel Aerialists	2	family:prowess(prowess)	Prowess
