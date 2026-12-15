@@ -6,7 +6,6 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -28,9 +27,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 ///   - Identity (Human Warrior 2/1 at {B}).
 ///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Shape-only Create overload does NOT register the combat restriction;
-///     with a <see cref="ContinuousEffectsService"/> the CannotBlock
-///     restriction is registered, scoped, and non-expiring.
 ///   - Raid activated ability shape: {1}{B} mana cost.
 ///   - Raid gate (canActivateCheck) closed until the owner attacks; opens
 ///     after a CreatureAttacksEvent for the owner; resets on the owner's
@@ -68,46 +64,6 @@ public class BloodsoakedChampionFactoryTests
 
         c.Should().BeOfType<Creature>();
         ((Creature)c).Name.Should().Be("Bloodsoaked Champion");
-    }
-
-    // -----------------------------------------------------------------------
-    // Can't block — CR 509.1b
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void BloodsoakedChampion_ShapeOnly_DoesNotRegisterCombatRestriction()
-    {
-        var effects = _game.Services.Effects;
-        var c = BloodsoakedChampionFactory.Create(_alice);
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeFalse(
-            "shape-only Create overload does not install the combat restriction");
-    }
-
-    [Fact]
-    public void BloodsoakedChampion_WithEffectsService_RegistersCannotBlockRestriction()
-    {
-        var effects = _game.Services.Effects;
-        var c = (Creature)_game.Game.CreateCard(_alice, "Bloodsoaked Champion");
-        _game.Place(_alice, c);
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeTrue(
-            "CR 509.1b — Bloodsoaked Champion's static 'can't block' rider is " +
-            "registered as a non-expiring CombatRestrictionEffect");
-    }
-
-    [Fact]
-    public void BloodsoakedChampion_Restriction_DoesNotExpireAtEndOfTurn()
-    {
-        var effects = _game.Services.Effects;
-        var c = (Creature)_game.Game.CreateCard(_alice, "Bloodsoaked Champion");
-        _game.Place(_alice, c);
-
-        effects.ExpireEndOfTurn();
-        effects.Prune();
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeTrue(
-            "the can't-block is a permanent static — it does NOT expire at end of turn");
     }
 
     // -----------------------------------------------------------------------

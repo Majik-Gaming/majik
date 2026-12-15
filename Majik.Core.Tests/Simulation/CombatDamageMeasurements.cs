@@ -58,6 +58,75 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
 
     [Fact]
     [Trait("Category", "Measurement")]
+    public void BlockingRestrictions_ReportBoardCostAgainstPremarkedControls()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        const int passes = 1_000;
+        var attackers = Enumerable.Range(0, 64).Select(i => i % 2 == 0
+            ? (Permanent)game.Place(game.Alice, "Slither Blade")
+            : (Permanent)game.Place(game.Alice, "Welkin Tern")).ToArray();
+        var controls = attackers.Select(attacker =>
+        {
+            var control = new Creature(attacker.Name, attacker.ManaCost, attacker.GetEffectivePower(), attacker.GetEffectiveToughness(),
+                subtypes: attacker.GetEffectiveSubtypes());
+            foreach (var marker in attacker.Abilities.OfType<KeywordAbility>())
+                control.AddAbility(new KeywordAbility(marker.Keyword, control, game.Alice, arg: marker.Arg));
+            return game.Place(game.Alice, (Permanent)control);
+        }).ToArray();
+        var blockers = Enumerable.Range(0, 64)
+            .Select(_ => (Permanent)game.Place(game.Bob, "Cloud Elemental")).ToArray();
+
+        foreach (var size in new[] { 1, 16, 64 })
+        {
+            var printed = attackers[..size];
+            var marked = controls[..size];
+            var first = new BlockBoard(printed, blockers, effects, null);
+            var second = new BlockBoard(marked, blockers, effects, null);
+            Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
+                first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+            Measure(printed);
+            Measure(marked);
+
+            var printedSamples = new (double CpuMs, long Bytes)[3];
+            var markedSamples = new (double CpuMs, long Bytes)[3];
+            for (var trial = 0; trial < printedSamples.Length; trial++)
+            {
+                if (trial % 2 == 0)
+                {
+                    printedSamples[trial] = Measure(printed);
+                    markedSamples[trial] = Measure(marked);
+                }
+                else
+                {
+                    markedSamples[trial] = Measure(marked);
+                    printedSamples[trial] = Measure(printed);
+                }
+            }
+            var printedCpu = printedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
+            var markedCpu = markedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
+            // A sample may include incidental runtime allocation. Compare the steady-state floor.
+            var printedBytes = printedSamples.Min(s => s.Bytes);
+            var markedBytes = markedSamples.Min(s => s.Bytes);
+            output.WriteLine(FormattableString.Invariant(
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}/{markedBytes}"));
+            Assert.Equal(markedBytes, printedBytes);
+        }
+
+        (double CpuMs, long Bytes) Measure(Permanent[] army)
+        {
+            var cpu = process.TotalProcessorTime;
+            var bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Measurement")]
     public void AttackRequirements_ReportCheckAndRepairAgainstPremarkedControls()
     {
         if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;

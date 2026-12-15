@@ -1,0 +1,4 @@
+card	line	proved by	text
+Covert Operative	hash	d8740b94ed6c44e4	
+Covert Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard 3/2
+Covert Operative	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Api.Commands;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.TestSupport;
 using Majik.Core.Zones;
@@ -109,20 +108,11 @@ public sealed class DrawPrimitiveInAGameTests
     private static async Task<int> BobHandAfterCrypticCommandDraw(bool spirit)
     {
         var t = LiveTable.Create(
-            new Seat(),
+            new Seat(Battlefield: spirit ? ["Spirit of the Labyrinth"] : []),
             new Seat(Hand: ["Cryptic Command"], Battlefield: ["Island", "Island", "Island", "Island"]));
         t.PreferNames.AddRange(["Tap all creatures your opponents control.", "Draw a card."]);
         var cryptic = t.In(t.Bob, ZoneType.Hand, "Cryptic Command");
         var cast = false;
-        if (spirit)
-        {
-            // A game does not build Spirit with its static yet (#4790: it is refused), so
-            // the factory-built card, wired to the game's bus and players, enters the
-            // battlefield by a real zone move (which registers the restriction).
-            var card = SpiritOfTheLabyrinthFactory.Create(t.Alice, () => t.Facade.Seats, t.Facade.EventBus);
-            StartingPosition.Put(t.Facade, t.Alice, card, ZoneType.Library);
-            t.Facade.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield);
-        }
         await t.RunAsync(_ => null, p =>
         {
             if (cast || t.Facade.ActivePlayerId != t.Bob.Id || !t.IsMain || t.StackCount > 0) return null;
@@ -139,6 +129,7 @@ public sealed class DrawPrimitiveInAGameTests
     /// is his second draw of the turn: Spirit of the Labyrinth stops it
     /// (CR 614.1a).</summary>
     [Fact]
+    [Trait("Category", "Guard")]
     public async Task SpiritOfTheLabyrinth_LimitsACrypticCommandDraw()
     {
         (await BobHandAfterCrypticCommandDraw(spirit: false)).Should().Be(2, "draw step card, then Cryptic Command's draw");

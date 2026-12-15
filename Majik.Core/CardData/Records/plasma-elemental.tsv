@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plasma Elemental	hash	8e07207e4e844d95	
+Plasma Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Elemental 4/1
+Plasma Elemental	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

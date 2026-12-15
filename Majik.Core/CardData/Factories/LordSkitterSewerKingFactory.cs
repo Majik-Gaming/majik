@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -241,7 +242,7 @@ public static class LordSkitterSewerKingFactory
         // "This token can't block." — recorded as a "CantBlock" marker
         // (CR 509.1a), enforced at block declaration by CombatValidator via
         // CombatAbilities.HasCantBlock.
-        token.AddAbility(new KeywordAbility("CantBlock", token, controller));
+        token.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, token, controller));
 
         return token;
     }

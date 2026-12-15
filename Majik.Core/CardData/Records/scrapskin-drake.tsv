@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scrapskin Drake	hash	a03a2c7b6347e9d3	
+Scrapskin Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Zombie Drake 2/3
+Scrapskin Drake	1	family:combat-keyword(flying)	Flying
+Scrapskin Drake	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
