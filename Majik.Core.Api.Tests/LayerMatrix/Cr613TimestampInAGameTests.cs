@@ -403,7 +403,7 @@ public sealed class Cr613TimestampInAGameTests
                     return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Reality Shift"));
                 },
                 () => { faceDown = BoardMoves.FaceDown(t.Alice); manifested = true; return null; },
-                () => { stripped = Look.At(t, drowner); return new ActivateAbilityCommand(faceDown!.InstanceId, NonMana(faceDown).Id); },
+                () => { stripped = Look.At(t, drowner); return t.TurnFaceUp(faceDown!); },
                 () => { after = Look.At(t, drowner); shadow = Look.Shadow(t); return null; }),
             BoardMoves.BobTricksters(t, () => drowner, () => manifested));
 

@@ -126,8 +126,8 @@ public class RealityShiftFactoryTests
         wrapper.IsFaceDown.Should().BeTrue();
         wrapper.Power.Should().Be(2, "CR 708.2 — face-down creatures are 2/2");
         wrapper.Toughness.Should().Be(2);
-        // Underlying is a creature → turn-face-up ability granted (CR 701.31c).
-        wrapper.Abilities.OfType<FaceDownActivatedAbility>().Should().ContainSingle();
+        // Underlying is a creature card → it may be turned face up for its mana cost (CR 701.40b).
+        wrapper.TurnUpManaCost.Should().Be("{2}{G}");
         _bob.Zones.Library.GetCards().Should().NotContain(topCard);
     }
 

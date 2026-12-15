@@ -32,6 +32,7 @@ public class EventPayloadCoverageTests
     {
         nameof(CardMovedEvent),
         nameof(PermanentFaceChanged),
+        nameof(PermanentTurnedFaceUp),
         nameof(CardDrawnEvent),
         "CardRevealedEvent",
         nameof(LifeChangedEvent),

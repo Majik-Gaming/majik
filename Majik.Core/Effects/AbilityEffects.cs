@@ -143,10 +143,17 @@ public static class AbilityEffects
     // ---- grants of any ability (CR 613.1f): keywords, and activated, triggered
     //      and other abilities, whose objects are on the bearer until step 9.1 ----
 
-    /// <summary>"[target] gains [ability]", until end of turn or with no duration. It
-    /// ends for the object when that leaves its zone (CR 400.7).</summary>
-    public static DefinedEffect Gains(Permanent target, GrantedAbility ability, bool untilEndOfTurn = true) =>
-        Gains(target, new AbilityGrant(ability), untilEndOfTurn);
+    /// <summary>"[target] gains [ability]", until end of turn or with no duration.</summary>
+    public static DefinedEffect Gains(Permanent target, GrantedAbility ability, bool untilEndOfTurn = true)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(ability);
+        // CR 400.7a: a grant of Bloodthirst to a permanent spell follows it onto the battlefield.
+        var tracking = target.Zone == Zones.ZoneType.Stack
+            && ability.Def is AbilityDef.Keyword keyword && BloodthirstReplacement.IsKeyword(keyword.Name)
+            ? ObjectTracking.NextBattlefieldObject : ObjectTracking.ThisObject;
+        return Gains(target, new AbilityGrant(ability), untilEndOfTurn, tracking);
+    }
 
     /// <summary>An ability a copy effect gives the permanent that is the copy
     /// (CR 707.2): "loses all abilities" removes it whenever that began.</summary>

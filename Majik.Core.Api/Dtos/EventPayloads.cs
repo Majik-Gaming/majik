@@ -80,6 +80,9 @@ public sealed record CardMovedPayload(
 
 public sealed record PermanentFaceChangedPayload(Guid PermanentId, string Kind, CardSnapshotDto Before, CardSnapshotDto After);
 
+/// <summary>Both identifiers are public once the permanent has turned face up.</summary>
+public sealed record PermanentTurnedFaceUpPayload(Guid FaceDownId, Guid CardId);
+
 /// <summary>
 /// CR 120 — a player drawing a card (Library → Hand). Dual-shape: the
 /// owner sees identity (<see cref="CardId"/> etc.); a non-owner viewer

@@ -28,10 +28,10 @@ namespace Majik.Core.Effects;
 /// <b>Face-down primitive.</b> Manifested cards become
 /// <see cref="ManifestedCreature"/> wrappers — 2/2 face-down creatures
 /// that keep a reference to the underlying card. If the underlying card
-/// is a creature, a <see cref="FaceDownActivatedAbility"/> is granted on
-/// the wrapper carrying the underlying creature's printed mana cost; on
-/// activation it swaps the wrapper out for the underlying creature
-/// (CR 708.6 / CR 701.31c). This is the same wrapper + turn-face-up
+/// is a creature, its controller may turn it face up any time they have
+/// priority for its mana cost (CR 701.40b), a special action that uses no
+/// stack (CR 116.2b, <see cref="Majik.Core.Game.TurnFaceUp"/>), not an
+/// ability the wrapper has. This is the same wrapper + turn-face-up
 /// shape manifest dread already ships — only the library-look step
 /// differs, so the wrapper-construction logic is shared via
 /// <see cref="ManifestCard"/>.
@@ -73,9 +73,9 @@ public static class ManifestEffect
     /// dread (CR 701.59): wrap <paramref name="card"/> — which has
     /// already been removed from its previous zone — in a face-down 2/2
     /// <see cref="ManifestedCreature"/> under
-    /// <paramref name="controller"/>, granting the "turn face up for its
-    /// mana cost" activated ability (CR 708.6) iff the underlying card is
-    /// a creature (CR 701.31c / CR 701.59c), and put the wrapper onto
+    /// <paramref name="controller"/>, which may turn it face up for its mana
+    /// cost as a special action (CR 116.2b, 701.40b) iff the underlying card is
+    /// a creature card, and put the wrapper onto
     /// <paramref name="controller"/>'s battlefield.
     /// </summary>
     internal static ManifestedCreature ManifestCard(
@@ -89,30 +89,6 @@ public static class ManifestEffect
         wrapper.SetController(controller);
         // CR 302.1 — creatures entering the battlefield have summoning
         // sickness; wrapper inherits this from Permanent's ctor default.
-
-        // If the underlying card is a creature, grant the "turn face up
-        // for its mana cost" activated ability (CR 701.31c / CR 708.6).
-        if (CurrentTypes.HasType(card, CardType.Creature))
-        {
-            var manaCost = card.ManaCost;
-            var cost = string.IsNullOrWhiteSpace(manaCost)
-                ? new ManaCostCost(Majik.Core.ValueObjects.ManaCost.Zero)
-                : new ManaCostCost(manaCost);
-
-            ManifestedCreature wrapperRef = wrapper;
-            ZoneService? zonesRef = zones;
-            var flipEffect = new Effect(
-                $"Turn face up: restore {card.Name}",
-                () => wrapperRef.TryTurnFaceUp(zonesRef));
-
-            var turnFaceUp = new FaceDownActivatedAbility(
-                source: wrapper,
-                controller: controller,
-                costs: new ICost[] { cost },
-                effects: new IEffect[] { flipEffect });
-
-            wrapper.AddAbility(turnFaceUp);
-        }
 
         // Underlying card is no longer in the library; stash it under the
         // wrapper (sentinel Exile zone) until the wrapper flips face-up.

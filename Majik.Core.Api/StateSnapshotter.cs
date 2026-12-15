@@ -440,12 +440,12 @@ public static class StateSnapshotter
     /// creature with no name, text, subtypes, colour or mana cost. Every viewer
     /// gets the object's own state (its id as they know it, its computed P/T, tapped, summoning sickness, counters,
     /// attachments) and <see cref="CardSnapshotDto.IsFaceDown"/>. Whoever may
-    /// look at it (CR 708.6: its controller; the spectator view) also gets the
-    /// represented card's name, the permanent's real abilities (so it can be
-    /// turned face up) and the card itself in <see cref="CardSnapshotDto.FaceDownCard"/>.
-    /// Anyone else sees only the abilities its face-down state grants
-    /// (e.g. cloak's ward {2}, CR 702.168a), never "turn face up" (which would
-    /// tell them it is a creature card).
+    /// look at it (CR 708.5: its controller; the spectator view) also gets the
+    /// represented card's name, the permanent's real abilities and the card itself in
+    /// <see cref="CardSnapshotDto.FaceDownCard"/>. Turning it face up is a special action, offered to
+    /// its controller alone in <see cref="LegalActionsDto.TurnFaceUpOptions"/> (CR 116.2b), never an
+    /// ability on the snapshot. Anyone else sees only the abilities its face-down state grants
+    /// (e.g. cloak's ward {2}, CR 702.168a).
     /// </summary>
     private static CardSnapshotDto SnapshotFaceDown(
         Permanent perm, PermanentFields f, IReadOnlyList<CardSnapshotDto> imprinted, Player? viewer)
@@ -471,7 +471,7 @@ public static class StateSnapshotter
             SummoningSickness: f.SummoningSickness,
             Abilities: looks
                 ? f.Abilities
-                : SnapshotAbilities(perm, perm.EffectiveAbilities.Where(a => a is not FaceDownActivatedAbility), viewer),
+                : SnapshotAbilities(perm, perm.EffectiveAbilities, viewer),
             ProducedManaColors: "",
             Counters: f.Counters,
             ImprintedCards: imprinted,
