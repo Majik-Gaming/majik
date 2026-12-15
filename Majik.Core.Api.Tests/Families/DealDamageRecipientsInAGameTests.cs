@@ -1,4 +1,7 @@
+using System.Text.Json;
 using FluentAssertions;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -88,21 +91,35 @@ public sealed class DealDamageRecipientsInAGameTests
         game.Bob.LifeTotal.Should().Be(20);
     }
 
+    private static void Animate(Permanent walker)
+    {
+        var effects = walker.Controller!.Game!.Services.Effects;
+        effects.Register(TypeEffects.Animation(walker, []));
+        effects.Register(PtEffects.AnimatedBasePt(walker, 3, 6));
+        walker.IsEffectivelyCreature().Should().BeTrue();
+        CurrentTypes.HasType(walker, Majik.Core.Cards.Types.CardType.Planeswalker).Should().BeTrue();
+    }
+
+    private static Planeswalker CreatureWalker(TestGame game)
+    {
+        var walker = (Planeswalker)game.Place(game.Alice, Walker);
+        Animate(walker);
+        return walker;
+    }
+
     [Fact]
     public async Task ACreatureThatIsAlsoAPlaneswalker_LosesLoyaltyAndIsMarked_InOneEvent()
     {
         using var game = new TestGame();
-        // A creature (with hexproof, so its controller aims at it) on its controller's turn while it has a loyalty counter.
-        var kaito = (Planeswalker)game.Place(game.Alice, "Kaito, Bane of Nightmares");
-        kaito.IsEffectivelyCreature().Should().BeTrue();
-        var before = kaito.Loyalty;
+        var walker = CreatureWalker(game);
+        var before = walker.Loyalty;
         var hits = game.Record<DamageDealtEvent>();
 
-        await Cast(game, game.Alice, 3, kaito);
+        await Cast(game, game.Alice, 3, walker);
         await game.ResolveAsync();
 
         hits.Should().ContainSingle("one damage event for the one permanent (CR 120.3)").Which.Amount.Should().Be(3);
-        (kaito.Loyalty, kaito.MarkedDamage).Should().Be((before - 3, 3), "both results (CR 120.3c, 120.3e)");
+        (walker.Loyalty, walker.MarkedDamage).Should().Be((before - 3, 3), "both results (CR 120.3c, 120.3e)");
         game.Alice.LifeTotal.Should().Be(20);
     }
 
@@ -110,33 +127,109 @@ public sealed class DealDamageRecipientsInAGameTests
     public async Task APreventionOfDamageToPlaneswalkers_StopsBothResultsOfACreaturePlaneswalker()
     {
         using var game = new TestGame();
-        var kaito = (Planeswalker)game.Place(game.Alice, "Kaito, Bane of Nightmares");
-        var before = kaito.Loyalty;
+        var walker = CreatureWalker(game);
+        var before = walker.Loyalty;
         var asked = new List<DamageIntent>();
         game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
             (i, _) => { asked.Add(i); return i.TargetPlaneswalker is not null; }, (_, _) => null, tag: "prevent to planeswalkers"));
         var hits = game.Record<DamageDealtEvent>();
 
-        await Cast(game, game.Alice, 3, kaito);
+        await Cast(game, game.Alice, 3, walker);
         await game.ResolveAsync();
 
         asked.Should().ContainSingle("one intent for the permanent");
         hits.Should().BeEmpty();
-        (kaito.Loyalty, kaito.MarkedDamage).Should().Be((before, 0), "all of it is prevented, the loyalty as the marks (CR 615.1)");
+        (walker.Loyalty, walker.MarkedDamage).Should().Be((before, 0), "all of it is prevented, the loyalty as the marks (CR 615.1)");
     }
 
     [Fact]
     public async Task APreventionOfDamageToCreatures_StopsBothResultsOfACreaturePlaneswalkerToo()
     {
         using var game = new TestGame();
-        var kaito = (Planeswalker)game.Place(game.Alice, "Kaito, Bane of Nightmares");
-        var before = kaito.Loyalty;
+        var walker = CreatureWalker(game);
+        var before = walker.Loyalty;
         game.Services.Replacements.Register(new LambdaReplacement<DamageIntent>(
             (i, _) => i.TargetCreature is not null, (_, _) => null, tag: "prevent to creatures"));
 
-        await Cast(game, game.Alice, 3, kaito);
+        await Cast(game, game.Alice, 3, walker);
         await game.ResolveAsync();
 
-        (kaito.Loyalty, kaito.MarkedDamage).Should().Be((before, 0));
+        (walker.Loyalty, walker.MarkedDamage).Should().Be((before, 0));
+    }
+
+    [Fact]
+    public async Task TransformedAjaniMadeACreature_TakesBothResultsOfOneShock()
+    {
+        const string ajani = "Ajani, Nacatl Pariah";
+        var table = LiveTable.Create(new Seat(Hand: [ajani, "Lightning Bolt", "Shock"],
+            Battlefield: ["Plains", "Plains", "Mountain", "Mountain"]), new Seat());
+        using var facade = table.Facade;
+        var walker = (Permanent)table.In(table.Alice, ZoneType.Hand, ajani);
+        var bolt = table.In(table.Alice, ZoneType.Hand, "Lightning Bolt");
+        var shock = table.In(table.Alice, ZoneType.Hand, "Shock");
+        table.TargetAnswer = _ => new ChooseTargetsCommand([shock.Zone == ZoneType.Stack
+            ? walker.InstanceId : table.In(table.Alice, ZoneType.Battlefield, "Cat Warrior").InstanceId]);
+        var hits = new List<DamageDealtEvent>();
+        facade.EventBus.Subscribe<DamageDealtEvent>(e => { if (e.TargetCard == walker) hits.Add(e); });
+        (int? Loyalty, int Marked)? after = null;
+        table.Observe = _ =>
+        {
+            if (shock.Zone == ZoneType.Graveyard) after ??= (walker.GetEffectiveLoyalty(), walker.MarkedDamage);
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(walker), () => LiveTable.Cast(bolt), () =>
+        {
+            walker.MdfcState!.IsBackFace.Should().BeTrue();
+            walker.GetEffectiveLoyalty().Should().Be(3);
+            Animate(walker);
+            return LiveTable.Cast(shock);
+        }));
+
+        table.Problems.Should().BeEmpty();
+        hits.Should().ContainSingle().Which.Amount.Should().Be(2);
+        after.Should().Be(((int?)1, 2), "CR 712.8e, 120.3c, 120.3e");
+    }
+
+    [Fact]
+    public async Task SavedGame_ReplaysOneBoltAndBothResults()
+    {
+        static LiveTable Position()
+        {
+            var table = LiveTable.Create(new Seat(Hand: ["Lightning Bolt"], Battlefield: ["Mountain", Walker]), new Seat());
+            Animate((Permanent)table.In(table.Alice, ZoneType.Battlefield, Walker));
+            return table;
+        }
+
+        var table = Position();
+        using var game = table.Facade;
+        var walker = (Planeswalker)table.In(table.Alice, ZoneType.Battlefield, Walker);
+        var bolt = table.In(table.Alice, ZoneType.Hand, "Lightning Bolt");
+        table.PreferTargets.Add(walker.InstanceId);
+        var original = new List<DamageDealtEvent>();
+        game.EventBus.Subscribe<DamageDealtEvent>(original.Add);
+        GameSnapshot? checkpoint = null;
+        table.Observe = prompt =>
+        {
+            if (checkpoint != null || bolt.Zone != ZoneType.Graveyard ||
+                !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))) return;
+            (walker.Loyalty, walker.MarkedDamage).Should().Be((2, 3));
+            checkpoint = game.SaveSnapshot();
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(bolt)));
+        table.Problems.Should().BeEmpty();
+        checkpoint.Should().NotBeNull();
+        original.Should().ContainSingle().Which.Amount.Should().Be(3);
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(checkpoint))!;
+        var replayed = new List<DamageDealtEvent>();
+        using var restored = await GameFacade.FromSnapshot(saved, () => Position().Facade,
+            onFacadeCreated: f => f.EventBus.Subscribe<DamageDealtEvent>(replayed.Add)).WaitAsync(HangGuard.Bound);
+        var copy = restored.Alice.Zones.Battlefield.GetCards().OfType<Planeswalker>().Single();
+        (copy.Loyalty, copy.MarkedDamage).Should().Be((2, 3));
+        var hit = replayed.Should().ContainSingle().Which;
+        hit.Amount.Should().Be(3);
+        hit.TargetCard.Should().BeSameAs(copy);
+        hit.SourceCard!.Name.Should().Be("Lightning Bolt");
     }
 }

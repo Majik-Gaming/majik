@@ -181,7 +181,13 @@ and the resolution waits for the answer with nothing dealt and no change checkpo
 there. While a spell resolves, the controller of its damage is the spell's, so a copy made by another player is that player's
 (CR 707.10): lifelink's gain, infect's poison and "sources you control" read it from `DamageSourceInfo`.
 
-What the damage does is read from what the recipient is now (CR 613.1d, 711), never from the C# class that was built, in one place (`DamageFunnel.RecipientKindsOf`): a player loses life or, from an infect source, gets poison counters (CR 120.3a-b); a planeswalker loses that much loyalty (120.3c); a creature has -1/-1 counters put on it by a wither or infect source and otherwise the damage is marked (120.3d-e), and deathtouch flags it; a battle loses defense (120.3h); lifelink gains the amount for the source's controller besides (120.3f). A permanent that is several (Kaito on his controller's turn, a transformed card made a creature) takes every result from the one damage event, and its one `DamageIntent` names each kind, so a prevention or replacement keyed on any of them sees it. A spell's own keywords are not read yet (Majik-Gaming/majik#6159).
+A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
+`DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
+all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
+A planeswalker loses loyalty (120.3c), a creature gets -1/-1 counters from wither or infect or has
+damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For example, if an effect
+adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
+gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 

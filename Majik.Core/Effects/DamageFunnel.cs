@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -13,7 +14,7 @@ namespace Majik.Core.Effects;
 /// <list type="number">
 ///   <item>the source is the explicit one when the caller has it, otherwise
 ///   the source of the spell or ability resolving on this flow
-///   (<see cref="DamageSourceScope"/>, CR 609.7 / 120.1). Damage with no
+///   (<see cref="DamageSourceScope"/>, CR 120.1, 120.7). Damage with no
 ///   determinable source is reported (<see cref="DamageWithoutSourceEvent"/>)
 ///   and dealt unreplaced, never silently given a null source;</item>
 ///   <item>a <see cref="DamageIntent"/> carrying combat or noncombat and what
@@ -157,7 +158,7 @@ public static class DamageFunnel
                     var replaced = bus.Apply(intent);
                     if (replaced is null || replaced.Amount <= 0) return default;
                     amount = replaced.Amount;
-                    // A replacement may redirect the damage (CR 615.8, 616).
+                    // A replacement may redirect the damage (CR 614.9, 616).
                     target = replaced.Target ?? target;
                 }
             }
@@ -198,7 +199,7 @@ public static class DamageFunnel
             var replaced = await bus.ApplyAsync(intent, context).ConfigureAwait(false);
             if (replaced is null || replaced.Amount <= 0) return default;
             amount = replaced.Amount;
-            // A replacement may redirect the damage (CR 615.8, 616).
+            // A replacement may redirect the damage (CR 614.9, 616).
             target = replaced.Target ?? target;
             // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
             if (!CanBeDealt(target, amount)) return default;
@@ -322,14 +323,14 @@ public static class DamageFunnel
         card is not null && (CurrentTypes.HasType(card, Cards.Types.CardType.Instant) || CurrentTypes.HasType(card, Cards.Types.CardType.Sorcery));
 
     /// <summary>The intent for a target, or null for a shape the bus does not
-    /// key on (a permanent that is neither a creature nor a planeswalker).</summary>
+    /// key on (a permanent that is not a creature, planeswalker or battle).</summary>
     public static DamageIntent? IntentFor(object target, int amount, object source, bool combat, DamageSourceInfo? info = null)
     {
         info ??= DamageSourceInfo.Of(source);
         DamageIntent? intent = target switch
         {
-            // CR 120.3 — a permanent is a recipient of each kind it is now (CR 613.1d, 711), whatever class the
-            // engine built it as: a creature that is also a planeswalker (Kaito, or a transformed card made a
+            // CR 120.3 — a permanent is a recipient of each kind it is now (CR 613.1d, 712.8e), whatever class the
+            // engine built it as: a creature that is also a planeswalker (such as a transformed card made a
             // creature) is one recipient of both, in this one intent. A permanent that is none of them
             // (a plain artifact) is no recipient the bus keys on.
             Permanent p when RecipientKindsOf(p) is var kinds && kinds != RecipientKinds.None
@@ -362,25 +363,21 @@ public static class DamageFunnel
     }
 
     /// <summary>
-    /// The one reading of what a permanent is, as a recipient of damage: from its current types (CR 613.1d), the
-    /// planeswalker class and a loyalty body (CR 711) alike, never from the C# class alone. A creature front face
-    /// that has transformed into its planeswalker face is not a creature (CR 712.8e) unless an effect makes it one.
+    /// Read the current type line (CR 613.1d, 712.8e). Printed loyalty alone does
+    /// not make a permanent a planeswalker (CR 205.1a).
     /// </summary>
     private static RecipientKinds RecipientKindsOf(Permanent p)
     {
+        var types = CurrentTypes.Types(p);
         var kinds = RecipientKinds.None;
-        if (p.IsEffectivelyCreature()) kinds |= RecipientKinds.Creature;
-        if (p.IsEffectivePlaneswalker()) kinds |= RecipientKinds.Planeswalker;
-        if (p.IsBattle) kinds |= RecipientKinds.Battle;
+        if (types.Contains(CardType.Creature)) kinds |= RecipientKinds.Creature;
+        if (types.Contains(CardType.Planeswalker)) kinds |= RecipientKinds.Planeswalker;
+        if (types.Contains(CardType.Battle)) kinds |= RecipientKinds.Battle;
         return kinds;
     }
 
     private static int Apply(object target, int amount, object? source, bool combat, DamageSourceInfo? info, List<LifeChangedEvent> lifeChanges)
     {
-        // CR 120.3h also applies when the Battle has another card type.
-        if (target is Permanent { IsBattle: true } battle)
-            Services.CountersService.Remove(battle, Counters.CounterType.Defense, amount);
-
         switch (target)
         {
             case Player p:
@@ -392,12 +389,14 @@ public static class DamageFunnel
                 if (info?.PoisonToPlayers == true) poison = amount;
                 else if (p.ApplyLifeLoss(amount) is { } lost) lifeChanges.Add(lost);
                 // CR 120.3, 702.164c — toxic: combat damage also gives its
-                // total toxic value, to the player dealt it (CR 614.9).
+                // total toxic value, to the player dealt it (CR 120.3g).
                 if (combat) poison += info?.Toxic ?? 0;
                 if (poison > 0) p.AddPoisonCounters(poison, putBy: info?.Controller, byEffect: false);
                 break;
             case Permanent p:
-                ApplyToPermanent(p, amount, info);
+                var kinds = RecipientKindsOf(p);
+                if (kinds == RecipientKinds.None) return 0; // CR 120.1a
+                ApplyToPermanent(p, kinds, amount, info);
                 break;
             default:
                 return 0;
@@ -417,31 +416,33 @@ public static class DamageFunnel
     }
 
     /// <summary>
-    /// CR 120.3 — the results of damage to a permanent, one for each kind of recipient it is now
-    /// (<see cref="RecipientKindsOf"/>), so a permanent that is several takes all of them from the one event:
-    /// a planeswalker loses that much loyalty (120.3c); a creature has -1/-1 counters put on it by a wither or
-    /// infect source (120.3d, 702.80a, 702.90c) and otherwise the damage is marked on it (120.3e), and a source with
-    /// deathtouch has it destroyed (702.2b, 704.5h). The defense a battle loses (120.3h) is taken off before.
-    /// A permanent that is none of them keeps the damage marked, as before.
+    /// CR 120.3, 120.4c — take all the results for the same recipient. Read its types before
+    /// removing any counters, since removing one can change what the permanent is.
     /// </summary>
-    private static void ApplyToPermanent(Permanent p, int amount, DamageSourceInfo? info)
+    private static void ApplyToPermanent(Permanent p, RecipientKinds kinds, int amount, DamageSourceInfo? info)
     {
-        var kinds = RecipientKindsOf(p);
-        // It was dealt damage whatever it is (CR 120.3, "was dealt damage this turn").
-        p.RecordDamageDealt(amount);
+        if (kinds.HasFlag(RecipientKinds.Battle))
+            Services.CountersService.Remove(p, Counters.CounterType.Defense, amount); // CR 120.3h, 310.6
         if (kinds.HasFlag(RecipientKinds.Planeswalker))
-            p.RemoveTransientLoyalty(amount);
-        if (kinds.HasFlag(RecipientKinds.Creature) || (kinds & (RecipientKinds.Planeswalker | RecipientKinds.Battle)) == 0)
+            Services.CountersService.Remove(p, Counters.CounterType.Loyalty, amount); // CR 120.3c, 306.8
+
+        if (!kinds.HasFlag(RecipientKinds.Creature))
         {
-            if (info?.MinusCountersToCreatures == true)
-                // The counters are put on it, so they can be replaced (CR 614.1a); the damage was dealt either way.
-                Services.CountersService.Add(
-                    p, Counters.CounterType.MinusOneMinusOne, amount, replacements: null, byEffect: false,
-                    putBy: info?.Controller);
-            else
-                p.MarkDamage(amount);
-            MarkDeathtouch(p, info);
+            p.RecordDamageDealt(amount);
+            return;
         }
+
+        if (info?.MinusCountersToCreatures == true)
+        {
+            // CR 120.3d, 702.80a, 702.90c — replacing the counters does not undo the damage.
+            p.RecordDamageDealt(amount);
+            Services.CountersService.Add(
+                p, Counters.CounterType.MinusOneMinusOne, amount, replacements: null, byEffect: false,
+                putBy: info.Controller);
+        }
+        else
+            p.MarkDamage(amount); // CR 120.3e, 120.6 — also records the damage.
+        MarkDeathtouch(p, info);
     }
 
     // CR 702.2b / 704.5h — any nonzero damage from a deathtouch source.
