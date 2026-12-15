@@ -6,18 +6,49 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// "Draw a card." / "Draw two cards." as the one line of an instant or sorcery (CR 121.1). The parameter is the
-/// number of cards, 1 to 5. The line is the whole spell ability (CR 113.3a): its definition form is a targetless
-/// <see cref="SpellDef"/> that draws that many cards for the spell's controller as it resolves (CR 608.2c, 121.2), and the
-/// family writes it itself (<see cref="IAbilitySourceWriter"/>, #5990).
+/// "Draw a card." / "Draw two cards." as a paragraph of an instant or sorcery with one face (CR 121.1). The parameter is
+/// the number of cards, 1 to 5. The paragraph is read whatever the card's other paragraphs say: they are other instructions
+/// of the same spell, done in printed order as it resolves (CR 608.2c), each with a proof of its own, so a card is proved only
+/// when every paragraph is (<c>PlaysFamily</c>'s <c>Plays</c> decides which of these paragraphs the games play). Whoever
+/// controls the spell draws, one card at a time, as it resolves (CR 109.5, 121.1, 121.2); the library, the draw limits and the
+/// replacements are the shared draw path's (CR 121.2a, 121.2b, 121.6, 614). When the paragraph is the card's only one it is the
+/// whole spell ability (CR 113.3a): its definition form is a targetless <see cref="SpellDef"/> that draws that many cards for
+/// the spell's controller as it resolves (CR 608.2c, 121.2), and the family writes it itself (<see cref="IAbilitySourceWriter"/>,
+/// #5990). A card with other paragraphs gets a definition only when every other paragraph has a definition form of its own
+/// that composes with the spell (a second spell is refused with its line number); the generator names the paragraph that
+/// blocks it, and until then the card is built from its text.
 /// </summary>
-public sealed class DrawCardsFamily() : WholeLineFamily("draw-cards", "CR 121.1"), IAbilitySourceWriter
+public sealed class DrawCardsFamily : WholeLineFamily, IAbilitySourceWriter
 {
+    /// <summary>The partition of a paragraph that draws one card.</summary>
+    public const string One = "1";
+
+    /// <summary>The partition of a paragraph that draws more than one card (the second attempt and what limits it).</summary>
+    public const string More = "more than 1";
+
+    public DrawCardsFamily() : base("draw-cards", "CR 121.1", "CR 121.2", "CR 121.4", "CR 121.6", "CR 608.2c", "CR 109.5",
+        "CR 113.3a", "CR 614.6", "CR 707.10") => Info = Info with
+    {
+        Item = "Majik-Gaming/majik#5969",
+        DependsOn = ["Majik-Gaming/majik#5989", "Majik-Gaming/majik#5998", "Majik-Gaming/majik#5990"],
+        Form = ProofForm.Scenarios,
+        Partitions = [One, More],
+    };
+
+    /// <summary>The partition of a reading: <see cref="One"/> card, or <see cref="More"/>.</summary>
+    public static string PartitionOf(LineReading reading) => reading.Parameters == "1" ? One : More;
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is not null && LineText.IsInstantOrSorcery(card)
+        card is not null && IsOneFaceInstantOrSorcery(card)
         && FixedDraw.Read(text) is { } n
             ? new LineReading(Name, n.ToString(CultureInfo.InvariantCulture))
             : null;
+
+    // The paragraph is read on a card of one face that is an instant or a sorcery, whatever its other paragraphs say: they
+    // are other instructions of the same spell (CR 608.2c) with proofs of their own. A face of a card with several is another
+    // card's face (CR 712, 715): its paragraph is no instruction of this one-face reading.
+    private static bool IsOneFaceInstantOrSorcery(CardEntity card) =>
+        LineText.HasOneFace(card) && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"));
 
     protected override string? PrintLine(LineReading reading) =>
         CountOf(reading) is { } n ? FixedDraw.Print(n) : null;

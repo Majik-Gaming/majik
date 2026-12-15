@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aggressive Urge	hash	1147f511a2edfe19	
+Aggressive Urge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Aggressive Urge	1	family:target-creature-gets(+1/+1)	Target creature gets +1/+1 until end of turn.
+Aggressive Urge	2	family:draw-cards(1)	Draw a card.

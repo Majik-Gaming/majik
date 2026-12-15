@@ -109,7 +109,7 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
             // counter loss is picked up by the PlayerLife SBA on the next
             // pass (CR 704.5c).
             // CR 120.3b — the source's controller gives the player the counters.
-            player.AddPoisonCounters(amount, putBy: DamageSourceInfo.Of(intent.Source).Controller, byEffect: false);
+            player.AddPoisonCounters(amount, putBy: intent.SourceController, byEffect: false);
             return null;
         }
 
@@ -120,7 +120,7 @@ public sealed class InfectDamageReplacement : IReplacementEffect<DamageIntent>
             // SBA pairs them off.
             Services.CountersService.Add(
                 creature, CounterType.MinusOneMinusOne, amount, replacements: null, byEffect: false,
-                putBy: DamageSourceInfo.Of(intent.Source).Controller);
+                putBy: intent.SourceController);
             return null;
         }
 

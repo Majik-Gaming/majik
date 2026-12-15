@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shocking Grasp	hash	13c015718c5d9f22	
+Shocking Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Shocking Grasp	1	family:target-creature-gets(-2/-0)	Target creature gets -2/-0 until end of turn.
+Shocking Grasp	2	family:draw-cards(1)	Draw a card.

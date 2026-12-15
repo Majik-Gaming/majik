@@ -430,10 +430,13 @@ public sealed class FixedDrawReplacementInAGameTests(ITestOutputHelper output)
         game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task ARecordedDredgeAnswerReplaysTheSameDraw()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGameWithDredgeReplaysTheSameDrawAndDeparture(bool oneSeatConcedes)
     {
         var decisions = new List<BotDecisionRecord>();
+        var departures = new List<DepartureInput>();
         string liveState;
         string[] liveLog;
         string[] liveEvents;
@@ -445,17 +448,21 @@ public sealed class FixedDrawReplacementInAGameTests(ITestOutputHelper output)
             await Cast(live, live.Alice, "Divination");
             var drawn = live.Record<CardDrawnEvent>();
             var log = Watch(live);
-            live.Script(live.Alice).QueueYesNo(true);
+            live.Game.RecordDeparture = departures.Add;
+            // Both replay agents answer intent-only optional prompts by policy (#5188).
             live.SetAgent(live.Alice, new RecordingPlayerAgent(live.Script(live.Alice), entry =>
             {
                 decisions.Add(entry);
                 return Task.CompletedTask;
             }));
+            if (oneSeatConcedes) _ = live.Game.ConcedeWhenNextChecked(live.Carol);
 
             await live.ResolveAsync();
 
             AssertDredged(live.Alice, imp, top, drawn, 1);
             DredgePrompts(log).Should().ContainSingle();
+            live.Carol.HasLost.Should().Be(oneSeatConcedes);
+            departures.Should().HaveCount(oneSeatConcedes ? 1 : 0);
             liveState = Fingerprint(live.Game);
             liveLog = log.Lines.ToArray();
             liveEvents = Draws(drawn);
@@ -469,9 +476,20 @@ public sealed class FixedDrawReplacementInAGameTests(ITestOutputHelper output)
         var replayLog = Watch(replay);
         var agent = new ScriptedPlayerAgent(decisions);
         replay.SetAgent(replay.Alice, agent);
+        if (oneSeatConcedes)
+        {
+            var departure = departures.Single();
+            replay.Game.ReplayDeparture = (point, order) =>
+            {
+                if (point != departure.Point || order != departure.Order) return 0;
+                _ = replay.Game.QueueDeparture(replay.Players[departure.Seat], departure.Reason);
+                return 1;
+            };
+        }
         await replay.ResolveAsync();
 
         agent.Consumed.Should().Be(decisions.Count);
+        replay.Carol.HasLost.Should().Be(oneSeatConcedes);
         replayLog.Lines.Should().Equal(liveLog);
         Draws(replayDrawn).Should().Equal(liveEvents);
         Fingerprint(replay.Game).Should().Be(liveState);
