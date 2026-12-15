@@ -1,0 +1,4 @@
+card	line	proved by	text
+The Terror of Serpent's Pass	hash	ac3b1f0bfe07c74a	
+The Terror of Serpent's Pass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Legendary Creature — Serpent 8/8
+The Terror of Serpent's Pass	1	family:static-keyword(hexproof)	Hexproof

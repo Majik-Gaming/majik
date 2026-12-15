@@ -14,9 +14,10 @@
   "loyalty": null,
   "abilities": {
     "keyword": {
-      "count": 1,
+      "count": 2,
       "list": [
-        "Annihilator"
+        "Annihilator",
+        "AttacksEachCombat"
       ]
     },
     "mana": {

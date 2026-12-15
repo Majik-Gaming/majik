@@ -1,6 +1,7 @@
 key	owner
 row:4a014063ab17	#5908
 family:pay-and-tap-target	#5908
+family:attack-each-combat	#5927
 family:enters-gain-life	#5905
 unit:definition	#4625
 family:equip	#5337
@@ -19,6 +20,7 @@ starts:Delirium — 	#4890
 starts:Domain — 	#4890
 starts:Raid — 	#4890
 family:combat-keyword	#5882
+family:static-keyword	#5945
 row:101348383e7b	#5906
 row:f4bbe66dee6c	#5906
 row:81ae17281c14	#5906

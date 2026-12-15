@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benthic Giant	hash	530860d7f50b2340	
+Benthic Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Giant 4/5
+Benthic Giant	1	family:static-keyword(hexproof)	Hexproof
