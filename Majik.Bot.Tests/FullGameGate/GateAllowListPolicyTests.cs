@@ -7,8 +7,8 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// <summary>
 /// #4199 — the gate's rule for allow-list entries, for both lists: NEW fails;
 /// GONE warns while its item is open and fails as stale once its item is closed,
-/// locally and in CI alike (#5060). Main pushes write every GONE entry for the
-/// rolling item.
+/// locally and in CI alike (#5060). Unreadable items only fail the daily
+/// gate (#6206). Main pushes write every GONE entry for the rolling item.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class GateAllowListPolicyTests
@@ -24,9 +24,10 @@ public sealed class GateAllowListPolicyTests
     [Fact]
     public void ANewEntry_Fails()
     {
-        var verdict = GateAllowListPolicy.Judge(["nochange NoChange|Cast|Wild Nacatl", "signature Fault|X"], [], NeverAsked);
+        var verdict = GateAllowListPolicy.Judge(
+            ["nochange NoChange|Cast|Wild Nacatl", "signature Fault|X", "signature ZoneIntegrity|Y"], [], NeverAsked);
 
-        verdict.Failures.Should().HaveCount(2).And.OnlyContain(f => f.StartsWith("NEW "));
+        verdict.Failures.Should().HaveCount(3).And.OnlyContain(f => f.StartsWith("NEW "));
         verdict.Warnings.Should().BeEmpty();
     }
 
@@ -52,15 +53,34 @@ public sealed class GateAllowListPolicyTests
     }
 
     [Fact]
-    public void AGoneEntryWithNoItemOrAnUnreadableItem_Warns()
+    public void AllTrackedEntriesUnreadable_WarnWithReasons()
     {
-        var legitimateNoOp = new GoneEntry("nochange", "NoChange|Cast|Pyroclasm", null);
-        var verdict = GateAllowListPolicy.Judge([], [legitimateNoOp, GoneNoChange], Unknown);
+        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, GoneSignature], Unknown,
+            whyUnread: _ => "HTTP 502 Bad Gateway");
 
         verdict.Failures.Should().BeEmpty();
-        verdict.Warnings.Should().HaveCount(2);
-        verdict.Warnings.Should().Contain(w => w.Contains("Pyroclasm") && w.Contains("no item"));
-        verdict.Warnings.Should().Contain(w => w.Contains("Spell Snare") && w.Contains("state unknown"));
+        verdict.Warnings.Should().HaveCount(2).And.OnlyContain(w => w.StartsWith("UNREADABLE ") && w.Contains("HTTP 502"));
+    }
+
+    [Theory]
+    [InlineData("signature Fault|X")]
+    [InlineData("signature ZoneIntegrity|Y")]
+    public void ANewGameFailureAndAnUnreadableItem_FailOnTheNewOne(string gameFailure)
+    {
+        var verdict = GateAllowListPolicy.Judge([gameFailure], [GoneNoChange], Unknown);
+
+        verdict.Failures.Should().Equal($"NEW {gameFailure}");
+        verdict.Warnings.Should().ContainSingle().Which.Should().StartWith("UNREADABLE ").And.Contain("#3899");
+    }
+
+    [Fact]
+    public void AStaleEntryAndAnUnreadableItem_FailOnTheStaleOne()
+    {
+        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, GoneSignature],
+            issue => issue == GoneNoChange.Issue ? false : null);
+
+        verdict.Failures.Should().ContainSingle().Which.Should().StartWith("STALE ").And.Contain("#3899");
+        verdict.Warnings.Should().ContainSingle().Which.Should().StartWith("UNREADABLE ").And.Contain("#3545");
     }
 
     [Fact]
@@ -73,16 +93,29 @@ public sealed class GateAllowListPolicyTests
     }
 
     [Fact]
-    public void AnUnreadableItem_FailsInCi_AndSaysWhy_ButAnEntryWithNoItemStillWarns()
+    public void AllTrackedEntriesUnreadable_FailTheDailyGate_ButAnEntryWithNoItemStillWarns()
     {
         var legitimateNoOp = new GoneEntry("nochange", "NoChange|Cast|Pyroclasm", null);
-        var verdict = GateAllowListPolicy.Judge([], [legitimateNoOp, GoneNoChange], Unknown,
+        var verdict = GateAllowListPolicy.Judge([], [legitimateNoOp, GoneNoChange, GoneSignature], Unknown,
             unreadableFails: true, whyUnread: _ => "HTTP 502 Bad Gateway");
 
-        verdict.Failures.Should().ContainSingle().Which.Should()
-            .StartWith("UNREADABLE ").And.Contain("#3899").And.Contain("HTTP 502").And.Contain("not a new fault");
-        verdict.Warnings.Should().ContainSingle().Which.Should().Contain("Pyroclasm");
+        verdict.Failures.Should().HaveCount(2).And.OnlyContain(f => f.StartsWith("UNREADABLE ") && f.Contains("HTTP 502"));
+        verdict.Warnings.Should().ContainSingle().Which.Should().Contain("Pyroclasm").And.Contain("no item");
     }
+
+    [Theory]
+    [InlineData("warn", true, false)]   // the ci.yml gate step: the one way to be lenient in CI
+    [InlineData("fail", true, true)]    // the daily gate says so itself
+    [InlineData(null, true, true)]      // CI with no mode: strict
+    [InlineData("", true, true)]
+    [InlineData("Warn", true, true)]    // a misspelt value is not lenient
+    [InlineData("1", true, true)]
+    [InlineData("true", true, true)]
+    [InlineData(null, false, false)]    // a local run, maybe offline, warns (#5060)
+    [InlineData("warn", false, false)]
+    [InlineData("fail", false, true)]
+    public void TheModeIsStrictInCiUnlessItIsExactlyWarn(string? mode, bool inCi, bool fails) =>
+        GateAllowListPolicy.UnreadableFails(mode, inCi).Should().Be(fails);
 
     /// <summary>GitHub, answering from a script: no test here uses the network.</summary>
     private sealed class FakeGitHub(Func<string, int, HttpResponseMessage> answer) : HttpMessageHandler
@@ -179,10 +212,11 @@ public sealed class GateAllowListPolicyTests
         {
             var summary = Path.Combine(dir.FullName, "summary.md");
             var annotations = Path.Combine(dir.FullName, "warnings.txt");
-            GateAllowListPolicy.Publish(["GONE nochange NoChange|Cast|Spell Snare (#3899 is open): not reached"], summary, annotations);
+            var warnings = GateAllowListPolicy.Judge([], [GoneNoChange], Unknown).Warnings;
+            GateAllowListPolicy.Publish(warnings, summary, annotations);
 
-            File.ReadAllText(summary).Should().Contain("Full-game gate").And.Contain("Spell Snare");
-            File.ReadAllLines(annotations).Should().ContainSingle().Which.Should().Contain("Spell Snare");
+            File.ReadAllText(summary).Should().Contain("Full-game gate").And.Contain("UNREADABLE").And.Contain("Spell Snare");
+            File.ReadAllLines(annotations).Should().Equal(warnings);
 
             GateAllowListPolicy.Publish([], summary + ".none", annotations + ".none");
             File.Exists(summary + ".none").Should().BeFalse("no warnings, nothing written");
