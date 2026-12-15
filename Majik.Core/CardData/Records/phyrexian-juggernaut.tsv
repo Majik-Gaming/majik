@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Juggernaut	hash	c5bf191b66d43a97	
+Phyrexian Juggernaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Phyrexian Juggernaut 5/5
+Phyrexian Juggernaut	1	family:infect(this)	Infect
+Phyrexian Juggernaut	2	family:attack-each-combat(this)	This creature attacks each combat if able.

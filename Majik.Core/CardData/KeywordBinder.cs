@@ -1,8 +1,10 @@
 using System.Text.Json;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Parsing;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -25,6 +27,20 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class KeywordBinder
 {
+    private static void BindAttackRequirement(ICard card, CardEntity entity, Player controller)
+    {
+        // CR 604.1, 508.1d — the whole printed ability is intrinsic to this face.
+        if (entity.OracleText?.Contains(AttackEachCombatFamily.Sentence, StringComparison.Ordinal) != true
+            || !LineText.HasOneFace(entity) || !LineText.IsA(entity, "Creature")
+            || card.Abilities.OfType<KeywordAbility>().Any(k =>
+                string.Equals(k.Keyword, CombatAbilities.AttacksEachCombat, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        if (PrintedLines.Of(entity).Any(line => line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None }
+            && AttackEachCombatFamily.Matches(entity, line.Text)))
+            card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
+    }
+
     /// <summary>#3892 — adds the printed protection unless the card already
     /// has a protection from each of its qualities.</summary>
     internal static void BindPrintedProtection(ICard card, string from)
@@ -93,6 +109,7 @@ public static class KeywordBinder
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the keyword binder");
 
+        BindAttackRequirement(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         var prowessCount = 0;
         foreach (var kw in printedKeywords)

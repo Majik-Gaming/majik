@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plated Crusher	hash	ad04ffaa1992b00e	
+Plated Crusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Beast 7/6
+Plated Crusher	1	family:combat-keyword(trample)	Trample
+Plated Crusher	2	family:static-keyword(hexproof)	Hexproof

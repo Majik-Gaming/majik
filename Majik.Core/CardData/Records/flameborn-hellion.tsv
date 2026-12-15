@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flameborn Hellion	hash	f32dc3c442bd9584	
+Flameborn Hellion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Hellion 5/4
+Flameborn Hellion	1	family:combat-keyword(haste)	Haste
+Flameborn Hellion	2	family:attack-each-combat(this)	This creature attacks each combat if able.
