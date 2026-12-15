@@ -259,7 +259,7 @@ jobs:
   # banned-API check, Server.Tests, Bot.Tests), "gate" (the full-game gate,
   # which builds only Majik.Bot.Tests) and "guards" (tools/test-slot.sh --guards).
   # One job took 7 m 20 s of its 9 minute limit; the tests and gate legs are each
-  # about half of that. The limit is the guards leg's, the slowest.
+  # about half of that. Guards took 14 minutes on the first PR run.
   # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
   # run, so the guards leg runs exactly what a local --guards runs: every *.Tests*
   # project, Category=Guard, in the Debug configuration. The other legs test in
@@ -273,13 +273,19 @@ jobs:
       contents: read
       issues: read
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.limit }}
     env:
-      JOB_LIMIT_MIN: 20
+      JOB_LIMIT_MIN: ${{ matrix.limit }}
     strategy:
       fail-fast: false
       matrix:
-        leg: [tests, gate, guards]
+        include:
+          - leg: tests
+            limit: 9
+          - leg: gate
+            limit: 9
+          - leg: guards
+            limit: 20
     steps:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"

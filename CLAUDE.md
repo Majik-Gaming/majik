@@ -42,7 +42,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 ## Merging
 
 - A pull request leaves draft, is reviewed and is enqueued only on a green head; a red draft is its builder's.
-  A reviewer who pushes waits for CI on that head before enqueueing (owner, 2026-12-14).
+  After a conflict-only fix, regenerate and push. A reviewer who pushes waits for CI on that head
+  before enqueueing (owner, 2026-12-14).
 - Engine pull requests merge only through the merge queue on `main`: `gh pr merge <N> --squash --auto` once the
   checks pass (required: `build-test`, `dco`). No direct push, admin merge or bypass. If the queue removes a pull
   request, read the failed `merge_group` run, fix the branch and enqueue again. A workflow that produces a
