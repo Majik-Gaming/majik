@@ -84,7 +84,7 @@ internal static class CastCosts
             var proposed = optional[i];
             var own = proposed is SpliceOntoArcaneCost splice
                 ? SpliceOf(splice, card, caster)
-                : IsOptionalCostOf(proposed, card) ? proposed : null;
+                : IsOptionalCostOf(proposed, card, caster) ? proposed : null;
             if (own is null || !taken.Add(own is SpliceOntoArcaneCost s ? s.SplicedCard : own.GetType()))
             {
                 return $"Cannot cast {card.Name}: it has no additional cost \"{proposed.Description}\" to pay (CR 118.8, 601.2b).";
@@ -194,7 +194,7 @@ internal static class CastCosts
     }
 
     // CR 118.8 — the optional additional costs a player may announce.
-    private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card) => cost switch
+    private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster) => cost switch
     {
         // CR 702.33a / 702.33c
         KickerAdditionalCost kicker => ReferenceEquals(kicker.Card, card)
@@ -202,8 +202,8 @@ internal static class CastCosts
         MultikickerAdditionalCost multikicker => ReferenceEquals(multikicker.Card, card)
             && multikicker.PerKickCost.Equals(MultikickerAltCostProbe.DefaultLookup(card)),
         // CR 702.51a / 702.126a
-        ConvokeAdditionalCost convoke => ReferenceEquals(convoke.Source, card) && HasPaymentKeyword(card, "Convoke"),
-        ImproviseAdditionalCost improvise => ReferenceEquals(improvise.Source, card) && HasPaymentKeyword(card, "Improvise"),
+        ConvokeAdditionalCost convoke => ReferenceEquals(convoke.Source, card) && HasPaymentKeyword(card, caster, "Convoke"),
+        ImproviseAdditionalCost improvise => ReferenceEquals(improvise.Source, card) && HasPaymentKeyword(card, caster, "Improvise"),
         _ => false,
     };
 
@@ -223,8 +223,8 @@ internal static class CastCosts
         return new SpliceOntoArcaneCost(spell, spliced, own.Cost, own.Effects);
     }
 
-    private static bool HasPaymentKeyword(ICard card, string keyword) =>
-        TotalCostPayments.KindsOn(card).Any(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
+    private static bool HasPaymentKeyword(ICard card, Player caster, string keyword) =>
+        TotalCostPayments.KindsOn(card, caster).Any(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
 
     // CR 702.34a — the parts of the printed flashback cost that are not mana. A
     // flashback an effect gives the card has none of them.

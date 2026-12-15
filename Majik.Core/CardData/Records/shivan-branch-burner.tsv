@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Branch-Burner	hash	ac657589c98d63c2	
+Shivan Branch-Burner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 4/4
+Shivan Branch-Burner	1	family:convoke(convoke)	Convoke
+Shivan Branch-Burner	2	family:combat-keyword(flying;haste)	Flying, haste

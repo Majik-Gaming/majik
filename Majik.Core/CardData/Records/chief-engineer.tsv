@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chief Engineer	hash	39208aa2798ec152	
+Chief Engineer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Vedalken Artificer 1/3
+Chief Engineer	1	GrantedConvokeInAGameTests.ChiefEngineerGrantsConvokeToItsControllersArtifactSpells	Artifact spells you cast have convoke.

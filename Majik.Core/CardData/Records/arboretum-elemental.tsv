@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arboretum Elemental	hash	56e644a7dfb4cabc	
+Arboretum Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{G}{G} Creature — Elemental 7/5
+Arboretum Elemental	1	family:convoke(convoke)	Convoke
+Arboretum Elemental	2	family:static-keyword(hexproof)	Hexproof
