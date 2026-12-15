@@ -1,0 +1,180 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+[Trait("Category", "Guard")]
+public sealed class TargetedDamageWriterTests
+{
+    private static readonly TargetedDamageFamily Family = new();
+
+    private static CardEntity Spell(string text, string type = "Sorcery") =>
+        Row("Zz Fixture Flame", type, text, cost: "{2}{R}", power: null, toughness: null);
+
+    private static SpellDef Damage(int amount) =>
+        new(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)));
+
+    [Fact]
+    public void BatheInDragonfire_GeneratesOneFixedDamageSpellWithOneCreatureTarget()
+    {
+        var card = Written(Pool("Bathe in Dragonfire"));
+
+        var line = card.Lines.Should().ContainSingle().Subject;
+        line.Line.Should().Be(1);
+        line.Citation.Should().Be("family:targeted-damage(spell;4;creature)");
+        line.Abilities.Should().BeEmpty();
+        line.Spell.Should().Be(Damage(4));
+        card.Definition.Faces[0].Spell.Should().Be(line.Spell);
+        DefinitionSource.Write(card).Should().Contain("CardDefinition.Sorcery(CardName, \"{2}{R}\")")
+            .And.Contain(".Spell(static targets => targets.Target(TargetSpec.CreaturePermanent),")
+            .And.Contain("new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4))")
+            .And.NotContain("deals 4 damage");
+    }
+
+    [Fact]
+    public void EveryCreatureDamageParagraphInThePool_RoundTripsWithItsAmountSourceAndFace()
+    {
+        var rows = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
+        var amounts = new List<int>();
+        var faces = new List<string>();
+        foreach (var row in rows)
+        foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
+        {
+            var name = line.Face ?? row.Name;
+            var exact = Regex.Match(line.Text, @"\A(.+) deals ([0-9]+) damage to target creature\.\z");
+            var expected = exact.Success && exact.Groups[1].Value == name
+                && (line.Face is null ? IsSpellType(row.TypeLine) : row.Faces.Any(f => f.Name == line.Face && IsSpellType(f.TypeLine)));
+            var reading = Family.Read(row, line.RecordText);
+            if (!expected)
+            {
+                reading.Should().BeNull($"{row.Name} line {line.Number} is outside the surveyed wording");
+                continue;
+            }
+
+            var amount = int.Parse(exact.Groups[2].Value, CultureInfo.InvariantCulture);
+            amounts.Add(amount);
+            if (line.Face is not null) faces.Add(line.Face);
+            reading.Should().Be(new LineReading(Family.Name, $"spell;{amount};creature", name, line.Face));
+            Family.TryRender(reading!).Should().Be(line.RecordText);
+            Family.Uncite(Family.Cite(reading!), row).Should().Be(reading);
+            Family.DefineSpell(reading!).Should().Be(Damage(amount));
+            Family.Define(reading!).Should().BeNull();
+        }
+
+        amounts.GroupBy(n => n).OrderBy(g => g.Key).Select(g => (g.Key, g.Count())).Should()
+            .Equal((1, 2), (2, 3), (3, 6), (4, 17), (5, 16), (6, 3), (7, 2), (13, 1));
+        faces.Should().BeEquivalentTo(["Cut", "Dead", "Spew Flame"]);
+    }
+
+    private static bool IsSpellType(string? type) =>
+        (type ?? "").Split('—')[0].Split(' ').Any(t => t is "Instant" or "Sorcery");
+
+    [Theory]
+    [InlineData("Zz Fixture Flame deals 04 damage to target creature.")]
+    [InlineData("Zz Fixture Flame deals 2147483648 damage to target creature.")]
+    [InlineData("Zz Fixture Flame deals 0 damage to target creature.")]
+    [InlineData("Zz Fixture Flame deals X damage to target creature.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to up to one target creature.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature or planeswalker.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature with flying.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target player or planeswalker.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature. Exile it.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature, then draw a card.")]
+    [InlineData("Wrong Name deals 4 damage to target creature.")]
+    [InlineData("Choose one —\n• Zz Fixture Flame deals 4 damage to target creature.")]
+    [InlineData("LEVEL 1+\nZz Fixture Flame deals 4 damage to target creature.")]
+    public void AChangedParagraph_IsOutsideTheFamily(string text)
+    {
+        var card = Spell(text);
+        foreach (var line in PrintedLines.Of(card).Where(l => l.Number > 0))
+            Family.Read(card, line.RecordText).Should().BeNull();
+        Family.Read(card, "Zz Fixture Flame deals 4 damage to target creature.").Should().BeNull();
+    }
+
+    [Fact]
+    public void TheGeneratorChecksSiblingParagraphsAndTheLayoutSeparately()
+    {
+        const string damage = "Zz Fixture Flame deals 4 damage to target creature.";
+        Refused(Spell(damage + "\nZz unread rules line.")).Should().Equal("line 2 is not read whole by any family");
+        Refused(Spell(damage + "\nDraw a card.")).Should().ContainSingle().Which.Should().Contain("second spell ability");
+        Refused(Spell(damage, "Creature")).Should().Contain("line 1 is not read whole by any family");
+        Refused(Pool("Cut // Ribbons")).Should().ContainSingle().Which.Should().Contain("layout split");
+    }
+
+    [Fact]
+    public void AnyTargetKeepsItsNumericCitationAndItsOwnReader()
+    {
+        var card = Pool("Shock");
+        var text = PrintedLines.Of(card)[1].RecordText;
+        var legacy = new DamageToAnyTargetFamily();
+        var reading = legacy.Read(card, text);
+
+        Family.Read(card, text).Should().BeNull();
+        legacy.Cite(reading!).Should().Be("family:damage-to-any-target(2)");
+        legacy.Uncite(legacy.Cite(reading!), card).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("spell;04;creature")]
+    [InlineData("spell;2147483648;creature")]
+    [InlineData("spell;0;creature")]
+    [InlineData("spell;+4;creature")]
+    [InlineData("spell;4 ;creature")]
+    [InlineData("spell;4;any")]
+    [InlineData("trigger;4;creature")]
+    [InlineData("spell;4;creature;")]
+    public void NoncanonicalCitationParameters_HaveNoFrameOrPrint(string parameters)
+    {
+        var reading = new LineReading(Family.Name, parameters, "Zz Fixture Flame");
+
+        Family.TryRender(reading).Should().BeNull();
+        Family.DefineSpell(reading).Should().BeNull();
+        Family.Uncite(Family.Cite(reading)).Should().BeNull();
+    }
+
+    [Fact]
+    public void TheWriterMatchesTheWholeSpellIncludingItsTargetRulesAndEffectShape()
+    {
+        var writer = (IAbilitySourceWriter)Family;
+        var target = TargetSpec.CreaturePermanent;
+        var spell = Damage(4);
+
+        var call = writer.TryWriteSpell(spell, "One");
+        call.Should().NotBeNull();
+        call.Should().BeEquivalentTo(writer.TryWriteSpell(spell, "Another"));
+        foreach (var targets in new[] { Seq<TargetSpec>.Empty, Seq.Of(target, target), Seq.Of(TargetSpec.AnyTarget()),
+                     Seq.Of(TargetSpec.Creature()), Seq.Of(target with { Min = 0 }), Seq.Of(target with { Max = 2 }),
+                     Seq.Of(target with { Rules = target.Rules with { NotItsSource = true } }) })
+            writer.TryWriteSpell(new SpellDef(targets, spell.Effect), "Fixture").Should().BeNull();
+
+        foreach (var effect in new EffectDef[] { Damage(0).Effect, Damage(-1).Effect,
+                     new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.X()),
+                     new EffectDef.DealDamage(new Affected.Target(1), new QuantityDef.Fixed(4)),
+                     new EffectDef.DealDamage(new Affected.Target(0, Distributive: true), new QuantityDef.Fixed(4)),
+                     new EffectDef.Sequence(Seq.Of(spell.Effect, new EffectDef.Draw(new QuantityDef.Fixed(1)))) })
+            writer.TryWriteSpell(new SpellDef(spell.Targets, effect), "Fixture").Should().BeNull();
+    }
+
+    [Fact]
+    public void TheGeneratedFileIsByteStable_AndTheCompiledDefinitionMatches()
+    {
+        var row = Pool("Bathe in Dragonfire");
+        using var folder = new GeneratedFolder();
+        var run = folder.Run("--card", row.Name);
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        var file = "BatheInDragonfire.cs";
+        File.ReadAllBytes(Path.Combine(folder.Path, file)).Should()
+            .Equal(File.ReadAllBytes(Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file)));
+        Majik.Core.CardData.Defined.Generated.BatheInDragonfire.Definition.Should().Be(Written(row).Definition);
+    }
+}
