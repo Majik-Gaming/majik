@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frilled Oculus	hash	36770175594fab93	
+Frilled Oculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Homunculus 1/3
+Frilled Oculus	1	family:pump-until-end-of-turn(limited-self;2;2;{1}{G})	{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.

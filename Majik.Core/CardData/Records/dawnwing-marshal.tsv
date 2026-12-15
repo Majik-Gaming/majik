@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnwing Marshal	hash	8a5bbb8b71cf0815	
+Dawnwing Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Soldier 2/2
+Dawnwing Marshal	1	family:combat-keyword(flying)	Flying
+Dawnwing Marshal	2	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

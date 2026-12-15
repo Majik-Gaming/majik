@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gerrard's Battle Cry	hash	d8de8505269480ce	
+Gerrard's Battle Cry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Gerrard's Battle Cry	1	family:pump-until-end-of-turn(team;1;1;{2}{W})	{2}{W}: Creatures you control get +1/+1 until end of turn.
