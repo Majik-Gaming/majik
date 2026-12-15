@@ -28,6 +28,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// definition so the record is proved apart from any card.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class DiesTriggerForkTests
 {
     private const string Fixture = "Fixture Dier";
