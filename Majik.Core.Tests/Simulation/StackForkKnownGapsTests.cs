@@ -229,7 +229,14 @@ public sealed class StackForkKnownGapsTests
         entries.Should().HaveCount(2);
         entries.Should().OnlyContain(entry => entry.Object.GetType() == typeof(RepeatingDelayedTriggeredAbility));
         entries[0].Id.Should().NotBe(entries[1].Id);
-        Fork(live.Game).Game.Services.Stack.Count.Should().Be(0);
+        var omitted = live.Services.Stack.GetEntryIds().Select((id, ordinal) =>
+            new StackCopyIssue(ordinal, id, StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger)).ToArray();
+        foreach (var copy in new[] { Fork(live.Game), SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent()) })
+        {
+            copy.Game.Services.Stack.Count.Should().Be(0);
+            copy.State.StackCopyIssues.Should().Equal(omitted);
+            Fork(copy.Game).State.StackCopyIssues.Should().Equal(omitted);
+        }
 
         live.Services.Stack.Remove(entries[1]).Should().BeTrue();
         live.Services.Stack.GetEntryIds().Should().Equal(entries[0].Id);
@@ -325,6 +332,9 @@ public sealed class StackForkKnownGapsTests
         // A fork made while the ability is on the stack reports it as one it cannot copy (CR 602, #5533).
         var expected = live.Services.Stack.GetEntryIds().Select((id, ordinal) =>
             new StackCopyIssue(ordinal, id, StackCopyKind.Activation, StackCopyReason.UnsupportedActivation));
+        var seated = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent());
+        seated.State.StackCopyIssues.Should().Equal(expected);
+        seated.Driver.Should().NotBeNull();
         await ObserveForksAsync(live, copy =>
         {
             copy.State.StackCopyIssues.Should().Equal(expected);

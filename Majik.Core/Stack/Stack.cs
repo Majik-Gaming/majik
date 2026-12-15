@@ -317,6 +317,25 @@ public class Stack
         }
     }
 
+    // Only a spell can have both a report and an installed shell. An omitted trigger's
+    // registration can fire again in an implicit copy and reuse its entry id (CR 603.3).
+    // Those are distinct occurrences, even across several generations of copies.
+    private IssueLog<StackCopyIssue> InheritedIssues(IEnumerable<Guid> ids,
+        out Dictionary<Guid, StackCopyIssue>? shells)
+    {
+        shells = null;
+        if (CopyIssues.IsEmpty) return new([], static issue => issue.SourceOrdinal);
+        HashSet<Guid>? present = null;
+        var omitted = ImmutableArray.CreateBuilder<StackCopyIssue>();
+        foreach (var issue in CopyIssues)
+        {
+            if (issue.Kind == StackCopyKind.Spell && (present ??= new(ids)).Contains(issue.EntryId))
+                (shells ??= new()).Add(issue.EntryId, issue);
+            else omitted.Add(issue);
+        }
+        return new(omitted.ToImmutable(), static issue => issue.SourceOrdinal);
+    }
+
     /// <summary>Restore the triggers on the seated stack to a copy made with no supplied stack,
     /// without announcing them again. Whatever it does not carry, a triggered ability or any other
     /// entry, is reported as <see cref="CopyIssues"/>, with what an earlier copy had already
@@ -328,18 +347,7 @@ public class Stack
         var entries = live.GetAll();
         var ids = live.GetEntryIds();
 
-        // Reasons an earlier copy had for an entry that is still here are kept; the ones it has
-        // no entry for are each reported once, where they were.
-        Dictionary<Guid, StackCopyIssue>? prior = null;
-        ImmutableArray<StackCopyIssue> omitted = [];
-        if (!inherited.IsEmpty)
-        {
-            prior = inherited.ToDictionary(issue => issue.EntryId);
-            var present = new HashSet<Guid>(ids);
-            omitted = [.. inherited.Where(issue => !present.Contains(issue.EntryId))];
-        }
-
-        var log = new IssueLog<StackCopyIssue>(omitted, static issue => issue.SourceOrdinal);
+        var log = live.InheritedIssues(ids, out var prior);
         for (var at = 0; at < entries.Count; at++, log.Next())
         {
             log.Reach();
@@ -432,12 +440,7 @@ public class Stack
             if (shell is TriggeredAbility restoredTrigger) KeepCastSpellOnStack(restoredTrigger);
         }
 
-        // A child keeps omissions that have no executable entry to enumerate.
-        // Merge by ID so an inspectable shell contributes only one report.
-        var prior = source.CopyIssues.IsEmpty ? null : source.CopyIssues.ToDictionary(issue => issue.EntryId);
-        var log = new IssueLog<StackCopyIssue>(
-            source.CopyIssues.IsEmpty ? [] : [.. source.CopyIssues.Where(issue => !byEntry.ContainsKey(issue.EntryId))],
-            static issue => issue.SourceOrdinal);
+        var log = source.InheritedIssues(ids, out var prior);
         for (int i = objects.Length - 1; i >= 0; i--, log.Next())
         {
             log.Reach();

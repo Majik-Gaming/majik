@@ -13,6 +13,7 @@ using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Moq;
 using Xunit;
 
 namespace Majik.Core.Tests.Simulation;
@@ -86,6 +87,8 @@ public sealed class TriggerOccurrenceReportTests
             // A copy made from a supplied stack is the caller's to rely on: it is refused (#5533).
             var refused = Assert.Throws<IncompleteStackCopyException>(() => copy.Driver);
             refused.Occurrences.Should().Equal(Waiting(0, firing));
+            await Assert.ThrowsAsync<IncompleteStackCopyException>(() =>
+                copy.ResumeAsync(PhaseStateType.PreCombatMain, copy.Game.Players[0], 1, 1));
         }
         else
         {
@@ -283,6 +286,170 @@ public sealed class TriggerOccurrenceReportTests
         Spirits(live.Carol).Should().Be(1);
     }
 
+    [Theory] // CR 603.3b — an earlier entry of the same object does not finish the next occurrence.
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheAnnouncementCursorCountsOccurrencesEvenOfTheSameObject(bool synchronous)
+    {
+        using var live = Table();
+        var firing = Die(live, live.Alice);
+        live.Services.Triggers.EnqueuePending(firing);
+        var copies = new List<SandboxGame>();
+        live.Services.EventBus.Subscribe<StackObjectAddedEvent>(_ => copies.Add(Copy(live, supplied: true)));
+
+        if (synchronous) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        else await live.ResolveAsync();
+
+        copies.Should().HaveCount(2);
+        copies[0].State.StackCopyIssues.Should().ContainSingle();
+        copies[0].State.OccurrenceIssues.Should().Equal(new TriggerOccurrenceIssue(
+            TriggerOccurrenceLocation.Announcing, 1, firing.Id, null, StackCopyReason.SuspendedOperation));
+        copies[1].State.StackCopyIssues.Select(issue => issue.EntryId).Should().OnlyHaveUniqueItems().And.HaveCount(2);
+        copies[1].State.OccurrenceIssues.Should().BeEmpty();
+    }
+
+    [Theory] // CR 725.2 — the initiative holder is seated in the copy, the attacking player is not.
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATakeoverCannotGiveTheInitiativeToALivePlayerMissingFromTheCopy(bool supplied)
+    {
+        using var live = Table();
+        var attacker = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+        live.Game.TakeInitiative(live.Bob).Should().BeTrue();
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        live.Services.Triggers.EvaluateTriggers(new CreaturesHitPlayer(live.Alice, live.Bob, [attacker]));
+        var takeover = live.Services.Triggers.WaitingOrDelayed.Single();
+        var seats = new[] { live.Bob, live.Carol };
+
+        var waiting = Copy(live, supplied, seats);
+        waiting.State.OccurrenceIssues.Should().Equal(Waiting(0, takeover, StackCopyReason.UnmappedOperand));
+        waiting.Game.Services.Triggers.PendingCount.Should().Be(0);
+
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var stacked = Copy(live, supplied, seats);
+        stacked.State.StackCopyIssues.Should().Equal(new StackCopyIssue(
+            1, live.Services.Stack.TopEntryId!.Value, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
+        stacked.Game.Services.Stack.Count.Should().Be(1);
+    }
+
+    [Theory] // Reusing a registration's id in an incomplete game is a new occurrence.
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASecondFiringWithTheSameIdDoesNotEraseAnInheritedOmission(bool supplied)
+    {
+        using var live = Table();
+        var traveler = (Permanent)live.Place(live.Alice, "Doomed Traveler");
+        var firing = traveler.Abilities.OfType<TriggeredAbility>().Single();
+        live.Services.Triggers.EnqueuePending(firing);
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var parent = Copy(live, supplied);
+        var local = ((Permanent)parent.State.CardMap[traveler.InstanceId]).Abilities.OfType<TriggeredAbility>().Single();
+        parent.Game.Services.Triggers.EnqueuePending(local);
+        parent.Game.Services.Triggers.PutPendingTriggersOnStack(parent.Game.Players[0]);
+        parent.Game.Services.Stack.TopEntryId.Should().Be(firing.Id);
+
+        var child = ForkOf(parent, supplied);
+        var first = parent.State.StackCopyIssues.Single();
+        child.State.StackCopyIssues.Should().Equal(first, first with { SourceOrdinal = 1 });
+        ForkOf(child, supplied).State.StackCopyIssues.Should().Equal(child.State.StackCopyIssues);
+    }
+
+    [Fact]
+    public void NestedAnnouncementsKeepSeparateCursors()
+    {
+        using var live = Table();
+        var first = Die(live, live.Alice);
+        var second = Die(live, live.Alice);
+        SandboxGame? nested = null;
+        ITriggeredAbility? last = null;
+        live.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
+        {
+            if (ReferenceEquals(added.StackObject, first))
+            {
+                Die(live, live.Bob);
+                last = Die(live, live.Carol);
+                live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+            }
+            else if (last is not null && nested is null) nested = Copy(live, supplied: true);
+        });
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+
+        nested.Should().NotBeNull();
+        nested!.State.OccurrenceIssues.Select(issue => issue.FiringId).Should().Equal(last!.Id, second.Id);
+        Copy(live, supplied: true).State.OccurrenceIssues.Should().BeEmpty();
+    }
+
+    [Fact] // CR 603.3b, 603.3d — the chosen order can differ from the waiting order.
+    public async Task ACopyDuringOrderingAndTargetingNamesTheNextOccurrenceOnly()
+    {
+        using var live = Table();
+        var source = live.Place(live.Alice, "Grizzly Bears");
+        var targeted = new TriggeredAbility(source, live.Alice, ThisLeavesTheBattlefield.Dies,
+            targetRequests: [new TargetRequest("target player", 1, 1, [live.Bob])]);
+        live.Services.Triggers.EnqueuePending(targeted);
+        var first = Die(live, live.Alice);
+        SandboxGame? ordering = null, targeting = null;
+        var agent = new Mock<IPlayerAgent>();
+        agent.Setup(a => a.OrderTriggersAsync(It.IsAny<GameContext>(), It.IsAny<IReadOnlyList<ITriggeredAbility>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback(() => ordering = Copy(live, supplied: true))
+            .ReturnsAsync(new ITriggeredAbility[] { first, targeted });
+        agent.Setup(a => a.ChooseTargetsAsync(It.IsAny<GameContext>(), It.IsAny<TargetRequest>(),
+                It.IsAny<CancellationToken>()))
+            .Callback(() => targeting = Copy(live, supplied: true))
+            .ReturnsAsync(new object[] { live.Bob });
+
+        await live.Services.Triggers.PutPendingTriggersOnStackAsync(live.Alice,
+            new Dictionary<Player, IPlayerAgent> { [live.Alice] = agent.Object }, live.Context());
+
+        var open = new TriggerOccurrenceIssue(TriggerOccurrenceLocation.Announcing, 0, targeted.Id, null,
+            StackCopyReason.SuspendedOperation);
+        ordering!.State.OccurrenceIssues.Should().Equal(open);
+        ordering.State.StackCopyIssues.Should().BeEmpty();
+        targeting!.State.OccurrenceIssues.Should().Equal(open with { SourceOrdinal = 1 });
+        targeting.State.StackCopyIssues.Should().ContainSingle().Which.EntryId.Should().Be(first.Id);
+        foreach (var supplied in new[] { false, true })
+        {
+            var narrowed = Copy(live, supplied, [live.Alice, live.Carol]);
+            narrowed.State.StackCopyIssues.Should().Contain(new StackCopyIssue(
+                1, targeted.Id, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
+            narrowed.Game.Services.Stack.Count.Should().Be(0);
+        }
+    }
+
+    [Theory] // Until the stack operands are bound, a rebuilt program must refuse either one.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUnboundStackOperandIsReportedEvenWhenItsSpellWasSelected(bool castSpell)
+    {
+        using var live = Table();
+        var wings = (Permanent)live.Place(live.Alice, "Wings of the Guard");
+        var bolt = live.Place(live.Alice, "Lightning Bolt", ZoneType.Hand);
+        live.AddMana(live.Alice, "R");
+        (await live.CastAsync(live.Alice, bolt, live.Bob)).Should().BeTrue();
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(live.Services.Stack.Top);
+        // Exercise the binder boundary directly. Melee itself never stamps a stack operand.
+        var firing = Melee.Build(wings, live.Alice);
+        firing.RestoreFiring(castSpell ? firing.Firing with { CastSpell = spell }
+            : firing.Firing with { TargetingEntry = spell });
+        live.Services.Triggers.EnqueuePending(firing);
+        foreach (var supplied in new[] { false, true })
+        {
+            var waiting = Copy(live, supplied);
+            waiting.State.OccurrenceIssues.Should().Equal(Waiting(0, firing, StackCopyReason.UnmappedOperand));
+            waiting.Game.Services.Triggers.PendingCount.Should().Be(0);
+        }
+
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        foreach (var supplied in new[] { false, true })
+        {
+            var stacked = Copy(live, supplied);
+            stacked.State.StackCopyIssues.Should().Contain(new StackCopyIssue(
+                1, firing.Id, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
+            stacked.Game.Services.Stack.Count.Should().Be(supplied ? 1 : 0);
+        }
+    }
+
     [Theory] // CR 608.2 — a trigger that is resolving and has asked for a choice cannot be resumed in a copy.
     [InlineData(true)]
     [InlineData(false)]
@@ -295,6 +462,7 @@ public sealed class TriggerOccurrenceReportTests
         live.AddMana(live.Alice, "1RG");
         live.Script(live.Alice).QueueYesNo(true);
         SandboxGame? copy = null;
+        SandboxGame? empty = null, detached = null;
         Guid? resolving = null;
         var liveEntries = -1;
         live.Services.EventBus.Subscribe<SpellCastEvent>(cast =>
@@ -303,6 +471,10 @@ public sealed class TriggerOccurrenceReportTests
             resolving = live.Services.Stack.CurrentlyResolvingEntryId;
             liveEntries = live.Services.Stack.Count;
             copy = Copy(live, supplied);
+            empty = SandboxGame.From(live.Players, new GameRandom(2), _ => new ScriptedAgent(),
+                GameBuilder.BuildDetached().Services.Stack);
+            detached = SandboxGame.From([live.Alice.CloneEmpty(), live.Bob.CloneEmpty()], new GameRandom(3),
+                _ => new ScriptedAgent(), live.Services.Stack);
         });
         (await live.CastAsync(live.Alice, outburst)).Should().BeTrue();
         await live.ResolveAsync();
@@ -313,6 +485,10 @@ public sealed class TriggerOccurrenceReportTests
         var open = made.State.OccurrenceIssues.Should().ContainSingle().Which;
         (open.Location, open.EntryId, open.Reasons, open.SourceOrdinal).Should().Be(
             (TriggerOccurrenceLocation.Resolving, resolving, StackCopyReason.SuspendedOperation, liveEntries));
+        empty!.State.StackCopyIssues.Should().BeEmpty();
+        empty.State.OccurrenceIssues.Should().Equal(open);
+        detached!.State.OccurrenceIssues.Should().Equal(open);
+        Assert.Throws<IncompleteStackCopyException>(() => empty.Driver);
         liveEntries.Should().BeGreaterThan(0, "it was taken off the top of the stack: its place is above what was left");
         ForkOf(made, supplied).State.OccurrenceIssues.Should().Equal(made.State.OccurrenceIssues);
     }

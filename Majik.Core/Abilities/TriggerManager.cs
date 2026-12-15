@@ -43,8 +43,7 @@ public class TriggerManager
     private readonly List<ITriggeredAbility> _pending = new();
     // Taken off _pending to be put on the stack, and not all there yet.
     private readonly List<ITriggeredAbility> _announcing = new();
-    // The firing of the group being put on the stack that is being asked about, if any (#6048).
-    private ITriggeredAbility? _announcingNow;
+    private Announcements? _announcement;
     private readonly HashSet<ICard> _boundCards = new();
 
     // Cached snapshot of _abilities for the evaluation loops. Rebuilt lazily
@@ -183,15 +182,12 @@ public class TriggerManager
     /// needs. One that cannot be carried, and the operations of <paramref name="source"/> that a copy
     /// cannot resume, are reported in <see cref="CopyIssues"/>, never left out silently (CR 603.3b, 608.2).
     /// </summary>
-    /// <param name="selected">The stack the copy was made from, whose resolving trigger is popped
-    /// off it and so is in no entry of it.</param>
     internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder,
-        Func<TriggeredAbility, TriggeredAbility> rebind, Majik.Core.Stack.Stack? selected)
+        Func<TriggeredAbility, TriggeredAbility> rebind)
     {
         var inherited = source.CopyIssues;
-        var resolving = selected?.CurrentlyResolving as ITriggeredAbility;
         // The usual fork has nothing waiting or open: nothing is allocated for it.
-        if (source._pending.Count == 0 && source._announcing.Count == 0 && inherited.IsEmpty && resolving is null) return;
+        if (source._pending.Count == 0 && source._announcing.Count == 0 && inherited.IsEmpty) return;
 
         ImmutableArray<TriggerOccurrenceIssue> waitingBefore = [], openBefore = [];
         if (!inherited.IsEmpty)
@@ -228,36 +224,25 @@ public class TriggerManager
             else log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
             log.Next();
         }
-        var issues = log.Finish().ToBuilder();
+        CopyIssues = log.Finish();
+        if (source._announcement is null && openBefore.IsEmpty) return;
+        var issues = CopyIssues.ToBuilder();
         issues.AddRange(openBefore);
-
-        // CR 603.3b — the group taken off the waiting list is being put on the stack, a decision
-        // of that (its order, a mode, a target) open: what of it is not on the stack yet is not in
-        // the copy, nor is its place in the operation, which cannot be resumed here.
-        if (source._announcing.Count != 0 && source.UnfinishedAnnouncement() is var (cursor, at))
-            issues.Add(new(TriggerOccurrenceLocation.Announcing, at, cursor.Id, null, StackCopyReason.SuspendedOperation));
-
-        // CR 608.2 — a trigger taken off the stack to resolve and asking for a choice.
-        if (resolving is not null)
-            issues.Add(new(TriggerOccurrenceLocation.Resolving, selected!.Count, resolving.Id,
-                selected.CurrentlyResolvingEntryId, StackCopyReason.SuspendedOperation));
+        // CR 603.3b — one report per interrupted operation, even if the same object occurs twice.
+        for (var batch = source._announcement; batch is not null; batch = batch.Previous)
+            if (batch.Next < batch.End)
+                issues.Add(new(TriggerOccurrenceLocation.Announcing, batch.Next - batch.Start,
+                    source._announcing[batch.Next].Id, null, StackCopyReason.SuspendedOperation));
         CopyIssues = issues.ToImmutable();
     }
 
-    // The firing of the group being put on the stack that the operation is at: the one being
-    // announced, else the first not dealt with, and its place in the group. A firing already on the
-    // stack is carried there and is not reported again.
-    private (ITriggeredAbility Firing, int At)? UnfinishedAnnouncement()
+    // CR 608.2 — a popped firing is outside the entries selected by the caller. A detached
+    // stack can also have an active resolver, even when there is no seated trigger manager.
+    internal void ReportResolution(Majik.Core.Stack.Stack? stack)
     {
-        (ITriggeredAbility, int)? first = null;
-        for (var i = 0; i < _announcing.Count; i++)
-        {
-            var firing = _announcing[i];
-            if (firing is TriggeredAbility { Announced: true } || _stack.GetAll().Contains(firing)) continue;
-            if (ReferenceEquals(firing, _announcingNow)) return (firing, i);
-            first ??= (firing, i);
-        }
-        return first;
+        if (stack?.CurrentlyResolving is ITriggeredAbility firing)
+            CopyIssues = CopyIssues.Add(new(TriggerOccurrenceLocation.Resolving, stack.Count, firing.Id,
+                stack.CurrentlyResolvingEntryId, StackCopyReason.SuspendedOperation));
     }
 
     // CR 704.5v, 714.4. Pending firings count before they are placed on the stack.
@@ -904,42 +889,42 @@ public class TriggerManager
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.
     // Reserve the whole extracted batch, including seats still waiting to order.
-    private readonly struct Announcements : IDisposable
+    private sealed class Announcements : IDisposable
     {
         private readonly TriggerManager _owner;
-        private readonly IReadOnlyList<TriggerGroup> _groups;
-        private readonly List<ITriggeredAbility> _announcing;
-        private readonly int _mark;
+        internal readonly Announcements? Previous;
+        internal readonly int Start, End;
+        internal int Next;
 
-        public Announcements(TriggerManager owner, IReadOnlyList<TriggerGroup> groups, List<ITriggeredAbility> announcing)
+        public Announcements(TriggerManager owner, IReadOnlyList<TriggerGroup> groups)
         {
             _owner = owner;
-            _groups = groups;
-            _announcing = announcing;
-            _mark = announcing.Count;
-            foreach (var group in groups) announcing.AddRange(group.Abilities);
+            Previous = owner._announcement;
+            owner._announcement = this;
+            Start = Next = owner._announcing.Count;
+            foreach (var group in groups) owner._announcing.AddRange(group.Abilities);
+            End = owner._announcing.Count;
             Mark(true);
+        }
+
+        // Until the order is chosen the first waiting occurrence stands for the group. From
+        // then on use the actual push order, advancing before Put publishes its first event.
+        internal void Order(IReadOnlyList<ITriggeredAbility> ordered)
+        {
+            for (var i = 0; i < ordered.Count; i++) _owner._announcing[Next + i] = ordered[i];
         }
 
         public void Dispose()
         {
-            _announcing.RemoveRange(_mark, _announcing.Count - _mark);
-            _owner._announcingNow = null;
             Mark(false);
+            _owner._announcing.RemoveRange(Start, End - Start);
+            _owner._announcement = Previous;
         }
 
         private void Mark(bool announcing)
         {
-            for (var i = 0; i < _groups.Count; i++)
-            {
-                var abilities = _groups[i].Abilities;
-                for (var j = 0; j < abilities.Count; j++)
-                    if (abilities[j] is TriggeredAbility firing)
-                    {
-                        firing.BeingAnnounced = announcing;
-                        firing.Announced = false;
-                    }
-            }
+            for (var i = Start; i < End; i++)
+                if (_owner._announcing[i] is TriggeredAbility firing) firing.BeingAnnounced = announcing;
         }
     }
 
@@ -996,13 +981,17 @@ public class TriggerManager
         }
 
         var groups = PendingInStackOrder(activePlayer, turnOrder: null);
+        using var announcements = new Announcements(this, groups);
         _pending.Clear();
         _turnUses.Clear();
 
         foreach (var group in groups)
         {
-            foreach (var ability in group.InTimestampOrder())
+            var ordered = group.InTimestampOrder();
+            announcements.Order(ordered);
+            foreach (var ability in ordered)
             {
+                announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
         }
@@ -1075,18 +1064,18 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
-        using var announcements = new Announcements(this, groups, _announcing);
+        using var announcements = new Announcements(this, groups);
         _pending.Clear();
         _turnUses.Clear();
 
         foreach (var group in groups)
         {
-            // CR 603.3b — a group's order is asked before any of it is dealt with.
-            EndAnnouncing();
+            var start = announcements.Next;
+            var end = start + group.Abilities.Count;
             // A previous controller's choice may have allowed another seat to leave (CR 800.4d).
             if (group.Controller.HasLost)
             {
-                SettleAnnouncing(group);
+                announcements.Next = end;
                 continue;
             }
             // In the order they triggered, unless their controller orders
@@ -1113,9 +1102,11 @@ public class TriggerManager
                 }
             }
 
-            foreach (var ability in mine)
+            announcements.Order(mine);
+            for (var i = 0; i < mine.Count; i++)
             {
-                BeginAnnouncing(ability);
+                announcements.Next = start + i;
+                var ability = mine[i];
                 if (group.Controller.HasLost) break;
                 if (ability is TriggeredAbility ta)
                 {
@@ -1166,32 +1157,12 @@ public class TriggerManager
                 if (ability is TriggeredAbility announced)
                     announced.ModalPlay = ModalResolutionTrace.Capture(announced.Source as ICard,
                         announced.Controller, announced.ModeRequest?.Modes.Count ?? 0, announced.ChosenModes);
+                announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
-            SettleAnnouncing(group);
+            announcements.Next = end;
         }
         return true;
-    }
-
-    // #6048 — where the group being put on the stack is, for a copy of the game made inside it: the
-    // firing being asked about, and which have been put on the stack or left off it.
-    private void BeginAnnouncing(ITriggeredAbility ability)
-    {
-        EndAnnouncing();
-        _announcingNow = ability;
-    }
-
-    private void EndAnnouncing()
-    {
-        if (_announcingNow is TriggeredAbility done) done.Announced = true;
-        _announcingNow = null;
-    }
-
-    private void SettleAnnouncing(TriggerGroup group)
-    {
-        EndAnnouncing();
-        foreach (var ability in group.Abilities)
-            if (ability is TriggeredAbility firing) firing.Announced = true;
     }
 
     private static ValueTask<bool> AnnouncementCheckpoint(Game.Game? game, bool answered, CancellationToken ct) =>
