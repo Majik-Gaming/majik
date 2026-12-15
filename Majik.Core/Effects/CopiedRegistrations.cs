@@ -89,12 +89,17 @@ internal sealed class CopiedRegistrations(GameServices services)
             }
         }
 
+        // #6099 — what the copy registers is the copy's (CR 707.2): the permanent it is given to, or the token itself.
+        var owner = rebinder is null ? made : (Card)rebinder.Rebind(made)!;
         var replacements = destination.Services.Replacements;
         foreach (var replacement in services.Replacements.All.Except(_replacementsBefore, ReferenceEqualityComparer.Instance))
         {
             if (!Rebound($"replacement {replacement.GetType().Name}", replacement, out IReplacementEffect again)) continue;
             copiedReplacements.Add(again);
-            registrations.Add((() => replacements.RegisterAny(again), () => replacements.UnregisterAny(again)));
+            // A rule of the game that the card introduces (finality counters, CR 122.1h) is the game's here too.
+            var ofTheGame = services.Replacements.IsOfTheGame(replacement);
+            registrations.Add((() => replacements.RegisterAny(again, madeFor: ofTheGame ? null : owner, ofTheGame: ofTheGame),
+                () => replacements.UnregisterAny(again)));
         }
 
         foreach (var effect in services.Effects.RegisteredEffects.Except(_effectsBefore))
@@ -108,7 +113,7 @@ internal sealed class CopiedRegistrations(GameServices services)
             foreach (var (eventType, handler) in Handlers(services).Where(h => !_handlersBefore.Any(b => ReferenceEquals(b.Handler, h.Handler))))
             {
                 if (!Rebound($"handler for {eventType.Name}", handler, out Delegate again)) continue;
-                registrations.Add((() => bus.SubscribeTyped(eventType, again), () => bus.UnsubscribeTyped(eventType, again)));
+                registrations.Add((() => bus.SubscribeTyped(eventType, again, owner), () => bus.UnsubscribeTyped(eventType, again)));
             }
         }
 

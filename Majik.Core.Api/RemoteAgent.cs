@@ -152,8 +152,16 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// <summary>Fires every time the agent transitions from idle to
     /// awaiting input. Subscribers (e.g. transport bridges) receive the
     /// list of command types now legal. Resolved synchronously inside
-    /// the engine loop — handlers must not block.</summary>
-    public event Action<IReadOnlyList<Type>>? PromptRequested;
+    /// the engine loop — handlers must not block. A prompt is announced to
+    /// the subscribers present when it became pending, never to one that
+    /// subscribes afterwards, however soon a released submitter resumes.</summary>
+    public event Action<IReadOnlyList<Type>>? PromptRequested
+    {
+        add { lock (_closeLock) _promptRequested += value; }
+        remove { lock (_closeLock) _promptRequested -= value; }
+    }
+
+    private Action<IReadOnlyList<Type>>? _promptRequested;
 
     public void Submit(GameCommand command) => Submit(command, null);
 
@@ -2543,6 +2551,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         PromptPayload? payload;
         long attempt;
         Action? wake = null;
+        Action<IReadOnlyList<Type>>? subscribers;
         lock (gate)
         lock (_closeLock)
         {
@@ -2552,6 +2561,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             // Freeze the mixed prefix before a racing submission can append.
             accepted = HostLog?.Count ?? 0;
             attempt = channel?.AttemptFor(this, ct) ?? 0;
+            // Subscriptions take the same seat lock. None can finish between
+            // this snapshot and publication of the pending prompt. Invoke the
+            // immutable delegate outside the locks, after the facade callback.
+            subscribers = _promptRequested;
             _pendingAttempt = attempt;
             _pending = tcs;
             _pendingKinds = acceptedKinds;
@@ -2622,7 +2635,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             catch { /* a facade fault must not abort the engine */ }
         }
         // A facade subscriber can itself have retired the offer.
-        if (PromptRequested is { } subscribers && CanPublish(attempt))
+        if (subscribers is not null && CanPublish(attempt))
         {
             try
             {
