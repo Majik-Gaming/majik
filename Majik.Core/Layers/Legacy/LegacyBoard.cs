@@ -87,6 +87,65 @@ internal static class LegacyBoard
         return null;
     }
 
+    /// <summary>CR 601.2a, 611.3a. The spell <paramref name="spell"/> would be, cast by
+    /// <paramref name="caster"/>, with the abilities static abilities grant it on the stack; the same
+    /// read for the offer and the cast. Null when no such grant is in force.
+    /// <para>Every castable card is read several times for one offer, so the pass holds the spell
+    /// and the permanents that grant to it, not the game: a grant on the stack selects by the spell alone
+    /// (<see cref="SelectsBySpellAlone"/>, which a definition is refused without).</para></summary>
+    internal static ObjectCharacteristics? CastCharacteristics(ICard spell, Player caster)
+    {
+        if (spell is not Card card || caster.Game is not { } game) return null;
+        var layers = game.Services.Effects;
+        var effects = layers.RegisteredEffects;
+        List<Captured>? objects = null;
+        // Asked of every cast: an index, so a game with no such grant allocates nothing.
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var effect = effects[i];
+            if (StackGrantOf(effect) is not { } source) continue;
+            objects ??= [Captured.Of(card, ZoneType.Stack, caster, layers, caster.Ref)];
+            var holder = objects.Find(o => ReferenceEquals(o.Card, source));
+            if (holder is null) objects.Add(holder = Captured.Of(source, source.Zone, caster, layers, null));
+            holder.AddStatic((StaticAbilityEffect)effect, ((IDefinedEffect)effect).Def);
+        }
+        return objects is null ? null : LayerEngine.Compute(BoardOf(game, objects), [])[card.Ref];
+    }
+
+    /// <summary>The one permanent <paramref name="caster"/> controls that grants to spells on the
+    /// stack, or null for none or several.</summary>
+    internal static Permanent? OnlyStackGranter(Player caster)
+    {
+        if (caster.Game is not { } game) return null;
+        Permanent? only = null;
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (StackGrantOf(effect) is not { } source || !ReferenceEquals(source.Controller, caster)) continue;
+            if (only is not null && !ReferenceEquals(only, source)) return null;
+            only = source;
+        }
+        return only;
+    }
+
+    // The permanent whose static ability grants to spells on the stack now. A static ability the
+    // permanent has lost is not live (CR 613.1f, 613.8).
+    private static Permanent? StackGrantOf(ContinuousEffect effect) =>
+        effect is StaticAbilityEffect { Layer: Layer.Abilities, StaticAbilityOf: Permanent source }
+            and IDefinedEffect { Def.Affects: ZoneSelector { Zone: ZoneType.Stack } }
+        && effect.IsLive()
+            ? source
+            : null;
+
+    /// <summary>Whether <paramref name="filter"/> reads only the spell and who controls it.</summary>
+    internal static bool SelectsBySpellAlone(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => SelectsBySpellAlone(f.A) && SelectsBySpellAlone(f.B),
+        ObjectFilter.Or f => SelectsBySpellAlone(f.A) && SelectsBySpellAlone(f.B),
+        ObjectFilter.Not f => SelectsBySpellAlone(f.A),
+        _ => filter is ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType
+            or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor,
+    };
+
     private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -207,16 +266,17 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never));
             }
 
-        var board = new BoardState(
-            objects.Select(o => o.ToBoardObject()),
+        return new LegacyCapture(BoardOf(game, objects), created, opaque);
+    }
+
+    private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
+        new(objects.Select(o => o.ToBoardObject()),
             game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts)))
         {
-            ActivePlayer = layers.ActivePlayer?.Ref,
+            ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,
             DepartedNames = game.Memory.DepartedNames(),
         };
-        return new LegacyCapture(board, created, opaque);
-    }
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
         new(() => CreatureTypes.AllSubtypes.ToImmutableHashSet());

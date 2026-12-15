@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siege Wurm	hash	11a7c00ae78d8841	
+Siege Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Wurm 5/5
+Siege Wurm	1	family:convoke(convoke)	Convoke
+Siege Wurm	2	family:combat-keyword(trample)	Trample

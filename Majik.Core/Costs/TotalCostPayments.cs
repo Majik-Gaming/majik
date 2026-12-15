@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -128,13 +129,47 @@ public static class TotalCostPayments
             PaysItsColours: true),
     ];
 
-    /// <summary>The kinds <paramref name="spell"/> has, read from its keyword markers.</summary>
-    public static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell)
+    /// <summary>The kinds the card has, read from its keyword markers.</summary>
+    public static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell) => KindsOn(spell, null);
+
+    // A cast also reads abilities granted on the stack (CR 611.3a).
+    internal static IReadOnlyList<TotalCostPaymentKind> KindsOn(ICard spell, Player? caster)
     {
         ArgumentNullException.ThrowIfNull(spell);
+        if (caster is not null && LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
+            return Kinds.Where(kind => characteristics.HasKeyword(kind.Keyword)).ToList();
         var keywords = spell.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         if (keywords.Count == 0) return [];
         return Kinds.Where(kind => keywords.Any(k => string.Equals(k, kind.Keyword, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
+    internal static bool HasConvoke(ICard spell, Player caster)
+    {
+        const string convoke = "Convoke";
+        if (LegacyBoard.CastCharacteristics(spell, caster) is { } characteristics)
+            return characteristics.HasKeyword(convoke);
+        foreach (var ability in spell.Abilities)
+            if (ability is KeywordAbility marker && marker.Keyword.Equals(convoke, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    /// <summary>CR 601.2g-h, 702.51a. The only permanent that gives <paramref name="spell"/> one of
+    /// <paramref name="used"/>. A mana ability that sacrifices it ends the keyword before the cost is
+    /// paid, so mana made that way cannot pay beside it. Null when the spell has every kind itself or
+    /// more than one permanent grants it.</summary>
+    internal static Permanent? GranterNeededBy(ICard spell, Player caster, IEnumerable<TotalCostPaymentKind> used)
+    {
+        var own = KindsOn(spell);
+        return used.All(own.Contains) ? null : LegacyBoard.OnlyStackGranter(caster);
+    }
+
+    /// <inheritdoc cref="GranterNeededBy(ICard, Player, IEnumerable{TotalCostPaymentKind})"/>
+    internal static Permanent? GranterNeededBy(ICard spell, Player caster, IEnumerable<IAdditionalCost>? costs)
+    {
+        var parts = costs?.OfType<IPaysPartOfTotal>().Select(part => part.GetType()).ToList();
+        return parts is not { Count: > 0 } ? null
+            : GranterNeededBy(spell, caster, Kinds.Where(kind => parts.Contains(kind.Build(spell, []).GetType())));
     }
 
     /// <summary>The mana left of <paramref name="total"/> once every
@@ -206,7 +241,7 @@ public static class TotalCostPayments
         ArgumentNullException.ThrowIfNull(total);
 
         var result = new List<IPaysPartOfTotal>();
-        var kinds = KindsOn(spell);
+        var kinds = KindsOn(spell, caster);
         if (kinds.Count == 0) return result;
 
         var carried = (already ?? []).OfType<IPaysPartOfTotal>().ToList();

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Simulation;
 
@@ -79,13 +80,52 @@ internal struct TriggerBinder(
         if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
         if (!TryMap(occurrence.Firing, out var firing)) return null;
 
+        // CR 603.3d, 115.1: only a stacked firing has chosen targets. A registration reused after
+        // a counter can still hold the earlier firing's choices while the next firing waits.
+        HeldTargets? targets = null;
+        if (entryId is not null && original.HeldTargetsForChange.Slots.Count > 0
+            && !TryMapTargets(original.HeldTargetsForChange, out targets))
+            return null;
+
         var shell = program.Build(bearer, builtFor, new TriggerIdentity(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot));
 
         // A firing the registration of its ability made, or the registered object itself: either way
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
-        shell.ImportOccurrence(occurrence, controller, firing, registered);
+        shell.ImportOccurrence(occurrence, controller, firing, registered, targets);
         return shell;
+    }
+
+    /// <summary>
+    /// The targets of a firing as the copy holds them: one list for each requirement, in order, an
+    /// empty one kept (CR 601.2c, 603.3d), each the copy's seat or card and the object it was when it
+    /// was chosen (CR 400.7). False for a target the copy has no object for, or one on the stack,
+    /// which the entry index of a later pull request binds: no ghost, no live fallback.
+    /// </summary>
+    private bool TryMapTargets(HeldTargets held, out HeldTargets? mapped)
+    {
+        mapped = null;
+        var slots = held.Slots;
+        var copied = new IReadOnlyList<HeldTarget>[slots.Count];
+        for (var i = 0; i < slots.Count; i++)
+        {
+            var list = new HeldTarget[slots[i].Count];
+            for (var j = 0; j < list.Length; j++)
+            {
+                var target = slots[i][j];
+                object? mine = target.Chosen switch
+                {
+                    Player player => Seat(player),
+                    ICard card => CopyCard(card),
+                    _ => null,
+                };
+                if (mine is null) return false;
+                list[j] = target.Mapped(mine);
+            }
+            copied[i] = list;
+        }
+        mapped = new HeldTargets(copied);
+        return true;
     }
 
     private bool TryMap(TriggerFiring firing, out TriggerFiring mapped)
