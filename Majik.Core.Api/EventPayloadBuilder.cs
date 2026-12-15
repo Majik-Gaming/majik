@@ -560,7 +560,8 @@ public static class EventPayloadBuilder
         CardMovedPayload Hidden() => new(x.FromZone.ToString(), x.ToZone.ToString(), ownerId, Hidden: true);
         // CR 732.1 — an undone proposal never revealed the spell. Check the
         // recorded cause before projecting either the frozen or fallback move.
-        if (x.IsReversal && x.LeftFaceDown is not null && viewer is not null)
+        // Its controller could look at it (CR 708.5) and sees their card come back.
+        if (x.IsReversal && x.LeftFaceDown is { } undone && viewer is not null && !undone.Lookers.Contains(viewer))
             return SerializeCard(Hidden());
 
         var reveal = x.FaceDownReveal;
@@ -577,7 +578,10 @@ public static class EventPayloadBuilder
                 shown.Power, shown.Toughness, shown.Tapped, shown.SummoningSickness, shown.Abilities,
                 shown.ProducedManaColors, shown.Counters, IsFaceDown: shown.IsFaceDown ? true : null,
                 StackEntryId: x.ToZone == ZoneType.Stack && arrival is not null ? StackEntryOf(x.ArrivedCard, stack) : null,
-                RevealedCardId: announceReveal ? reveal?.CardId : null,
+                RevealedCardId: announceReveal ? reveal?.CardId
+                    // CR 406.3 — a card that was exiled face down is now face up.
+                    : x.LeftFaceDownExile && departure?.IsFaceDown == true && arrival is { IsFaceDown: false }
+                        ? arrival.InstanceId : null,
                 Departure: departure, Arrival: arrival,
                 RevealedName: announceReveal ? reveal?.Name : null)
             {

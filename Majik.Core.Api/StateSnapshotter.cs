@@ -483,9 +483,11 @@ public static class StateSnapshotter
             Keywords: keywords.Enforced,
             UnprovenKeywords: keywords.Unproven,
             KeywordDetails: keywords.Details,
-            Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray(),
-            Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray(),
-            Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray(),
+            // CR 708.2a — none, never "not stated": whether the layers have
+            // reached an object can differ with the card behind it.
+            Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray() ?? [],
+            Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray() ?? [],
+            Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray() ?? [],
             FaceDownCard: looks ? ReferenceEquals(represented, perm)
                 ? ConcealedPrint(perm) : SnapshotCard(represented, includeImprints: false, viewer: null) : null);
     }

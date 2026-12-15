@@ -120,6 +120,18 @@ public sealed partial class Game
 
     private bool _faceDownRevealedAtGameEnd;
 
+    /// <summary>CR 708.9 — the game has ended: every face-down permanent and
+    /// spell is revealed, once. Called on the game's flow, or with no flow
+    /// running (a concession that ended the game, <see cref="ConcedeEndingTheGame"/>).</summary>
+    internal void RevealFaceDownAtGameEnd()
+    {
+        if (_faceDownRevealedAtGameEnd) return;
+        _faceDownRevealedAtGameEnd = true;
+        var permanents = Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Card>();
+        var spells = Services.Stack.GetAll().OfType<Spell>().Where(s => !s.IsCopy).Select(s => s.Card).OfType<Card>();
+        Services.Zones.RevealFaceDownAtGameEnd(permanents.Concat(spells).ToArray());
+    }
+
     private void FinishLeave(IReadOnlyList<Player> leaving, LeaveReason reason)
     {
         if (leaving.Count == 0) return;
@@ -132,13 +144,7 @@ public sealed partial class Game
             PassDesignationsOnDeparture();
             foreach (var player in leaving) PerformLeave(player);
         }
-        else if (!_faceDownRevealedAtGameEnd)
-        {
-            _faceDownRevealedAtGameEnd = true;
-            var permanents = Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Card>();
-            var spells = Services.Stack.GetAll().OfType<Spell>().Where(s => !s.IsCopy).Select(s => s.Card).OfType<Card>();
-            Services.Zones.RevealFaceDownAtGameEnd(permanents.Concat(spells).ToArray());
-        }
+        else RevealFaceDownAtGameEnd();
 
         foreach (var player in leaving)
         {
@@ -332,8 +338,9 @@ public sealed partial class Game
     /// ends: at most one other player is in it. They have left it from this
     /// instant, and nothing else is done, because the game is over; that is why
     /// this one may be called from any thread while the game runs. Nothing is
-    /// announced: the caller publishes the <see cref="PlayerLostEvent"/> once
-    /// the game's flow has stopped. False, and nothing changes, when the player
+    /// announced: the caller reveals the face-down objects
+    /// (<see cref="RevealFaceDownAtGameEnd"/>) and publishes the
+    /// <see cref="PlayerLostEvent"/> once the game's flow has stopped. False, and nothing changes, when the player
     /// has left already or two or more others would stay
     /// (<see cref="ConcedeWhenNextChecked"/> is for that).
     /// </summary>

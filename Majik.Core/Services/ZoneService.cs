@@ -1121,7 +1121,7 @@ public partial class ZoneService
     private static FaceDownReveal? RevealFaceDown(ICard card, ZoneType from, FaceDownDeparture? departure)
     {
         if (departure is null || from is not (ZoneType.Stack or ZoneType.Battlefield)
-            || card is not Permanent { IsFaceDown: true, IsToken: false }) return null;
+            || card is not Permanent { IsFaceDown: true }) return null;
         var print = StandsFor(card) ?? (Card)card;
         return new FaceDownReveal(departure, print.InstanceId, print.PrintedName);
     }
