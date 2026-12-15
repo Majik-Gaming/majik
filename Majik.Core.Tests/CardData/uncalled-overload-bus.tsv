@@ -14,7 +14,6 @@ Fear of Missing Out	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Leonin Arbiter	IEventBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Vault	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Nadu, Winged Wisdom	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
-Narset, Parter of Veils	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:NarsetDrawRestrictionReplacementx2
 Nettle Sentinel	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Null Rod	IEventBus	Factory:owner/name/args	-	activation-restrictionx3 | handler:CardMovedEvent
 Ocelot Pride	IEventBus	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
@@ -25,7 +24,6 @@ Resplendent Angel	IEventBus	Factory:owner/name/args	-	handler:LifeChangedEvent |
 Sengir Vampire	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Sigarda's Aid	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Smoke	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Spirit of the Labyrinth	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spiteful Prankster	IEventBus	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Stasis	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
 Static Orb	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

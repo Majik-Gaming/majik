@@ -19,6 +19,9 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [Trait("Category", "Guard")]
 public sealed class DrawInstructionInAGameTests
 {
+    private const string Spirit = "Spirit of the Labyrinth";
+    private const string Narset = "Narset, Parter of Veils";
+
     [Fact]
     public async Task ConcentrateWithOneCardReachesTheReplacementOnTheThirdAttempt()
     {
@@ -104,7 +107,10 @@ public sealed class DrawInstructionInAGameTests
         log.Attach(game.Game);
         await CastAndResolve(game, game.Alice, "Reach Through Mists");
         var imp = game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard);
-        var source = PutRestriction(game, opponentsOnly: false);
+        var source = await Cast(game, game.Alice, Spirit);
+        await game.ResolveAsync();
+        source.Zone.Should().Be(ZoneType.Battlefield);
+        HasLimit(game).Should().BeTrue();
         game.Script(game.Alice).QueueYesNo(true);
 
         await CastAndResolve(game, game.Alice, "Divination");
@@ -115,10 +121,12 @@ public sealed class DrawInstructionInAGameTests
         imp.Zone.Should().Be(ZoneType.Graveyard);
 
         game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Exile, game.Alice);
+        HasLimit(game).Should().BeFalse();
         await CastAndResolve(game, game.Alice, "Divination");
         imp.Zone.Should().Be(ZoneType.Hand);
         game.Alice.CardsDrawnThisTurn.Should().Be(2, "dredge replaced one draw while Spirit was gone");
         game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
+        HasLimit(game).Should().BeTrue();
         await CastAndResolve(game, game.Alice, "Reach Through Mists");
 
         drawn.Should().HaveCount(2, "re-entry does not reset the allowance");
@@ -130,7 +138,8 @@ public sealed class DrawInstructionInAGameTests
     public async Task DredgingBeforeTheFirstActualDrawDoesNotUseTheAllowance()
     {
         using var game = NewGame(8);
-        PutRestriction(game, opponentsOnly: false);
+        game.Place(game.Alice, Spirit);
+        HasLimit(game).Should().BeTrue();
         var imp = game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard);
         game.Enter(game.Bob, "Sheoldred, the Apocalypse");
         var top = game.Alice.Zones.Library.CardsView.ToArray();
@@ -150,7 +159,8 @@ public sealed class DrawInstructionInAGameTests
     public async Task OpponentRestrictionFollowsControlInAThreeSeatGameAndResetsOnTheNextTurn()
     {
         using var game = NewGame(12);
-        var source = PutRestriction(game, opponentsOnly: true);
+        var source = game.Place(game.Alice, Narset);
+        HasLimit(game).Should().BeTrue();
         await CastAndResolve(game, game.Alice, "Divination");
         await CastAndResolve(game, game.Bob, "Quick Study");
         await CastAndResolve(game, game.Carol, "Quick Study");
@@ -167,13 +177,19 @@ public sealed class DrawInstructionInAGameTests
         await CastAndResolve(game, game.Carol, "Quick Study");
         game.Players.Select(p => p.CardsDrawnThisTurn).Should().Equal(1, 0, 1);
         game.Carol.Zones.Library.Count.Should().Be(10, "the draw step had already used her fresh allowance");
+
+        game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard, game.Bob);
+        HasLimit(game).Should().BeFalse();
+        await CastAndResolve(game, game.Carol, "Quick Study");
+        game.Carol.CardsDrawnThisTurn.Should().Be(3);
     }
 
     [Fact]
     public async Task ADrawInTheForkUsesItsOwnHistoryAndItsOwnSourcesController()
     {
         using var live = NewGame(6);
-        var source = PutRestriction(live, opponentsOnly: true);
+        var source = live.Place(live.Alice, Narset);
+        HasLimit(live).Should().BeTrue();
         await CastAndResolve(live, live.Bob, "Reach Through Mists");
         await CastAndResolve(live, live.Carol, "Reach Through Mists");
         await Cast(live, live.Bob, "Quick Study");
@@ -206,15 +222,8 @@ public sealed class DrawInstructionInAGameTests
 
     private static string[] Islands(int count) => Enumerable.Repeat("Island", count).ToArray();
 
-    private static Permanent PutRestriction(TestGame game, bool opponentsOnly)
-    {
-        // Install the printed rule explicitly until the by-name binding is available (#4651/#4790).
-        var source = (Permanent)game.Place(game.Alice, "Grizzly Bears", ZoneType.Exile);
-        DrawLimitReplacement.Attach(source, () => game.Players, game.Services.EventBus, maximum: 1, opponentsOnly);
-        game.Services.Zones.MoveCard(source, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
-        game.Services.Replacements.Registered<DrawCardIntent>().Should().ContainSingle(x => x is DrawLimitReplacement);
-        return source;
-    }
+    private static bool HasLimit(TestGame game) =>
+        game.Services.Replacements.Registered<DrawCardIntent>().Any(effect => effect.IsProhibition);
 
     private static async Task ResolveDraw(TestGame game, int count, bool synchronous)
     {
@@ -232,11 +241,12 @@ public sealed class DrawInstructionInAGameTests
         await game.ResolveAsync();
     }
 
-    private static async Task Cast(TestGame game, Player player, string name)
+    private static async Task<Card> Cast(TestGame game, Player player, string name)
     {
         var card = game.Place(player, name, ZoneType.Hand);
         game.AddMana(player, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
         (await game.CastAsync(player, card)).Should().BeTrue(name);
+        return card;
     }
 
     private sealed class DrawObserver(Action? onAttempt = null) : IReplacementEffect<DrawCardIntent>

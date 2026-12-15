@@ -4,13 +4,9 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Primitives;
 using Majik.Core.Random;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -22,12 +18,6 @@ namespace Majik.Core.Tests.CardData;
 ///
 /// Covers:
 /// - Identity / subtype / loyalty / dispatcher routing.
-/// - Printed-static draw restriction: opponents cap at one draw per
-///   turn via <see cref="DrawLimitReplacement"/> on each
-///   opponent's <see cref="ReplacementBus"/>.
-/// - Per-turn reset of the player's draw history.
-/// - Controller is not affected by the restriction.
-/// - LTB releases the restriction.
 /// - -2: top-4 peek picks the first noncreature/nonland and bottoms
 ///   the rest in random order.
 /// </summary>
@@ -35,16 +25,10 @@ namespace Majik.Core.Tests.CardData;
 public class NarsetParterOfVeilsTests : IDisposable
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-    private readonly EventBus _bus = new();
-    private readonly ZoneService _zones;
 
     public NarsetParterOfVeilsTests()
     {
         GameRandomRegistry.Clear();
-        _zones = new ZoneService(_bus);
-        _alice.AttachReplacementBus(new ReplacementBus());
-        _bob.AttachReplacementBus(new ReplacementBus());
     }
 
     public void Dispose()
@@ -94,105 +78,6 @@ public class NarsetParterOfVeilsTests : IDisposable
     }
 
     // -----------------------------------------------------------------------
-    // Printed static — CR 117.1a "opponent can't draw more than 1/turn"
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void NarsetOnBattlefield_LetsOpponentFirstDrawThrough_ThenCancelsSubsequentDraws()
-    {
-        // Seed Bob's library with 3 cards so we can attempt 3 draws.
-        SeedLibrary(_bob, 3);
-
-        var narset = NarsetParterOfVeilsFactory.Create(
-            _alice,
-            opponentResolver: () => new[] { _bob },
-            eventBus: _bus);
-
-        _alice.Zones.Library.AddCard(narset);
-        narset.SetZone(ZoneType.Library);
-        _zones.MoveCard(narset, ZoneType.Library, ZoneType.Battlefield);
-
-        // Bob attempts to draw 3. Only the first should land in hand.
-        var drawn = Fx.DrawCards(_bob, 3);
-
-        drawn.Should().HaveCount(1);
-        _bob.Zones.Hand.GetCards().Should().HaveCount(1);
-        // Remaining two library cards untouched (cancelled draws don't
-        // mill the library).
-        _bob.Zones.Library.GetCards().Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void NarsetOnBattlefield_RestrictsOpponentsOfTheCurrentController()
-    {
-        // Alice is the controller — restriction does NOT apply to her.
-        SeedLibrary(_alice, 3);
-
-        var narset = NarsetParterOfVeilsFactory.Create(
-            _alice,
-            opponentResolver: () => new[] { _bob },
-            eventBus: _bus);
-        _alice.Zones.Library.AddCard(narset);
-        narset.SetZone(ZoneType.Library);
-        _zones.MoveCard(narset, ZoneType.Library, ZoneType.Battlefield);
-
-        var drawn = Fx.DrawCards(_alice, 3);
-        drawn.Should().HaveCount(3);
-        _alice.Zones.Hand.GetCards().Should().HaveCount(3);
-
-        narset.ChangeController(_bob);
-        SeedLibrary(_alice, 1);
-        Fx.DrawCards(_alice, 1).Should().BeEmpty();
-        _alice.Zones.Library.Count.Should().Be(1);
-    }
-
-    [Fact]
-    public void NarsetRestriction_ResetsOnTurnStart_AllowingOneMoreDrawNextTurn()
-    {
-        SeedLibrary(_bob, 4);
-
-        var narset = NarsetParterOfVeilsFactory.Create(
-            _alice,
-            opponentResolver: () => new[] { _bob },
-            eventBus: _bus);
-        _alice.Zones.Library.AddCard(narset);
-        narset.SetZone(ZoneType.Library);
-        _zones.MoveCard(narset, ZoneType.Library, ZoneType.Battlefield);
-
-        // Turn 1: Bob draws — first draw goes through, second is cancelled.
-        Fx.DrawCards(_bob, 2);
-        _bob.Zones.Hand.GetCards().Should().HaveCount(1);
-
-        _bob.ResetTurnTrackers();
-
-        // Bob can draw again — first draw of new turn passes through.
-        Fx.DrawCards(_bob, 2);
-        _bob.Zones.Hand.GetCards().Should().HaveCount(2);
-    }
-
-    [Fact]
-    public void NarsetLeavingBattlefield_ReleasesRestriction()
-    {
-        SeedLibrary(_bob, 3);
-
-        var narset = NarsetParterOfVeilsFactory.Create(
-            _alice,
-            opponentResolver: () => new[] { _bob },
-            eventBus: _bus);
-        _alice.Zones.Library.AddCard(narset);
-        narset.SetZone(ZoneType.Library);
-        _zones.MoveCard(narset, ZoneType.Library, ZoneType.Battlefield);
-
-        // Narset dies → restriction lifts.
-        _zones.MoveCard(narset, ZoneType.Battlefield, ZoneType.Graveyard);
-
-        // All 3 draws now succeed.
-        var drawn = Fx.DrawCards(_bob, 3);
-        drawn.Should().HaveCount(3);
-        _bob.Zones.Hand.GetCards().Should().HaveCount(3);
-    }
-
-    // -----------------------------------------------------------------------
     // -2: peek top 4, grab noncreature/nonland, rest to bottom in random order
     // -----------------------------------------------------------------------
 
@@ -218,10 +103,7 @@ public class NarsetParterOfVeilsTests : IDisposable
         // Deterministic RNG so test is stable.
         GameRandomRegistry.Set(_alice, new GameRandom(seed: 42));
 
-        var narset = NarsetParterOfVeilsFactory.Create(
-            _alice,
-            opponentResolver: null,
-            eventBus: null);
+        var narset = NarsetParterOfVeilsFactory.Create(_alice);
         _alice.Zones.Battlefield.AddCard(narset);
 
         narset.Abilities.OfType<LoyaltyAbility>().Single(la => la.LoyaltyChange == -2).Activate();
@@ -385,20 +267,5 @@ public class NarsetParterOfVeilsTests : IDisposable
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Library.GetCards().Should().BeEmpty();
         narset.Loyalty.Should().Be(3);
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static void SeedLibrary(Player p, int count)
-    {
-        for (var i = 0; i < count; i++)
-        {
-            var c = new Creature($"Stub-{i}", "", 1, 1);
-            c.SetOwner(p);
-            p.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
     }
 }

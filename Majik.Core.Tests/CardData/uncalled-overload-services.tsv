@@ -586,7 +586,6 @@ Narcomoeba	TriggerManager	Factory:owner/name/args	-	-
 Narcomoeba	ZoneService	Factory:owner/name/args	-	-
 Narnam Renegade	ReplacementBus	Factory:owner/name/args	-	replacement:RevoltEntersWithCountersReplacement
 Narnam Renegade	TurnState	Factory:owner/name/args	-	replacement:RevoltEntersWithCountersReplacement
-Narset, Parter of Veils	Players	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:NarsetDrawRestrictionReplacementx2
 Necropede	ReplacementBus	Factory:owner/name/args	-	-
 Necropede	TriggerManager	Factory:owner/name/args	-	-
 Nekrataal	TriggerManager	Factory:owner/name/args	-	-
@@ -833,7 +832,6 @@ Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Sphere of the Suns	TriggerManager	Factory:owner/name/args	-	-
 Spike Feeder	ReplacementBus	Factory:owner/name/args	-	-
 Spinewoods Paladin	TriggerManager	Factory:owner/name/args	-	-
-Spirit of the Labyrinth	Players	Factory:owner/name/args	-	handler:CardMovedEvent | handler:TurnStartedEvent | replacement:SpiritDrawRestrictionReplacementx2
 Spirited Companion	TriggerManager	Factory:owner/name/args	-	-
 Spiteful Prankster	ContinuousEffectsService	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent
 Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFirstStrikeStaticEffect | handler:CardMovedEvent

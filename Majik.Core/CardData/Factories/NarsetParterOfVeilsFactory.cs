@@ -26,33 +26,14 @@ public static class NarsetParterOfVeilsFactory
     public const int StartingLoyalty = 5;
     public const int LookCount = 4;
 
-    /// <summary>
-    /// Construct Narset, Parter of Veils with no resolvers wired. Shape /
-    /// dispatcher posture — the printed static and -2 body silently
-    /// skip; loyalty change still applies (CR 606.3).
-    /// </summary>
-    public static Planeswalker Create(Player owner) =>
-        Create(owner, opponentResolver: null, eventBus: null);
+    public static Planeswalker Create(CardBuildContext ctx) => ctx.ReplacementsWhileOnBattlefield(bus =>
+    {
+        var card = Create(ctx.Owner);
+        bus.Register(new DrawLimitReplacement(card, maximum: 1, opponentsOnly: true));
+        return card;
+    });
 
-    /// <summary>
-    /// Construct Narset, Parter of Veils with the printed-static
-    /// lifecycle wired against <paramref name="eventBus"/> and per-
-    /// opponent <see cref="ReplacementBus"/> registration via
-    /// <paramref name="opponentResolver"/>.
-    /// </summary>
-    /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="opponentResolver">Returns the set of players treated
-    /// as opponents at restriction-sync time. Each opponent must have a
-    /// non-null <see cref="Player.Replacements"/> bus for the restriction
-    /// to take effect; opponents without a bus are silently skipped.
-    /// Called when Narset enters the battlefield. May be null —
-    /// restriction simply won't activate.</param>
-    /// <param name="eventBus">Event bus for ETB/LTB tracking of the
-    /// printed static. May be null to check only the initial zone.</param>
-    public static Planeswalker Create(
-        Player owner,
-        Func<IReadOnlyList<Player>>? opponentResolver,
-        IEventBus? eventBus)
+    public static Planeswalker Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -65,11 +46,6 @@ public static class NarsetParterOfVeilsFactory
 
         narset.SetOwner(owner);
         narset.SetController(owner);
-
-        // -- Printed static (CR 117.1a) — "Each opponent can't draw more
-        //    than one card each turn." -----------------------------------
-        if (opponentResolver is not null)
-            DrawLimitReplacement.Attach(narset, opponentResolver, eventBus, maximum: 1, opponentsOnly: true);
 
         // -- -2: peek top 4, agent picks WHICH noncreature/nonland to
         //        reveal + put into hand, rest to bottom in random order. ---
