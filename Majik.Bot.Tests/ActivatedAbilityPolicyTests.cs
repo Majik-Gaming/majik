@@ -338,6 +338,37 @@ public class ActivatedAbilityPolicyTests
     // tiny default effect bump) → the bot never cracked, playing one fewer
     // land every game.
 
+    // CR 602.1a: the first number of "{2}{U}, {T}: Draw a card, then discard a card." is in its cost.
+    [Theory]
+    [InlineData("Agna Qel'a")]
+    [InlineData("Desolate Lighthouse")]
+    public void ALootLandIsWorthTheCardItDraws_NotTheManaItCosts(string name)
+    {
+        var s = new BotTestScenario();
+        var card = s.Self.Game!.CreateCard(s.Self, name);
+        s.Self.Game!.Place(s.Self, card, ZoneType.Battlefield);
+        DrawDelta(s, card.Abilities.OfType<ActivatedAbility>().Single()).Should().BeApproximately(ArchetypeWeights.Default.HandSize, 1e-9);
+    }
+
+    [Theory]
+    [InlineData("{5}, {T}: Draw two cards, then discard a card.", 2)]
+    [InlineData("{3}: Draw a card.", 1)]
+    [InlineData("Some Land: draw 3 card(s)", 3)]
+    [InlineData("Some Land: draw cards equal to its power", 1)]
+    public void ADrawIsReadWhereTheTextDraws(string description, int cards)
+    {
+        var s = new BotTestScenario();
+        var land = new Land("Test Land");
+        land.ChangeOwner(s.Self);
+        s.Self.Game!.Place(s.Self, land, ZoneType.Battlefield);
+        var ability = new ActivatedAbility(land, s.Self, costs: [new ManaCostCost("{5}"), AdditionalCost.Tap(land)],
+            effects: [new Effect(description, () => { })]);
+        DrawDelta(s, ability).Should().BeApproximately(ArchetypeWeights.Default.HandSize * cards, 1e-9);
+    }
+
+    private static double DrawDelta(BotTestScenario s, ActivatedAbility ability) =>
+        ActivatedAbilityPolicy.ProjectActivateDelta(ability, s.Context, s.Self, ArchetypeWeights.Default);
+
     private static Land BuildFetch(BotTestScenario s, string name, string a, string b)
     {
         var fetch = Majik.Core.CardData.Factories.FetchLandCycleFactory.Create(

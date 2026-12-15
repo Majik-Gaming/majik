@@ -1024,11 +1024,12 @@ public static class LandActivatedAbilityBinder
 
     // ----------------------------------------------------------------------
     // Draw — Sea Gate Wreckage / Castle Locthwain / Bonders' Enclave /
-    // Memorial to Genius / Agna Qel'a / Roadside Reliquary. (CR 120)
+    // Memorial to Genius / Roadside Reliquary. (CR 121) "Draw a card, then
+    // discard a card" is ActivatedLoot's line, not one of these.
     //
     // Bound: the draw + the simple, deterministic riders we can model from
     // text: "you lose life equal to the number of cards in your hand"
-    // (Castle Locthwain), "then discard a card" (Agna Qel'a). Hand-restriction
+    // (Castle Locthwain). Hand-restriction
     // ("Activate only if you have no cards in hand") + power/control gates are
     // wired as canActivateCheck. Roadside Reliquary's per-permanent-conditional
     // double-draw is bound as its base "draw a card" with the conditional
