@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Locket	hash	85d6fa5f9583a563	
+Azorius Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Azorius Locket	1	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Azorius Locket	2	family:artifact-sacrifice-draw({W/U}{W/U}{W/U}{W/U};2)	{W/U}{W/U}{W/U}{W/U}, {T}, Sacrifice this artifact: Draw two cards.

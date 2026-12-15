@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golgari Cluestone	hash	a52ba172991cf83d	
+Golgari Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Golgari Cluestone	1	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Golgari Cluestone	2	family:artifact-sacrifice-draw({B}{G};1)	{B}{G}, {T}, Sacrifice this artifact: Draw a card.

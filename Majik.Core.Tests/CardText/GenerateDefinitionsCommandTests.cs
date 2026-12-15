@@ -43,6 +43,28 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
             .Contain("new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,").And.NotContain("\"This creature\"");
     }
 
+    // #5996 — "{1}{U}, {T}, Sacrifice this artifact: Draw two cards." is the typed frame, costs in printed order (CR 602.2b).
+    [Fact]
+    public void AnArtifactSacrificeDraw_IsWrittenAsTheFrame()
+    {
+        var run = Run("--card", "Courier's Capsule");
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        Read("CouriersCapsule.cs").Should().Contain(
+                "ArtifactSacrificeDraw.Definition(new CostDef.Mana(\"{1}{U}\"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, 2)")
+            .And.NotContain("Sacrifice this artifact: Draw");
+    }
+
+    // The Locket's other line is the family tap-for-mana, which has no definition form yet (#5894): the card is refused whole.
+    [Fact]
+    public void AnArtifactSacrificeDrawCardWithAnotherLineNoFormWritesYet_IsRefused()
+    {
+        var plan = GenerateDefinitionsCommand.Generate([EmbeddedCardRepository.Shared.GetByName("Azorius Locket")!]);
+
+        plan.Written.Should().BeEmpty();
+    }
+
     [Fact]
     public void ANamedCard_IsWritten_AndASecondRunChangesNothing()
     {

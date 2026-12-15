@@ -110,15 +110,19 @@ public class SnapshotReplayTests
         }
     }
 
-    [Fact]
-    public async Task SelfSacrificeDraw_ReplaysPaymentOnActivationAndTheDrawOnResolution()
+    // The three ways a card has the line: a named factory, a definition the generator wrote, and a card read from its text.
+    [Theory]
+    [InlineData("Mind Stone", "Plains", 1)]
+    [InlineData("Courier's Capsule", "Plains Island", 2)]
+    [InlineData("Azorius Locket", "Plains Plains Island Island", 2)]
+    public async Task SelfSacrificeDraw_ReplaysPaymentOnActivationAndTheDrawOnResolution(string name, string lands, int cards)
     {
         // #6005, CR 602.2b, 601.2h, 121.2 — the three costs are paid as the ability is activated and
         // the ability resolves on its own: the rebuilt game has the same stone in the graveyard and the same card drawn.
-        static GameFacade Position(List<string> events)
+        GameFacade Position(List<string> events)
         {
             var game = LiveTable.Create(
-                new Seat(Battlefield: ["Mind Stone", "Plains"], Library: ["Forest", "Island", "Swamp"]),
+                new Seat(Battlefield: [name, .. lands.Split(' ')], Library: ["Forest", "Island", "Swamp"]),
                 new Seat(Battlefield: ["Plains"])).Facade;
             game.EventBus.Subscribe<PermanentSacrificedEvent>(e => events.Add($"paid {e.SacrificedCard.Name}"));
             game.EventBus.Subscribe<CardDrawnEvent>(e =>
@@ -138,8 +142,8 @@ public class SnapshotReplayTests
         using var original = Position(events);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = original.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == "Mind Stone");
-        string? expectedDraw = null;
+        var stone = (Permanent)original.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == name);
+        string[] expectedDraws = [];
         var activated = false;
         try
         {
@@ -154,7 +158,7 @@ public class SnapshotReplayTests
                 if (!activated && prompt.PlayerId == original.Alice.Id &&
                     prompt.LegalActions?.ActivatableAbilities.Any(a => a.PermanentInstanceId == stone.InstanceId) == true)
                 {
-                    expectedDraw = original.Alice.Zones.Library.GetCards().First().Name;
+                    expectedDraws = [.. original.Alice.Zones.Library.GetCards().Take(cards).Select(c => c.Name)];
                     command = new ActivateAbilityCommand(stone.InstanceId,
                         stone.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id);
                     activated = true;
@@ -164,14 +168,14 @@ public class SnapshotReplayTests
                 else command = NextCommand(original, prompt);
                 await original.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
             }
-            events.Should().Equal("paid Mind Stone", $"drew {expectedDraw}");
+            events.Should().Equal(["paid " + name, .. expectedDraws.Select(draw => $"drew {draw}")]);
             stone.Zone.Should().Be(ZoneType.Graveyard);
             using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), () => Position(replayEvents), ct: cancel.Token)
                 .WaitAsync(HangGuard.Bound);
             replayEvents.Should().Equal(events);
             Fingerprint(replay).Should().Be(Fingerprint(original));
             Structural(replay.GetState()).Should().BeEquivalentTo(Structural(original.GetState()), opts => opts.WithStrictOrdering());
-            replay.Alice.Zones.Graveyard.CardsView.Select(c => c.Name).Should().Contain("Mind Stone");
+            replay.Alice.Zones.Graveyard.CardsView.Select(c => c.Name).Should().Contain(name);
             replay.Alice.Zones.Hand.CardsView.Select(c => c.Name).Should().Equal(original.Alice.Zones.Hand.CardsView.Select(c => c.Name));
         }
         finally

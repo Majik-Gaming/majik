@@ -1,0 +1,5 @@
+card	line	proved by	text
+Golgari Locket	hash	c037817f72908863	
+Golgari Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Golgari Locket	1	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Golgari Locket	2	family:artifact-sacrifice-draw({B/G}{B/G}{B/G}{B/G};2)	{B/G}{B/G}{B/G}{B/G}, {T}, Sacrifice this artifact: Draw two cards.

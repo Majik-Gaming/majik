@@ -68,6 +68,8 @@ public static class DefinitionSource
             ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
                 when ManaCostFamily.IsCost(mana.Cost) && frame == RegenerateSelfFamily.Frame(mana.Cost, self) =>
                 $"Activated(static c => c.Mana({Literal(mana.Cost)}), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({SelfReferenceSource(self.PrintedReference, card.Card)})))",
+            ActivatedAbilityDef frame when ArtifactSacrificeDrawFamily.Of(frame) is { } draw =>
+                $"WithAbility(ArtifactSacrificeDraw.Definition(new CostDef.Mana({Literal(draw.Mana)}), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisArtifact, {Number(draw.Cards)}))",
             ActivatedAbilityDef frame when SelfPtTradeFamily.Of(frame) is { } trade =>
                 $"Activated(static c => c.Mana({Literal(trade.Cost)}), static t => {{ }}, new EffectDef.ModifyPt({SelfSource(trade.Self, card.Card)}, new QuantityDef.Fixed({Number(trade.Power)}), new QuantityDef.Fixed({Number(trade.Toughness)}), DurationDef.UntilEndOfTurn))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana, CostDef.TapSelf] } frame

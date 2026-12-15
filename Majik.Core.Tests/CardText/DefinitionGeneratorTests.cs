@@ -93,6 +93,29 @@ public sealed class DefinitionGeneratorTests
             $".Activated(static c => c.Mana(\"{{1}}{{B/G}}\"), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({referenceSource})))");
     }
 
+    // #5996: a line of this family is written only when it is exactly the family's frame.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    public void ArtifactSacrificeDraw_OnlyWritesCountsSupportedByTheFamily(int count)
+    {
+        var card = Written(Row("Fixture Rock", "Artifact", "{1}{U}, {T}, Sacrifice this artifact: Draw two cards.", cost: "{2}", power: null, toughness: null));
+        var unsupported = CardDefinition.Artifact(card.Card, "{2}")
+            .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{U}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact")),
+                default, new EffectDef.Draw(new QuantityDef.Fixed(count)), TimingDef.AnyTime))
+            .Build();
+        Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = unsupported }));
+    }
+
+    [Fact]
+    public void ArtifactSacrificeDraw_IsWrittenForAnArtifactWithOnlyThatLine()
+    {
+        var row = Row("Fixture Rock", "Artifact", "{1}{U}, {T}, Sacrifice this artifact: Draw two cards.", cost: "{2}", power: null, toughness: null);
+
+        Written(row).Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
+            ArtifactSacrificeDraw.Definition(new CostDef.Mana("{1}{U}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"), 2));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(4)]
