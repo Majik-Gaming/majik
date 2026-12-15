@@ -1908,8 +1908,8 @@ rule	status	mechanism	owner
 702.45a	proved in a game	KeywordTriggers	
 702.45b	not started		
 702.46	proved in a game	SpliceOntoArcaneCost; MechanicPrimitiveRegistry; CardSubtype; ...	
-702.46a	proved in a game	SpliceOntoArcaneCost	
-702.46b	implemented	SpliceOntoArcaneCost; SpellProgram	
+702.46a	proved in a game	SpliceOntoArcaneCost; KeywordTriggers	
+702.46b	proved in a game	SpliceOntoArcaneCost; SpellProgram	
 702.47	implemented	PrintedKeywordLines; UnimplementedCards	
 702.47a	proved in a game	Card; CastCosts; PrintedSplice; ...	
 702.47b	not started		
