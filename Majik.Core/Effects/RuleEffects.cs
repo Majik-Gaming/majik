@@ -199,7 +199,7 @@ public static class RuleEffects
 
     /// <summary>CR 509.1b — "<paramref name="source"/> can't be blocked except by
     /// ...". "This turn" applies to the creature as it is now (CR 611.2);
-    /// without a duration it is the creature's own ability.</summary>
+    /// for a printed ability use <see cref="StaticBlockableOnlyBy"/>.</summary>
     public static DefinedEffect BlockableOnlyBy(
         Permanent source, Func<ICard, bool> blockers, bool untilEndOfTurn = false)
     {
@@ -207,6 +207,16 @@ public static class RuleEffects
         ArgumentNullException.ThrowIfNull(blockers);
         return Created(new RuleChange.BlockableOnlyBy(), source, untilEndOfTurn, new RuleBinding(Blockers: blockers),
             untilEndOfTurn ? ObjectTracking.ThisObject : ObjectTracking.None, fromItself: true);
+    }
+
+    /// <summary>CR 509.1b, 611.3 — "<paramref name="source"/> can't be blocked except by ...",
+    /// as the static ability of <paramref name="source"/>: it applies while it is on the battlefield
+    /// and face up (CR 708.2a).</summary>
+    public static DefinedStaticEffect StaticBlockableOnlyBy(Permanent source, Func<ICard, bool> blockers)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(blockers);
+        return Static(source, new RuleChange.BlockableOnlyBy(), new RuleBinding(Blockers: blockers));
     }
 
     /// <summary>CR 602.5 — "[target]'s activated abilities can't be activated";

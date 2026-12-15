@@ -877,12 +877,14 @@ public partial class Card : ICard
     /// when it is already there) and returns the action that undoes it, which
     /// runs as the card leaves or before a re-run on a control change. See
     /// <see cref="BattlefieldRegistrations"/>; a factory reaches this through
-    /// <c>CardBuildContext.WhileOnBattlefield</c>.
+    /// <c>CardBuildContext.WhileOnBattlefield</c>. A registration is the card's own
+    /// printed ability, so it is not made while the permanent is face down (CR 708.2a);
+    /// <paramref name="given"/> is for one a resolved effect gave it (CR 611.2).
     /// </summary>
-    internal void AddBattlefieldRegistration(Func<Action> register, int? faceOrdinal = null)
+    internal void AddBattlefieldRegistration(Func<Action> register, int? faceOrdinal = null, bool given = false)
     {
         ArgumentNullException.ThrowIfNull(register);
-        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, faceOrdinal));
+        InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(register, faceOrdinal) { Given = given });
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>

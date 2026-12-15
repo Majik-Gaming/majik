@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boros Locket	hash	d47b40b925d9814d	
+Boros Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Boros Locket	1	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.
+Boros Locket	2	family:artifact-sacrifice-draw({R/W}{R/W}{R/W}{R/W};2)	{R/W}{R/W}{R/W}{R/W}, {T}, Sacrifice this artifact: Draw two cards.

@@ -16,6 +16,13 @@ namespace Majik.Core.Cards;
 /// registers afresh. A control change (CR 108.4, 110.2) undoes and redoes
 /// them, so a registration that reads the controller reads the new one. A
 /// factory therefore cannot forget to remove what it registered.
+///
+/// <para>Turned face down (CR 708.2, 708.2a), a permanent has no abilities of its
+/// own, so every registration it printed is undone, and made again as it is
+/// turned face up (CR 708.8): what a face-down permanent holds in the game's
+/// services is only what other objects gave it (<see cref="Entry.Given"/>). The
+/// card that is a copy is a blank 2/2 too (CR 708.10), so its copied
+/// registrations are undone with the others.</para>
 /// </summary>
 internal sealed class BattlefieldRegistrations
 {
@@ -75,8 +82,23 @@ internal sealed class BattlefieldRegistrations
         internal Definitions.FrameDef? PrintedFrame { get; init; }
         internal int? FaceOrdinal { get; set; } = faceOrdinal;
         internal Permanent? CopiedFlipSource { get; init; }
-        public bool IsOnFace(int ordinal) => FaceOrdinal is null || ordinal >= 0
-            && FaceOrdinal == (CopiedFlipSource is { } source ? source.IsFlipped ? 1 : 0 : ordinal);
+
+        /// <summary>
+        /// An ability a resolved effect gave this object (CR 611.2), not one it prints or
+        /// copies. A face-down permanent has no abilities of its own (CR 708.2a), but keeps
+        /// the ones another object gave it.
+        /// </summary>
+        internal bool Given { get; init; }
+
+        /// <summary>
+        /// Whether this registration is in force while face <paramref name="ordinal"/> is up
+        /// (-1: the permanent is face down). A printed registration belongs to a face that is
+        /// up, so none is made while the permanent is face down (CR 708.2a); one printed on a
+        /// single face (<see cref="FaceOrdinal"/>) only while that face is up; one with no
+        /// face, while either is.
+        /// </summary>
+        public bool IsOnFace(int ordinal) => Given || ordinal >= 0 && (FaceOrdinal is null
+            || FaceOrdinal == (CopiedFlipSource is { } source ? source.IsFlipped ? 1 : 0 : ordinal));
 
         internal Effects.CopyGifts? FromCopy { get; set; }
 

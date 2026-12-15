@@ -316,16 +316,21 @@ public sealed class StackForkKnownGapsTests
             .Should().Be((1, life), "CR 603.3d, 608.2h");
     }
 
-    [Fact]
-    public async Task SelfSacrificeDraw_ForksBeforePaymentAndAfterResolutionAreIndependent_AndAStackedOneIsReported()
+    // The three ways a card has the line: a named factory, a definition the generator wrote, and a card read from its text.
+    [Theory]
+    [InlineData("Mind Stone", "C", 1)]
+    [InlineData("Courier's Capsule", "1U", 2)]
+    [InlineData("Azorius Locket", "WWUU", 2)]
+    public async Task SelfSacrificeDraw_ForksBeforePaymentAndAfterResolutionAreIndependent_AndAStackedOneIsReported(
+        string name, string mana, int cards)
     {
         using var live = new TestGame(alice: new TestSeat(Deck: ["Forest", "Island", "Swamp"]), carol: new());
-        var stone = (Permanent)live.Place(live.Alice, "Mind Stone");
-        live.AddMana(live.Alice, "C");
+        var stone = (Permanent)live.Place(live.Alice, name);
+        live.AddMana(live.Alice, mana);
         live.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
             (_, _) => true, (intent, _) => intent, oneShot: true, tag: "first draw"));
         var early = Fork(live.Game);
-        var ability = stone.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
+        var ability = stone.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.Count == 3 && a.Costs.OfType<Majik.Core.Costs.ManaCostCost>().Any());
         (await live.ActivateAsync(live.Alice, ability)).Should().BeTrue();
         stone.Zone.Should().Be(ZoneType.Graveyard, "CR 602.2b: paid as it is activated");
 
@@ -342,20 +347,20 @@ public sealed class StackForkKnownGapsTests
         });
 
         await live.ResolveAsync();
-        live.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
+        live.Alice.Zones.Hand.GetCards().Should().HaveCount(cards);
         var late = Fork(live.Game);
 
         // The fork from before the payment still has the stone and no card in hand; the late one has what resolved.
-        early.Game.Players[0].ManaPool.Total.Should().Be(1);
+        early.Game.Players[0].ManaPool.Total.Should().Be(mana.Length);
         late.Game.Players[0].ManaPool.Total.Should().Be(0);
         early.Game.Services.Replacements.FindByTag<DrawCardIntent>("first draw").Should().NotBeNull();
         late.Game.Services.Replacements.FindByTag<DrawCardIntent>("first draw").Should().BeNull();
-        early.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain("Mind Stone");
+        early.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain(name);
         early.Game.Players[0].Zones.Hand.GetCards().Should().BeEmpty();
-        late.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain("Mind Stone");
-        late.Game.Players[0].Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain("Mind Stone");
-        late.Game.Players[0].Zones.Hand.GetCards().Should().HaveCount(1);
-        live.Alice.Zones.Hand.GetCards().Should().HaveCount(1);
+        late.Game.Players[0].Zones.Battlefield.GetCards().Select(c => c.Name).Should().NotContain(name);
+        late.Game.Players[0].Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain(name);
+        late.Game.Players[0].Zones.Hand.GetCards().Should().HaveCount(cards);
+        live.Alice.Zones.Hand.GetCards().Should().HaveCount(cards);
         live.Alice.ManaPool.Total.Should().Be(0);
     }
 
