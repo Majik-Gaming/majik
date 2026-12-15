@@ -1,0 +1,4 @@
+card	line	proved by	text
+Youthful Scholar	hash	ebb3fc085c11d0e7	
+Youthful Scholar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/2
+Youthful Scholar	1	family:dies-draw(2)	When this creature dies, draw two cards.

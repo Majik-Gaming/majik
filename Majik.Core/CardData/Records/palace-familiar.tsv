@@ -1,0 +1,5 @@
+card	line	proved by	text
+Palace Familiar	hash	1756be7c1f6268fe	
+Palace Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Palace Familiar	1	family:combat-keyword(flying)	Flying
+Palace Familiar	2	family:dies-draw(1)	When this creature dies, draw a card.
