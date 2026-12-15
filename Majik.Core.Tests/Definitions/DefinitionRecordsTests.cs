@@ -26,18 +26,6 @@ namespace Majik.Core.Tests.Definitions;
 [Trait("Category", "Guard")]
 public class DefinitionRecordsTests
 {
-    [Fact]
-    public void EveryRecordOfADefinitionIsCovered_ByAMakerHere()
-    {
-        var bases = new[] { typeof(CostDef), typeof(EffectDef), typeof(Affected), typeof(QuantityDef), typeof(LinkDef), typeof(FrameDef), typeof(ConditionDef), typeof(TriggerDef) };
-        var concrete = typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => !t.IsAbstract && bases.Any(b => b.IsAssignableFrom(t)) && t != typeof(CardDefinition))
-            .Concat([typeof(FaceDef), typeof(PrintedFace), typeof(SpellDef), typeof(ModeDef), typeof(TimingDef), typeof(CardDefinition)])
-            .Distinct().ToList();
-
-        concrete.Should().BeSubsetOf(EarlierRecordCases.Makers.Select(m => m.Type), "each record needs its equality proved below");
-    }
-
     /// <summary>CR 603.10a, 400.7: a trigger that looks back at a move out of the battlefield holds nothing of a game, so
     /// a copy of the game carries its firing while it waits and while it is on the stack (#6048, #5972). A condition that
     /// captures its source does not.</summary>
@@ -46,7 +34,7 @@ public class DefinitionRecordsTests
     {
         using var game = new Majik.TestSupport.TestGame();
         var source = game.Place(game.Alice, "Grizzly Bears");
-        var lookBack = EarlierRecordCases.Makers.Where(m => typeof(TriggerDef).IsAssignableFrom(m.Type)).Select(m => (TriggerDef)m.Make())
+        var lookBack = DefinitionCases.Of<TriggerDef>().Select(c => (TriggerDef)c.Example())
             .Select(def => (Def: def, Condition: def.Bind(source, game.Alice)))
             .Where(bound => bound.Condition.ZoneTiming == Majik.Core.Abilities.ZoneTriggerTiming.LookBack).ToList();
 
@@ -55,21 +43,15 @@ public class DefinitionRecordsTests
             "a look-back condition is carried through a copy of the game");
     }
 
-    public static IEnumerable<object[]> AllMakers() => EarlierRecordCases.Makers.Select(m => new object[] { m.Type.Name, m.Type });
+    public static IEnumerable<object[]> AllCases() => DefinitionCases.All.Keys.Select(type => new object[] { type.Name, type });
 
+    /// <summary>Equal, equal in hash code and a new value each time (<see cref="RecordCase.OneInstance"/> excepted); the record it makes is
+    /// the one its case is for (<see cref="DefinitionCases.Resolve"/>). Values that must differ and constructions that must be refused
+    /// are the case's too.</summary>
     [Theory]
-    [MemberData(nameof(AllMakers))]
-    public void EveryRecord_ComparesByValue(string name, Type type)
-    {
-        var make = EarlierRecordCases.Makers.Single(m => m.Type == type).Make;
-        var a = make();
-        var b = make();
-
-        if (type != typeof(TimingDef)) a.Should().NotBeSameAs(b, name); // two timings are two singletons
-        a.GetType().Should().Be(type);
-        a.Equals(b).Should().BeTrue(name);
-        a.GetHashCode().Should().Be(b.GetHashCode(), name);
-    }
+    [MemberData(nameof(AllCases))]
+    public void EveryRecord_ComparesByValue(string name, Type type) =>
+        DefinitionCases.Problems(DefinitionCases.All[type]).Should().BeEmpty(name);
 
     [Fact]
     public void ARecord_DiffersWhenOneThingInItDoes()
@@ -80,7 +62,6 @@ public class DefinitionRecordsTests
         a.Should().NotBe(CardDefinition.Creature("Name", "{1}{R}", 1, 3).WithKeyword("Flying").Build());
         a.Should().NotBe(CardDefinition.Creature("Name", "{1}{R}", 1, 2).WithKeyword("Flying").WithKeyword("Reach").Build());
         a.Should().NotBe(new CardDefinition("Name", Layout.Split, a.Faces));
-        new EffectDef.Discard(1).Should().NotBe(new EffectDef.Discard(2), "the count is part of the instruction");
         new EffectDef.Sequence(Seq.Of(
                 EffectDef.Grant(new Affected.ThisObject(), "Flying"), EffectDef.Grant(new Affected.ThisObject(), "Reach")))
             .Should().NotBe(new EffectDef.Sequence(Seq.Of(
