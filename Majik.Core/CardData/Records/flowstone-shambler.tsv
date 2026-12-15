@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Shambler	hash	2ffc32cfa0613f42	
+Flowstone Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 2/2
+Flowstone Shambler	1	family:self-pt-trade({R};+1;-1)	{R}: This creature gets +1/-1 until end of turn.

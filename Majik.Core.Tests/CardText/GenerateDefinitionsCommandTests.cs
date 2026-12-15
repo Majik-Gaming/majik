@@ -1,5 +1,8 @@
 using FluentAssertions;
 using Majik.Console.Commands;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -20,6 +23,25 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     }
 
     private string Read(string file) => File.ReadAllText(Path.Combine(_folder, file));
+
+    [Theory]
+    [InlineData("Breathstealer", "{B}")]
+    [InlineData("Flowstone Crusher", "{R}")]
+    public void AFixedSelfTrade_GeneratesOneTypedActivation(string name, string cost)
+    {
+        var run = Run("--card", name);
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var plan = GenerateDefinitionsCommand.Generate([card]);
+        var definition = plan.Written.Should().ContainSingle().Subject.Definition;
+        var frame = definition.Faces[0].Abilities.Should().ContainSingle().Subject.Should().BeOfType<ActivatedAbilityDef>().Subject;
+        frame.Should().Be(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
+            new EffectDef.ModifyPt(new Affected.ThisObject("This creature"), new QuantityDef.Fixed(1),
+                new QuantityDef.Fixed(-1), DurationDef.UntilEndOfTurn), TimingDef.AnyTime));
+        Read(Directory.GetFiles(_folder).Select(Path.GetFileName).Single()!).Should()
+            .Contain("new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,").And.NotContain("\"This creature\"");
+    }
 
     [Fact]
     public void ANamedCard_IsWritten_AndASecondRunChangesNothing()

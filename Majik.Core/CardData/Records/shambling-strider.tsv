@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shambling Strider	hash	8fc51ada15e37ec2	
+Shambling Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Yeti 5/5
+Shambling Strider	1	family:self-pt-trade({R}{G};+1;-1)	{R}{G}: This creature gets +1/-1 until end of turn.

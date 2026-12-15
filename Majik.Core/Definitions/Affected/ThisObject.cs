@@ -7,6 +7,9 @@ public abstract partial record Affected
     /// affected.</summary>
     public sealed record ThisObject(string? PrintedReference = null) : Affected
     {
+        /// <summary>The same source object with the standard creature reference for rendered labels (CR 201.5).</summary>
+        internal static ThisObject ThisCreature { get; } = new("This creature");
+
         internal override bool OnlyWhileACreature => false;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
