@@ -33,11 +33,16 @@ public sealed class ActivatedLootPauseTests
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(true, false)]
-    public async Task ASaveMadeInsideTheResolutionResumesToTheSameGame(bool atDiscard, bool dredge)
+    [InlineData(false, true, "Erratic Visionary")]
+    [InlineData(true, false, "Erratic Visionary")]
+    [InlineData(false, true, "Emmessi Tome")]
+    [InlineData(true, false, "Emmessi Tome")]
+    public async Task ASaveMadeInsideTheResolutionResumesToTheSameGame(bool atDiscard, bool dredge, string source = Agna)
     {
         const int seed = 6108;
-        static LiveTable Position() => LiveTable.Create(
-            new Seat(Hand: ["Shock"], Battlefield: [Agna, "Island", "Island", "Island"], Graveyard: [Imp]), new Seat());
+        var draws = source == "Emmessi Tome" ? 2 : 1;
+        LiveTable Position() => LiveTable.Create(new Seat(Hand: ["Shock"],
+            Battlefield: [source, .. Enumerable.Repeat("Island", draws == 2 ? 5 : 3)], Graveyard: [Imp]), new Seat());
         static string Print(GameFacade game) => StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         static bool Asks(PromptDto p, bool discard) => discard
             ? p.YesNoView is null && p.ChoiceView is not null && p.ExpectedKinds.Contains(nameof(ChoiceCommand))
@@ -52,20 +57,21 @@ public sealed class ActivatedLootPauseTests
         table.YesNoAnswer = dredge;
         using var live = table.Facade;
         table.ChoiceAnswer = p => live.LiveStack.CurrentlyResolving is not null && Asks(p, discard: true) ? Discard(p) : null;
-        var land = (Permanent)table.In(table.Alice, ZoneType.Battlefield, Agna);
+        var permanent = (Permanent)table.In(table.Alice, ZoneType.Battlefield, source);
         GameSnapshot? saved = null;
         string? atSave = null, resolved = null;
         table.Observe = p =>
         {
             if (saved is null && live.LiveStack.CurrentlyResolving is not null && Asks(p, atDiscard))
             {
+                p.ExpectedKinds.Should().NotContain(nameof(CancelCastCommand));
                 atSave = Print(live);
                 saved = live.SaveSnapshot();
             }
             else if (saved is not null && p.ExpectedKinds.Contains(nameof(PassPriorityCommand))) resolved ??= Print(live);
         };
-        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(land.InstanceId,
-            land.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id)));
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(permanent.InstanceId,
+            permanent.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility).Id)));
         table.Problems.Should().BeEmpty();
         saved.Should().NotBeNull();
         resolved.Should().NotBeNull().And.NotBe(atSave);
@@ -90,7 +96,7 @@ public sealed class ActivatedLootPauseTests
             await restored.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
         }
         Print(restored).Should().Be(resolved);
-        drawn.Should().HaveCount(dredge || atDiscard ? 0 : 1);
+        drawn.Should().HaveCount(atDiscard ? 0 : draws - (dredge ? 1 : 0));
         discarded.Should().ContainSingle().Which.Card.Name.Should().Be(dredge ? Imp : "Shock");
         restored.Alice.Zones.Hand.GetCards().Any(c => c.Name == Imp).Should().BeFalse();
     }

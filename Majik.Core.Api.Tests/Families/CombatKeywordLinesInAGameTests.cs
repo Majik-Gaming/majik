@@ -297,6 +297,7 @@ public sealed class CombatKeywordLinesInAGameTests
             g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
             {
                 mine.Add(table.TakeNow(staged));
+                subject.AllowAttackWithDefender(mine[0]);
                 mine.Add(table.TakeNow(stagedBears));
                 g.Script(you).QueueAttackers(new CombatPlan(
                     [new AttackerDeclaration(mine[1], Foe(g)), new AttackerDeclaration(mine[0], Foe(g))]));
@@ -331,7 +332,7 @@ public sealed class CombatKeywordLinesInAGameTests
             g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, ctx =>
             {
                 if (ctx.Stack.Count > 0 || bears.Zone != ZoneType.Exile) return PriorityAction.Pass;
-                if (row is null) subject.AllowAttackWithDefender(card);
+                subject.AllowAttackWithDefender(card);
                 g.Place(you, bears, ZoneType.Hand);
                 return new PriorityAction.CastSpell(bears, []);
             });
