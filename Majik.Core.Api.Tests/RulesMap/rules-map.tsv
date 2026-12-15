@@ -323,7 +323,7 @@ rule	status	mechanism	owner
 115.9a	implemented	RedirectTemplate; TargetCandidateService; TargetSpec	
 115.9b	not started		
 115.9c	not started		
-115.10	implemented	ApnapDecisions; Proliferate	#5305
+115.10	proved in a game	ApnapDecisions; Proliferate	
 115.10a	implemented	OntoTheStack; PopulateAction; ResolutionContext	#5305
 115.10b	not started		#5305
 116.1	not started		
@@ -1729,8 +1729,8 @@ rule	status	mechanism	owner
 702.10d	not started		
 702.11	proved in a game	TargetCandidateService; ActionValidator; PlayerStaticAbilities; ...	
 702.11a	not started		
-702.11b	proved in a game	PlayerHexproofEffect; PlayerStaticAbilities; Targetability	
-702.11c	implemented	Targetability	
+702.11b	proved in a game	StaticKeywordFamily; PlayerHexproofEffect; PlayerStaticAbilities; ...	
+702.11c	proved in a game	Targetability	
 702.11d	proved in a game	PlayerStaticAbilities; Targetability; ActionValidator; ...	
 702.11e	implemented	KeywordMarkers; TargetChooser	
 702.11f	not started		

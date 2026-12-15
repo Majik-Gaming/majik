@@ -904,7 +904,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 06cddae45f46	At the beginning of each combat, double the power and toughness of each creature you control until end of turn.	candidate:06cddae45f46	triggered		2	2	0	0	Unnatural Growth | Zopandrel, Hunger Dominus	not started	unowned	
 06d1628eaf9d	When this creature dies, target player loses N life.	unique	triggered		1	1	0	0	Infectious Host	not started		
 06d367a7f54d	Once during each of your turns, you may play a land or cast a permanent spell from among cards in your graveyard that were put there from your library this turn.	unique	static		1	1	0	0	Kagha, Shadow Archdruid	not started		
-06d375c77047	Trample	combat-keyword	keyword		1002	1012	147	122	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	per-card games	#5882	
+06d375c77047	Trample	combat-keyword	keyword		1002	1012	149	124	Aang, Swift Savior // Aang and La, Ocean's Fury | Abaddon the Despoiler | Aberrant	per-card games	#5882	
 06d62c8157fc	Kicker—Sacrifice a creature.	candidate:06d62c8157fc	keyword		2	2	0	0	Primal Growth | Vicious Offering	not started	unowned	
 06d6beaf51d2	If you would draw a card, reveal the top card of your library instead. If it's a creature card, put it into your graveyard. Otherwise, draw a card.	unique	replacement		1	1	0	0	Enduring Renewal	not started		
 06d97c43dc27	At the beginning of your upkeep, if there are N or more instant and/or sorcery cards in your graveyard, transform this creature.	unique	triggered		1	1	0	0	Curious Homunculus // Voracious Reader	not started		
@@ -2095,7 +2095,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 100cd946df63	{M}: Target attacking Rat you control gains deathtouch until end of turn.	unique	activated		1	1	0	0	Totentanz, Swarm Piper	not started		
 100f1e2f78ae	At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to N target land you control. It has enchant land and "Enchanted land has '{T}: Add N mana of any color.'"	unique	triggered		1	1	0	0	Preston Garvey, Minuteman	not started		
 1010c20772dd	Plainswalk	candidate:1010c20772dd	keyword		4	4	0	0	Boggart Arsonists | Graceful Antelope | Righteous Avengers	not started	#4891	
-101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	34	28	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
+101348383e7b	{M}: Regenerate this creature.	regenerate-self	activated		109	110	35	29	Albino Troll | Ancient Silverback | Asphodel Wanderer	family proved	#5906	
 101476d61381	Whenever a player casts a spell from a graveyard, draw a card.	unique	triggered		1	1	0	0	River Kelpie	not started		
 101568a52cbf	Revolt — When this creature enters, if a permanent left the battlefield under your control this turn, add {G}{G}.	unique	triggered		1	1	0	0	Hidden Herbalists	not started		
 10159ff08b61	If a source would deal damage to enchanted player, it deals double that damage to that player instead.	unique	replacement		1	1	0	0	Curse of Bloodletting	not started		
@@ -6716,7 +6716,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 34458572e117	Kicker—Sacrifice an artifact or creature.	candidate:34458572e117	keyword		4	4	0	0	Eject the Warp Core | Final Flourish | Stomped by the Foot	not started	unowned	
 3445ce347763	Whenever you attack, each opponent loses life equal to the number of creatures attacking them.	unique	triggered		1	1	0	0	Within Range	not started		
 344a1237a515	{T}, Sacrifice this land: Search your library for a basic Island, Mountain, or Plains card, put it onto the battlefield tapped, then shuffle.	unique	activated		1	1	1	1	Perilous Landscape	proved (own test)		
-344d4bec5f40	Deathtouch	combat-keyword	keyword		328	331	75	72	Acid-Spewer Dragon | Acidic Slime | Aether Poisoner	per-card games	#5882	
+344d4bec5f40	Deathtouch	combat-keyword	keyword		328	331	76	73	Acid-Spewer Dragon | Acidic Slime | Aether Poisoner	per-card games	#5882	
 344e2cfdd893	[mode] Destroy target creature or planeswalker.	candidate:344e2cfdd893	spell		2	2	0	0	Deadly Plot | Molten Collapse	not started	unowned	
 344e40682595	I — Until your next turn, whenever a creature attacks you or a planeswalker you control, it gets -N/-N until end of turn.	unique	triggered		1	1	0	0	Tamiyo Meets the Story Circle	not started		
 345099c64595	Whenever this creature attacks, you may pay {E}{E}{E}. If you do, draw a card.	unique	triggered		1	1	0	0	Robobrain War Mind	not started		
@@ -14821,7 +14821,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7371171d6f52	Target creature gets +N/+N until end of turn. Draw a card.	unique	spell		1	1	0	0	Killian's Confidence	not started		
 737143cb2520	When this creature enters, target player discards a card at random.	unique	triggered		1	1	0	0	Sanity Gnawers	not started		
 7371ed3c902f	Whenever day becomes night or night becomes day, discard up to N cards, then draw that many cards.	unique	triggered		1	1	0	0	Obsessive Astronomer	not started		
-7374e95bc121	Hexproof	candidate:7374e95bc121	keyword		78	79	7	0	Angler Turtle | Arboretum Elemental | Ascended Lawmage	implemented	unowned	
+7374e95bc121	Hexproof	static-keyword	keyword		78	79	26	24	Angler Turtle | Arboretum Elemental | Ascended Lawmage	family proved	#5945	
 7376147559b0	[mode] Put your commander into your hand from the command zone.	unique	spell		1	1	0	0	Road of Return	not started		
 73762a4f0c21	When this creature enters, sacrifice it unless you sacrifice a land.	unique	triggered		1	1	0	0	Scythe Tiger	not started		
 7376f0dc22d1	Other Knights you control have horsemanship.	unique	static		1	1	0	0	Herald of Hoofbeats	not started		
@@ -15103,7 +15103,7 @@ row id	row	family	kind	rules	cards	lines	record cards	proved cards	examples	stat
 7597e67466e6	Escape—{M}, Exile a land you control, Exile N other cards from your graveyard.	unique	static		1	1	0	0	Lunar Hatchling	not started		
 759b7ea9bb86	Destroy all nonartifact permanents.	unique	spell		1	1	0	0	Soulscour	not started		
 75a14a75f1a7	At the beginning of each end step, if an opponent lost N or more life this turn, you may put a quest counter on this enchantment.	unique	triggered		1	1	1	0	Bloodchief Ascension	implemented		
-75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	446	378	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	#5882	
+75a4c2fe3b9e	Flying	combat-keyword	keyword		3184	3215	450	382	A.I.M. Bot | Aang, Air Nomad | Aang, Swift Savior // Aang and La, Ocean's Fury	per-card games	#5882	
 75a5932955dd	I — Gain control of target creature for as long as this Saga remains on the battlefield.	unique	triggered		1	1	0	0	The Akroan War	not started		
 75a95ea48920	Affinity for planeswalkers	unique	keyword		1	1	0	0	Tomik, Wielder of Law	not started		
 75aab1bd2ae9	Whenever an opponent attacks N or more planeswalkers you control, put a loyalty counter on each planeswalker you control.	unique	triggered		1	1	0	0	Mila, Crafty Companion // Lukka, Wayward Bonder	not started		

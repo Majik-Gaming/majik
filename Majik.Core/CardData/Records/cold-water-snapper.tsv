@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cold-Water Snapper	hash	aa011ea84aab7fdb	
+Cold-Water Snapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Turtle 4/5
+Cold-Water Snapper	1	family:static-keyword(hexproof)	Hexproof
