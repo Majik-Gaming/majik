@@ -353,7 +353,7 @@ public sealed class FacadeSeatListTests
         catch (TimeoutException) when (!replay.IsCompleted)
         {
             await lifetime.CancelAsync();
-            throw Hung($"the replay to settle, {replaying?.Log.Count ?? 0} of {snapshot.Log.Count} saved commands applied");
+            throw HangGuard.Hung($"the replay to settle, {replaying?.Log.Count ?? 0} of {snapshot.Log.Count} saved commands applied");
         }
 
         using var rebuilt = await replay;
@@ -367,12 +367,6 @@ public sealed class FacadeSeatListTests
             await CancelAndJoinAsync(rebuilt, lifetime);
         }
     }
-
-    /// <summary>What a hung game was waited for, and the thread pool it had: a
-    /// starved pool and a signal that never comes read differently (#6016).</summary>
-    private static TimeoutException Hung(string waitedFor) => new(
-        $"Waited {HangGuard.Bound} for {waitedFor}. Thread pool: {ThreadPool.ThreadCount} threads, "
-        + $"{ThreadPool.PendingWorkItemCount} work items pending.");
 
     /// <summary>Every seat keeps its hand, passes, and discards the first cards at cleanup.</summary>
     private static async Task<Majik.Core.Game.GameDriver.GameResult> PlayAsync(
@@ -409,7 +403,7 @@ public sealed class FacadeSeatListTests
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {
-            throw Hung($"the game to finish, {answered} prompts answered");
+            throw HangGuard.Hung($"the game to finish, {answered} prompts answered");
         }
         finally
         {
