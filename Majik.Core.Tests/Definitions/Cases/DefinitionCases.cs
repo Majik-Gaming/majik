@@ -23,10 +23,11 @@ internal static class DefinitionCases
     /// <summary>The cases of a type of the assembly that makes a <typeparamref name="TBase"/>.</summary>
     internal static IEnumerable<RecordCase> Of<TBase>() => All.Where(found => typeof(TBase).IsAssignableFrom(found.Key)).Select(found => found.Value);
 
-    /// <summary>One instance of each case class of <paramref name="assembly"/> (the planted ones of the registry's own tests excepted).</summary>
+    /// <summary>One instance of each case class of <paramref name="assembly"/> (the planted ones of the registry's and the frame cases' own tests excepted).</summary>
     internal static IReadOnlyList<RecordCase> Discover(Assembly assembly) =>
         Instantiate(assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }
-            && typeof(RecordCase).IsAssignableFrom(t) && Outermost(t) != typeof(DefinitionCaseRegistryTests)));
+            && typeof(RecordCase).IsAssignableFrom(t) && Outermost(t) != typeof(DefinitionCaseRegistryTests)
+            && Outermost(t) != typeof(DefinitionFrameCaseTests)));
 
     /// <summary>One instance of each type, in the order of their full names.</summary>
     /// <exception cref="InvalidOperationException">Names an unusable case, including one whose constructor throws.</exception>
