@@ -8,12 +8,12 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// The activated frame, "[cost], [cost]: [effect]." (CR 602.1): the costs are the comma-separated parts in printed order,
 /// the effect one sentence. Each part is read by the grammar; the targets are those the sentence names, in the order
-/// the grammar declared them (CR 602.2b). The frame reads the Boast and Max speed prefixes. Other timing or zone
-/// clauses need their own reading.
+/// the grammar declared them (CR 602.2b). The frame reads the Boast and Max speed prefixes and supported
+/// activation restrictions (CR 602.5b, 602.5d).
 /// </summary>
 public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityDef>
 {
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]+?) — )?(?<cost>[^:—]+): (?<effect>[^:]+?)\.$")]
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' ]+?) — )?(?<cost>[^:—]+): (?<effect>[^:]+?)\.(?: " + ActivationRestrictionText.Prefix + @"(?<rider>[^.:\r\n]+)\.)?$")]
     private static partial Regex Printed();
 
     /// <summary>Ability words (CR 207.2c) and the keywords newer than the engine's list: with the keywords of CR 702
@@ -37,9 +37,10 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 602.1", "CR 602.2", "CR 602.5a", "CR 118.3"],
+        Rules = ["CR 602.1", "CR 602.2", "CR 602.5a", "CR 602.5b", "CR 602.5d", "CR 118.3"],
         Item = SliceInfo.Item,
         Form = ProofForm.Scenarios,
+        Partitions = ["unrestricted", "restricted"],
     };
 
     public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar)
@@ -49,6 +50,13 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var boast = word == Keywords.BoastAbility.Keyword;
         var maxSpeed = word == Keywords.SpeedRules.MaxSpeed;
         if (!boast && !maxSpeed && word is not null && IsRulesWord(word)) return null;
+        var rider = m.Groups["rider"];
+        var timing = TimingDef.AnyTime;
+        if (rider.Success)
+        {
+            if (boast || ActivationRestrictionText.Read(rider.Value) is not { } restriction) return null;
+            timing = restriction;
+        }
         var costs = new List<CostDef>();
         foreach (var part in m.Groups["cost"].Value.Split(", "))
         {
@@ -58,16 +66,17 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
 
         if (grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = m.Groups["effect"].Value }) is not { } effect) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
-            TimingDef.AnyTime, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed };
+            timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed };
     }
 
     public string Render(ActivatedAbilityDef node, IRenderer renderer)
     {
-        if (node.Timing != TimingDef.AnyTime || node.ActivatedFrom is not null)
-            throw new InvalidOperationException("The frame does not read explicit timing or zone clauses.");
+        if (node.ActivatedFrom is not null || (node.Boast && node.Timing != TimingDef.AnyTime))
+            throw new InvalidOperationException("The frame does not read zone clauses or restrictions on boast.");
         renderer.UseTargets([.. node.Targets]);
         var costs = string.Join(", ", node.Costs.Select(c => renderer.Render(NodeKind.Cost, c)));
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
-        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, node.Effect))}.";
+        var restriction = ActivationRestrictionText.Print(node.Timing);
+        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, node.Effect))}.{(restriction.Length == 0 ? "" : " ")}{restriction}";
     }
 }

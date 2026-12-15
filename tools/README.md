@@ -9,8 +9,47 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked facts after regenerating records. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
+| `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the table `covering-tests.tsv`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
+
+## covering-tests.sh
+
+Which tests to run before a push, chosen from the diff and not from memory (#6171). CI is the full run; a green selection
+never certifies a head.
+
+```bash
+dotnet build Majik.sln          # once; the printed lines use --no-build
+tools/covering-tests.sh         # the diff against the merge base of origin/main and HEAD
+tools/covering-tests.sh <base>  # or against another base (a branch, tag or commit)
+```
+
+It reads the diff of the working tree (committed, staged, unstaged, deleted, moved and new files) and
+`tools/covering-tests.tsv`, and prints one pasteable line per test project, then a closing line. A clean tree prints
+nothing; a bad base or table prints on standard error and exits non-zero. It builds, fetches and runs nothing, and no
+path or table cell is put on a command line unchecked: the lines hold only identifiers matched against a strict pattern.
+Paste each line, one at a time (a test run takes a slot; at most 3 run on the machine at once).
+
+**The table** has one selector per line: `path project kind target seconds evidence` (the header of the file says what
+each is). A path of `@always` is a source, syntax, assembly or inventory scan with no game in it and under 10 s; the
+set totals under 120 s, and a typical family or mechanism diff selects under 240 s (excluding the build and the wait for
+a slot). The self-test fails when the always rows exceed that, using the seconds recorded in the table. A class that is
+slower, or that plays a game, is selected by path rows instead: the directory of the code it guards. A changed test file
+selects the classes it declares (`touched` rows).
+
+**A new guard, scan or inventory class** needs a row (the self-test lists the ones that have none): an `@always` row if
+it is a cheap scan with no game in it, else a path row naming the code it guards. Record its seconds from a run:
+`tools/test-slot.sh -- dotnet test <project> --no-build --filter "FullyQualifiedName~<ns>.<Class>." --logger trx`, the
+test times of the class summed.
+
+The row key is the first four columns. Install the merge driver once per clone with
+`python3 scripts/merge-rows.py --install` so independent row additions merge automatically.
+If a changed test project has files without a matching row, the printer reports it on stderr.
+Run the affected tests and add the corresponding rows before pushing.
+
+**A miss** (a head red in CI on a test the selection did not name): record it as a fixture
+(`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row with the pull request as evidence, and run
+`python3 scripts/covering-tests.py --self-test`. A test no path reaches is recorded in the fixture as out of reach.
 
 ## The ability status page
 
@@ -109,9 +148,11 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
 | `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
-| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. The loop stops on a rate limit |
+| `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
+| `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
+| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
-| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
+| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
 
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
 Every open draft is read. A draft with successful `build-test` and `dco`, all other checks successful, neutral or
@@ -157,7 +198,36 @@ new commit or comment, unless the failing client contract has its own wake. The 
 - **Provider.** The body's `Built by: Claude` or `Built by: Codex` line supplies the provider. The event names
   the other provider for review. With no recognized attribution, it reports `built by unknown`.
 - The open-list poll reads readiness, the first 100 changed files and the pull request body together.
-  The shepherd uses that response to emit `READY`. On a rate limit it exits without retrying.
+  The shepherd uses that response to emit `READY`. On a GitHub refusal it pauses and reads again (below).
+
+### Refusals from GitHub are a pause
+
+One login serves every agent and the watcher, so GitHub may refuse a call (a rate limit) while the watcher
+works. A refusal is a pause, not a stop (`Majik-Gaming/majik#6170`):
+
+- The loop waits for the time GitHub states in the refused response: its `retry-after`, else the reset of the exhausted
+  counter measured against that response's own `Date` header (never the local clock). With no stated time it waits
+  60 s, doubling to 900 s. The server delay is clamped to 5 through 3660 seconds. The loop also respects the
+  poll interval, so a 42-second delay still waits at least 90 seconds before reading again. The watcher writes
+  one `PAUSED` event and one `RESUMED` after both reads work. A restart waits out the rest of a pause.
+- It stops (`ERROR`, exit 3) only when refusals go on after 3 full stated waits, or 6 in a row with no stated time.
+  A successful read alone does not reset the count if the write keeps failing with a refusal.
+  `--once` exits 3 without waiting and reports the next allowed read, including during a saved pause.
+- A refusal is read from the response, never searched for in pull request text (`#6162`): an error of type
+  `RATE_LIMIT` or code `graphql_rate_limit`, a message that starts `API rate limit exceeded` (or `already exceeded`),
+  or, for a failed call, status 403 or 429 with `retry-after` or `x-ratelimit-remaining: 0`, or a line of `gh`'s own
+  output that starts `gh:`, `GraphQL:` or `HTTP` and says so. The headers of each refusal are appended to
+  `DIR/logs/rate-limit.log` (time, call, status, the `x-ratelimit-*` values, `retry-after`, the request id, the error
+  type and the fixed diagnostic phrase). It omits the account ID and free-form text, and keeps one previous file
+  when the log reaches 1 MiB.
+- After a successful enqueue or label addition, the watcher records the outstanding `hold` removal or comment in
+  `DIR/owed/<pr>-<hold|comment>` before trying it. On a later complete poll it checks the first write's state
+  record, repository, head, review, labels and history again. A changed or closed PR, a missing first write,
+  a comment already present, or a record older than six hours cancels the outstanding write. A targeted pass
+  leaves unrelated records alone. A failed replay other than a refusal or 404 raises `ERROR` for manual follow-up.
+- `--dry-run` prints what a pass costs GitHub (`points: open list <n> (<p> pages), lookup <n>; <t> a pass, about <h> an hour`).
+  Each open PR is read once per pass, 25 per request. For example, 26 open PRs take two requests where a page
+  of 50 took one. The points total adds the reported costs of all pages and any tracked-number lookup.
 
 ### Approved heads
 
@@ -203,8 +273,8 @@ The loop writes `ENQUEUED` once per PR and SHA on success, including any problem
 queue removal. It is also said when an enqueued head has neither a queue entry nor
 auto-merge after 5 minutes, when a head enqueued before is approved again (enqueue that one
 by hand), and when an approved head without `hold` still waits after an hour. If older comments are
-unavailable, check the review and post fresh records if needed. A rate limit stops the
-watcher. Other failures get at most three attempts per head, five minutes apart. This
+unavailable, check the review and post fresh records if needed. A refusal from GitHub
+pauses the watcher. It rechecks any outstanding `hold` removal after the pause without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
 budget and successful enqueues survive normal state pruning and restarts. A drop after
 enqueue needs investigation. The watcher reports it and skips automatic drop refreshes
 even after removing `hold`. Check the removal and failed run before retrying.
@@ -227,7 +297,7 @@ are also watched and refreshed like any other. Pull requests labelled `hold` nee
 request that was held is reported when it merges or closes. A new watch skips merges and closures from before the watch began.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
-`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
+`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning`, `owed/` and `logs/` (with `rate-limit.log`). The first start in the default directory
 copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
 **Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,

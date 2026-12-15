@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emmessi Tome	hash	ebd4ad93f814c080	
+Emmessi Tome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Book
+Emmessi Tome	1	family:activated-loot({5};1;2)	{5}, {T}: Draw two cards, then discard a card.

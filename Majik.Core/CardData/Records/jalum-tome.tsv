@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jalum Tome	hash	397f740c09c04834	
+Jalum Tome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Book
+Jalum Tome	1	family:activated-loot({2};1;1)	{2}, {T}: Draw a card, then discard a card.

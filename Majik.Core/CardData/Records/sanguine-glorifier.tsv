@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanguine Glorifier	hash	f0844e386861d099	
+Sanguine Glorifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Vampire Cleric 3/3
+Sanguine Glorifier	1	family:put-counters-on-target(enters-filtered;+1/+1;1;another target Vampire you control)	When this creature enters, put a +1/+1 counter on another target Vampire you control.

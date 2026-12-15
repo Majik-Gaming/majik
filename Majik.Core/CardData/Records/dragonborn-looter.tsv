@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragonborn Looter	hash	b8adc29e182fdc56	
+Dragonborn Looter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Dragon Rogue 1/2
+Dragonborn Looter	1	family:activated-loot({1};1;1)	{1}, {T}: Draw a card, then discard a card.

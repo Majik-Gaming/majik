@@ -205,7 +205,7 @@ public static class PrintedStructure
 
     // CR 113.2c, 602.1. Compare the installed objects with the whole printed instruction.
     // A closure or a display label cannot tell us which costs, effects or riders it implements.
-    private static string? UnreadText(string line, CardEntityFace face, List<IAbility> registrations, bool flip)
+    internal static string? UnreadText(string line, CardEntityFace face, List<IAbility> registrations, bool flip)
     {
         if (registrations.Count == 0) return line;
         var keywords = PrintedKeywordLines.Parse(line);
@@ -241,6 +241,7 @@ public static class PrintedStructure
                     && ability.Effects is [ActivatedAbilityDef.BoundEffect bound] && bound.Node == definition.Effect
                     && ability.Costs.Count == definition.Costs.Count && ability.IsSorcerySpeed == definition.Timing.SorcerySpeed
                     && ability.OnceEachTurn == (definition.Timing.OnceEachTurn || definition.Boast)
+                    && ability.CanActivateCheckCtx == definition.Timing.Gate
                     && frames.OfType<PrintedTransformCreatureFaces.PrintedActivation>().Any(frame => frame.Ability == definition))) return null;
             return line;
         }
@@ -251,6 +252,7 @@ public static class PrintedStructure
                 || ability.Effects is not [ActivatedAbilityDef.BoundEffect bound]
                 || bound.Node != node.Effect || ability.Costs.Count != node.Costs.Count
                 || ability.IsSorcerySpeed != node.Timing.SorcerySpeed
+                || ability.CanActivateCheckCtx != node.Timing.Gate
                 || ability.OnceEachTurn != (node.Timing.OnceEachTurn || node.Boast)) continue;
             if (node == Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _)) return null;
             if (node is { Costs: [CostDef.Mana mana], Effect: EffectDef.TransformSelf, Targets.Count: 0 }

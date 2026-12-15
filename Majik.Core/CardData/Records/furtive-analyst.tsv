@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furtive Analyst	hash	1ecef794dcb0ad31	
+Furtive Analyst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/4
+Furtive Analyst	1	family:combat-keyword(vigilance)	Vigilance
+Furtive Analyst	2	family:activated-loot({2};1;1)	{2}, {T}: Draw a card, then discard a card.

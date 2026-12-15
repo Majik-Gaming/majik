@@ -513,10 +513,23 @@ internal static class EarlierRecordCases
 
     internal sealed class TimingDefCase : RecordCase<TimingDef>
     {
-        // The timings are three singletons (TimingDef.Sorcery is always the same object).
+        // Each window and limit has one shared instance (TimingDef.Of, #6145).
         internal override bool OneInstance => true;
 
-        protected override TimingDef Make() => TimingDef.Sorcery;
+        protected override TimingDef Make() => TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn);
+
+        internal override IEnumerable<object> Different() =>
+        [
+            TimingDef.AnyTime, TimingDef.Sorcery, TimingDef.OncePerTurn,
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
+            TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
+        ];
+
+        internal override IEnumerable<Action> Refused() =>
+        [
+            () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None),
+            () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99),
+        ];
     }
 
     internal sealed class PrintedFaceCase : RecordCase<PrintedFace>

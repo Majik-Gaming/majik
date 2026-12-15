@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -27,6 +28,43 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     };
 
     private static CardEntity Card(string name) => Repo.GetByName(name) ?? throw new InvalidOperationException(name);
+
+    [Theory]
+    [InlineData("Gavony Silversmith", "enters-filtered;+1/+1;1;up to two target creatures")]
+    [InlineData("Skinrender", "enters-filtered;-1/-1;3;target creature")]
+    [InlineData("Stromkirk Mentor", "enters-filtered;+1/+1;1;another target Vampire you control")]
+    public void TheCounterEntryReaderPreservesKindAndTargetSpec(string name, string parameters)
+    {
+        var card = Card(name);
+        var family = new PutCountersOnTargetFamily();
+        PrintedLines.Of(card).Select(line => family.ParametersOf(card, line.RecordText))
+            .OfType<string>().Should().Equal(parameters);
+    }
+
+    [Theory]
+    [InlineData("Agna Qel'a", 3, "{2}{U};1;1")]
+    [InlineData("Merfolk Looter", 1, ";1;1")]
+    [InlineData("Pilfering Hawk", 2, "{S};1;1")]
+    [InlineData("Emmessi Tome", 1, "{5};1;2")]
+    [InlineData("Harrier Strix", 3, "{2}{U};0;1")]
+    public void TheLootReaderTakesOnlyTheWholeActivation(string name, int number, string parameters)
+    {
+        var card = Card(name);
+        var text = PrintedLines.Of(card).Single(line => line.Number == number).RecordText;
+        FamilyRegistry.LineFamily("activated-loot").ParametersOf(card, text).Should().Be(parameters);
+    }
+
+    [Theory]
+    [InlineData("Bazaar of Baghdad", 1)]
+    [InlineData("Collector's Vault", 1)]
+    [InlineData("Seeker of Insight", 1)]
+    [InlineData("Rummaging Goblin", 1)]
+    public void TheLootReaderLeavesDifferentCostsAndInstructions(string name, int number)
+    {
+        var card = Card(name);
+        var text = PrintedLines.Of(card).Single(line => line.Number == number).RecordText;
+        FamilyRegistry.LineFamily("activated-loot").Read(card, text).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("Serra Angel", "Flying", "flying")]

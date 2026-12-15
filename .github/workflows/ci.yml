@@ -135,12 +135,15 @@ jobs:
 
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
+        # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the
+        # replay of red heads (scripts/covering-tests.py --self-test; offline, no build).
         if: matrix.shard == 'factories'
         run: |
           python3 scripts/ci-shard.py --self-test
           python3 scripts/ci-job-summary.py --self-test
           python3 scripts/ci-slow-legs.py --self-test
           python3 scripts/ci-rules-map.py --self-test
+          python3 scripts/covering-tests.py --self-test
 
       - name: Catalog publication and status page fixtures
         if: matrix.shard == 'factories'

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Repulsor Rays	hash	338dbd4e9a4f94f9	
+Repulsor Rays	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Repulsor Rays	1	family:targeted-damage(spell;3;creature)	Repulsor Rays deals 3 damage to target creature.

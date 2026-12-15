@@ -46,10 +46,15 @@ internal static class OtherLines
             }
 
         if (!PutCountersOnTargetFamily.MayRead(text)) return;
-        foreach (var line in PrintedLines.Of(row).Where(line => EntryCounters.Read(row, line.RecordText) is not null))
+        foreach (var reading in PrintedLines.Of(row).Select(line => EntryCounters.Read(row, line.RecordText)).OfType<LineReading>())
         {
-            var bystander = game.Place(opponent, "Grizzly Bears");
-            game.Script(you).QueueTargets([bystander]);
+            if (PutCountersOnTargetProof.Partition(reading) == PutCountersOnTargetFamily.Enters)
+                game.Script(you).QueueTargets([game.Place(opponent, "Grizzly Bears")]);
+            else
+            {
+                var frame = PutCountersOnTargetFamily.EntersFrame(reading)!;
+                game.Script(you).QueueTargets(PutCountersOnTargetProof.ArrangeTargets(game, you, frame.Targets[0]));
+            }
         }
     }
 }

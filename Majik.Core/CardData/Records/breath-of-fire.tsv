@@ -1,0 +1,4 @@
+card	line	proved by	text
+Breath of Fire	hash	330898326bb3a56e	
+Breath of Fire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Breath of Fire	1	family:targeted-damage(spell;2;creature)	Breath of Fire deals 2 damage to target creature.

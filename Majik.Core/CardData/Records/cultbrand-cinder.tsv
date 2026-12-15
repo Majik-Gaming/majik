@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cultbrand Cinder	hash	4ec4803c8792801d	
+Cultbrand Cinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B/R} Creature — Elemental Shaman 3/3
+Cultbrand Cinder	1	family:put-counters-on-target(enters-filtered;-1/-1;1;target creature)	When this creature enters, put a -1/-1 counter on target creature.
