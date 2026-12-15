@@ -12,7 +12,6 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -31,8 +30,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 /// - Identity (name, type, cost, mana value, owner/controller).
 /// - NamedCardFactory dispatch.
-/// - Exalted keyword marker (CR 702.90) + Exalted trigger pumping the solo
-///   attacker +1/+1 EOT (mirrors <see cref="IgnobleHierarchFactory"/>).
+/// - Exalted keyword marker and trigger attachment (CR 702.83).
 /// - Cascade triggered ability (CR 702.85) firing on cast, type-agnostic
 ///   (enchantment cascade source), routing through
 ///   <see cref="CascadeAction.Cascade"/> with sourceManaValue = 3
@@ -44,20 +42,6 @@ public class ArdentPleaFactoryTests
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
-
-    private Creature MakeCreature(Player owner, string name = "Grizzly Bears")
-    {
-        var c = new Creature(name, "1G", 2, 2);
-        c.SetOwner(owner);
-        c.SetController(owner);
-        _game.Place(owner, c);
-        return c;
-    }
-
-    private static TriggeredAbility GetExaltedTrigger(Enchantment c) =>
-        c.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>);
 
     private static TriggeredAbility GetCascadeTrigger(Enchantment c) =>
         c.Abilities.OfType<TriggeredAbility>()
@@ -87,7 +71,7 @@ public class ArdentPleaFactoryTests
         var exalted = card.Abilities.OfType<KeywordAbility>()
             .FirstOrDefault(k => k.Keyword == "Exalted");
 
-        exalted.Should().NotBeNull("Exalted keyword marker must be present (CR 702.90).");
+        exalted.Should().NotBeNull("Exalted keyword marker must be present (CR 702.83).");
     }
 
     [Fact]
@@ -97,61 +81,6 @@ public class ArdentPleaFactoryTests
 
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
             "Ardent Plea prints two triggered abilities — Exalted and Cascade.");
-    }
-
-    // ── Exalted trigger ──────────────────────────────────────────────────
-
-    [Fact]
-    public void Exalted_SoloAttacker_GetsPumped()
-    {
-        // CR 702.90 — attacker attacks alone; should get +1/+1 EOT.
-        var svc = _game.Services.Effects;
-
-        var attacker = MakeCreature(_alice, "Grizzly Bears");
-
-        var attackers = new List<Creature> { attacker };
-
-        // Overload: the attacker list stands in for a live combat.
-        var card = ArdentPleaFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        _game.Place(_alice, card);
-
-        var trigger = GetExaltedTrigger(card);
-        trigger.IsTriggered(new CreatureAttacksEvent(attacker, _bob)).Should().BeTrue(
-            "the exalted trigger fires whenever a creature Alice controls attacks.");
-
-        foreach (var e in trigger.Effects) e.Execute();
-
-        attacker.GetPower().Should().Be(2 + 1,
-            "Exalted gives the solo attacker +1/+1 until end of turn.");
-        attacker.GetToughness().Should().Be(2 + 1);
-    }
-
-    [Fact]
-    public void Exalted_TwoAttackers_NoPump()
-    {
-        // CR 702.90b — "attacks alone" requires no other controlled attackers.
-        var svc = _game.Services.Effects;
-
-        var attacker1 = MakeCreature(_alice, "Bear Alpha");
-        var attacker2 = MakeCreature(_alice, "Bear Beta");
-
-        var attackers = new List<Creature> { attacker1, attacker2 };
-
-        // Overload: the attacker list stands in for a live combat.
-        var card = ArdentPleaFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        _game.Place(_alice, card);
-
-        var trigger = GetExaltedTrigger(card);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        attacker1.GetPower().Should().Be(2, "two attackers — not alone, no pump.");
-        attacker2.GetPower().Should().Be(2);
     }
 
     // ── Cascade trigger ──────────────────────────────────────────────────
@@ -184,7 +113,6 @@ public class ArdentPleaFactoryTests
         var card = ArdentPleaFactory.Create(
             _alice,
             triggers: null,
-            attackingCreaturesSource: null,
             willCast: _ => true,
             onCascadeResolved: r => captured = r);
 

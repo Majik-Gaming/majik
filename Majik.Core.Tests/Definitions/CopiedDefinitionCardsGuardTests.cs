@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Tokens;
 using Majik.Core.Tests.Snapshots;
 using Majik.TestSupport;
@@ -17,7 +18,8 @@ namespace Majik.Core.Tests.Definitions;
 /// definition, each frame of its face is on a token that is a copy of it (also with the effect's own
 /// exceptions) and on a permanent that becomes a copy of it, bound to the copy. A kind of frame this
 /// guard has no case for fails it, so a new frame cannot be added without saying how a copy shows it;
-/// a frame whose materialization makes nothing on a copy fails it too.
+/// a frame whose materialization makes nothing on a copy fails it too. Each static ability
+/// (<see cref="AbilityDef.Static"/>, no frame) is an effect of the copy's own.
 /// </summary>
 [Trait("Category", "Guard")]
 public class CopiedDefinitionCardsGuardTests
@@ -38,6 +40,7 @@ public class CopiedDefinitionCardsGuardTests
         {
             var definition = NamedCardFactory.DefinitionOf(name)!;
             var frames = definition.Faces[0].Abilities.OfType<FrameDef>().ToList();
+            var statics = definition.Faces[0].Abilities.OfType<AbilityDef.Static>().ToList();
             foreach (var frame in frames) frameKinds.Add(frame.GetType());
 
             // A token that's a copy.
@@ -48,6 +51,7 @@ public class CopiedDefinitionCardsGuardTests
                 var before = game.Services.Replacements.Count;
                 var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except).Single();
                 Observe($"{name}, token copy", frames, token, game.Services.Replacements.Count - before);
+                ObserveStatics($"{name}, token copy", statics, token);
                 token.Definition.Should().BeSameAs(definition, $"{name}: built as the card is built");
             }
 
@@ -60,9 +64,11 @@ public class CopiedDefinitionCardsGuardTests
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
                 game.Services.Effects.SyncAbilityGrants();
                 Observe($"{name}, becomes a copy", frames, target, game.Services.Replacements.Count - before);
+                ObserveStatics($"{name}, becomes a copy", statics, target);
             }
         }
 
+        frameKinds.Should().Contain(typeof(EquipDef));
         frameKinds.Should().Contain(typeof(ActivatedAbilityDef)).And.Contain(typeof(AsEntersChoiceDef),
             "the guard reaches every kind of frame the pilot has");
     }
@@ -194,6 +200,16 @@ public class CopiedDefinitionCardsGuardTests
         }
     }
 
+    // CR 707.2, 611.3a — one effect for each static ability, of the copy. It is not live while an Equipment
+    // that is a copy is attached to nothing, so the registered effects are counted.
+    private static void ObserveStatics(string what, IReadOnlyList<AbilityDef.Static> statics, Permanent copy)
+    {
+        foreach (var ability in statics)
+            copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>()
+                .Count(effect => ReferenceEquals(effect.Anchor, copy) && effect.Def.Equals(ability.Effect))
+                .Should().Be(statics.Count(s => s == ability), $"{what}: the static ability is the copy's own");
+    }
+
     private static void Observe(string what, IReadOnlyList<FrameDef> frames, Permanent copy, int replacementsMade)
     {
         var expectedReplacements = 0;
@@ -230,6 +246,12 @@ public class CopiedDefinitionCardsGuardTests
                     copy.Abilities.OfType<TriggeredAbility>()
                         .Count(a => a.KeywordName is null && ReferenceEquals(a.Source, copy))
                         .Should().Be(frames.OfType<TriggeredAbilityDef>().Count(), $"{what}: the triggered abilities are the copy's own");
+                    break;
+                case EquipDef equip:
+                    copy.Abilities.OfType<EquipActivatedAbility>()
+                        .Count(a => ReferenceEquals(a.Source, copy) && a.EquipCost.Equals(Majik.Core.ValueObjects.ManaCost.Parse(equip.Cost)))
+                        .Should().Be(1, $"{what}: the copy equips itself");
+                    copy.HasEffectiveKeyword("Equip").Should().BeTrue($"{what}: the keyword is copiable (CR 707.2)");
                     break;
                 case StaticNoncombatDamagePreventionDef:
                     // The shield is a prevention effect in force while the copy is on the battlefield (CR 615.1, 611.3a).

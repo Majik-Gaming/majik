@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vulshok Battlegear	hash	9255e50a21c6c5ae	
+Vulshok Battlegear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Vulshok Battlegear	1	family:equipped-creature-gets(+3/+3)	Equipped creature gets +3/+3.
+Vulshok Battlegear	2	family:equip({3})	Equip {3}

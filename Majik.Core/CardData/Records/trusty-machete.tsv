@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trusty Machete	hash	97144a59eeea1b32	
+Trusty Machete	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Trusty Machete	1	family:equipped-creature-gets(+2/+1)	Equipped creature gets +2/+1.
+Trusty Machete	2	family:equip({2})	Equip {2}

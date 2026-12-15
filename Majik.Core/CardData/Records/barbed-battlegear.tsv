@@ -1,0 +1,5 @@
+card	line	proved by	text
+Barbed Battlegear	hash	e5c2f6cd191c11fe	
+Barbed Battlegear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Barbed Battlegear	1	family:equipped-creature-gets(+4/-1)	Equipped creature gets +4/-1.
+Barbed Battlegear	2	family:equip({2})	Equip {2}

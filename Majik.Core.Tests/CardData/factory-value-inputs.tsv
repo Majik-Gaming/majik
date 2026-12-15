@@ -10,7 +10,6 @@ Amped Raptor	onEtbResolved	Legacy factory overload retained until #4631.
 Anointed Peacekeeper	nameSelector	Legacy factory overload retained until #4631.
 Archon of Cruelty	targetAgent	Legacy factory overload retained until #4631.
 Archon of Emeria	allPlayersResolver	Legacy factory overload retained until #4631.
-Ardent Plea	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Ardent Plea	onCascadeResolved	Legacy factory overload retained until #4631.
 Ardent Plea	willCast	Legacy factory overload retained until #4631.
 Atarka, World Render	attackingCreaturesSource	Legacy factory overload retained until #4631.
@@ -33,7 +32,6 @@ Boseiju, Who Endures	opponentsResolver	Legacy factory overload retained until #4
 Burglar Rat	opponentAgent	Legacy factory overload retained until #4631.
 Cabal Therapist	targetResolver	Legacy factory overload retained until #4631.
 Cackling Prowler	turnStateResolver	Legacy factory overload retained until #4631.
-Cathedral of War	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Cavern of Souls	typeChooser	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	anyTargetResolver	Legacy factory overload retained until #4631.
 Chandra, Torch of Defiance	targetCreatureResolver	Legacy factory overload retained until #4631.
@@ -85,7 +83,6 @@ Hivespine Wolverine	mode	Legacy factory overload retained until #4631.
 Hollow Marauder	opponentAgent	Legacy factory overload retained until #4631.
 Honored Crop-Captain	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Ice-Fang Coatl	battlefieldSnowSource	Legacy factory overload retained until #4631.
-Ignoble Hierarch	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Inferno Titan	distribute	Legacy factory overload retained until #4631.
 Inti, Seneschal of the Sun	attackTargetResolver	Legacy factory overload retained until #4631.
 Isochron Scepter	spellDefinitionLookup	Legacy factory overload retained until #4631.
@@ -126,7 +123,6 @@ Narcomoeba	agent	Legacy factory overload retained until #4631.
 Narnam Renegade	turnStateResolver	Legacy factory overload retained until #4631.
 Narset, Parter of Veils	opponentResolver	Legacy factory overload retained until #4631.
 Necropede	agent	Legacy factory overload retained until #4631.
-Noble Hierarch	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Nykthos, Shrine to Nyx	chosenColor	Legacy factory overload retained until #4631.
 Oko, Thief of Crowns	battlefieldResolver	Legacy factory overload retained until #4631.
 Ovalchase Daredevil	agent	Legacy factory overload retained until #4631.

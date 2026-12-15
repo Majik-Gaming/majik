@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marauder's Axe	hash	add05dd5c9aa9450	
+Marauder's Axe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Marauder's Axe	1	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Marauder's Axe	2	family:equip({2})	Equip {2}
