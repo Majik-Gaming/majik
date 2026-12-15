@@ -66,6 +66,12 @@ public sealed class ActivatedLootFamilyWriterTests
     [InlineData("{T}: Target player draws a card, then discards a card.")]
     [InlineData("{T}: Draw a card, then discard a card. Activate only as a sorcery.")]
     [InlineData("{T}: Draw a card, then you may discard a card.")]
+    [InlineData("{T}: You may draw a card. If you do, discard a card.")]
+    [InlineData("{T}: Draw a card, then discard a card at random.")]
+    [InlineData("{T}: Each player draws a card, then discards a card.")]
+    [InlineData("{T}: Draw a card, then discard a card. Create a Treasure token.")]
+    [InlineData("{T}: Choose one — Draw a card, then discard a card.")]
+    [InlineData("{T}, Sacrifice this creature: Draw a card, then discard a card.")]
     public void NeighboringLinesAreRefused(string line) => Family.Read(Row("Zz Fixture", text: line), line).Should().BeNull();
 
     [Theory]
@@ -112,6 +118,11 @@ public sealed class ActivatedLootFamilyWriterTests
         var changed = WithAbilities(generated, new ActivatedAbilityDef(frame.Costs, default,
             new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)), new EffectDef.Discard(1))), frame.Timing));
         DefinitionSource.Write(changed).Should().Contain("new QuantityDef.Fixed(2)").And.NotBe(DefinitionSource.Write(generated));
+
+        var manaOnly = Family.Define(new LineReading("activated-loot", "{2}{U};0;1"))!.Value.Single();
+        var changedPayment = WithAbilities(generated, manaOnly);
+        DefinitionSource.Write(changedPayment).Should().Contain("costs.Mana(\"{2}{U}\"), static _ => { }")
+            .And.NotBe(DefinitionSource.Write(generated));
     }
 
     [Fact]
