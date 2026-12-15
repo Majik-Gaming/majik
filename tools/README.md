@@ -98,7 +98,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 
 | Event line (after the UTC time) | Meaning, and what the session does |
 | --- | --- |
-| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft is green but client-contract is red`: read that log |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main after required checks passed`: tell its builder to refresh. `draft is green but client-contract is red`: read that log |
 | `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
 | `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
@@ -111,8 +111,12 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 **Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
 Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
 and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
-`needs-agent` or a reviewer has started (a comment beginning `<!-- review:start -->`). `hold` does not hide it: a draft is never refreshed, so on a draft `hold` changes nothing. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
-wakes once per head (`red draft, no activity`) unless its failing client contract has its own wake. The shepherd never marks a draft ready.
+`needs-agent` or a reviewer has started (a comment beginning `<!-- review:start -->`). `hold` does not hide a draft.
+If the required checks passed on the current head but the draft conflicts with `main`, the first pass that sees
+the conflict wakes the session so the builder can refresh. The wake is recorded once per head across restarts.
+A subsequent pass can report `READY` when the conflict clears and the draft meets the usual readiness criteria.
+Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
+new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
 
