@@ -203,6 +203,10 @@ public class Stack
         return top;
     }
 
+    /// <summary>The objects, top first, walked in place: for a read that
+    /// copies nothing.</summary>
+    internal System.Collections.Generic.Stack<IStackObject> ObjectsTopFirst => _objects;
+
     /// <summary>
     /// Get all objects on the stack from BOTTOM to TOP: index 0 is the first
     /// object put on the stack, the last element is the top (the object that

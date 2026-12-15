@@ -10,10 +10,11 @@ using Majik.Core.Zones;
 namespace Majik.Bot.Tests;
 
 /// <summary>
-/// Tests for <see cref="BoardEval.HiddenReachPenalty"/> — the eval term that
-/// penalizes being within burn reach of the opponent's (sandbox) hand. In
-/// determinized worlds that hand is SAMPLED (the bot's own honest guess), so
-/// dangerous sampled worlds must evaluate as dangerous.
+/// Tests for <see cref="BoardEval.SampledReachPenalty"/> — the eval term that
+/// penalizes being within burn reach of the opponent's hand in a determinized
+/// world. That hand is SAMPLED (the bot's own honest guess), so dangerous
+/// sampled worlds must evaluate as dangerous. What a live game's hand may show
+/// is <see cref="BotSeesOnlyWhatItsSeatSeesTests"/>.
 ///
 /// Hand cards are built via the SAME prod-equivalent path the determinization
 /// sampler uses (<see cref="ScryfallCardFactory"/>) so oracle-text lookup by
@@ -45,7 +46,7 @@ public class HiddenReachPenaltyTests
         for (var i = 0; i < 3; i++)
             s.AddLandToBattlefield(s.Opponent, "Mountain");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(1,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(1,
             because: "reach 9 vs (9 life - 1 margin) = 8 leaves exactly 1 point of overlap");
     }
 
@@ -59,7 +60,7 @@ public class HiddenReachPenaltyTests
         for (var i = 0; i < 3; i++)
             s.AddLandToBattlefield(s.Opponent, "Mountain");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(0,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(0,
             because: "9 reach cannot threaten 20 life");
     }
 
@@ -75,7 +76,7 @@ public class HiddenReachPenaltyTests
         var s = new BotTestScenario(selfLife: 1);
         AddToOppHand(s, "Lightning Bolt");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(3,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(3,
             because: "mv 1 <= 0 lands + 2, so Bolt counts even off zero lands");
     }
 
@@ -89,7 +90,7 @@ public class HiddenReachPenaltyTests
         var s = new BotTestScenario(selfLife: 1);
         AddToOppHand(s, "Exquisite Firecraft");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(0,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(0,
             because: "mv 3 > 0 lands + 2 — not castable soon, so it adds no reach");
     }
 
@@ -104,7 +105,7 @@ public class HiddenReachPenaltyTests
         AddToOppHand(s, "Exquisite Firecraft");
         s.AddLandToBattlefield(s.Opponent, "Mountain");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(4,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(4,
             because: "mv 3 <= 1 land + 2 brings the 4-damage spell into reach");
     }
 
@@ -120,7 +121,7 @@ public class HiddenReachPenaltyTests
         for (var i = 0; i < 4; i++)
             s.AddLandToBattlefield(s.Opponent, "Mountain");
 
-        BoardEval.HiddenReachPenalty(s.Self, s.Opponent).Should().Be(0,
+        BoardEval.SampledReachPenalty(s.Self, s.Opponent).Should().Be(0,
             because: "neither Grizzly Bears nor Island deals direct damage to a player");
     }
 
@@ -143,8 +144,8 @@ public class HiddenReachPenaltyTests
         var wOn = ArchetypeWeights.Default with { HiddenReach = 1.0 };
         var wOff = ArchetypeWeights.Default with { HiddenReach = 0.0 };
 
-        BoardEval.Score(s.Context, s.Self, wOn)
-            .Should().BeLessThan(BoardEval.Score(s.Context, s.Self, wOff),
+        BoardEval.ScoreSampled(s.Context, s.Self, wOn)
+            .Should().BeLessThan(BoardEval.ScoreSampled(s.Context, s.Self, wOff),
                 because: "being within sampled burn reach must reduce the score");
     }
 
@@ -171,8 +172,8 @@ public class HiddenReachPenaltyTests
         for (var i = 0; i < 3; i++)
             harmless.AddLandToBattlefield(harmless.Opponent, "Mountain");
 
-        BoardEval.Score(dangerous.Context, dangerous.Self, w)
-            .Should().Be(BoardEval.Score(harmless.Context, harmless.Self, w),
+        BoardEval.ScoreSampled(dangerous.Context, dangerous.Self, w)
+            .Should().Be(BoardEval.ScoreSampled(harmless.Context, harmless.Self, w),
                 because: "HiddenReach = 0 must make burn-in-hand invisible to the eval");
     }
 }

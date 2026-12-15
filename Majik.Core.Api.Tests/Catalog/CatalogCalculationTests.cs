@@ -22,11 +22,11 @@ public sealed class CatalogCalculationTests
     // Changed only by a refresh of the pool or a change to how a printed line is cut (PrintedLines, RowNormaliser, NodeSplitter,
     // AbilityCatalog.KindOf, the keyword list of OracleLines). When it is meant, copy the actual values of the failure here and
     // say in the pull request what changed: compare the reports of tools/catalog.sh on both revisions.
-    private const string RowsOfThePool = "e9c4a63b40e1106e73a9f80296918be6ba905156fe0973c933457fd88ef8dcbc";
-    private const string NodesOfThePool = "50c5238281efa49aec6b60a990bc8612b8ca091ba74be43c124cf114f5d7a757";
+    private const string RowsOfThePool = "d0eca0e2391b73e370ff41e03da2d8537f440ab17bdfaaea0ed324a289940c6d";
+    private const string NodesOfThePool = "d00bc3c763b6941de74bab2df924131f32d8911a61cb7d0c059690cfb5e0b83e";
     private const string CoverageOfThePool =
-        "9261/32699 19603/32699 7055/32699 17128/32699 5381/32699 14620/32699 3694/32699 11530/32699 "
-        + "7330/26787 4745/26787 3036/26787 1682/26787 19457/26787 12725/32699";
+        "9262/32699 19604/32699 7056/32699 17129/32699 5382/32699 14621/32699 3695/32699 11531/32699 "
+        + "7330/26786 4745/26786 3036/26786 1682/26786 19456/26786 12724/32699";
 
     private static readonly Lazy<AbilityCatalog.Result> Built = new(AbilityCatalog.Build);
 

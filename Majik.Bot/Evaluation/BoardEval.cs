@@ -29,6 +29,19 @@ public static class BoardEval
     private const int LowLifeThreshold = 5;
 
     public static double Score(GameContext ctx, Player self, ArchetypeWeights weights, IDeckStrategy? deck = null)
+        => Score(ctx, self, weights, deck, sampledHands: false);
+
+    /// <summary>
+    /// <see cref="Score(GameContext, Player, ArchetypeWeights, IDeckStrategy?)"/> for a
+    /// sampled world (<see cref="SimState.HasSampledHands"/>): the opponents' hands there
+    /// are the bot's own guess, so the burn they hold is counted. Never for a game whose
+    /// hands are the real ones (CR 402.3).
+    /// </summary>
+    internal static double ScoreSampled(GameContext ctx, Player self, ArchetypeWeights weights, IDeckStrategy? deck = null)
+        => Score(ctx, self, weights, deck, sampledHands: true);
+
+    private static double Score(
+        GameContext ctx, Player self, ArchetypeWeights weights, IDeckStrategy? deck, bool sampledHands)
     {
         var opp = FindOpponent(ctx, self);
 
@@ -51,7 +64,7 @@ public static class BoardEval
         var planeswalkerEngine = SumPlaneswalkerLoyalty(self);
         // Hidden-burn-reach penalty: dangerous sampled worlds eval dangerous.
         // Subtracted (positive weight REDUCES the searched seat's score).
-        var hiddenReach = HiddenReachPenalty(self, opp);
+        var hiddenReach = sampledHands ? SampledReachPenalty(self, opp) : HiddenReachPenalty(self, opp);
 
         return
               weights.LifeDelta           * lifeDelta
@@ -70,23 +83,42 @@ public static class BoardEval
     }
 
     /// <summary>
-    /// Penalty for being within burn reach of the opponent's (sandbox) hand. In determinized
-    /// worlds that hand is SAMPLED — the bot's own honest guess — so reading it leaks nothing;
-    /// in the perfect-info path it reads the real hand (that path already peeks wholesale —
-    /// explicit design decision: the term is active in ALL eval paths for consistency).
-    /// reach = Σ direct damage of opponent hand spells castable soon (mana value &lt;= opp lands + 2);
+    /// Penalty for being within burn reach of the cards of the opponent's hand that
+    /// <paramref name="self"/> may see: one revealed or looked at (CR 402.3, 701.20).
+    /// A hidden card counts for nothing, whatever it is.
+    /// reach = Σ direct damage of those spells castable soon (mana value &lt;= opp lands + 2);
     /// penalty = max(0, reach - (selfLife - margin)), margin 1.
     /// </summary>
     internal static double HiddenReachPenalty(Player self, Player opp)
     {
         var lands = CountLands(opp);
         var reach = 0;
-        foreach (var card in opp.Zones.Hand.GetCards())
+        var hand = opp.Zones.Hand.CardsView;
+        for (var i = 0; i < hand.Count; i++)
         {
-            var dmg = DirectDamageRecognizer.DamageToPlayer(card);
-            if (dmg <= 0) continue;
-            if (ManaValueOf(card) <= lands + 2) reach += dmg;
+            if (!SeatCardView.Of(self, hand[i]).TryGetFace(out var face)) continue;
+            reach += ReachOf(face.Name, face.ManaValue, lands);
         }
+        return PenaltyFor(self, reach);
+    }
+
+    /// <summary><see cref="HiddenReachPenalty"/> for a sampled world, where every
+    /// card of the opponent's hand is the bot's own guess and may be read.</summary>
+    internal static double SampledReachPenalty(Player self, Player opp)
+    {
+        var lands = CountLands(opp);
+        var reach = 0;
+        var hand = opp.Zones.Hand.CardsView;
+        for (var i = 0; i < hand.Count; i++)
+            reach += ReachOf(hand[i].Name, ManaValueOf(hand[i]), lands);
+        return PenaltyFor(self, reach);
+    }
+
+    private static int ReachOf(string name, int manaValue, int lands)
+        => manaValue <= lands + 2 ? DirectDamageRecognizer.DamageToPlayer(name) : 0;
+
+    private static double PenaltyFor(Player self, int reach)
+    {
         const int Margin = 1;
         return Math.Max(0, reach - (self.LifeTotal - Margin));
     }

@@ -192,6 +192,8 @@ public partial class Card : ICard
     /// card elsewhere has both halves' names, "Wear // Tear"
     /// (CR 709.4a); otherwise <see cref="PrintedName"/>.</summary>
     internal IReadOnlyList<CardType> TypesForPrintInspection => _cardTypes;
+    internal IReadOnlyList<CardSubtype> SubtypesForPrintInspection => _subtypes;
+    internal int ManaValueForPrintInspection => (_splitCombinedCost?.Value ?? _printedManaCostValue).TotalValue;
 
     internal Definitions.SelectedFaces? SelectedPrint => Definitions.SelectedFaces.Multi(this);
     public string Name => SelectedPrint is { } faces ? faces.ActiveNames.Display
@@ -512,7 +514,7 @@ public partial class Card : ICard
     /// True for a face-up card, for an allowed looker, and for the null
     /// (all-revealed spectator/debug) viewer.</summary>
     public bool MayLookAtFaceDownExile(Player? viewer) =>
-        !IsExiledFaceDown || viewer is null || System.Array.Exists(Lookers, p => ReferenceEquals(p, viewer));
+        !IsExiledFaceDown || viewer is null || System.Array.IndexOf(Lookers, viewer) >= 0;
 
     /// <summary>
     /// CR 708.2 / 708.5 / 406.3 — the id this face-down object is known by to a
