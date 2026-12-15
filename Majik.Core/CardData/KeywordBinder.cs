@@ -120,7 +120,8 @@ public static class KeywordBinder
             // CR 702.178a — the printed paragraph is the static grant that builds
             // its child. Its keyword identity comes from that same ability.
             if (kw.Name == SpeedRules.MaxSpeed) continue;
-            if (KeywordTriggers.RequiresValue(kw.Name))
+            if (KeywordTriggers.RequiresValue(kw.Name) && card is Permanent
+                && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name)))
             {
                 (numbered ??= []).Add(kw);
                 continue;
@@ -163,7 +164,7 @@ public static class KeywordBinder
 
             if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
-        if (numbered is not null && BuiltCard.AsCreature(card) is { } numberedBearer)
+        if (numbered is not null && card is Permanent numberedBearer)
             BindNumberedTriggers(numberedBearer, numbered, controller, effects, bindMarkers: true);
         if (prowessCount > 0 && effects is not null && BuiltCard.AsCreature(card) is { } bearer)
             BindProwess(bearer, prowessCount, controller, effects);

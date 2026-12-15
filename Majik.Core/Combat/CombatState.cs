@@ -510,11 +510,13 @@ public sealed class CombatState
         var newlyBlocked = _data.Blocked.IsEmpty ? null : ImmutableHashSet.CreateBuilder<ObjectRef>();
         foreach (var block in declared)
         {
-            if (AddBlock(block.Blocker, block.Attacker, declared: true, out var becameBlocked))
+            if (AddBlock(block.Blocker, block.Attacker, declared: true, out _))
             {
                 added.Add((block.Blocker, block.Attacker));
                 blockers?.Add(block.Blocker.Ref);
-                if (becameBlocked) newlyBlocked?.Add(block.Attacker.Ref);
+                // CR 509.3c — a declared blocker counts whatever was put blocking before the
+                // declaration: no attacker was an unblocked creature then (CR 509.1h).
+                newlyBlocked?.Add(block.Attacker.Ref);
             }
         }
         Current = _data with

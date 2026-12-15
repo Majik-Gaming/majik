@@ -49,6 +49,32 @@ public sealed class BushidoCombatTests
         Assert.Equal(2, firing.KeywordValue);
     }
 
+    // CR 509.3c — no attacker is an unblocked creature before blockers are declared (CR 509.1h), so
+    // the creature put onto the battlefield blocking then gives nothing and the declared blocker does.
+    [Fact]
+    public async Task ADeclaredBlockerTriggersAnAttackerThatAnEffectHadAlreadyGivenABlocker()
+    {
+        using var game = Table();
+        var attacker = Give(game, game.Alice, "Attacker", 2);
+        var entrant = Give(game, game.Bob, "Entering blocker", 5, ZoneType.Hand);
+        var declared = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        Attack(game, attacker);
+        Block(game, declared, attacker);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.Enter(game.Bob, entrant);
+            EntersAttacking.Block(entrant, attacker);
+            Assert.True(entrant.IsBlocking());
+            Assert.Empty(OnStack(game));
+            return PriorityAction.Pass;
+        });
+        var resolved = Record(game);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal((attacker.Name, 2, 22), Assert.Single(resolved));
+    }
+
     [Fact]
     public async Task ABlockerAssignedToTwoAttackersTriggersOnceAndEachAttackerTriggersOnce()
     {

@@ -133,6 +133,17 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         bearer.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");
     }
 
+    // CR 702.45a — bushido is a creature's: another permanent that prints it has the keyword and no trigger.
+    [Fact]
+    public void ANoncreatureKeepsACreatureKeywordsMarkerWithoutItsTrigger()
+    {
+        using var game = new TestGame();
+        var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
+        KeywordBinder.Bind(ring, new CardEntity { OracleText = "Bushido 2" }, game.Alice, game.Services.Effects);
+        ring.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Bushido" && k.Arg == 2);
+        ring.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(-1)]
