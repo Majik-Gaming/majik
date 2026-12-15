@@ -33,14 +33,16 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for
   `testhost`. Name one test project (a solution-wide run needs `-m:1`). Never detach it with `&`, `nohup` or
   `Start-Process`. [testing](docs/reference/testing.md)
-- Run only the tests that cover your change; green CI is the full-suite evidence. **Before every push run
-  `tools/test-slot.sh --guards`** (every guard and inventory test; 2 to 3 minutes). A new guard class carries
-  `[Trait("Category", "Guard")]`. [testing](docs/reference/testing.md)
+- Run only the tests that cover your change, then push to a **draft** pull request: CI is the full pre-push run,
+  guards included (owner, 2026-12-14). `tools/test-slot.sh --guards` is for diagnosing a CI failure. A new guard
+  class carries `[Trait("Category", "Guard")]`. [testing](docs/reference/testing.md)
 - Arrange with `TestGame`; no test depends on the wall clock; keep no changeable static state.
   [testing](docs/reference/testing.md)
 
 ## Merging
 
+- A pull request leaves draft, is reviewed and is enqueued only on a green head; a red draft is its builder's.
+  A reviewer who pushes waits for CI on that head before enqueueing (owner, 2026-12-14).
 - Engine pull requests merge only through the merge queue on `main`: `gh pr merge <N> --squash --auto` once the
   checks pass (required: `build-test`, `dco`). No direct push, admin merge or bypass. If the queue removes a pull
   request, read the failed `merge_group` run, fix the branch and enqueue again. A workflow that produces a
