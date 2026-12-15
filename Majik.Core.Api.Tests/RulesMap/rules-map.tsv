@@ -988,7 +988,7 @@ rule	status	mechanism	owner
 509.3	tested only		
 509.3a	implemented	CombatState	
 509.3b	not started		
-509.3c	proved in a game	AttackerBecameBlockedEvent; BlockDeclaring; BlockersDeclaredEvent	
+509.3c	proved in a game	AttackerBecameBlockedEvent; BlockDeclaring; BlockersDeclaredEvent; ...	
 509.3d	proved in a game	AttackerBlockedByCreature; EntersAttacking	
 509.3e	not started		
 509.3f	not started		
@@ -1905,7 +1905,7 @@ rule	status	mechanism	owner
 702.44c	not started		
 702.44d	not started		
 702.45	implemented	Bushido	
-702.45a	implemented	KeywordTriggers	
+702.45a	proved in a game	KeywordTriggers	
 702.45b	not started		
 702.46	proved in a game	SpliceOntoArcaneCost; MechanicPrimitiveRegistry; CardSubtype; ...	
 702.46a	proved in a game	SpliceOntoArcaneCost	
