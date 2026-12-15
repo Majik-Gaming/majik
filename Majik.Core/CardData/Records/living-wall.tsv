@@ -1,0 +1,5 @@
+card	line	proved by	text
+Living Wall	hash	5b1073fab597d0be	
+Living Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Wall 0/6
+Living Wall	1	family:combat-keyword(defender)	Defender
+Living Wall	2	family:regenerate-self({1})	{1}: Regenerate this creature.

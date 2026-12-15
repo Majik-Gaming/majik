@@ -1,0 +1,4 @@
+card	line	proved by	text
+Metathran Zombie	hash	5198945b0cf4a2ea	
+Metathran Zombie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Metathran Zombie 1/1
+Metathran Zombie	1	family:regenerate-self({B})	{B}: Regenerate this creature.

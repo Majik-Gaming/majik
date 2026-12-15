@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clay Statue	hash	429d1886b9116f09	
+Clay Statue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 3/1
+Clay Statue	1	family:regenerate-self({2})	{2}: Regenerate this creature.
