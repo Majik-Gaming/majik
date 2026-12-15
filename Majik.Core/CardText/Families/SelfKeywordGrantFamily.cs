@@ -90,8 +90,6 @@ public sealed class SelfKeywordGrantFamily : WholeLineFamily, IAbilitySourceWrit
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && Match(frame) is not null ? Render(frame) : null;
 
-    bool IAbilitySourceWriter.LabelOnly => true;
-
     private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
     private static bool IsPrintedReference(string? text) => !string.IsNullOrWhiteSpace(text)
