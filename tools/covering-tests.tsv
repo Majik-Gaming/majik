@@ -124,6 +124,7 @@ Majik.Core/CardData/**	Majik.Core.Tests	class	CardData.GraveyardExileInventoryTe
 Majik.Core/CardData/CardBuildContext.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	19.514	#6128: a factory or the build context changed what a service inventory holds (19.5 s)
 Majik.Core/CardData/Catalog/Facts/**	Majik.Core.Api.Tests	class	Catalog.CatalogFactGuardTests	30.784	the catalog facts are regenerated with tools/catalog.sh --update-facts (30.8 s)
 Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
+Majik.Core/CardData/Defined/**	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	11.443	#6203: a new definition with a dies or leaves trigger changed what a token copy fires on departure (11.4 s)
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.FilelessJsonDispatchTests	2.775	mirror: a scan of that subsystem, left out of @always for its cost (2.775 s) or its game
 Majik.Core/CardData/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
 Majik.Core/CardData/Factories/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.HandChoiceInventoryTests	5.757	mirror: a scan of that subsystem, left out of @always for its cost (5.757 s) or its game
@@ -196,6 +197,7 @@ Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywo
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	SnapshotReplayTests	2.95	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Definitions/Frames/**	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	1.130	#6203: a new trigger record needs a fork case
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Effects/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

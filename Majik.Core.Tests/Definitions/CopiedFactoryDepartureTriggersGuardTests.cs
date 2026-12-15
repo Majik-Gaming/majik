@@ -156,21 +156,21 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
     private static readonly HashSet<string> DiesOrEntersGraveyard =
     [
         "Aetherworks Marvel", "Arcbound Ravager", "Arcbound Stinger", "Arcbound Worker", "Aven Fisher",
-        "Blood Artist", "Buzz Bots", "Chromatic Star", "Conclave Mentor", "Cruel Celebrant", "Darkslick Drake",
+        "Bile-Vial Boggart", "Blood Artist", "Buzz Bots", "Chromatic Star", "Conclave Mentor", "Cruel Celebrant", "Darkslick Drake",
         "Doomed Dissenter", "Doomed Traveler", "Enduring Courage", "Enduring Curiosity", "Enduring Innocence",
         "Enduring Tenacity", "Enduring Vitality", "Exultant Cultist", "Falkenrath Noble", "Fear of Lost Teeth",
         "Feral Prowler", "Festering Mummy", "Filigree Familiar", "Flagstones of Trokair", "Geralf's Messenger",
-        "Glen Elendra Archmage", "Goldvein Hydra", "Hangarback Walker", "Haywire Mite", "Heartfire Hero",
+        "Glen Elendra Archmage", "Goblin Assault Team", "Goldvein Hydra", "Guul Draz Mucklord", "Hangarback Walker", "Haywire Mite", "Heartfire Hero",
         "Horizon Spellbomb", "Ichor Wellspring", "Implement of Combustion", "Innocuous Rat",
         "Ithilien Kingfisher", "Jeskai Sage", "Kingfisher", "Kitchen Finks", "Kozilek, Butcher of Truth",
-        "Lembas", "Malcator's Watcher", "Matter Reshaper", "Messenger Drake", "Mogg War Marshal",
+        "Lawless Broker", "Lembas", "Malcator's Watcher", "Matter Reshaper", "Messenger Drake", "Mogg War Marshal",
         "Mosswood Dreadknight", "Murderous Redcap", "Necropede", "Nihil Spellbomb", "Old-Growth Troll",
         "Origin Spellbomb", "Outlaw Medic", "Palace Familiar", "Pashalik Mons", "Pelakka Wurm",
-        "Purple-Crystal Crab", "Putrid Goblin", "Quirion Beastcaller", "Rancor", "Restless Apparition",
+        "Purple-Crystal Crab", "Putrid Goblin", "Quirion Beastcaller", "Rancor", "Reputable Merchant", "Restless Apparition",
         "Riptide Crab", "Runewing", "Safehold Elite", "Sanguine Evangelist", "Servant of the Scale",
-        "Servo Schematic", "Silverback Shaman", "Solemn Simulacrum", "Spore Crawler", "Star Pupil",
-        "Stitcher's Supplier", "Strangleroot Geist", "Summit Sentinel", "Terrarion", "Unstoppable Slasher",
-        "Vengeful Bloodwitch", "Veteran Explorer", "Voice of Resurgence", "Wary Thespian", "Wary Watchdog",
+        "Servo Schematic", "Seven-Tail Mentor", "Silverback Shaman", "Solemn Simulacrum", "Sparring Construct", "Spinal Centipede", "Spore Crawler", "Star Pupil",
+        "Steadfast Sentry", "Stitcher's Supplier", "Strangleroot Geist", "Summit Sentinel", "Terrarion", "Unstoppable Slasher",
+        "Venerable Knight", "Vengeful Bloodwitch", "Veteran Explorer", "Voice of Resurgence", "Wary Thespian", "Wary Watchdog",
         "Wurmcoil Engine", "Yavimaya Elder", "Young Wolf", "Youthful Scholar", "Zulaport Cutthroat",
     ];
 
