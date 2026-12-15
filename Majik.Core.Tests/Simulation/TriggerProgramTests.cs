@@ -93,6 +93,39 @@ public sealed class TriggerProgramTests
         TriggerProgram.Select(modal, site).Should().Be(TriggerCarry.Unsupported);
     }
 
+    [Theory] // A frame holds exactly the targets its program builds: more or fewer is not the program.
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFrameIsBuiltWithItsOwnTargetsOnly(int where)
+    {
+        var site = (TriggerSite)where;
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears");
+        var frame = new global::Majik.Core.Definitions.TriggeredAbilityDef(new global::Majik.Core.Definitions.TriggerDef.EntersSelf(),
+            new global::Majik.Core.Definitions.EffectDef.GainLife(new global::Majik.Core.Definitions.QuantityDef.Fixed(1)));
+        var targeted = new global::Majik.Core.Definitions.TriggeredAbilityDef(new global::Majik.Core.Definitions.TriggerDef.EntersSelf(),
+            new global::Majik.Core.Definitions.EffectDef.ModifyPt(new global::Majik.Core.Definitions.Affected.Target(0), new global::Majik.Core.Definitions.QuantityDef.Fixed(1),
+                new global::Majik.Core.Definitions.QuantityDef.Fixed(1), global::Majik.Core.Layers.DurationDef.UntilEndOfTurn),
+            global::Majik.Core.Definitions.Seq.Of(global::Majik.Core.Targeting.TargetSpec.Creature()));
+
+        var plain = frame.Build(bears, game.Alice);
+        TriggerProgram.Select(plain, site).Should().Be(TriggerCarry.Build);
+        plain.SetChosenTargets([[game.Bob]]);
+        TriggerProgram.Select(plain, site).Should().Be(TriggerCarry.Unsupported, "the program builds no target");
+
+        var asked = targeted.Build(bears, game.Alice);
+        TriggerProgram.Select(asked, site).Should().Be(TriggerCarry.Build, "its target is not yet chosen");
+        asked.SetChosenTargets([[bears]]);
+        TriggerProgram.Select(asked, site).Should().Be(TriggerCarry.Build);
+        asked.SetChosenTargets([[bears], [bears]]);
+        TriggerProgram.Select(asked, site).Should().Be(TriggerCarry.Unsupported, "more targets than the program has");
+
+        var modal = frame.Build(bears, game.Alice);
+        modal.SetChosenModes([1]);
+        TriggerProgram.Select(modal, site).Should().Be(TriggerCarry.Unsupported);
+    }
+
     [Fact] // The origin names a builder and a parameter, never an object of any game.
     public void ThePlanKeepsTheOriginAsDataEverywhereTheAbilityGoes()
     {

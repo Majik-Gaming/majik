@@ -35,32 +35,66 @@ internal readonly record struct TriggerIdentity(Guid Id, DateTime Timestamp, int
 
 /// <summary>
 /// Where a triggered ability's behaviour came from, as data (#6048): the exact builder that made it
-/// and its parameter. A copy of the game builds the same ability again for its own bearer and seats
-/// from this, instead of copying the closures of the live ability (CR 113.7a, 603.3a). It holds no
-/// object, service, delegate or effect of any game, so every copy shares it.
+/// and what it was given. A copy of the game builds the same ability again for its own bearer and
+/// seats from this, instead of copying the closures of the live ability (CR 113.7a, 603.3a). It
+/// holds no object, service, delegate or effect of any game, so every copy shares it.
 /// </summary>
 /// <remarks>
-/// The origin is set where the ability is built (<see cref="Melee.Build"/>) and travels with it
-/// through every copy of the ability: a firing (<c>NewFiring</c>), a copied ability
-/// (<c>RebindTo</c>), a copy of the game. An ability with no program, or one this build does not
-/// restore, is still selected by the markers it has always had, behind <see cref="Select"/>.
+/// The origin is set where the ability is built (<see cref="Melee.Build"/>,
+/// <see cref="Definitions.TriggeredAbilityDef.Build"/>) and travels with it through every copy of
+/// the ability: a firing (<c>NewFiring</c>), a copied ability (<c>RebindTo</c>), a copy of the game. An
+/// ability with no program, or one this build does not restore, is still selected by the markers it
+/// has always had, behind <see cref="Select"/>.
 /// </remarks>
-/// <param name="Keyword">The keyword whose builder in <see cref="KeywordTriggers"/> made it.</param>
-/// <param name="Value">The number of a keyword that takes one, else null.</param>
-internal sealed record TriggerProgram(string Keyword, int? Value = null)
+internal abstract record TriggerProgram
 {
-    /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
-    internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new(keyword, value);
+    private TriggerProgram() { }
 
-    /// <summary>Whether a copy of the game can build this program for its own bearer. A keyword is
-    /// restored only once its whole behaviour is known to be: its condition, its effect, and that the
-    /// ability carries no target, mode, division, "may" or limit of its own.</summary>
-    internal bool CanBuild => KeywordTriggers.CanRestore(Keyword);
+    /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
+    internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new KeywordProgram(keyword, value);
+
+    /// <summary>The program of a definition's triggered ability (<see cref="Definitions.TriggeredAbilityDef"/>):
+    /// its frame, the immutable record the card printed.</summary>
+    internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame) => new FrameProgram(frame);
+
+    /// <summary>Whether a copy of the game can build this program for its own bearer. A program is
+    /// restored only once its whole behaviour is known to be: its condition, its effect, and every
+    /// target, mode, division, "may" or limit it has.</summary>
+    internal abstract bool CanBuild { get; }
 
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
-    internal TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
-        KeywordTriggers.Build(Keyword, bearer, builtFor, Value, identity ?? throw new ArgumentNullException(nameof(identity)));
+    internal abstract TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity);
+
+    /// <summary>How many target requirements this program builds (CR 603.3d): what the ability
+    /// holds beyond them was chosen for the firing, and is not the program's.</summary>
+    internal abstract int Targets { get; }
+
+    /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>
+    /// <param name="Keyword">The keyword.</param>
+    /// <param name="Value">The number of a keyword that takes one, else null.</param>
+    internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
+    {
+        internal override bool CanBuild => KeywordTriggers.CanRestore(Keyword);
+
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
+            KeywordTriggers.Build(Keyword, bearer, builtFor, Value, identity ?? throw new ArgumentNullException(nameof(identity)));
+    }
+
+    /// <summary>A definition's "When/Whenever/At [event], [effect]" (CR 603.1): the frame is the whole of
+    /// the ability, so the same frame built over the copy's bearer is the same ability.</summary>
+    /// <param name="Frame">The frame the card printed.</param>
+    internal sealed record FrameProgram(Definitions.TriggeredAbilityDef Frame) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+
+        internal override int Targets => Frame.Targets.Count;
+
+        internal override TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
+            Frame.Build(bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)));
+    }
 
     /// <summary>
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
