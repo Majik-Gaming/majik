@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampire Outcasts	hash	7863cb9f770791c9	
+Vampire Outcasts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Vampire 2/2
+Vampire Outcasts	1	family:bloodthirst(2)	Bloodthirst 2
+Vampire Outcasts	2	family:combat-keyword(lifelink)	Lifelink
