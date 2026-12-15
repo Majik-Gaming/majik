@@ -71,3 +71,4 @@ __pycache__/
 # The ability status page built locally (tools/status-page)
 _site/
 /artifacts/catalog/
+/artifacts/rules-map/

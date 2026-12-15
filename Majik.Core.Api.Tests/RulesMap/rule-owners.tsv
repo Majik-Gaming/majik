@@ -4,7 +4,7 @@
 #          or a range of the list ("704.5a-704.5c")
 #   owner  the board item (#1234, or repo#1234)
 #   note   free words; no rules text
-# The guard fails on a rule that is not in rule-numbers.txt. rules-map.tsv shows an owner only for a
+# The guard fails on a rule that is not in rule-numbers.txt. The rules map shows an owner only for a
 # rule that no real game proves yet. Audit items that cite a number the rules text lacks (#5308: 112.7a) are seeded
 # without it; #5324 cites 500.10 for skipping a step, phase or turn, which is 500.11.
 rules	owner	note
