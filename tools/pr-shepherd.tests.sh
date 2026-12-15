@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of tools/pr-shepherd.sh (#5369): canned GraphQL answers, and stand-ins for
-# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, a few seconds.
+# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about a minute.
 #   tools/pr-shepherd.tests.sh
 set -uo pipefail
 
@@ -55,10 +55,14 @@ case "$1 $2" in
         cat "$file"
         ;;
     "api -X")
-        shift 2
+        shift 3
         path=$1
         shift
         echo "POST $path $*" >>"$FAKE_GH/calls"
+        if [[ -f $FAKE_GH/limit-path && $path == "$(cat "$FAKE_GH/limit-path")" ]]; then
+            echo 'HTTP 429: secondary rate limit' >&2
+            exit 1
+        fi
         ;;
     "label create") echo "label create $*" >>"$FAKE_GH/calls" ;;
     *) echo "unexpected: gh $*" >&2; exit 1 ;;
@@ -66,19 +70,34 @@ esac
 EOF
 cat >"$T/bin/pr-refresh" <<'EOF'
 #!/usr/bin/env bash
-# Prints the line of $FAKE_GH/refresh-<PR> (nothing when there is none).
+# Prints the line of $FAKE_GH/refresh-<PR> (nothing when there is none), after
+# $FAKE_GH/refresh-delay-<PR> seconds.
 echo "refresh $*" >>"$FAKE_GH/calls"
 pr=${@: -1}
+if [[ -f $FAKE_GH/refresh-error ]]; then
+    cat "$FAKE_GH/refresh-error" >&2
+    exit 1
+fi
+[[ ! -f $FAKE_GH/refresh-delay-$pr ]] || sleep "$(cat "$FAKE_GH/refresh-delay-$pr")"
 [[ ! -f $FAKE_GH/refresh-$pr ]] || cat "$FAKE_GH/refresh-$pr"
 EOF
 cat >"$T/bin/sleepstub" <<'EOF'
 #!/usr/bin/env bash
+# A loop never ends by itself: the wait after pass number $FAKE_GH/stop-after
+# sends it the signal to stop. $FAKE_GH/on-sleep/<n> runs during the n-th wait,
+# to change what the next pass finds. The 1 s after a write is no wait.
 echo "$*" >>"$FAKE_GH/sleeps"
+[[ $1 != 1 ]] || exit 0
+n=$(($(cat "$FAKE_GH/naps" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$FAKE_GH/naps"
+[[ ! -f $FAKE_GH/on-sleep/$n ]] || source "$FAKE_GH/on-sleep/$n"
+((n < $(cat "$FAKE_GH/stop-after" 2>/dev/null || echo 20))) || kill -TERM "$PPID"
 EOF
 chmod +x "$T/bin/gh" "$T/bin/pr-refresh" "$T/bin/sleepstub"
 export PATH="$T/bin:$PATH" FAKE_GH=$T/gh
 export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHERD_STATE=$T/state
 export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
+export SHEPHERD_DIR=$T/dir
 NOW=1800000000
 
 # world <spec> — the pull requests GraphQL answers, from a JSON list. Each entry:
@@ -115,8 +134,8 @@ for p in json.load(sys.stdin):
         'mergeQueueEntry': {'state': p.get('queue_state', 'QUEUED'), 'position': p.get('position', 1)} if p.get('queue') else None,
         'comments': {'nodes': comments},
         'timelineItems': {'nodes': events},
-        'commits': {'nodes': [{'commit': {'oid': 'x', 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
-            'statusCheckRollup': {'contexts': {'nodes': contexts}} if contexts else None}}]},
+        'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
+            'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
     })
 print(json.dumps({'data': {'repository': {'pullRequests': {'pageInfo': {'hasNextPage': False}, 'nodes': nodes}}}}))
 EOF
@@ -124,7 +143,7 @@ PY=$(command -v python || command -v python3)
 world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" >"$FAKE_GH/graphql.json"; }
 
 # fresh — nothing recorded, nothing answered
-fresh() { rm -rf "$FAKE_GH" "$T/state"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq"; }
+fresh() { rm -rf "$FAKE_GH" "$T/state" "$T/dir"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq" "$FAKE_GH/on-sleep"; }
 # shep <args> — one run of the script; OUT and CODE
 shep() {
     OUT=$(SHEPHERD_NOW=$NOW bash "$here/pr-shepherd.sh" "$@" 2>"$T/stderr")
@@ -132,6 +151,18 @@ shep() {
     OUT=${OUT//$'\r'/}
 }
 now_is() { NOW=$1; }
+# loop <passes> <args> — a loop that is told to stop after that many passes
+loop() {
+    local passes=$1
+    shift
+    echo "$passes" >"$FAKE_GH/stop-after"
+    rm -f "$FAKE_GH/naps"
+    shep --loop "$@"
+}
+# the events file without the times and the STOPPED lines, joined by "|"
+events() { sed -E 's/^[^ ]+ //; /^STOPPED /d' "$T/dir/events" 2>/dev/null | paste -sd'|' -; }
+events_are() { [[ $(events) == "$1" ]]; }
+event_count() { sed -E 's/^[^ ]+ //' "$T/dir/events" 2>/dev/null | grep -c -- "^$1" || true; }
 
 # Contexts of a pull request in the shapes CI gives.
 CI_RUNNING='[["dco","COMPLETED","SUCCESS"],["core-tests (engine)","IN_PROGRESS",""],["api-tests (rest)","IN_PROGRESS",""],["bot-server-gate (gate)","IN_PROGRESS",""],["submit-nuget","COMPLETED","SUCCESS"]]'
@@ -292,7 +323,7 @@ shep --once
 check "green for 10 minutes only: not yet" lacks "51 "
 check "label hold opts out" lacks "52 "
 check "a red pull request nobody queued is not judged" lacks "53 "
-check "nor is a draft" lacks "54 "
+check "nor is a draft" lacks "54 UNQUEUED"
 check "nothing written" test ! -s "$FAKE_GH/calls"
 fresh
 world '[{"n":55,"committed":3000,"updated":3000,"contexts":'"$CI_RUNNING"'}]'
@@ -689,9 +720,10 @@ fresh
 at 0 "$(labelled 89)"
 now_is $((1800000000 + 2760))
 world '[{"n":89,"auto":true,"labels":["needs-agent"],"contexts":'"$CI_RED"'},{"n":90,"auto":true,"contexts":[]}]'
-shep --loop
-check "a loop ends on the quiet wake, naming the newly labelled one too" last_is "WAKE 89 (needs-agent, no activity for 46 min) 90"
-check "after one pass" test "$(cat "$FAKE_GH/graphql-count")" == 2
+loop 1
+check "a loop says the quiet wake and the newly labelled one as two events" events_are \
+    "WAKE 89 needs-agent, no activity for 46 min|WAKE 90 CI never started for 0000000 (CI and dco missing)"
+check "in one pass" test "$(cat "$FAKE_GH/graphql-count")" == 2
 
 # A dry run says it would wake and records nothing.
 fresh
@@ -814,7 +846,7 @@ looked() {
 }
 lookups() { cat "$FAKE_GH/lookup-count" 2>/dev/null || echo 0; }
 # the waits between passes and on a rate limit (a label also sleeps 1 s after each write)
-waits() { grep -vx 1 "$FAKE_GH/sleeps" | paste -sd' ' -; }
+waits() { grep -vx 1 "$FAKE_GH/sleeps" 2>/dev/null | paste -sd' ' -; }
 asked() { grep -qF -- "$1" "$FAKE_GH/lookup-queries" 2>/dev/null; }
 unasked() { ! asked "$1"; }
 
@@ -843,12 +875,12 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
 world '[]'
 echo "SKIPPED 30 (up to date with main; re-enqueued)" >"$FAKE_GH/refresh-30"
 looked 30 MERGED
-shep --loop --wake-on-merge 30
+loop 2 --wake-on-merge 30
 check "a dropped named pull request is refreshed" has "30 REFRESHED"
 check "once" test "$(count_calls 'refresh --rerun-flaky 30')" == 1
 check "and the loop goes on until it merged" test "$(cat "$FAKE_GH/graphql-count")" == 2
-check "after one interval" test "$(paste -sd' ' "$FAKE_GH/sleeps")" == 90
-check "ending with DONE" last_is "DONE merged=30 closed=-"
+check "waiting the interval" test "$(waits)" == "90 90"
+check "the merge is an event" events_are "MERGED 30"
 
 # The #5707 shape: green checks, auto-merge on, and a conflict with main.
 CONFLICTED='[{"n":40,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":9000,"updated":9000,"contexts":'"$CI_GREEN"'}]'
@@ -863,12 +895,12 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
 world '[]'
 echo "REFRESHED 40" >"$FAKE_GH/refresh-40"
 looked 40 MERGED
-shep --loop --wake-on-merge 40
+loop 2 --wake-on-merge 40
 check "named and in conflict: refreshed (#5707)" called "refresh --rerun-flaky 40"
 check "REFRESHED, not a wake" has "40 REFRESHED"
 check "no label" uncalled "labels"
 check "the loop goes on to the merge" test "$(cat "$FAKE_GH/graphql-count")" == 2
-check "ending with DONE" last_is "DONE merged=40 closed=-"
+check "the only event is the merge" events_are "MERGED 40"
 
 # A held conflict is reported once for each head, including consecutive heads
 # whose report would otherwise look identical to the loop.
@@ -880,15 +912,18 @@ world '[{"n":40,"sha":"beef","labels":["hold"],"mergeable":"CONFLICTING"}]'
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
 world '[]'
 looked 40 CLOSED
-shep --loop --wake-on-merge 40
-check "the loop reports each held conflict head once" test "$(grep -cx 'HELD 40 conflicts with main; the holder refreshes' <<<"$OUT")" == 2
+loop 4 --wake-on-merge 40
+check "the loop reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes$' <<<"$OUT")" == 2
 check "held heads perform no actions before the PR closes" test ! -s "$FAKE_GH/calls"
-check "a held named PR still ends the loop when it closes" last_is "DONE merged=- closed=40"
+check "a held named PR still reports that it closed" events_are \
+    "HELD 40 conflicts with main; the holder refreshes|HELD 40 conflicts with main; the holder refreshes|CLOSED 40"
 
 # A dry run records nothing; its loop still says it once for each head.
-rm -f "$FAKE_GH/graphql-count" "$T/state"
-shep --loop --dry-run --wake-on-merge 40
-check "a dry loop too reports each held conflict head once" test "$(grep -cx 'HELD 40 conflicts with main; the holder refreshes' <<<"$OUT")" == 2
+rm -rf "$FAKE_GH/graphql-count" "$T/state" "$T/dir"
+loop 4 --dry-run --wake-on-merge 40
+check "a dry loop too reports each held conflict head once" test "$(grep -c ' HELD 40 conflicts with main; the holder refreshes$' <<<"$OUT")" == 2
+check "a dry loop prints the event, once" test "$(grep -c ' CLOSED 40$' <<<"$OUT")" == 1
+check "and writes no events, state or pid file" test ! -e "$T/dir/events" -a ! -e "$T/state" -a ! -e "$T/dir/pid"
 
 # An ordinary refresh reports a refused push as SKIPPED. A later poll sees the
 # reviewer's new, mergeable head. Neither poll labels the pull request.
@@ -900,13 +935,13 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
 world '[]'
 looked 40 MERGED
 echo "SKIPPED 40 (push rejected (did the branch move?), see /x)" >"$FAKE_GH/refresh-40"
-shep --loop --wake-on-merge 40
+loop 3 --wake-on-merge 40
 check "a rejected refresh is visible" has "push rejected"
 check "a rejected push is followed by the normal poll" has "40 WAITING (30 s since the push"
-check "one read per poll and the usual interval" test "$(cat "$FAKE_GH/graphql-count") $(waits)" == "3 90 90"
+check "one read per poll and the usual interval" test "$(cat "$FAKE_GH/graphql-count") $(waits)" == "3 90 90 90"
 check "only the eventual merge requires a lookup" test "$(lookups)" == 1
 check "the resolved conflict has no label or comment" uncalled "issues/40/"
-check "the loop ends on the merge without waking for a stale conflict" last_is "DONE merged=40 closed=-"
+check "the merge is the only event: no wake for a stale conflict" events_are "MERGED 40"
 
 # The queue refresh may already have dequeued the PR when its push is refused.
 QUEUE_CONFLICT='[{"n":40,"queue":true,"queue_state":"UNMERGEABLE","mergeable":"CONFLICTING","mss":"DIRTY"}]'
@@ -960,16 +995,14 @@ check "no lookup while it is open" test "$(lookups)" == 0
 fresh
 world '[{"n":41,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RED"'}]'
 echo "NEEDS-AGENT 41 failed: x" >"$FAKE_GH/refresh-41"
-shep --loop --wake-on-merge 41
-check "a named pull request that needs an agent still wakes" last_is "WAKE 41"
-check "with no DONE" lacks "DONE"
+loop 1 --wake-on-merge 41
+check "a named pull request that needs an agent still wakes" events_are "WAKE 41 a required check failed: bot-server-gate (gate), core-tests (engine); pr-refresh.sh: failed: x"
 
 fresh
 world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 looked 42 MERGED
-shep --loop --wake-on-merge 42
-check "a merge and a new label in one pass: both lines, WAKE last" \
-    test "$(tail -2 <<<"$OUT" | paste -sd'|' -)" == "DONE merged=42 closed=-|WAKE 43"
+loop 1 --wake-on-merge 42
+check "a merge and a new label in one pass: two events" events_are "MERGED 42|WAKE 43 CI never started for 0000000 (CI and dco missing)"
 
 fresh
 world '[{"n":44,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'}]'
@@ -988,7 +1021,7 @@ shep --once --wake-on-merge 46,44 --wake-on-merge 45 --wake-on-merge 044
 check "the flag repeats; all absent ones go in one lookup call" test "$(lookups)" == 1
 check "each is listed once, in order" last_is "DONE merged=44,46 closed=45"
 
-# Open, but beyond the 50 pull requests the main query reads.
+# A named pull request can reopen after the open-list read.
 fresh
 world '[]'
 looked 48 OPEN
@@ -996,11 +1029,11 @@ cp "$FAKE_GH/lookup.json" "$FAKE_GH/lookup-seq/1"
 looked 48 OPEN
 cp "$FAKE_GH/lookup.json" "$FAKE_GH/lookup-seq/2"
 looked 48 MERGED
-shep --loop --wake-on-merge 48
-check "open but not read: WAITING, once" test "$(grep -cF '48 WAITING (open, not in the 50 last updated; not read)' <<<"$OUT")" == 1
+loop 3 --wake-on-merge 48
+check "open but not read: WAITING, once" test "$(grep -cF '48 WAITING (opened during the poll; checking again next pass)' <<<"$OUT")" == 1
 check "the loop goes on" test "$(cat "$FAKE_GH/graphql-count")" == 3
 check "with one lookup a pass" test "$(lookups)" == 3
-check "until it merged" last_is "DONE merged=48 closed=-"
+check "until it merged" events_are "MERGED 48"
 
 # A number GitHub does not know: null, and gh exits non-zero with a NOT_FOUND error.
 NOT_FOUND='"errors":[{"type":"NOT_FOUND","message":"Could not resolve to a PullRequest with the number of 49."}]'
@@ -1026,22 +1059,23 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
 world '[{"n":24,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'},{"n":25,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
-shep --loop --wake-on-merge 24
+loop 3 --wake-on-merge 24
 check "call budget: one read a pass" test "$(cat "$FAKE_GH/graphql-count")" == 3
 check "no lookup while the named one is open" test "$(lookups)" == 0
-check "90 s between passes" test "$(waits)" == "90 90"
+check "90 s between passes" test "$(waits)" == "90 90 90"
 
-# A rate limit on the lookup is waited out like one on the read, and nothing is
+# A rate limit on the lookup stops the shepherd like one on the read; nothing is
 # written by the pass that hit it: a label there would never reach WAKE.
 fresh
 world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/1"
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup-seq/2"
 looked 42 MERGED
-shep --loop --wake-on-merge 42
-check "a rate limit on the lookup: 60 s, then 120 s" test "$(waits)" == "60 120"
-check "then DONE and the WAKE of the same pass" test "$(tail -2 <<<"$OUT" | paste -sd'|' -)" == "DONE merged=42 closed=-|WAKE 43"
-check "labelled once" test "$(count_calls issues/43/comments)" == 1
+loop 3 --wake-on-merge 42
+check "a rate limit on the lookup stops the loop" test "$CODE" == 3
+check "only one lookup and no wait" test "$(lookups) $(waits)" == "1 "
+check "it reports the rate limit" events_are "ERROR GitHub rate limit; stopping the shepherd"
+check "nothing was labelled" uncalled "issues/43/"
 fresh
 world '[]'
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/lookup.json"
@@ -1052,17 +1086,17 @@ fresh
 world '[]'
 echo '{"errors":[{"message":"boom"}]}' >"$FAKE_GH/lookup.json"
 echo 1 >"$FAKE_GH/lookup-exit"
-shep --loop --wake-on-merge 42
-check "a lookup that keeps failing ends the loop with 3" test "$CODE" == 3
-check "after three tries" test "$(lookups)" == 3
-check "(the message is shown)" grep -q boom "$T/stderr"
-check "and is never read as merged" lacks "DONE"
+loop 5 --wake-on-merge 42
+check "a lookup that keeps failing does not end the loop" test "$(lookups)" == 5
+check "it is one ERROR event" test "$(event_count ERROR)" == 1
+check "(the message is shown)" grep -q boom "$T/dir/events"
+check "and is never read as merged" test "$(event_count MERGED)" == 0
 
 fresh
 world '[{"n":46,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_RUNNING"'},{"n":47,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
-shep --loop --wake-on-merge 46
+loop 1 --wake-on-merge 46
 check "the flag does not limit the pass" has "47 NO-CI"
-check "and the unnamed one wakes" last_is "WAKE 47"
+check "and the unnamed one wakes" events_are "WAKE 47 CI never started for 0000000 (CI and dco missing)"
 check "the named one is read" has "46 WAITING"
 
 fresh
@@ -1087,15 +1121,18 @@ check "and writes nothing" test ! -s "$FAKE_GH/calls"
 fresh
 world '[{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_GREEN"'}]'
 shep --once --wake-on-merge 54
+check "a named green draft is reported like any other" has "54 READY draft is green"
+world '[{"n":54,"draft":true,"committed":3000,"updated":3000,"contexts":'"$CI_RUNNING"'}]'
+shep --once --wake-on-merge 54
 check "a named draft is watched" has "54 WAITING (draft)"
 
 # Naming a pull request takes nothing away from it: green, auto-merge off and never
 # queued is still reported (#173), or a session would wait for a merge nobody asked for.
 fresh
 world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
-shep --loop --wake-on-merge 50
+loop 1 --wake-on-merge 50
 check "a named pull request nobody queued is still UNQUEUED" has "50 UNQUEUED green for 25 min"
-check "and wakes" last_is "WAKE 50"
+check "and wakes" test "$(event_count 'WAKE 50 ')" == 1
 fresh
 world '[{"n":50,"committed":1500,"updated":1500,"contexts":'"$CI_GREEN"'}]'
 shep --once 50 --wake-on-merge 50
@@ -1125,22 +1162,27 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
 world '[{"n":24,"auto":true,"committed":900,"updated":900,"contexts":'"$CI_NO_BUILD_TEST"'},{"n":25,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
 cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/3"
-shep --loop --interval 120
-check "a loop keeps running until a pull request needs an agent" test "$CODE" == 0
-check "three passes" test "$(cat "$FAKE_GH/graphql-count")" == 3
-check "WAKE is the last line" test "${OUT##*$'\n'}" == "WAKE 25"
+loop 4 --interval 120
+check "a loop goes on after a wake, until it is stopped (exit 130)" test "$CODE" == 130
+check "four passes" test "$(cat "$FAKE_GH/graphql-count")" == 4
+check "the wake is one event, not one a pass" events_are "WAKE 25 CI never started for 0000000 (CI and dco missing)"
+check "an event line starts with the UTC time" grep -qE '^2027-01-15T[0-9:]{8}Z WAKE 25 ' "$T/dir/events"
+check "the last line says the loop ended" grep -qE ' STOPPED \(exit 130\)$' <(tail -1 "$T/dir/events")
 check "an unchanged line is not printed again" test "$(grep -c '^24 WAITING (running' <<<"$OUT")" == 1
-check "it waits the interval between passes" test "$(grep -c '^120$' "$FAKE_GH/sleeps")" == 2
-check "(a loop pass reads the pull requests once)" test "$(cat "$FAKE_GH/graphql-count")" == 3
+check "it waits the interval between passes" test "$(grep -c '^120$' "$FAKE_GH/sleeps")" == 4
+check "the pid file is gone" test ! -e "$T/dir/pid"
 
 fresh
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/1"
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/2"
 world '[{"n":26,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
-shep --loop
-check "a rate limit is waited out: 60 s, then 120 s, never retried at once" test "$(head -2 "$FAKE_GH/sleeps" | paste -sd' ' -)" == "60 120"
-check "and the loop carries on afterwards" has "26 NO-CI"
-check "ending with WAKE" test "${OUT##*$'\n'}" == "WAKE 26"
+loop 3
+check "a rate limit stops the loop without another poll" test "$CODE $(cat "$FAKE_GH/graphql-count")" == "3 1"
+check "no attempt to handle a PR after the rate limit" lacks "26 NO-CI"
+check "it is one ERROR event" test "$(event_count ERROR)" == 1
+echo '{"errors":[{"message":"API rate limit exceeded"}]}' >"$FAKE_GH/seq/2"
+loop 2
+check "restarting while limited keeps the original error" test "$CODE $(event_count ERROR)" == "3 1"
 
 fresh
 echo "ERROR gh: GraphQL: You have exceeded a secondary rate limit" >"$FAKE_GH/seq/1"
@@ -1159,11 +1201,17 @@ check "an answer that is only an error exits 3 and says what" test "$CODE" == 3
 check "(the message is shown)" grep -q boom "$T/stderr"
 
 fresh
-for n in 1 2 3; do echo "ERROR gh: HTTP 502 Bad Gateway" >"$FAKE_GH/seq/$n"; done
-shep --loop
-check "three failed reads in a row end a loop with 3" test "$CODE" == 3
-check "after waiting the interval between them" test "$(paste -sd' ' "$FAKE_GH/sleeps")" == "90 90"
-check "no WAKE" lacks "WAKE"
+for n in 1 2 3 4; do echo "ERROR gh: HTTP 502 Bad Gateway" >"$FAKE_GH/seq/$n"; done
+world '[]'
+loop 6
+check "failed reads do not end a loop" test "$(cat "$FAKE_GH/graphql-count")" == 6
+check "it waits the interval between them" test "$(waits)" == "90 90 90 90 90 90"
+check "one ERROR at the third failure, and OK when it reads again" events_are \
+    "ERROR could not read the pull requests 3 times; still trying: gh: HTTP 502 Bad Gateway |OK the pull requests are read again"
+fresh
+echo "ERROR gh: HTTP 502 Bad Gateway" >"$FAKE_GH/seq/1"
+shep --once
+check "--once still exits 3 on a failed read" test "$CODE" == 3
 
 fresh
 shep --loop --interval 30
@@ -1171,6 +1219,357 @@ check "an interval under 90 s is refused" test "$CODE" == 2
 fresh
 shep --bogus
 check "so is an unknown option" test "$CODE" == 2
+
+# ---- the wake-on-merge file (#5975) -------------------------------------------------------------
+
+# wake_file <text with backslash escapes> — what the session wrote
+wake_file() { mkdir -p "$T/dir"; printf '%b' "$1" >"$T/dir/wake-on-merge"; }
+
+# Edited while the loop runs: added after the first pass, another after the second.
+fresh
+now_is 1800000000
+world '[]'
+looked 30 MERGED 31 CLOSED
+echo "echo 30 >>'$T/dir/wake-on-merge'" >"$FAKE_GH/on-sleep/1"
+echo "echo 31 >>'$T/dir/wake-on-merge'" >"$FAKE_GH/on-sleep/2"
+loop 4
+check "a number added to the file is reported without a restart" events_are "MERGED 30|CLOSED 31"
+check "each is looked up once: after it is reported, no more" test "$(lookups)" == 2
+check "the second lookup asks for the new one only" test "$(grep -c 'p30:' "$FAKE_GH/lookup-queries")" == 1
+loop 2
+check "a restart does not report them again" events_are "MERGED 30|CLOSED 31"
+check "nor look them up" test "$(lookups)" == 2
+
+# Old merges at the start of a watch are accounted for without replaying them.
+fresh
+wake_file '30 31\n'
+world '[]'
+echo '{"data":{"repository":{"p30":{"state":"MERGED","closedAt":"2026-01-01T00:00:00Z"},"p31":{"state":"CLOSED","closedAt":"2027-02-01T00:00:00Z"}}}}' >"$FAKE_GH/lookup.json"
+loop 2
+check "only the PR closed after the watch began is reported" events_are "CLOSED 31"
+check "the closed PRs do not cost another read" test "$(lookups)" == 1
+
+fresh
+wake_file '49 junk\n'
+world '[]'
+echo '{"data":{"repository":{"p49":null}},'"$NOT_FOUND"'}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+loop 1
+loop 1
+check "a restart does not repeat the invalid-list diagnostics" test "$(event_count ERROR) $(event_count GONE)" == "1 1"
+
+# Rotation keeps a whole previous file and leaves the new event in events.
+fresh
+world '[{"n":30,"draft":true,"contexts":'"$CI_GREEN"'}]'
+mkdir -p "$T/dir"
+head -c 1048576 /dev/zero | tr '\0' x >"$T/dir/events"
+printf '\n' >>"$T/dir/events"
+loop 1
+check "one previous events file is kept" test -f "$T/dir/events.1"
+check "the new events file contains complete lines" events_are "READY 30 draft is green: ready for review (0000000)"
+
+# Removed from the file: not looked at any more.
+fresh
+wake_file '33\n'
+world '[]'
+looked 33 OPEN
+echo ": >'$T/dir/wake-on-merge'" >"$FAKE_GH/on-sleep/1"
+loop 3
+check "a number taken out of the file is dropped" test "$(lookups)" == 1
+
+# The forms a person or a shell writes.
+fresh
+wake_file '\xef\xbb\xbf11, #12\r\n\n# merged later: 99\n13 14  # and 98\n#15\nabc\n'
+world '[]'
+looked 11 MERGED 12 MERGED 13 MERGED 14 MERGED 15 MERGED
+loop 2
+check "commas, lines, '#', comments, CRLF and a BOM are read; a bad word is one ERROR" events_are \
+    "ERROR wake-on-merge: not a pull request number: abc|MERGED 11|MERGED 12|MERGED 13|MERGED 14|MERGED 15"
+
+# A file number is watched like a --wake-on-merge one.
+fresh
+wake_file '40\n'
+world "$CONFLICTED"
+echo "REFRESHED 40" >"$FAKE_GH/refresh-40"
+loop 1
+check "a conflict on a number from the file is refreshed" called "refresh --rerun-flaky 40"
+
+fresh
+wake_file '49\n'
+world '[]'
+echo '{"data":{"repository":{"p49":null}},'"$NOT_FOUND"'}' >"$FAKE_GH/lookup.json"
+echo 1 >"$FAKE_GH/lookup-exit"
+loop 3
+check "an unknown number is said once" events_are "GONE 49 not found: check the wake-on-merge list"
+
+fresh
+wake_file '30\n'
+world '[]'
+looked 30 MERGED
+shep --once
+check "--once does not read the file" test "$OUT" == QUIET
+
+# Closed, opened again, merged: two events.
+fresh
+wake_file '34\n'
+world '[]'
+looked 34 CLOSED
+world '[{"n":34,"auto":true,"contexts":'"$CI_RUNNING"',"committed":900,"updated":900}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[]'
+cat >"$FAKE_GH/on-sleep/2" <<'EOF'
+echo '{"data":{"repository":{"p34":{"state":"MERGED"}}}}' >"$FAKE_GH/lookup.json"
+EOF
+loop 3
+check "reopened and merged is reported after closed" events_are "CLOSED 34|MERGED 34"
+
+# ---- held pull requests are tracked (#5975) -------------------------------------------------------
+
+HELD60='[{"n":60,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+fresh
+world "$HELD60"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[]'
+looked 60 MERGED
+loop 3
+check "a held pull request is reported when it merges, unasked" events_are "MERGED 60"
+check "once" test "$(lookups)" == 1
+
+# Seen held by one loop, gone when the next starts.
+fresh
+world "$HELD60"
+loop 1
+world '[]'
+looked 60 CLOSED
+loop 1
+check "tracking outlives a restart" events_are "CLOSED 60"
+
+# The reviewer removes hold and leaves auto-merge off: still tracked, not acted on
+# as a named one would be (a red one with auto-merge off is nobody's).
+fresh
+world "$HELD60"
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[{"n":60,"committed":900,"updated":900,"contexts":'"$CI_RED"'}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/2"
+world '[]'
+looked 60 MERGED
+loop 3
+check "hold removed: no refresh for a pull request only tracked" uncalled "refresh "
+check "no label either" uncalled "labels"
+check "and its merge is reported" events_are "MERGED 60"
+
+fresh
+world '[{"n":60,"labels":["hold"]},{"n":61,"labels":["hold"]}]'
+cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/1"
+world '[]'
+looked 60 MERGED 61 MERGED
+loop 2 60
+check "a positional list limits what is tracked" events_are "MERGED 60"
+
+fresh
+world "$HELD60"
+shep --once
+world '[]'
+shep --once
+check "--once tracks nothing" test "$OUT" == QUIET
+check "and looks nothing up" test "$(lookups)" == 0
+
+# The state file keeps what is tracked and reported past its 3 days.
+fresh
+printf 'track:70 1\nover:71 1\nopen:72 1\ntry:red:73:x 1\n' >"$T/state"
+world '[]'
+looked 70 OPEN
+shep --once
+check "track, over and open lines are not pruned" test "$(grep -cE '^(track|over|open):' "$T/state")" == 3
+check "a try is" test "$(grep -c '^try:' "$T/state")" == 0
+
+fresh
+world '[{"n":43,"auto":true,"committed":900,"updated":900,"contexts":[]},{"n":44,"auto":true,"committed":900,"updated":900,"contexts":[]}]'
+echo 'repos/Majik-Gaming/majik/issues/43/labels' >"$FAKE_GH/limit-path"
+loop 2
+check "rate-limited label write stops the pass" test "$CODE" == 3
+check "rate limit prevents further writes on the pass" uncalled "issues/44/"
+
+fresh
+world "$CONFLICTED"
+printf '%s\n' 'GitHub API rate limit exceeded' >"$FAKE_GH/refresh-error"
+loop 2
+check "a refresh rate limit stops the watcher" test "$CODE $(count_calls 'refresh --rerun-flaky 40')" == "3 1"
+check "the refresh rate limit does not label the PR" uncalled "issues/40/labels"
+
+# ---- one loop for a directory, stop and restart (#5975) --------------------------------------------
+
+# A loop in the background with a real 90 s wait, which a signal ends.
+start_loop() { # start_loop <log> <args>
+    local log=$1
+    shift
+    SHEPHERD_NOW=$NOW SHEPHERD_SLEEP=sleep bash "$here/pr-shepherd.sh" "$@" >"$log" 2>&1 &
+    LOOP_PID=$!
+}
+# until_ok <command...> — up to 30 s
+until_ok() {
+    local i
+    for ((i = 0; i < 150; i++)); do
+        "$@" >/dev/null 2>&1 && return 0
+        sleep 0.2
+    done
+    return 1
+}
+pid_is() { [[ $(cat "$T/dir/pid" 2>/dev/null) == "$1" ]]; }
+marked() { [[ $(wc -l <"$T/dir/refreshing/$1") -eq 6 ]]; }   # the whole marker is written
+reap() { wait "$1" 2>/dev/null; CODE=$?; }
+
+fresh
+world '[]'
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+check "a loop writes its pid" until_ok pid_is "$first"
+shep --loop
+check "a second loop on the same directory is refused" test "$CODE" == 4
+check "and leaves the first one's pid file" pid_is "$first"
+shep --once --dir "$T/other"
+check "another state directory cannot start a writer for the same repository" test "$CODE" == 4
+began=$SECONDS
+shep --stop
+check "--stop succeeds" test "$CODE" == 0
+reap "$first"
+check "the loop ends with 130" test "$CODE" == 130
+check "without waiting out the 90 s" test $((SECONDS - began)) -lt 60
+check "it says STOPPED" test "$(event_count 'STOPPED (exit 130)')" == 1
+check "and removes its pid file" test ! -e "$T/dir/pid"
+shep --stop
+check "--stop with no loop says so" grep -q "no loop is running" "$T/stderr"
+
+fresh
+world '[]'
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok pid_is "$first"
+start_loop "$T/loop2" --restart
+second=$LOOP_PID
+check "--restart takes over" until_ok pid_is "$second"
+reap "$first"
+check "the old loop has ended" test "$CODE" == 130
+shep --stop
+reap "$second"
+
+fresh
+world '[]'
+mkdir -p "$T/dir"
+echo 999999 >"$T/dir/pid"
+loop 1
+check "the pid file of a loop that was killed does not block" test "$CODE" == 130
+
+# --stop while a refresh runs: it finishes and its answer is acted on.
+fresh
+world "$CONFLICTED"
+echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
+echo 4 >"$FAKE_GH/refresh-delay-40"
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+check "the refresh starts" until_ok called "refresh --rerun-flaky 40"
+shep --stop
+reap "$first"
+check "--stop waited for the refresh and its label" called "issues/40/labels"
+check "the wake is an event, before STOPPED" events_are "WAKE 40 pr-refresh.sh could not bring it up to date: conflicts in Majik.Core/Source.cs"
+check "no marker is left" test ! -e "$T/dir/refreshing/40"
+
+fresh
+world '[]'
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+start_loop "$T/loop2" --loop
+second=$LOOP_PID
+check "simultaneous starts elect a writer" until_ok grep -qF "could not lock" "$T/loop1" "$T/loop2"
+shep --stop
+reap "$first"
+first_code=$CODE
+reap "$second"
+check "exactly one simultaneous start acquires the lock" test "$((first_code + CODE))" == 134
+
+# The loop killed outright, its refresh still running: the next one waits for it
+# and acts on the answer.
+fresh
+world "$CONFLICTED"
+echo "NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs" >"$FAKE_GH/refresh-40"
+echo 6 >"$FAKE_GH/refresh-delay-40"
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok called "refresh --rerun-flaky 40"
+until_ok marked 40
+kill -9 "$first"
+reap "$first"
+loop 1
+check "the next loop waits for the running refresh" has "40 RESUMING waiting"
+check "and acts on its answer" called "issues/40/labels"
+check "with the wake" test "$(event_count 'WAKE 40 ')" == 1
+check "without running it again" test "$(count_calls 'refresh --rerun-flaky 40')" == 1
+check "no marker is left" test ! -e "$T/dir/refreshing/40"
+
+# The refresh died with the loop: run again at once, the lost try not counted.
+# (A marker of a process that is gone, and the try it left in the state file.)
+dead_refresh() { # dead_refresh <answer>
+    fresh
+    mkdir -p "$T/dir/refreshing" "$T/dir/logs"
+    printf '%s\n' conflict "$(printf '%040d' 40)" "it conflicts with main" 1 "$NOW" 999999 >"$T/dir/refreshing/40"
+    printf '%s' "$1" >"$T/dir/logs/refresh-40.out"
+    echo "try:conflict:40:$(printf '%040d' 40) $NOW" >"$T/state"
+    world "$CONFLICTED"
+    echo "REFRESHED 40" >"$FAKE_GH/refresh-40"
+}
+dead_refresh ''
+loop 1
+check "a refresh that did not finish is run again at once" called "refresh --rerun-flaky 40"
+check "and says so" has "did not finish is run again"
+check "no marker is left" test ! -e "$T/dir/refreshing/40"
+dead_refresh ''
+printf 'try:conflict:40:%040d %s\n' 40 "$NOW" 40 "$NOW" >>"$T/state"   # three tries, one of them lost
+loop 1
+check "the lost try does not count towards the three" called "refresh --rerun-flaky 40"
+dead_refresh ''
+shep --once
+check "--once leaves a marker alone and waits the usual 5 minutes" uncalled "refresh "
+
+dead_refresh 'NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs'
+loop 1
+check "an answer the killed loop never acted on is acted on" called "issues/40/labels"
+check "without running the refresh again" uncalled "refresh "
+
+# A signal that reaches the refresh too (its answer is empty) costs no try.
+fresh
+world "$CONFLICTED"
+echo 30 >"$FAKE_GH/refresh-delay-40"
+start_loop "$T/loop1" --loop
+first=$LOOP_PID
+until_ok called "refresh --rerun-flaky 40"
+until_ok marked 40
+child=$(tail -1 "$T/dir/refreshing/40")
+kill -TERM "$first"
+kill -TERM "$child"
+reap "$first"
+check "the try is taken back" grep -q '^resume:conflict:40:' "$T/state"
+check "no label" uncalled "labels"
+
+dead_refresh 'NEEDS-AGENT 40 conflicts in Majik.Core/Source.cs'
+world '[{"n":40,"draft":true,"auto":true,"contexts":'"$CI_RED"'}]'
+loop 1
+check "an orphaned refresh does not label a pull request that became a draft" uncalled "issues/40/labels"
+
+# ---- the state file of the loop before (#5975) ----------------------------------------------------
+
+fresh
+world '[]'
+rm -rf "$TMPDIR"/pr-shepherd-*
+echo "held:1:x $NOW" >"$TMPDIR/pr-shepherd-state-Majik-Gaming-majik"
+OUT=$(env -u SHEPHERD_STATE -u SHEPHERD_DIR SHEPHERD_NOW="$NOW" bash "$here/pr-shepherd.sh" --once 2>"$T/stderr")
+check "the old state file is carried into the new directory" grep -q '^held:1:x ' "$TMPDIR/pr-shepherd-Majik-Gaming-majik/state"
+
+shep --once --dir
+check "--dir wants a directory" test "$CODE" == 2
+fresh
+world '[]'
+loop 1 --dir "$T/other dir"
+check "--dir names where the files are, spaces too" test -s "$T/other dir/events"
 
 # ---- disk space -------------------------------------------------------------------------------
 
@@ -1181,6 +1580,7 @@ cat >"$T/bin/node" <<'EOF'
 #!/usr/bin/env bash
 [[ $PWD == "$SHEPHERD_UMBRELLA" && $# == 2 && $1 == tools/prune-worktrees.mjs && $2 == --apply ]] || exit 2
 echo pruned >>"$FAKE_GH/calls"
+[[ ! -f $FAKE_GH/prune-delay ]] || { sleep "$(cat "$FAKE_GH/prune-delay")"; echo "prune finished" >>"$FAKE_GH/calls"; }
 [[ ! -f $FAKE_GH/prune-fails ]] || exit 1
 echo "removed 2 worktrees, 1.25 GB"
 EOF
@@ -1201,11 +1601,63 @@ check "space is reported after prune" grep -qF "GiB free after the prune check" 
 check "above the wake threshold the PR pass still runs" last_is QUIET
 
 fresh
-SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 shep --loop
+world '[]'
+SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 loop 2
 check "critically low disk prunes before waking" called pruned
-check "critically low disk wakes via a final DISK line" has "DISK "
-check "the disk wake exits 0" test "$CODE" == 0
-check "the disk wake stops the loop before querying GitHub" test ! -f "$FAKE_GH/graphql-count"
+check "DISK is an event of a loop, once in the hour" test "$(event_count DISK)" == 1
+check "not an exit: the pull requests are still read" test "$(cat "$FAKE_GH/graphql-count")" == 2
+check "no prune marker is left" test ! -e "$T/dir/pruning"
+SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 loop 1
+check "a restart within the hour reports no DISK again" test "$(event_count DISK)" == 1
+check "and prunes no more" test "$(count_calls pruned)" == 1
+
+fresh
+world '[]'
+SHEPHERD_PRUNE_GIB=999999999 SHEPHERD_WAKE_GIB=999999999 loop 3 --dry-run
+check "a dry loop prints DISK once" test "$(grep -c ' DISK ' <<<"$OUT")" == 1
+
+# Never two prunes at once, also with one that a killed shepherd left.
+fresh
+world '[]'
+mkdir -p "$T/dir"
+bash -c 'sleep 60; :' pr-shepherd-prune &
+other=$!
+echo "$other" >"$T/dir/pruning"
+SHEPHERD_PRUNE_GIB=999999999 shep --once
+check "a prune that runs is not started a second time" uncalled pruned
+check "and it says so" grep -qF "a prune is already running" "$T/stderr"
+kill "$other" 2>/dev/null
+wait "$other" 2>/dev/null
+SHEPHERD_PRUNE_GIB=999999999 shep --once
+check "the marker of a prune that is gone does not block" called pruned
+
+# Two separate state directories pointing at the same umbrella share a prune lock.
+fresh
+world '[]'
+echo 15 >"$FAKE_GH/prune-delay"
+SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
+first=$LOOP_PID
+check "the first directory started a prune" until_ok called pruned
+mkdir -p "$T/other"
+SHEPHERD_STATE="$T/other/state" SHEPHERD_PRUNE_GIB=999999999 shep --once --repo Other/Repo --dir "$T/other"
+check "a second directory cannot start an overlapping prune" grep -qF "a prune is already running for this umbrella" "$T/stderr"
+shep --stop
+reap "$first"
+check "only one prune ran across the two directories" test "$(count_calls pruned)" == 1
+
+# --stop while it prunes: the prune finishes first.
+fresh
+world '[]'
+echo 4 >"$FAKE_GH/prune-delay"
+SHEPHERD_PRUNE_GIB=999999999 start_loop "$T/loop1" --loop
+first=$LOOP_PID
+check "the prune starts" until_ok called pruned
+shep --stop
+reap "$first"
+check "--stop waited for the prune" called "prune finished"
+check "and it was logged as done" grep -qF "removed 2 worktrees" "$T/loop1"
+check "before any pull request was read" test ! -e "$FAKE_GH/graphql-count"
+check "no prune marker is left" test ! -e "$T/dir/pruning"
 
 fresh
 touch "$FAKE_GH/prune-fails"
@@ -1256,6 +1708,119 @@ check "after space recovers, the next fall wakes at once" has "DISK "
 fresh
 SHEPHERD_WAKE_GIB=1 shep --once
 check "a wake threshold above the prune threshold is refused" test "$CODE" == 2
+
+# ---- drafts (majik.project#203) -------------------------------------------------------------------
+
+# draft <number> <contexts> [more fields]
+draft() { echo '[{"n":'"$1"',"draft":true,"contexts":'"$2${3:+,$3}"'}]'; }
+CI_CONTRACT_RED=${CI_GREEN%]}',["client-contract","COMPLETED","FAILURE"]]'
+CI_CONTRACT_RUNNING=${CI_GREEN%]}',["client-contract","IN_PROGRESS",""]]'
+CI_GREEN_AND_NEUTRAL=${CI_GREEN%]}',["client-contract","COMPLETED","SUCCESS"],["claude","COMPLETED","NEUTRAL"]]'
+CI_SIDE_RED=${CI_GREEN%]}',["security/snyk","COMPLETED","FAILURE"]]'
+
+# Red: the builder's. No refresh, no label, no comment, no wake.
+for spec in "$(draft 100 "$CI_RED")" "$(draft 100 "$CI_RED" '"auto":true,"labels":["shepherd"]')" \
+    "$(draft 100 "$CI_GREEN" '"mergeable":"CONFLICTING","auto":true')" "$(draft 100 '[]' '"auto":true,"committed":900,"updated":900')"; do
+    fresh
+    now_is 1800000000
+    world "$spec"
+    loop 2
+    check "a draft that is not green: no event" events_are ""
+    check "and nothing written or refreshed" test ! -s "$FAKE_GH/calls"
+done
+fresh
+world "$(draft 100 "$CI_RED")"
+shep --once 100 --wake-on-merge 100
+check "a named red draft is only a draft" has "100 WAITING (draft)"
+check "no wake for it" last_is "QUIET"
+
+# Green: one event for each head, without the pull request being named.
+fresh
+world "$(draft 101 "$CI_GREEN")"
+loop 3
+check "a green draft is ready for review, said once" events_are "READY 101 draft is green: ready for review (0000000)"
+check "nothing is written to GitHub: it is not marked ready" test ! -s "$FAKE_GH/calls"
+loop 1
+check "not again after a restart" test "$(event_count READY)" == 1
+now_is $((1800000000 + 6 * 86400))
+loop 1
+check "nor days later, when other state lines are pruned" test "$(event_count READY)" == 1
+now_is 1800000000
+world "$(draft 101 "$CI_GREEN" '"sha":"beef123456"')"
+loop 1
+check "a new head that is green is said again" test "$(event_count READY)" == 2
+
+fresh
+world "$(draft 102 "$CI_GREEN_AND_NEUTRAL")"
+shep --once
+check "neutral and skipped checks are green; --once wakes" last_is "WAKE 102 (draft is green: ready for review (0000000))"
+check "with its line" has "102 READY draft is green"
+
+# Not green: running, red (a check that is not required too) or absent.
+for what in "$CI_RUNNING" "$CI_NO_BUILD_TEST" "$CI_SIDE_RED" "$CI_CONTRACT_RUNNING" "$SIDE_ONLY" \
+    '[["build-test","COMPLETED","SUCCESS"]]' '[["build-test","COMPLETED","SKIPPED"],["dco","COMPLETED","SUCCESS"]]'; do
+    fresh
+    world "$(draft 103 "$what")"
+    shep --once
+    check "not ready: ${what:0:60}" test "$OUT" == QUIET
+done
+for label in hold needs-agent; do
+    fresh
+    world "$(draft 104 "$CI_GREEN" '"labels":["'"$label"'"]')"
+    shep --once
+    check "a green draft with the label $label is not reported" lacks "104 READY"
+done
+fresh
+world '[{"n":105,"contexts":'"$CI_GREEN"',"committed":30,"updated":30}]'
+shep --once
+check "a pull request that is no draft is never READY" lacks "READY"
+
+fresh
+world "$(draft 106 "$CI_CONTRACT_RED")"
+loop 3
+check "only client-contract red: woken once to read its log" events_are \
+    "WAKE 106 draft is green but client-contract is red: its log says which side broke (0000000)"
+world "$(draft 106 "$CI_GREEN")"
+loop 1
+check "and READY when a re-run passes on the same head" test "$(event_count 'READY 106 ')" == 1
+
+fresh
+world "$(draft 110 "$CI_GREEN" '"check_sha":"previous"')"
+shep --once
+check "checks on a previous head cannot make a draft ready" last_is "QUIET"
+world "$(draft 110 "$CI_GREEN" '"more_checks":true')"
+shep --once
+check "a truncated check rollup cannot make a draft ready" last_is "QUIET"
+
+fresh
+world '[]'
+cp "$FAKE_GH/graphql.json" "$T/page1"
+world "$(draft 110 "$CI_GREEN")"
+printf '[%s,%s]\n' "$(cat "$T/page1")" "$(cat "$FAKE_GH/graphql.json")" >"$FAKE_GH/pages"
+mv "$FAKE_GH/pages" "$FAKE_GH/graphql.json"
+shep --once
+check "drafts beyond the first open PR page are evaluated" has "110 READY draft is green"
+
+# A draft whose builder stopped: red or conflicted and quiet wakes once, no label.
+fresh
+at 0 "$(draft 107 "$CI_RED")"
+at 44 "$(draft 107 "$CI_RED")"
+check "a red draft does not wake before the quiet time" last_is "QUIET"
+at 46 "$(draft 107 "$CI_RED")"
+check "quiet for 46 minutes: woken" last_is "WAKE 107 (red draft, no activity for 46 min)"
+check "as a draft" has "107 DRAFT-RED red draft"
+check "with no label or comment" test ! -s "$FAKE_GH/calls"
+at 100 "$(draft 107 "$CI_RED")"
+check "once for each head" last_is "QUIET"
+fresh
+at 0 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
+at 46 "$(draft 108 "$CI_GREEN" '"mergeable":"CONFLICTING"')"
+check "a conflicted draft that stays quiet wakes too" last_is "WAKE 108 (red draft, no activity for 46 min)"
+fresh
+at 0 "$(draft 109 "$CI_RUNNING")"
+at 100 "$(draft 109 "$CI_RUNNING")"
+check "a draft with checks running is not timed" last_is "QUIET"
+NOW=1800000000
 
 # The script is a script: executable, LF, no tab in the middle of a bash line it
 # relies on.
