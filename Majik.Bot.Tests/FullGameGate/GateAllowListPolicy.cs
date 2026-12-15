@@ -12,17 +12,15 @@ public sealed record GoneEntry(string List, string Key, int? Issue);
 public sealed record AllowListVerdict(IReadOnlyList<string> Failures, IReadOnlyList<string> Warnings);
 
 /// <summary>
-/// #4199 — the gate's rule for both allow-lists (the GATE signature list in
-/// <see cref="FullGameGateTests"/> and <see cref="NoChangeAllowList"/>), the same
-/// locally and in CI (#5060). Entries for open defects are reached only by particular seeded games, so a
-/// change in bot play elsewhere makes them appear or disappear.
+/// #4199 — the gate's rule for allow-list entries. Only particular seeded games
+/// reach each open defect, so a change in bot play can make it appear or disappear.
 /// <list type="bullet">
 /// <item>NEW (seen, not listed): fails.</item>
 /// <item>GONE (listed, not seen): a warning while its item is open, when it has
 /// no item (a legitimate no-op the games no longer reach); a failure when its
 /// item is closed (the entry is stale: remove it). When the item's state cannot
-/// be read, CI fails (a pass would hide a stale entry) and a local run, which
-/// may have no network, warns. Main pushes also keep one rolling item listing every GONE
+/// be read, the daily gate on main fails and other runs warn (#6206).
+/// Main pushes also keep one rolling item listing every GONE
 /// entry (<see cref="WriteGone"/>, the CI job <c>gate-allow-list-item</c>), so
 /// the lists do not go stale unseen.</item>
 /// </list>
@@ -35,9 +33,12 @@ public static class GateAllowListPolicy
     /// <summary>A file the gate writes every GONE entry to (one per line), for the rolling item on main.</summary>
     public const string GoneFileVariable = "MAJIK_GATE_GONE";
 
+    /// <summary>Set to 1 by the daily gate on main to require readable issue states.</summary>
+    public const string RequireIssueStateVariable = "MAJIK_GATE_REQUIRE_ISSUE_STATE";
+
     /// <param name="isOpen">An item's state: true open, false closed, null unknown. Asked only for GONE entries.</param>
-    /// <param name="unreadableFails">True in CI (<see cref="GitHubIssueState.InCi"/>): an unknown state is a failure.</param>
-    /// <param name="whyUnread">What went wrong reading an item, for the failure message.</param>
+    /// <param name="unreadableFails">True for the daily gate: an unknown state is a failure.</param>
+    /// <param name="whyUnread">What went wrong reading an item, for the diagnostic message.</param>
     public static AllowListVerdict Judge(IEnumerable<string> newEntries, IEnumerable<GoneEntry> gone, Func<int, bool?> isOpen,
         bool unreadableFails = false, Func<int, string?>? whyUnread = null)
     {
@@ -54,11 +55,16 @@ public static class GateAllowListPolicy
                 case true:
                     warnings.Add($"GONE {g.List} {g.Key} ({item} is open): not reached by this run's games; listed on the rolling gate item until removed or reached again");
                     break;
-                default:
-                    if (g.Issue is { } unread && unreadableFails)
-                        failures.Add($"UNREADABLE {g.List} {g.Key} ({item}): could not read the item's state from GitHub ({whyUnread?.Invoke(unread) ?? "no reason given"}), so the gate cannot tell whether the entry is stale; not a new fault: re-run the job");
+                case null when g.Issue is { } unread:
+                    var diagnostic = $"UNREADABLE {g.List} {g.Key} ({item}): could not read the item's state from GitHub " +
+                        $"({whyUnread?.Invoke(unread) ?? "no reason given"}), so the gate cannot tell whether the entry is stale";
+                    if (unreadableFails)
+                        failures.Add($"{diagnostic}; re-run the job");
                     else
-                        warnings.Add($"GONE {g.List} {g.Key} ({(g.Issue is null ? "no item" : item + ", state unknown")}): not reached by this run's games; listed on the rolling gate item until removed or reached again");
+                        warnings.Add(diagnostic);
+                    break;
+                case null:
+                    warnings.Add($"GONE {g.List} {g.Key} ({item}): not reached by this run's games; listed on the rolling gate item until removed or reached again");
                     break;
             }
         }
@@ -91,7 +97,7 @@ public static class GateAllowListPolicy
         {
             var sb = new StringBuilder();
             sb.Append("### Full-game gate: allow-list entries not reached (warning)\n\n");
-            sb.Append("These entries did not occur in this run. Their items are open (or have none), so the run passes; main pushes list them on one rolling item until they are removed or reached again (#4199).\n\n");
+            sb.Append("These entries did not occur in this run. Main pushes list them on one rolling item until they are removed or reached again (#4199). The daily gate on main requires readable issue states (#6206).\n\n");
             foreach (var w in warnings) sb.Append("- ").Append(w).Append('\n');
             File.AppendAllText(summaryPath, sb.ToString());
         }
@@ -132,7 +138,7 @@ public sealed class GitHubIssueState
         _wait = wait;
     }
 
-    /// <summary>True in a GitHub Actions job, where an item's state must be readable.</summary>
+    /// <summary>True in a GitHub Actions job, where transient read failures are retried.</summary>
     public static bool InCi => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
     /// <summary>The run's reader. A local run asks once: offline, it should warn at once.</summary>

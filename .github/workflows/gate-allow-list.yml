@@ -1,0 +1,37 @@
+name: Daily full-game gate allow-list
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  gate:
+    if: github.repository == 'Majik-Gaming/majik' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the full-game gate
+        run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
+
+      - name: Check the allow-list with the full-game gate
+        env:
+          MAJIK_GATE_REQUIRE_ISSUE_STATE: '1'
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
+            --filter "FullyQualifiedName=Majik.Bot.Tests.FullGameGate.FullGameGateTests.EveryArchetypePairing_PlaysToCompletion_WithoutNewFaultsOrZoneDesyncs" \
+            --logger "console;verbosity=detailed" \
+            --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
+            --results-directory "$RUNNER_TEMP/trx"

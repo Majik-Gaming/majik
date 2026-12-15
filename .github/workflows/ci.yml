@@ -460,8 +460,8 @@ jobs:
         # an annotation below), since which seeded games reach an open defect
         # moves with bot play. Local runs follow the same rule (#5060). A main
         # push also lists every such entry on one rolling item (job
-        # gate-allow-list-item). The token reads item states; if GitHub still
-        # cannot be read after retries, the gate fails as UNREADABLE (re-run).
+        # gate-allow-list-item). Unreadable issue states produce warnings here.
+        # The daily main gate requires readable states (#6206).
         env:
           MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
           MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt

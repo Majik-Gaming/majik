@@ -14,6 +14,8 @@ The repository is `Majik-Gaming/majik` (moved from the `bg9m9r` user account on 
 
 **A reviewer can ask the watcher to enqueue a reviewed head** (`majik.project#220`). After the last push and review, the reviewer posts an unedited PR comment with `<!-- review:approved <full head sha> -->` alone on the first line, following its earlier review start. The watcher checks the same-repository `main` target, exact SHA, timeline, labels, check results and mergeability, then runs `gh pr merge <N> --squash --auto --match-head-commit <sha>`. It removes `hold` only after success. A drop after this enqueue needs investigation before retrying. See [approval and recovery rules](../../tools/README.md#approved-heads).
 
+**Full-game gate allow-list** (#6206). In CI, unreadable GitHub issue states appear as `UNREADABLE` warnings in the run summary and as check annotations. New gameplay failures and confirmed stale entries still fail the gate, including runs with unreadable issues. The [Daily full-game gate allow-list](../../.github/workflows/gate-allow-list.yml) workflow runs on `main` every day at 09:23 UTC. It also fails on an unreadable issue state so a missed staleness check is visible. Main pushes list vanished entries on the rolling gate issue.
+
 When a requested generator has no writing row for its stage, `pr-refresh` reports the generator and stage. When the registry in the refreshed tree uses an unsupported format, it reports the format and asks for the script from that tree. Change the registry's `# format:` version and the script together when changing the columns.
 
 The catalog fact generator runs at stage 2, after definitions and records have been generated and rebuilt. The seven
