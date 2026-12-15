@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darklit Gargoyle	hash	bd9d70e8da22df0c	
+Darklit Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Gargoyle 1/2
+Darklit Gargoyle	1	family:combat-keyword(flying)	Flying
+Darklit Gargoyle	2	family:self-pt-trade({B};+2;-1)	{B}: This creature gets +2/-1 until end of turn.

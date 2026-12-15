@@ -35,7 +35,7 @@ namespace Majik.Core.Tests.CardData;
 /// resolve-closure <c>SacrificeSelf</c> through
 /// <see cref="Majik.Core.Primitives.Fx.Sacrifice(ICard)"/>
 /// when an effects-aware bus was wired at construction. This test nails the
-/// residual subset — <b>Hedron Archive + Sojourner's Companion</b> — to the same
+/// residual subset — <b>Sojourner's Companion</b> (Hedron Archive pays its sacrifice as a cost since #6005) — to the same
 /// guarantee: build via the effects-aware <c>Create(Player, IEventBus)</c>
 /// overload, run the resolve closure, and assert the closure-time sacrifice
 /// publishes a single <see cref="PermanentSacrificedEvent"/> crediting the
@@ -51,7 +51,6 @@ public class ResolveTimeSelfSacBusTests
     /// </summary>
     public static IEnumerable<object[]> ResolveTimeSelfSacCards() => new[]
     {
-        new object[] { "Hedron Archive" },
         new object[] { "Sojourner's Companion" },
     };
 

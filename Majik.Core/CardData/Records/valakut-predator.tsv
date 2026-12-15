@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valakut Predator	hash	8b12fe1ae41b51f2	
+Valakut Predator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 2/2
+Valakut Predator	1	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

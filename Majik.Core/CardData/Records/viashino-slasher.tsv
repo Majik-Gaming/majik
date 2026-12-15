@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Slasher	hash	f16f5973f345840c	
+Viashino Slasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Warrior 1/2
+Viashino Slasher	1	family:self-pt-trade({R};+1;-1)	{R}: This creature gets +1/-1 until end of turn.

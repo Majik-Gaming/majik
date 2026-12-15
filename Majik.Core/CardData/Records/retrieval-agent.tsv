@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retrieval Agent	hash	92d528825666dd34	
+Retrieval Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Soldier 2/5
+Retrieval Agent	1	family:self-pt-trade({2};+1;-1)	{2}: This creature gets +1/-1 until end of turn.

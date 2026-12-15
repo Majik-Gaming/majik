@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geyserfield Stalker	hash	f9cd5e6fe81c5353	
+Geyserfield Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Elemental 3/2
+Geyserfield Stalker	1	family:combat-keyword(menace)	Menace
+Geyserfield Stalker	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hagra Crocodile	hash	5a7cc2df716e70d8	
+Hagra Crocodile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Crocodile 3/1
+Hagra Crocodile	1	family:blocking-restriction(cant-block)	This creature can't block.
+Hagra Crocodile	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

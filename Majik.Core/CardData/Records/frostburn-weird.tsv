@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frostburn Weird	hash	6fb1c631b7a4437a	
+Frostburn Weird	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R} Creature — Weird 1/4
+Frostburn Weird	1	family:self-pt-trade({U/R};+1;-1)	{U/R}: This creature gets +1/-1 until end of turn.

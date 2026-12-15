@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
@@ -37,13 +38,11 @@ namespace Majik.Core.CardData.Factories;
 ///   Mirrors Boromir's free-spell counter shape exactly, minus the
 ///   opponent filter.
 /// - <b>{1}, {T}, Sacrifice this artifact: Draw a card (CR 602)</b> — an
-///   <see cref="ActivatedAbility"/> with three costs:
-///   <see cref="ManaCostCost"/>("{1}") + <see cref="AdditionalCost.Tap"/> +
-///   <see cref="AdditionalCost.Sacrifice"/>, resolving to a single-card
-///   draw via <see cref="Majik.Core.Primitives.Fx.DrawCards"/>(owner, 1).
-///   Same cantrip-bauble shape as <see cref="ConjurersBaubleFactory"/> /
-///   <see cref="MishrasBaubleFactory"/>. Empty library is a silent no-op;
-///   SBAs (CR 704.5b / CR 120.3) handle the loss condition.
+///   <see cref="ActivatedAbility"/> bound from <see cref="ArtifactSacrificeDraw"/>: the three
+///   costs are paid as it is activated (CR 602.2b applying 601.2h), once, and resolving only
+///   draws a card for the player who controls the ability (CR 109.5, 121.2); the artifact is not
+///   moved again as it resolves (CR 400.7, 707.10). Empty library is a silent no-op; SBAs
+///   (CR 704.5b / CR 120.3) handle the loss condition.
 ///
 /// ## Wiring overloads
 ///
@@ -55,13 +54,6 @@ namespace Majik.Core.CardData.Factories;
 ///   — fully wired: registers the free-spell counter trigger so every
 ///   player's free cast drives it automatically, and threads the live stack
 ///   so the counter effect can remove the spell (CR 701.5).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Sacrifice payment side-effect</b> on the draw ability —
-///   <see cref="AdditionalCost.Sacrifice"/> zone-move is a no-op stub today
-///   (same gap as Roiling Vortex / Relic of Progenitus / Nihil Spellbomb),
-///   so activating the draw ability does not actually graveyard the Bauble
-///   in v1.
 /// </summary>
 [CardName("Vexing Bauble")]
 public static class VexingBaubleFactory
@@ -82,11 +74,11 @@ public static class VexingBaubleFactory
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
-    /// overload — see <see cref="FestivalCrasherFactory"/>). Threads
-    /// <c>effects.EventBus</c> into the self-sacrifice cost so paying it
-    /// publishes a <see cref="PermanentSacrificedEvent"/> (CR 701.16a)
-    /// crediting the cost-payer. The free-spell counter trigger + live stack
-    /// still wire through the three-arg overload (separate wiring).
+    /// overload — see <see cref="FestivalCrasherFactory"/>). The self-sacrifice
+    /// is paid as a cost and the game publishes its
+    /// <see cref="PermanentSacrificedEvent"/> (CR 701.21a). The free-spell
+    /// counter trigger + live stack still wire through the three-arg overload
+    /// (separate wiring).
     /// </summary>
     public static Artifact Create(Player owner, ContinuousEffectsService? effects) =>
         Create(owner, triggers: null, stack: null);
@@ -154,29 +146,12 @@ public static class VexingBaubleFactory
 
         // ----------------------------------------------------------------
         // {1}, {T}, Sacrifice this artifact: Draw a card.
-        // CR 602 — activated ability with three costs (ManaCostCost({1}) +
-        // Tap + Sacrifice). Same cantrip-bauble shape as Conjurer's /
-        // Mishra's Bauble. Empty library is a silent no-op (CR 704.5b /
-        // CR 120.3 — SBAs handle the loss).
+        // CR 602.2b, 601.2h — the costs are paid as the ability is activated, once; the ability
+        // resolves on its own (CR 113.7a) and only draws, for its controller (CR 109.5).
         // ----------------------------------------------------------------
-        var drawEffect = new Effect(
-            $"{CardName}: draw a card",
-            () => Majik.Core.Primitives.Fx.DrawCards(owner, 1));
-
-        var drawAbility = new ActivatedAbility(
-            source: bauble,
-            controller: owner,
-            costs: new ICost[]
-            {
-                new ManaCostCost("{1}"),
-                AdditionalCost.Tap(bauble),
-                // CR 701.16a — thread the in-scope bus so paying the sac cost
-                // publishes PermanentSacrificedEvent for aristocrat payoffs.
-                AdditionalCost.Sacrifice(bauble),
-            },
-            effects: new IEffect[] { drawEffect });
-
-        bauble.AddAbility(drawAbility);
+        bauble.AddAbility(ArtifactSacrificeDraw.Bind(
+            bauble, owner, new CostDef.Mana("{1}"), new CostDef.TapSelf(), new CostDef.SacrificeSelf("this artifact"), 1,
+            "{1}, {T}, Sacrifice this artifact: Draw a card."));
 
         return bauble;
     }

@@ -121,10 +121,12 @@ public sealed record ChoiceRequest(
     /// <summary>
     /// What a bot reads when the choice is what pays part of a spell's total
     /// cost (delve, improvise, convoke:
-    /// <see cref="Majik.Core.Costs.TotalCostPayments"/>): how many of the
-    /// candidates, in their order, its mana needs and how many cost it
-    /// nothing (<see cref="TotalCostPaymentPolicy"/>). Not shown to a person;
-    /// null for every other choice.
+    /// <see cref="Majik.Core.Costs.TotalCostPayments"/>): the candidates it
+    /// gives up (<see cref="TotalCostPaymentPolicy"/>), and the judgement of
+    /// every answer: each object chosen must pay for one mana of what is left
+    /// (CR 601.2h), so the list of candidates can be longer than
+    /// <see cref="Max"/> and an answer naming objects that cannot all pay is
+    /// refused, not trimmed. Not shown to a person; null for every other choice.
     /// </summary>
     public Majik.Core.Costs.TotalCostPaymentHint? PaysPartOfTotal { get; init; }
 

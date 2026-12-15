@@ -1,0 +1,4 @@
+card	line	proved by	text
+Breathstealer	hash	2bda6419ec696f3f	
+Breathstealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Nightstalker 2/2
+Breathstealer	1	family:self-pt-trade({B};+1;-1)	{B}: This creature gets +1/-1 until end of turn.
