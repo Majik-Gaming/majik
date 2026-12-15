@@ -23,6 +23,8 @@ What proves a printed line and a card, and the generated tables that record it. 
 
 `prowess` (#5924) reads a whole list of keywords with at least one prowess on a one-face creature (CR 702.108), beside flying, haste, menace or vigilance, and keeps every printed instance, since each triggers separately (CR 702.108b). Its partitions are `single` and `multiple`. Its reading games cast a noncreature spell with a definition-built creature on the battlefield and play the combat games of the other keywords; its per-card games run a whole turn, to cleanup.
 
+`exalted` (#5963) reads a line that is exalted alone, once or more, on a single-face permanent (CR 207.2, 702.83). Its parameters are the number of instances, each of which triggers separately (CR 113.2c, 603.2). It has one partition. Its reading games attack alone and with a second creature past a definition-built 0/1 bearer; its per-card games do the same for every card that prints the line, refused ones included, and add another player's lone attacker (CR 603.3a).
+
 `static-keyword` (#5945) reads standalone Hexproof on a single-face permanent outside conditional sections (CR 207.2, 702.11b). It supplies a keyword marker to the existing targeting judge, which checks the current controller and abilities at choice and resolution (CR 115, 608.2b). The proof plays each claimed card by name in four scenarios and checks a change in legality with a spell pending. Qualified keywords, keyword lists and grants require readers for their full printed wording.
 
 ### Printed text is cut into lines in one place (L7, #5377)
