@@ -12,7 +12,9 @@
 #          table whose own generator refuses a rise, and where the sum for a first column may not
 #          end above both sides'; "N=a,b" column N may not turn into a or b;
 #          "N!a,b" column N may not turn into anything but a or b; "manual" never run by
-#          pr-refresh (its rows still merge by row unless key is "-"); "-" the check tests judge it; "files" a folder with one file for each record
+#          pr-refresh (its rows still merge by row unless key is "-"); "ratchet" a scheduled
+#          shrink-only allowance without a final count column. "count" and "total" writers also
+#          run on schedule, outside pr-refresh. "-" the check tests judge it; "files" a folder with one file for each record
 #          (#4898); "old" a file no longer there, which an older branch still changes. The last two
 #          are no row tables: not in .gitattributes, not merged by row, judged by the check tests
 # switch   the variable (or script) that writes it; "-" kept by hand: checked, never written
@@ -33,12 +35,12 @@
 # name	path	key	judge	switch	project	write	check	also	stage	end
 banned	*/BannedApiBaseline.tsv	2	total	scripts/banned-api-baseline.py	-	-	-	-	1	undecided
 records	Majik.Core/CardData/Records/*.tsv	2	3=-	MAJIK_UPDATE_CARD_RECORDS	Majik.Core.Api.Tests	CardRecordGuardTests.EveryCardWithADefinition_HasItsRecord_AndTheRecordIsCurrent	CardRecordGuardTests	-	1	permanent
-overloads	Majik.Core/CardData/uncalled-overload-losses.tsv	0	-	MAJIK_UPDATE_UNCALLED_OVERLOADS	Majik.Core.Tests	UncalledOverloadGuardTests.NoCardGetsLess,UncalledOverloadGuardTests.NoFactoryGains	UncalledOverloadGuardTests	-	1	deleted with #4631
-overloads	Majik.Core.Tests/CardData/uncalled-overload-factories.txt	0	-	MAJIK_UPDATE_UNCALLED_OVERLOADS	Majik.Core.Tests	-	-	-	1	deleted with #4631
+overloads	Majik.Core/CardData/uncalled-overload-losses.tsv	0	-	MAJIK_UPDATE_UNCALLED_OVERLOADS	Majik.Core.Tests	UncalledOverloadGuardTests.NoCardGetsLessFromADeckThanFromItsFactory	UncalledOverloadGuardTests	-	1	deleted with #4631
+overload-factories	Majik.Core.Tests/CardData/uncalled-overload-factories.txt	0	ratchet	MAJIK_UPDATE_OVERLOAD_FACTORIES	Majik.Core.Tests	UncalledOverloadGuardTests.NoFactoryGainsAParameterNoGamePasses	UncalledOverloadGuardTests	-	1	deleted with #4631
 overload-services	Majik.Core.Tests/CardData/uncalled-overload-services.tsv	2	-	MAJIK_UPDATE_UNCALLED_OVERLOAD_SERVICES	Majik.Core.Tests	UncalledOverloadGuardTests.UnavailableServiceInventory_IsCurrentAndOnlyShrinks	UncalledOverloadGuardTests	-	2	deleted with #4631
 overload-services	Majik.Core.Tests/CardData/uncalled-overload-bus.tsv	2	-	MAJIK_UPDATE_UNCALLED_OVERLOAD_SERVICES	Majik.Core.Tests	-	-	-	2	zero by #3819
-factory-value-inputs	Majik.Core.Tests/CardData/factory-value-inputs.tsv	2	-	-	Majik.Core.Tests	-	UncalledOverloadGuardTests	-	2	deleted with #4631
-seats	Majik.Core/CardData/three-seat-proofs.tsv	3	4=-	MAJIK_UPDATE_THREE_SEAT_TABLE	Majik.Core.Tests	ThreeSeatTableTests.TheTable_IsCurrent	ThreeSeatTableTests	Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv	1	permanent
+factory-value-inputs	Majik.Core.Tests/CardData/factory-value-inputs.tsv	2	ratchet	MAJIK_UPDATE_FACTORY_VALUE_INPUTS	Majik.Core.Tests	UncalledOverloadGuardTests.FactoryValueInputsOnlyShrink	UncalledOverloadGuardTests	-	2	deleted with #4631
+seats	Majik.Core/CardData/three-seat-proofs.tsv	3	4=-	MAJIK_UPDATE_THREE_SEAT_TABLE	Majik.Core.Tests	ThreeSeatTableTests.TheTable_IsCurrent	ThreeSeatTableTests	-	1	permanent
 zones	Majik.Core.Tests/Zones/zone-funnel-sites.tsv	2	count	MAJIK_UPDATE_ZONE_FUNNEL_SITES	Majik.Core.Tests	ZoneFunnelScanTests.NoNewSiteGoesAroundTheZoneFunnel	ZoneFunnelScanTests	-	2	undecided
 damage	Majik.Core.Tests/Effects/damage-funnel-sites.tsv	2	count	MAJIK_UPDATE_DAMAGE_FUNNEL_SITES	Majik.Core.Tests	DamageFunnelScanTests.NoNewSiteDealsDamageAroundTheFunnel	DamageFunnelScanTests	-	2	deleted with #4631
 targets	Majik.Core.Tests/Targeting/target-pool-sites.tsv	2	count	MAJIK_UPDATE_TARGET_POOL_SITES	Majik.Core.Tests	TargetSpecInFactoriesGuardTests.NoNewHandWrittenTargetPool	TargetSpecInFactoriesGuardTests	-	2	undecided
@@ -49,7 +51,7 @@ costs	Majik.Core.Tests/CardData/CostModifierInventory.tsv	1	-	MAJIK_UPDATE_COST_
 refusals	Majik.Core.Tests/CardData/SpellTemplates/sweep-refusals.tsv	1	-	MAJIK_UPDATE_SWEEP_REFUSALS	Majik.Core.Tests	TemplateRefusalGuardTests.EveryCardWhoseBindingARefusalChanges_IsListed	TemplateRefusalGuardTests	-	2	deleted with #4631
 coverage	Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv	3	5!works	MAJIK_UPDATE_DECK_COVERAGE	Majik.Core.Api.Tests	BuiltInDeckCoverageTests.EveryBuiltInDeckCard_InARealGame	BuiltInDeckCoverageTests	-	2	undecided
 coverage	Majik.Core.Api.Tests/DeckCoverage/card-lines.tsv	2	4!present,judged by the cast	MAJIK_UPDATE_DECK_COVERAGE	Majik.Core.Api.Tests	-	-	-	2	undecided
-validation	Majik.Core.Api.Tests/DeckValidation/*-validation.tsv	2	3=-	MAJIK_UPDATE_DECK_VALIDATION	Majik.Core.Api.Tests	DeckValidationTableTests.TheDecksValidationTable_IsCurrent	DeckValidationTableTests	Majik.Core.Api.Tests/DeckValidation/unproved-lines.tsv	2	undecided
+validation	Majik.Core.Api.Tests/DeckValidation/*-validation.tsv	2	3=-	MAJIK_UPDATE_DECK_VALIDATION	Majik.Core.Api.Tests	DeckValidationTableTests.TheDecksValidationTable_IsCurrent_AndItsUnprovedLinesAreEachListedWithAnIssue	DeckValidationTableTests	-	2	undecided
 enters	Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv	1	2=differs,no-effect,unmeasured	MAJIK_UPDATE_ENTERS_INVENTORY	Majik.Core.Api.Tests	EntersTriggerLookBackInventoryTests.EveryEntersAbility	EntersTriggerLookBackInventoryTests	-	2	undecided
 handchoice	Majik.Core.Api.Tests/DeckCardBehaviour/hand-choice-inventory.tsv	1	2=unmeasured	MAJIK_UPDATE_HAND_CHOICE_INVENTORY	Majik.Core.Api.Tests	HandChoiceInventoryTests.EveryYouChooseACard	HandChoiceInventoryTests	-	2	undecided
 sweepers	Majik.Core.Api.Tests/DeckCardBehaviour/sweeper-inventory.tsv	1	2=none	MAJIK_UPDATE_SWEEPER_INVENTORY	Majik.Core.Api.Tests	SweeperInventoryInAGameTests.EveryUnqualifiedSweeper	SweeperInventoryInAGameTests	-	2	undecided
@@ -58,10 +60,10 @@ parity	Majik.Core.Tests/CardData/Definitions/golden/*	-	files	MAJIK_REGEN_JSON_P
 openapi	Majik.Server.Tests/Snapshots/openapi/*	-	files	MAJIK_REGEN_OPENAPI	Majik.Server.Tests	OpenApiContractDriftTests.EmittedOpenApiDocument_MatchesCommittedSnapshot	OpenApiContractDriftTests	-	2	deleted with #3565
 openapi	Majik.Server.Tests/Snapshots/openapi.v1.json	-	old	MAJIK_REGEN_OPENAPI	Majik.Server.Tests	-	-	-	2	deleted with #3565
 funnels	*/BannedApiFunnels.tsv	2	-	-	-	-	-	-	2	permanent
-sourcezones	Majik.Core.Tests/Abilities/source-zone-checks.tsv	1	-	-	Majik.Core.Tests	-	EntersEffectSourceGuardTests	-	2	deleted with #4631
-notcastable	Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	0	-	-	Majik.Core.Tests	-	PartialTemplateBindsTests	-	2	undecided
-growth	Majik.TestSupport/ratchet-growth.tsv	2	-	-	-	-	-	-	2	permanent
-layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	-	-	Majik.Core.Api.Tests	-	LayerShadowTests	-	2	zero by #4479,#5019
+sourcezones	Majik.Core.Tests/Abilities/source-zone-checks.tsv	1	ratchet	MAJIK_UPDATE_SOURCE_ZONE_CHECKS	Majik.Core.Tests	EntersEffectSourceGuardTests.AnEffect_ChecksItsOwnPermanent_OnlyWhenItActsOnThatPermanent	EntersEffectSourceGuardTests	-	2	deleted with #4631
+notcastable	Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	0	ratchet	MAJIK_UPDATE_NOT_CASTABLE	Majik.Core.Tests	PartialTemplateBindsTests.EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs	PartialTemplateBindsTests	-	2	undecided
+growth	Majik.TestSupport/ratchet-growth.tsv	2	ratchet	-	-	-	-	-	2	permanent
+layershadow	Majik.TestSupport/layer-shadow-differences.tsv	2	ratchet	MAJIK_UPDATE_LAYER_SHADOW	Majik.Core.Api.Tests	LayerShadowTests.RemoveResolvedMatrixDifferences	LayerShadowTests	-	2	zero by #4479,#5019
 definitions	Majik.Core/CardData/Defined/Generated/*.cs	-	files	MAJIK_UPDATE_DEFINITIONS	Majik.Core.Api.Tests	GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass	GeneratedDefinitionGuardTests	-	1	permanent
 catalog	Majik.Core/CardData/Catalog/rows.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 catalog	Majik.Core/CardData/Catalog/families.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
@@ -72,25 +74,25 @@ catalog	Majik.Core/CardData/Catalog/summary.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.C
 catalog	Majik.Core/CardData/Catalog/catalog-owners.tsv	1	-	MAJIK_UPDATE_CATALOG	Majik.Core.Api.Tests	AbilityCatalogGuardTests.TheCatalog_IsCurrent	AbilityCatalogGuardTests	-	2	permanent
 rulesmap	Majik.Core.Api.Tests/RulesMap/rules-map.tsv	1	-	MAJIK_UPDATE_RULES_MAP	Majik.Core.Api.Tests	RulesMapGuardTests.TheMap_IsCurrent	RulesMapGuardTests	-	2	permanent
 rulesmap-owners	Majik.Core.Api.Tests/RulesMap/rule-owners.tsv	2	-	-	Majik.Core.Api.Tests	-	RulesMapGuardTests	-	2	permanent
-copies	Majik.Core.Tests/Definitions/copied-registrations-other-kind.tsv	0	-	MAJIK_UPDATE_COPIED_REGISTRATIONS_OTHER_KIND	Majik.Core.Tests	CopiedRegistrationsGuardTests.ARegistrationTypedOnAnotherKindOfCard_CannotBeMadeForAPermanentOfADifferentKind_AndOnlyTheListedOnes	CopiedRegistrationsGuardTests	-	2	zero by #5432
+copies	Majik.Core.Tests/Definitions/copied-registrations-other-kind.tsv	0	ratchet	MAJIK_UPDATE_COPIED_REGISTRATIONS_OTHER_KIND	Majik.Core.Tests	CopiedRegistrationsGuardTests.ARegistrationTypedOnAnotherKindOfCard_CannotBeMadeForAPermanentOfADifferentKind_AndOnlyTheListedOnes	CopiedRegistrationsGuardTests	-	2	zero by #5432
 pilot-part1	Majik.Core.Api.Tests/NodePilot/part1-lines.tsv	2	-	-	Majik.Core.Api.Tests	-	NodeReaderGuardTests	-	2	deleted with #5382
 pilot-unread	Majik.Core.Api.Tests/NodePilot/unread.tsv	1	-	MAJIK_UPDATE_PILOT_UNREAD	Majik.Core.Api.Tests	NodeReaderGuardTests.EveryUnreadGroupingKey	NodeReaderGuardTests	-	2	deleted with #5382
-copy-triggers	Majik.Core.Tests/Definitions/copied-triggers-other-kind.tsv	2	-	MAJIK_UPDATE_COPIED_TRIGGERS	Majik.Core.Tests	CopiedTriggersGuardTests.EveryCopierGetsEveryTriggerAndAttackCostExactlyOnceExceptListedConcreteCaptures	CopiedTriggersGuardTests	-	2	zero by #5432
-missing-faces	Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv	1	-	MAJIK_UPDATE_MISSING_FACES	Majik.Core.Api.Tests	PrintedStructureTests.TheCardsWithAFaceNotBuilt_AreWithinTheRatchet	PrintedStructureTests	-	2	zero by #5418
-awaited-entry	Majik.Core.Analyzers/awaited-entry-sites.tsv	1	-	-	Majik.Core.Tests	-	AwaitedEntryBaselineTests	-	2	zero by #5517,#5518,#5519
+copy-triggers	Majik.Core.Tests/Definitions/copied-triggers-other-kind.tsv	2	count	MAJIK_UPDATE_COPIED_TRIGGERS	Majik.Core.Tests	CopiedTriggersGuardTests.EveryCopierGetsEveryTriggerAndAttackCostExactlyOnceExceptListedConcreteCaptures	CopiedTriggersGuardTests	-	2	zero by #5432
+missing-faces	Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv	1	ratchet	MAJIK_UPDATE_MISSING_FACES	Majik.Core.Api.Tests	PrintedStructureTests.TheCardsWithAFaceNotBuilt_AreWithinTheRatchet	PrintedStructureTests	-	2	zero by #5418
+awaited-entry	Majik.Core.Analyzers/awaited-entry-sites.tsv	1	ratchet	-	Majik.Core.Tests	-	AwaitedEntryBaselineTests	-	2	zero by #5517,#5518,#5519
 mana-lines	Majik.Core/CardData/unresolved-mana-lines.tsv	4	-	MAJIK_UPDATE_MANA_LINE_INVENTORY	Majik.Core.Tests	ManaAbilityCostsGuardTests.PrintedManaLineInventory_IsExactAndOnlyShrinks	ManaAbilityCostsGuardTests	-	1	permanent
 # Exception lists kept as data files (#5828, Majik.TestSupport/ExceptionList.cs): one entry per line, sorted by
 # its key; merged row by row, three-way, so a removed entry stays removed. "exceptions" rows are never written by
 # pr-refresh, which runs their check tests after a merge.
-exceptions	Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv	1	-	-	Majik.Core.Api.Tests	-	DeckCardServiceBehaviourTests	-	2	permanent
+exceptions	Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv	1	ratchet	MAJIK_UPDATE_BROKEN_BEHAVIOUR	Majik.Core.Api.Tests	DeckCardServiceBehaviourTests.PrintedBehaviour_WorksInARealGame	DeckCardServiceBehaviourTests	-	2	permanent
 exceptions	Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv	1	-	-	Majik.Core.Api.Tests	-	LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	2	permanent
-exceptions	Majik.Core.Api.Tests/deck-cards-not-implemented.tsv	1	-	-	Majik.Core.Api.Tests	-	UnimplementedCardsTests	-	2	permanent
-exceptions	Majik.Core.Api.Tests/DeckValidation/unproved-lines.tsv	3	-	-	Majik.Core.Api.Tests	-	DeckValidationTableTests	-	2	permanent
-exceptions	Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv	1	-	-	Majik.Core.Api.Tests	-	UpToTargetsGuardTests	-	2	permanent
-exceptions	Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv	3	-	-	Majik.Core.Tests	-	ThreeSeatTableTests	-	2	permanent
-exceptions	Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv	1	count	-	Majik.Core.Tests	-	EffectsOnAnimatedCreaturesGuardTests	-	2	permanent
-exceptions	Majik.Core.Tests/CardData/build-time-service-captures.tsv	1	count	-	Majik.Core.Tests	-	BuildTimeServiceCaptureGuardTests	-	2	permanent
-exceptions	Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv	1	count	-	Majik.Core.Tests	-	AnimatedPermanentTargetingGuardTests	-	2	permanent
-exceptions	Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv	1	-	-	Majik.Core.Tests	-	SweepSelectorGuardTests	-	2	permanent
+exceptions	Majik.Core.Api.Tests/deck-cards-not-implemented.tsv	1	ratchet	MAJIK_UPDATE_DECK_CARD_GAPS	Majik.Core.Api.Tests	UnimplementedCardsTests.EveryBuiltInDeckCard_IsPlayable_OrListedWithItsItem	UnimplementedCardsTests	-	2	permanent
+exceptions	Majik.Core.Api.Tests/DeckValidation/unproved-lines.tsv	3	ratchet	MAJIK_UPDATE_UNPROVED_VALIDATION	Majik.Core.Api.Tests	DeckValidationTableTests.TheDecksValidationTable_IsCurrent_AndItsUnprovedLinesAreEachListedWithAnIssue	DeckValidationTableTests	-	2	permanent
+exceptions	Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv	1	ratchet	MAJIK_UPDATE_UP_TO_TARGET_GAPS	Majik.Core.Api.Tests	UpToTargetsGuardTests.EveryImplementedCardPrintingUpToNTarget_HasTheOptionalRequirementsItPrints	UpToTargetsGuardTests	-	2	permanent
+exceptions	Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv	3	ratchet	MAJIK_UPDATE_UNPROVED_SEATS	Majik.Core.Tests	ThreeSeatTableTests.EveryLineOfAListedWording_IsProved_OrListedWithAnIssue	ThreeSeatTableTests	-	2	permanent
+exceptions	Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv	1	count	MAJIK_UPDATE_ANIMATED_EFFECTS	Majik.Core.Tests	EffectsOnAnimatedCreaturesGuardTests.NoEffect_ActsOnlyOnTheCreatureClass_BeyondTheKnownList	EffectsOnAnimatedCreaturesGuardTests	-	2	permanent
+exceptions	Majik.Core.Tests/CardData/build-time-service-captures.tsv	1	count	MAJIK_UPDATE_BUILD_TIME_CAPTURES	Majik.Core.Tests	BuildTimeServiceCaptureGuardTests.NoEffectBody_RegistersThroughAServiceCapturedAtBuild_BeyondTheKnownList	BuildTimeServiceCaptureGuardTests	-	2	permanent
+exceptions	Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv	1	count	MAJIK_UPDATE_ANIMATED_TARGETING	Majik.Core.Tests	AnimatedPermanentTargetingGuardTests.NoCustomFilter_ClassifiesACreatureByClassOrPrintedType_BeyondTheKnownList	AnimatedPermanentTargetingGuardTests	-	2	permanent
+exceptions	Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv	1	ratchet	MAJIK_UPDATE_ONE_PLAYER_WALKS	Majik.Core.Tests	SweepSelectorGuardTests.SpellTemplates_WalkOnePlayersBattlefield_OnlyWhereTheTextNamesThatPlayer	SweepSelectorGuardTests	-	2	permanent
 exceptions	Majik.Bot.Tests/Invariants/invariant-allow-list.tsv	2	-	-	Majik.Bot.Tests	-	LeavingTheGameInvariantTests	-	2	permanent
 exceptions	Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv	1	manual	MAJIK_UPDATE_NOCHANGE_ALLOWLIST	Majik.Bot.Tests	-	NoChangeAllowListShapeTests	-	2	permanent

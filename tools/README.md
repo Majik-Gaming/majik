@@ -6,7 +6,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | --- | --- | --- |
 | `test-slot.sh`, `test-slot.ps1` | Runs tests with at most 3 test runs at once on the machine, each for a limited time (30 minutes; `-Timeout`). | `test-slot.tests.ps1` |
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
-| `pr-shepherd.sh` | Watches the open pull requests and wakes a session only when one needs an agent. | `pr-shepherd.tests.sh` |
+| `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `catalog.sh` | Regenerates the ability catalog. | (guard test) |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 
@@ -46,7 +46,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it. After `--quiet-after` minutes (45) with no new commit and no new or edited comment, it wakes the session again (below) |
 
 A comment and label are added once for each head commit (a hidden marker
-`<!-- pr-shepherd:<kind>:<sha> -->` in the comment, and a state file under `$TMPDIR`).
+`<!-- pr-shepherd:<kind>:<sha> -->` in the comment, and the state file in its directory).
 `pr-refresh.sh` is tried at most three times for one commit, five minutes apart.
 After a rejected push, the shepherd checks the current state in its next scheduled pass.
 A pull request that refresh had taken out of the merge queue is labelled on that pass if it
@@ -70,33 +70,78 @@ auto-merge off opts in); also one the queue dropped in the last 6 hours. Pull re
 numbers on the command line limit the pass to them. The holder handles refreshes and
 triage on a pull request labelled `hold`, even when it is named on the command line.
 The shepherd reports `HELD <number> conflicts with main; the holder refreshes` once per head
-commit and continues tracking merges or closures requested with `--wake-on-merge`.
+commit. A loop tracks every pull request it has seen with `hold` and reports when it is merged or
+closed, also after the label is gone; this alone never refreshes or labels it.
 
-### Starting it: the wake contract
+### One loop, and the events it writes
 
-A session starts the watcher once, in the background, and does nothing else about pull
-requests until it is woken:
+A session starts the watcher once, in the background, and follows its events file (#5975):
 
 ```bash
-tools/pr-shepherd.sh --loop          # run in the background; it ends only to wake you
+shepherd_dir="${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik"
+mkdir -p "$shepherd_dir"
+touch "$shepherd_dir/events"
+# Start the follower and watcher as separate background tasks, in this order:
+tail -n 0 -F "$shepherd_dir/events"
+tools/pr-shepherd.sh --loop
 ```
 
-- `--loop` keeps running (`--interval N`, N of 90 or more). It exits **0** with a last line
-  `WAKE <numbers>` only when a pass newly added the label `needs-agent` to at least one
-  pull request, or found one whose agent went quiet (that number is followed by
-  `(<label>, no activity for <m> min)`). Start an agent for each number in that line
-  (one board item per agent); for a quiet one, check the old agent has stopped first.
-- It exits **3** on an error it cannot get past (reading the pull requests fails three
-  times in a row, or the rate limit does not clear) and **2** on a bad command line.
-- `--once` makes one pass and prints `WAKE <numbers>` or `QUIET`, exit 0.
-- `--dry-run` decides and prints what it would do, writes nothing to GitHub and runs no
-  refresh (`would label needs-agent and comment: ...`).
+Each wake is appended as a line to `events`. The file rotates at 1 MiB and the previous file is retained as `events.1`. Keep the follower on `events`.
+
+| Event line (after the UTC time) | Meaning, and what the session does |
+| --- | --- |
+| `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft is green but client-contract is red`: read that log |
+| `READY <number> draft is green ...` | Mark it ready (`gh pr ready <number>`) and start its reviewer |
+| `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
+| `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
+| `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
+| `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
+| `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. The loop stops on a rate limit |
+| `OK <what>` | It reads again |
+| `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
+
+**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
+Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
+and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
+`hold` or `needs-agent`. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
+wakes once per head (`red draft, no activity`) unless its failing client contract has its own wake. The shepherd never marks a draft ready.
+
+**Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
+`tools/prune-worktrees.mjs --apply` from the umbrella root (`SHEPHERD_UMBRELLA` when the engine checkout
+is not inside it), at most once an hour, never two at once, and a stop waits for it. Still below 10 GiB it
+reports `DISK`, at most once an hour while space stays low. `--dry-run` never prunes.
+
+**The list.** Put pull request numbers to be told about in `wake-on-merge` in the same directory,
+separated by spaces, commas or lines (`# ` starts a comment):
+
+```bash
+echo 5975 >>"${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik/wake-on-merge"
+```
+
+It is read every pass, so add and remove numbers without a restart. These numbers (and `--wake-on-merge`)
+are also watched and refreshed like any other. Pull requests labelled `hold` need no entry. A new watch skips merges and closures from before the watch began.
+
+**Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
+`wake-on-merge`, `state`, `lock`, `pid`, `refreshing/`, `pruning` and `logs/`. The first start in the default directory
+copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
+
+**Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,
+run `tools/pr-shepherd.sh --restart` (in the background, like `--loop`); to end it, `--stop`. Both,
+and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. A loop that
+was killed outright (a harness that stops the background task) leaves a marker in `refreshing/`: the
+next one waits for that refresh, checks the current pull request head before applying a completed answer, and retries an interrupted attempt.
+
+- `--interval N` (N of 90 or more) sets the time between passes. Open pull requests are read by page. A separate batch reads tracked numbers outside the open list.
+- `--once` makes one pass and prints `WAKE <numbers>` or `QUIET` (and `DONE merged=... closed=...`
+  for `--wake-on-merge` numbers), exit 0; 3 when GitHub cannot be read.
+- `--dry-run` decides and prints what it would do, writes nothing to GitHub, runs no refresh and
+  writes no events.
 - `--repo OWNER/NAME` changes the repository that is read (default `Majik-Gaming/majik`);
   refreshes always act on the repository `pr-refresh.sh` is checked out in.
 
 Agents never poll GitHub themselves: they do not run this script in a loop and do not
 call the API to wait for a check. Everything else a session needs to know about a pull
-request comes from this script's lines or its wake.
+request comes from this script's lines and events.
 
 It never merges, closes or force-pushes, and never enqueues a pull request that was not
 already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.

@@ -68,7 +68,7 @@ public static class Ninjutsu
             // #4156 — a card the engine does not implement is not played, by
             // this way either (it is a card's own way onto the battlefield,
             // like a cast).
-            canActivateCheck: () => Majik.Core.CardData.CardImplementation.IsPlayable(card, out _),
+            canActivateCheck: ignored => Majik.Core.CardData.CardImplementation.IsPlayable(card, out _),
             rebindSafe: true)
         {
             Label = label,

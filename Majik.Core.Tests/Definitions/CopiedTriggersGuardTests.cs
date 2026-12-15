@@ -119,9 +119,13 @@ public sealed class CopiedTriggersGuardTests
                     .Should().OnlyContain(l => !l.IsProved, copier.Name);
         }
         var listed = Ratchet.Working.Read(Table);
-        Ratchet.Rows(listed).Select(r => string.Join('\t', r)).Should().Equal(found, GeneratedTables.HowToRegenerate("copy-triggers"));
-        Ratchet.Rises("copy-triggers", tree => Ratchet.Rows(tree.Read(Table) ?? listed)
-                .ToDictionary(r => r[0] + "\t" + r[1], r => int.Parse(r[2])))
+        var ceiling = Counts(listed);
+        Counts(string.Join('\n', found)).Where(row => row.Value > ceiling.GetValueOrDefault(row.Key))
+            .Should().BeEmpty("no copier may lose more triggers than its listed allowance");
+        Ratchet.Rises("copy-triggers", tree => Counts(tree.Read(Table) ?? listed))
             .Should().BeEmpty("incompatible copier and copied faces, and their missing triggers, can only decrease (#5432)");
     }
+
+    private static Dictionary<string, int> Counts(string? text) => Ratchet.Rows(text)
+        .ToDictionary(r => r[0] + "\t" + r[1], r => int.Parse(r[2]));
 }

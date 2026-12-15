@@ -154,6 +154,7 @@ case ${FAKE_DOTNET:-} in
 esac
 if [[ -z $switches && -d $FAKE_GH/drift ]]; then
     while IFS= read -r file; do
+        case ${file%%/*} in MAJIK_UPDATE_ZONE_FUNNEL_SITES|MAJIK_UPDATE_UNPROVED_SEATS) continue ;; esac
         diff -q --strip-trailing-cr "$FAKE_GH/drift/$file" "${file#*/}" >/dev/null 2>&1 ||
             { echo "  Failed A.ZoneFunnelScanTests.IsStale [1 ms]"; echo "Failed!  - Failed:     1, Passed:     3"; exit 1; }
     done < <(cd "$FAKE_GH/drift" && find . -type f | sed 's|^\./||')
@@ -170,6 +171,9 @@ cat >"$T/bin/gh" <<'EOF'
 answer() { [[ ! -f $FAKE_GH/$1 ]] || cat "$FAKE_GH/$1"; }
 [[ $2 != --allow-escape-sequences ]] || set -- "$1" "${@:3}"
 case "$1 $2" in
+    "api --paginate") answer open-ratchet-pr ;;
+    "auth setup-git") echo "$*" >>"$FAKE_GH/calls" ;;
+    "pr create") echo "$*" >>"$FAKE_GH/calls" ;;
     "api graphql")
         # The enqueue check reads auto-merge back (query autoMergeCheck) and may run the
         # mutation. $FAKE_GH/automerge: "never" (it stays unset), "mutation" (set once the
@@ -217,21 +221,12 @@ cp "$here/pr-refresh.sh" tools/
 # The real list may be empty: the copy under test gets a sample entry.
 sed -i '/^FLAKY_TESTS=($/a SampleTests.FailsNowAndThen' tools/pr-refresh.sh
 cp "$here/../scripts/merge-rows.py" "$here/../scripts/generated-tables.tsv" scripts/
-# The baseline script builds the solution: here it says it was called, and when
-# $FAKE_GH/uses says what the build would report, the real one runs on that.
-cp "$here/../scripts/banned-api-baseline.py" scripts/banned_real.py
+# Any refresh that invokes this generator is a regression.
 cat >scripts/banned-api-baseline.py <<'EOF'
-import os, sys
-fake = os.environ["FAKE_GH"]
-open(os.path.join(fake, "banned-calls"), "a").write("update\n")
-uses = os.path.join(fake, "uses")
-if os.path.exists(uses):
-    sys.dont_write_bytecode = True
-    import banned_real as real
-    real.PROJECTS = ["Majik.Core"]
-    real.subprocess.run = lambda *a, **k: None
-    real.reported = lambda project: {(s, f): int(n) for s, f, n in real.rows(uses)}
-    real.update(False)
+import os
+from pathlib import Path
+Path(os.environ["FAKE_GH"], "banned-calls").touch()
+raise SystemExit("banned-api generation belongs to the scheduled workflow")
 EOF
 mkdir -p Majik.Core && : >Majik.Core/BannedApiFunnels.tsv
 mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Tests/DeckCoverage
@@ -327,24 +322,25 @@ check "it holds main" merged pr-clean
 drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/drift/$1/$2"; }
 no_drift() { rm -rf "$FAKE_GH/drift" "$FAKE_GH/dotnet-calls" "$FAKE_GH/banned-calls"; }
 ZONES=Majik.Core.Tests/Zones/zone-funnel-sites.tsv
+RECORD=Majik.Core/CardData/Records/a-card.tsv
 COVERAGE=Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
 SEATS=Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
-listed_switches() { awk -F'\t' '!/^#/ && $4 != "manual" && $5 ~ /^MAJIK_/ {print $5}' scripts/generated-tables.tsv | sort -u; }
+listed_switches() { awk -F'\t' '!/^#/ && $4 !~ /^(manual|ratchet|count|total)$/ && $5 ~ /^MAJIK_/ {print $5}' scripts/generated-tables.tsv | sort -u; }
 ran_switches() { grep -ohE 'MAJIK_(UPDATE|REGEN)_[A-Z_]+' "$FAKE_GH/dotnet-calls" | sort -u; }
 
 no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated\n'
 drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\r\nadd\tA.cs\t1\r\n'
-drift MAJIK_UPDATE_THREE_SEAT_TABLE $SEATS ''
+drift MAJIK_UPDATE_UNPROVED_SEATS $SEATS ''
 run --branch pr-drift
 check "a table that drifted with no conflict is regenerated" line "REGENERATED pr-drift*"
-check "and the line says which files" line "*zone-funnel-sites.tsv*"
-check "the stale entry is gone from the pushed table" test "$(file pr-drift $ZONES | grep -c B.cs)" == 0
-check "the pruned listing is pushed too" test -z "$(file pr-drift $SEATS)"
-check "the commit names the files" grep -q "$ZONES" <<<"$(git -C "$T/origin.git" log -1 --format=%B pr-drift)"
-check "every switch in the list was run" test "$(ran_switches)" == "$(listed_switches)"
-check "the banned-API baseline was lowered" test -f "$FAKE_GH/banned-calls"
+check "and the line names the rewritten record" line "*Records/a-card.tsv*"
+check "a counted allowance is unchanged" test "$(file pr-drift $ZONES)" == "$(file main $ZONES)"
+check "the unproved allowance is unchanged" test "$(file pr-drift $SEATS)" == "$(file main $SEATS)"
+check "every refreshable switch was run" test "$(ran_switches)" == "$(listed_switches)"
+check "the banned-API generator was not called" test ! -f "$FAKE_GH/banned-calls"
 check "definitions have their own run before the records" grep -q '^MAJIK_UPDATE_DEFINITIONS test .*GeneratedDefinitionGuardTests' <<<"$(grep '^MAJIK_' "$FAKE_GH/dotnet-calls" | head -1)"
-check "the guards ran again with no switch" grep -q '^check .*LayerShadowTests' "$FAKE_GH/dotnet-calls"
+check "the guards ran again with no switch" grep -q '^check .*EffectsOnAnimatedCreaturesGuardTests' "$FAKE_GH/dotnet-calls"
 
 # The writing test runs generate-definitions --existing (#5893).
 no_drift
@@ -360,13 +356,6 @@ check "a failing definition generator needs an agent" line "NEEDS-AGENT pr-defin
 check "the branch is untouched" untouched pr-definitions-fail
 
 no_drift
-drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\nadd\tA.cs\t3\nadd\tB.cs\t1\n'
-run --branch pr-raise
-check "a count that rose needs an agent" line "NEEDS-AGENT pr-raise *regression*A.cs*diff:*"
-check "the branch is untouched" untouched pr-raise
-check "the diff is there to read" grep -q '+add.A.cs.3' "$(sed -nE 's/.*diff: ([^ );]+).*/\1/p' <<<"$OUT")"
-
-no_drift
 drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tcannot be cast\t\n'
 run --branch pr-worse
 check "a card that got worse needs an agent" line "NEEDS-AGENT pr-worse *regression*Bolt*"
@@ -380,7 +369,7 @@ check "the branch is untouched" untouched pr-checkfail
 no_drift
 run --branch pr-none
 check "nothing drifted: a plain refresh" line "REFRESHED pr-none*"
-check "the guards were asked" grep -q '^check .*LayerShadowTests' "$FAKE_GH/dotnet-calls"
+check "the guards were asked" grep -q '^check .*EffectsOnAnimatedCreaturesGuardTests' "$FAKE_GH/dotnet-calls"
 check "and no generator ran" test -z "$(ran_switches)"
 
 no_drift
@@ -395,7 +384,7 @@ check "and runs no generator" test ! -f "$FAKE_GH/dotnet-calls"
 
 no_drift
 run --branch pr-current
-drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\nadd\tA.cs\t1\n'
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated\n'
 run --branch pr-current
 check "an up to date branch is left alone" line "SKIPPED pr-current (up to date with main)"
 run --regenerate --branch pr-current
@@ -586,13 +575,9 @@ check "nor is a removal reason the script does not know" not_called
 no_drift
 pr OPEN pr-current MERGEABLE - false -
 failed_run Majik.Core.Tests.Zones.ZoneFunnelScanTests.NoNewSiteGoesAroundTheZoneFunnel
-drift MAJIK_UPDATE_ZONE_FUNNEL_SITES $ZONES '# kind\tfile\tcount\n'
 run 7
-check "a failure on a generated table alone is regenerated" line "REGENERATED 7*"
-pr OPEN pr-current MERGEABLE - false -
-failed_run Majik.Core.Tests.Zones.ZoneFunnelScanTests.NoNewSiteGoesAroundTheZoneFunnel
-run 7
-check "and needs an agent when regenerating changes nothing" line "NEEDS-AGENT 7 failed:*ZoneFunnelScanTests*"
+check "a rise in a ratchet is a real failure" line "NEEDS-AGENT 7 failed:*ZoneFunnelScanTests*"
+check "refresh did not run a ratchet writer" test ! -f "$FAKE_GH/dotnet-calls"
 no_drift
 
 # Dropped by the queue because a generated table drifted in the merged tree (#173):
@@ -828,45 +813,31 @@ check "nor was it moved" test "$(tip main)" == "$main_before"
 check "no merge file is left" test -z "$(git status --porcelain)"
 check "no worktree, ref or temporary folder is left" no_leftovers
 
-# ---- a branch that adds a ban (#5184, as on #5175) --------------------------------
-
+# ---- two source-only PRs lower the same ratchet (#5974) -----------------------
 BASELINE=Majik.Core/BannedApiBaseline.tsv
-# row <after file> <symbol> <file> <count>: a baseline row after S's row of that file
-row() { sed -i "/^S\t$1\t/a $2\t$3\t$4" $BASELINE; }
-# uses <symbol file count>...: what the build of the merged tree reports
-uses() { printf '%s\t%s\t%s\n' "$@" >"$FAKE_GH/uses"; }
+GROWTH=Majik.TestSupport/ratchet-growth.tsv
+echo '5' >Majik.Core/a.cs
+echo '4' >Majik.Core/b.cs
+git add Majik.Core
+git commit -qm 'source uses match the allowances' && git push -q origin main
+branch pr-lower-first 'echo 4 >Majik.Core/a.cs'
+branch pr-lower-second 'echo 3 >Majik.Core/b.cs'
+no_drift
 
-branch pr-ban 'row a.cs New a.cs 2; growth New'
-branch pr-ban-raised 'row a.cs New a.cs 2; growth New'
-branch pr-ban-twice 'row c.cs Twice c.cs 2'
-# main adds rows to the same table, beside the branch's, and lowers one.
-row a.cs S aa.cs 1; row a.cs Twice a.cs 1; low b.cs 3; growth m
-git commit -qam 'main adds rows' && git push -q origin main
+# Simulate GitHub's two squash merges with the ordinary text merge. The branch
+# tips remain unchanged and neither PR writes a baseline or a growth row.
+first=$(tip pr-lower-first)
+second=$(tip pr-lower-second)
+git merge -q --squash pr-lower-first >/dev/null && git commit -qm 'first reduction' && git push -q origin main
+run --rows-only pr-lower-second
+check "the second reduction needs no refresh after the first merges" line "SKIPPED pr-lower-second (no conflict with main)"
+git merge -q --squash pr-lower-second >/dev/null && git commit -qm 'second reduction'
+check "both reductions merge on their original branch heads" test "$(tip pr-lower-first) $(tip pr-lower-second)" == "$first $second"
+check "the two independent reductions both landed" test "$(cat Majik.Core/a.cs Majik.Core/b.cs | paste -sd' ')" == "4 3"
+check "neither merge changes the allowances" git diff --quiet HEAD~2 HEAD -- "$BASELINE" "$GROWTH"
+check "no banned-API generator ran" test ! -f "$FAKE_GH/banned-calls"
+git push -q origin main
 main_before=$(git rev-parse main)
-check "the baseline conflicts for a text merge" bash -c '! git merge-tree --write-tree main pr-ban'
-
-no_drift
-uses New a.cs 2  S a.cs 4  Twice a.cs 1  S aa.cs 1  S b.cs 3  S c.cs 3
-run --branch pr-ban
-check "a branch that adds a ban is refreshed" line "REGENERATED pr-ban*"
-check "it holds main" merged pr-ban
-check "with the new ban's row and main's" test "$(file pr-ban $BASELINE | grep -v '^#')" == \
-    "$(printf '%s\t%s\t%s\n' New a.cs 2  S a.cs 4  Twice a.cs 1  S aa.cs 1  S b.cs 3  S c.cs 3)"
-check "and both growth rows" test "$(file pr-ban Majik.TestSupport/ratchet-growth.tsv | grep -cE '^r.(New|m).')" == 2
-
-no_drift
-uses New a.cs 2  New aa.cs 1  S a.cs 4  Twice a.cs 1  S aa.cs 1  S b.cs 3  S c.cs 3
-run --branch pr-ban-raised
-check "more uses of the new ban than the branch recorded need an agent" line "NEEDS-AGENT pr-ban-raised *baseline would grow*"
-check "the branch is untouched" untouched pr-ban-raised
-
-no_drift
-uses S a.cs 4  Twice a.cs 1  S aa.cs 1  S b.cs 3  S c.cs 3  Twice c.cs 2
-run --branch pr-ban-twice
-check "a total above both parents needs an agent" line "NEEDS-AGENT pr-ban-twice *regression*Twice 3*"
-check "the branch is untouched" untouched pr-ban-twice
-
-check "nothing of those is left either" no_leftovers
 
 # ---- an UNMERGEABLE queue entry (#5831) -------------------------------------------
 
@@ -967,8 +938,26 @@ check "a healthy queue entry is still left alone" line "SKIPPED 7 (in the merge 
 check "main was not pushed to" test "$(tip main)" == "$main_before"
 check "no worktree or ref of those is left" no_leftovers
 
+# The scheduled publisher uses a separate branch and leaves an existing PR alone.
+publish() {
+    GITHUB_REPOSITORY=Owner/Repo GITHUB_RUN_ID=42 GITHUB_RUN_ATTEMPT=1 bash "$here/publish-ratchet-pr.sh"
+}
+check "a clean scheduled run does not open a PR" publish
+git switch -q -c scheduled-fixture main
+low a.cs 3
+printf 'https://example.invalid/ratchet-pr\n' >"$FAKE_GH/open-ratchet-pr"
+check "an open maintenance PR is left alone" publish
+check "the open PR short circuit did not commit" test "$(git rev-parse HEAD)" == "$main_before"
+rm "$FAKE_GH/open-ratchet-pr"
+check "a scheduled reduction publishes a PR branch" publish
+check "the maintenance commit is signed off" grep -q '^Signed-off-by:' <<<"$(git log -1 --format=%B)"
+check "PR creation targets main from the maintenance branch" grep -q '^pr create .*--head automation/lower-ratchets/42-1 --base main' "$FAKE_GH/calls"
+check "the maintenance branch holds the reduction" test "$(file automation/lower-ratchets/42-1 "$BASELINE" | grep '^S.a.cs.')" == $'S\ta.cs\t3'
+check "scheduled maintenance never pushes main" test "$(tip main)" == "$main_before"
+
 # ---- independent whole-line families (#5954) -----------------------------------
 
+git switch -q main
 CATALOG=Majik.Core/CardData/Catalog
 READERS=Majik.Core/CardText/Families
 PROOFS=Majik.Core.Api.Tests/Families
