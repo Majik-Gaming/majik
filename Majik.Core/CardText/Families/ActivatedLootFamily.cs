@@ -10,6 +10,7 @@ namespace Majik.Core.CardText.Families;
 /// <remarks>
 /// Reads an unsectioned permanent ability (#6108). The controller pays on activation (CR 602.2), then draws one or two cards and
 /// discards one as the ability resolves (CR 701.9). Draw replacements finish before the discard reads the controller's hand.
+/// Draw and discard triggers wait until the ability finishes resolving before they go on the stack (CR 603.2, 603.3).
 /// Generated definitions and the existing land routes use the same typed activation.
 /// </remarks>
 public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
