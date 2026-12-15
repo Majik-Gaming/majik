@@ -15,7 +15,7 @@ namespace Majik.Core.Abilities;
 public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 {
     private static readonly IReadOnlySet<ZoneType> DefaultActiveZones =
-        new HashSet<ZoneType> { ZoneType.Battlefield };
+        System.Collections.Immutable.ImmutableHashSet.Create(ZoneType.Battlefield);
 
     private ResolutionState _resolutionState;
     private readonly List<ITarget> _targets = new();
@@ -702,7 +702,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null)
     {
         _firingOf = registered;
-        if (targets is not null) _held = targets;
+        // The restored shell did not pass through the registration rebinder. Even its empty
+        // target holder must belong to this game (CR 603.3d, #6048).
+        _held = targets ?? new HeldTargets([]);
         IsRestoredOccurrence = true;
         Firing = firing;
         SourceObject = occurrence.SourceObject;
@@ -728,6 +730,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void ClearOccurrenceState()
     {
         if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
+        // An earlier firing may have left choices on the registration. Drop those without
+        // installing the live game's shared empty holder on the copy.
+        if (_held.Slots.Count != 0) _held = new HeldTargets([]);
         ForgetChoices();
         ModalPlay = null;
         _firingStamps.Clear();

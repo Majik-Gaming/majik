@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -53,7 +54,7 @@ public sealed class TextTriggersInAForkTests
     /// <summary>One shape of line: how it is set up and made to trigger, leaving exactly one firing waiting.</summary>
     private sealed record Shape(TextWhen When, string Line, Func<TestGame, Permanent, Task> Fire, bool Placed = true);
 
-    private static readonly Dictionary<string, Shape> Shapes = new(StringComparer.Ordinal)
+    private static readonly FrozenDictionary<string, Shape> Shapes = new Dictionary<string, Shape>
     {
         // CR 603.6a
         ["EntersSelf"] = new(TextWhen.EntersSelf, "When ~ enters, you gain 3 life.",
@@ -82,7 +83,7 @@ public sealed class TextTriggersInAForkTests
         ["AnotherCreatureYouControlEnters"] = new(TextWhen.AnotherCreatureYouControlEnters,
             "Whenever another creature you control enters, you gain 9 life.",
             (game, _) => { game.Enter(game.Alice, "Grizzly Bears"); return Task.CompletedTask; }),
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     public static IEnumerable<object[]> Cases() =>
         from name in Shapes.Keys
@@ -116,6 +117,14 @@ public sealed class TextTriggersInAForkTests
 
     private static string Fingerprint(Majik.Core.Game.Game game) =>
         StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+
+    private static void AssertIsolated(SandboxGame copy, TestGame live)
+    {
+        // As in ACopyOfAGameSharesNothingTests, finish the lazy library bindings before walking the graph.
+        foreach (var player in copy.Game.Players)
+            foreach (var card in player.Zones.Library.GetCards()) ((Card)card).MaterializeBehaviour();
+        GameGraph.Of(copy.Game).SharedWith(GameGraph.Of(live.Game)).Should().BeEmpty();
+    }
 
     /// <summary>What a seat has: life, cards in hand, and the power of each creature it controls.</summary>
     private static string Outcome(Majik.Core.Game.Game game)
@@ -195,6 +204,76 @@ public sealed class TextTriggersInAForkTests
         Outcome(live.Game).Should().Be(resolvedInTheCopy, "the copy resolved it as the game does");
         await DriveAsync(sibling);
         Outcome(sibling.Game).Should().Be(resolvedInTheCopy);
+    }
+
+    [Theory] // CR 101.4, 603.3b, 603.10a. The active seat is in the middle and the deaths are in reverse order.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task SimultaneousDeaths_KeepApnapOrderAndShareNoMutableState(bool stacked, bool supplied)
+    {
+        using var live = Game();
+        live.SetTurn(live.Bob);
+        var cards = live.Players.Select(p => Bearer(p, Shapes["DiesSelf"].Line)).ToArray();
+        foreach (var card in cards) live.Place(card.Owner!, card);
+        Kill(live, cards[0], cards[2], cards[1]);
+        live.Services.Triggers.PendingCount.Should().Be(3);
+        if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Bob);
+        var fork = Copy(live.Game, supplied);
+        fork.State.IsComplete.Should().BeTrue();
+        AssertIsolated(fork, live);
+        if (!stacked)
+        {
+            live.Services.Triggers.PutPendingTriggersOnStack(live.Bob);
+            using var scope = fork.Driver.Open();
+            fork.Game.Services.Triggers.PutPendingTriggersOnStack(fork.Game.Players[1]);
+        }
+        foreach (var game in new[] { live.Game, fork.Game })
+            game.Services.Stack.GetAll().Cast<TriggeredAbility>().Select(t => t.Controller)
+                .Should().Equal(game.Players[1], game.Players[2], game.Players[0]);
+        if (stacked) fork.Game.Services.Stack.GetEntryIds().Should().Equal(live.Services.Stack.GetEntryIds());
+        await DriveAsync(fork);
+        fork.Game.Players.Select(p => p.LifeTotal).Should().Equal(24, 24, 24);
+        live.Players.Select(p => p.LifeTotal).Should().Equal(20, 20, 20);
+        await DriveAsync(live);
+        Outcome(fork.Game).Should().Be(Outcome(live.Game));
+    }
+
+    [Theory] // CR 603.6c, 503.1a. Both shapes also occur on playable cards without named factories.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PlayableDeathAndUpkeep_CreateTokensOnlyInTheResolvingGame(bool upkeep)
+    {
+        using var live = new TestGame(alice: Seat(), bob: Seat(), playersGame: true);
+        live.SetTurn(live.Alice);
+        if (upkeep)
+        {
+            live.Place(live.Alice, "Growing Ranks");
+            var bears = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+            using (live.Game.EnterScope()) TokenFactory.CreateCopies(bears, live.Alice, 1, live.Services.Zones);
+            await Evaluate(live, new StepStartedEvent(StepStateType.Upkeep, live.Alice));
+        }
+        else Kill(live, (Permanent)live.Place(live.Alice, "Grim Initiate"));
+
+        var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        firing.Program.Should().BeOfType<TriggerProgram.TextProgram>().Which.When.Should()
+            .Be(upkeep ? TextWhen.YourUpkeep : TextWhen.DiesSelf);
+        static int Tokens(Player p) => p.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken);
+        var before = Tokens(live.Alice);
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied: true, agents);
+        fork.State.IsComplete.Should().BeTrue();
+        if (upkeep)
+        {
+            agents.BySeat[live.Alice.Id].QueueFromBattlefield(tokens => tokens[0]);
+            live.Script(live.Alice).QueueFromBattlefield(tokens => tokens[0]);
+        }
+        await DriveAsync(fork);
+        Tokens(fork.Game.Players[0]).Should().Be(before + 1);
+        Tokens(live.Alice).Should().Be(before);
+        await DriveAsync(live);
+        Outcome(fork.Game).Should().Be(Outcome(live.Game));
     }
 
     [Theory] // CR 603.3a: "you" is the controller as it triggered; a later change of control does not change who it was for.
@@ -330,6 +409,7 @@ public sealed class TextTriggersInAForkTests
         foreach (var copy in new[] { fork, child })
         {
             copy.State.IsComplete.Should().BeTrue();
+            AssertIsolated(copy, live);
             var held = ((TriggeredAbility)copy.Game.Services.Stack.Top!).HeldTargetsForChange.Slots.Single().Single();
             held.Chosen.Should().BeSameAs(Of(copy.Game, victim), "the copy's own object, never the live one");
             held.Object.Should().Be(victim.Ref);
@@ -493,6 +573,26 @@ public sealed class TextTriggersInAForkTests
         var draws = Bearer(live.Alice,
             "Whenever another creature you control enters, you gain 1 life. If this is the second time this ability has resolved this turn, draw a card instead.");
         draws.Abilities.OfType<TriggeredAbility>().Single().Program.Should().BeNull();
+        var conditional = Bearer(live.Alice, "At the beginning of the end step, if you control no artifacts, sacrifice ~.");
+        conditional.Abilities.OfType<TriggeredAbility>().Single().InterveningIf.Should().NotBeNull();
+        foreach (var card in new[] { rider, draws, conditional })
+        {
+            live.Place(live.Alice, card);
+            live.Services.Triggers.EnqueuePending(card.Abilities.OfType<TriggeredAbility>().Single());
+        }
+        foreach (var stacked in new[] { false, true })
+        {
+            if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+            foreach (var supplied in new[] { false, true })
+            {
+                var copy = Copy(live.Game, supplied);
+                copy.State.IsComplete.Should().BeFalse();
+                var reasons = stacked ? copy.State.StackCopyIssues.Select(i => i.Reasons)
+                    : copy.State.OccurrenceIssues.Select(i => i.Reasons);
+                reasons.Should().Equal(Enumerable.Repeat(StackCopyReason.UnsupportedTrigger, 3));
+                if (supplied) Assert.Throws<IncompleteStackCopyException>(() => copy.Driver);
+            }
+        }
         // A card built for a game of its own is not restored by a program: a program holds no object of any game.
         var withPlayers = new Creature(Fixture, "1R", 2, 2) { Owner = live.Alice };
         OracleTriggeredAbilityBinder.Bind(withPlayers, new CardEntity { Name = Fixture, OracleText = "When ~ enters, you gain 1 life." },

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -104,5 +105,27 @@ public sealed class TextProgramPoolGuardTests(ITestOutputHelper output)
         foreach (var (shape, count) in census.Shapes) output.WriteLine($"[TEXT] implemented {shape}: {count}");
         output.WriteLine($"[TEXT] {seen} implemented cards, {census.Shapes.Values.Sum()} text programs on {census.Names.Count} cards, {census.Optional} optional, {census.Targeted} targeted");
         census.Names.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void EveryTextLineOfAPlayableCard_IsBuiltAgainAsTheSameAbility()
+    {
+        using var game = new TestGame(playersGame: true);
+        using var scope = game.Game.EnterScope();
+        var census = new Census();
+        var seen = 0;
+        // Cards proved by a line family need not appear in ImplementedCardNames (e.g. Growing Ranks).
+        foreach (var row in EmbeddedCardRepository.Shared.Search(null, false, int.MaxValue))
+        {
+            var card = (Card)game.Game.CreateCard(game.Alice, row.Name);
+            if (!CardPlayability.Of(card).IsPlayable) continue;
+            seen++;
+            foreach (var ability in Triggers(card)) Check(game, census, row.Name, ability, card);
+        }
+
+        foreach (var (shape, count) in census.Shapes) output.WriteLine($"[TEXT] playable {shape}: {count}");
+        output.WriteLine($"[TEXT] {seen} playable cards, {census.Shapes.Values.Sum()} text programs on {census.Names.Count} cards, {census.Optional} optional, {census.Targeted} targeted");
+        census.Shapes.Keys.Should().BeEquivalentTo(new[] { TextWhen.EntersSelf, TextWhen.DiesSelf, TextWhen.YourUpkeep },
+            "each playable shape needs a real-card fork witness alongside the eight synthetic cases");
     }
 }
