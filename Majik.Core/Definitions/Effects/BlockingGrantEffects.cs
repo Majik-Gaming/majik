@@ -11,8 +11,10 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
-    internal sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
+    public sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
     {
+        internal override IEnumerable<LinkDef> Links => Who.Links;
+
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff;
 
         internal override ValueTask Resolve(EffectContext context)

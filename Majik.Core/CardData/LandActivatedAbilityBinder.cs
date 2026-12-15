@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -468,6 +469,13 @@ public static class LandActivatedAbilityBinder
             if (land.Abilities.OfType<ActivatedAbility>().Any(a => a.Definition is not null && a.Label == printed))
                 continue;
 
+            if (!line.Groups["keyword"].Success && ActivatedLoot.Read(printed) is { } loot)
+            {
+                land.AddAbility(loot.Definition().Bind(land, controller, printed));
+                boundAny = true;
+                continue;
+            }
+
             // The bare mana line ("{T}: Add {U}", "{T}: Add one mana of any
             // color") is OracleManaBinder's job — skip it here.
             if (effectText.StartsWith("Add ", StringComparison.OrdinalIgnoreCase)) continue;
@@ -844,9 +852,11 @@ public static class LandActivatedAbilityBinder
         }
 
         // --- Draw (Sea Gate Wreckage, Castle Locthwain, Bonders' Enclave,
-        //     Memorial to Genius, Agna Qel'a, Roadside Reliquary) ----------
+        //     Memorial to Genius, Roadside Reliquary) ----------
         if (DrawEffect.Match(effectText) is { Success: true } dm)
         {
+            // The whole-line loot parser handles the supported draw-then-discard wording.
+            if (effectText.Contains("discard", StringComparison.OrdinalIgnoreCase)) return false;
             var n = WordToInt(dm.Groups["n"].Value);
             BindDraw(land, controller, cost, n, effectText, eventBus);
             return true;
@@ -1014,11 +1024,12 @@ public static class LandActivatedAbilityBinder
 
     // ----------------------------------------------------------------------
     // Draw — Sea Gate Wreckage / Castle Locthwain / Bonders' Enclave /
-    // Memorial to Genius / Agna Qel'a / Roadside Reliquary. (CR 120)
+    // Memorial to Genius / Roadside Reliquary. (CR 121) "Draw a card, then
+    // discard a card" is ActivatedLoot's line, not one of these.
     //
     // Bound: the draw + the simple, deterministic riders we can model from
     // text: "you lose life equal to the number of cards in your hand"
-    // (Castle Locthwain), "then discard a card" (Agna Qel'a). Hand-restriction
+    // (Castle Locthwain). Hand-restriction
     // ("Activate only if you have no cards in hand") + power/control gates are
     // wired as canActivateCheck. Roadside Reliquary's per-permanent-conditional
     // double-draw is bound as its base "draw a card" with the conditional
@@ -1032,8 +1043,6 @@ public static class LandActivatedAbilityBinder
         // number of cards in your hand." Model the life loss after the draw.
         var lifeLossEqualHand = effectText.Contains(
             "lose life equal to the number of cards in your hand", StringComparison.OrdinalIgnoreCase);
-        // Agna Qel'a: "Draw a card, then discard a card."
-        var thenDiscard = Regex.IsMatch(effectText, @"then discard a card", RegexOptions.IgnoreCase);
 
         // CR 602.5b / 109.5 — these restrictions read the activator's current state.
         Func<Player, bool>? canActivate = null;
@@ -1061,9 +1070,8 @@ public static class LandActivatedAbilityBinder
 
         var effect = new Effect(
             $"{land.Name}: draw {n} card(s)" +
-            (lifeLossEqualHand ? ", then lose life equal to cards in hand" : "") +
-            (thenDiscard ? ", then discard a card" : ""),
-            async rc =>
+            (lifeLossEqualHand ? ", then lose life equal to cards in hand" : ""),
+            rc =>
             {
                 var ctrl = rc.You(land);
                 Fx.DrawCards(ctrl, n);
@@ -1071,11 +1079,7 @@ public static class LandActivatedAbilityBinder
                 {
                     Fx.LoseLife(ctrl, ctrl.Zones.Hand.GetCards().Count());
                 }
-                if (thenDiscard)
-                {
-                    // CR 701.9a — the controller chooses the card.
-                    await DiscardChoice.DiscardAsync(rc, ctrl, 1).ConfigureAwait(false);
-                }
+                return ValueTask.CompletedTask;
             });
 
         land.AddAbility(new ActivatedAbility(

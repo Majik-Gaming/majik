@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ironpaw Aspirant	hash	304b4f01cb495117	
+Ironpaw Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Warrior 1/2
+Ironpaw Aspirant	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
