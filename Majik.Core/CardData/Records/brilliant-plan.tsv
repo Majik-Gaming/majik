@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brilliant Plan	hash	bb3f71003aec9500	
+Brilliant Plan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Brilliant Plan	1	family:draw-cards(3)	Draw three cards.

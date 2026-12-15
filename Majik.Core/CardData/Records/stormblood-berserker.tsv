@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormblood Berserker	hash	9dcd3ae1078a42ec	
+Stormblood Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Berserker 1/1
+Stormblood Berserker	1	family:bloodthirst(2)	Bloodthirst 2
+Stormblood Berserker	2	family:combat-keyword(menace)	Menace

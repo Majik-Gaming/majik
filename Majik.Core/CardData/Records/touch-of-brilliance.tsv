@@ -1,0 +1,4 @@
+card	line	proved by	text
+Touch of Brilliance	hash	8f6153133a91356e	
+Touch of Brilliance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Touch of Brilliance	1	family:draw-cards(2)	Draw two cards.

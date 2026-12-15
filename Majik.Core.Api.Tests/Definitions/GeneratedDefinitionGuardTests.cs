@@ -73,6 +73,10 @@ public sealed class GeneratedDefinitionGuardTests
         foreach (var line in card.Lines.Where(l => l.Abilities.Any(a => !abilities.Contains(a))))
             yield return $"check 5: {row.Name}: line {line.Line} is missing from the definition";
 
+        var printedSpells = card.Lines.Select(l => l.Spell).OfType<SpellDef>();
+        if (!printedSpells.SequenceEqual(committed.Faces.Select(f => f.Spell).OfType<SpellDef>()))
+            yield return $"check 5: {row.Name}: the definition's spell does not match its printed lines";
+
         static string Name(AbilityDef ability) => ability is AbilityDef.Keyword keyword ? keyword.Name : ability.ToString()!;
     }
 
@@ -153,6 +157,24 @@ public sealed class GeneratedDefinitionGuardTests
         var card = Generated("Flying, vigilance");
 
         Check("Flying, vigilance", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ADroppedOrChangedSpell_FailsCheck2AndCheck5()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Brilliant Plan")!;
+        var file = DefinitionSource.WriteBytes(DefinitionGenerator.Generate(row).Card!);
+        var builder = CardDefinition.Sorcery(row.Name, row.ManaCost!);
+        var missing = builder.Build();
+        var changed = builder.Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(2))).Build();
+
+        foreach (var committed in new[] { missing, changed })
+        {
+            var problems = Problems(row, committed, file, _ => true).ToList();
+            problems.Should().HaveCount(2);
+            problems[0].Should().StartWith("check 2");
+            problems[1].Should().StartWith("check 5").And.Contain(row.Name).And.Contain("spell");
+        }
     }
 
     [Fact]

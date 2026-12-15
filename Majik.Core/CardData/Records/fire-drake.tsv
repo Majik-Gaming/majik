@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Drake	hash	5cac94b752b233ae	
+Fire Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Drake 1/2
+Fire Drake	1	family:combat-keyword(flying)	Flying
+Fire Drake	2	family:pump-until-end-of-turn(limited-self;1;0;{R})	{R}: This creature gets +1/+0 until end of turn. Activate only once each turn.

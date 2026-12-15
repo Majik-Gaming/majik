@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frostwalla	hash	560cf2eb53214c02	
+Frostwalla	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Snow Creature — Lizard 2/2
+Frostwalla	1	family:pump-until-end-of-turn(limited-self;2;2;{S})	{S}: This creature gets +2/+2 until end of turn. Activate only once each turn.

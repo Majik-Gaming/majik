@@ -789,18 +789,19 @@ public class SnapshotReplayTests
 
     // CR 702.54a, 702.54b — replay reconstructs both readings from the damage event.
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 2)]
-    public async Task BloodthirstUsesReplayedDamageBeforeTheEntryCommand(bool variable, int expected)
+    [InlineData("Bloodrage Vampire", "Swamp", false, 1)]
+    [InlineData("Bloodrage Vampire", "Swamp", true, 2)]
+    [InlineData("Bloodscale Prowler", "Mountain", false, 1)]
+    public async Task BloodthirstUsesReplayedDamageBeforeTheEntryCommand(string name, string land, bool variable, int expected)
     {
         GameFacade Position()
         {
             var table = LiveTable.Create(
-                new Seat(Hand: ["Bloodrage Vampire"], Battlefield: ["Grizzly Bears", "Swamp", "Swamp", "Swamp"]),
+                new Seat(Hand: [name], Battlefield: ["Grizzly Bears", land, land, land]),
                 new Seat());
             if (variable)
             {
-                var card = (Card)table.In(table.Alice, ZoneType.Hand, "Bloodrage Vampire");
+                var card = (Card)table.In(table.Alice, ZoneType.Hand, name);
                 card.RemoveAbility(card.Abilities.OfType<KeywordAbility>().Single(k => BloodthirstReplacement.IsMarker(k)));
                 card.AddAbility(BloodthirstReplacement.Marker(card, table.Alice, null));
             }
@@ -850,7 +851,7 @@ public class SnapshotReplayTests
 
             async Task CastAndResolve(GameFacade game, PromptDto priority, Channel<PromptDto> next)
             {
-                var card = game.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Bloodrage Vampire");
+                var card = game.Alice.Zones.Hand.GetCards().Single(c => c.Name == name);
                 await game.SubmitAsync(new CastSpellCommand(card.InstanceId, [], XValue: null, ModeIndex: null) { PlayerId = priority.PlayerId })
                     .WaitAsync(HangGuard.Bound);
                 while (true)
