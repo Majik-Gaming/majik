@@ -23,6 +23,18 @@ public sealed class FamilyColumnsTests
     }
 
     [Fact]
+    public void ARegisteredNameTakesPrecedenceOverAnotherReadersCitationAlias()
+    {
+        var broader = FamilyRegistry.Reader<ZoneKeywordFamily>();
+        var cycling = FamilyRegistry.Reader<CyclingFamily>();
+        broader.CitationNames.Should().Contain(cycling.Name);
+
+        var of = FamilyColumns.Of([broader, cycling], Games);
+        of(cycling.Name).Reader.Should().Be(nameof(CyclingFamily));
+        of(cycling.Name).Games.Should().Be(nameof(CyclingLinesInAGameTests));
+    }
+
+    [Fact]
     public void AFamilyWithNoPartitions_ShowsAnEmptyColumn_AndOneWithPartitionsJoinsThem()
     {
         var of = FamilyColumns.Of(FamilyRegistry.LineFamilies, Games);

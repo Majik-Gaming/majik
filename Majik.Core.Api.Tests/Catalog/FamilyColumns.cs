@@ -17,9 +17,10 @@ internal static class FamilyColumns
     /// <summary>The columns of a family by the name a citation gives it (so <c>treasure</c> finds the reader that cites under it).</summary>
     public static Func<string, Columns> Of(IReadOnlyList<WholeLineFamily> readers, IEnumerable<Type> gameClasses)
     {
-        var byName = new Dictionary<string, WholeLineFamily>(StringComparer.Ordinal);
+        // A citation alias can also be another reader's name. That row belongs to the reader registered under the name.
+        var byName = readers.ToDictionary(reader => reader.Name, StringComparer.Ordinal);
         foreach (var reader in readers)
-            foreach (var name in reader.CitationNames.Append(reader.Name).Distinct(StringComparer.Ordinal))
+            foreach (var name in reader.CitationNames)
                 byName.TryAdd(name, reader);
         var games = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var type in gameClasses)
