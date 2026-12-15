@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 
@@ -58,6 +59,10 @@ public sealed record ActivatedAbilityDef : FrameDef
 
     internal ActivatedAbility Bind(Cards.ICard card, Players.Player owner, string? printedLine = null)
     {
+        // A generated regeneration activation has its printed wording in the frame's leaves.
+        if (printedLine is null && Effect is EffectDef.Regenerate { Who: Affected.ThisObject }
+            && Costs is [CostDef.Mana] && Timing == TimingDef.AnyTime && ActivatedFrom is null)
+            printedLine = Grammar.Engine.Start().Render(NodeKind.Ability, this);
         if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
         var cost = new CostContext(card, owner);
         var effect = Effect;

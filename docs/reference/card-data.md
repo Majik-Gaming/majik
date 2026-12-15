@@ -39,6 +39,8 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 
 The `pay-and-tap-target` family generates the whole line `{M}, {T}: Tap target creature.` The activation chooses one creature before paying mana and tapping the source (CR 601.2c–i, 602.2b). The effect taps the same object if it is still a legal target and attributes the tap to the activation's controller (CR 113.8, 608.2b, 701.26a).
 
+The `regenerate-self` family generates a mana-only activation that gives its source a regeneration shield (CR 602.2, 701.19a). The generated and text-built frames both identify the source by its current object identity (CR 400.7).
+
 Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. Sprawl also binds its as-enters color choice to the game's replacement bus (CR 614.12).
 
 A draw-count trigger reads the drawing player's turn history as it checks
