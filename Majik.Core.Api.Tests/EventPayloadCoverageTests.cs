@@ -97,8 +97,9 @@ public class EventPayloadCoverageTests
         // CR 309, 701.49. The client has no view of dungeons yet.
         nameof(VentureMarkerMovedEvent),
         nameof(DungeonCompletedEvent),
-        // Internal input to the trigger manager; the combat payloads carry the block relationships.
+        // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
         nameof(Majik.Core.Combat.AttackerBlockedByCreature),
+        nameof(AttackerBecameBlockedEvent),
         // CR 310.11b — counters taken off a permanent; the snapshot has the counts left.
         "CountersRemovedEvent",
         // #4603 — a refused cast (CR 732.1): the player is told through
