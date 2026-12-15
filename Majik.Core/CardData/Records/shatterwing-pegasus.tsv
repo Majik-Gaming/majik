@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shatterwing Pegasus	hash	8be800c90bf604f0	
+Shatterwing Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Pegasus 2/3
+Shatterwing Pegasus	1	family:combat-keyword(flying)	Flying
+Shatterwing Pegasus	2	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

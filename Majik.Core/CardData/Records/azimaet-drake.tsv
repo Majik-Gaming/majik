@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azimaet Drake	hash	d4fb8fc808c746b8	
+Azimaet Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 1/3
+Azimaet Drake	1	family:combat-keyword(flying)	Flying
+Azimaet Drake	2	family:pump-until-end-of-turn(limited-self;1;0;{U})	{U}: This creature gets +1/+0 until end of turn. Activate only once each turn.

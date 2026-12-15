@@ -19,17 +19,23 @@ internal readonly record struct AbilitySourceCall(string Call, ImmutableArray<st
 }
 
 /// <summary>
-/// The part of a whole-line family that writes the C# of the ability records it defines (#6076). A family that
-/// defines a shape no other family defines implements it, explicitly, next to its <c>Define</c>; the writer finds it
-/// by discovery (<see cref="AbilitySource"/>), so a new family never edits a shared file. A family whose
-/// <c>Define</c> makes only a shape another family writes (the markers of a keyword, an equip cost) has none.
-/// <para>The method is pure: it reads the ability and the card's name and returns the call, or null when the ability
-/// is not a shape it writes. It keeps no state and writes no definition it did not check with the exact predicate of
-/// its family: the whole of the frame, never a part of it.</para>
+/// The part of a whole-line family that writes the C# of the ability records it defines (#6076) and of the spell
+/// ability it defines (#5990). A family that defines a shape no other family defines implements it, explicitly, next to
+/// its <c>Define</c> (or <c>DefineSpell</c>); the writer finds it by discovery (<see cref="AbilitySource"/>), so a new
+/// family never edits a shared file. A family whose <c>Define</c> makes only a shape another family writes (the markers of
+/// a keyword, an equip cost) has none.
+/// <para>Both methods are pure: they read the record and the card's name and return the call, or null when the record
+/// is not a shape the family writes. They keep no state and write no definition they did not check with the exact
+/// predicate of the family: the whole of the frame, never a part of it. A family that defines only abilities leaves the
+/// spell method as it is, and one that defines only a spell leaves the ability method.</para>
 /// </summary>
 internal interface IAbilitySourceWriter
 {
     /// <summary>The call that writes <paramref name="ability"/> of the card <paramref name="cardName"/>, or null when
     /// this family does not write that ability.</summary>
-    AbilitySourceCall? TryWriteAbility(AbilityDef ability, string cardName);
+    AbilitySourceCall? TryWriteAbility(AbilityDef ability, string cardName) => null;
+
+    /// <summary>The call that writes <paramref name="spell"/>, the spell ability of the card <paramref name="cardName"/>
+    /// (the builder's <c>Spell</c>), or null when this family does not write that spell.</summary>
+    AbilitySourceCall? TryWriteSpell(Definitions.SpellDef spell, string cardName) => null;
 }

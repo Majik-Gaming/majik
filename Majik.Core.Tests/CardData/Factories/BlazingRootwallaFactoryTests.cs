@@ -4,36 +4,18 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
-using Majik.Core.Events;
+using Majik.Core.Zones;
 using Majik.Core.Players;
 using Xunit;
 using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for <see cref="BlazingRootwallaFactory"/> (Torment / many reprints).
-///
-/// Creature — Lizard 1/1, mana cost {R}. Oracle text (verified against
-/// Scryfall 2026-06-10):
-///   "{R}: This creature gets +2/+0 until end of turn. Activate only once
-///    each turn.
-///    Madness {0}"
-///
-/// Madness is intrinsic (CR 702.35) — handled by
-/// <see cref="Majik.Core.Keywords.MadnessCatalog"/> + the discard funnel — so
-/// these tests only cover the card's UNIQUE non-madness body: the
-/// {R}: +2/+0-until-EOT firebreathing self-pump and its "only once each turn"
-/// restriction (CR 602.5e). Same self-pump shape as
-/// <see cref="WallOfFireFactory"/> (PumpUntilEndOfTurnEffect on
-/// <see cref="Creature.ActiveEffects"/>); same once-per-turn lock as
-/// <see cref="HiredClawFactory"/>.
-/// </summary>
+/// <summary>CR 602.5b, 613.4c and 514.2: the card's printed activation and cleanup.</summary>
 [Trait("Color", "R")]
 public class BlazingRootwallaFactoryTests
 {
-    private readonly TestGame _game = new();
+    private readonly TestGame _game = new(new TestSeat(Deck: ["Forest"]));
     private Player _alice => _game.Alice;
 
     // -----------------------------------------------------------------------
@@ -79,54 +61,29 @@ public class BlazingRootwallaFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void BlazingRootwalla_ActivatingPump_GivesPlusTwoPlusZero()
+    public async Task BlazingRootwalla_ActivatingPump_GivesPlusTwoPlusZeroAndExpires()
     {
-        var svc = _game.Services.Effects;
-        var card = (Creature)_game.Game.CreateCard(_alice, "Blazing Rootwalla");
+        var card = (Creature)_game.Place(_alice, "Blazing Rootwalla");
+        var pump = card.Abilities.OfType<ActivatedAbility>().Single();
+        _game.AddMana(_alice, "R");
+        (await _game.ActivateAsync(_alice, pump)).Should().BeTrue();
+        card.GetPower().Should().Be(1);
+        await _game.ResolveAsync();
+        card.GetPower().Should().Be(3);
+        card.GetToughness().Should().Be(1);
 
+        await _game.RunTurnAsync(_alice);
         card.GetPower().Should().Be(1);
         card.GetToughness().Should().Be(1);
-
-        var pump = card.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in pump.Effects) effect.Execute();
-
-        card.GetPower().Should().Be(3,
-            "{R}: +2/+0 until EOT — power increases by 2 (Layer 7c)");
-        card.GetToughness().Should().Be(1,
-            "+2/+0 does NOT modify toughness");
     }
 
     [Fact]
-    public void BlazingRootwalla_PumpEffect_ExpiresAtEndOfTurn()
+    public async Task BlazingRootwalla_CannotActivateItsPumpInHand()
     {
-        var svc = _game.Services.Effects;
-        var card = (Creature)_game.Game.CreateCard(_alice, "Blazing Rootwalla");
-
+        var card = (Creature)_game.Place(_alice, "Blazing Rootwalla", ZoneType.Hand);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
-        foreach (var effect in pump.Effects) effect.Execute();
-        card.GetPower().Should().Be(3, "pump is active");
-
-        // CR 514.2 — cleanup step removes "until end of turn" effects.
-        svc.ExpireEndOfTurn();
-
-        card.GetPower().Should().Be(1,
-            "PumpUntilEndOfTurnEffect expires at end of turn — power returns to 1");
-        card.GetToughness().Should().Be(1);
+        _game.AddMana(_alice, "R");
+        (await _game.ActivateAsync(_alice, pump)).Should().BeFalse();
+        _alice.ManaPool.Total.Should().Be(1);
     }
-
-    [Fact]
-    public void BlazingRootwalla_PumpEffect_NullActiveEffects_DoesNotThrow()
-    {
-        var card = (Creature)_game.Game.CreateCard(_alice, "Blazing Rootwalla");
-
-        var pump = card.Abilities.OfType<ActivatedAbility>().Single();
-        var resolve = () => { foreach (var e in pump.Effects) e.Execute(); };
-
-        resolve.Should().NotThrow(
-            "shape-only path with no ContinuousEffectsService is a silent no-op");
-    }
-
-    // -----------------------------------------------------------------------
-    // "Activate only once each turn" (CR 602.5e)
-    // -----------------------------------------------------------------------
 }

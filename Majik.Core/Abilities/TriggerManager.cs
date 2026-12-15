@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -42,6 +43,7 @@ public class TriggerManager
     private readonly List<ITriggeredAbility> _pending = new();
     // Taken off _pending to be put on the stack, and not all there yet.
     private readonly List<ITriggeredAbility> _announcing = new();
+    private Announcements? _announcement;
     private readonly HashSet<ICard> _boundCards = new();
 
     // Cached snapshot of _abilities for the evaluation loops. Rebuilt lazily
@@ -167,26 +169,80 @@ public class TriggerManager
     private static bool CarriedAsRegistered(TriggeredAbility firing) =>
         TriggerProgram.Select(firing, TriggerSite.Waiting) == TriggerCarry.Rebind;
 
-    /// <summary>Carry supported firings in their original order, without firing again (CR 603.3).
-    /// A firing a program builds is bound by <paramref name="binder"/>, whose copy of its source,
-    /// seats and operands it needs; one that cannot be bound is left out.</summary>
+    /// <summary>
+    /// What a copy of the game was not given of the triggered abilities that were not on a stack
+    /// (#6048): waiting, being put on the stack, resolving, each with the reason it was left out.
+    /// Includes what the game this one was copied from had already lost (CR 603.3, 603.3b, 608.2).
+    /// </summary>
+    internal ImmutableArray<TriggerOccurrenceIssue> CopyIssues { get; private set; } = [];
+
+    /// <summary>
+    /// Carry supported firings in their original order, without firing again (CR 603.3). A firing a
+    /// program builds is bound by <paramref name="binder"/>, whose copy of its source, seats and operands it
+    /// needs. One that cannot be carried, and the operations of <paramref name="source"/> that a copy
+    /// cannot resume, are reported in <see cref="CopyIssues"/>, never left out silently (CR 603.3b, 608.2).
+    /// </summary>
     internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder,
         Func<TriggeredAbility, TriggeredAbility> rebind)
     {
+        var inherited = source.CopyIssues;
+        // The usual fork has nothing waiting or open: nothing is allocated for it.
+        if (source._pending.Count == 0 && source._announcing.Count == 0 && inherited.IsEmpty) return;
+
+        ImmutableArray<TriggerOccurrenceIssue> waitingBefore = [], openBefore = [];
+        if (!inherited.IsEmpty)
+        {
+            waitingBefore = [.. inherited.Where(issue => issue.Location == TriggerOccurrenceLocation.Waiting)];
+            openBefore = [.. inherited.Where(issue => issue.Location != TriggerOccurrenceLocation.Waiting)];
+        }
+
         // Rebind the firing itself, even if its source has lost the ability.
+        var log = new IssueLog<TriggerOccurrenceIssue>(waitingBefore, static issue => issue.SourceOrdinal);
         foreach (var waiting in source._pending)
         {
-            if (waiting is not TriggeredAbility firing) continue;
-            switch (TriggerProgram.Select(firing, TriggerSite.Waiting))
-            {
-                case TriggerCarry.Rebind:
-                    _pending.Add(rebind(firing));
-                    break;
-                case TriggerCarry.Build:
-                    if (binder.Bind(firing, entryId: null) is { } shell) _pending.Add(shell);
-                    break;
-            }
+            log.Reach();
+            TriggeredAbility? carried = null;
+            var reasons = StackCopyReason.None;
+            if (waiting is not TriggeredAbility firing) reasons = StackCopyReason.UnsupportedType;
+            else
+                switch (TriggerProgram.Select(firing, TriggerSite.Waiting))
+                {
+                    case TriggerCarry.Rebind:
+                        // A copy of the game holds no live player or card (CR 113.7a).
+                        if (binder.CanRebind(firing)) carried = rebind(firing);
+                        else reasons = StackCopyReason.UnmappedOperand;
+                        break;
+                    case TriggerCarry.Build:
+                        carried = binder.Bind(firing, entryId: null);
+                        if (carried is null) reasons = StackCopyReason.UnmappedOperand;
+                        break;
+                    default:
+                        reasons = StackCopyReason.UnsupportedTrigger;
+                        break;
+                }
+            if (carried is not null) _pending.Add(carried);
+            else log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
+            log.Next();
         }
+        CopyIssues = log.Finish();
+        if (source._announcement is null && openBefore.IsEmpty) return;
+        var issues = CopyIssues.ToBuilder();
+        issues.AddRange(openBefore);
+        // CR 603.3b — one report per interrupted operation, even if the same object occurs twice.
+        for (var batch = source._announcement; batch is not null; batch = batch.Previous)
+            if (batch.Next < batch.End)
+                issues.Add(new(TriggerOccurrenceLocation.Announcing, batch.Next - batch.Start,
+                    source._announcing[batch.Next].Id, null, StackCopyReason.SuspendedOperation));
+        CopyIssues = issues.ToImmutable();
+    }
+
+    // CR 608.2 — a popped firing is outside the entries selected by the caller. A detached
+    // stack can also have an active resolver, even when there is no seated trigger manager.
+    internal void ReportResolution(Majik.Core.Stack.Stack? stack)
+    {
+        if (stack?.CurrentlyResolving is ITriggeredAbility firing)
+            CopyIssues = CopyIssues.Add(new(TriggerOccurrenceLocation.Resolving, stack.Count, firing.Id,
+                stack.CurrentlyResolvingEntryId, StackCopyReason.SuspendedOperation));
     }
 
     // CR 704.5v, 714.4. Pending firings count before they are placed on the stack.
@@ -833,36 +889,42 @@ public class TriggerManager
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.
     // Reserve the whole extracted batch, including seats still waiting to order.
-    private readonly struct Announcements : IDisposable
+    private sealed class Announcements : IDisposable
     {
-        private readonly IReadOnlyList<TriggerGroup> _groups;
-        private readonly List<ITriggeredAbility> _announcing;
-        private readonly int _mark;
+        private readonly TriggerManager _owner;
+        internal readonly Announcements? Previous;
+        internal readonly int Start, End;
+        internal int Next;
 
-        public Announcements(IReadOnlyList<TriggerGroup> groups, List<ITriggeredAbility> announcing)
+        public Announcements(TriggerManager owner, IReadOnlyList<TriggerGroup> groups)
         {
-            _groups = groups;
-            _announcing = announcing;
-            _mark = announcing.Count;
-            foreach (var group in groups) announcing.AddRange(group.Abilities);
+            _owner = owner;
+            Previous = owner._announcement;
+            owner._announcement = this;
+            Start = Next = owner._announcing.Count;
+            foreach (var group in groups) owner._announcing.AddRange(group.Abilities);
+            End = owner._announcing.Count;
             Mark(true);
+        }
+
+        // Until the order is chosen the first waiting occurrence stands for the group. From
+        // then on use the actual push order, advancing before Put publishes its first event.
+        internal void Order(IReadOnlyList<ITriggeredAbility> ordered)
+        {
+            for (var i = 0; i < ordered.Count; i++) _owner._announcing[Next + i] = ordered[i];
         }
 
         public void Dispose()
         {
-            _announcing.RemoveRange(_mark, _announcing.Count - _mark);
             Mark(false);
+            _owner._announcing.RemoveRange(Start, End - Start);
+            _owner._announcement = Previous;
         }
 
         private void Mark(bool announcing)
         {
-            for (var i = 0; i < _groups.Count; i++)
-            {
-                var abilities = _groups[i].Abilities;
-                for (var j = 0; j < abilities.Count; j++)
-                    if (abilities[j] is TriggeredAbility firing)
-                        firing.BeingAnnounced = announcing;
-            }
+            for (var i = Start; i < End; i++)
+                if (_owner._announcing[i] is TriggeredAbility firing) firing.BeingAnnounced = announcing;
         }
     }
 
@@ -919,13 +981,17 @@ public class TriggerManager
         }
 
         var groups = PendingInStackOrder(activePlayer, turnOrder: null);
+        using var announcements = new Announcements(this, groups);
         _pending.Clear();
         _turnUses.Clear();
 
         foreach (var group in groups)
         {
-            foreach (var ability in group.InTimestampOrder())
+            var ordered = group.InTimestampOrder();
+            announcements.Order(ordered);
+            foreach (var ability in ordered)
             {
+                announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
         }
@@ -998,14 +1064,20 @@ public class TriggerManager
         // triggered on another ability triggering, each player in APNAP order
         // again. The seats are the context's when no game gave them.
         var groups = PendingInStackOrder(activePlayer, SeatsOf(ctx));
-        using var announcements = new Announcements(groups, _announcing);
+        using var announcements = new Announcements(this, groups);
         _pending.Clear();
         _turnUses.Clear();
 
         foreach (var group in groups)
         {
+            var start = announcements.Next;
+            var end = start + group.Abilities.Count;
             // A previous controller's choice may have allowed another seat to leave (CR 800.4d).
-            if (group.Controller.HasLost) continue;
+            if (group.Controller.HasLost)
+            {
+                announcements.Next = end;
+                continue;
+            }
             // In the order they triggered, unless their controller orders
             // them; with nobody to answer for the controller, by timestamp.
             agents.TryGetValue(group.Controller, out var agent);
@@ -1030,8 +1102,11 @@ public class TriggerManager
                 }
             }
 
-            foreach (var ability in mine)
+            announcements.Order(mine);
+            for (var i = 0; i < mine.Count; i++)
             {
+                announcements.Next = start + i;
+                var ability = mine[i];
                 if (group.Controller.HasLost) break;
                 if (ability is TriggeredAbility ta)
                 {
@@ -1082,8 +1157,10 @@ public class TriggerManager
                 if (ability is TriggeredAbility announced)
                     announced.ModalPlay = ModalResolutionTrace.Capture(announced.Source as ICard,
                         announced.Controller, announced.ModeRequest?.Modes.Count ?? 0, announced.ChosenModes);
+                announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
+            announcements.Next = end;
         }
         return true;
     }

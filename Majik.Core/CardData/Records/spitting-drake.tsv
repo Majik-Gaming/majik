@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spitting Drake	hash	b8783cd4c04f8477	
+Spitting Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Drake 2/2
+Spitting Drake	1	family:combat-keyword(flying)	Flying
+Spitting Drake	2	family:pump-until-end-of-turn(limited-self;1;0;{R})	{R}: This creature gets +1/+0 until end of turn. Activate only once each turn.

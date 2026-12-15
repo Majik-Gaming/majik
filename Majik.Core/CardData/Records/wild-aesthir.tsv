@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild Aesthir	hash	23009527c82c9188	
+Wild Aesthir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird 1/1
+Wild Aesthir	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Wild Aesthir	2	family:pump-until-end-of-turn(limited-self;2;0;{W}{W})	{W}{W}: This creature gets +2/+0 until end of turn. Activate only once each turn.

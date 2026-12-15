@@ -1,0 +1,5 @@
+card	line	proved by	text
+Akroan Phalanx	hash	ccc682062459cd51	
+Akroan Phalanx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/3
+Akroan Phalanx	1	family:combat-keyword(vigilance)	Vigilance
+Akroan Phalanx	2	family:pump-until-end-of-turn(team;1;0;{2}{R})	{2}{R}: Creatures you control get +1/+0 until end of turn.

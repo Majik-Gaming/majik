@@ -34,8 +34,9 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
 [PlaysFamily(PumpUntilEndOfTurnFamily.FamilyName)]
-[CatalogOwner(typeof(PumpUntilEndOfTurnFamily), "family:pump-until-end-of-turn", "row:d12bf3397de7", "row:b3562b5750b6")]
-public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
+[CatalogOwner(typeof(PumpUntilEndOfTurnFamily), "family:pump-until-end-of-turn", "row:d12bf3397de7", "row:b3562b5750b6",
+    "row:34613e7bdf43", "row:4d1894df7cfc", "row:027662931bcb")]
+public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
 {
     private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
     private const string Enters = PumpUntilEndOfTurnFamily.Enters;
@@ -65,14 +66,25 @@ public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
         var readings = FamilyCards.PoolLines()
             .SelectMany(c => c.Lines.Select(l => (c.Card, Line: l, Reading: Reader.Read(c.Card, l.RecordText))))
             .Where(c => c.Reading is not null).ToArray();
-        readings.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
+        readings.Where(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Enters).Select(c => c.Card.Name)
+            .Should().BeEquivalentTo(Expected.Concat(Refused));
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == Team).Should().Be(26);
+        readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == LimitedSelf).Should().Be(29);
         foreach (var (card, line, reading) in readings)
         {
             Reader.TryRender(reading!).Should().Be(line.RecordText);
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
-        Reader.PlayedCards().Should().BeEquivalentTo(Expected);
-        Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(Expected);
+        var played = Reader.PlayedCards().ToHashSet(StringComparer.Ordinal);
+        var claims = Reader.All().Where(line => played.Contains(line.Card)).ToLookup(
+            line => PumpUntilEndOfTurnProof.Partition(line.Reading), line => line.Card);
+        claims[Enters].Should().BeEquivalentTo(Expected);
+        claims[Team].Should().BeEquivalentTo(ExpectedTeam.Concat(
+            new[] { "Dwarven Provisioner", "Gerrard's Battle Cry", "Screeching Phoenix", "Shatterwing Pegasus" }));
+        claims[LimitedSelf].Should().BeEquivalentTo(ExpectedLimited.Concat(
+            new[] { "Azimaet Drake", Blazing, "Drake Hatchling", "Fire Drake", "Plated Rootwalla", "Spitting Drake",
+                "Wild Aesthir", "Wolfsbane, Highland Hero" }));
+        Reader.Claims().Select(claim => claim.Item1.Card).Distinct().Should().BeEquivalentTo(Reader.PlayedCards());
 
         foreach (var name in new[] { "Teetering Peaks", "Turntimber Grove" })
         {
@@ -95,8 +107,10 @@ public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
         }
         foreach (var seats in new[] { 2, 3 })
         {
-            var refused = CardPlayability.RefusedIn(Expected.Concat(Refused), EmbeddedCardRepository.Shared, seats);
-            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused);
+            var named = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Reader.Read(c.Card, l.RecordText) is not null))
+                .Select(c => c.Card.Name).ToArray();
+            var refused = CardPlayability.RefusedIn(named, EmbeddedCardRepository.Shared, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(named.Except(Reader.PlayedCards()));
             foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name}: {card.Reason}");
         }
         DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(Marvel)!).Refusals.Should()
@@ -117,6 +131,43 @@ public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
     {
         var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dog", OracleText = text };
         PrintedLines.Of(row).Should().OnlyContain(line => Reader.Read(row, line.RecordText) == null);
+    }
+
+    [Theory]
+    [InlineData("{G}: This creature gets +2/+2 until end of turn.")]
+    [InlineData("{X}: Creatures you control get +1/+1 until end of turn.")]
+    [InlineData("{W}, {T}: Creatures you control get +1/+1 until end of turn.")]
+    [InlineData("{W}: Other creatures you control get +1/+1 until end of turn.")]
+    [InlineData("{W}: Creatures you control get +1/+1 until end of turn. Activate only once each turn.")]
+    [InlineData("{W}: This creature gets +1/+1 until end of turn. Activate only as a sorcery.")]
+    [InlineData("{W}: This creature gets +1/-1 until end of turn. Activate only once each turn.")]
+    [InlineData("{W}: This creature gets +1/+1 and gains flying until end of turn. Activate only once each turn.")]
+    [InlineData("{W}: Another creature gets +1/+1 until end of turn. Activate only once each turn.")]
+    [InlineData("LEVEL 2-3\n{W}: This creature gets +1/+1 until end of turn. Activate only once each turn.")]
+    public void OtherActivationsAreRefused(string text)
+    {
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Dog", OracleText = text };
+        PrintedLines.Of(row).Should().OnlyContain(line => Reader.Read(row, line.RecordText) == null);
+    }
+
+    [Fact]
+    public void BothWolfbittenFacesRemainIndependentReadings()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Wolfbitten Captive // Krallenhorde Killer")!;
+        var reads = PrintedLines.Of(row).Select(line => Reader.Read(row, line.RecordText)).OfType<LineReading>().ToArray();
+        reads.Select(reading => reading.Rest).Should().Equal("Wolfbitten Captive", "Krallenhorde Killer");
+        reads.Select(reading => Reader.Cite(reading)).Should().OnlyHaveUniqueItems();
+        foreach (var reading in reads)
+            Reader.Uncite(Reader.Cite(reading), row).Should().Be(reading);
+        DefinitionGenerator.Generate(row).Card.Should().BeNull();
+    }
+
+    [Fact]
+    public void SameNamedFaceLabelsDoNotClaimTheLoyaltyActivation()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Garruk Wildspeaker // Garruk Wildspeaker")!;
+        PrintedLines.Of(row).Where(line => line.Text.Contains("Creatures you control get +", StringComparison.Ordinal))
+            .Should().NotBeEmpty().And.OnlyContain(line => Reader.Read(row, line.RecordText) == null);
     }
 
     [Fact]
@@ -141,10 +192,13 @@ public sealed class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public Task NamedCard(string name) => PlayCard(name, Variant.Plain);
+    public Task NamedCard(string name) => Reader.LinesOf(name).Single().Reading.Parameters.StartsWith(Enters + ";", StringComparison.Ordinal)
+        ? PlayCard(name, Variant.Plain) : PlayActivation(name, Variant.Plain);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Team)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = LimitedSelf)]
     public async Task EveryPrintedReadingAndItsMutants()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -534,29 +588,45 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     private static readonly PumpUntilEndOfTurnFamily Reader = new();
 
     private static readonly Lazy<IReadOnlyDictionary<LineReading, CardEntity>> Exemplars = new(() =>
-        FamilyCards.PoolLines().SelectMany(c => c.Lines.Select(line => (c.Card, Reading: Reader.Read(c.Card, line.RecordText))))
+    {
+        var played = Reader.PlayedCards().ToHashSet(StringComparer.Ordinal);
+        return FamilyCards.PoolLines().SelectMany(c => c.Lines.Select(line => (c.Card, Reading: Reader.Read(c.Card, line.RecordText))))
             .Where(c => c.Reading is not null).GroupBy(c => c.Reading!)
-            .ToDictionary(group => group.Key, group => group
-                .OrderBy(c => PumpUntilEndOfTurnProofTests.Refused.Contains(c.Card.Name, StringComparer.Ordinal))
-                .First().Card));
+            .ToDictionary(group => group.Key, group => group.OrderBy(c => !played.Contains(c.Card.Name)).First().Card);
+    });
 
     protected override CardEntity Host(LineReading node) =>
         Exemplars.Value.GetValueOrDefault(node)
         ?? Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest).Value
         ?? new CardEntity { Name = "Fixture", TypeLine = "Creature — Bear" };
 
-    public override string PartitionOf(LineReading node) => PumpUntilEndOfTurnFamily.Enters;
+    internal static string Partition(LineReading node) => node.Parameters.Split(';')[0];
 
-    public override void Arrange(LineReading node, Scene scene) =>
-        scene.Facts["target"] = scene.Game.Place(scene.Game.Bob, "Grizzly Bears");
+    public override string PartitionOf(LineReading node) => Partition(node);
+
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        scene.Facts["target"] = scene.Game.Place(
+            Partition(node) == PumpUntilEndOfTurnFamily.Team ? scene.You : scene.Game.Bob, "Grizzly Bears");
+        if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
+        {
+            scene.Facts["cost"] = node.Parameters.Split(';')[3];
+            if (node.Rest is not null) scene.Facts["host"] = Host(node);
+        }
+    }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
+        if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
+        {
+            await PlayActivationReading(node, scene, omitLine);
+            return;
+        }
         game.Script(you).QueueTargets([scene.Facts["target"]!]);
         scene.Facts["firings"] = game.Record<StackObjectAddedEvent>();
         if (Exemplars.Value.TryGetValue(node, out var row)
-            && !PumpUntilEndOfTurnProofTests.Refused.Contains(row.Name, StringComparer.Ordinal))
+            && Reader.PlayedCards().Contains(row.Name))
         {
             var source = (Permanent)game.Game.CreateCard(you, row.Name);
             if (omitLine)
@@ -573,10 +643,46 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
         await game.ResolveAsync();
     }
 
+    private async Task PlayActivationReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var (game, you) = (scene.Game, scene.You);
+        if (scene.Facts.TryGetValue("host", out var host) && Family.Read((CardEntity)host!, Family.TryRender(node)!) != node)
+            throw new NotSupportedException("The reading must identify the printed face in this game.");
+        var frame = (ActivatedAbilityDef)Family.Define(node)!.Value.Single();
+        Permanent source;
+        if (Exemplars.Value.TryGetValue(node, out var row) && Reader.PlayedCards().Contains(row.Name))
+            source = (Permanent)game.Place(you, row.Name);
+        else
+            source = game.Place(you, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture", "", 2, 2).WithAbility(frame), you));
+        var affected = Partition(node) == PumpUntilEndOfTurnFamily.LimitedSelf ? source : (Creature)scene.Facts["target"]!;
+        scene.Facts["affected"] = affected;
+        scene.Facts["before"] = PumpUntilEndOfTurnProofTests.Stats(affected);
+        var ability = PumpUntilEndOfTurnProofTests.PumpAbility(source, node);
+        if (omitLine)
+        {
+            source.RemoveAbility(ability);
+            return;
+        }
+        var units = ManaPayment.Pay((string)scene.Facts["cost"]!, 0, 0).Units;
+        ManaPayment.Add(game, you, units);
+        scene.Facts["activated"] = await game.ActivateAsync(you, ability);
+        await game.ResolveAsync();
+    }
+
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        var target = (Creature)scene.Facts["target"]!;
         var (power, toughness) = Amounts(node);
+        if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
+        {
+            scene.Facts.TryGetValue("activated", out var activated).Should().BeTrue();
+            activated.Should().Be(true);
+            var (p, t) = ((int, int))scene.Facts["before"]!;
+            PumpUntilEndOfTurnProofTests.Stats((Permanent)scene.Facts["affected"]!).Should().Be((p + power, t + toughness));
+            scene.You.ManaPool.Total.Should().Be(0);
+            return;
+        }
+        var target = (Creature)scene.Facts["target"]!;
         ((List<StackObjectAddedEvent>)scene.Facts["firings"]!).Select(e => e.StackObject)
             .OfType<TriggeredAbility>().Should().ContainSingle();
         (target.Power, target.Toughness).Should().Be((2 + power, 2 + toughness));
@@ -592,6 +698,20 @@ public sealed class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEndOfTurnF
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var (p, t) = Amounts(node);
+        var partition = Partition(node);
+        if (partition != PumpUntilEndOfTurnFamily.Enters)
+        {
+            var cost = node.Parameters.Split(';')[3];
+            yield return node with { Parameters = $"{partition};{p + 1};{t};{cost}" };
+            yield return node with { Parameters = $"{partition};{p};{t + 1};{cost}" };
+            yield return node with { Parameters = $"{partition};{p};{t};{{1}}{cost}" };
+            yield return node with { Parameters = $"{partition};{p};{t};{cost};as-sorcery" };
+            yield return node with { Parameters = $"enters;{p};{t};{cost}" };
+            yield return node with { Parameters = $"{partition};{p};{t};{cost};trample" };
+            yield return node with { Parameters = $"{partition};{p};{t};{cost};next-turn" };
+            yield return node with { Self = "target creature" };
+            yield break;
+        }
         yield return node with { Parameters = $"enters;{p + 1};{t}" };
         yield return node with { Parameters = $"enters;{p};{t + 1}" };
         yield return node with { Parameters = $"spell;{p};{t}" };
