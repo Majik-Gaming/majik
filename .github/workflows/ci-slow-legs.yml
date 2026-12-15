@@ -4,14 +4,21 @@ name: CI slow legs
 # found here, after a green CI run on main, before it is cancelled at its limit
 # in a merge queue run. It keeps ONE rolling item (found by title, open or
 # closed): created or reopened and updated while a leg is over 70%, closed when
-# none is. It never touches a pull request and never fails one: it does not run
-# on them. scripts/ci-slow-legs.py reads the limits from ci.yml.
+# none is. It never touches a pull request and never fails one: it runs on a
+# pull request only when that pull request changes this file or the script, and
+# then as a dry run (reads and prints, writes nothing). A new workflow cannot be
+# started by hand before it is on main, so this is also how a change to it runs
+# for real. scripts/ci-slow-legs.py reads the limits from ci.yml.
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/ci-slow-legs.yml
+      - scripts/ci-slow-legs.py
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,8 +34,9 @@ concurrency:
 jobs:
   slow-legs:
     # Only after a green CI run of a push to main (the merge queue's and pull
-    # requests' runs are other events), or when asked for.
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    # requests' runs are other events), when asked for, or as a dry run on a
+    # pull request that changes this check.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -41,7 +49,11 @@ jobs:
       - name: Legs over 70% of their time limit
         env:
           GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          EVENT: ${{ github.event_name }}
+          DISPATCH_DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          # Writes the item after a green main run, or on request without dry_run.
+          dry=--dry-run
+          if [ "$EVENT" = workflow_run ] || { [ "$EVENT" = workflow_dispatch ] && [ "$DISPATCH_DRY_RUN" != true ]; }; then dry=; fi
           python3 scripts/ci-slow-legs.py --self-test
-          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue $DRY_RUN | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue $dry | tee -a "$GITHUB_STEP_SUMMARY"
