@@ -26,6 +26,9 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
         CastStageContext context, CancellationToken ct)
     {
         if (proposal.Additional.IsEmpty && proposal.Alternative is null) return proposal;
+        if (proposal.Additional.Exists(part => part is ConvokeAdditionalCost)
+            && !TotalCostPayments.HasConvoke(proposal.Card, proposal.Caster))
+            throw new InvalidOperationException($"Cannot cast {proposal.Card.Name}: the spell lost convoke before payment (CR 702.51a).");
         var cost = await Payment.ChooseObjectPartsAsync(proposal.ToPay!, proposal.Context!, proposal.Card,
             proposal.Context!.Decisions!, context.Game, ct).ConfigureAwait(false);
         await AdditionalCostChooserPrompt.ChooseNonconsumingAsync(proposal.Additional, proposal.Caster,
