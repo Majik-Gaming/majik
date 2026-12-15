@@ -129,7 +129,7 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
                 // CR 615 / 119 — the "bounce damage" rider is itself a damage
                 // event, from the spell (Deflecting Palm) to the prevented
                 // source's controller, through the one damage funnel (#3991).
-                var controller = ResolveSourceController(intent.Source);
+                var controller = intent.SourceController;
                 if (controller is not null && amount > 0)
                     Majik.Core.Effects.DamageFunnel.Deal(controller, amount, spellSource);
             },
@@ -140,11 +140,4 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             },
             _ => null,
         };
-
-    private static Player? ResolveSourceController(object source) => source switch
-    {
-        Player p => p,
-        ICard card => card.Controller,
-        _ => null,
-    };
 }

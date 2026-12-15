@@ -35,6 +35,8 @@ public sealed record DamageIntent(
 {
     public Permanent? TargetBattle { get; init; }
     internal Permanent? TargetPermanent => TargetCreature ?? TargetPlaneswalker ?? TargetBattle;
+    // The funnel snapshots the source before asking for replacements. Direct bus callers may supply only a source.
+    internal Player? SourceController => SourceInfo is { } info ? info.Controller : DamageSourceInfo.ControllerOf(Source);
     internal Player? RecipientController => TargetPlayer ?? TargetPermanent?.Controller;
     internal object? Target => (object?)TargetPlayer ?? TargetPermanent;
 

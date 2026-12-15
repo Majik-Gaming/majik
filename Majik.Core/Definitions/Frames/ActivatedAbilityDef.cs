@@ -67,6 +67,7 @@ public sealed record ActivatedAbilityDef : FrameDef
             || (Effect is EffectDef.Regenerate { Who: Affected.ThisObject }
                 && Costs is [CostDef.Mana] && Timing == TimingDef.AnyTime && ActivatedFrom is null)))
             printedLine = Grammar.Engine.Start().Render(NodeKind.Ability, this);
+        printedLine ??= ActivatedLoot.Of(this)?.Render();
         if (MaxSpeed) printedLine = Keywords.SpeedRules.GrantedText(printedLine) ?? printedLine;
         var cost = new CostContext(card, owner);
         var effect = Effect;

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bond Beetle	hash	0a2ce0faf35cb323	
+Bond Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Insect 0/1
+Bond Beetle	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.

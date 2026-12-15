@@ -322,6 +322,10 @@ public sealed class ReplacementBus
             foreach (var step in application.Steps())
             {
                 if (batch is not null) chain ??= batch.StartChain(intent, completed);
+                // The order question and a replacement's own question can both suspend resolution.
+                // Track this step's recipient, which may have changed after a redirection.
+                var damage = step.Event as DamageIntent;
+                var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
                 if (step.NeedsOrder)
                 {
                     var pick = ctx.DecisionsOf(step.Player!) is { } decisions
@@ -332,7 +336,12 @@ public sealed class ReplacementBus
                     step.Choose(pick);
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
+                // Stop before spending a shield on an object that has gone.
+                if (recipient?.IsGone == true || damage?.TargetPlayer?.HasLost == true) return null;
                 application.Current = await step.Effect.ReplaceAsync(step.Event, step.History, ctx).ConfigureAwait(false);
+                if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
+                    || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
+                    application.Current = null;
                 if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
                     chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
             }
