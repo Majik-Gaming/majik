@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# #5370 — regenerate the Comprehensive Rules map (Majik.Core.Api.Tests/RulesMap/rules-map.tsv) from the
+# #5370 — build the Comprehensive Rules map in artifacts/rules-map/ from the
 # rule citations of the code and the hand-kept rule-owners.tsv, and print the totals by section.
 #
-#   tools/rules-map.sh [--inventory FILE]
+#   tools/rules-map.sh [--inventory FILE] [--changes]
 #
 # --inventory FILE also writes how many rules each kind of file cites, and the numbers cited that are no
 # rule of the list. The table needs no rules text; only extract-rule-numbers.py reads it.
@@ -10,22 +10,30 @@ set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 inventory=
+changes=0
 while (($#)); do
     case $1 in
-        --inventory) inventory=${2:?--inventory needs a file}; shift 2 ;;
-        *) echo "usage: tools/rules-map.sh [--inventory FILE]" >&2; exit 2 ;;
+        --inventory) inventory=$(realpath -m -- "${2:?--inventory needs a file}"); shift 2 ;;
+        --changes) changes=1; shift ;;
+        *) echo "usage: tools/rules-map.sh [--inventory FILE] [--changes]" >&2; exit 2 ;;
     esac
 done
 
 cd "$root"
 dotnet build Majik.Core.Api.Tests --nologo -v q -clp:ErrorsOnly
-# On a developer PC the run takes a test slot; the scheduled workflow (CI) has a machine of its own.
+# On a developer PC the run takes a test slot; a CI runner has a machine of its own.
 slot=(tools/test-slot.sh --)
 [[ -z ${CI:-} ]] || slot=()
-MAJIK_UPDATE_RULES_MAP=1 MAJIK_RULES_MAP_INVENTORY=$inventory "${slot[@]}" dotnet test Majik.Core.Api.Tests --no-build \
-    --filter "FullyQualifiedName~RulesMapGuardTests.TheMap_IsCurrent" --nologo -v q
+evidence=$root/artifacts/rules-map
+mkdir -p "$evidence"
+if command -v cygpath >/dev/null; then
+    evidence=$(cygpath -am "$evidence")
+    [[ -z $inventory ]] || inventory=$(cygpath -am "$inventory")
+fi
+MAJIK_RULES_MAP_EVIDENCE=$evidence MAJIK_RULES_MAP_INVENTORY=$inventory "${slot[@]}" dotnet test Majik.Core.Api.Tests --no-build \
+    --filter "FullyQualifiedName~RulesMapGuardTests.TheMap_IsBuilt_AndItsChangesAreWritten" --nologo -v q
 
-table=Majik.Core.Api.Tests/RulesMap/rules-map.tsv
+table=$evidence/rules-map.tsv
 echo
 echo "Comprehensive Rules map: rules by status for each section (1 to 9 of the rules, by hundreds)"
 awk -F'\t' '
@@ -40,3 +48,9 @@ awk -F'\t' '
         }
         printf "%-8s", "all"; for (i = 1; i <= k; i++) printf " %17d", all[cols[i]]; printf " %7d\n", total
     }' "$table"
+
+if ((changes)); then
+    python=$(command -v python3 || command -v python)
+    echo
+    PYTHONIOENCODING=utf-8 "$python" scripts/ci-rules-map.py --plain "$evidence/changes.tsv"
+fi

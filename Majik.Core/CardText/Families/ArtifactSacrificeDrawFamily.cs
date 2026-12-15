@@ -123,6 +123,10 @@ public sealed class ArtifactSacrificeDrawFamily : WholeLineFamily, IAbilitySourc
                 + $"{DefinitionLiterals.Number(draw.Cards)}))")
             : null;
 
+    // #6145: the line of exactly this family's frame.
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame ? PrintedLine(frame) : null;
+
     /// <summary>The partition of a reading of this family.</summary>
     public static string PartitionOf(LineReading reading) =>
         Carried(reading) is not { } carried || carried.Cards == 1 ? One

@@ -206,6 +206,10 @@ public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWr
             : null;
     }
 
+    // #6145: the line of a pump activation as printed, from the leaves of the frame.
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame ? Activation.Of(frame)?.Render() : null;
+
     private static string WritePumpActivation(Activation pump, string cardName)
     {
         var costs = $"static c => c.Mana({DefinitionLiterals.Literal(pump.Cost)}), static t => {{ }}";

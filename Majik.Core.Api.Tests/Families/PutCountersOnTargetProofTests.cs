@@ -550,25 +550,21 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
 
     // Plan test 17 (replay) and 18 (a fork), with the target choice open and after resolution.
     [Theory]
-    [InlineData("choosing", Beetle)]
-    [InlineData("stacked", Beetle)]
-    [InlineData("resolved", Beetle)]
-    [InlineData("choosing", Silversmith)]
-    [InlineData("stacked", Silversmith)]
-    [InlineData("resolved", Silversmith)]
-    public async Task SnapshotReplayKeepsTheChosenTargetAndItsCounter_AndAForkAfterResolutionIsIndependent(string checkpoint, string sourceName)
+    [InlineData("choosing")]
+    [InlineData("stacked")]
+    [InlineData("resolved")]
+    public async Task SnapshotReplayKeepsTheChosenTargetAndItsCounter_AndAForkAfterResolutionIsIndependent(string checkpoint)
     {
         const int seed = 6120;
-        GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [sourceName], Battlefield: ["Forest", "Plains", "Plains", "Plains"]),
-            new Seat(Battlefield: ["Grizzly Bears"]),
-            new Seat(Battlefield: sourceName == Silversmith ? ["Grizzly Bears"] : [])).Facade;
+        static GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: [Beetle], Battlefield: ["Forest", "Forest"]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == sourceName);
+        var card = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == Beetle);
         await live.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
         try
         {
@@ -579,8 +575,12 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
                 GameCommand command;
                 if (prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
                 {
-                    if (checkpoint == "choosing") snapshot = live.SaveSnapshot();
-                    command = new ChooseTargetsCommand(Bears(live).Select(bear => bear.InstanceId).ToArray());
+                    if (checkpoint == "choosing")
+                    {
+                        snapshot = live.SaveSnapshot();
+                        CheckOpenChoice(live);
+                    }
+                    command = new ChooseTargetsCommand([Bear(live).InstanceId]);
                 }
                 else if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
                     command = new ChooseManaCommand([]);
@@ -591,11 +591,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
                 prompt = await Answer(live, prompts.Reader, prompt, command);
             }
 
-            // A fork with the ability on the stack: the engine's existing limit is reported, the ability is not dropped (#5533, #6048).
-            var pending = Fork(live);
-            pending.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
-            Assert.Throws<IncompleteStackCopyException>(() => pending.Driver);
-            Bears(live).Should().OnlyContain(bear => Count(bear) == 0);
+            await CheckStackedFork(live);
 
             if (checkpoint == "stacked") snapshot = live.SaveSnapshot();
             var actual = await Finish(live, prompts.Reader, prompt);
@@ -611,11 +607,12 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             if (checkpoint == "choosing")
             {
                 replayPrompt.ExpectedKinds.Should().Contain(nameof(ChooseTargetsCommand));
+                CheckOpenChoice(replay);
                 replayPrompt = await Answer(replay, replayPrompts.Reader, replayPrompt,
-                    new ChooseTargetsCommand(Bears(replay).Select(bear => bear.InstanceId).ToArray()));
+                    new ChooseTargetsCommand([Bear(replay).InstanceId]));
             }
             if (checkpoint == "resolved") replay.LiveStack.Count.Should().Be(0);
-            else replay.LiveStack.Top.Should().BeAssignableTo<ITriggeredAbility>();
+            else await CheckStackedFork(replay);
             (await Finish(replay, replayPrompts.Reader, replayPrompt)).Should().Be(actual);
         }
         finally
@@ -623,12 +620,50 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             await stop.CancelAsync();
         }
 
-        static IEnumerable<Creature> Bears(GameFacade facade) => facade.Seats
-            .SelectMany(seat => seat.Zones.Battlefield.GetCards()).OfType<Creature>().Where(c => c.Name == "Grizzly Bears");
+        static Creature Bear(GameFacade facade) => (Creature)facade.Bob.Zones.Battlefield.GetCards()
+            .Single(c => c.Name == "Grizzly Bears");
 
         static SandboxGame Fork(GameFacade facade) =>
             SandboxGame.From(facade.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
                 liveStack: facade.LiveStack);
+
+        static void CheckOpenChoice(GameFacade facade)
+        {
+            // #6048: the in-progress announcement cannot resume inside a copy.
+            var choosing = Fork(facade);
+            var issue = choosing.State.OccurrenceIssues.Should().ContainSingle().Which;
+            (issue.Location, issue.Reasons).Should().Be(
+                (TriggerOccurrenceLocation.Announcing, StackCopyReason.SuspendedOperation));
+            Assert.Throws<IncompleteStackCopyException>(() => choosing.Driver);
+            Count(Bear(facade)).Should().Be(0);
+        }
+
+        static async Task CheckStackedFork(GameFacade facade)
+        {
+            var original = Assert.IsType<TriggeredAbility>(facade.LiveStack.Top);
+            var target = Bear(facade);
+            original.ChosenTargets.Single().Single().Should().BeSameAs(target);
+            var pending = Fork(facade);
+            pending.State.IsComplete.Should().BeTrue();
+            pending.Game.Services.Stack.GetEntryIds().Should().Equal(facade.LiveStack.GetEntryIds());
+            var carried = Assert.IsType<TriggeredAbility>(pending.Game.Services.Stack.Top);
+            carried.Id.Should().Be(original.Id);
+            var copied = (Creature)pending.State.CardMap[target.InstanceId];
+            copied.Should().NotBeSameAs(target);
+            var held = carried.HeldTargetsForChange.Slots.Single().Single();
+            held.Chosen.Should().BeSameAs(copied);
+            held.Object.Should().Be(target.Ref);
+            Count(copied).Should().Be(0);
+            using (pending.Driver.Open())
+            {
+                await pending.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+                Count(copied).Should().Be(1);
+                (copied.Power, copied.Toughness).Should().Be((3, 3));
+            }
+            pending.Game.Services.Stack.Count.Should().Be(0);
+            Count(target).Should().Be(0);
+            facade.LiveStack.Top.Should().BeSameAs(original);
+        }
 
         static Task<PromptDto> Read(ChannelReader<PromptDto> reader) =>
             reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
@@ -643,18 +678,16 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         {
             while (facade.LiveStack.Count != 0)
                 prompt = await Answer(facade, reader, prompt, new PassPriorityCommand());
+            var bear = Bear(facade);
+            Count(bear).Should().Be(1);
+            (bear.Power, bear.Toughness).Should().Be((3, 3));
             var copy = Fork(facade);
-            foreach (var bear in Bears(facade))
-            {
-                Count(bear).Should().Be(1);
-                (bear.Power, bear.Toughness).Should().Be((3, 3));
-                var copiedBear = (Creature)copy.State.CardMap[bear.InstanceId];
-                copiedBear.Should().NotBeSameAs(bear);
-                Count(copiedBear).Should().Be(1);
-            }
+            var copiedBear = (Creature)copy.State.CardMap[bear.InstanceId];
+            copiedBear.Should().NotBeSameAs(bear);
+            Count(copiedBear).Should().Be(1);
             using (copy.Driver.Open()) await copy.Driver.RunTurnAsync(copy.State.Players[1], 2);
-            Bears(facade).Should().OnlyContain(bear => Count(bear) == 1
-                && Count((Creature)copy.State.CardMap[bear.InstanceId]) == 1);
+            Count(copiedBear).Should().Be(1, "the fork is independent and its turn takes no counter off");
+            Count(bear).Should().Be(1);
             return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
         }
     }

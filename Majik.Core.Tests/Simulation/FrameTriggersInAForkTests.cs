@@ -1,0 +1,573 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Layers;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Simulation;
+
+/// <summary>
+/// #6048, PR 3 — a definition's triggered ability (<see cref="TriggeredAbilityDef"/>) is built again in a copy of the
+/// game from its frame, for the copy's own bearer and seats (<see cref="TriggerProgram.FrameProgram"/>): a firing is
+/// carried while it waits for the stack (CR 603.3) and while it is on it, with the identity, the controller and the
+/// targets it had (CR 113.7a, 603.3a, 603.3d, 400.7), and the copy shares nothing with the game it was copied from
+/// (CR 603.2-603.4, 603.10). Each shape is played live and in a copy, a sibling and a copy of a copy, with the stack
+/// supplied or not (as the bot's search does), waiting and stacked, on three seats.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed class FrameTriggersInAForkTests
+{
+    private const string Fixture = "Frame Bearer";
+
+    private static TestSeat Seat() => new(Deck: ["Forest", "Island", "Swamp"]);
+
+    private static TestGame Game() => new(alice: Seat(), bob: Seat(), carol: Seat());
+
+    private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default) =>
+        (Permanent)DefinitionBuild.Build(CardDefinition.Creature(Fixture, "", 2, 2)
+            .WithAbility(new TriggeredAbilityDef(when, effect, targets)).Build(), owner);
+
+    private static EffectDef Pump(int power, int toughness) => new EffectDef.ModifyPt(new Affected.ThisObject(),
+        new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
+
+    /// <summary>One shape of frame: how it is set up and made to trigger, leaving exactly one firing waiting.</summary>
+    private sealed record Shape(TriggerDef When, EffectDef Effect, Func<TestGame, Permanent, Task> Fire, bool Placed = true);
+
+    private static readonly Dictionary<string, Shape> Shapes = new(StringComparer.Ordinal)
+    {
+        // CR 603.6a
+        ["EntersSelf"] = new(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
+            (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.6c, 603.10a, 700.4
+        ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 508.3a
+        ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 603.6a, 603.2c
+        ["LandEntersUnderYourControl"] = new(new TriggerDef.LandEntersUnderYourControl(), Pump(1, 1),
+            (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
+        // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
+        ["CombatDamageToAnOpponent"] = new(new TriggerDef.CombatDamageToAnOpponent(), new EffectDef.DealThatMuchToEachOtherOpponent(),
+            (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
+        // CR 510.2, 603.2c
+        ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
+        // CR 503.1a, 603.2
+        ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+    };
+
+    public static IEnumerable<object[]> Cases() =>
+        from name in Shapes.Keys
+        from stacked in new[] { false, true }
+        from supplied in new[] { false, true }
+        select new object[] { name, stacked, supplied };
+
+    private static Task Evaluate(TestGame game, GameEvent e)
+    {
+        game.Services.Triggers.EvaluateTriggers(e);
+        return Task.CompletedTask;
+    }
+
+    private static void Kill(TestGame game, params Permanent[] cards)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCardsTo([.. cards.Select(card => new ZoneMove(card, ZoneType.Graveyard))]);
+    }
+
+    /// <summary>The copy's own agents, by seat, so a case can answer what the copy asks.</summary>
+    private sealed class Agents
+    {
+        public Dictionary<Guid, ScriptedAgent> BySeat { get; } = [];
+
+        public ScriptedAgent Make(Player seat) => BySeat[seat.Id] = new ScriptedAgent { PlainAnswers = true };
+    }
+
+    private static SandboxGame Copy(Majik.Core.Game.Game game, bool supplied, Agents? agents = null) =>
+        SandboxGame.From(game.Players, new GameRandom(1), (agents ?? new Agents()).Make,
+            supplied ? game.Services.Stack : null, game.Services.TurnState, EmbeddedCardRepository.Shared);
+
+    private static string Fingerprint(Majik.Core.Game.Game game) =>
+        StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+
+    /// <summary>What a seat has: life, cards in hand, and the power of each creature it controls.</summary>
+    private static string Outcome(Majik.Core.Game.Game game)
+    {
+        using var scope = game.EnterScope();
+        return string.Join(" | ", game.Players.Select(player =>
+            $"{player.LifeTotal}/{player.Zones.Hand.GetCards().Count()}/"
+            + string.Join(",", player.Zones.Battlefield.GetCards().OfType<Permanent>().OrderBy(c => c.Name, StringComparer.Ordinal)
+                .ThenBy(c => c.InstanceId).Select(c => $"{c.Name}:{c.GetEffectivePower()}"))));
+    }
+
+    private static async Task DriveAsync(SandboxGame copy)
+    {
+        using (copy.UncheckedDriver.Open()) await copy.UncheckedDriver.PriorityRoundAsync();
+    }
+
+    private static async Task DriveAsync(TestGame live) => await live.ResolveAsync();
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task EveryFrameShape_IsCarriedWhileItWaitsAndWhileItIsStacked_AndResolvesInTheCopyOnly(
+        string name, bool stacked, bool supplied)
+    {
+        using var live = Game();
+        live.SetTurn(live.Alice);
+        var shape = Shapes[name];
+        var bearer = Bearer(live.Alice, shape.When, shape.Effect);
+        if (shape.Placed) live.Place(live.Alice, bearer);
+        await shape.Fire(live, bearer);
+        live.Services.Triggers.PendingCount.Should().Be(1, "one firing waits for the stack (CR 603.3)");
+        var firing = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var ids = live.Services.Stack.GetEntryIds();
+        ids.Count.Should().Be(stacked ? 1 : 0);
+        var before = Fingerprint(live.Game);
+        var outcomeBefore = Outcome(live.Game);
+
+        var fork = Copy(live.Game, supplied);
+        var sibling = Copy(live.Game, supplied);
+        var child = Copy(fork.Game, supplied);
+        var siblingBefore = Fingerprint(sibling.Game);
+
+        foreach (var copy in new[] { fork, sibling, child })
+        {
+            copy.State.StackCopyIssues.Should().BeEmpty(name);
+            copy.State.OccurrenceIssues.Should().BeEmpty(name);
+            copy.State.IsComplete.Should().BeTrue();
+            copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids, "an entry keeps its id (CR 113.7a)");
+            copy.Game.Services.Triggers.PendingCount.Should().Be(stacked ? 0 : 1);
+            var carried = (TriggeredAbility)(stacked
+                ? copy.Game.Services.Stack.Top!
+                : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            // The firing is the one it was: the same identity, the same controller, none of the copy's own.
+            (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
+            carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            ((Card)carried.Source).InstanceId.Should().Be(((Card)firing.Source).InstanceId);
+            carried.Source.Should().NotBeSameAs(firing.Source, "the copy holds its own card");
+            carried.Should().NotBeSameAs(firing);
+            Outcome(copy.Game).Should().Be(outcomeBefore);
+        }
+
+        await DriveAsync(fork);
+        var resolvedInTheCopy = Outcome(fork.Game);
+        resolvedInTheCopy.Should().NotBe(outcomeBefore, "the copy resolved it");
+        fork.Game.Services.Stack.Count.Should().Be(0);
+        fork.Game.Services.Triggers.PendingCount.Should().Be(0);
+        Fingerprint(live.Game).Should().Be(before, "what a copy does is its own");
+        Fingerprint(sibling.Game).Should().Be(siblingBefore);
+        Outcome(child.Game).Should().Be(outcomeBefore);
+
+        await DriveAsync(child);
+        Outcome(child.Game).Should().Be(resolvedInTheCopy);
+
+        await DriveAsync(live);
+        Outcome(live.Game).Should().Be(resolvedInTheCopy, "the copy resolved it as the game does");
+        await DriveAsync(sibling);
+        Outcome(sibling.Game).Should().Be(resolvedInTheCopy);
+    }
+
+    [Theory] // CR 603.3a: "you" is the controller as it triggered; a later change of control does not change who it was for.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ATakenSource_DoesNotChangeWhoTheFiringWasFor(bool stacked, bool supplied)
+    {
+        using var live = Game();
+        var bearer = Bearer(live.Alice, new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)));
+        live.Enter(live.Alice, bearer);
+        if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        using (live.Game.EnterScope()) live.Services.Effects.Register(ControlEffects.Gain(bearer, live.Bob));
+        bearer.Controller.Should().BeSameAs(live.Bob);
+        var lives = live.Players.Select(p => p.LifeTotal).ToArray();
+
+        var fork = Copy(live.Game, supplied);
+        fork.State.IsComplete.Should().BeTrue();
+        await DriveAsync(fork);
+        fork.Game.Players.Select(p => p.LifeTotal).Should().Equal(lives[0] + 3, lives[1], lives[2]);
+        await DriveAsync(live);
+        live.Players.Select(p => p.LifeTotal).Should().Equal(lives[0] + 3, lives[1], lives[2]);
+    }
+
+    [Theory] // CR 400.7, 113.7a, 608.2h: the source left and came back, so it is another object and gets nothing.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASourceThatLeftAndReturned_IsNotBuffedByItsOldFiring(bool supplied)
+    {
+        using var live = Game();
+        var bearer = Bearer(live.Alice, new TriggerDef.AttacksSelf(), Pump(3, 3));
+        live.Place(live.Alice, bearer);
+        await Evaluate(live, new CreatureAttacksEvent(bearer, live.Bob));
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        var old = bearer.Ref;
+        live.Leave(bearer, ZoneType.Hand);
+        using (live.Game.EnterScope()) live.Services.Zones.MoveCard(bearer, ZoneType.Hand, ZoneType.Battlefield, live.Alice);
+        bearer.Ref.Should().NotBe(old);
+        live.Services.Stack.Count.Should().Be(1);
+
+        var fork = Copy(live.Game, supplied);
+        fork.State.StackCopyIssues.Should().BeEmpty();
+        await DriveAsync(fork);
+        Outcome(fork.Game).Should().Contain("Frame Bearer:2", "the old firing does not buff the new object");
+        await DriveAsync(live);
+        Outcome(live.Game).Should().Be(Outcome(fork.Game));
+    }
+
+    [Theory] // CR 707.2: a copy of the bearer has its own ability and its own firing; forking copies none (CR 707.10).
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATokenCopyOfTheBearer_HasItsOwnFiring(bool supplied)
+    {
+        using var live = Game();
+        var bearer = Bearer(live.Alice, new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(1)));
+        live.Enter(live.Alice, bearer);
+        using (live.Game.EnterScope()) TokenFactory.CreateCopies(bearer, live.Bob, 1, live.Services.Zones);
+        live.Services.Triggers.PendingCount.Should().Be(2);
+        var waiting = live.Services.Triggers.WaitingOrDelayed.Select(t => t.Id).ToArray();
+        waiting.Distinct().Should().HaveCount(2);
+
+        var fork = Copy(live.Game, supplied);
+        fork.State.IsComplete.Should().BeTrue();
+        fork.Game.Services.Triggers.WaitingOrDelayed.Select(t => t.Id).Should().Equal(waiting);
+        await DriveAsync(fork);
+        fork.Game.Players.Select(p => p.LifeTotal).Should().Equal(live.Alice.LifeTotal + 1, live.Bob.LifeTotal + 1, live.Carol.LifeTotal);
+        await DriveAsync(live);
+        Outcome(live.Game).Should().Be(Outcome(fork.Game));
+    }
+
+    [Fact] // A new shape of frame gets a fork case here before it is carried by anything else.
+    public void EveryShapeOfTrigger_HasAForkCaseHere()
+    {
+        var shapes = typeof(TriggerDef).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(TriggerDef).IsAssignableFrom(type)).Select(type => type.Name);
+        shapes.Should().BeEquivalentTo(Shapes.Keys);
+    }
+
+    /// <summary>The seats put what waits on the stack as the game does, choosing the targets (CR 603.3d).</summary>
+    private static async Task StackAsync(TestGame live)
+    {
+        using var scope = live.Game.EnterScope();
+        await live.Services.Triggers.PutPendingTriggersOnStackAsync(live.Alice,
+            live.Players.ToDictionary(player => player, player => (IPlayerAgent)live.Script(player)), live.Context());
+    }
+
+    private static Permanent TargetedBearer(Player owner, int min = 1, int max = 1) =>
+        Bearer(owner, new TriggerDef.EntersSelf(), new EffectDef.ModifyPt(new Affected.Target(0),
+            new QuantityDef.Fixed(2), new QuantityDef.Fixed(2), DurationDef.UntilEndOfTurn),
+            Seq.Of(TargetSpec.Target("target creature", min, max)));
+
+    private static Permanent Of(Majik.Core.Game.Game game, Permanent original) =>
+        (Permanent)game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).Single(card => card.InstanceId == original.InstanceId);
+
+    private static int PowerOf(Majik.Core.Game.Game game, Permanent original)
+    {
+        using var scope = game.EnterScope();
+        return Of(game, original).GetEffectivePower();
+    }
+
+    [Theory] // CR 603.3d, 115.1, 400.7: a target chosen as it went on the stack is kept, and not asked for again.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStackedTarget_IsKeptAsTheObjectItWas_AndNotAskedAgain(bool supplied)
+    {
+        using var live = Game();
+        var victim = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([victim]);
+        live.Enter(live.Alice, TargetedBearer(live.Alice));
+        await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied, agents);
+        var child = Copy(fork.Game, supplied);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var held = ((TriggeredAbility)copy.Game.Services.Stack.Top!).HeldTargetsForChange.Slots.Single().Single();
+            held.Chosen.Should().BeSameAs(Of(copy.Game, victim), "the copy's own object, never the live one");
+            held.Object.Should().Be(victim.Ref);
+        }
+
+        await DriveAsync(fork);
+        PowerOf(fork.Game, victim).Should().Be(4);
+        agents.BySeat.Values.Sum(agent => agent.TargetRequestsSeen.Count).Should().Be(0, "no second target prompt");
+        PowerOf(child.Game, victim).Should().Be(2);
+        Fingerprint(live.Game).Should().Be(before);
+        await DriveAsync(live);
+        PowerOf(live.Game, victim).Should().Be(4);
+    }
+
+    [Theory] // CR 603.3d: a firing still waiting has no target yet; the copy's seat chooses it as the firing goes on the stack.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWaitingTarget_IsChosenByTheCopy_NotTheGameItWasCopiedFrom(bool supplied)
+    {
+        using var live = Game();
+        var victim = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        live.Enter(live.Alice, TargetedBearer(live.Alice));
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied, agents);
+        fork.State.IsComplete.Should().BeTrue();
+        agents.BySeat[fork.Game.Players[0].Id].QueueTargets([Of(fork.Game, victim)]);
+
+        await DriveAsync(fork);
+        PowerOf(fork.Game, victim).Should().Be(4);
+        agents.BySeat[fork.Game.Players[0].Id].TargetRequestsSeen.Should().ContainSingle();
+        live.Script(live.Alice).TargetRequestsSeen.Should().BeEmpty("the live seat was not asked");
+        PowerOf(live.Game, victim).Should().Be(2);
+    }
+
+    [Theory] // #6150: a targeted EntersSelf frame that puts a counter on the chosen creature.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(bool stacked, bool supplied)
+    {
+        using var live = Game();
+        var bears = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        var other = (Permanent)live.Place(live.Carol, "Hill Giant");
+        live.Script(live.Alice).QueueTargets([bears]);
+        live.Enter(live.Alice, "Bond Beetle");
+        var firing = Assert.IsType<TriggeredAbility>(live.Services.Triggers.WaitingOrDelayed.Single());
+        firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied, agents);
+        fork.State.IsComplete.Should().BeTrue();
+        var agent = agents.BySeat[live.Alice.Id];
+        var copiedBears = Of(fork.Game, bears);
+        var copiedOther = Of(fork.Game, other);
+        if (!stacked) agent.QueueTargets([copiedOther]);
+        await DriveAsync(fork);
+        agent.TargetRequestsSeen.Should().HaveCount(stacked ? 0 : 1);
+        Count(copiedBears).Should().Be(stacked ? 1 : 0);
+        Count(copiedOther).Should().Be(stacked ? 0 : 1);
+        Fingerprint(live.Game).Should().Be(before);
+        await DriveAsync(live);
+        Count(bears).Should().Be(1);
+        Count(other).Should().Be(0);
+        Count(copiedOther).Should().Be(stacked ? 0 : 1);
+
+        static int Count(Permanent card) => card.Counters.Count(CounterType.PlusOnePlusOne);
+    }
+
+    [Theory] // CR 400.7, 608.2b: a target that has since changed object stays illegal in the copy, as in the game.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABlinkedTarget_StaysIllegal(bool supplied)
+    {
+        using var live = Game();
+        var victim = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([victim]);
+        live.Enter(live.Alice, TargetedBearer(live.Alice));
+        await StackAsync(live);
+        live.Leave(victim, ZoneType.Hand);
+        using (live.Game.EnterScope()) live.Services.Zones.MoveCard(victim, ZoneType.Hand, ZoneType.Battlefield, live.Bob);
+
+        var fork = Copy(live.Game, supplied);
+        fork.State.IsComplete.Should().BeTrue();
+        await DriveAsync(fork);
+        PowerOf(fork.Game, victim).Should().Be(2, "the object that was targeted is gone (CR 400.7)");
+        await DriveAsync(live);
+        PowerOf(live.Game, victim).Should().Be(2);
+    }
+
+    [Theory] // CR 601.2c, 603.3d: "up to one" with none chosen keeps its empty slot, and asks nothing.
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnEmptyTargetSlot_IsKept(bool supplied)
+    {
+        using var live = Game();
+        var victim = (Permanent)live.Place(live.Bob, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([]);
+        live.Enter(live.Alice, TargetedBearer(live.Alice, min: 0));
+        await StackAsync(live);
+        var agents = new Agents();
+        var fork = Copy(live.Game, supplied, agents);
+        fork.State.IsComplete.Should().BeTrue();
+        ((TriggeredAbility)fork.Game.Services.Stack.Top!).HeldTargetsForChange.Slots.Should().ContainSingle().Which.Should().BeEmpty();
+
+        await DriveAsync(fork);
+        PowerOf(fork.Game, victim).Should().Be(2);
+        agents.BySeat.Values.Sum(agent => agent.TargetRequestsSeen.Count).Should().Be(0);
+    }
+
+    [Fact] // No ghost: a target of a seat the copy lacks ends the attempt, and is said.
+    public async Task ATargetOfASeatTheCopyLacks_IsReported_AndNeverReadFromTheLiveGame()
+    {
+        using var live = Game();
+        var victim = (Permanent)live.Place(live.Carol, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([victim]);
+        live.Enter(live.Alice, TargetedBearer(live.Alice));
+        await StackAsync(live);
+
+        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        copy.Services.Stack.Count.Should().Be(0);
+        var issue = state.StackCopyIssues.Should().ContainSingle().Which;
+        (issue.Kind, issue.Reasons).Should().Be((StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
+        state.IsComplete.Should().BeFalse();
+    }
+
+    [Theory] // The frame is the program, nothing more: a prompt or limit another builder added is not invented in the copy.
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFrameAbilityWithAnOptionalPrompt_IsReportedNotDropped(bool stacked)
+    {
+        using var live = Game();
+        var bearer = Bearer(live.Alice, new TriggerDef.AttacksSelf(), Pump(1, 1));
+        live.Place(live.Alice, bearer);
+        bearer.Abilities.OfType<TriggeredAbility>().Single().MakeOptional(new OptionalTriggerPrompt("Pump it?", BotIntent.None));
+        live.Services.Triggers.EvaluateTriggers(new CreatureAttacksEvent(bearer, live.Bob));
+        var firing = live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+
+        var copy = Copy(live.Game, supplied: true);
+        copy.State.IsComplete.Should().BeFalse();
+        if (stacked)
+            copy.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
+        else
+            copy.State.OccurrenceIssues.Should().ContainSingle().Which.Should().Be(new TriggerOccurrenceIssue(
+                TriggerOccurrenceLocation.Waiting, 0, firing.Id, null, StackCopyReason.UnsupportedTrigger));
+    }
+
+    [Theory]
+    [InlineData("prompt")]
+    [InlineData("limit")]
+    [InlineData("mode")]
+    [InlineData("division")]
+    [InlineData("if")]
+    [InlineData("extra slot")]
+    [InlineData("grant")]
+    public void AFrameWithUnsupportedChoices_CannotFallBackToAnOlderMarker(string change)
+    {
+        using var live = Game();
+        var card = live.Place(live.Alice, "Grizzly Bears");
+        var frame = new TriggeredAbilityDef(change == "grant" ? new TriggerDef.AttacksSelf() : new TriggerDef.DiesSelf(),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        var ability = frame.Build(card, live.Alice);
+        if (change is "limit" or "if")
+            ability = new TriggeredAbility(card, live.Alice, ability.Condition, effects: ability.Effects,
+                interveningIf: change == "if" ? () => true : null)
+            {
+                Program = ability.Program,
+                OnceEachTurnLine = change == "limit" ? "Once per turn" : null,
+            };
+        if (change == "grant") ability.GrantedByConditionalSelfGrant = true;
+        if (change is "prompt" or "grant") ability.MakeOptional(new OptionalTriggerPrompt("Draw?", BotIntent.None));
+        if (change == "mode") ability.SetChosenModes([1]);
+        if (change == "division") ability.SetChosenDamageDivision([new(live.Bob, 0, 1)]);
+        if (change == "extra slot") ability.SetChosenTargets([[live.Bob]]);
+
+        live.Services.Triggers.EnqueuePending(ability);
+        foreach (var supplied in new[] { false, true })
+            Copy(live.Game, supplied).State.OccurrenceIssues.Should().ContainSingle().Which.Reasons
+                .Should().Be(StackCopyReason.UnsupportedTrigger);
+        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
+        foreach (var supplied in new[] { false, true })
+            Copy(live.Game, supplied).State.StackCopyIssues.Should().ContainSingle().Which.Reasons
+                .Should().Be(StackCopyReason.UnsupportedTrigger);
+    }
+
+    [Theory]
+    [InlineData("missing slot")]
+    [InlineData("empty required slot")]
+    [InlineData("too many")]
+    [InlineData("stack")]
+    public void AStackedFrame_ReportsTargetsItCannotCarry(string choice)
+    {
+        using var live = Game();
+        var card = TargetedBearer(live.Alice);
+        live.Place(live.Alice, card);
+        var ability = card.Abilities.OfType<TriggeredAbility>().Single();
+        if (choice == "empty required slot") ability.SetChosenTargets([[]]);
+        if (choice == "too many") ability.SetChosenTargets([[card, live.Place(live.Bob, "Grizzly Bears")]]);
+        if (choice == "stack") ability.SetChosenTargets([[new Majik.Core.Stack.StackEntry(ability, Guid.NewGuid())]]);
+        live.Services.Stack.Push(ability);
+        foreach (var supplied in new[] { false, true })
+        {
+            var copy = Copy(live.Game, supplied);
+            copy.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(
+                choice == "stack" ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger);
+            copy.Game.Services.Stack.Count.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public void AFrameCarriesItsOwnSeatsAndSlotsInOrder()
+    {
+        using var live = Game();
+        var card = live.Place(live.Alice, "Grizzly Bears");
+        var frame = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), Pump(1, 1),
+            Seq.Of(TargetSpec.Target("up to one target creature", 0), TargetSpec.Target("target player", 1, 2)));
+        var ability = frame.Build(card, live.Alice);
+        ability.SetChosenTargets([[], [live.Carol, live.Bob]]);
+        live.Services.Stack.Push(ability);
+        var copy = Copy(live.Game, supplied: false);
+        var carried = (TriggeredAbility)copy.Game.Services.Stack.Top!;
+        carried.ChosenTargets[0].Should().BeEmpty();
+        carried.ChosenTargets[1][0].Should().BeSameAs(copy.State.PlayerFor(live.Carol));
+        carried.ChosenTargets[1][1].Should().BeSameAs(copy.State.PlayerFor(live.Bob));
+        var (_, partial) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        partial.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnmappedOperand);
+        ability.SetChosenTargets([[card], [live.Alice]]);
+        carried.ChosenTargets[0].Should().BeEmpty();
+        carried.ChosenTargets[1].Should().HaveCount(2);
+        carried.SetChosenTargets([[], [copy.State.PlayerFor(live.Bob)]]);
+        ability.ChosenTargets[0].Single().Should().BeSameAs(card);
+        ability.ChosenTargets[1].Single().Should().BeSameAs(live.Alice);
+    }
+
+    [Fact]
+    public async Task AWaitingFiringDoesNotInheritTheCounteredFiringsTarget()
+    {
+        using var live = Game();
+        var card = Bearer(live.Alice, new TriggerDef.AttacksSelf(), Pump(1, 1), Seq.Of(TargetSpec.Creature()));
+        live.Place(live.Alice, card);
+        var victim = live.Place(live.Carol, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([victim]);
+        await Evaluate(live, new CreatureAttacksEvent(card, live.Bob));
+        await StackAsync(live);
+        var first = (TriggeredAbility)live.Services.Stack.Top!;
+        first.ChosenTargets.Single().Single().Should().BeSameAs(victim);
+        live.Services.Stack.Remove(first).Should().BeTrue();
+        await Evaluate(live, new CreatureAttacksEvent(card, live.Bob));
+        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
+        state.IsComplete.Should().BeTrue("the next firing has yet to choose a target");
+        ((TriggeredAbility)copy.Services.Triggers.WaitingOrDelayed.Single()).ChosenTargets.Should().BeEmpty();
+    }
+
+    [Fact] // The program is shared, and it is data.
+    public void AFrameProgramIsTheFrame_ThatEveryCopyShares()
+    {
+        using var game = Game();
+        var frame = new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(1)));
+        var ability = frame.Build(game.Place(game.Alice, "Grizzly Bears"), game.Alice);
+        ability.Program.Should().Be(TriggerProgram.OfFrame(frame));
+        ability.NewFiring().Program.Should().BeSameAs(ability.Program);
+        SimRebinder.IsLeaf(typeof(TriggerProgram.FrameProgram)).Should().BeTrue("every copy of a game shares it");
+        TriggerProgram.OfFrame(frame).CanBuild.Should().BeTrue();
+    }
+}

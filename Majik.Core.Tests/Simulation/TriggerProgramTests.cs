@@ -93,6 +93,40 @@ public sealed class TriggerProgramTests
         TriggerProgram.Select(modal, site).Should().Be(TriggerCarry.Unsupported);
     }
 
+    [Theory] // A frame holds exactly the targets its program builds: more or fewer is not the program.
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFrameIsBuiltWithItsOwnTargetsOnly(int where)
+    {
+        var site = (TriggerSite)where;
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears");
+        var frame = new global::Majik.Core.Definitions.TriggeredAbilityDef(new global::Majik.Core.Definitions.TriggerDef.EntersSelf(),
+            new global::Majik.Core.Definitions.EffectDef.GainLife(new global::Majik.Core.Definitions.QuantityDef.Fixed(1)));
+        var targeted = new global::Majik.Core.Definitions.TriggeredAbilityDef(new global::Majik.Core.Definitions.TriggerDef.EntersSelf(),
+            new global::Majik.Core.Definitions.EffectDef.ModifyPt(new global::Majik.Core.Definitions.Affected.Target(0), new global::Majik.Core.Definitions.QuantityDef.Fixed(1),
+                new global::Majik.Core.Definitions.QuantityDef.Fixed(1), global::Majik.Core.Layers.DurationDef.UntilEndOfTurn),
+            global::Majik.Core.Definitions.Seq.Of(global::Majik.Core.Targeting.TargetSpec.Creature()));
+
+        var plain = frame.Build(bears, game.Alice);
+        TriggerProgram.Select(plain, site).Should().Be(TriggerCarry.Build);
+        plain.SetChosenTargets([[game.Bob]]);
+        TriggerProgram.Select(plain, site).Should().Be(TriggerCarry.Unsupported, "the program builds no target");
+
+        var asked = targeted.Build(bears, game.Alice);
+        TriggerProgram.Select(asked, site).Should().Be(site == TriggerSite.Waiting
+            ? TriggerCarry.Build : TriggerCarry.Unsupported, "a stacked firing must already have chosen");
+        asked.SetChosenTargets([[bears]]);
+        TriggerProgram.Select(asked, site).Should().Be(TriggerCarry.Build);
+        asked.SetChosenTargets([[bears], [bears]]);
+        TriggerProgram.Select(asked, site).Should().Be(TriggerCarry.Unsupported, "more targets than the program has");
+
+        var modal = frame.Build(bears, game.Alice);
+        modal.SetChosenModes([1]);
+        TriggerProgram.Select(modal, site).Should().Be(TriggerCarry.Unsupported);
+    }
+
     [Fact] // The origin names a builder and a parameter, never an object of any game.
     public void ThePlanKeepsTheOriginAsDataEverywhereTheAbilityGoes()
     {
@@ -136,8 +170,10 @@ public sealed class TriggerProgramTests
         targeted.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
     }
 
-    [Fact] // CR 113.7a — the copy's firing is the one it was, and takes nothing from the copy's own sequences.
-    public void ARestoredFiringTakesItsIdentityAndAllocatesNone()
+    [Theory] // CR 113.7a — the copy's firing is the one it was, and takes nothing from the copy's own sequences.
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARestoredFiringTakesItsIdentityAndAllocatesNone(bool frame)
     {
         using var game = new TestGame();
         var wings = (Permanent)game.Place(game.Alice, "Wings of the Guard");
@@ -146,10 +182,18 @@ public sealed class TriggerProgramTests
         var (id, stamp, slot) = (Guid.NewGuid(), new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc), 6);
         var slotsBefore = wings.NextReplayTriggerSlot();
 
+        var program = frame
+            ? TriggerProgram.OfFrame(new global::Majik.Core.Definitions.TriggeredAbilityDef(
+                new global::Majik.Core.Definitions.TriggerDef.DiesSelf(),
+                new global::Majik.Core.Definitions.EffectDef.Draw(new global::Majik.Core.Definitions.QuantityDef.Fixed(1))))
+            : TriggerProgram.OfKeyword("Melee");
+        var clock = new LogicalClock();
         TriggeredAbility restored, ordinary;
         using (DeterministicIdScope.Push(ids))
+        using (LogicalClockScope.Push(clock))
         {
-            restored = TriggerProgram.OfKeyword("Melee").Build(wings, game.Alice, new TriggerIdentity(id, stamp, slot));
+            restored = program.Build(wings, game.Alice, new TriggerIdentity(id, stamp, slot));
+            clock.NextOrder().Should().Be(1);
             ordinary = Melee.Build(wings, game.Alice);
         }
 
