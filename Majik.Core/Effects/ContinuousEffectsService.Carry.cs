@@ -31,10 +31,7 @@ public sealed partial class ContinuousEffectsService
         {
             // An effect that is over for good is not in force (the same test
             // Prune uses, #3805). One that only does not apply now is carried.
-            if (ownedByCopies?.Contains(effect) == true
-                || seat is not null && effect is StaticAbilityEffect own && seat.Conceals(own.StaticSource)
-                    && !effect.Given && (effect.RequiredAbility is not { } required || !seat.Keeps(required.Ability))
-                || effect.HasEnded()) continue;
+            if (ownedByCopies?.Contains(effect) == true || seat?.Drops(effect) == true || effect.HasEnded()) continue;
             var made = BoundFor(effect, rebinder, players);
             if (effect is DefinedEffect { Copy: { } gifts } && made is DefinedEffect copied)
                 (copiesToBind ??= []).Add((copied, gifts));

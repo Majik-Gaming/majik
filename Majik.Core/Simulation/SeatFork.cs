@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Spells;
@@ -26,6 +27,7 @@ internal sealed class SeatFork
 {
     private readonly Dictionary<Card, string> _assignments = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<Guid> _concealed = [];
+    private readonly Dictionary<Permanent, List<IAbility>> _layerGrants = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<IAbility> _publicGrants = new(ReferenceEqualityComparer.Instance);
 
     internal Game.Game Game { get; set; } = null!;
@@ -44,6 +46,8 @@ internal sealed class SeatFork
             _assignments.Add(card, print);
             _concealed.Add(card.InstanceId);
             if (ZoneService.StandsFor(card) is { } physical) _concealed.Add(physical.InstanceId);
+            if (card is Permanent { Zone: ZoneType.Battlefield } permanent)
+                _publicGrants.UnionWith(permanent.AbilitiesPublicWhileFaceDown);
         }
         if (_assignments.Count != plan.Assigned.Count)
             throw new ArgumentException("Only concealed cards can have assigned prints.", nameof(plan));
@@ -51,14 +55,29 @@ internal sealed class SeatFork
 
     internal SeatForkRefusal Refusal(Player viewer, Stack.Stack? stack)
     {
+        using var scope = viewer.Game?.EnterRegistryScope();
         var result = SeatForkRefusal.None;
         if (stack is not null && (stack.ObjectsTopFirst.Any(HiddenSpell) || HiddenSpell(stack.CurrentlyResolving)
                 || stack.BeingCast.Any(cast => cast.Caster != viewer && SeatCardView.Of(viewer, cast.Card).IsFaceDown)))
             result |= SeatForkRefusal.StackEntry;
-        foreach (var card in _assignments.Keys)
-            if (card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
-                && CopyGifts.Latest(effects, p) is not null)
+        var services = _assignments.Keys.OfType<Permanent>().Where(p => p.Zone == ZoneType.Battlefield)
+            .Select(p => p.ActiveEffects).OfType<ContinuousEffectsService>().Distinct();
+        foreach (var service in services)
+        foreach (var effect in service.RegisteredEffects)
+        {
+            if (effect is DefinedEffect { Layer: Layer.Copy, Anchor: { } target } && Conceals(target) && effect.IsLive())
                 result |= SeatForkRefusal.CopyEffect;
+            if (Drops(effect) || DefinedEffects.GrantOf(effect) is not { IsCopiedValue: false } grant) continue;
+            foreach (var bearer in grant.Bearers)
+            {
+                if (!Replaces(bearer)) continue;
+                if (!_layerGrants.TryGetValue(bearer, out var abilities))
+                    _layerGrants.Add(bearer, abilities = []);
+                var granted = grant.On(bearer);
+                abilities.AddRange(granted);
+                _publicGrants.UnionWith(granted);
+            }
+        }
         return result;
 
         bool HiddenSpell(Stack.IStackObject? entry) =>
@@ -69,6 +88,10 @@ internal sealed class SeatFork
     internal bool Replaces(Card card) => _assignments.ContainsKey(card);
     internal bool Conceals(Guid id) => _concealed.Contains(id);
     internal bool Keeps(IAbility ability) => _publicGrants.Contains(ability);
+
+    internal bool Drops(ContinuousEffect effect) =>
+        effect is StaticAbilityEffect own && Conceals(own.StaticSource) && !effect.Given
+        && (effect.RequiredAbility is not { } required || !Keeps(required.Ability));
 
     internal Card? Build(Card source, Player owner, Dictionary<Guid, ICard> cards)
     {
@@ -86,9 +109,6 @@ internal sealed class SeatFork
         wrapper.TakeForkState(permanent, ZoneType.Battlefield);
         if (physical != source) cards.Add(physical.InstanceId, assigned);
         else wrapper.UseForkAlias(permanent.FaceDownId!.Value);
-        _publicGrants.UnionWith(permanent.AbilitiesPublicWhileFaceDown);
-        if (permanent.ActiveEffects?.GrantedAbilityObjects(permanent, includeCopied: false) is { } grants)
-            _publicGrants.UnionWith(grants);
         return wrapper;
     }
 
@@ -100,7 +120,7 @@ internal sealed class SeatFork
             wrapper.AddAbility(grant);
             wrapper.MarkFaceDownIntrinsicAbility(grant);
         }
-        if (live.ActiveEffects?.GrantedAbilityObjects(live, includeCopied: false) is { } grants)
+        if (_layerGrants.TryGetValue(live, out var grants))
             foreach (var ability in grants)
                 wrapper.AddAbility((IAbility)rebinder.Rebind(ability)!);
         wrapper.LiveState.ReturnsOnDeparture =
