@@ -70,6 +70,28 @@ status of the catalog writer (`Majik.Core.Api.Tests/Catalog/AbilityCatalog.cs`) 
 revision and compares the bytes before any repair. If it fails, dispatch `status-page` on current `main` and rerun
 `catalog-current` when deployment succeeds. `catalog-history.yml` records the daily totals on the `metrics` branch.
 
+## pr-refresh.sh: prepare, publish and merge-only (#6178)
+
+Besides the ordinary refresh (`<PR>...`, `--branch`, `--rows-only`, `--check-only`), three ways to merge `main` in without
+the queue actions and without a GitHub call that the work does not need. The first is for a person or an agent, the other
+three are for the watcher, which merges a conflicted draft in two steps so that a poll never waits for a build (the
+watcher itself changes in the next pull request of #6178; nothing calls them yet).
+
+| Call | What it does |
+| --- | --- |
+| `--merge-only <PR>...` | The holder's merge, for a pull request held for review. Reads the pull request once; merges `main` in and pushes only when it is open, from this repository, based on `main`, not a protected branch, with no merge queue entry and auto-merge off. It never dequeues, sets auto-merge, re-runs or enqueues, and it is not refused by a red run. The push is refused unless the branch is still at the head that was read. `--dry-run` and `--no-regenerate` apply. Prints `REFRESHED`, `REGENERATED`, `NEEDS-AGENT` (source conflict, a failed generator or guard, a regression) or `SKIPPED` (with why) |
+| `--prepare <job> <PR> <branch> <head> <main>` | Merges the pinned `main` (a full SHA that is a commit of `main`) into the pinned `head` of `branch` (full SHA) in a throwaway worktree, regenerates as above and signs the merge commit, then stops: no push, no `gh`. The candidate is kept by the private ref `refs/pr-refresh-jobs/<job>` and a versioned result is written atomically to `<jobs dir>/<job>/result`. A branch that is not at `head` is `stale`. Prints `PREPARED <PR> (<kind>; <candidate>)`, `NEEDS-AGENT`, or `SKIPPED`. No CI result is asked for: a red or missing run on the head does not veto a merge that only brings `main` in |
+| `--publish <job> <PR> <branch> <head>` | Pushes the candidate of a prepared job with an ordinary push, never forced. A pre-push guard of this one invocation refuses it unless the remote still advertises `head` for exactly that branch (a branch that moved, was deleted or was rewound is refused) and the commit is the candidate. Refused before any push when the result is not for these arguments, is damaged, is over an hour old (`RESULT_MAX_AGE`), or when the candidate is not the merge of exactly `head` and the recorded `main` |
+| `--discard <job>` | Drops the ref and the result of a job in any state (idempotent) |
+
+`--jobs-dir <dir>` (else `PR_REFRESH_JOBS`, else `pr-refresh-jobs` under the temporary folder) holds one folder per job. A job name
+is letters, digits, dot, dash and underscore, used once. The result is one `key<TAB>value` to a line: `version` (1), `job`, `pr`, `branch`,
+`head`, `main`, `time`, `outcome` (`prepared`, `current`, `conflict`, `failed`, `stale`, then `published`), `kind` (`refreshed` or
+`regenerated`), `reason` (for a conflict: `source`, `rows`, `regeneration`, `legacy-owner`, `registry`, `retired` or `unresolved`),
+`candidate`, `files` and `what`, both on one line with control characters replaced by `?`. A file with a key missing, repeated or unknown
+is not a result. Nothing in it is ever evaluated. The three job calls take neither `--dry-run` nor `--regenerate` (usage error, exit 2). A
+run that is stopped (`SIGTERM`, `SIGINT`) after its current build leaves no job folder, ref or worktree and pushes nothing.
+
 ## pr-shepherd.sh
 
 One script in place of a watcher for each pull request (#5369). Every pass makes **one**

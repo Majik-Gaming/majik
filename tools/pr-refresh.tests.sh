@@ -147,6 +147,8 @@ cat >"$T/bin/dotnet" <<'EOF'
 # generator writes what $FAKE_GH/drift/<switch>/ holds, as the real test would,
 # and a run with no switch fails until the tree holds it, as the guard would)
 [[ $1 == test ]] || exit 0
+# FAKE_DURING: a script to run while the tests run, as the world moves on in a real refresh.
+[[ -z ${FAKE_DURING:-} ]] || bash "$FAKE_DURING"
 [[ -z ${MAJIK_CATALOG_OUT:-}${MAJIK_CATALOG_EVIDENCE:-} ]] || exit 1
 switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
@@ -172,6 +174,8 @@ EOF
 cat >"$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 # Answers from the files in $FAKE_GH (already in the shape the -q filter gives).
+# GH_FORBID: any call is an error, noted in forbidden-calls (a step that must not call GitHub).
+[[ -z ${GH_FORBID:-} ]] || { echo "$*" >>"$FAKE_GH/forbidden-calls"; exit 99; }
 answer() { [[ ! -f $FAKE_GH/$1 ]] || cat "$FAKE_GH/$1"; }
 [[ $2 != --allow-escape-sequences ]] || set -- "$1" "${@:3}"
 case "$1 $2" in
@@ -198,6 +202,7 @@ case "$1 $2" in
                     *) printf 'PR_node\tset\n' ;;
                 esac ;;
             *)
+                echo read >>"$FAKE_GH/pr-reads"
                 answer pr
                 [[ ! -f $FAKE_GH/pr-after ]] || mv "$FAKE_GH/pr-after" "$FAKE_GH/pr" ;;
         esac ;;
@@ -494,7 +499,7 @@ check "main is never pushed to" line "SKIPPED main *"
 
 # pr <state> <branch> <mergeable> <merge queue entry or -> <auto-merge> <last removal reason>
 pr() {
-    rm -f "$FAKE_GH"/{calls,reads,head-runs,queue-run,jobs,log,annotations,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    rm -f "$FAKE_GH"/{calls,reads,pr-reads,forbidden-calls,head-runs,queue-run,jobs,log,annotations,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
     rm -f "$FAKE_GH"/{annotations,jobs,log}-*
     printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\tPR_node\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
 }
@@ -1235,6 +1240,477 @@ found=$(unlisted "$restored_tree"); code=$?
 check "the CI registry check rejects a tracked rules map" test "$code" == 1
 check "the CI registry check names the rules map" grep -Fxq "$rules_map" <<<"$found"
 check "the rules map refresh leaves no worktree or ref" no_leftovers
+
+# ---- prepare, publish and merge-only (#6178) ---------------------------------------
+#
+# --prepare makes the merge commit and keeps it, --publish pushes it if nothing moved,
+# --merge-only is the holder's merge. None of them calls GitHub except --merge-only,
+# once, to read the pull request.
+
+git switch -q main
+git pull -q --ff-only origin main
+JOBS=$T/jobs
+OTHER=$T/other
+git clone -q "$T/origin.git" "$OTHER" 2>/dev/null
+tip_now() { git -C "$T/origin.git" rev-parse "refs/heads/$1"; }
+prep() { OUT=$(tools/pr-refresh.sh --jobs-dir "$JOBS" --prepare "$@" 2>"$T/stderr"); CODE=$?; echo "     > $OUT"; }
+pub() { OUT=$(tools/pr-refresh.sh --jobs-dir "$JOBS" --publish "$@" 2>"$T/stderr"); CODE=$?; echo "     > $OUT"; }
+disc() { OUT=$(tools/pr-refresh.sh --jobs-dir "$JOBS" --discard "$@" 2>"$T/stderr"); CODE=$?; echo "     > $OUT"; }
+field() { awk -F'\t' -v k="$2" '$1 == k { print $2 }' "$JOBS/$1/result"; }  # field <job> <key>
+job_ref() { git rev-parse -q --verify "refs/pr-refresh-jobs/$1"; }
+parents_of() { git rev-list --parents -n 1 "$1"; }
+no_gh_call() { [[ ! -e $FAKE_GH/forbidden-calls ]]; }
+builder_push() { # builder_push <branch>: the builder pushes a commit of its own to origin
+    git -C "$OTHER" fetch -q origin &&
+        git -C "$OTHER" switch -q -C "$1" "origin/$1" &&
+        echo builder >>"$OTHER/builder-$1.txt" && git -C "$OTHER" add -A &&
+        git -C "$OTHER" commit -qm "builder $1" && git -C "$OTHER" push -q origin "$1"
+}
+# A script the stand-in dotnet runs while the tests run: the world moves on.
+cat >"$T/during-push.sh" <<DURING
+#!/usr/bin/env bash
+[[ ! -e "$T/during-done" ]] || exit 0
+: >"$T/during-done"
+cd "$OTHER" && git fetch -q origin && git switch -q -C "\$DURING_BRANCH" "origin/\$DURING_BRANCH" &&
+    echo during >>"during-\$DURING_BRANCH.txt" && git add -A && git commit -qm "during" && git push -q origin "\$DURING_BRANCH"
+DURING
+cat >"$T/during-slow.sh" <<DURING
+#!/usr/bin/env bash
+: >"$T/slow-started"
+sleep 3
+DURING
+
+# One-line records: control characters never reach the line format (hostile file names).
+one_line_works() ( source "$here/pr-refresh.sh"; [[ $(one_line $'a\nb\tc\001d') == 'a?b?c?d' ]] )
+check "a result field has no line break or control character" one_line_works
+
+branch j-clean 'echo j >j-clean.txt'
+branch j-gen 'record theirs-j'
+branch j-src 'record theirs-j; echo "class Source { int a = 20; }" >Majik.Core/Source.cs'
+branch j-rows 'sed -i "s/^Ape\t#8 ours/Ape\t#9 theirs-j/" $NOT_YET'
+branch j-regress 'echo regress >j-regress.txt'
+branch j-fail 'record theirs-j'
+branch j-weird 'printf "branch\n" >"sp ace.cs"; printf "branch\n" >"é -dash.cs"'
+branch j-two-a 'echo a >j-two-a.txt'
+branch j-two-b 'echo b >j-two-b.txt'
+branch j-red 'echo red >j-red.txt'
+branch j-slow 'record theirs-j'
+branch j-race 'echo race >j-race.txt'
+branch j-stale 'echo stale >j-stale.txt'
+branch j-del 'echo del >j-del.txt'
+branch j-rew 'echo rew >j-rew.txt'
+branch j-main-moves 'echo mm >j-mm.txt'
+branch j-tamper 'echo tamper >j-tamper.txt'
+branch j-old 'echo old >j-old.txt'
+for name in mo mo-queue mo-unmergeable mo-auto mo-dropped mo-fork mo-moved mo-race mo-dry mo-source; do
+    branch "j-$name" "echo $name >j-$name.txt"
+done
+branch j-mo-race 'record theirs-j'
+mk_newline_file() { printf 'branch\n' >$'we\nird.cs'; }
+newline_files=0
+if printf x >"$T/probe"$'\n'x 2>/dev/null; then
+    rm -f "$T/probe"$'\n'x
+    newline_files=1
+    branch j-newline mk_newline_file
+fi
+
+record from-main-j
+echo 'class Source { int a = 21; }' >Majik.Core/Source.cs
+sed -i "s/^Ape\t#8 ours/Ape\t#10 main-j/" $NOT_YET
+printf 'main\n' >"sp ace.cs"
+printf 'main\n' >"é -dash.cs"
+[[ $newline_files == 0 ]] || printf 'main\n' >$'we\nird.cs'
+echo moved >j-moved.txt
+git add -A && git commit -qm 'main moves for the job tests' && git push -q origin main
+B=$(git rev-parse main)
+
+# -- a clean merge
+no_drift
+rm -f "$FAKE_GH/forbidden-calls"
+H=$(tip_now j-clean)
+GH_FORBID=1 prep job-clean 41 j-clean "$H" "$B"
+check "a clean merge is prepared" line "PREPARED 41 (refreshed; *"
+check "it calls GitHub for nothing" no_gh_call
+check "and pushes nothing" test "$(tip_now j-clean)" == "$H"
+check "the candidate is kept by a private ref of the job" test "$(job_ref job-clean)" == "$(field job-clean candidate)"
+check "as the merge of exactly the head and the pinned main" test "$(parents_of "$(job_ref job-clean)")" == "$(job_ref job-clean) $H $B"
+check "signed off" grep -q 'Signed-off-by: Tester' <<<"$(git log -1 --format=%B "$(job_ref job-clean)")"
+check "the result is versioned and says what it is for" test "$(field job-clean version)/$(field job-clean pr)/$(field job-clean branch)/$(field job-clean head)/$(field job-clean main)/$(field job-clean outcome)" == "1/41/j-clean/$H/$B/prepared"
+check "no worktree, per-process ref or temporary folder is left" no_leftovers
+check "the generators were asked, not run (nothing drifted)" test -z "$(ran_switches)"
+
+pub job-clean 41 j-clean "$H"
+cand=$(field job-clean candidate)
+check "a prepared candidate is published" line "REFRESHED 41 (published $cand)"
+check "to the branch, as a fast-forward" test "$(tip_now j-clean)" == "$cand"
+check "the job's ref is gone" test -z "$(job_ref job-clean)"
+check "and the result says so" test "$(field job-clean outcome)" == published
+check "publishing called GitHub for nothing" no_gh_call
+pub job-clean 41 j-clean "$H"
+check "a published job is not published again" line "SKIPPED 41 (job job-clean ended as published*"
+
+# -- CRLF from the generator, LF in the commit
+no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\r\n'
+H=$(tip_now j-gen)
+prep job-gen 42 j-gen "$H" "$B"
+check "a table in conflict is regenerated into the candidate" line "PREPARED 42 (regenerated; *"
+check "with LF line ends" test "$(git show "$(job_ref job-gen):$RECORD" | od -c)" == "$(printf 'line\t1\tregenerated-j\n' | od -c)"
+check "as a merge of the head and the pinned main" test "$(parents_of "$(job_ref job-gen)")" == "$(job_ref job-gen) $H $B"
+check "the result names what was rewritten" grep -q "Records/a-card.tsv" <<<"$(field job-gen files)"
+check "nothing was pushed" test "$(tip_now j-gen)" == "$H"
+pub job-gen 42 j-gen "$H"
+check "and it is published" line "REGENERATED 42 (published *"
+check "the branch holds main" git -C "$T/origin.git" merge-base --is-ancestor "$B" j-gen
+
+# -- what leaves the branch alone and a record that says why
+reason_of() { printf '%s/%s/%s' "$(field "$1" outcome)" "$(field "$1" reason)" "$(field "$1" candidate)"; }
+leaves_nothing() { # leaves_nothing <job> <branch> <head>
+    [[ -z $(job_ref "$1") && $(tip_now "$2") == "$3" ]]
+}
+no_drift
+H=$(tip_now j-src)
+prep job-src 43 j-src "$H" "$B"
+check "a source conflict needs an agent, naming the path" line "NEEDS-AGENT 43 *Majik.Core/Source.cs*"
+check "with exit code 1" test "$CODE" == 1
+check "the result says a conflict in source, and keeps no candidate" test "$(reason_of job-src)" == "conflict/source/-"
+check "the branch is untouched and no ref is kept" leaves_nothing job-src j-src "$H"
+pub job-src 43 j-src "$H"
+check "a conflict is not published" line "SKIPPED 43 (job job-src ended as conflict*"
+
+H=$(tip_now j-rows)
+prep job-rows 44 j-rows "$H" "$B"
+check "the same row edited on both sides needs an agent" line "NEEDS-AGENT 44 *"
+check "recorded as a row conflict" test "$(reason_of job-rows)" == "conflict/rows/-"
+check "leaving the branch alone" leaves_nothing job-rows j-rows "$H"
+
+H=$(tip_now legacy-owners)
+prep job-legacy 45 legacy-owners "$H" "$B"
+check "a change of catalog owners by hand needs an agent" line "NEEDS-AGENT 45 migrate hand-written catalog owners*"
+check "recorded as that" test "$(reason_of job-legacy)" == "conflict/legacy-owner/-"
+check "leaving the branch alone" leaves_nothing job-legacy legacy-owners "$H"
+
+H=$(tip_now restore-report)
+prep job-retired 46 restore-report "$H" "$B"
+check "a branch that brings a retired table back needs an agent" line "NEEDS-AGENT 46 retired generated tables are tracked:*pairs.tsv"
+check "recorded as that" test "$(reason_of job-retired)" == "conflict/retired/-"
+check "leaving the branch alone" leaves_nothing job-retired restore-report "$H"
+
+no_drift
+drift MAJIK_UPDATE_DECK_COVERAGE $COVERAGE 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tcannot be cast\t\n'
+H=$(tip_now j-regress)
+prep job-regress 47 j-regress "$H" "$B"
+check "a regeneration that makes a card worse needs an agent" line "NEEDS-AGENT 47 *regression*Bolt*"
+check "recorded as a failed regeneration" test "$(reason_of job-regress)" == "conflict/regeneration/-"
+check "leaving the branch alone" leaves_nothing job-regress j-regress "$H"
+no_drift
+H=$(tip_now j-fail)
+FAKE_DOTNET=fail prep job-fail 48 j-fail "$H" "$B"
+check "a generator that fails needs an agent" line "NEEDS-AGENT 48 *regeneration failed*"
+check "recorded as a failed regeneration" test "$(reason_of job-fail)" == "conflict/regeneration/-"
+check "leaving the branch alone" leaves_nothing job-fail j-fail "$H"
+no_drift
+FAKE_DOTNET=checkfail prep job-guard 49 j-old "$(tip_now j-old)" "$B"
+check "a guard that fails after regeneration is not published either" line "NEEDS-AGENT 49 *"
+check "and keeps no candidate" test -z "$(job_ref job-guard)"
+
+H=$(tip_now j-weird)
+no_drift
+prep job-weird 50 j-weird "$H" "$B"
+check "paths with a space, a dash and an accent are named in the line" line "NEEDS-AGENT 50 *sp ace.cs*é -dash.cs*"
+check "and in one line of the result" test "$(grep -c . "$JOBS/job-weird/result")" == 13
+if [[ $newline_files == 1 ]]; then
+    H=$(tip_now j-newline)
+    prep job-newline 51 j-newline "$H" "$B"
+    check "a path with a line break in it needs an agent" line "NEEDS-AGENT 51 *"
+    check "and cannot break the line format of the result" test "$(grep -c . "$JOBS/job-newline/result")" == 13
+    check "or be read back as a result" bash -c 'source "$1"; read_result "$2"' _ "$here/pr-refresh.sh" "$JOBS/job-newline/result"
+else
+    echo "skip a path with a line break (this file system refuses it)"
+fi
+
+# -- a red run, or none, says nothing about a merge that only brings main in
+no_drift
+pr OPEN j-red CONFLICTING - false -
+failed_run Majik.Core.Tests.Rules.RealTests.Breaks
+H=$(tip_now j-red)
+GH_FORBID=1 prep job-red 52 j-red "$H" "$B"
+check "a draft whose last run is red is still prepared" line "PREPARED 52 (refreshed; *"
+check "without asking GitHub about it" no_gh_call
+check "and without pushing" test "$(tip_now j-red)" == "$H"
+check "a new head is still judged by its own CI (the watcher's part): nothing is enqueued" not_called
+disc job-red
+
+# -- the world moves while the build runs
+no_drift
+H=$(tip_now j-main-moves)
+rm -f "$T/during-done"
+cat >"$T/during-main.sh" <<DURING
+#!/usr/bin/env bash
+[[ ! -e "$T/during-done" ]] || exit 0
+: >"$T/during-done"
+cd "$OTHER" && git fetch -q origin && git switch -q -C main origin/main && echo again >main-again.txt && git add -A && git commit -qm 'main moves again' && git push -q origin main
+DURING
+FAKE_DURING=$T/during-main.sh prep job-main-moves 53 j-main-moves "$H" "$B"
+check "main moves during the build: the candidate is still prepared" line "PREPARED 53 *"
+check "main did move" test "$(tip_now main)" != "$B"
+check "it merges the main it was given, not the newer one" test "$(parents_of "$(job_ref job-main-moves)")" == "$(job_ref job-main-moves) $H $B"
+check "that main is an ancestor of the new one, so the watcher can trial-merge the candidate" git -C "$T/origin.git" merge-base --is-ancestor "$B" main
+git pull -q --ff-only origin main
+B2=$(git rev-parse main)
+prep job-main-gone 54 j-clean "$(tip_now j-clean)" 0123456789abcdef0123456789abcdef01234567
+check "a main that is no commit of main is refused" line "SKIPPED 54 (the main to merge, *"
+check "and nothing is kept" test -z "$(job_ref job-main-gone)"
+pub job-main-moves 53 j-main-moves "$H"
+check "publishing after main moved pushes the candidate as it is" line "REFRESHED 53 (published *"
+
+# -- the builder pushes while the build runs, or before it starts
+no_drift
+H=$(tip_now j-race)
+rm -f "$T/during-done"
+DURING_BRANCH=j-race FAKE_DURING=$T/during-push.sh prep job-race 55 j-race "$H" "$B2"
+check "the builder pushes during the build: the candidate is prepared for the old head" line "PREPARED 55 *"
+check "the builder's push is there" test "$(tip_now j-race)" != "$H"
+builder_head=$(tip_now j-race)
+pub job-race 55 j-race "$H"
+check "publishing is refused: the branch is not at the head the job was made for" line "SKIPPED 55 (the branch moved: it is at $builder_head, *"
+check "the builder's commit stays the head" test "$(tip_now j-race)" == "$builder_head"
+check "the candidate is kept for the watcher to discard" test -n "$(job_ref job-race)"
+disc job-race
+check "discarding drops the ref" test -z "$(job_ref job-race)"
+check "and the result" test ! -e "$JOBS/job-race"
+disc job-race
+check "discarding twice is no error" line "DISCARDED job-race"
+
+H=$(tip_now j-stale)
+builder_push j-stale
+prep job-stale 56 j-stale "$H" "$B2"
+check "a branch that moved before the fetch is not prepared" line "SKIPPED 56 (the branch moved: it was at $H*"
+check "the result says stale" test "$(field job-stale outcome)" == stale
+check "no candidate is kept" test -z "$(job_ref job-stale)"
+
+# a fork's branch of the same name is no head of this repository's
+prep job-fork 57 j-clean "$(git rev-parse HEAD)" "$B2"
+check "a head that is not the branch's is refused as one that moved" line "SKIPPED 57 (the branch moved*"
+
+# -- deleted and rewound branches
+H=$(tip_now j-del)
+prep job-del 58 j-del "$H" "$B2"
+git push -q origin :j-del
+pub job-del 58 j-del "$H"
+check "a branch deleted meanwhile is refused" line "SKIPPED 58 (the branch moved: it is at nothing*"
+check "and not made again" test -z "$(git ls-remote "$T/origin.git" refs/heads/j-del)"
+disc job-del
+H=$(tip_now j-rew)
+prep job-rew 59 j-rew "$H" "$B2"
+git -C "$T/origin.git" update-ref refs/heads/j-rew "$(git -C "$T/origin.git" rev-parse "$H^")"
+pub job-rew 59 j-rew "$H"
+check "a branch rewound meanwhile is refused, though the candidate would fast-forward it" line "SKIPPED 59 (the branch moved*"
+check "and stays where it was rewound to" test "$(tip_now j-rew)" == "$(git -C "$T/origin.git" rev-parse "$H^")"
+disc job-rew
+
+# -- two drafts that both conflict with main are independent
+no_drift
+HA=$(tip_now j-two-a)
+HB=$(tip_now j-two-b)
+prep job-two-a 60 j-two-a "$HA" "$B2"
+prep job-two-b 61 j-two-b "$HB" "$B2"
+check "each candidate holds its own branch only" test "$(parents_of "$(job_ref job-two-a)")|$(parents_of "$(job_ref job-two-b)")" == "$(job_ref job-two-a) $HA $B2|$(job_ref job-two-b) $HB $B2"
+pub job-two-a 60 j-two-a "$HA"
+check "one is published" line "REFRESHED 60 *"
+check "and the other is untouched by it" test "$(tip_now j-two-b)" == "$HB"
+pub job-two-b 61 j-two-b "$HB"
+check "and published in its turn" line "REFRESHED 61 *"
+
+# -- a candidate or a result that is not what was prepared is not published
+H=$(tip_now j-tamper)
+prep job-tamper 62 j-tamper "$H" "$B2"
+cand=$(job_ref job-tamper)
+tree=$(git rev-parse "$cand^{tree}")
+pub job-tamper 62 j-tamper "$(git rev-parse HEAD)"
+check "the wrong head is refused" line "SKIPPED 62 (the result of job job-tamper is for another*"
+pub job-tamper 63 j-tamper "$H"
+check "the wrong pull request is refused" line "SKIPPED 63 (the result of job job-tamper is for another*"
+pub job-tamper 62 j-clean "$H"
+check "the wrong branch is refused" line "SKIPPED 62 (the result of job job-tamper is for another*"
+REFRESH_NOW=$(($(date +%s) + 3601)) pub job-tamper 62 j-tamper "$H"
+check "a result over an hour old is refused" line "SKIPPED 62 (the result of job job-tamper is 36* s old: prepare it again)"
+REFRESH_NOW=1 pub job-tamper 62 j-tamper "$H"
+check "a result from the future is refused" line "SKIPPED 62 (the result of job job-tamper is -* s old*"
+git update-ref -d refs/pr-refresh-jobs/job-tamper
+pub job-tamper 62 j-tamper "$H"
+check "a candidate that is gone is refused" line "SKIPPED 62 (the candidate of job job-tamper is gone)"
+fake=$(git commit-tree "$tree" -p "$H" -m one-parent)
+git update-ref refs/pr-refresh-jobs/job-tamper "$fake"
+sed -i "s/^candidate\t.*/candidate\t$fake/" "$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "a candidate that is not a merge of the main is refused" line "SKIPPED 62 (the candidate of job job-tamper is not the merge*"
+fake=$(git commit-tree "$tree" -p "$H" -p "$B2" -p "$B" -m three-parents)
+git update-ref refs/pr-refresh-jobs/job-tamper "$fake"
+sed -i "s/^candidate\t.*/candidate\t$fake/" "$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "so is one with a third parent" line "SKIPPED 62 (the candidate of job job-tamper is not the merge*"
+fake=$(git commit-tree "$tree" -p "$H" -p "$B" -m other-main)
+git update-ref refs/pr-refresh-jobs/job-tamper "$fake"
+sed -i "s/^candidate\t.*/candidate\t$fake/" "$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "and one of another main than the result names" line "SKIPPED 62 (the candidate of job job-tamper is not the merge*"
+sed -i "s/^candidate\t.*/candidate\t$cand/" "$JOBS/job-tamper/result"
+printf 'extra\tkey\n' >>"$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "a result with a key it does not know is no result" line "SKIPPED 62 (job job-tamper has no readable result)"
+sed -i '$d' "$JOBS/job-tamper/result"
+printf 'pr\t62\n' >>"$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "nor one with a key twice" line "SKIPPED 62 (job job-tamper has no readable result)"
+sed -i '$d' "$JOBS/job-tamper/result"
+sed -i '$d' "$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "nor one that lacks a key" line "SKIPPED 62 (job job-tamper has no readable result)"
+check "none of it moved the branch" test "$(tip_now j-tamper)" == "$H"
+pub job-nothing 62 j-tamper "$H"
+check "a job that was never prepared has no result" line "SKIPPED 62 (job job-nothing has no readable result)"
+prep job-tamper 62 j-tamper "$H" "$B2"
+check "a job name is used once" line "SKIPPED 62 (job job-tamper already exists*"
+check "and its first ref is still there" test "$(job_ref job-tamper)" == "$fake"
+disc job-tamper
+
+# -- the arguments are checked
+for bad in '../x' '-x' 'a/b' 'a b' ''; do
+    prep "$bad" 70 j-old "$(tip_now j-old)" "$B2"
+    check "the job name '$bad' is refused" test "$CODE" == 2 -o "$OUT" == "SKIPPED 70 (not a job name)"
+done
+prep job-bad 70 main "$(tip_now main)" "$B2"
+check "main is never prepared for" line "SKIPPED 70 (not a branch that is pushed to)"
+prep job-bad 70 gh-readonly-queue/main/pr-1-x "$B2" "$B2"
+check "nor a merge queue branch" line "SKIPPED 70 (not a branch that is pushed to)"
+prep job-bad 70 -x "$B2" "$B2"
+check "nor a branch that looks like an option (it is read as one: a usage error)" test "$CODE" == 2
+prep job-bad 70 'a b' "$B2" "$B2"
+check "nor a name git would refuse" line "SKIPPED 70 (not a branch that is pushed to)"
+prep job-bad 70 j-old abc "$B2"
+check "a head that is not a full commit id is refused" line "SKIPPED 70 (the head and the main are full commit ids)"
+prep job-bad x j-old "$(tip_now j-old)" "$B2"
+check "so is a pull request that is no number" line "SKIPPED job-bad (not a pull request number)"
+check "none of those made a job" test -z "$(ls "$JOBS" | grep -E 'job-bad|^\.\.|^-x')"
+for argv in "--prepare job j-old $B2 $B2" "--prepare --dry-run job 1 j-old $B2 $B2" "--prepare --regenerate job 1 j-old $B2 $B2" "--publish job 1 j-old" \
+    "--discard" "--discard a b" "--prepare --publish job 1 j-old $B2 $B2" "--merge-only --branch j-old" "--publish --dry-run job 1 j-old $B2"; do
+    # shellcheck disable=SC2086  # the words are the point
+    tools/pr-refresh.sh --jobs-dir "$JOBS" $argv >/dev/null 2>&1; code=$?
+    check "a call that does not fit is a usage error: $argv" test "$code" == 2
+done
+
+# -- an interrupted preparation leaves nothing half done
+no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+H=$(tip_now j-slow)
+rm -f "$T/slow-started"
+FAKE_DURING=$T/during-slow.sh tools/pr-refresh.sh --jobs-dir "$JOBS" --prepare job-term 80 j-slow "$H" "$B2" >"$T/term-out" 2>&1 &
+pid=$!
+for _ in $(seq 150); do [[ -e $T/slow-started ]] && break; sleep 0.2; done
+kill -TERM "$pid" 2>/dev/null
+wait "$pid"; code=$?
+check "a preparation that is stopped ends as an interrupted one" test "$code" == 130
+check "it keeps no candidate" test -z "$(job_ref job-term)"
+check "and no result or folder of a job" test ! -e "$JOBS/job-term"
+check "and the branch is untouched" test "$(tip_now j-slow)" == "$H"
+check "no worktree, ref or temporary folder is left" no_leftovers
+# what a hard kill leaves is dropped by --discard, whatever state it is in
+mkdir -p "$JOBS/job-abandoned"
+git update-ref refs/pr-refresh-jobs/job-abandoned "$(git rev-parse HEAD)"
+pub job-abandoned 81 j-slow "$H"
+check "a job with no result is not published" line "SKIPPED 81 (job job-abandoned has no readable result)"
+disc job-abandoned
+check "and discarding it clears the ref and the folder" test -z "$(job_ref job-abandoned)" -a ! -e "$JOBS/job-abandoned"
+
+# -- the holder's merge: --merge-only
+no_drift
+pr OPEN j-mo MERGEABLE - false -
+H=$(tip_now j-mo)
+run --merge-only 7
+check "a pull request out of the queue is merged and pushed" line "REFRESHED 7 (merge only*"
+check "as the merge of its head and main" test "$(parents_of "$(tip_now j-mo)")" == "$(tip_now j-mo) $H $B2"
+check "the pull request was read once" test "$(wc -l <"$FAKE_GH/pr-reads")" == 1
+check "no queue action, enqueue, re-run or mutation" not_called
+check "no worktree or ref is left" no_leftovers
+pr OPEN j-mo MERGEABLE - false -
+run --merge-only 7
+check "one that holds main is left alone" line "SKIPPED 7 (up to date with main)"
+check "and nothing is called" not_called
+
+pr OPEN j-mo-queue MERGEABLE QUEUED false -
+H=$(tip_now j-mo-queue)
+run --merge-only 7
+check "a queue entry is left alone" line "SKIPPED 7 (in the merge queue as queued: settle that first)"
+pr OPEN j-mo-unmergeable CONFLICTING UNMERGEABLE false -
+H2=$(tip_now j-mo-unmergeable)
+run --merge-only 7
+check "an unmergeable one is not taken out of the queue" line "SKIPPED 7 (in the merge queue as unmergeable*"
+check "nothing is dequeued" not_called
+check "and neither branch moved" test "$(tip_now j-mo-queue)/$(tip_now j-mo-unmergeable)" == "$H/$H2"
+pr OPEN j-mo-auto MERGEABLE - true -
+H=$(tip_now j-mo-auto)
+run --merge-only 7
+check "auto-merge on is left alone" line "SKIPPED 7 (auto-merge is on: turn it off first)"
+check "and the branch is untouched" test "$(tip_now j-mo-auto)" == "$H"
+pr OPEN j-mo-dropped MERGEABLE - false failed_checks
+run --merge-only 7
+check "one the queue dropped is merged" line "REFRESHED 7 (merge only*"
+check "and not put back: that is the holder's to decide" not_called
+printf 'OPEN\ttrue\tmain\tj-mo-fork\t%s\tMERGEABLE\t-\tfalse\t-\tPR_node\n' "$(tip_now j-mo-fork)" >"$FAKE_GH/pr"
+H=$(tip_now j-mo-fork)
+run --merge-only 7
+check "a pull request from a fork is left alone" line "SKIPPED 7 (from a fork)"
+check "whatever the name of its branch" test "$(tip_now j-mo-fork)" == "$H"
+printf 'OPEN\tfalse\trelease\tj-mo-fork\t%s\tMERGEABLE\t-\tfalse\t-\tPR_node\n' "$H" >"$FAKE_GH/pr"
+run --merge-only 7
+check "one that does not target main is left alone" line "SKIPPED 7 (base is release, not main)"
+pr OPEN main MERGEABLE - false -
+run --merge-only 7
+check "main is never pushed to" line "SKIPPED 7 (main is never pushed to)"
+pr MERGED j-mo-fork MERGEABLE - false -
+run --merge-only 7
+check "a merged pull request is skipped" line "SKIPPED 7 (merged)"
+run --merge-only seven
+check "and a name is no pull request" line "SKIPPED seven (not a pull request number)"
+
+pr OPEN j-mo-moved MERGEABLE - false -
+H=$(tip_now j-mo-moved)
+builder_push j-mo-moved
+run --merge-only 7
+check "a branch that moved since the pull request was read is not merged" line "SKIPPED 7 (the branch moved: it was at $H*"
+check "the builder's push stands" test "$(tip_now j-mo-moved)" != "$H"
+
+no_drift
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+pr OPEN j-mo-race MERGEABLE - false -
+H=$(tip_now j-mo-race)
+rm -f "$T/during-done"
+DURING_BRANCH=j-mo-race FAKE_DURING=$T/during-push.sh run --merge-only 7
+check "a builder who pushes while the tables are rebuilt is not overwritten" line "SKIPPED 7 (push refused*"
+check "their commit stays the head" test "$(git -C "$T/origin.git" log -1 --format=%s j-mo-race)" == during
+check "and the merge was not pushed" bash -c '! git -C "$1" merge-base --is-ancestor "$2" j-mo-race' _ "$T/origin.git" "$B2"
+no_drift
+
+git -C "$OTHER" fetch -q origin && git -C "$OTHER" switch -q -C j-mo-source origin/j-mo-source &&
+    echo "class Source { int a = 30; }" >"$OTHER/Majik.Core/Source.cs" && git -C "$OTHER" add -A && git -C "$OTHER" commit -qm src && git -C "$OTHER" push -q origin j-mo-source
+printf 'OPEN\tfalse\tmain\tj-mo-source\t%s\tCONFLICTING\t-\tfalse\t-\tPR_node\n' "$(tip_now j-mo-source)" >"$FAKE_GH/pr"
+H=$(tip_now j-mo-source)
+echo 'class Source { int a = 31; }' >Majik.Core/Source.cs
+git commit -qam 'main moves the source' && git push -q origin main
+B3=$(git rev-parse main)
+run --merge-only 7
+check "a conflict in source needs an agent" line "NEEDS-AGENT 7 *Majik.Core/Source.cs*"
+check "and the branch is untouched" test "$(tip_now j-mo-source)" == "$H"
+
+pr OPEN j-mo-dry MERGEABLE - false -
+H=$(tip_now j-mo-dry)
+run --dry-run --merge-only 7
+check "a dry run says what it would do" line "REFRESHED 7 (merge only(dry run: nothing pushed))"
+check "and pushes nothing" test "$(tip_now j-mo-dry)" == "$H"
+check "main was never pushed to by any of it" test "$(tip_now main)" == "$B3"
+check "no job left a ref behind" test -z "$(git for-each-ref refs/pr-refresh-jobs)"
+check "no worktree, ref or temporary folder is left at the end" no_leftovers
 
 if ((failures)); then
     echo "pr-refresh: $failures check(s) failed"
