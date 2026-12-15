@@ -134,18 +134,15 @@ internal static class CatalogDemand
         }
     }
 
-    internal static string Report(Demand[] demand, Deck[] decks, AbilityCatalog.Result catalog, string folder,
-        bool all = false)
+    internal static string Report(Demand[] demand, Deck[] decks, AbilityCatalog.Result catalog, bool all = false)
     {
         var header = AbilityCatalog.NextHeader.Split('\t').ToList();
         int Column(string name) => header.IndexOf(name);
-        var units = File.ReadLines(Path.Combine(folder, "next.tsv")).Skip(1)
+        var units = AbilityCatalog.FormatNext(catalog).Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1)
             .Select(l => l.Split('\t')).Select(f => new Unit(f[Column("unit")], f[Column("unit text")],
                 int.Parse(f[Column("rank")], CultureInfo.InvariantCulture), f[Column("unlocks")], f[Column("completes")], f[Column("share")])).ToArray();
-        // The saved order must describe this catalog's units; stale input would silently omit new work.
-        if (!units.Select(u => u.Id).ToHashSet(StringComparer.Ordinal).SetEquals(catalog.Next.Select(u => u.Id)))
-            throw new InvalidDataException("next.tsv does not match this build. Refresh the ability catalog before reporting demand.");
-        var dependencies = File.ReadLines(Path.Combine(folder, "rows.tsv")).Skip(1).Select(l => l.Split('\t'))
+        var dependencies = AbilityCatalog.FormatRows(catalog).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Skip(1).Select(l => l.Split('\t'))
             .Where(f => f[12].Length > 0).ToDictionary(f => f[0], f => IssueIds(f[12]), StringComparer.Ordinal);
         var ranked = units.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
         var rows = catalog.Rows.ToDictionary(r => r.Text, StringComparer.Ordinal);
