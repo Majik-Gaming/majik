@@ -337,4 +337,111 @@ public sealed class BlockingPairInAGameTests
         Assert.Equal(20, game.Bob.LifeTotal);
         Assert.Equal(ZoneType.Graveyard, bears.Zone);
     }
+
+    // CR 708.2a: a face-down creature is a colorless 2/2 with no name or subtypes, and the filter reads it so.
+    [Fact]
+    public void AFaceDownBlockerIsJudgedAsTheColorlessNamelessCreatureItIs()
+    {
+        using var game = new TestGame();
+        var raiders = Put(game, game.Alice, "Mudbrawler Raiders");   // can't be blocked by blue creatures
+        var juggernaut = Put(game, game.Alice, "Juggernaut");        // can't be blocked by Walls
+        var steel = Put(game, game.Alice, "Steel Leaf Champion");    // can't be blocked by creatures with power 2 or less
+        var merfolk = Put(game, game.Bob, "Merfolk of the Pearl Trident");
+        var wall = Put(game, game.Bob, "Wall of Stone");
+        var giant = Put(game, game.Bob, "Hill Giant");
+        Assert.False(Allowed(game, raiders, merfolk));
+        Assert.False(Allowed(game, juggernaut, wall));
+        Assert.True(Allowed(game, steel, giant));
+        merfolk.MarkFaceDown();
+        wall.MarkFaceDown();
+        giant.MarkFaceDown();
+        Assert.True(Allowed(game, raiders, merfolk), "face down it is colorless");
+        Assert.True(Allowed(game, juggernaut, wall), "face down it is no Wall");
+        Assert.False(Allowed(game, steel, giant), "face down it is a 2/2, whatever its face says");
+        giant.TurnFaceUp();
+        Assert.True(Allowed(game, steel, giant));
+    }
+
+    // CR 509.1b, 613.4: "less power than this creature" is judged on the powers at declaration, and equal power is no less.
+    [Fact]
+    public void LessPowerThanTheAttackerIsJudgedOnTheCurrentPowers()
+    {
+        using var game = new TestGame();
+        var wurm = Put(game, game.Alice, "Battering Wurm");
+        var power = wurm.GetEffectivePower();
+        var same = Put(game, game.Bob, "Serra Angel");
+        var less = Put(game, game.Bob, "Hill Giant");
+        Assert.Equal(4, same.GetEffectivePower());
+        Assert.Equal(power, same.GetEffectivePower());
+        Assert.True(Allowed(game, wurm, same));
+        Assert.False(Allowed(game, wurm, less));
+        var pump = PtEffects.PumpUntilEndOfTurn(less, 1, 1);
+        game.Services.Effects.Register(pump);
+        Assert.True(Allowed(game, wurm, less), "power equal to the attacker's is not less");
+        var shrink = PtEffects.PumpUntilEndOfTurn(same, -1, -1);
+        game.Services.Effects.Register(shrink);
+        Assert.False(Allowed(game, wurm, same));
+        game.Services.Effects.Unregister(shrink);
+        Assert.True(Allowed(game, wurm, same));
+    }
+
+    // CR 509.1c: a requirement is obeyed as far as the restrictions allow, and no further.
+    [Fact]
+    public void ARequirementIsObeyedOnlyWithBlockersTheRestrictionAllows()
+    {
+        using var game = new TestGame();
+        var steel = Put(game, game.Alice, "Steel Leaf Champion");
+        game.Services.Effects.Register(AbilityEffects.Grant(steel, "MustBeBlockedByAllAble"));
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var small = BlockingRestrictionInAGameTests.Request(game, game.Bob, steel);
+        Assert.Equal(0, small.RequirementsToObey);
+        Assert.Null(small.Check(BlockPlan.None));
+        Assert.NotNull(small.Check(Block(steel, bears)));
+
+        var giant = Put(game, game.Bob, "Hill Giant");
+        var request = BlockingRestrictionInAGameTests.Request(game, game.Bob, steel);
+        Assert.Equal(1, request.RequirementsToObey);
+        Assert.NotNull(request.Check(BlockPlan.None));
+        Assert.Null(request.Check(Block(steel, giant)));
+        Assert.NotNull(request.Check(Block(steel, bears)));
+        Assert.Equal([giant], request.Repair(BlockPlan.None).Blockers.Select(d => d.Blocker));
+    }
+
+    // CR 702.110b, 509.1b: menace and a restriction both have to be satisfied by the blockers together.
+    [Fact]
+    public void MenaceNeedsTwoBlockersThatAreBothAllowed()
+    {
+        using var game = new TestGame();
+        var steel = Put(game, game.Alice, "Steel Leaf Champion");
+        game.Services.Effects.Register(AbilityEffects.Grant(steel, "Menace"));
+        var giant = Put(game, game.Bob, "Hill Giant");
+        var angel = Put(game, game.Bob, "Serra Angel");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var request = BlockingRestrictionInAGameTests.Request(game, game.Bob, steel);
+        Assert.NotNull(request.Check(Block(steel, giant)));
+        Assert.Null(request.Check(Block(steel, giant, angel)));
+        Assert.NotNull(request.Check(Block(steel, giant, bears)));
+    }
+
+    // A simulated copy of the game judges every pair as the game does, a this-turn rule included.
+    [Fact]
+    public void ASimulatedCopyJudgesEveryPairAsTheGameDoes()
+    {
+        using var game = new TestGame();
+        var steel = Put(game, game.Alice, "Steel Leaf Champion");
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(RuleEffects.CantBeBlockedByThisTurn(bears, ObjectFilter.Is(Cards.Types.CardType.Artifact)));
+        var foes = new[] { "Grizzly Bears", "Hill Giant", "Wall of Wood", "Juggernaut" }.Select(n => Put(game, game.Bob, n)).ToArray();
+
+        var copy = Majik.Core.Simulation.GameStateCloner.Clone(game.Players);
+        foreach (var attacker in new[] { steel, bears })
+            foreach (var blocker in foes)
+            {
+                var expected = BlockLegality.CanBlock(blocker, attacker, out _, game.Services.Effects);
+                var copied = BlockLegality.CanBlock((Permanent)copy.CardMap[blocker.InstanceId], (Permanent)copy.CardMap[attacker.InstanceId], out _);
+                Assert.True(expected == copied, $"{blocker.Name} blocks {attacker.Name}: the game says {expected}, its copy {copied}");
+            }
+        Assert.False(BlockLegality.CanBlock((Permanent)copy.CardMap[foes[3].InstanceId], (Permanent)copy.CardMap[bears.InstanceId], out _));
+        Assert.False(BlockLegality.CanBlock((Permanent)copy.CardMap[foes[0].InstanceId], (Permanent)copy.CardMap[steel.InstanceId], out _));
+    }
 }
