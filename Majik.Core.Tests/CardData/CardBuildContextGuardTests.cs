@@ -93,14 +93,45 @@ public sealed class CardBuildContextGuardTests
         if (directMana > 0) deckMana.Should().Be(directMana, $"{name}'s factory gives its mana abilities; the binders must not add more");
 
         // Rule 702.92a. The deck binder supplies the printed trigger in addition to the factory's abilities.
-        var livingWeapon = KeywordBinder.PrintedKeywords(entity!).Any(kw => kw.Name == EquipmentEntry.LivingWeapon) ? 1 : 0;
+        var printedAbilities = KeywordBinder.PrintedKeywords(entity!);
+        var livingWeapon = printedAbilities.Any(kw => kw.Name == EquipmentEntry.LivingWeapon) ? 1 : 0;
         Abilities(deck).OfType<TriggeredAbility>().Count(a => a.KeywordName == EquipmentEntry.LivingWeapon)
             .Should().Be(livingWeapon);
         Abilities(direct).OfType<TriggeredAbility>().Should().NotContain(a => a.KeywordName == EquipmentEntry.LivingWeapon);
 
-        Abilities(deck).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true })
-            .Should().Be(Abilities(direct).Count(a => a is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true }) + livingWeapon,
-                $"{name} must keep its factory abilities and get its printed living weapon trigger once");
+        if (deck is Creature)
+            PrintedKeywordsGuardTests.NumberedInstancesMatch(printedAbilities, deck.Abilities).Should().BeTrue();
+        Abilities(deck).Count(CountedFactoryAbility).Should().Be(Abilities(direct).Count(CountedFactoryAbility) + livingWeapon,
+            $"{name} must keep its factory abilities and get its printed living weapon trigger once");
+    }
+
+    private static bool CountedFactoryAbility(object ability) =>
+        ability is not IManaAbility and not KeywordAbility and not ProtectionAbility { FromCardData: true }
+        && (ability is not TriggeredAbility { KeywordName: { } keyword } || !KeywordTriggers.RequiresValue(keyword));
+
+    [Fact]
+    public void DeckBinderReconcilesNumberedInstancesWithoutCountingLayerSixGrants()
+    {
+        using var game = new TestGame();
+        var bearer = (Permanent)game.Place(game.Alice, "Devoted Retainer");
+        var context = game.Services;
+        var entity = new CardEntity { OracleText = "Bushido 1\nBushido 2, Bushido 2", Keywords = "[\"Bushido\"]" };
+        var grant = AbilityEffects.Gains(bearer, GrantedAbility.Keyword("Bushido", 2));
+        context.Effects.Register(grant);
+        var before = context.Triggers.RegisteredCount;
+        // Seed a surplus numeric trigger as well as an intrinsic marker with the wrong value.
+        bearer.AddAbility(KeywordTriggers.Build("Bushido", bearer, game.Alice, 1));
+        bearer.AddAbility(new KeywordAbility("Bushido", bearer, game.Alice, 9));
+
+        for (var i = 0; i < 2; i++)
+        {
+            KeywordBinder.Bind(bearer, entity, game.Alice, context.Effects);
+            var granted = context.Effects.GrantedAbilityObjects(bearer, includeCopied: false);
+            PrintedKeywordsGuardTests.NumberedInstancesMatch(KeywordBinder.PrintedKeywords(entity),
+                bearer.Abilities.Where(a => granted?.Contains(a) != true)).Should().BeTrue();
+            bearer.Abilities.OfType<TriggeredAbility>().Where(t => t.KeywordValue == 2).Should().HaveCount(3);
+            context.Triggers.RegisteredCount.Should().Be(before + 2);
+        }
     }
 
     [Fact]

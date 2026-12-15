@@ -49,12 +49,13 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var parts = await TotalCostPayments.ChooseAsync(
             card, caster, agent, ctx, proposal.Total!.Mana, proposal.Additional, alternative,
             choice => new ManaAvailability(paymentContext)
-                .CanPayWithAnySource(choice.Rest, choice.ReserveIn(spend), card),
+                .CanPayWithAnySource(Matched(proposal.Total, choice.Rest), choice.ReserveIn(spend), card),
             ct).ConfigureAwait(false);
         var additional = proposal.Additional.AddRange(parts);
         var total = proposal.Total.PaidWith(parts);
         if (parts.Count > 0) total = total.WithSpend(CastSpend.For(card, caster, alternative, additional, proposal.X));
         RequireEachPartPaysOneMana(card, total);
+        total = LeavingWhatCanBePaid(total, new ManaAvailability(paymentContext), card);
 
         var cost = total;
         var plan = PaymentPlan.Empty;
@@ -106,7 +107,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
                 () => CanPayOption(proposal, context)).Any()) return proposal;
             return new(proposal, $"Cannot cast {proposal.Card.Name}: no payable cost option (CR 601.2b).");
         }
-        if (CanPay(proposal, context, proposal.Total!)) return proposal;
+        if (CanPayBeforeAnnouncement(proposal, context, proposal.Total!)) return proposal;
         return new(proposal,
             $"Cannot cast {proposal.Card.Name}: its total cost {proposal.Total!.Mana.ToBraceString()} cannot be paid (CR 601.2g-h).");
     }
@@ -114,44 +115,77 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     internal static bool CanPayOption(CastProposal proposal, CastDryContext context, bool skipMana = false)
     {
         var total = DetermineTotalCost.Cheapest(proposal, context);
-        return CanPay(proposal, context, skipMana ? total.WithoutMana() : total);
+        return CanPayBeforeAnnouncement(proposal, context, skipMana ? total.WithoutMana() : total);
     }
 
-    private static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total)
+    private static bool CanPayBeforeAnnouncement(CastProposal proposal, CastDryContext context, TotalCost total) =>
+        proposal.Announced is null && AnnouncedSymbols.In(total.Mana) && AnnounceChoices.MayAnnounceSymbols(proposal)
+            ? AnnounceChoices.PayableAnnouncements(proposal, context, total.Mana).Any()
+            : CanPay(proposal, context, total);
+
+    internal static bool CanPay(CastProposal proposal, CastDryContext context, TotalCost total)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
-        if (Pays(total.Match, spend)) return true;
-        foreach (var plan in TotalCostPayments.Plans(card, caster, total.Mana, alternative))
-        {
-            var rest = total.SpendAsAnyColor ? plan.Rest.WithColoredFoldedToGeneric() : plan.Rest;
-            if (Pays(rest, plan.ReserveIn(spend))) return true;
-        }
+        if (total.PaidAnotherWay.IsEmpty) return CanFinish(total.Mana, null);
+
+        // A caller may have named creatures up front. A branch cannot
+        // discard those taps or substitute another creature.
+        if (PartPaymentProblem(total) is not null) return false;
+        foreach (var left in TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay))
+            if (CanFinish(left, total.PaidAnotherWay)) return true;
         return false;
+
+        bool CanFinish(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
+        {
+            if (Pays(Matched(total, left), spend)) return true;
+            foreach (var plan in TotalCostPayments.Plans(card, caster, left, alternative, already))
+                if (Pays(Matched(total, plan.Rest), plan.ReserveIn(spend))) return true;
+            return false;
+        }
 
         bool Pays(ManaCost mana, Mana.ManaSpendContext under) =>
             context.Mana.CanPayWithAnySource(mana, under, card);
+    }
+
+    private static ManaCost Matched(TotalCost total, ManaCost rest) =>
+        total.SpendAsAnyColor ? rest.WithColoredFoldedToGeneric() : rest;
+
+    /// <summary>CR 702.51a — where what pays part of the total can leave
+    /// different mana, the first the payer's mana pays; the first of them when
+    /// it pays none, and the cast is then reversed at the mana payment.</summary>
+    private static TotalCost LeavingWhatCanBePaid(TotalCost total, ManaAvailability mana, ICard card)
+    {
+        if (total.PaidAnotherWay.IsEmpty) return total;
+        var rests = TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay);
+        if (rests.Count == 1) return total;
+        var rest = rests.FirstOrDefault(left => mana.CanPayWithAnySource(Matched(total, left), total.Spend, card));
+        return total.Leaving(rest ?? rests[0]);
     }
 
     /// <summary>CR 601.2h — each exiled card or tapped permanent pays one mana:
     /// a payment that names more than the total has mana for is refused.</summary>
     private static void RequireEachPartPaysOneMana(ICard card, TotalCost total)
     {
+        if (PartPaymentProblem(total) is { } why)
+            throw new InvalidOperationException($"Cannot cast {card.Name}: {why}");
+        // The number delve exiles, for a permanent that counts them as it
+        // enters (Murktide Regent).
+        foreach (var part in total.PaidAnotherWay)
+            if (part is DelveCost delve && card is Card concrete) concrete.SetPendingDelveExiledCount(delve.ReductionAmount);
+    }
+
+    private static string? PartPaymentProblem(TotalCost total)
+    {
         var left = total.Mana;
         foreach (var part in total.PaidAnotherWay)
         {
-            var rest = part.PayPartOf(left);
-            if (left.CheapestTotal - rest.CheapestTotal != part.PaidWith.Count)
-            {
-                throw new InvalidOperationException(
-                    $"Cannot cast {card.Name}: {part.Description} names {part.PaidWith.Count} to pay with, "
-                    + $"but only {left.CheapestTotal - rest.CheapestTotal} mana of {left} can be paid that way (CR 601.2h).");
-            }
-            left = rest;
-            // The number delve exiles, for a permanent that counts them as it
-            // enters (Murktide Regent).
-            if (part is DelveCost delve && card is Card concrete) concrete.SetPendingDelveExiledCount(delve.ReductionAmount);
+            var paid = part.ManaPaid(left);
+            if (paid != part.PaidWith.Count)
+                return $"{part.Description} names {part.PaidWith.Count} to pay with, "
+                    + $"but only {paid} mana of {left} can be paid that way (CR 601.2h).";
+            left = part.PayPartOf(left);
         }
+        return null;
     }
-
 }
