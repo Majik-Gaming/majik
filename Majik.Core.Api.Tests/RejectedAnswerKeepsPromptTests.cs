@@ -347,6 +347,7 @@ public class RejectedAnswerKeepsPromptTests
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly IDisposable _facadeSubscription;
         private int _agentOffers;
+        private int _agentPrompts;
 
         public GameFacade Facade { get; } = GameFacade.Create("Alice", "Bob",
             Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest")).ToList(),
@@ -358,6 +359,7 @@ public class RejectedAnswerKeepsPromptTests
         /// <summary>How many times Alice's agent announced a bottom offer to the
         /// observer attached before the start.</summary>
         public int AgentOffers => Volatile.Read(ref _agentOffers);
+        public int AgentPrompts => Volatile.Read(ref _agentPrompts);
         public int FacadeOffers => FacadePrompts.Count(p => p.ExpectedKinds.Contains(nameof(ChooseCardsToBottomCommand)));
         public Task Delivered => _delivered.Task.WaitAsync(HangGuard.Bound);
 
@@ -370,6 +372,7 @@ public class RejectedAnswerKeepsPromptTests
             _facadeSubscription = Facade.SubscribePrompts(FacadePrompts.Enqueue);
             Alice.PromptRequested += kinds =>
             {
+                Interlocked.Increment(ref _agentPrompts);
                 if (!kinds.Contains(typeof(ChooseCardsToBottomCommand))) return;
                 Interlocked.Increment(ref _agentOffers);
                 _delivered.TrySetResult();
@@ -416,28 +419,36 @@ public class RejectedAnswerKeepsPromptTests
     /// <summary>The wrong-count answer is rejected, the one offer stays pending
     /// unchanged and nothing was published again; then a correct answer moves one
     /// card to the library bottom and the game resumes.</summary>
-    private static async Task RejectThenResumeAsync(BottomOffer offer)
+    private static async Task RejectThenResumeAsync(BottomOffer offer, bool rejectBeforeDelivery = false)
     {
+        if (!rejectBeforeDelivery) await offer.Delivered;
         var facade = offer.Facade;
         var alice = offer.Alice;
         var kinds = alice.ExpectedCommandKinds!.ToList();
         var payload = alice.PendingPayload;
         var hand = facade.Alice.Zones.Hand.GetCards().ToList();
+        var libraryCount = facade.Alice.Zones.Library.GetCards().Count();
+        var agentPrompts = offer.AgentPrompts;
+        var facadePrompts = offer.FacadePrompts.Count;
 
         var bad = () => facade.SubmitAsync(new ChooseCardsToBottomCommand(Array.Empty<Guid>()) { PlayerId = facade.Alice.Id });
         await bad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*chosen, 1 needed*");
+        alice.HasPending.Should().BeTrue();
         alice.ExpectedCommandKinds.Should().Equal(kinds, "the same prompt is still pending");
         alice.PendingPayload.Should().BeSameAs(payload, "the payload is untouched");
+        offer.AgentPrompts.Should().Be(agentPrompts, "rejection must not announce any new prompt");
+        offer.FacadePrompts.Count.Should().Be(facadePrompts);
 
-        // The agent's observers were told once, before or after the rejection:
-        // wait for that delivery, not for a time.
+        if (rejectBeforeDelivery) offer.Release();
         await offer.Delivered;
         offer.AgentOffers.Should().Be(1, "the bottom offer was announced to the agent's observers exactly once");
         offer.FacadeOffers.Should().Be(1, "the bottom offer was published to the facade's observers exactly once");
 
         await facade.SubmitAsync(new ChooseCardsToBottomCommand(new[] { hand[0].InstanceId }) { PlayerId = facade.Alice.Id });
-        (alice.HasPending || offer.Bob.HasPending).Should().BeTrue("the game moved on to its next decision");
-        (alice.ExpectedCommandKinds?.Contains(typeof(ChooseCardsToBottomCommand)) ?? false).Should().BeFalse();
+        alice.HasPending.Should().BeFalse();
+        offer.Bob.ExpectedCommandKinds.Should().Equal(typeof(MulliganCommand));
+        facade.Alice.Zones.Hand.GetCards().Should().HaveCount(hand.Count - 1);
+        facade.Alice.Zones.Library.GetCards().Should().HaveCount(libraryCount + 1);
         facade.Alice.Zones.Hand.ContainsCard(hand[0]).Should().BeFalse("CR 103.4 — the chosen card left the hand");
         facade.Alice.Zones.Library.ContainsCard(hand[0]).Should().BeTrue("CR 103.4 — it went to the library bottom");
         facade.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(hand[0], "CR 103.4 — the bottom of the library");
@@ -471,12 +482,7 @@ public class RejectedAnswerKeepsPromptTests
         offer.AgentOffers.Should().Be(0, "precondition: the submitter resumed before the agent's observers were told");
         offer.FacadeOffers.Should().Be(1, "the facade published the offer before it released the submitter");
 
-        var bad = () => offer.Facade.SubmitAsync(new ChooseCardsToBottomCommand(Array.Empty<Guid>()) { PlayerId = offer.Facade.Alice.Id });
-        await bad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*chosen, 1 needed*");
-        offer.AgentOffers.Should().Be(0, "the rejection announced nothing");
-        offer.Release();
-
-        await RejectThenResumeAsync(offer);
+        await RejectThenResumeAsync(offer, rejectBeforeDelivery: true);
     }
 
     [Fact]
@@ -492,9 +498,33 @@ public class RejectedAnswerKeepsPromptTests
         offer.Alice.PromptRequested += _ => Interlocked.Increment(ref late);
         offer.Release();
 
-        await offer.Delivered;
         await RejectThenResumeAsync(offer);
         late.Should().Be(0, "an observer attached once the offer was pending is never told of that offer");
+    }
+
+    [Fact]
+    public async Task SubscriptionChangesDuringDeliveryApplyToTheNextPrompt()
+    {
+        var seen = new List<string>();
+        void Original(IReadOnlyList<Type> kinds) => seen.Add("original");
+        void ChangeObservers(IReadOnlyList<Type> kinds)
+        {
+            _agent.PromptRequested -= ChangeObservers;
+            _agent.PromptRequested -= Original;
+            _agent.PromptRequested += _ => seen.Add("replacement");
+        }
+        _agent.PromptRequested += ChangeObservers;
+        _agent.PromptRequested += Original;
+
+        var first = _agent.ChooseMulliganAsync(Ctx(), [], 0);
+        seen.Should().Equal("original");
+        _agent.Submit(Cmd(new MulliganCommand(Keep: false)));
+        await first.WaitAsync(HangGuard.Bound);
+
+        var second = _agent.ChooseMulliganAsync(Ctx(), [], 1);
+        seen.Should().Equal("original", "replacement");
+        _agent.Submit(Cmd(new MulliganCommand(Keep: true)));
+        await second.WaitAsync(HangGuard.Bound);
     }
 
     [Fact]

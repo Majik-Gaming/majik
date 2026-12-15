@@ -155,7 +155,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// the engine loop — handlers must not block. A prompt is announced to
     /// the subscribers present when it became pending, never to one that
     /// subscribes afterwards, however soon a released submitter resumes.</summary>
-    public event Action<IReadOnlyList<Type>>? PromptRequested;
+    public event Action<IReadOnlyList<Type>>? PromptRequested
+    {
+        add { lock (_closeLock) _promptRequested += value; }
+        remove { lock (_closeLock) _promptRequested -= value; }
+    }
+
+    private Action<IReadOnlyList<Type>>? _promptRequested;
 
     public void Submit(GameCommand command) => Submit(command, null);
 
@@ -2552,16 +2558,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             if (_pending != null)
                 throw new InvalidOperationException("A prompt is already pending.");
 
-            // The audience of this prompt is whoever subscribed before it became
-            // pending. Read before _pending is published, so a subscriber that
-            // sees the prompt pending (a submitter the facade releases in
-            // PromptRaised, or a test reading ExpectedCommandKinds) can only be
-            // later than this read and is never told of a prompt it already saw.
-            subscribers = PromptRequested;
-
             // Freeze the mixed prefix before a racing submission can append.
             accepted = HostLog?.Count ?? 0;
             attempt = channel?.AttemptFor(this, ct) ?? 0;
+            // Subscriptions take the same seat lock. None can finish between
+            // this snapshot and publication of the pending prompt. Invoke the
+            // immutable delegate outside the locks, after the facade callback.
+            subscribers = _promptRequested;
             _pendingAttempt = attempt;
             _pending = tcs;
             _pendingKinds = acceptedKinds;
