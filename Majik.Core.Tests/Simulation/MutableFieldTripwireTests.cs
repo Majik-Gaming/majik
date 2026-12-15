@@ -201,6 +201,7 @@ public sealed class MutableFieldTripwireTests
             "SpellsCastThisTurn",       // COPIED (clone.SpellsCastThisTurn = SpellsCastThisTurn)
             "InstantAndSorcerySpellsCastThisTurn", // COPIED
             "CardsDrawnThisTurn",       // COPIED
+            "DealtDeck",                // SHARED-IMMUT (CloneEmpty: the list the seat was dealt, CR 401.2; SeatLibrary.Redeal replaces it in a sampled world)
             "_spellCostReductions",     // COPIED (AddRange of immutable ability refs)
             "Replacements",             // SET BY THE SANDBOX: SandboxGame attaches its own bus to each cloned player
             "Ring",                     // COPIED: the copy's own RingState, rebound in RebindBehaviour (#5823; CR 701.54)

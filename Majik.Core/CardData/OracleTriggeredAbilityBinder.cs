@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -354,6 +355,21 @@ public static class OracleTriggeredAbilityBinder
         // (e.g. "Ragavan, Nimble Pilferer" → match both "Ragavan" and the
         // full name) with `~`.
         var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
+        if (PumpUntilEndOfTurnFamily.MayRead(text))
+        {
+            var entryPump = new PumpUntilEndOfTurnFamily();
+            var paragraphs = text.Split('\n');
+            for (var i = 0; i < paragraphs.Length; i++)
+            {
+                if (entryPump.Read(entity, paragraphs[i]) is not { } reading
+                    || PumpUntilEndOfTurnFamily.EntersFrame(reading) is not { } pump) continue;
+                // CR 603.3d, 608.2b: the typed frame keeps the target chosen on the stack.
+                // Consume the whole paragraph so the legacy ETB scan cannot bind it again.
+                paragraphs[i] = "";
+                yield return pump.Build(source, ctrl);
+            }
+            text = string.Join('\n', paragraphs);
+        }
         if (!string.IsNullOrEmpty(entity.Name))
         {
             text = text.Replace(entity.Name, "~");

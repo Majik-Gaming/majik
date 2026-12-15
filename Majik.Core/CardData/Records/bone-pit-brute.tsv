@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bone Pit Brute	hash	2183931af86ed134	
+Bone Pit Brute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Cyclops 4/5
+Bone Pit Brute	1	family:combat-keyword(menace)	Menace
+Bone Pit Brute	2	family:pump-until-end-of-turn(enters;4;0)	When this creature enters, target creature gets +4/+0 until end of turn.

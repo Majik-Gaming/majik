@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kinsbaile Skirmisher	hash	ab09840f648ff291	
+Kinsbaile Skirmisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Soldier 2/2
+Kinsbaile Skirmisher	1	family:pump-until-end-of-turn(enters;1;1)	When this creature enters, target creature gets +1/+1 until end of turn.

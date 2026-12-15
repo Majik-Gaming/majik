@@ -173,6 +173,9 @@ internal sealed class SimRebinder
         typeof(System.Globalization.CultureInfo),
         // A card's legality per format (CardEntity.Legalities), shared by the pool.
         typeof(System.Collections.Frozen.FrozenDictionary<string, string>),
+        // CR 401.2 — the list a player was dealt: ids and printed values, written
+        // once as it is built. A copy of the game has the same list.
+        typeof(Majik.Core.Cards.DealtDeck),
     ];
 
     /// <summary>The treatment of <paramref name="t"/> (cached).</summary>
