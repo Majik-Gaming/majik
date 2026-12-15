@@ -54,6 +54,23 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
             : Array.IndexOf(NumberWords, n.ToLowerInvariant()) + 1;
     }
 
+    private static MatchCollection OptionalPhrases(string? oracle) =>
+        PrintedUpTo.Matches(PrintedTargetPhrase.RulesWithKeywordTargets(oracle));
+
+    [Theory]
+    [InlineData("Support 2", 2)]
+    [InlineData("When this creature enters, support 6.", 6)]
+    [InlineData("Tap up to two target creatures.", 2)]
+    [InlineData("Soulshift 4, soulshift 4 (You may return up to one target Spirit card.)", 0)]
+    public void OptionalPhrasesUseRulesAndKeywordRequirements(string text, int maximum)
+    {
+        var phrases = OptionalPhrases(text);
+        if (maximum == 0)
+            phrases.Should().BeEmpty();
+        else
+            PrintedNumber(phrases.Should().ContainSingle().Subject).Should().Be(maximum);
+    }
+
     /// <summary>Cards that print "up to N target" but are known not to carry an
     /// optional requirement yet, each with its open issue. Shrink-only.</summary>
     private static readonly IReadOnlyDictionary<string, string> KnownGaps =
@@ -179,20 +196,22 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
     {
         var byCard = AllRequests().GroupBy(f => f.Card).ToDictionary(g => g.Key, g => g.Select(f => f.Asked).ToList());
         var printed = Live.Value.Cards.Keys
-            .Where(n => PrintedUpTo.IsMatch(Repo.GetByName(n)?.OracleText ?? ""))
-            .Order(StringComparer.Ordinal).ToList();
+            .Order(StringComparer.Ordinal)
+            .Select(name => (Name: name, Phrases: OptionalPhrases(Repo.GetByName(name)?.OracleText)))
+            .Where(card => card.Phrases.Count > 0)
+            .ToDictionary(card => card.Name, card => card.Phrases, StringComparer.Ordinal);
         output.WriteLine($"CLASS implemented cards printing \"up to N target\": {printed.Count}");
         printed.Count.Should().BeGreaterThan(20, "the scan must reach the class");
 
         bool Optional(string n)
         {
-            var phrases = PrintedUpTo.Matches(Repo.GetByName(n)!.OracleText!);
+            var phrases = printed[n];
             var optional = byCard.GetValueOrDefault(n)?.Where(r => r.MinTargets == 0 && r.MaxTargets > 0).ToList();
             return optional is { Count: > 0 }
                 && optional.Count >= phrases.Count
                 && optional.Max(r => r.MaxTargets) >= phrases.Max(PrintedNumber);
         }
-        var missing = printed
+        var missing = printed.Keys
             .Where(n => !KnownGaps.ContainsKey(n) && !AtLeastOne.ContainsKey(n) && !Optional(n))
             .ToList();
         foreach (var n in missing)
@@ -201,6 +220,6 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
             "that takes zero targets, and one that takes N different ones");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_UP_TO_TARGET_GAPS") == "1")
             Ratchet.Prune("Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv",
-                row => !printed.Contains(row[0]) || Optional(row[0]));
+                row => !printed.ContainsKey(row[0]) || Optional(row[0]));
     }
 }

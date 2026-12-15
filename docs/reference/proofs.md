@@ -27,6 +27,8 @@ For an example where a proved line belongs to a card that still fails the deck c
 
 `bushido` (#5993) reads fixed printed Bushido on one-face creatures and keeps repeated instances in order (CR 702.45). Its games check each firing and its bonus through cleanup, including changed control, three seats, a token copy, a source that leaves, and regeneration. Generated definitions use `WithKeyword(name, value)` for fixed values supported by the keyword trigger registry. Every other line on a card still needs its own proof.
 
+`soulshift` (#5995) reads fixed positive values on single-face permanents. It keeps each instance in printed order (CR 702.46a–b). The games check the controller at death (CR 603.10a), mana-value limits, independent targets after simultaneous deaths, and held targets that become new objects (CR 400.7, 608.2b). The Soulshift 1 scenario games use a definition-built fixture because the card that prints it has an unread sibling line. The named games cover each playable card plain, with changed control, at three seats and as a token copy.
+
 `pump-until-end-of-turn` (#5991) reads a creature's own entry with one unrestricted creature target and fixed nonnegative power and toughness changes. Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes on the stack, and the shared P/T effect applies only if that target is still legal (CR 603.3d, 608.2b, 613.4c). The proof plays each claimed card as printed, under changed control, at three seats, and as a copy. Other printed lines require their own evidence.
 
 ### Printed text is cut into lines in one place (L7, #5377)

@@ -92,6 +92,37 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         File.ReadAllBytes(path).Should().Equal(bytes);
     }
 
+    [Theory]
+    [InlineData("Kami of Empty Graves", "KamiOfEmptyGraves.cs", 3, 1)]
+    [InlineData("Forked-Branch Garami", "ForkedBranchGarami.cs", 4, 2)]
+    public void ASoulshiftLine_WritesOneAbilityPerOccurrence(string name, string file, int value, int count)
+    {
+        var first = Run("--card", name);
+        first.Exit.Should().Be(0, first.Output);
+        first.Output.Should().Contain("1 written");
+        var definition = GenerateDefinitionsCommand.Generate([EmbeddedCardRepository.Shared.GetByName(name)!])
+            .Written.Should().ContainSingle().Subject.Definition;
+        definition.Faces[0].Abilities.Should().Equal(
+            Enumerable.Repeat<AbilityDef>(new AbilityDef.Keyword("Soulshift") { Value = value }, count));
+
+        var path = Path.Combine(_folder, file);
+        var bytes = File.ReadAllBytes(path);
+        Read(file).Split($".WithKeyword(\"Soulshift\", {value})").Should().HaveCount(count + 1);
+        Read(file).Should().NotContain($"Soulshift {value}");
+        Run("--card", name).Output.Should().Contain("1 unchanged");
+        File.ReadAllBytes(path).Should().Equal(bytes);
+    }
+
+    [Fact]
+    public void ASoulshiftCardWithAnUnreadSiblingLine_RemainsRefused()
+    {
+        var run = Run("--card", "Scuttling Death");
+
+        run.Output.Should().Contain("1 refused").And.Contain("line 1 is not read whole by any family")
+            .And.NotContain("line 2 is not read whole");
+        Directory.GetFiles(_folder).Should().BeEmpty();
+    }
+
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {
