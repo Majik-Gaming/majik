@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vine Kami	hash	d5a4dd516de09c0d	
+Vine Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G} Creature — Spirit 4/4
+Vine Kami	1	family:combat-keyword(menace)	Menace
+Vine Kami	2	family:soulshift(6)	Soulshift 6

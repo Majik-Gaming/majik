@@ -297,13 +297,28 @@ public class Permanent : Card
     private protected virtual Guid NewFaceDownId() => Majik.Core.Game.DeterministicIdScope.NewId();
 
     /// <summary>
-    /// CR 708.6 — turn this permanent face-up, restoring native
-    /// characteristics. Idempotent. Caller (typically the
-    /// "turn face up for mana cost" activated ability resolution body)
-    /// is responsible for paying any cost; this method only flips the
-    /// flag.
+    /// CR 708.8 — restore the permanent's characteristics and announce the change once.
+    /// The caller is responsible for any payment.
     /// </summary>
     public void TurnFaceUp()
+    {
+        if (!IsFaceDown) return;
+        if (this is ManifestedCreature wrapper && Zone == ZoneType.Battlefield)
+        {
+            wrapper.TryTurnFaceUp();
+            return;
+        }
+        var alias = FaceDownId ?? InstanceId;
+        ClearFaceDownState();
+        if (Zone == ZoneType.Battlefield) AnnounceTurnFaceUp(alias);
+    }
+
+    internal void AnnounceTurnFaceUp(Guid alias) =>
+        (Controller ?? Owner)?.Bus?.Publish(new Events.PermanentTurnedFaceUp(this, alias, InstanceId));
+
+    // A stand-in is also revealed on departure. Only a completed turn-up on the
+    // battlefield publishes the event, after the represented card takes its place.
+    internal void ClearFaceDownState()
     {
         // CR 613.7f — a permanent receives a new timestamp each time it is
         // turned face up.
@@ -361,15 +376,15 @@ public class Permanent : Card
     internal bool HasLostTheAbilitiesItsTypesGive => CurrentAbilityLoss() is { RemovesAll: true };
 
     /// <summary>CR 708.2a — the abilities of its own a face-down permanent keeps; null for a face-up one.
-    /// The action that turns it face up is no ability it has (CR 116.2b), so no effect takes that.</summary>
+    /// The action that turns it face up is no ability it has (CR 116.2b, <see cref="Game.TurnFaceUp"/>), so
+    /// none of it is here and no effect takes it.</summary>
     internal HashSet<Majik.Core.Abilities.IAbility>? FaceDownAbilitiesKept(bool removed)
     {
         if (!IsFaceDown) return null;
         var kept = new HashSet<Majik.Core.Abilities.IAbility>(ReferenceEqualityComparer.Instance);
         foreach (var ability in AbilitiesOfEveryFace)
         {
-            if (ability is Majik.Core.Abilities.FaceDownActivatedAbility
-                || !removed && _faceDownIntrinsicAbilities.Contains(ability))
+            if (!removed && _faceDownIntrinsicAbilities.Contains(ability))
                 kept.Add(ability);
         }
         return kept;

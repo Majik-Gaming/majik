@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Events;
@@ -212,20 +213,24 @@ public sealed class ZoneFunnelInAGameTests
     private static GameCommand? TurnFaceUp(LiveTable t)
     {
         var faceDown = t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().SingleOrDefault();
-        var ability = faceDown?.Abilities.OfType<FaceDownActivatedAbility>().SingleOrDefault();
-        if (faceDown is null || ability is null)
+        // CR 116.2b — the special action the prompt lists, answered with its own command.
+        TurnFaceUpOptionDto? option;
+        lock (t.Prompts)
+            option = t.Prompts.LastOrDefault()?.LegalActions?.TurnFaceUpOptions?
+                .SingleOrDefault(o => o.PermanentInstanceId == faceDown?.InstanceId);
+        if (faceDown is null || option is null)
         {
             lock (t.Problems) t.Problems.Add("no face-down creature to turn face up; battlefield: "
                 + string.Join(", ", t.Alice.Zones.Battlefield.GetCards().Select(c => c.Name))
                 + "; hand: " + string.Join(", ", t.Alice.Zones.Hand.GetCards().Select(c => c.Name))
-                + "; abilities: " + string.Join(", ", faceDown?.Abilities.Select(a => a.GetType().Name) ?? []));
+                + "; turn-face-up options: " + (option is null ? "none" : "one"));
             return null;
         }
-        return new ActivateAbilityCommand(faceDown.InstanceId, ability.Id);
+        return new TurnFaceUpCommand(faceDown.InstanceId, option.Id);
     }
 
     /// <summary>What turning it face up must not do, measured from just
-    /// before the activation to after it resolved.</summary>
+    /// before the special action to after it.</summary>
     private sealed record FaceUpProbe(int Moves, int Life, int Hand, int ZoneChanges);
 
     private static async Task<(LiveTable T, ICard Visionary, FaceUpProbe Before, FaceUpProbe After, List<CardMovedEvent> Moves)>

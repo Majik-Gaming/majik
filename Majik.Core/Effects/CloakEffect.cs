@@ -76,8 +76,8 @@ public static class CloakEffect
     /// <summary>
     /// CR 702.168 — cloak <paramref name="card"/> (already removed from its
     /// previous zone) under <paramref name="controller"/>: build the shared
-    /// face-down 2/2 wrapper (with the manifest "turn face up for its mana
-    /// cost if it's a creature" activated ability, CR 708.6) and layer the
+    /// face-down 2/2 wrapper (which its controller may turn face up for its mana
+    /// cost if it's a creature card, as a special action, CR 116.2b, 701.40b) and layer the
     /// cloak ward {2} (CR 702.168a) onto it. Exposed for callers (e.g.
     /// Cryptic Coat's ETB) that cloak a specific card and then need the
     /// resulting wrapper (to attach an Equipment to it, etc.).
@@ -90,9 +90,9 @@ public static class CloakEffect
         if (controller is null) throw new ArgumentNullException(nameof(controller));
         if (card is null) throw new ArgumentNullException(nameof(card));
 
-        // Shared manifest wrapper construction — face-down 2/2 + the
-        // CR 708.6 "turn face up for its mana cost" activated ability iff
-        // the underlying card is a creature.
+        // Shared manifest wrapper construction — a face-down 2/2 that may be
+        // turned face up for its mana cost (a special action, CR 116.2b) iff
+        // the underlying card is a creature card.
         var wrapper = ManifestEffect.ManifestCard(controller, card, zones);
 
         // CR 702.168a — the cloaked permanent additionally has ward {2}.

@@ -37,6 +37,15 @@ public sealed partial class Game
     /// <summary>The seated players, in seat order (not turn order).</summary>
     public IReadOnlyList<Player> Players { get; }
 
+    internal IReadOnlyDictionary<Guid, int>? TeamsByPlayer { get; init; }
+
+    // CR 102.2–4. The relationship also applies to historical damage to a seat
+    // that has left the game (CR 608.2i, 800.4i).
+    internal bool AreOpponents(Guid first, Guid second) =>
+        first != second && (TeamsByPlayer is not { } teams
+            || !teams.TryGetValue(first, out var team)
+            || !teams.TryGetValue(second, out var other) || team != other);
+
     public DayNightState DayNight { get; } = new();
 
     /// <summary>The players in the order the setup listed their seats: the
@@ -311,7 +320,11 @@ public sealed partial class Game
         IReadOnlyList<Player> players, GameServices services, GameOptions options, ILogicalClock clock,
         IDeterministicIdSource ids, CommanderState commanders, Game? source)
     {
-        var game = new Game(players, services, options, clock) { CopyIdSource = ids, _idSource = ids, Commanders = commanders };
+        var game = new Game(players, services, options, clock)
+        {
+            CopyIdSource = ids, _idSource = ids, Commanders = commanders,
+            TeamsByPlayer = source?.TeamsByPlayer,
+        };
         if (source is not null) game.DayNight.RestoreDesignation(source.DayNight.Designation);
         // CR 506 — a copy made during a combat is in that combat: the record
         // names cards and players by id, which are the same in the copy.

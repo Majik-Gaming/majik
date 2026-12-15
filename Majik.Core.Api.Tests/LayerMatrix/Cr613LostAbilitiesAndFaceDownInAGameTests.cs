@@ -98,7 +98,7 @@ public sealed class Cr613LostAbilitiesAndFaceDownInAGameTests
                     faceDown.GetEffectiveSupertypes().Count, faceDown.GetEffectiveSubtypes().Count,
                     faceDown.GetEffectiveColors().Count);
                 shadow = Look.Shadow(t);
-                return new ActivateAbilityCommand(faceDown.InstanceId, NonMana(faceDown).Id);
+                return t.TurnFaceUp(faceDown);
             },
             () => null));
 

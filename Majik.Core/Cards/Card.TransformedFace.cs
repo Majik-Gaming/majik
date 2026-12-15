@@ -154,6 +154,25 @@ public partial class Card
         }
     }
 
+    // The entry fast path does not have to materialize unrelated cards' abilities.
+    internal bool HasBloodthirstMarker
+    {
+        get
+        {
+            foreach (var ability in _abilities)
+                if (ability is KeywordAbility marker && Effects.BloodthirstReplacement.IsMarker(marker)) return true;
+            return false;
+        }
+    }
+
+    internal IEnumerable<IAbility> BloodthirstMarkersOnEntryFace(int ordinal)
+    {
+        if (this is Permanent { IsFaceDown: true }) yield break;
+        var hidden = ordinal == 0 ? _backFaceAbilities : _frontFaceAbilities;
+        foreach (var ability in AbilitiesOfEveryFace)
+            if (hidden?.ContainsKey(ability) != true && IsInAnOpenSection(ability)) yield return ability;
+    }
+
     private static int? CopiedFlipFace(IAbility ability) => ability switch
     {
         ActivatedAbility activated => activated.CopiedFlipFace,

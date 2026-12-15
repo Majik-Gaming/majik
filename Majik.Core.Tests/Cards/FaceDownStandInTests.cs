@@ -23,7 +23,7 @@ public class FaceDownStandInTests
 
     /// <summary>The face-down permanent Alice has, made the way
     /// <paramref name="how"/> says from the top of her library.</summary>
-    private static async Task<ManifestedCreature> FaceDownAsync(TestGame game, string how)
+    internal static async Task<ManifestedCreature> FaceDownAsync(TestGame game, string how)
     {
         var alice = game.Alice;
         switch (how)
@@ -49,7 +49,7 @@ public class FaceDownStandInTests
         return alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
     }
 
-    private static TestGame WithOnTop(params string[] deck) => new(alice: new(Deck: deck));
+    internal static TestGame WithOnTop(params string[] deck) => new(alice: new(Deck: deck));
 
     private static async Task CastAndResolveAsync(TestGame game, string name, string mana, params object[] targets)
     {
@@ -63,9 +63,9 @@ public class FaceDownStandInTests
     private static async Task TurnFaceUpAsync(TestGame game, ManifestedCreature faceDown)
     {
         game.AddMana(game.Alice, "1G");
-        (await game.ActivateAsync(game.Alice, faceDown.Abilities.OfType<FaceDownActivatedAbility>().Single()))
-            .Should().BeTrue();
-        await game.ResolveAsync();
+        // CR 116.2b — a special action: done at once, nothing to resolve.
+        (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(faceDown))).Should().BeTrue();
+        game.Services.Stack.Count.Should().Be(0);
     }
 
     private static Creature Bears(TestGame game) =>

@@ -613,4 +613,15 @@ public sealed class LiveTable
     }
 
     public static CastSpellCommand Cast(ICard card, int? x = null) => new(card.InstanceId, Array.Empty<Guid>(), x, null);
+
+    /// <summary>CR 116.2b — the command that turns <paramref name="faceDown"/> face up: the special action
+    /// the current prompt lists, answered with its own command. Null when the prompt lists none.</summary>
+    public TurnFaceUpCommand? TurnFaceUp(Permanent faceDown)
+    {
+        TurnFaceUpOptionDto? option;
+        lock (Prompts)
+            option = Prompts.LastOrDefault()?.LegalActions?.TurnFaceUpOptions?
+                .SingleOrDefault(o => o.PermanentInstanceId == faceDown.InstanceId);
+        return option is null ? null : new TurnFaceUpCommand(faceDown.InstanceId, option.Id);
+    }
 }

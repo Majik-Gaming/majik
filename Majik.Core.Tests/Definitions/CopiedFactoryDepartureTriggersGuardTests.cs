@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -93,6 +94,12 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
                 donor.IsToken = true;
                 game.Place(game.Alice, donor);
                 var expected = ExpectedFirings(face, destination, sacrifice);
+                // CR 702.46a–b. Each printed instance fires on a graveyard move, including sacrifice.
+                if (destination == ZoneType.Graveyard)
+                {
+                    var oracle = row.Faces.Count == 0 ? row.OracleText : row.Faces.FirstOrDefault(f => f.Name == face)?.OracleText;
+                    expected += PrintedKeywordLines.Parse(oracle).Count(keyword => keyword.Name == "Soulshift" && keyword.Arg is >= 0);
+                }
                 var (departure, printed) = await ReadDeparture(game, donor, destination, sacrifice);
                 var copy = CopyFromDeparture(game, donor, departure);
                 if (copy is null)
