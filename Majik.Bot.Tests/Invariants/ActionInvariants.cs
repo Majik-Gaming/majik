@@ -91,6 +91,10 @@ public sealed class ReversedProposalInvariant : IInvariant
     }
 }
 
+/// <summary>
+/// CR 602.2 — an ability that went on the stack was activated by the player who might activate it as
+/// the activation began. Control may change while the costs are paid (CR 601.5).
+/// </summary>
 public sealed class ActivationPermissionInvariant : IInvariant
 {
     public string Rule => "602.2";

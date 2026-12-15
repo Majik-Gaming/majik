@@ -172,7 +172,8 @@ public class InvariantDetectionTests
         Kinds(new StackEmptyAtStepEndInvariant(), game).Should().Equal("stack-not-empty");
     }
 
-    private TakenAction Taken(PriorityAction action, ICard card, StepStateType step, string? stateBefore = null) => new()
+    private TakenAction Taken(PriorityAction action, ICard card, StepStateType step, string? stateBefore = null,
+        Player? activatorBefore = null) => new()
     {
         Actor = _facade.Alice,
         Action = action,
@@ -180,6 +181,7 @@ public class InvariantDetectionTests
         Card = card,
         ZoneBefore = card.Zone,
         StateBefore = stateBefore,
+        ActivatorBefore = activatorBefore,
         Turn = 1,
         Step = step,
         OwnTurn = true,
@@ -232,6 +234,24 @@ public class InvariantDetectionTests
         card.Tap();
 
         Kinds(new ReversedProposalInvariant(), game).Should().Equal("refused activation left a change");
+    }
+
+    [Fact]
+    public void AnActivationByAPlayerWhoMayNot_IsFound()
+    {
+        var card = Put(ZoneType.Battlefield);
+        var game = Game();
+        IEnumerable<string> ActivatedWhenItMayBeBy(Player activator)
+        {
+            game.CompletedAction = Taken(new PriorityAction.ActivateAbility(new ActivatedAbility(card, _facade.Alice), []),
+                card, StepStateType.PreCombatMain, activatorBefore: activator);
+            game.CompletedAction.Announced = true;
+            return Kinds(new ActivationPermissionInvariant(), game).ToList();
+        }
+
+        ActivatedWhenItMayBeBy(_facade.Alice).Should().BeEmpty();
+        ActivatedWhenItMayBeBy(_facade.Bob).Should().Equal("activation without permission");
+        InvariantCatalog.ForOneGame().Should().ContainSingle(i => i is ActivationPermissionInvariant);
     }
 
     [Fact]

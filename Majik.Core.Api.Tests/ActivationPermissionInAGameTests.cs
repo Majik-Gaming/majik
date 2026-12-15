@@ -180,6 +180,59 @@ public sealed class ActivationPermissionInAGameTests
     }
 
     [Fact]
+    public async Task AnOwnersDepartureWhileXIsAnnouncedReversesTheActivationAtOnce()
+    {
+        using var game = new TestGame(carol: new());
+        var source = game.Place(game.Bob, new Artifact("Test Rod", ""));
+        var ability = new ActivatedAbility(source, game.Bob, costs: [new ManaCostCost("X")]);
+        source.AddAbility(ability);
+        game.Services.Effects.Register(ControlEffects.Gain(source, game.Alice));
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var answers = new List<BotDecisionRecord>();
+        game.Script(game.Alice).QueueX(1);
+        game.Script(game.Alice).QueueX(1);
+        game.SetAgent(game.Alice, new RecordingPlayerAgent(game.Script(game.Alice), record =>
+        {
+            answers.Add(record);
+            _ = game.Game.ConcedeWhenNextChecked(game.Bob);
+            return Task.CompletedTask;
+        }));
+        var reversals = game.Record<ActivationReversedEvent>();
+
+        Assert.False(await game.ActivateAsync(game.Alice, ability));
+        Assert.True(source.HasLeftTheGame);
+        Assert.Single(answers);
+        Assert.Equal("601.2b", Assert.Single(reversals).Rule);
+        Assert.False(forest.IsTapped);
+        Assert.Equal(0, game.Services.Stack.Count);
+    }
+
+    // CR 118.3, 606.4 — a loyalty cost is counters on the planeswalker, which is no longer in the game.
+    [Theory]
+    [InlineData(+1)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ALoyaltyCostCannotBePaidOnceThePlaneswalkerHasLeftTheGame(int change)
+    {
+        using var game = new TestGame(carol: new());
+        var walker = game.Place(game.Bob, new Planeswalker("Test Walker", "{2}", 3));
+        var ability = new LoyaltyAbility(walker, change, () => { });
+        walker.AddAbility(ability);
+        game.Services.Effects.Register(ControlEffects.Gain(walker, game.Alice));
+        var cost = new LoyaltyCost(ability);
+        Assert.True(cost.CanPay(game.Alice));
+
+        var leaving = game.Game.ConcedeWhenNextChecked(game.Bob);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+        await leaving;
+
+        Assert.True(walker.HasLeftTheGame);
+        Assert.False(cost.CanPay(game.Alice));
+        Assert.Throws<InvalidOperationException>(() => ability.PayLoyaltyCost());
+    }
+
+    [Fact]
     public async Task AnUncontrolledBattlefieldSourceDefaultsToItsOwner()
     {
         using var game = new TestGame();
