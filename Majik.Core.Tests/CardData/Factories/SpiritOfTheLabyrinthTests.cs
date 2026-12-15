@@ -23,13 +23,12 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// "each player" caps every player (its own controller included) at one
 /// draw per turn. It reuses the same engine primitive — a
 /// <see cref="DrawCardIntent"/> replacement (CR 614) registered on each
-/// affected player's <see cref="ReplacementBus"/>, reset on
-/// <see cref="TurnStartedEvent"/>.
+/// affected player's <see cref="ReplacementBus"/>, using the player's turn history.
 ///
 /// Covers:
 /// - Identity / type / subtype / P-T / dispatcher routing.
 /// - Symmetric draw cap: BOTH players capped at one draw per turn.
-/// - Per-turn reset on <see cref="TurnStartedEvent"/>.
+/// - Per-turn reset of the player's draw history.
 /// - LTB releases the restriction for every affected player.
 /// </summary>
 [Collection(nameof(StaticRegistryCollection))]
@@ -141,7 +140,7 @@ public class SpiritOfTheLabyrinthTests
         Fx.DrawCards(_bob, 2);
         _bob.Zones.Hand.GetCards().Should().HaveCount(1);
 
-        _bus.Publish(new TurnStartedEvent(_bob, 2));
+        _bob.ResetTurnTrackers();
 
         Fx.DrawCards(_bob, 2);
         _bob.Zones.Hand.GetCards().Should().HaveCount(2);

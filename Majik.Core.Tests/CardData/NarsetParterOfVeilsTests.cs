@@ -23,9 +23,9 @@ namespace Majik.Core.Tests.CardData;
 /// Covers:
 /// - Identity / subtype / loyalty / dispatcher routing.
 /// - Printed-static draw restriction: opponents cap at one draw per
-///   turn via <see cref="NarsetDrawRestrictionReplacement"/> on each
+///   turn via <see cref="DrawLimitReplacement"/> on each
 ///   opponent's <see cref="ReplacementBus"/>.
-/// - Per-turn reset on <see cref="TurnStartedEvent"/>.
+/// - Per-turn reset of the player's draw history.
 /// - Controller is not affected by the restriction.
 /// - LTB releases the restriction.
 /// - -2: top-4 peek picks the first noncreature/nonland and bottoms
@@ -123,7 +123,7 @@ public class NarsetParterOfVeilsTests : IDisposable
     }
 
     [Fact]
-    public void NarsetOnBattlefield_DoesNotRestrictNarsetController()
+    public void NarsetOnBattlefield_RestrictsOpponentsOfTheCurrentController()
     {
         // Alice is the controller — restriction does NOT apply to her.
         SeedLibrary(_alice, 3);
@@ -139,6 +139,11 @@ public class NarsetParterOfVeilsTests : IDisposable
         var drawn = Fx.DrawCards(_alice, 3);
         drawn.Should().HaveCount(3);
         _alice.Zones.Hand.GetCards().Should().HaveCount(3);
+
+        narset.ChangeController(_bob);
+        SeedLibrary(_alice, 1);
+        Fx.DrawCards(_alice, 1).Should().BeEmpty();
+        _alice.Zones.Library.Count.Should().Be(1);
     }
 
     [Fact]
@@ -158,8 +163,7 @@ public class NarsetParterOfVeilsTests : IDisposable
         Fx.DrawCards(_bob, 2);
         _bob.Zones.Hand.GetCards().Should().HaveCount(1);
 
-        // Turn 2: publish TurnStartedEvent — counter resets.
-        _bus.Publish(new TurnStartedEvent(_bob, 2));
+        _bob.ResetTurnTrackers();
 
         // Bob can draw again — first draw of new turn passes through.
         Fx.DrawCards(_bob, 2);
