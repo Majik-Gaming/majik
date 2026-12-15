@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Brigand	hash	4824546231b15152	
+Goblin Brigand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Goblin Brigand	1	family:attack-each-combat(this)	This creature attacks each combat if able.

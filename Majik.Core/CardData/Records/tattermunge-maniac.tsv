@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tattermunge Maniac	hash	dbdc0b26e0f288c3	
+Tattermunge Maniac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/G} Creature — Goblin Warrior 2/1
+Tattermunge Maniac	1	family:attack-each-combat(this)	This creature attacks each combat if able.

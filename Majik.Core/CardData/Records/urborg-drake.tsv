@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urborg Drake	hash	51bd717e8b16f339	
+Urborg Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Creature — Drake 2/3
+Urborg Drake	1	family:combat-keyword(flying)	Flying
+Urborg Drake	2	family:attack-each-combat(this)	This creature attacks each combat if able.
