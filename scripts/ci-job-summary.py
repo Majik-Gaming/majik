@@ -10,12 +10,20 @@
       the slowest test classes of the TRX files in a directory, and the totals.
   ci-job-summary.py blame <results-dir>
       unfinished tests from any VSTest blame sequences in the directory.
+  ci-job-summary.py legs <repository> <run id>
+      what each job of a finished run did, for the build-test summary (#6111): a
+      job that GitHub ended at its time limit is told apart from one that failed
+      (a test, a step) and from one cancelled by a newer push or by hand.
+  ci-job-summary.py --self-test
+      the `legs` verdicts on canned job lists.
 
 Commands print Markdown on stdout; the workflow appends it to $GITHUB_STEP_SUMMARY.
 """
 import collections
+import json
 import pathlib
 import re
+import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -48,6 +56,101 @@ def outcome(status, pct, limit_min):
     if status == "failure":
         return "**FAILED:** a step failed. If a TIMED OUT note is above, it ran out of its budget; otherwise the failing tests or the step's error are in the log."
     return ""
+
+
+# GitHub puts the first on the check run of a job it ended at timeout-minutes (the
+# job is "cancelled", no step is marked failed); a guards leg writes the second
+# itself when it stops its own run 2 minutes before the limit (#6058; the job
+# then fails). A job cancelled by a newer push or by hand has neither.
+TIME_LIMIT_NOTES = ("exceeded the maximum execution time", "exceeded the build and test deadline")
+
+
+def leg_verdicts(jobs, annotations_of):
+    """[(name, kind, detail)] for each job that did not succeed; kind is
+    "time-limit", "cancelled" or "failed". `jobs` is the run's job list as the
+    API gives it; `annotations_of(job id)` the messages of its check run.
+    build-test, which repeats the others, is left out."""
+    verdicts = []
+    for job in jobs:
+        name, conclusion = job.get("name", "?"), job.get("conclusion")
+        if conclusion in (None, "success", "skipped", "neutral") or name == "build-test":
+            continue
+        limit = [m for m in annotations_of(job["id"]) if any(note in m for note in TIME_LIMIT_NOTES)]
+        if limit:
+            verdicts.append((name, "time-limit", "; ".join(limit)))
+        elif conclusion == "cancelled":
+            verdicts.append((name, "cancelled", "before its time limit"))
+        else:
+            verdicts.append((name, "failed", conclusion))
+    return verdicts
+
+
+def leg_lines(verdicts):
+    """The Markdown for the step summary of build-test."""
+    lines = []
+    for name, kind, detail in verdicts:
+        if kind == "time-limit":
+            lines.append(f"- **TIME LIMIT: `{name}`**: {detail}. No test failed; it was ended, not failed. "
+                         "Run the failed jobs again (tools/pr-refresh.sh --rerun-flaky does, #6111).")
+        elif kind == "cancelled":
+            lines.append(f"- **CANCELLED: `{name}`** {detail} (a newer push to the pull request, or a person). Not a failed test.")
+        else:
+            lines.append(f"- **FAILED: `{name}`** ({detail}): see its log.")
+    return lines
+
+
+def gh_api(path):
+    return json.loads(subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout)
+
+
+def legs(repo, run_id):
+    jobs = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    cache = {}
+
+    def annotations_of(job_id):
+        if job_id not in cache:
+            cache[job_id] = [a.get("message", "") for a in gh_api(f"repos/{repo}/check-runs/{job_id}/annotations")]
+        return cache[job_id]
+
+    lines = leg_lines(leg_verdicts(jobs, annotations_of))
+    if lines:
+        print("### Jobs that did not succeed\n")
+        print("\n".join(lines))
+
+
+def self_test():
+    jobs = [
+        {"id": 1, "name": "core-tests (engine)", "conclusion": "cancelled"},
+        {"id": 2, "name": "api-tests (rest)", "conclusion": "cancelled"},
+        {"id": 3, "name": "api-tests (families)", "conclusion": "failure"},
+        {"id": 7, "name": "bot-server-gate (guards-core)", "conclusion": "failure"},
+        {"id": 4, "name": "core-tests (factories)", "conclusion": "success"},
+        {"id": 5, "name": "build-test", "conclusion": "failure"},
+        {"id": 6, "name": "gate-allow-list-item", "conclusion": "skipped"},
+    ]
+    guards = "guards-core exceeded the build and test deadline. This is a timeout, not a test failure; tests that failed before it, if any, are named in the log."
+    notes = {1: ["The job has exceeded the maximum execution time of 12m0s"], 2: ["The run was canceled by @someone."], 7: [guards]}
+    def annotations_of(job_id):
+        return notes.get(job_id, [])
+
+    verdicts = leg_verdicts(jobs, annotations_of)
+    expected = [
+        ("core-tests (engine)", "time-limit", "The job has exceeded the maximum execution time of 12m0s"),
+        ("api-tests (rest)", "cancelled", "before its time limit"),
+        ("api-tests (families)", "failed", "failure"),
+        ("bot-server-gate (guards-core)", "time-limit", guards),
+    ]
+    errors = []
+    if verdicts != expected:
+        errors.append(f"verdicts {verdicts} != {expected}")
+    text = "\n".join(leg_lines(verdicts))
+    for wanted in ("TIME LIMIT: `core-tests (engine)`", "CANCELLED: `api-tests (rest)`", "FAILED: `api-tests (families)`", "TIME LIMIT: `bot-server-gate (guards-core)`"):
+        if wanted not in text:
+            errors.append(f"summary lacks {wanted}")
+    if leg_lines(leg_verdicts([{"id": 9, "name": "x", "conclusion": "success"}], annotations_of)):
+        errors.append("a green run has summary lines")
+    print("\n".join(errors) if errors else "ci-job-summary: leg verdicts ok")
+    return 1 if errors else 0
 
 
 def classes(trx_dir, top):
@@ -102,6 +205,10 @@ if __name__ == "__main__":
         classes(a[1], int(a[2]) if len(a) > 2 else 15)
     elif len(a) == 2 and a[0] == "blame":
         blame(a[1])
+    elif len(a) == 3 and a[0] == "legs":
+        legs(a[1], a[2])
+    elif a == ["--self-test"]:
+        sys.exit(self_test())
     else:
         print(__doc__)
         sys.exit(2)

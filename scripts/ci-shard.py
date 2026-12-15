@@ -123,6 +123,9 @@ def guard_coverage_self_test(ci_text, test_projects, cfg_all):
     outputs = re.findall(r"^      (guards[\w-]+): \$\{\{ steps\.guards\.outputs\.\1 \}\}$", ci_text, re.M)
     if sorted(outputs) != sorted(leg for leg, _, _ in legs):
         errors.append("ci.yml: each guards leg needs its own success output in bot-server-gate")
+    expected = re.search(r"\"\$GUARD_RESULTS\" = '([^']*)'", ci_text)
+    if not expected or expected.group(1).split() != ["success"] * len(legs):
+        errors.append(f"ci.yml: build-test must compare GUARD_RESULTS with one 'success' for each of the {len(legs)} guards legs (#6111)")
     # Each mutation takes one leg's `guards:` field away or doubles it; each must be caught.
     for leg, projects, shard in legs:
         field = "guards: " + " ".join(

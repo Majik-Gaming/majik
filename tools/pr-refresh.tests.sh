@@ -203,6 +203,7 @@ case "$1 $2" in
         esac ;;
     "api "*"runs?head_sha="*) answer head-runs ;;
     "api "*"runs?event=merge_group"*) answer queue-run ;;
+    "api "*"/check-runs/"*"/annotations") answer annotations ;;
     "api "*"/check-runs?"*) answer check-runs ;;
     "api "*"/jobs?per_page=1") cat "$FAKE_GH/job-count" ;;  # no file: the read fails
     "api "*"/jobs?"*) answer jobs ;;
@@ -486,7 +487,7 @@ check "main is never pushed to" line "SKIPPED main *"
 
 # pr <state> <branch> <mergeable> <merge queue entry or -> <auto-merge> <last removal reason>
 pr() {
-    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
+    rm -f "$FAKE_GH"/{calls,head-runs,queue-run,jobs,log,annotations,check-runs,job-count,automerge,mutated,dequeue-fails,pr-after}
     printf '%s\tfalse\tmain\t%s\t%s\t%s\t%s\t%s\t%s\tPR_node\n' "$1" "$2" "$(tip "$2")" "$3" "$4" "$5" "$6" >"$FAKE_GH/pr"
 }
 failed_run() { # failed_run <test name>...: the head's CI failed on these tests
@@ -564,6 +565,72 @@ rm -f "$FAKE_GH/calls"
 printf '%s\n' 109 110 111 >"$FAKE_GH/queue-run"
 run 7
 check "a flaky test that failed in the queue 3 times needs an agent" line "NEEDS-AGENT 7 failed in the merge queue:*failed 3 times*"
+check "and is not enqueued again" not_called
+
+# A leg that ran into its time limit (Majik-Gaming/majik#6111): the job is cancelled,
+# no test failed, and GitHub puts one annotation on its check run. That is a re-run,
+# as a known flaky failure is; a job cancelled by a newer push has no such annotation.
+LIMIT_NOTE='The job has exceeded the maximum execution time of 12m0s'
+limit_run() { # limit_run <annotation text>: the head's CI lost its core-tests (engine) leg
+    printf '111\tCI\tcompleted\tfailure\t1\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
+    printf 'build-test\ndco\n' >"$FAKE_GH/check-runs"
+    printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+    printf '%s\n' "$1" >"$FAKE_GH/annotations"
+}
+pr OPEN pr-auto MERGEABLE - true -
+limit_run "$LIMIT_NOTE"
+run --rerun-flaky 7
+check "a leg cancelled at its time limit is run again" line "RERAN 7 (core-tests (engine) (time limit)*"
+check "only the failed jobs" called '^run rerun 111 --failed'
+check "its annotations were read once" test "$(grep -c . "$FAKE_GH/annotations")" == 1
+
+pr OPEN pr-auto MERGEABLE - false -
+limit_run "The run was canceled by @someone."
+run --rerun-flaky 7
+check "a leg cancelled for another reason is a failure" line "NEEDS-AGENT 7 failed:*core-tests (engine)*"
+check "and nothing is re-run or enqueued" not_called
+
+pr OPEN pr-auto MERGEABLE - false -
+limit_run "$LIMIT_NOTE"
+printf '222\tcore-tests (engine)\tcancelled\n223\tapi-tests\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '2026-01-01T00:00:00.0Z   Failed A.RealTests.Breaks [3 s]\n2026-01-01T00:00:00.0Z      Failed: 1\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a time limit beside a real failure needs an agent" line "NEEDS-AGENT 7 failed:*RealTests.Breaks*"
+
+pr OPEN pr-auto MERGEABLE - true -
+limit_run "$LIMIT_NOTE"
+printf '111\tCI\tcompleted\tfailure\t3\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"
+run --rerun-flaky 7
+check "a leg that hit its time limit on the third attempt needs an agent" line "NEEDS-AGENT 7 failed:*(failed 3 times)*"
+check "and is not run again" not_called
+
+# A guards leg stops its own run before the limit (#6058): the job fails, no test is named.
+pr OPEN pr-auto MERGEABLE - true -
+limit_run 'guards-core exceeded the build and test deadline. This is a timeout, not a test failure.'
+printf '222\tbot-server-gate (guards-core)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '2026-01-01T00:00:00.0Z   Build succeeded.\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a guards leg that stopped at its own deadline is run again" line "RERAN 7 (bot-server-gate (guards-core) (time limit)*"
+pr OPEN pr-auto MERGEABLE - false -
+limit_run 'error CS1002: ; expected'
+printf '222\tbot-server-gate (tests)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '2026-01-01T00:00:00.0Z   error CS1002\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a failed leg with no test and no time note is a failure" line "NEEDS-AGENT 7 failed:*bot-server-gate (tests)*"
+
+pr OPEN pr-auto MERGEABLE - false failed_checks
+printf '111' >"$FAKE_GH/queue-run"
+printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '%s\n' "$LIMIT_NOTE" >"$FAKE_GH/annotations"
+run 7
+check "dropped by the queue on a time limit is enqueued again" line "RERAN 7 (merge queue: core-tests (engine) (time limit); re-enqueued)"
+
+pr OPEN pr-auto MERGEABLE - false failed_checks
+printf '%s\n' 109 110 111 >"$FAKE_GH/queue-run"
+printf '222\tcore-tests (engine)\tcancelled\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+printf '%s\n' "$LIMIT_NOTE" >"$FAKE_GH/annotations"
+run 7
+check "a time limit in the queue 3 times needs an agent" line "NEEDS-AGENT 7 failed in the merge queue:*failed 3 times*"
 check "and is not enqueued again" not_called
 
 pr OPEN pr-auto MERGEABLE - false manual

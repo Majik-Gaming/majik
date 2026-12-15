@@ -1,0 +1,47 @@
+name: CI slow legs
+
+# #6111: a green leg of CI that took more than 70% of its timeout-minutes is
+# found here, after a green CI run on main, before it is cancelled at its limit
+# in a merge queue run. It keeps ONE rolling item (found by title, open or
+# closed): created or reopened and updated while a leg is over 70%, closed when
+# none is. It never touches a pull request and never fails one: it does not run
+# on them. scripts/ci-slow-legs.py reads the limits from ci.yml.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Read and print only; write no item
+        type: boolean
+        default: false
+
+# One at a time, so two runs cannot both create the item.
+concurrency:
+  group: ci-slow-legs
+  cancel-in-progress: false
+
+jobs:
+  slow-legs:
+    # Only after a green CI run of a push to main (the merge queue's and pull
+    # requests' runs are other events), or when asked for.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Legs over 70% of their time limit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          python3 scripts/ci-slow-legs.py --self-test
+          python3 scripts/ci-slow-legs.py report --repo "$GITHUB_REPOSITORY" --issue $DRY_RUN | tee -a "$GITHUB_STEP_SUMMARY"

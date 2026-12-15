@@ -26,7 +26,8 @@
 # One summary line per pull request on stdout (progress goes to stderr):
 #   REFRESHED <PR>               main merged and pushed
 #   REGENERATED <PR>             generated files conflicted or drifted: rebuilt and pushed
-#   RERAN <PR>                   a known flaky failure, run again
+#   RERAN <PR>                   a known flaky failure, or a job that ran into its time
+#                                limit (timeout-minutes, no test failed), run again
 #   NEEDS-AGENT <PR> <what>      a source conflict, a real failure or a regeneration
 #                                that is worse (with its diff): branch untouched
 #   SKIPPED <PR> (reason)
@@ -476,8 +477,21 @@ job_log() {
         sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//'
 }
 
-# classify_run <run id> — "flaky <tests>" when every failure of the run is a
-# known flaky test, else "real <what failed>".
+# timed_out_job <job id> — success when the job ran out of time: GitHub ended it
+# at its timeout-minutes (the job is "cancelled", no step failed) or a guards leg
+# stopped its own run before that limit. Either way the check run carries an
+# annotation saying so; a job cancelled by a newer push or by hand has none. One
+# call, made only for such a job of a failed run (Majik-Gaming/majik#6111).
+timed_out_job() {
+    local messages
+    messages=$(gh api "repos/$SLUG/check-runs/$1/annotations" -q '.[].message' </dev/null 2>>"$LOG") || return 1
+    grep -q -e 'exceeded the maximum execution time' -e 'exceeded the build and test deadline' <<<"$messages"
+}
+
+# classify_run <run id> — "flaky <what>" when every failure of the run is a known
+# flaky test or a job that ran into its time limit (a re-run is the fix: the
+# limit is a property of a loaded runner, not of the change), else
+# "real <what failed>".
 classify_run() {
     local jobs job name conclusion log tests test counted read_count only=1 failed=()
     jobs=$(gh api "repos/$SLUG/actions/runs/$1/jobs?per_page=100" \
@@ -487,10 +501,21 @@ classify_run() {
     while IFS=$'\t' read -r job name conclusion; do
         # build-test only repeats the result of the test jobs.
         [[ -n $job && $name != build-test ]] || continue
+        # A leg that ran into its time limit has no failed test to read: it is a
+        # re-run, as a flaky test is (counted by the same attempts).
+        if [[ $conclusion == cancelled ]] && timed_out_job "$job"; then
+            failed+=("$name (time limit)")
+            continue
+        fi
         job_log "$job" >"$log"
         # The failed tests, without theory arguments, and how many there are by
         # the log's own summary.
         tests=$(sed -nE 's/^.*Z +Failed ([A-Za-z_][A-Za-z0-9_.+]*)(\(.*\))? \[[^]]*\]$/\1/p' "$log")
+        # A guards leg that stopped its own run at its deadline fails with no test named.
+        if [[ $conclusion == failure && -z $tests ]] && timed_out_job "$job"; then
+            failed+=("$name (time limit)")
+            continue
+        fi
         read_count=$(grep -c . <<<"$tests")
         counted=$(sed -nE 's/^.*Z +Failed: +([0-9]+)$/\1/p' "$log" | awk '{s+=$1} END {print s+0}')
         # Something else failed too (build, crash, timeout), or a failure whose
