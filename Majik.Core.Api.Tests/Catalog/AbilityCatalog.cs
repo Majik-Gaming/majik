@@ -17,8 +17,7 @@ namespace Majik.Core.Api.Tests.Catalog;
 /// #5343 (step L1 of the line-shape proof design, section 9) — the ability
 /// catalog: one row for each distinct ability as printed anywhere in the pool,
 /// with what is done of it. Generated from the pool, the done records and the
-/// family readers; nothing in it is written by hand except
-/// <c>catalog-owners.tsv</c>.
+/// family readers, with ownership from their local declarations.
 /// <para>
 /// A row is a printed line (the split the done records use,
 /// <see cref="PrintedLines.Of(CardEntity)"/>, line 0 left out; a modal paragraph is one line with its modes as parts) with only the
@@ -29,6 +28,7 @@ namespace Majik.Core.Api.Tests.Catalog;
 /// </summary>
 public static class AbilityCatalog
 {
+    public const string OwnersFile = "catalog-owners.tsv";
     public const string UpdateVariable = "MAJIK_UPDATE_CATALOG";
 
     public const string NotStarted = "not started";
@@ -105,7 +105,7 @@ public static class AbilityCatalog
 
     public sealed record Result(IReadOnlyList<Row> Rows, IReadOnlyList<FamilyRow> Families,
         IReadOnlyList<(string Metric, int Done, int Total)> Summary, IReadOnlyList<NodeRow> Nodes, IReadOnlyList<Unit> Next,
-        IReadOnlyList<Pair> Pairs, Index Index);
+        IReadOnlyList<Pair> Pairs, Index Index, Owners Owners);
 
     /// <summary>The card count a unit needs to be shared, for the <c>completes</c> column of nodes.tsv.</summary>
     public const int CompletesAt = 3;
@@ -151,7 +151,7 @@ public static class AbilityCatalog
     }
 
     /// <summary>What the family registry says of one family (section 9.2): whether it has every scenario cell and every reading.</summary>
-    private sealed record Standing(AuditedFamily? Family, int Readings, int Passing, int Required, int Exclusions, string Blocks)
+    internal sealed record Standing(AuditedFamily? Family, int Readings, int Passing, int Required, int Exclusions, string Blocks)
     {
         public bool Proved => Family is { Info.Form: ProofForm.Scenarios } && Blocks.Length == 0;
         public string PerCardForm => Proved ? "definition-built" : "per-card games";
@@ -169,11 +169,10 @@ public static class AbilityCatalog
             .Select(c => (c.Scenario, c.Partition)).Distinct().Count();
     }
 
-    private static Dictionary<string, Standing> Standings(IEnumerable<string> names)
+    internal static Dictionary<string, Standing> Standings(IEnumerable<string> names,
+        IReadOnlyList<AuditedFamily> audited, IReadOnlyList<ProofCell> cells, Func<string, (bool Real, string Why)> isRealGame)
     {
-        var audited = FamilyRegistry.Audited;
-        var cells = FamilyRegistry.Cells;
-        var failures = FamilyAudit.Cells(audited, cells, FamilyRegistry.IsRealGame)
+        var failures = FamilyAudit.Cells(audited, cells, isRealGame)
             .Concat(audited.SelectMany(FamilyAudit.Planned)).ToLookup(f => f.Family, StringComparer.Ordinal);
         var real = new Dictionary<string, bool>(StringComparer.Ordinal);
         var standings = new Dictionary<string, Standing>(StringComparer.Ordinal);
@@ -188,19 +187,19 @@ public static class AbilityCatalog
             var partitions = family.Info.PartitionsOrDefault;
             var excluded = partitions.Sum(p => family.Info.Exclusions.Count(e => e.Partition is null || e.Partition == p));
             var required = partitions.Count * RequiredScenarios - excluded;
-            var passing = PassingCells(family, cells, test => real.TryGetValue(test, out var ok) ? ok : real[test] = FamilyRegistry.IsRealGame(test).Real);
+            var passing = PassingCells(family, cells, test => real.TryGetValue(test, out var ok) ? ok : real[test] = isRealGame(test).Real);
             var blocks = family.Info.Form == ProofForm.PerCardGames
                 ? passing >= required
                     ? "proved per card: the readings and mutations are not audited yet (L16)"
                     : "the six scenarios are not written (per-card games only, L16)"
                 : string.Join("; ", failures[family.Id].Select(f => f.Kind.ToString()).Distinct().OrderBy(k => k, StringComparer.Ordinal));
-            var readings = family.Proof?.PoolReadings.Count ?? -1;
+            var readings = family.HasMatchingProof ? family.Proof!.PoolReadings.Count : -1;
             standings[name] = new Standing(family, readings, passing, required, family.Info.Exclusions.Count, blocks);
         }
         return standings;
     }
 
-    public static Result Build() => Build(Pool(), Owners.Read(Path.Combine(Folder(), "catalog-owners.tsv")));
+    public static Result Build() => Build(Pool(), CatalogOwnerAttribute.Current);
 
     internal static Result Build(IReadOnlyList<CardEntity> pool, Owners owners)
     {
@@ -321,7 +320,8 @@ public static class AbilityCatalog
 
         // L8: the families the rows name, with what the registry says of each.
         var standings = Standings(rows.Values.SelectMany(a => a.Cited.Keys.Concat(a.Readers))
-            .Concat(nodeAcc.Values.SelectMany(n => n.ReadingFamilies)).Distinct(StringComparer.Ordinal));
+            .Concat(nodeAcc.Values.SelectMany(n => n.ReadingFamilies)).Distinct(StringComparer.Ordinal),
+            FamilyRegistry.Audited, FamilyRegistry.Cells, FamilyRegistry.IsRealGame);
 
         var built = new List<Row>(rows.Count);
         foreach (var acc in rows.Values)
@@ -349,7 +349,7 @@ public static class AbilityCatalog
             {
                 var done = g.Count(r => r.Done);
                 var real = g.Key is not ("candidate" or Unique);
-                // Only a family: line of catalog-owners.tsv owns a family; a row's own owner does not make one.
+                // Only a family key assigns an owner to the family summary.
                 var owner = !real ? "" : owners.OwnerOfFamily(g.Key) ?? Unowned;
                 var status = !real ? "-" : done == g.Count() ? FamilyProved : g.Any(r => r.Status == PerCardGames) ? PerCardGames : ReaderExists;
                 var kind = g.GroupBy(r => r.Kind).OrderByDescending(k => k.Sum(r => r.Lines)).ThenBy(k => k.Key, StringComparer.Ordinal).First().Key;
@@ -398,7 +398,7 @@ public static class AbilityCatalog
         owners.ThrowIfStale(built, ranked);
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
-        return new Result(built, families, summary, nodes, ranked, pairs, index);
+        return new Result(built, families, summary, nodes, ranked, pairs, index, owners);
     }
 
     private static HashSet<string> KeywordFamilies(CardEntity card, PrintedLine line, string? claim, IReadOnlyList<string> proofs)
@@ -720,47 +720,54 @@ public static class AbilityCatalog
         SummaryHeader + "\n" + string.Concat(r.Summary.Select(x => string.Join('\t', x.Metric,
             x.Done.ToString(CultureInfo.InvariantCulture), x.Total.ToString(CultureInfo.InvariantCulture)) + "\n"));
 
-    // ---- the hand-kept owners -----------------------------------------------
+    // ---- catalog owner declarations ----------------------------------------
 
     /// <summary>
-    /// <c>catalog-owners.tsv</c>, the one file a person edits: a header, then <c>key TAB owner</c> (a board item such as <c>#5337</c>).
-    /// A key is <c>row:&lt;row id&gt;</c>, <c>starts:&lt;text&gt;</c> (rows that begin so)
-    /// or <c>family:&lt;id&gt;</c>. The most specific key wins, in that order. The definition unit has its own key <c>unit:definition</c>.
+    /// The declared board items, with exact row, longest printed prefix, then family precedence.
     /// </summary>
     public sealed class Owners
     {
-        private readonly List<(string Kind, string Value, string Owner)> _entries = [];
+        private readonly Dictionary<string, (string Kind, string Value, string Owner, string Origin)> _entries =
+            new(StringComparer.Ordinal);
 
-        public static Owners Read(string path)
+        internal void Add(string key, int issue, string origin)
         {
-            var owners = new Owners();
-            if (!File.Exists(path)) return owners;
-            foreach (var raw in File.ReadAllLines(path))
+            if (issue <= 0) throw new InvalidOperationException($"{origin}: expected a positive public issue number.");
+            var colon = key.IndexOf(':');
+            var kind = colon < 0 ? "" : key[..colon];
+            var value = key[(colon + 1)..];
+            var valid = kind switch
             {
-                if (raw.Length == 0 || raw == "key\towner") continue;
-                var cells = raw.Split('\t');
-                if (cells.Length != 2 || cells[0].IndexOf(':') < 1)
-                    throw new FormatException($"catalog-owners.tsv: '{raw}' is not 'row:<id>|starts:<text>|family:<id>|unit:definition TAB owner'.");
-                var colon = cells[0].IndexOf(':');
-                owners._entries.Add((cells[0][..colon], cells[0][(colon + 1)..], cells[1]));
-            }
-            return owners;
+                "row" => Regex.IsMatch(value, @"\A[0-9a-f]{12}\z"),
+                "family" => Regex.IsMatch(value, @"\A[a-z0-9]+(?:-[a-z0-9]+)*\z"),
+                "starts" => !string.IsNullOrWhiteSpace(value) && value.IndexOfAny(['\t', '\r', '\n']) < 0,
+                "unit" => value == CatalogUnlocks.Definition,
+                _ => false,
+            };
+            if (!valid)
+                throw new InvalidOperationException($"{origin}: invalid owner key '{key}'; use row:<id>, starts:<text>, family:<id> or unit:definition.");
+            if (_entries.TryGetValue(key, out var first))
+                throw new InvalidOperationException($"Duplicate catalog owner key '{key}' in {first.Origin} and {origin}.");
+            _entries.Add(key, (kind, value, FormattableString.Invariant($"#{issue}"), origin));
         }
 
+        internal string Format() => "key\towner\n" +
+            string.Concat(_entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key}\t{e.Value.Owner}\n"));
+
         public string? OwnerOf(string id, string text, string family) =>
-            _entries.FirstOrDefault(e => e.Kind == "row" && e.Value == id).Owner
-            ?? _entries.Where(e => e.Kind == "starts" && text.StartsWith(e.Value, StringComparison.Ordinal))
+            _entries.Values.FirstOrDefault(e => e.Kind == "row" && e.Value == id).Owner
+            ?? _entries.Values.Where(e => e.Kind == "starts" && text.StartsWith(e.Value, StringComparison.Ordinal))
                 .OrderByDescending(e => e.Value.Length).Select(e => e.Owner).FirstOrDefault()
             ?? OwnerOfFamily(family);
 
-        public string? OwnerOfFamily(string family) => _entries.FirstOrDefault(e => e.Kind == "family" && e.Value == family).Owner;
+        public string? OwnerOfFamily(string family) => _entries.Values.FirstOrDefault(e => e.Kind == "family" && e.Value == family).Owner;
 
-        public string? DefinitionOwner => _entries.FirstOrDefault(e => e.Kind == "unit" && e.Value == CatalogUnlocks.Definition).Owner;
+        public string? DefinitionOwner => _entries.Values.FirstOrDefault(e => e.Kind == "unit" && e.Value == CatalogUnlocks.Definition).Owner;
 
         /// <summary>An entry that matches no row, family or definition unit is stale.</summary>
         public void ThrowIfStale(IReadOnlyList<Row> rows, IReadOnlyList<Unit> units)
         {
-            var stale = _entries.Where(e => e.Kind switch
+            var stale = _entries.Values.Where(e => e.Kind switch
             {
                 "row" => !rows.Any(r => r.Id == e.Value),
                 "starts" => !rows.Any(r => r.Text.StartsWith(e.Value, StringComparison.Ordinal)),
@@ -769,7 +776,7 @@ public static class AbilityCatalog
                 _ => true,
             }).Select(e => $"{e.Kind}:{e.Value}").ToList();
             if (stale.Count > 0)
-                throw new InvalidOperationException("catalog-owners.tsv has lines that match no row, family or unit any more: " + string.Join(", ", stale));
+                throw new InvalidOperationException("Catalog owner declarations match no row, family or unit: " + string.Join(", ", stale));
         }
     }
 }

@@ -58,7 +58,7 @@ public sealed class KeywordActionLinesInAGameTests
     /// <summary>The families of the actions this proof plays (amass, adapt, populate and exert are
     /// <see cref="ArmyTokenAndExertLinesInAGameTests"/>'s, #4927).</summary>
     public static readonly IReadOnlyList<KeywordActionLineFamily> Families =
-        [.. FamilyRegistry.LineFamilies.OfType<KeywordActionLineFamily>().Where(f => !ArmyTokenAndExertLinesInAGameTests.Covers(f.Action))];
+        [.. FamilyLines.DeclaredFamilies(typeof(KeywordActionLinesInAGameTests)).Select(FamilyRegistry.LineFamily).Cast<KeywordActionLineFamily>()];
 
     private static readonly Lazy<IReadOnlyList<FamilyLine>> Found = new(() => Families
         .SelectMany(f => f.All().Select(l => new FamilyLine(l.Card, l.Line, f.ReadAction(l.Text)!)))

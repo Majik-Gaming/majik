@@ -344,13 +344,16 @@ public static class OracleTriggeredAbilityBinder
         var ctrl = controller ?? source.Controller ?? source.Owner;
         if (ctrl == null) yield break;
 
+        // #5983 — only the card's own abilities bind: reminder text is no ability
+        // (CR 207.2a), a quoted one belongs to the object it is given to, and a
+        // line of a section holds only in its state (CR 113.1-113.3).
         // Scryfall's oracle text uses the card's literal name (e.g. "Ragavan
         // deals combat damage…"); our regexes use `~` as the self-reference
         // placeholder. Normalise by replacing every occurrence of the
         // card's full name AND the short-name fragment before the comma
         // (e.g. "Ragavan, Nimble Pilferer" → match both "Ragavan" and the
         // full name) with `~`.
-        var text = entity.OracleText ?? string.Empty;
+        var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
         if (!string.IsNullOrEmpty(entity.Name))
         {
             text = text.Replace(entity.Name, "~");

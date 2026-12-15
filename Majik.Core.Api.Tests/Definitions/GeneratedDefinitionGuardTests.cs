@@ -55,8 +55,8 @@ public sealed class GeneratedDefinitionGuardTests
 
         if (committed != card.Definition)
             yield return $"check 2: {row.Name}: its definition is not what the generator writes today: {Command}";
-        if (!file.AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(DefinitionSource.Write(card))))
-            yield return $"check 2: {row.Name}: its file is not what the generator writes today: {Command}";
+        if (!file.AsSpan().SequenceEqual(DefinitionSource.WriteBytes(card)))
+            yield return $"check 2: {row.Name}: its file differs from the generator's UTF-8 bytes: {Command}";
 
         foreach (var line in card.Lines.Where(l => !claimed(l)))
             yield return $"check 3: {row.Name} line {line.Line} has no claim for {line.Citation}, so it must have no file";
@@ -203,16 +203,24 @@ public sealed class GeneratedDefinitionGuardTests
         problems[1].Should().StartWith("check 5").And.Contain($"Prowess has {instances} definition instances; its lines print 2");
     }
 
-    [Theory]
-    [InlineData("// by hand\n", "\n")]
-    [InlineData("", "\r\n")]
-    [InlineData("\ufeff", "\n")]
-    public void AnEditedFile_FailsCheck2(string prefix, string lineEnding)
+    [Fact]
+    public void AnEditedFile_FailsCheck2()
     {
         var card = Generated("Flying");
 
-        Check("Flying", card.Definition, prefix + DefinitionSource.Write(card).ReplaceLineEndings(lineEnding), 1)
+        Check("Flying", card.Definition, DefinitionSource.Write(card) + "// by hand\n", 1)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
+    }
+
+    [Theory]
+    [InlineData("\uFEFF", "\n")]
+    [InlineData("", "\r\n")]
+    public void AByteOrderMarkOrWindowsLineEndings_FailsCheck2(string prefix, string newLine)
+    {
+        var card = Generated("Flying");
+        var file = prefix + DefinitionSource.Write(card).ReplaceLineEndings(newLine);
+        Check("Flying", card.Definition, file, 1)
+            .Should().ContainSingle().Which.Should().Contain("its file differs from the generator's UTF-8 bytes");
     }
 
     [Fact]
@@ -230,7 +238,7 @@ public sealed class GeneratedDefinitionGuardTests
         var card = Generated("Flying");
         var other = Generated("Haste").Lines.Single();
 
-        Problems(Row("Flying"), card.Definition, Encoding.UTF8.GetBytes(DefinitionSource.Write(card)),
+        Problems(Row("Flying"), card.Definition, DefinitionSource.WriteBytes(card),
             line => (line.Line, line.Citation) == (other.Line, other.Citation))
             .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain(card.Lines.Single().Citation);
     }

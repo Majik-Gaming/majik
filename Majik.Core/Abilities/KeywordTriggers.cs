@@ -24,6 +24,7 @@ public static class KeywordTriggers
             // CR 702.83a — a permanent's: Cathedral of War is a land.
             ["Exalted"] = new(static (source, controller) => Exalted.Build(source, controller), OnAnyPermanent: true),
             ["Battle cry"] = new(BattleCry.Build, OnAnyPermanent: false), // CR 702.91a
+            ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false), // CR 702.115a
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when <paramref name="keyword"/> is one of these.</summary>

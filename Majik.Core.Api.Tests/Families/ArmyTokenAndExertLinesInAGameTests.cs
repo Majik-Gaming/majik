@@ -41,11 +41,6 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(F.Amass, F.Adapt, F.Populate, F.Exert)]
 public sealed class ArmyTokenAndExertLinesInAGameTests
 {
-    private static readonly string[] Families = [F.Amass, F.Adapt, F.Populate, F.Exert];
-
-    /// <summary>Whether <paramref name="family"/> is one of this proof's.</summary>
-    public static bool Covers(KeywordActionFamily family) => Families.Contains(family.Name);
-
     /// <summary>Cards whose line does not hold yet, sorted by name, each value
     /// starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -78,7 +73,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
 
     /// <summary>The families of the four actions.</summary>
     public static readonly IReadOnlyList<KeywordActionLineFamily> ArmyFamilies =
-        [.. FamilyRegistry.LineFamilies.OfType<KeywordActionLineFamily>().Where(f => Families.Contains(f.Name))];
+        [.. FamilyLines.DeclaredFamilies(typeof(ArmyTokenAndExertLinesInAGameTests)).Select(FamilyRegistry.LineFamily).Cast<KeywordActionLineFamily>()];
 
     /// <summary>Whether every other line of a card built from its text has
     /// its proof (a family of these four, or a <c>[Validates]</c> test), so

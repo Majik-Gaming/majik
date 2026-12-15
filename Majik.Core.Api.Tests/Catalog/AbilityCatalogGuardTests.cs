@@ -26,6 +26,7 @@ public sealed class AbilityCatalogGuardTests
             ("next.tsv", AbilityCatalog.FormatNext(result)),
             ("pairs.tsv", AbilityCatalog.FormatPairs(result)),
             ("summary.tsv", AbilityCatalog.FormatSummary(result)),
+            (AbilityCatalog.OwnersFile, result.Owners.Format()),
         };
         var folder = AbilityCatalog.Folder();
         if (Environment.GetEnvironmentVariable(AbilityCatalog.UpdateVariable) == "1")
@@ -35,12 +36,13 @@ public sealed class AbilityCatalogGuardTests
             return;
         }
 
-        var stale = files.Where(f =>
-            !File.Exists(Path.Combine(folder, f.Name))
-            || File.ReadAllText(Path.Combine(folder, f.Name)).ReplaceLineEndings("\n") != f.Text).Select(f => f.Name).ToList();
-        stale.Should().BeEmpty(
+        StaleFiles(folder, files).Should().BeEmpty(
             $"the catalog files under Majik.Core/CardData/Catalog are generated; {GeneratedTables.HowToRegenerate("catalog")}");
     }
+
+    internal static IEnumerable<string> StaleFiles(string folder, IEnumerable<(string Name, string Text)> files) =>
+        files.Where(f => !File.Exists(Path.Combine(folder, f.Name))
+            || File.ReadAllText(Path.Combine(folder, f.Name)).ReplaceLineEndings("\n") != f.Text).Select(f => f.Name);
 
     [Fact]
     public void NormalisingARow_ChangesOnlyTheOwnNameNumbersAndManaCosts()
@@ -186,7 +188,7 @@ public sealed class AbilityCatalogGuardTests
     {
         var result = AbilityCatalog.Build();
         var provable = FamilyRegistry.Audited.Where(f => f.Info.Form == ProofForm.Scenarios).SelectMany(f => new[] { f.Id, f.Id.StartsWith("line.", StringComparison.Ordinal) ? f.Id[5..] : f.Id }).ToHashSet();
-        var perCard = FamilyRegistry.Audited.Where(f => f.Info.Form == ProofForm.PerCardGames).Select(f => f.Id[5..]).ToHashSet();
+        var perCard = FamilyRegistry.LineFamilies.Where(f => f.Info.Form == ProofForm.PerCardGames).Select(f => f.Name).ToHashSet();
         perCard.Should().NotBeEmpty();
         // "family proved" is a family in the six scenarios; the rows of a whole-line family on per-card games wait on them.
         result.Rows.Where(r => r.Status == AbilityCatalog.FamilyProved).Select(r => r.Family).Distinct().Should().OnlyContain(f => provable.Contains(f));

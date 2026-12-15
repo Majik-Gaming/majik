@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -7,7 +10,10 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed record ProofCell(string Family, Scenario Scenario, string Partition, string? Wording, string Test);
 
 /// <summary>A family as the guards see it: its data, and its proof when it has one.</summary>
-public sealed record AuditedFamily(string Id, FamilyInfo Info, ProofRunner? Proof);
+public sealed record AuditedFamily(string Id, FamilyInfo Info, ProofRunner? Proof, Type? ExpectedNodeType = null)
+{
+    internal bool HasMatchingProof => Proof is { } proof && (ExpectedNodeType is null || proof.NodeType == ExpectedNodeType);
+}
 
 public enum FailureKind
 {
@@ -22,12 +28,14 @@ public enum FailureKind
     ThreeSeatsWordingMissing,
     ThreeSeatsWordingNotDeclared,
     NoProof,
+    WrongNodeType,
     ReadingNotPlayed,
     ReadingWithoutPartition,
     ReadingFailsItsCheck,
     MissingPairProof,
     MutantSurvives,
     FieldNotMutated,
+    RemovedLineSurvives,
 }
 
 public sealed record AuditFailure(string Family, FailureKind Kind, string Message)
@@ -72,7 +80,11 @@ public static partial class FamilyAudit
         {
             var own = cells.Where(c => c.Family == family.Id).ToList();
             var partitions = family.Info.PartitionsOrDefault;
-            if (family.Proof is null) failures.Add(new(family.Id, FailureKind.NoProof, "a family proved in the scenarios has an INodeProof"));
+            if (family.Proof is null)
+                failures.Add(new(family.Id, FailureKind.NoProof, "a family proved in the scenarios has an INodeProof"));
+            else if (!family.HasMatchingProof)
+                failures.Add(new(family.Id, FailureKind.WrongNodeType,
+                    $"the proof runs on {family.Proof.NodeType.Name}; {family.Id} expects {family.ExpectedNodeType!.Name}"));
 
             foreach (var cell in own)
             {
@@ -122,7 +134,8 @@ public static partial class FamilyAudit
     public static IReadOnlyList<AuditFailure> Planned(AuditedFamily family)
     {
         var failures = new List<AuditFailure>();
-        if (family.Info.Form != ProofForm.Scenarios || family.Proof is not { } proof) return failures;
+        if (family.Info.Form != ProofForm.Scenarios || !family.HasMatchingProof) return failures;
+        var proof = family.Proof!;
         var cases = proof.Cases.ToHashSet();
         foreach (var reading in proof.PoolReadings.Union(proof.PrintedReadings))
         {
@@ -141,7 +154,7 @@ public static partial class FamilyAudit
     public static async Task<IReadOnlyList<AuditFailure>> Readings(IReadOnlyList<AuditedFamily> families, IReadOnlyList<ProofCell> cells)
     {
         var failures = new List<AuditFailure>();
-        foreach (var family in Proved(families).Where(f => f.Proof is not null))
+        foreach (var family in Proved(families).Where(f => f.HasMatchingProof))
         {
             var proof = family.Proof!;
             failures.AddRange(Planned(family));
@@ -175,7 +188,7 @@ public static partial class FamilyAudit
     public static async Task<IReadOnlyList<AuditFailure>> Mutations(IReadOnlyList<AuditedFamily> families)
     {
         var failures = new List<AuditFailure>();
-        foreach (var family in Proved(families).Where(f => f.Proof is not null))
+        foreach (var family in Proved(families).Where(f => f.HasMatchingProof))
         {
             var proof = family.Proof!;
             var changed = new HashSet<string>(StringComparer.Ordinal);
@@ -193,6 +206,47 @@ public static partial class FamilyAudit
         }
 
         return failures;
+    }
+
+    /// <summary>Exercise one real removal per partition. The value-mutation audit still plays every reading.</summary>
+    public static async Task<IReadOnlyList<AuditFailure>> LineRemovals(IReadOnlyList<AuditedFamily> families)
+    {
+        var failures = new List<AuditFailure>();
+        foreach (var family in families.Where(f => f.Proof is { SupportsLineRemoval: true }))
+        {
+            var proof = family.Proof!;
+            foreach (var partition in proof.Cases.GroupBy(proof.PartitionOf))
+            {
+                var reading = partition.First();
+                if (!await proof.KillsLineRemoval(reading))
+                    failures.Add(new(family.Id, FailureKind.RemovedLineSurvives,
+                        $"baseline partition '{partition.Key}' still passes without the line for {reading}"));
+            }
+        }
+        return failures;
+    }
+
+    internal static async Task<bool> AssertionFails(Func<Task> play)
+    {
+        try
+        {
+            await play();
+            return false;
+        }
+        catch (Xunit.Sdk.XunitException)
+        {
+            return true;
+        }
+    }
+
+    internal static void RemoveKeyword(TestGame game, Permanent subject, string keyword)
+    {
+        if (!subject.HasEffectiveKeyword(keyword))
+            throw new InvalidOperationException($"{subject.Name}: the mutation requires {keyword} before removal.");
+        // The copy layer can still supply a copy's keyword after its attached marker is removed.
+        game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(subject, keyword));
+        if (subject.HasEffectiveKeyword(keyword))
+            throw new InvalidOperationException($"{subject.Name}: {keyword} is still effective after removal.");
     }
 
     // ── The output ───────────────────────────────────────────────────────

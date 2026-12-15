@@ -4,20 +4,19 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Layers;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #5000 — the guard of the keyword and one-sentence line families
 /// (the families of a keyword's or a one-sentence line): each reader takes a whole printed
-/// line or nothing, each keyword a family reads has its mechanism proof, and
-/// the class inventory is printed from the card data.
+/// line or nothing, and each keyword a family reads has its mechanism proof.
 /// <see cref="LineFamilyGuardTests.EveryClaim_IsOfACardItsLineProofPlays"/>
-/// holds their claims to the cards their theories play.
+/// holds their claims to the cards their theories play and the shared inventory is in
+/// <see cref="LineFamilyGuardTests.Inventory_CardsThatPrintEachFamilysLine"/>.
 /// </summary>
 [Trait("Category", "Guard")]
-public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
+public sealed class KeywordLineFamilyGuardTests
 {
     private static CardEntity Card(string name) =>
         EmbeddedCardRepository.Shared.GetByName(name) ?? throw new InvalidOperationException(name);
@@ -275,28 +274,4 @@ public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
     [InlineData(KeywordEnforcement.BinderTrigger, "Prowess")]
     public void EveryKeywordAFamilyReads_HasItsMechanismProof(string mechanism, string keyword) =>
         KeywordEnforcement.Rows[mechanism].Should().Contain(keyword);
-
-    /// <summary>The families of a keyword's line and of a one-sentence line that many cards print (#5000).</summary>
-    private static readonly IReadOnlyList<WholeLineFamily> KeywordLineFamilies =
-        [.. new[] { "cycling", "indestructible", "infect", "flash", "equip", "enters-draw", "target-creature-gets", "melee", "prowess" }
-            .Select(FamilyRegistry.LineFamily)];
-
-    [Fact]
-    public void EveryFamilyHere_IsListedWithTheOthers() =>
-        KeywordLineFamilies.Should().BeSubsetOf(FamilyRegistry.LineFamilies).And.OnlyHaveUniqueItems();
-
-    /// <summary>The class inventory: how many cards print each family's line.</summary>
-    [Fact]
-    public void Inventory_CardsThatPrintEachFamilysLine()
-    {
-        var whole = FamilyRegistry.CardsMadeOfFamilies().ToHashSet(StringComparer.Ordinal);
-        foreach (var family in KeywordLineFamilies)
-        {
-            var cards = family.All().Select(l => l.Card).Distinct().ToList();
-            output.WriteLine($"{family.Name}: {family.All().Count} lines on {cards.Count} cards with a definition "
-                + $"({family.NotYet().Count} not yet; {cards.Count(whole.Contains)} made of families in full)");
-            foreach (var (card, why) in family.NotYet()) output.WriteLine($"  not yet: {card}: {why}");
-        }
-        whole.Should().Contain(["Barren Moor", "Darksteel Citadel", "Glistener Elf", "Elvish Visionary", "Giant Growth", "Disfigure"]);
-    }
 }

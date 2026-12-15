@@ -254,7 +254,7 @@ rule	status	mechanism	owner
 112.2a	not started		
 112.3	not started		
 112.4	not started		
-113.1	not started		
+113.1	proved in a game	LineSplitter; OracleTriggeredAbilityBinder	
 113.1a	not started		
 113.1b	not started		
 113.1c	not started		
@@ -263,7 +263,7 @@ rule	status	mechanism	owner
 113.2b	not started		
 113.2c	proved in a game	GrantedActivatedAbilities	
 113.2d	not started		
-113.3	proved in a game	ChoiceRequest; OracleManaBinder; PickForAnother; ...	
+113.3	proved in a game	ChoiceRequest; LineSplitter; OracleManaBinder; ...	
 113.3a	implemented	FaceDef; SpellDef; SpellDefinitionResolverFactory	
 113.3b	proved in a game	OracleActivatedAbilityBinder	
 113.3c	implemented	FlashGrantRegistry	
@@ -594,8 +594,8 @@ rule	status	mechanism	owner
 206.4	not started		
 206.5	not started		
 207.1	not started		
-207.2	proved in a game	CombatKeywordFamily; OracleActivatedAbilityBinder; ProwessKeywordFamily; ...	
-207.2a	implemented	EntersAsCopyBinder	
+207.2	proved in a game	CombatKeywordFamily; LineSplitter; OracleActivatedAbilityBinder; ...	
+207.2a	proved in a game	EntersAsCopyBinder; OracleTriggeredAbilityBinder	
 207.2b	not started		
 207.2c	proved in a game	Domain; LandActivatedAbilityBinder; ActivatedAbilityDef; ...	
 207.2d	proved in a game	ActivatedFrameFamily; PrintedZoneAbilities	
@@ -1166,7 +1166,7 @@ rule	status	mechanism	owner
 608.2	proved in a game	OracleActivatedAbilityBinder; StackResolver; CardDefRuntime; ...	
 608.2a	not started		
 608.2b	proved in a game	CardDefRuntime; TargetFilters; OracleActivatedAbilityBinder; ...	
-608.2c	proved in a game	CardDefRuntime; EffectDef; LandActivatedAbilityBinder; ...	
+608.2c	proved in a game	CardDefRuntime; ClauseCompositionTemplate; EffectDef; ...	
 608.2d	proved in a game	IPlayerAgent; AnnihilatorFactory; BrainstormTemplate; ...	
 608.2e	cited elsewhere		
 608.2f	cited elsewhere		
@@ -1531,7 +1531,7 @@ rule	status	mechanism	owner
 701.33a	not started		
 701.33b	not started		
 701.34	proved in a game	BotIntent; ChoiceRequest; HeuristicBotAgent; ...	
-701.34a	proved in a game	Proliferate	
+701.34a	proved in a game	Proliferate; ClauseCompositionTemplate	
 701.34b	not started		
 701.35	not started		
 701.35a	not started		
@@ -1843,7 +1843,7 @@ rule	status	mechanism	owner
 702.29b	not started		#5337
 702.29c	proved in a game	TypedCyclingFactory; CyclingFactory; DiscardSelfCost	
 702.29d	proved in a game	CyclingFactory; DiscardedEvent	
-702.29e	proved in a game	ZoneKeywords; KeywordNames; TypedCyclingFactory; ...	
+702.29e	proved in a game	ZoneKeywords; KeywordNames; OracleTextNormalizer; ...	
 702.29f	not started		#5337
 702.30	not started		
 702.30a	tested only		
@@ -2148,8 +2148,8 @@ rule	status	mechanism	owner
 702.114	proved in a game	CardDefinition; PrintedCharacteristics; Card; ...	
 702.114a	proved in a game	DefinitionBuild; PrintedFace	
 702.115	proved in a game	BecomeCast; Card; SurgeAlternativeCost	
-702.115a	proved in a game	ProposeTheSpell; SurgeAlternativeCost	
-702.115b	not started		
+702.115a	proved in a game	ProposeTheSpell; SurgeAlternativeCost; Ingest; ...	
+702.115b	implemented	Ingest	
 702.116	tested only		
 702.116a	tested only		
 702.116b	tested only		

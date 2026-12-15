@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 
 namespace Majik.Core.CardData.SpellTemplates;
 
@@ -34,6 +36,8 @@ namespace Majik.Core.CardData.SpellTemplates;
 public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCoverage.IRulesOutCandidates
 {
     private static readonly Regex ReminderText = new(@"\([^)]*\)", RegexOptions.Compiled);
+    private readonly ProliferateFamily _proliferation = new();
+    private const string ProliferateClause = "__Proliferate";
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
     private static readonly Regex[] NoopClauses = new[]
@@ -239,7 +243,7 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
             // For pre-compile, just use the textual noop patterns.
             if (IsTextualNoop(c)) continue;
 
-            if (Rider(c) is { } rider)
+            if ((IndependentAction(c) ?? Rider(c)) is { } rider)
             {
                 encoded.Add(rider);
                 continue;
@@ -262,6 +266,11 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
         }
 
         if (encoded.Count < 2) return null;
+        // #5988 covers the fixed draw spells. Other proliferate siblings
+        // still need a proof of their own resolution frame (#4229).
+        if (encoded.Any(c => c.t == ProliferateClause)
+            && (encoded.Count != 2 || !encoded.Any(c => c.t == Templates.Resource.DrawCardsTemplate.TemplateName)))
+            return null;
 
         var json = JsonSerializer.Serialize(encoded);
         var result = new Dictionary<string, string> { ["clauses"] = json };
@@ -279,6 +288,11 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
         cleaned = Whitespace.Replace(cleaned, " ").Trim();
         return SplitClauses(cleaned).SelectMany(SplitSequence).ToList();
     }
+
+    private EncodedClause? IndependentAction(string clause) =>
+        clause.StartsWith("Proliferate", StringComparison.Ordinal) && _proliferation.ReadAction(clause + ".") is not null
+            ? new EncodedClause { t = ProliferateClause, p = new() }
+            : null;
 
     /// <summary>
     /// Anaphoric rider detection — a synthetic sub-clause that references the
@@ -364,7 +378,7 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
             // An entry more than the whole text gave.
             if (at == expected.Count) return true;
             var next = expected[at++];
-            if (Rider(c) is { } rider)
+            if ((IndependentAction(c) ?? Rider(c)) is { } rider)
             {
                 if (rider.t != next.t || !Same(rider.p, next.p)) return true;
                 continue;
@@ -437,6 +451,17 @@ public sealed class ClauseCompositionTemplate : ISpellTemplate, SpellTemplateCov
         var subs = new List<ComposedSub>(encoded.Count);
         foreach (var ec in encoded)
         {
+            // CR 608.2c, 701.34a: the targetless action resolves in its printed
+            // position. The live resolution context supplies the controller.
+            if (ec.t == ProliferateClause)
+            {
+                subs.Add(ComposedSub.OfDefinition(new SpellDefinition(
+                    Modes: [],
+                    HasVariableX: false,
+                    TargetRequests: [],
+                    EffectFactory: static _ => [new ProliferateEffect("Proliferate", static () => null)])));
+                continue;
+            }
             if (string.Equals(ec.t, "__AnaphoricPump", StringComparison.Ordinal))
             {
                 var pp = int.Parse(ec.p?["p"] ?? "0");

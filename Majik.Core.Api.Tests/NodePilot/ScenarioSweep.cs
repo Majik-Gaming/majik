@@ -8,7 +8,8 @@ namespace Majik.Core.Api.Tests.NodePilot;
 internal static class ScenarioSweep
 {
     internal static async Task Run(
-        string label, IReadOnlyList<string> cards, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output)
+        string label, IReadOnlyList<string> cards, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output,
+        Func<string, Variant, Task>? playWithoutLine = null)
     {
         cards.Should().NotBeEmpty($"{label} has a card to play: a sweep of none proves nothing");
         var games = Table.CountGames();
@@ -26,5 +27,12 @@ internal static class ScenarioSweep
             $"fail={failed.Count}");
         foreach (var failure in failed) output.WriteLine(failure);
         failed.Should().BeEmpty();
+        if (playWithoutLine is not null)
+        {
+            var exemplar = cards[0];
+            var failedWithoutLine = await Families.FamilyAudit.AssertionFails(() => playWithoutLine(exemplar, variant));
+            Xunit.Assert.True(failedWithoutLine,
+                $"{label} {variant}: the game assertion for {exemplar} still passes without the printed line.");
+        }
     }
 }

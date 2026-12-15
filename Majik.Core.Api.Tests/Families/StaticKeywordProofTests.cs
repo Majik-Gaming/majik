@@ -11,6 +11,7 @@ using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
+using Majik.Core.Api.Tests.Catalog;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -28,10 +29,10 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
     public override void Arrange(LineReading node, Scene scene) =>
         scene.Game.Place(scene.Game.Bob, "Hill Giant");
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var abilities = Family.Define(node) ?? throw new InvalidOperationException("Missing keyword definition");
-        var subject = PutHost(scene.Game, CardDefinition.Creature(HostName, "{0}", 2, 2), abilities);
+        var subject = PutHost(scene.Game, CardDefinition.Creature(HostName, "{0}", 2, 2), omitLine ? [] : abilities);
         scene.Facts[Choices] = await Exercise(scene.Game, subject, scene.Game.Alice,
             (Permanent)scene.Game.Bob.Zones.Battlefield.GetCards().Single());
     }
@@ -75,11 +76,12 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
     internal static IReadOnlyList<object> Candidates(TestGame game, Player player, ICard source) =>
         TargetEvaluator.Candidates(PermanentTarget, game.Context(player), new TargetChooser(player, source));
 
-    internal static async Task Plays(string name, Variant variant)
+    internal static async Task Plays(string name, Variant variant, bool omitLine = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var subject = table.Put(name);
+        if (omitLine) FamilyAudit.RemoveKeyword(game, subject, "Hexproof");
         var comparator = (Permanent)game.Place(table.Foe, "Hill Giant");
         var before = Snapshot.Of(game);
 
@@ -113,6 +115,7 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 }
 
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(StaticKeywordFamily))]
 [PlaysFamily("static-keyword")]
 public sealed class StaticKeywordProofTests(ITestOutputHelper output)
 {
@@ -160,7 +163,9 @@ public sealed class StaticKeywordProofTests(ITestOutputHelper output)
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
     private Task Sweep(Variant variant) =>
-        Measure(variant.ToString(), () => new StaticKeywordProof().Sweep("", variant, StaticKeywordProof.Plays, output));
+        Measure(variant.ToString(), () => new StaticKeywordProof().Sweep("", variant,
+            (card, cell) => StaticKeywordProof.Plays(card, cell), output,
+            (card, cell) => StaticKeywordProof.Plays(card, cell, omitLine: true)));
 
     private async Task Measure(string cell, Func<Task> run)
     {

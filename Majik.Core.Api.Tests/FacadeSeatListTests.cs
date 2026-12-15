@@ -11,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -24,8 +25,6 @@ namespace Majik.Core.Api.Tests;
 [Trait("Category", "Guard")]
 public sealed class FacadeSeatListTests
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-
     private static GameFacade Table(int seats) => GameFacade.Create(FacadeSeats.Table(seats));
 
     [Theory]
@@ -125,7 +124,7 @@ public sealed class FacadeSeatListTests
         facade.EventBus.Subscribe<TurnStartedEvent>(e => turns.Add(e.Player.Id));
 
         await facade.StartFullGameAsync(firstPlayerSlot: slot, maxTurns: seats + 1, rng: new GameRandom(3));
-        await facade.FullGameTask!.WaitAsync(Timeout);
+        await facade.FullGameTask!.WaitAsync(HangGuard.Bound);
 
         turns.Should().Equal(Enumerable.Range(0, seats + 1).Select(i => facade.Seats[(slot + i) % seats].Id));
     }
@@ -229,7 +228,7 @@ public sealed class FacadeSeatListTests
         var facade = Table(3);
         var conceder = facade.Seats[0];
 
-        await facade.ConcedeAsync(conceder.Id).WaitAsync(Timeout);
+        await facade.ConcedeAsync(conceder.Id).WaitAsync(HangGuard.Bound);
 
         conceder.HasLost.Should().BeTrue("CR 104.3a");
         facade.RemoteAgentOf(conceder.Id).IsClosed.Should().BeTrue();
@@ -246,9 +245,9 @@ public sealed class FacadeSeatListTests
         await facade.StartFullGameAsync(maxTurns: 3, rng: new GameRandom(5));
         seats[2].MarkLost(); // as a state-based loss would
 
-        await facade.ConcedeAsync(seats[0].Id).WaitAsync(Timeout);
+        await facade.ConcedeAsync(seats[0].Id).WaitAsync(HangGuard.Bound);
 
-        var result = await facade.FullGameTask!.WaitAsync(Timeout);
+        var result = await facade.FullGameTask!.WaitAsync(HangGuard.Bound);
         result.Winner.Should().BeSameAs(seats[1], "CR 104.2a — the one player left wins");
         seats[0].HasLost.Should().BeTrue();
         foreach (var player in seats) facade.RemoteAgentOf(player.Id).IsClosed.Should().BeTrue();
@@ -260,7 +259,7 @@ public sealed class FacadeSeatListTests
     [InlineData(5)]
     public async Task SaveSnapshot_ListsTheSeats_AndReplaysFromThem(int seats)
     {
-        var original = Table(seats);
+        using var original = Table(seats);
         await PlayAsync(original, maxTurns: 2);
         var snapshot = original.SaveSnapshot();
 
@@ -268,16 +267,13 @@ public sealed class FacadeSeatListTests
         var json = JsonSerializer.Serialize(snapshot);
         json.Should().NotContain("AliceId").And.NotContain("BobId");
 
-        var rebuilt = await GameFacade.FromSnapshot(
-            JsonSerializer.Deserialize<GameSnapshot>(json)!, () => Table(seats)).WaitAsync(Timeout);
-
-        Shape(rebuilt).Should().Equal(Shape(original));
+        await AssertReplayAsync(original, JsonSerializer.Deserialize<GameSnapshot>(json)!);
     }
 
     [Fact]
     public async Task ASnapshotSavedWithTwoSeatNames_StillReplays()
     {
-        var original = Table(2);
+        using var original = Table(2);
         await PlayAsync(original, maxTurns: 2);
         var json = JsonNode.Parse(JsonSerializer.Serialize(original.SaveSnapshot()))!.AsObject();
         json.Remove("SeatIds").Should().BeTrue();
@@ -286,9 +282,7 @@ public sealed class FacadeSeatListTests
 
         var old = json.Deserialize<GameSnapshot>()!;
         old.OriginalSeatIds.Should().Equal(original.Seats.Select(p => p.Id));
-        var rebuilt = await GameFacade.FromSnapshot(old, () => Table(2)).WaitAsync(Timeout);
-
-        Shape(rebuilt).Should().Equal(Shape(original));
+        await AssertReplayAsync(original, old);
     }
 
     [Fact]
@@ -346,30 +340,95 @@ public sealed class FacadeSeatListTests
         $"{p.Name} {p.Life} hand:{p.Hand.Cards.Count} library:{p.Library.Cards.Count} "
         + $"graveyard:{string.Join(',', p.Graveyard.Cards.Select(c => c.Name))}");
 
+    private static async Task AssertReplayAsync(GameFacade original, GameSnapshot snapshot)
+    {
+        using var lifetime = new CancellationTokenSource();
+        GameFacade? replaying = null;
+        var replay = GameFacade.FromSnapshot(
+            snapshot, () => Table(original.Seats.Count), f => replaying = f, lifetime.Token);
+        try
+        {
+            await replay.WaitAsync(HangGuard.Bound);
+        }
+        catch (TimeoutException) when (!replay.IsCompleted)
+        {
+            await lifetime.CancelAsync();
+            throw Hung($"the replay to settle, {replaying?.Log.Count ?? 0} of {snapshot.Log.Count} saved commands applied");
+        }
+
+        using var rebuilt = await replay;
+        try
+        {
+            rebuilt.Log.Count.Should().Be(snapshot.Log.Count, "the replay must settle after applying every saved command");
+            Shape(rebuilt).Should().Equal(Shape(original));
+        }
+        finally
+        {
+            await CancelAndJoinAsync(rebuilt, lifetime);
+        }
+    }
+
+    /// <summary>What a hung game was waited for, and the thread pool it had: a
+    /// starved pool and a signal that never comes read differently (#6016).</summary>
+    private static TimeoutException Hung(string waitedFor) => new(
+        $"Waited {HangGuard.Bound} for {waitedFor}. Thread pool: {ThreadPool.ThreadCount} threads, "
+        + $"{ThreadPool.PendingWorkItemCount} work items pending.");
+
     /// <summary>Every seat keeps its hand, passes, and discards the first cards at cleanup.</summary>
     private static async Task<Majik.Core.Game.GameDriver.GameResult> PlayAsync(
         GameFacade facade, int maxTurns, Action<PromptDto>? onPrompt = null)
     {
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        using var cts = new CancellationTokenSource(Timeout);
-        await facade.StartFullGameAsync(maxTurns: maxTurns, rng: new GameRandom(11), ct: cts.Token);
-        var game = facade.FullGameTask!;
-
-        while (!game.IsCompleted)
+        using var lifetime = new CancellationTokenSource(HangGuard.Bound);
+        var answered = 0;
+        try
         {
-            var read = prompts.Reader.WaitToReadAsync(cts.Token).AsTask();
-            if (await Task.WhenAny(read, game) == game) break;
-            await read;
-            if (!prompts.Reader.TryRead(out var prompt)) continue;
-            onPrompt?.Invoke(prompt);
+            await facade.StartFullGameAsync(maxTurns: maxTurns, rng: new GameRandom(11), ct: lifetime.Token)
+                .WaitAsync(lifetime.Token);
+            var game = facade.FullGameTask!;
 
-            GameCommand answer = prompt.ExpectedKinds.Contains(nameof(MulliganCommand)) ? new MulliganCommand(Keep: true)
-                : CleanupDiscardAnswer.For(prompt) is { } discard ? discard
-                : new PassPriorityCommand();
-            await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }, cts.Token);
+            while (!game.IsCompleted)
+            {
+                var read = prompts.Reader.WaitToReadAsync(lifetime.Token).AsTask();
+                if (await Task.WhenAny(read, game) == game) break;
+                await read;
+                if (!prompts.Reader.TryRead(out var prompt)) continue;
+                onPrompt?.Invoke(prompt);
+
+                GameCommand answer = prompt.ExpectedKinds.Contains(nameof(MulliganCommand)) ? new MulliganCommand(Keep: true)
+                    : CleanupDiscardAnswer.For(prompt) is { } discard ? discard
+                    : new PassPriorityCommand();
+                // SubmitAsync does not watch its token while the game runs.
+                await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }, lifetime.Token)
+                    .WaitAsync(lifetime.Token);
+                answered++;
+            }
+
+            return await game.WaitAsync(lifetime.Token);
         }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            throw Hung($"the game to finish, {answered} prompts answered");
+        }
+        finally
+        {
+            await CancelAndJoinAsync(facade, lifetime);
+        }
+    }
 
-        return await game;
+    private static async Task CancelAndJoinAsync(GameFacade facade, CancellationTokenSource lifetime)
+    {
+        var running = facade.FullGameTask is { IsCompleted: false };
+        await lifetime.CancelAsync();
+        if (facade.FullGameTask is not { } game) return;
+        try
+        {
+            await game.WaitAsync(HangGuard.Bound);
+        }
+        catch (OperationCanceledException) when (running && game.IsCanceled)
+        {
+            // Cancellation releases a game waiting for input after the last assertion.
+        }
     }
 }

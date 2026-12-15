@@ -455,13 +455,16 @@ public sealed class EntersGainLifeProof : WholeLineProof<EntersGainLifeFamily>
     internal static Card Build(Majik.Core.Players.Player owner, int amount) =>
         Build(owner, new LineReading("enters-gain-life", amount.ToString(CultureInfo.InvariantCulture), WholeLineFamily.OwnName));
 
-    private static Card Build(Majik.Core.Players.Player owner, LineReading node) =>
-        (Card)DefinitionBuild.Build(CardDefinition.Creature(Creature.Name, "", 2, 2)
-            .WithAbility(EntersGainLifeFamily.Ability(node)).Build(), owner);
-
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    private static Card Build(Majik.Core.Players.Player owner, LineReading node, bool omitLine = false)
     {
-        await scene.Game.EnterAsync(scene.You, Build(scene.You, node));
+        var definition = CardDefinition.Creature(Creature.Name, "", 2, 2);
+        if (!omitLine) definition.WithAbility(EntersGainLifeFamily.Ability(node));
+        return (Card)DefinitionBuild.Build(definition.Build(), owner);
+    }
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        await scene.Game.EnterAsync(scene.You, Build(scene.You, node, omitLine));
         await scene.Game.ResolveAsync();
     }
 
