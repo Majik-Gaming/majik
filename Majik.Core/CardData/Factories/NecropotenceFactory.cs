@@ -98,14 +98,13 @@ public static class NecropotenceFactory
         // Static — "Skip your draw step."
         //
         // Registered via SkipDrawRegistry; consulted by TurnDriver before
-        // performing the normal draw-step draw. The predicate gates on
-        // Necropotence's zone so a bounced enchantment stops skipping
-        // immediately (CR 614.12 — replacement effects function only while
-        // their source is on the battlefield).
+        // performing the normal draw-step draw. The card owns the lifetime
+        // (SkipDrawRegistry.WhileOnBattlefield): it is in force only while
+        // this enchantment is on the battlefield face up (CR 614.12, 708.2a),
+        // so a bounced one stops skipping at once and a face-down one skips
+        // nothing.
         // -----------------------------------------------------------------
-        var skipToken = new object();
-        SkipDrawRegistry.AddSkip(skipToken, p =>
-            ReferenceEquals(p, abilitySource.Controller) && abilitySource.Zone == ZoneType.Battlefield);
+        var skip = SkipDrawRegistry.WhileOnBattlefield(card);
 
         // Surface a static-ability marker on the card for shape inspection.
         card.AddAbility(new StaticAbility(
@@ -220,7 +219,7 @@ public static class NecropotenceFactory
 
         card.AddAbility(activated);
 
-        return new NecropotenceWiring(card, new NecropotenceCleanup(skipToken));
+        return new NecropotenceWiring(card, new NecropotenceCleanup(skip));
     }
 }
 
@@ -239,16 +238,16 @@ public sealed record NecropotenceWiring(
 /// </summary>
 internal sealed class NecropotenceCleanup : IDisposable
 {
-    private readonly object _skipToken;
+    private readonly IDisposable _skip;
     private bool _disposed;
 
-    public NecropotenceCleanup(object skipToken) =>
-        _skipToken = skipToken ?? throw new ArgumentNullException(nameof(skipToken));
+    public NecropotenceCleanup(IDisposable skip) =>
+        _skip = skip ?? throw new ArgumentNullException(nameof(skip));
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
-        SkipDrawRegistry.RemoveSkip(_skipToken);
+        _skip.Dispose();
     }
 }

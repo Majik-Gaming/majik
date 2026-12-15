@@ -129,6 +129,21 @@ public sealed class BotPaysWithCardsTests
             .Should().OnlyContain(p => p.IsTapped, "each tapped artifact paid for {1}");
     }
 
+    [Fact]
+    public async Task Improvise_MoxOpalMakesBlueWhileTheOtherTwoArtifactsPayGeneric()
+    {
+        var g = await Play(
+            new Side(Hand: ["Kappa Cannoneer"],
+                Battlefield: ["Mox Opal", "Ornithopter", "Memnite", "Wastes", "Wastes", "Wastes"]),
+            new Side());
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Kappa Cannoneer");
+        g.Card("Kappa Cannoneer").Zone.Should().Be(ZoneType.Battlefield);
+        foreach (var name in new[] { "Mox Opal", "Ornithopter", "Memnite" })
+            ((Permanent)g.Card(name)).IsTapped.Should().BeTrue();
+    }
+
     /// <summary>The full-game gate's finding on this change: with a Lotus Bloom
     /// the bot's mana pays Whir of Invention only by naming the Bloom (auto-pay
     /// never sacrifices a source). The improvise prompt's hint must count that
@@ -157,6 +172,24 @@ public sealed class BotPaysWithCardsTests
         g.Reversed.Should().BeEmpty();
         g.Cast.Should().Contain("Conclave Tribunal", "two Plains and two creatures pay {3}{W} (#3858)");
         g.Card("Conclave Tribunal").Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    /// <summary>#5985 — a creature the bot can convoke with is not given up to an
+    /// Ashnod's Altar: the cast is paid by two Plains and two tapped creatures
+    /// and nothing is sacrificed (CR 702.51a, 601.2g).</summary>
+    [Fact]
+    public async Task Convoke_TheBotSacrificesNothingToAnAltarWhenItsCreaturesAndLandsPay()
+    {
+        var g = await Play(
+            new Side(Hand: new[] { "Conclave Tribunal" },
+                Battlefield: new[] { "Plains", "Plains", "Ashnod's Altar", "Grizzly Bears", "Savannah Lions" }),
+            new Side(Battlefield: new[] { "Craw Wurm" }));
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Conclave Tribunal");
+        g.Alice.Zones.Battlefield.GetCards().Select(c => c.Name).Should().Contain(["Grizzly Bears", "Savannah Lions", "Ashnod's Altar"],
+            "the creatures were tapped to convoke, not sacrificed");
+        g.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().NotContain(["Grizzly Bears", "Savannah Lions"]);
     }
 
     /// <summary>#3923 — the creatures pay the hybrid pips; with lands of

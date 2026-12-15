@@ -71,7 +71,7 @@ Ratchet Bomb	2	EldraziTronSideboardArtifactsInAGameTests.RatchetBomb_AtZeroCount
 Soul-Guide Lantern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
 Soul-Guide Lantern	1	EldraziTronSideboardArtifactsInAGameTests.SoulGuideLantern_Enters_ExilesTargetCardFromAGraveyard	When this artifact enters, exile target card from a graveyard.
 Soul-Guide Lantern	2	EldraziTronSideboardArtifactsInAGameTests.SoulGuideLantern_TapSacrifice_ExilesEachOpponentsGraveyard_NotItsControllers	{T}, Sacrifice this artifact: Exile each opponent's graveyard.
-Soul-Guide Lantern	3	EldraziTronSideboardArtifactsInAGameTests.SoulGuideLantern_OneTapSacrifice_DrawsACard_OnlyWhenOneCanBePaid	{1}, {T}, Sacrifice this artifact: Draw a card.
+Soul-Guide Lantern	3	EldraziTronSideboardArtifactsInAGameTests.SoulGuideLantern_OneTapSacrifice_DrawsACard_OnlyWhenOneCanBePaid, family:artifact-sacrifice-draw({1};1)	{1}, {T}, Sacrifice this artifact: Draw a card.
 The Stone Brain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact
 The Stone Brain	1	EldraziTronSideboardArtifactsInAGameTests.TheStoneBrain_NamesACard_ExilesUpToFourFromGraveyardHandAndLibrary_AndTheyDrawForEachFromHand	{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way. Activate only as a sorcery.
 Warping Wail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{C} Instant

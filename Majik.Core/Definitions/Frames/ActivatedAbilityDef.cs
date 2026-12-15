@@ -60,6 +60,7 @@ public sealed record ActivatedAbilityDef : FrameDef
     internal ActivatedAbility Bind(Cards.ICard card, Players.Player owner, string? printedLine = null)
     {
         // These generated activations carry their printed wording in the frame's leaves.
+        if (printedLine is null && CardText.ArtifactSacrificeDrawFamily.PrintedLine(this) is { } artifactDraw) printedLine = artifactDraw;
         if (printedLine is null && (CardText.Families.SelfPtTradeFamily.Of(this) is not null
             || (Effect is EffectDef.Regenerate { Who: Affected.ThisObject }
                 && Costs is [CostDef.Mana] && Timing == TimingDef.AnyTime && ActivatedFrom is null)))

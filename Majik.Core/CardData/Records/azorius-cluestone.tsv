@@ -1,0 +1,5 @@
+card	line	proved by	text
+Azorius Cluestone	hash	0a69465d5c9bf0ea	
+Azorius Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Azorius Cluestone	1	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Azorius Cluestone	2	family:artifact-sacrifice-draw({W}{U};1)	{W}{U}, {T}, Sacrifice this artifact: Draw a card.

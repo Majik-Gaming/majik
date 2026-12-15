@@ -90,7 +90,7 @@ public static class SignalPestFactory
             // with flying or reach." Predicate is creature-only (non-creature
             // blockers are already disallowed by 509.1a, but we narrow to
             // Creature for the keyword query).
-            effects.Register(RuleEffects.BlockableOnlyBy(
+            effects.Register(RuleEffects.StaticBlockableOnlyBy(
                 source: card,
                 blocker => blocker is Creature c
                     && (Majik.Core.Combat.CombatAbilities.HasFlying(c)
