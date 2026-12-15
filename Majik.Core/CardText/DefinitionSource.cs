@@ -17,8 +17,8 @@ public static class DefinitionSource
     public static byte[] WriteBytes(GeneratedCard card) => Encoding.UTF8.GetBytes(Write(card));
 
     /// <summary>The file text of a generated card.</summary>
-    /// <exception cref="NotSupportedException">The definition has an ability no family writes.</exception>
-    /// <exception cref="InvalidOperationException">Two families write one ability.</exception>
+    /// <exception cref="NotSupportedException">The definition has an ability, or a spell ability, no family writes.</exception>
+    /// <exception cref="InvalidOperationException">Two families write one ability, or one spell ability.</exception>
     public static string Write(GeneratedCard card) => Write(card, AbilitySource.Writers);
 
     /// <summary>The file text of a generated card, its abilities written by the given writers (a test passes its own).</summary>
@@ -42,6 +42,13 @@ public static class DefinitionSource
         for (var i = 0; i < face.Abilities.Count; i++)
         {
             var written = AbilitySource.Write(card.Card, i, face.Abilities[i], writers);
+            calls.Add(written.Call);
+            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+        }
+        // The spell ability of an instant or a sorcery (CR 113.3a) is the builder's own call, after the abilities (#5990).
+        if (face.Spell is { } spell)
+        {
+            var written = AbilitySource.WriteSpell(card.Card, spell, writers);
             calls.Add(written.Call);
             if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
         }

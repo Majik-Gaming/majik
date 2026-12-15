@@ -106,7 +106,16 @@ public sealed class CardDefinitionBuilder
     {
         var targetList = new TargetListBuilder();
         targets(targetList);
-        _spell = new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect);
+        return WithSpell(new SpellDef(new Seq<TargetSpec>(targetList.Specs), effect));
+    }
+
+    /// <summary>The spell ability of an instant or a sorcery, as a record (the definition generator's, which reads it from
+    /// a family and has no lambda to hand). A face has one: a second is refused, never written over the first.</summary>
+    internal CardDefinitionBuilder WithSpell(SpellDef spell)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        if (_spell is not null) throw new InvalidOperationException($"{_name}: the face already has a spell ability.");
+        _spell = spell;
         return this;
     }
 
