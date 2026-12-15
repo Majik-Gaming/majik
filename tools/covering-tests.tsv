@@ -106,6 +106,12 @@ Majik.Core.Api/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTests	0.6
 Majik.Core.Api/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUDE.md: the contract-drift gate fails when a DTO, event or endpoint changes the document
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	BattleAttackCommandTests	1.39	#5606: defender rejection text lives in RemoteAgent
 Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	RejectedAnswerKeepsPromptTests	0.769	#5606: defender rejection text lives in RemoteAgent
+Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: named and line departure expectations in the factory copy sweep
+Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
+Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
+Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
+Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
+Majik.Core.Tests/Definitions/CopiedFactoryDepartureTriggersGuardTests.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	8.328	#6085: factory departure guard
 Majik.Core.Tests/**/*.cs	Majik.Core.Tests	touched	-	-	the classes of a changed test file run
 Majik.Core.Tests/BannedApiBaseline.tsv	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
 Majik.Core/Abilities/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	mirror: entry triggers that look back (79.1 s)

@@ -1,0 +1,14 @@
+class EarlierDepartures
+{
+    private static IEnumerable<NamedDeparture> LeavesBattlefield() =>
+    [
+        new("One", new(1, 1, 1)),
+        new("Name, with a comma", new(1, 1, 1)),
+    ];
+    private static IEnumerable<NamedDeparture> DiesOrEntersGraveyard() =>
+    [
+        new("A \"quoted\" name", DepartureFirings.Dies),
+        new("Two", DepartureFirings.Dies),
+    ];
+    private static readonly HashSet<string> Other = ["Untouched"];
+}

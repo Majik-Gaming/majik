@@ -23,5 +23,6 @@ public static class Registry
         new ExileCastPriceArgument(),
         new RenameCastPrice(),
         new DefinitionRecordCases(),
+        new DepartureCases(),
     ];
 }
