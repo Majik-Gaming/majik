@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iron Bully	hash	06f0f8ebd1dc86f1	
+Iron Bully	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Golem 1/1
+Iron Bully	1	family:combat-keyword(menace)	Menace
+Iron Bully	2	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.

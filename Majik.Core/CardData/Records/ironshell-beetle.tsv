@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ironshell Beetle	hash	213462032ef64ec9	
+Ironshell Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 1/1
+Ironshell Beetle	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
