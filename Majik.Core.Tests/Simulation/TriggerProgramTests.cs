@@ -104,6 +104,38 @@ public sealed class TriggerProgramTests
         SimRebinder.IsLeaf(typeof(TriggerProgram)).Should().BeTrue("every copy of a game shares it");
     }
 
+    [Fact] // A firing's values belong to the event, including a zero and a permanent that has since left.
+    public void ImportMapsTheEntireFiringAndReportsMissingOperands()
+    {
+        using var game = new TestGame(carol: new());
+        var wings = (Permanent)game.Place(game.Alice, "Wings of the Guard");
+        var walker = game.Place(game.Carol, new Planeswalker("Fixture walker", "", 4));
+        var old = walker.Ref;
+        var trigger = Melee.Build(wings, game.Alice);
+        trigger.RestoreFiring(new(game.Bob, new(walker, old), 0, new(game.Carol, walker, old),
+            CastX: 0, PreviousMonarch: game.Carol, Objects: [new(wings, wings.Ref), new(walker, old)]));
+        game.Services.Stack.Push(trigger);
+        game.Leave(walker, Majik.Core.Zones.ZoneType.Graveyard);
+
+        var (copy, state) = GameBuilder.BuildCopy(game.Players, game.Services.Stack);
+        var restored = ((TriggeredAbility)copy.Services.Stack.Top!).Firing;
+        var local = state.CardMap[walker.InstanceId];
+        restored.Player.Should().BeSameAs(state.PlayerFor(game.Bob));
+        restored.PreviousMonarch.Should().BeSameAs(state.PlayerFor(game.Carol));
+        (restored.Amount, restored.CastX).Should().Be((0, 0));
+        restored.Object!.Card.Should().BeSameAs(local);
+        restored.Objects!.Select(t => t.Card).Should().Equal((Card)state.CardMap[wings.InstanceId], (Card)local);
+        restored.Attack!.Attacked.Should().BeSameAs(local);
+        restored.Attack.AttackedObject.Should().Be(old);
+        restored.Attack.Defender.Should().BeNull();
+
+        var (_, partial) = GameBuilder.BuildCopy([game.Alice, game.Bob], game.Services.Stack);
+        partial.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnmappedOperand);
+        trigger.SetChosenTargets([[game.Bob]]);
+        var (_, targeted) = GameBuilder.BuildCopy(game.Players, game.Services.Stack);
+        targeted.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
+    }
+
     [Fact] // CR 113.7a — the copy's firing is the one it was, and takes nothing from the copy's own sequences.
     public void ARestoredFiringTakesItsIdentityAndAllocatesNone()
     {

@@ -17,11 +17,15 @@ namespace Majik.Core.Simulation;
 /// 603.10a, 113.7a). An operand the copy has no object for ends the attempt: no ghost and no live
 /// fallback.
 /// </remarks>
-internal sealed class TriggerBinder(
+internal struct TriggerBinder(
     IReadOnlyDictionary<Guid, ICard> cards,
     IReadOnlyDictionary<Player, Player> players,
     SimRebinder rebinder)
 {
+    // Only a repeated reference in the waiting list needs a cursor. The usual case, including
+    // an empty copy, allocates no binder or index.
+    private Dictionary<TriggeredAbility, Queue<TriggerOccurrence>>? _remaining;
+
     internal Player? Seat(Player? original) => original is not null && players.TryGetValue(original, out var seat) ? seat : null;
 
     /// <summary>CR 400.7, 707.10: an operand can still name a card held in no zone. The copy's own
@@ -43,7 +47,7 @@ internal sealed class TriggerBinder(
         if (original.Source is not Permanent source || CopyCard(source) is not Permanent bearer) return null;
         if (Seat(original.BuiltFor) is not { } builtFor) return null;
 
-        var occurrence = original.ExportOccurrence(entryId);
+        var occurrence = original.ExportOccurrence(entryId, ref _remaining);
         Player? controller = null;
         if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
         if (!TryMap(occurrence.Firing, out var firing)) return null;

@@ -16,6 +16,7 @@ using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -697,7 +698,6 @@ public sealed class MeleeInAGameTests
         (Guid Id, DateTime Timestamp, object Source, Player Controller) live = default, restored = default;
         Creature? copy = null;
         var issues = -1;
-        var before = new HashSet<Guid>();
         At(table, table.Alice, StepStateType.DeclareAttackers, _ =>
         {
             var fork = Fork(table, supplied);
@@ -709,7 +709,6 @@ public sealed class MeleeInAGameTests
             live = (original.Id, original.Timestamp, original.Source, original.Controller);
             restored = (shell.Id, shell.Timestamp, shell.Source, shell.Controller);
             issues = fork.State.StackCopyIssues.Length;
-            before.UnionWith(forkEntries);
         });
         var seen = Seen(table, table.Alice, wings);
 
@@ -973,6 +972,145 @@ public sealed class MeleeInAGameTests
         pendingAfterAlice.Should().Be(0);
         powerWithCarolGone.Should().Be(3, "Carol was still attacked (CR 800.4a)");
         seen().Should().Be((3, 3));
+    }
+
+    [Theory] // CR 113.7a, 603.3a, 608.2h–i. The grant is gone before capture, the combat is local at resolution.
+    [InlineData(false, false, 103)]
+    [InlineData(false, true, 271)]
+    [InlineData(true, false, 271)]
+    [InlineData(true, true, 103)]
+    public async Task LostGrantKeepsItsAttackAcrossIndependentContinuations(bool stacked, bool supplied, int seed)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        // No library here. The trusted cloner intentionally defers binding library cards (#4148).
+        using var table = new TestGame(carol: new(), seed: seed);
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var captain = Put(table, a, Captain);
+        var bear = Put(table, a, Bears);
+        table.CheckStateBasedActions();
+        table.Game.BeginCombat(a).DeclareAttackers([new(bear, b), new(captain, c)]);
+        table.Services.EventBus.Publish(new CreatureAttacksEvent(bear, b));
+        if (stacked) table.Services.Triggers.PutPendingTriggersOnStack(a);
+        table.Leave(captain, ZoneType.Graveyard);
+        table.Services.Effects.SyncAbilityGrants();
+        MeleeAbilities(bear).Should().Be(0);
+
+        static string Fingerprint(Majik.Core.Game.Game game) => StateFingerprint.Of(game.Players,
+            game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
+        var before = Fingerprint(table.Game);
+        var fork = Fork(table, supplied, seed);
+        var child = ForkOf(fork, supplied);
+        var sibling = Fork(table, supplied, seed);
+        Fingerprint(table.Game).Should().Be(before);
+        foreach (var copy in new[] { fork, child, sibling })
+        {
+            Fingerprint(copy.Game).Should().Be(before);
+            var services = copy.Game.Services;
+            var firing = stacked ? MeleeOn(services.Stack).Single()
+                : services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Single();
+            firing.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
+            firing.TriggeringAttack.DefendingPlayer.Should().BeSameAs(copy.Game.Players[1]);
+        }
+        // CombatState deliberately shares its immutable record of ids. Drop that record from
+        // the sibling before walking the still-unresolved firing, including every closure.
+        sibling.Game.EndCombat();
+        var graph = GameGraph.Of(sibling.Game);
+        graph.Paths.Remove(HeldTargets.None); // immutable, empty singleton
+        graph.SharedWith(GameGraph.Of(table.Game)).Should().BeEmpty();
+        Settle(sibling);
+        ((Creature)sibling.State.CardMap[bear.InstanceId]).Power.Should().Be(2);
+        Fingerprint(table.Game).Should().Be(before);
+
+        await table.ResolveAsync();
+        bear.Power.Should().Be(4);
+        var settled = Fingerprint(table.Game);
+        table.Game.EndCombat();
+        foreach (var copy in new[] { fork, child })
+        {
+            Fingerprint(copy.Game).Should().Be(before);
+            var local = (Creature)copy.State.CardMap[bear.InstanceId];
+            local.Power.Should().Be(2);
+            Settle(copy);
+            local.Power.Should().Be(4);
+            MeleeAbilities(local).Should().Be(0);
+            Fingerprint(copy.Game).Should().Be(settled);
+        }
+    }
+
+    [Theory] // One object queued twice has two FIFO stamps, even before it receives entry ids.
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RepeatedWaitingObjectKeepsEachController(bool supplied)
+    {
+        using var table = Table();
+        var wings = Put(table, table.Alice, Wings);
+        var trigger = wings.Abilities.OfType<TriggeredAbility>().Single();
+        table.Services.Triggers.EnqueuePending(trigger);
+        table.Services.Effects.Register(ControlEffects.Gain(wings, table.Bob));
+        table.Services.Triggers.EnqueuePending(trigger);
+
+        var fork = Fork(table, supplied);
+        var pending = fork.Game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
+        pending.Select(t => t.Controller).Should().Equal(fork.State.PlayerFor(table.Alice), fork.State.PlayerFor(table.Bob));
+        pending[0].Should().NotBeSameAs(pending[1]);
+        table.Services.Triggers.PendingCount.Should().Be(2);
+        fork.Game.Services.Triggers.PutPendingTriggersOnStack(fork.State.PlayerFor(table.Alice));
+        table.Services.Triggers.PutPendingTriggersOnStack(table.Alice);
+        var ids = table.Services.Stack.GetEntryIds();
+        ids.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        fork.Game.Services.Stack.GetEntryIds().Should().Equal(ids);
+        ForkOf(fork, supplied).Game.Services.Stack.GetEntryIds().Should().Equal(ids);
+    }
+
+    [Theory] // A spell can name the second occurrence exactly. A bare reference cannot choose between two.
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATargetOfRepeatedMeleeNeedsItsEntryId(bool byEntry)
+    {
+        using var table = new TestGame();
+        var wings = Put(table, table.Alice, Wings);
+        var trigger = wings.Abilities.OfType<TriggeredAbility>().Single();
+        table.Services.Stack.Push(trigger);
+        table.Services.Stack.Push(trigger);
+        var second = table.Services.Stack.TopEntryId!.Value;
+        var spell = table.PushSpell(table.Bob, new Instant("Fixture counter", "{U}"));
+        spell.AnnouncedTargets = [[byEntry ? new Majik.Core.Stack.StackEntry(trigger, second) : trigger]];
+        var fork = Fork(table, supplied: true);
+        // The fixture spell has no program. Its operand is a separate diagnostic.
+        var issue = fork.State.StackCopyIssues.Should().ContainSingle().Which;
+        issue.Kind.Should().Be(StackCopyKind.Spell);
+        issue.Reasons.HasFlag(StackCopyReason.UnmappedOperand).Should().Be(!byEntry);
+        var entries = MeleeOn(fork.Game.Services.Stack).ToArray();
+        entries[0].Should().NotBeSameAs(entries[1]);
+        if (byEntry)
+        {
+            var copy = (Majik.Core.Spells.Spell)fork.Game.Services.Stack.Top!;
+            var target = (Majik.Core.Stack.StackEntry)copy.AnnouncedTargets![0][0];
+            target.EntryId.Should().Be(second);
+            target.Object.Should().BeSameAs(entries[1]);
+        }
+    }
+
+    [Fact] // Once the first firing is countered, a remaining second firing does not reserve the first id.
+    public void RestoringOnlyTheSecondFiringKeepsTheNextIdInStepWithLive()
+    {
+        using var table = Table();
+        var wings = Put(table, table.Alice, Wings);
+        var first = wings.Abilities.OfType<TriggeredAbility>().Single();
+        for (var i = 0; i < 2; ++i)
+        {
+            table.Services.EventBus.Publish(new CreatureAttacksEvent(wings, table.Bob));
+            table.Services.Triggers.PutPendingTriggersOnStack(table.Alice);
+        }
+        table.Services.Stack.Remove(first).Should().BeTrue();
+        var fork = Fork(table, supplied: true);
+        foreach (var game in new[] { table.Game, fork.Game })
+        {
+            var local = game == table.Game ? wings : (Creature)fork.State.CardMap[wings.InstanceId];
+            MeleeOn(game.Services.Stack).Single().Id.Should().NotBe(first.Id);
+            game.Services.EventBus.Publish(new CreatureAttacksEvent(local, game.Players[1]));
+            game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Single().Id.Should().Be(first.Id);
+        }
     }
 
     [Fact] // A program with more than its builder gives it is not restored, and the copy says so.

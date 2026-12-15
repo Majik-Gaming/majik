@@ -651,13 +651,28 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// null) or is on it as that entry (CR 603.3, 603.10a): its identity, the object and controller
     /// it triggered for, and what its event named. Read-only; the firing is not changed.
     /// </summary>
-    internal Simulation.TriggerOccurrence ExportOccurrence(Guid? entryId)
+    internal Simulation.TriggerOccurrence ExportOccurrence(Guid? entryId,
+        ref Dictionary<TriggeredAbility, Queue<Simulation.TriggerOccurrence>>? remaining)
     {
         lock (_firingStamps)
         {
+            if (entryId is null && remaining is not null && remaining.TryGetValue(this, out var rest))
+                return rest.Dequeue();
+
             var (source, controller, transforms, history) = (SourceObject, ControllerWhenTriggered, _sourceTransformCount, _sourceHistory);
             if (entryId is { } entry && _entryStamps.TryGetValue(entry, out var held))
                 (source, controller, transforms, history) = held;
+            else if (entryId is null && _firingStamps.Count > 1)
+            {
+                // EnqueuePending can queue one object several times. Read its FIFO once, without
+                // consuming a stamp in the source game or searching from the front for each firing.
+                rest = new(_firingStamps.Count);
+                foreach (var stamp in _firingStamps)
+                    rest.Enqueue(new(Id, Timestamp, ReplayTriggerSlot, null, stamp.Object, stamp.Controller,
+                        null, stamp.History, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant));
+                (remaining ??= new(ReferenceEqualityComparer.Instance)).Add(this, rest);
+                return rest.Dequeue();
+            }
             else if (entryId is null && _firingStamps.TryPeek(out var waiting))
                 (source, controller, history) = waiting;
             return new Simulation.TriggerOccurrence(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
@@ -699,11 +714,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal void ClearOccurrenceState()
     {
-        _resolutionState = ResolutionState.NotResolving();
+        if (_resolutionState.ResolvedAt is not null) _resolutionState = ResolutionState.NotResolving();
         ForgetChoices();
         ModalPlay = null;
-        _firingStamps = new();
-        _entryStamps = new();
+        _firingStamps.Clear();
+        _entryStamps.Clear();
         BeingAnnounced = false;
         Firing = default;
         SourceObject = null;
@@ -739,6 +754,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _firingStamps = new();
         _entryStamps = new();
         _firingOf = null;
+        IsRestoredOccurrence = false;
         BeingAnnounced = false;
         Firing = default;
         SourceObject = null;

@@ -179,7 +179,12 @@ public class Stack
     private Guid NextEntryId(IStackObject stackObject)
     {
         var copies = 0;
-        foreach (var o in _objects) if (ReferenceEquals(o, stackObject)) copies++;
+        // Repeated waiting occurrences of one object are separate shells in a fork. They
+        // retain that object's id, so use the same repeat sequence as the original stack.
+        foreach (var o in _objects)
+            if (ReferenceEquals(o, stackObject)
+                || (stackObject is TriggeredAbility { IsRestoredOccurrence: true } && o.Id == stackObject.Id))
+                copies++;
         if (copies == 0) return stackObject.Id;
         var used = new HashSet<Guid>(_entryIds);
         var id = stackObject.Id;
@@ -360,7 +365,9 @@ public class Stack
             {
                 // Each entry is a firing of its own, though the engine can push one object for several (CR 603.3).
                 shell = binder.Bind(built, ids[i]);
-                byObject.TryAdd(original, shell);
+                // Only an entry id distinguishes two shells of the same original. A bare
+                // reference to both is ambiguous and Remap must report it.
+                if (!byObject.TryAdd(original, shell)) byObject[original] = null;
             }
             else if (!byObject.TryGetValue(original, out shell))
             {
