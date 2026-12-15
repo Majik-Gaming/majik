@@ -55,6 +55,12 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+The spell template composer resolves whole instructions in printed order (CR 608.2c).
+Alongside a fixed draw it reads a standalone Proliferate instruction through the Proliferate
+family and uses the shared action (CR 701.34a). A fixed draw can also appear alongside a
+multiword typecycling paragraph. The printed keyword reader must recognize that full
+paragraph and the hand-ability binder must be able to build it (CR 702.29e).
+
 ### Announced X
 
 The cast or activation proposal owns the announced number until it puts its object on the stack (CR 107.3, 601.2b, 602.2b). Target selection uses the proposal. A target recheck, mana value on the stack, resolution, and copies read the stack object's choice (CR 202.3e, 608.2b, 707.10). Rules that read an unannounced X use zero. Activation offers with a mana-value-X target test the candidate mana values through the payment planner. The resolving permanent spell passes X through its battlefield entry, including when a copy resolves as a token. Entry replacements and ensuing triggers capture that entry's X (CR 107.3m).
