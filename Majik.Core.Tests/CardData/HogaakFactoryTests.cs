@@ -100,11 +100,10 @@ public class HogaakFactoryTests
         var reduced = ConvokeAlternativeCost.ReduceCost(
             convoke.AlternativeManaCost, new[] { bear1, bear2 });
 
-        // Printed cost has 0 generic + 2 black + 2 green pips. Two taps
-        // (no generic to peel first) consume two pips in WUBRG order —
-        // both blacks first, leaving 0 black + 2 green.
-        reduced.Black.Should().Be(0);
-        reduced.Green.Should().Be(2);
+        // Printed cost has 0 generic + 2 black + 2 green pips. CR 702.51a:
+        // the two green bears pay the green pips and no black one.
+        reduced.Black.Should().Be(2);
+        reduced.Green.Should().Be(0);
         reduced.Generic.Should().Be(0);
     }
 
