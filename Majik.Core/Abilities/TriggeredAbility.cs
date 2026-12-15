@@ -52,6 +52,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// 702.93 Undying, 702.74 Evoke), set by the keyword's builder, so the
     /// keyword binder never wires it twice (#3839). Null for other triggers.</summary>
     public string? KeywordName { get; set; }
+    internal int? KeywordValue { get; init; }
 
     /// <summary>CR 603.2 — the printed line of an ability that says "This
     /// ability triggers only once each turn" (or "twice"), else null. It is the

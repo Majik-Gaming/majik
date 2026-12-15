@@ -66,10 +66,15 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
             problems.AddRange(triggers
                 .Where(t => t.KeywordName != null)
                 .GroupBy(t => t.KeywordName!, StringComparer.OrdinalIgnoreCase)
-                .Where(g => !string.Equals(g.Key, "Prowess", StringComparison.OrdinalIgnoreCase) && g.Count() > 1)
+                .Where(g => !string.Equals(g.Key, "Prowess", StringComparison.OrdinalIgnoreCase)
+                    && !KeywordTriggers.RequiresValue(g.Key) && g.Count() > 1)
                 .Select(g => $"{g.Key} trigger x{g.Count()}"));
             if (card is Creature)
+            {
                 problems.AddRange(ProwessProblems(triggers, printed.Count(k => k.Name == "Prowess"), s.Effects));
+                if (!NumberedInstancesMatch(printed, card.Abilities))
+                    problems.Add("numbered trigger or marker multiplicity differs from the printed values");
+            }
             if (problems.Count > 0) mismatches[name] = string.Join("; ", problems);
         }
 
@@ -81,6 +86,75 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         mismatches.Keys.Except(KnownMismatches.Keys).Should().BeEmpty(
             "every card has the keyword abilities it prints (CR 702)");
         KnownMismatches.Keys.Except(mismatches.Keys).Should().BeEmpty("a fixed card must leave the known list");
+    }
+
+    internal static bool NumberedInstancesMatch(IEnumerable<PrintedKeyword> printed, IEnumerable<IAbility> abilities)
+    {
+        var expected = printed.Where(k => KeywordTriggers.RequiresValue(k.Name) && k.Arg is >= 0)
+            .Select(k => (k.Name, k.Arg)).ToArray();
+        var actual = abilities.ToArray();
+        return Counts(expected).SequenceEqual(Counts(actual.OfType<KeywordAbility>()
+                .Where(m => KeywordTriggers.RequiresValue(m.Keyword)).Select(m => (m.Keyword, m.Arg))))
+            && Counts(expected).SequenceEqual(Counts(actual.OfType<TriggeredAbility>()
+                .Where(t => t.KeywordName is { } name && KeywordTriggers.RequiresValue(name))
+                .Select(t => (t.KeywordName!, t.KeywordValue))));
+
+        static IEnumerable<(string Name, int? Value)> Counts(IEnumerable<(string Name, int? Value)> values) =>
+            values.Select(v => (v.Name.ToUpperInvariant(), v.Value)).Order();
+    }
+
+    [Theory]
+    [InlineData(2, 2, true)]
+    [InlineData(1, 2, false)]
+    [InlineData(3, 2, false)]
+    [InlineData(2, 1, false)]
+    [InlineData(2, 3, false)]
+    public void NumberedGuardChecksExactMarkerAndTriggerCounts(int markers, int triggers, bool matches)
+    {
+        using var game = new TestGame();
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var printed = PrintedKeywordLines.Parse("Bushido 2\nBushido 2");
+        var abilities = Enumerable.Range(0, markers).Select(_ => (IAbility)new KeywordAbility("Bushido", bearer, game.Alice, 2))
+            .Concat(Enumerable.Range(0, triggers).Select(_ => KeywordTriggers.Build("Bushido", bearer, game.Alice, 2)));
+        NumberedInstancesMatch(printed, abilities).Should().Be(matches);
+    }
+
+    [Theory]
+    [InlineData("Bushido")]
+    [InlineData("Bushido X")]
+    [InlineData("Bushido -1")]
+    [InlineData("Bushido 2—{W}")]
+    [InlineData("Bushido 2147483648")]
+    public void UnsupportedPrintedValuesDoNotCreateAFixedTrigger(string text)
+    {
+        using var game = new TestGame();
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        KeywordBinder.Bind(bearer, new CardEntity { OracleText = text }, game.Alice, game.Services.Effects);
+        bearer.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");
+    }
+
+    // CR 702.45a — bushido is a creature's: another permanent that prints it has the keyword and no trigger.
+    [Fact]
+    public void ANoncreatureKeepsACreatureKeywordsMarkerWithoutItsTrigger()
+    {
+        using var game = new TestGame();
+        var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
+        KeywordBinder.Bind(ring, new CardEntity { OracleText = "Bushido 2" }, game.Alice, game.Services.Effects);
+        ring.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Bushido" && k.Arg == 2);
+        ring.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1)]
+    public void NumberedBuildersRequireAFixedNonnegativeValue(int? value)
+    {
+        using var game = new TestGame();
+        var bearer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Action build = () => KeywordTriggers.Build("Bushido", bearer, game.Alice, value);
+        Action grant = () => GrantedAbility.Keyword("Bushido", value);
+        build.Should().Throw<ArgumentOutOfRangeException>();
+        grant.Should().Throw<ArgumentOutOfRangeException>();
     }
 
     // CR 702.108b and #3871. All printed instances have their own trigger in the live game.
