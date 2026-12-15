@@ -1043,8 +1043,19 @@ public static class LandActivatedAbilityBinder
         else if (ControlsCreatureOfMinimumPower.Match(effectText) is { Success: true } power
                  && int.TryParse(power.Groups["n"].Value, out var minimumPower))
         {
-            canActivate = activator => activator.Zones.Battlefield.GetCards().OfType<Permanent>()
-                .Any(card => CurrentTypes.HasType(card, CardType.Creature) && card.GetEffectivePower() >= minimumPower);
+            // Asked at every offer: read in place, no copy of the battlefield.
+            canActivate = activator =>
+            {
+                var battlefield = activator.Zones.Battlefield.CardsView;
+                for (var i = 0; i < battlefield.Count; i++)
+                {
+                    if (battlefield[i] is Permanent permanent
+                        && CurrentTypes.HasType(permanent, CardType.Creature)
+                        && permanent.GetEffectivePower() >= minimumPower)
+                        return true;
+                }
+                return false;
+            };
         }
 
         var effect = new Effect(

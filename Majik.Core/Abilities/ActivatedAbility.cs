@@ -207,7 +207,8 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
 
         if (_canActivateCheckCtx != null && game != null)
         {
-            return _canActivateCheckCtx(game);
+            // The condition reads "you" from the view: it is the activator's (CR 109.5).
+            return _canActivateCheckCtx(game.AsSeenBy(activator));
         }
         return _canActivateCheck?.Invoke(activator) ?? true;
     }

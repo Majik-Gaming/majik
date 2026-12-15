@@ -140,6 +140,21 @@ public class ActivatedAbilityConditionGateTests
     }
 
     [Fact]
+    public void CtxGate_ReadsTheActivator_WhateverSeatTheViewIsFor()
+    {
+        var ab = new ActivatedAbility(
+            source: _game.Place(_alice, new Land("L")),
+            controller: _alice,
+            canActivateCheckCtx: g => g.Opponents.Any(o => o.LifeLostThisTurn > 0));
+        _game.Bob.LoseLife(2);
+        var bobsView = _game.Context().AsSeenBy(_game.Bob);
+
+        // CR 109.5 - "an opponent" is Alice's opponent: she is activating.
+        ActivationLegality.Check(ab, _alice, bobsView).IsValid.Should().BeTrue();
+        ActivationLegality.Check(ab, _game.Bob, _game.Context()).IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task CtxGate_IsJudgedByTheActivation_AndMirroredOntoTheStackObject()
     {
         _game.Bob.LoseLife(1);
