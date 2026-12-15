@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wing Commando	hash	96c36cb96110b957	
+Wing Commando	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Soldier 2/2
+Wing Commando	1	family:combat-keyword(flying)	Flying
+Wing Commando	2	family:prowess(prowess)	Prowess

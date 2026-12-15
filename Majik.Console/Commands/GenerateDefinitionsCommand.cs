@@ -21,7 +21,7 @@ public static partial class GenerateDefinitionsCommand
           and reports the cards written and the cards refused, with the reasons.
 
           --card <name>   One card of the pool; repeatable.
-          --family <id>   With --awaiting: the cards with a rules line that this family reads (combat-keyword).
+          --family <id>   With --awaiting: the cards with a rules line that this family reads (combat-keyword, prowess).
           --line0         With --awaiting: the cards with no rules text.
           --awaiting      The new cards that have no definition yet.
           --existing      Every file already there; a card that no longer generates loses its file.

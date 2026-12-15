@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lotus Path Djinn	hash	85f97e48dc367ff8	
+Lotus Path Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Djinn Monk 2/3
+Lotus Path Djinn	1	family:combat-keyword(flying)	Flying
+Lotus Path Djinn	2	family:prowess(prowess)	Prowess

@@ -33,14 +33,17 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for
   `testhost`. Name one test project (a solution-wide run needs `-m:1`). Never detach it with `&`, `nohup` or
   `Start-Process`. [testing](docs/reference/testing.md)
-- Run only the tests that cover your change; green CI is the full-suite evidence. **Before every push run
-  `tools/test-slot.sh --guards`** (every guard and inventory test; 2 to 3 minutes). A new guard class carries
-  `[Trait("Category", "Guard")]`. [testing](docs/reference/testing.md)
+- Run only the tests that cover your change, then push to a **draft** pull request: CI is the full pre-push run,
+  guards included (owner, 2026-12-14). `tools/test-slot.sh --guards` is for diagnosing a CI failure. A new guard
+  class carries `[Trait("Category", "Guard")]`. [testing](docs/reference/testing.md)
 - Arrange with `TestGame`; no test depends on the wall clock; keep no changeable static state.
   [testing](docs/reference/testing.md)
 
 ## Merging
 
+- A pull request leaves draft, is reviewed and is enqueued only on a green head; a red draft is its builder's.
+  After a conflict-only fix, regenerate and push. A reviewer who pushes waits for CI on that head
+  before enqueueing (owner, 2026-12-14).
 - Engine pull requests merge only through the merge queue on `main`: `gh pr merge <N> --squash --auto` once the
   checks pass (required: `build-test`, `dco`). No direct push, admin merge or bypass. If the queue removes a pull
   request, read the failed `merge_group` run, fix the branch and enqueue again. A workflow that produces a
@@ -51,6 +54,9 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 - Nothing sits stuck for hours: a pull request in conflict, green but not queued, or with auto-merge unset is
   refreshed or labelled `needs-agent` within minutes (owner, 2026-12-09). The umbrella's
   `docs/process/merging.md` has the watch; this file does not repeat it.
+- The watch is one `tools/pr-shepherd.sh --loop` per machine that the main session follows: it writes events to a
+  file and does not exit on a wake. Change its list by editing `wake-on-merge`, and restart it with `--restart`,
+  never by killing it. [tools](tools/README.md#pr-shepherdsh)
 - Commits are signed off (`git commit -s`; the `dco` check). A pull request that changes the format of the
   records, the catalog or a generated table says so in its title, and only one such pull request is open at a time.
 - Public repository: no personal details, local paths or card images in files, commits, issues or pull request
@@ -66,11 +72,11 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 
 ## Generated tables and counts that only fall
 
-- A generated table is changed only by its generator, never by hand. The failing guard names the command;
-  `tools/pr-refresh.sh --regenerate <PR>` runs it. [generated-tables](docs/reference/generated-tables.md)
+- A generated table is changed only by its generator. The failing guard names the command;
+  `tools/pr-refresh.sh --regenerate <PR>` runs the generators for current snapshots. [generated-tables](docs/reference/generated-tables.md)
 - A count that only falls has no checked-in total and no `const int Ceiling`: the guard compares it with `main`
-  (`Ratchet`). An intended rise is a row in `Majik.TestSupport/ratchet-growth.tsv`. Do not add rows to
-  `BannedApiBaseline.tsv`; lower it with `python scripts/banned-api-baseline.py --update`.
+  (`Ratchet`). An intended rise is a row in `Majik.TestSupport/ratchet-growth.tsv`. The scheduled maintenance PR
+  lowers committed ratchet allowances, including `BannedApiBaseline.tsv`.
 - A new table, folder snapshot or `MAJIK_UPDATE_*` / `MAJIK_REGEN_*` switch goes into
   `scripts/generated-tables.tsv` (and `.gitattributes`) with its **end state**: `permanent`, `zero by #N` or
   `deleted with #N`. `undecided` is not allowed for a new table. Install the merge driver once per clone:

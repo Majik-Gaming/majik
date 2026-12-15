@@ -15,6 +15,7 @@ so if it is too low).
 --resolve    after a merge or rebase stopped on conflicts, with no driver
              installed: resolve every conflicted table and stage it.
 --self-test  check the merge itself.
+--check-lowering   reject scheduled changes outside the ratchets, new keys and higher counts.
 --worse BASE OURS THEIRS   for the rewritten tables named on stdin: print each
              row that is worse than the merge of OURS and THEIRS would be, by the
              table's "judge" column; exit 1 when there is one (#5085).
@@ -78,6 +79,34 @@ def keyed(lines, columns):
         seen[key] = seen.get(key, 0) + 1
         rows[(key, seen[key])] = line
     return rows
+
+
+def check_lowering():
+    ratchets = [(pattern, int(columns), judge)
+                for _, pattern, columns, judge, *_ in list_rows()
+                if judge in ("ratchet", "count", "total")]
+    problems = []
+    paths = git("diff", "--name-only", "-z", "HEAD").split("\0")
+    paths += git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
+    for path in sorted(set(paths) - {""}):
+        match = next(((columns, judge) for pattern, columns, judge in ratchets
+                      if fnmatch.fnmatchcase(path, pattern)), None)
+        if match is None:
+            problems.append(f"Unexpected update: {path}")
+            continue
+        columns, judge = match
+        with open(path, encoding="utf-8") as updated:
+            before = keyed(git("show", f"HEAD:{path}").splitlines(), columns)
+            after = keyed(updated.read().splitlines(), columns)
+        for key, row in after.items():
+            if not row or row.startswith("#"):
+                continue
+            if key not in before or (judge in ("count", "total")
+                                     and int(row.split("\t")[-1]) > int(before[key].split("\t")[-1])):
+                problems.append(f"Ratchet grew in {path}: {row}")
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return bool(problems)
 
 
 def natural(line):
@@ -416,6 +445,8 @@ if __name__ == "__main__":
         sys.exit(resolve())
     if arguments == ["--self-test"]:
         sys.exit(self_test())
+    if arguments == ["--check-lowering"]:
+        sys.exit(check_lowering())
     if len(arguments) == 4 and arguments[0] == "--worse":
         sys.exit(report_worse(*arguments[1:]))
     if len(arguments) == 4:

@@ -30,7 +30,7 @@ public class ActivatedAbilityConditionGateTests
         return new ActivatedAbility(
             source: land,
             controller: _alice,
-            canActivateCheck: gate);
+            canActivateCheck: _ => gate());
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class ActivatedAbilityConditionGateTests
         var ab = new ActivatedAbility(
             source: new Land("L"),
             controller: _alice,
-            canActivateCheck: () => false, // context-less would say false
+            canActivateCheck: _ => false, // context-less would say false
             canActivateCheckCtx: g => g.Opponents.Count > 0);
 
         ab.CanActivateNow(_game.Context()).Should().BeTrue();
@@ -114,11 +114,11 @@ public class ActivatedAbilityConditionGateTests
     public void CtxGate_FallsBackToContextlessGate_WhenNoContext()
     {
         // No GameContext available → the context-aware gate is skipped and the
-        // context-less Func<bool> fallback decides.
+        // context-less fallback decides.
         var ab = new ActivatedAbility(
             source: new Land("L"),
             controller: _alice,
-            canActivateCheck: () => true,
+            canActivateCheck: _ => true,
             canActivateCheckCtx: _ => false);
 
         ab.CanActivateNow((Majik.Core.Game.GameContext?)null).Should().BeTrue();
@@ -137,6 +137,21 @@ public class ActivatedAbilityConditionGateTests
         ab.CanActivateNow(_game.Context()).Should().BeFalse();
         bob.LoseLife(2);
         ab.CanActivateNow(_game.Context()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void CtxGate_ReadsTheActivator_WhateverSeatTheViewIsFor()
+    {
+        var ab = new ActivatedAbility(
+            source: _game.Place(_alice, new Land("L")),
+            controller: _alice,
+            canActivateCheckCtx: g => g.Opponents.Any(o => o.LifeLostThisTurn > 0));
+        _game.Bob.LoseLife(2);
+        var bobsView = _game.Context().AsSeenBy(_game.Bob);
+
+        // CR 109.5 - "an opponent" is Alice's opponent: she is activating.
+        ActivationLegality.Check(ab, _alice, bobsView).IsValid.Should().BeTrue();
+        ActivationLegality.Check(ab, _game.Bob, _game.Context()).IsValid.Should().BeFalse();
     }
 
     [Fact]

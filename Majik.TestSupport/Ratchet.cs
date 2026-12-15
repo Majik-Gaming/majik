@@ -57,8 +57,8 @@ public static class Ratchet
 
     /// <summary>
     /// What rose: one line per key that <paramref name="count"/> finds more
-    /// often in the working tree than on main, and per growth row that must
-    /// go. Empty when nothing rose.
+    /// often in the working tree than on main, and per new growth row that
+    /// grants unused permission. Inherited rows are already spent.
     /// </summary>
     public static IReadOnlyList<string> Rises(string ratchet, Func<ITree, IReadOnlyDictionary<string, int>> count)
     {
@@ -67,7 +67,8 @@ public static class Ratchet
         var baseCommit = BaseCommit(root);
         if (baseCommit is null) return [];
 
-        return Compare(ratchet, count(working), count(new CommittedTree(root, baseCommit)), GrowthRows(working, ratchet));
+        var onMain = new CommittedTree(root, baseCommit);
+        return Compare(ratchet, count(working), count(onMain), GrowthRows(working, ratchet), GrowthRows(onMain, ratchet));
     }
 
     /// <summary>The comparison itself, for the guard's own tests.</summary>
@@ -75,13 +76,15 @@ public static class Ratchet
         string ratchet,
         IReadOnlyDictionary<string, int> now,
         IReadOnlyDictionary<string, int> onMain,
-        IReadOnlyList<Growth> growth)
+        IReadOnlyList<Growth> growth,
+        IReadOnlyList<Growth>? inheritedGrowth = null)
     {
+        var newGrowth = growth.Except(inheritedGrowth ?? []).ToArray();
         var problems = new List<string>();
         foreach (var (key, uses) in now.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
             var was = onMain.GetValueOrDefault(key);
-            var allowed = growth.Where(g => g.Key == key && g.From == was).Select(g => g.To).Append(was).Max();
+            var allowed = newGrowth.Where(g => g.Key == key && g.From == was).Select(g => g.To).Append(was).Max();
             if (uses > allowed)
             {
                 problems.Add(
@@ -90,7 +93,7 @@ public static class Ratchet
             }
         }
 
-        foreach (var row in growth.Where(g => now.GetValueOrDefault(g.Key) <= g.From))
+        foreach (var row in newGrowth.Where(g => now.GetValueOrDefault(g.Key) <= onMain.GetValueOrDefault(g.Key)))
         {
             problems.Add(
                 $"{ratchet}: {row.Key}: the growth row {row.From} -> {row.To} in {GrowthFile} is spent " +
@@ -109,6 +112,30 @@ public static class Ratchet
             .Select(l => l.TrimEnd('\r'))
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .Select(l => l.Split('\t'));
+
+    /// <summary>Drop repaired entries while preserving the rest of a hand-kept allowance.</summary>
+    public static void Prune(string path, Func<string[], bool> repaired) =>
+        Rewrite(path, row => repaired(row) ? null : string.Join('\t', row));
+
+    /// <summary>Lower counts without changing the explanation beside each allowance.</summary>
+    public static void LowerCounts(string path, IReadOnlyDictionary<string, int> actual, int countColumn,
+        bool hasHeader = false) =>
+        Rewrite(path, row =>
+        {
+            var count = actual.GetValueOrDefault(row[0]);
+            if (count == 0) return null;
+            row[countColumn] = Math.Min(Number(row[countColumn]), count).ToString(CultureInfo.InvariantCulture);
+            return string.Join('\t', row);
+        }, hasHeader);
+
+    private static void Rewrite(string path, Func<string[], string?> rewrite, bool hasHeader = false)
+    {
+        var file = Path.Combine(RepoRoot(), path);
+        var lines = File.ReadAllLines(file);
+        var updated = lines.Select((line, index) => line.Length == 0 || line.StartsWith('#') || (hasHeader && index == 0)
+            ? line : rewrite(line.Split('\t'))).OfType<string>().ToArray();
+        if (!lines.SequenceEqual(updated)) File.WriteAllLines(file, updated);
+    }
 
     private static List<Growth> GrowthRows(ITree working, string ratchet) =>
         Rows(working.Read(GrowthFile))

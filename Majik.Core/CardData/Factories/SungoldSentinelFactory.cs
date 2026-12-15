@@ -144,10 +144,10 @@ public static class SungoldSentinelFactory
             controller: owner,
             costs: new ICost[] { new ManaCostCost(CovenActivationCost) },
             effects: new IEffect[] { grantEffect },
-            // CR 602.5c — "Activate only if you control three or more creatures
+            // CR 602.5b — "Activate only if you control three or more creatures
             // with different powers" (Coven, CR 702.150). Re-evaluated live on
             // every activation attempt.
-            canActivateCheck: () => CanActivateCoven(owner));
+            canActivateCheck: CanActivateCoven);
 
         card.AddAbility(covenAbility);
 

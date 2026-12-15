@@ -1,7 +1,6 @@
 # #4467 — existing uses of banned members: symbol<TAB>file<TAB>count. Counts only go down.
 # Regenerate with: python scripts/banned-api-baseline.py --update
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/BattleCry.cs	1
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	Abilities/Exalted.cs	1
 non-static card lambda	CardData/AuraEnchantClauseParser.cs	6
 non-static card lambda	CardData/AuraSpellDefinitionBuilder.cs	2
 non-static card lambda	CardData/CardBuildContext.cs	4
@@ -216,7 +215,7 @@ Card.HasType(CardType)	CardData/Factories/BantCharmFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/BantCharmFactory.cs	3
 non-static card lambda	CardData/Factories/BantCharmFactory.cs	4
 non-static card lambda	CardData/Factories/BaralChiefOfComplianceFactory.cs	2
-non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	3
+non-static card lambda	CardData/Factories/BarbarianRingFactory.cs	2
 non-static card lambda	CardData/Factories/BaskingBroodscaleFactory.cs	2
 non-static card lambda	CardData/Factories/BastionOfRemembranceFactory.cs	3
 non-static card lambda	CardData/Factories/BatterskullFactory.cs	3
@@ -2584,7 +2583,7 @@ non-static card lambda	CardData/Factories/SheoldredWhisperingOneFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/SheoldredsEdictFactory.cs	1
 non-static card lambda	CardData/Factories/SheoldredsEdictFactory.cs	6
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ShiftingWoodlandFactory.cs	1
-non-static card lambda	CardData/Factories/ShiftingWoodlandFactory.cs	3
+non-static card lambda	CardData/Factories/ShiftingWoodlandFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/ShineshadowSnarlFactory.cs	2
 non-static card lambda	CardData/Factories/ShineshadowSnarlFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ShipwreckMarshFactory.cs	1
@@ -2910,7 +2909,7 @@ non-static card lambda	CardData/Factories/SunderingTitanFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/SundownPassFactory.cs	1
 non-static card lambda	CardData/Factories/SundownPassFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/SungoldSentinelFactory.cs	1
-non-static card lambda	CardData/Factories/SungoldSentinelFactory.cs	4
+non-static card lambda	CardData/Factories/SungoldSentinelFactory.cs	3
 non-static card lambda	CardData/Factories/SunkenCitadelFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SunkenHollowFactory.cs	1
 non-static card lambda	CardData/Factories/SunkenHollowFactory.cs	2

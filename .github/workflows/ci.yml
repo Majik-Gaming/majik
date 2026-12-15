@@ -94,9 +94,7 @@ jobs:
 
       - name: Banned-API baseline
         if: matrix.shard == 'engine'
-        # #4467 — a use over the baseline already fails the build. This step
-        # warns about rows that now allow more uses than there are, so they get
-        # lowered (python scripts/banned-api-baseline.py --update).
+        # #5974 — check the ceiling here. The scheduled job lowers allowances.
         run: python3 scripts/banned-api-baseline.py --check
 
       - name: Row merge of the generated tables
@@ -255,10 +253,16 @@ jobs:
             python3 scripts/ci-job-summary.py classes "$RUNNER_TEMP/trx" 15 || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # #5270: bot-server-gate runs as two legs, "tests" (whole-solution build and
-  # banned-API check, Server.Tests, Bot.Tests) and "gate" (the full-game gate,
-  # which builds only Majik.Bot.Tests). One job took 7 m 20 s of its 9 minute
-  # limit; each leg is about half of that (limit unchanged).
+  # #5270: bot-server-gate runs as three legs, "tests" (whole-solution build and
+  # banned-API check, Server.Tests, Bot.Tests), "gate" (the full-game gate,
+  # which builds only Majik.Bot.Tests) and "guards" (tools/test-slot.sh --guards).
+  # One job took 7 m 20 s of its 9 minute limit; the tests and gate legs are each
+  # about half of that. Guards took 14 minutes on the first PR run.
+  # Majik-Gaming/majik.project#203 (owner, 2026-12-14): CI is the pre-push guard
+  # run, so the guards leg runs exactly what a local --guards runs: every *.Tests*
+  # project, Category=Guard, in the Debug configuration. The other legs test in
+  # Release, where an event handler's exception with no sink is not rethrown
+  # (GameFacade), and they do not run Majik.Bot.Tests.Integration.
   bot-server-gate:
     name: bot-server-gate (${{ matrix.leg }})
     # Read-only token: it is in the environment of the step that runs the
@@ -267,13 +271,19 @@ jobs:
       contents: read
       issues: read
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: ${{ matrix.limit }}
     env:
-      JOB_LIMIT_MIN: 9
+      JOB_LIMIT_MIN: ${{ matrix.limit }}
     strategy:
       fail-fast: false
       matrix:
-        leg: [tests, gate]
+        include:
+          - leg: tests
+            limit: 9
+          - leg: gate
+            limit: 9
+          - leg: guards
+            limit: 20
     steps:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
@@ -303,9 +313,9 @@ jobs:
       - name: Build
         if: matrix.leg == 'tests'
         # The whole solution, so a project no other job builds still fails CI
-        # when it does not compile. Majik.Bot.Tests.Integration is built but not
-        # run: supplementary bot-vs-bot / SignalR smoke, mostly skipped, and the
-        # flake class #1731 quarantined.
+        # when it does not compile. Majik.Bot.Tests.Integration's tests are not
+        # run here (only its guards, in the guards leg): supplementary bot-vs-bot /
+        # SignalR smoke, mostly skipped, and the flake class #1731 quarantined.
         run: dotnet build Majik.sln --configuration Release -p:BannedApiReport=true
 
       - name: Banned-API baseline (every guarded project)
@@ -355,6 +365,19 @@ jobs:
             --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
             --results-directory "$RUNNER_TEMP/trx"
+
+      - name: Build (guards)
+        if: matrix.leg == 'guards'
+        run: dotnet build Majik.sln --nologo -v quiet
+
+      - name: Guards
+        if: matrix.leg == 'guards'
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # as in the full-game gate, for guards that read item states
+        run: |
+          tools/test-slot.sh --guards --no-build \
+            --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
+            --logger trx --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()

@@ -71,6 +71,55 @@ public sealed class CombatStateTests : IDisposable
     // ------------------------------------------------------------------
 
     [Fact]
+    public void DeclaredAlone_IgnoresCreaturesPutAttacking_AndSurvivesRemovalFromCombat()
+    {
+        var declared = Bear(Alice);
+        var putAttacking = Bear(Alice);
+        var combat = LiveAttack.Declare(Alice, Bob, declared);
+        combat.PutAttacking(putAttacking, AttackTarget.Player(Bob));
+
+        combat.WasDeclaredAlone(putAttacking).Should().BeFalse();
+        combat.WasDeclaredAlone(declared).Should().BeTrue();
+
+        combat.RemoveFromCombat(declared);
+        combat.WasDeclaredAlone(declared).Should().BeTrue();
+    }
+
+    [Fact]
+    public void DeclaredAlone_CountsEveryDeclaration_EvenAfterAnAttackerLeavesCombat()
+    {
+        var first = Bear(Alice);
+        var second = Bear(Bob);
+        var combat = LiveAttack.Declare(Alice, Carol, first);
+        combat.DeclareAttackers([new(second, Carol)]);
+
+        combat.WasDeclaredAlone(first).Should().BeFalse();
+        combat.WasDeclaredAlone(second).Should().BeFalse();
+
+        combat.RemoveFromCombat(second);
+        combat.WasDeclaredAlone(first).Should().BeFalse();
+    }
+
+    [Fact]
+    public void DeclaredAlone_DoesNotAllocateForRepeatedChecksWithTwoAttackers()
+    {
+        var first = Bear(Alice);
+        var second = Bear(Alice);
+        var combat = LiveAttack.Declare(Alice, Bob, first);
+        combat.DeclareAttackers([new(second, Bob)]);
+        combat.WasDeclaredAlone(first).Should().BeFalse();
+
+        var matches = 0;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 100; i++)
+            if (combat.WasDeclaredAlone(first)) matches++;
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        matches.Should().Be(0);
+        bytes.Should().Be(0);
+    }
+
+    [Fact]
     public void EachAttackerHasItsOwnTarget_AndTheDefendingPlayersAreDerived()
     {
         var atBob = Bear(Alice, "At Bob");

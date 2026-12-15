@@ -14,12 +14,18 @@ public class GeneratedTablesTests
         GeneratedTables.HowToRegenerate("zones").Should().Contain(
             "MAJIK_UPDATE_ZONE_FUNNEL_SITES=1 tools/test-slot.sh -- dotnet test Majik.Core.Tests " +
             "--filter \"FullyQualifiedName~ZoneFunnelScanTests.NoNewSiteGoesAroundTheZoneFunnel\"")
-            .And.Contain("tools/pr-refresh.sh --regenerate");
+            .And.Contain("tools/lower-ratchets.sh");
 
     [Fact]
-    public void TwoWritingTests_AreBothInTheFilter() =>
+    public void ExactOverloadLossesAndFactoryAllowances_HaveSeparateCommands()
+    {
         GeneratedTables.HowToRegenerate("overloads").Should().Contain(
-            "FullyQualifiedName~UncalledOverloadGuardTests.NoCardGetsLess|FullyQualifiedName~UncalledOverloadGuardTests.NoFactoryGains");
+            "FullyQualifiedName~UncalledOverloadGuardTests.NoCardGetsLessFromADeckThanFromItsFactory")
+            .And.Contain("tools/pr-refresh.sh --regenerate");
+        GeneratedTables.HowToRegenerate("overload-factories").Should().Contain(
+            "FullyQualifiedName~UncalledOverloadGuardTests.NoFactoryGainsAParameterNoGamePasses")
+            .And.Contain("tools/lower-ratchets.sh");
+    }
 
     [Fact]
     public void EveryRegisteredTable_NamesWhatEndsIt()

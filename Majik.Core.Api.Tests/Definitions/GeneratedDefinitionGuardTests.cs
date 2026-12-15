@@ -19,7 +19,7 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// <item>check 1: every rules line of the card is read whole by a family that has a definition form for it;</item>
 /// <item>check 2: the committed definition, and the file, are what the generator writes from the card data today;</item>
 /// <item>check 3: the family of each rules line claims it, so its per-card game plays it;</item>
-/// <item>check 5: each ability of the definition is that of exactly one line, and each line has its abilities.</item>
+/// <item>check 5: the definition has exactly the ability instances its printed lines require.</item>
 /// </list>
 /// Check 6, the text hash, is the done records' (<c>CardRecordGuardTests</c>), and line 0 is proved for every card
 /// with a definition by <c>CharacteristicsInAGameTests</c>.
@@ -64,9 +64,11 @@ public sealed class GeneratedDefinitionGuardTests
         var abilities = committed.Faces.SelectMany(f => f.Abilities).ToList();
         foreach (var ability in abilities.Distinct())
         {
-            var lines = card.Lines.Count(l => l.Abilities.Contains(ability));
-            if (lines != abilities.Count(a => a == ability))
-                yield return $"check 5: {row.Name}: {Name(ability)} is not the ability of exactly one printed line";
+            // CR 702.108b — one line may print a keyword twice, so instances are counted, not lines.
+            var printed = card.Lines.Sum(l => l.Abilities.Count(a => a == ability));
+            var built = abilities.Count(a => a == ability);
+            if (printed != built)
+                yield return $"check 5: {row.Name}: {Name(ability)} has {built} definition instances; its lines print {printed}";
         }
         foreach (var line in card.Lines.Where(l => l.Abilities.Any(a => !abilities.Contains(a))))
             yield return $"check 5: {row.Name}: line {line.Line} is missing from the definition";
@@ -162,7 +164,7 @@ public sealed class GeneratedDefinitionGuardTests
 
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain(Fixture).And.Contain("--existing");
-        problems[1].Should().StartWith("check 5").And.Contain("Haste").And.Contain("exactly one printed line");
+        problems[1].Should().StartWith("check 5").And.Contain("Haste has 1 definition instances; its lines print 0");
     }
 
     [Fact]
@@ -175,6 +177,30 @@ public sealed class GeneratedDefinitionGuardTests
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain("its definition");
         problems[1].Should().StartWith("check 5").And.Contain("line 1 is missing");
+    }
+
+    // CR 702.108b — a card may print one keyword twice (Thor Odinson), and has both instances.
+    [Fact]
+    public void ARepeatedKeyword_AsGenerated_HasNoProblem()
+    {
+        var card = Generated("Prowess, prowess");
+
+        Check("Prowess, prowess", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void AWrongNumberOfARepeatedKeyword_FailsCheck2AndCheck5(int instances)
+    {
+        var card = Generated("Prowess, prowess");
+
+        var problems = Check("Prowess, prowess", Definition([.. Enumerable.Repeat("Prowess", instances)]),
+            DefinitionSource.Write(card), 1);
+
+        problems.Should().HaveCount(2);
+        problems[0].Should().StartWith("check 2").And.Contain("its definition");
+        problems[1].Should().StartWith("check 5").And.Contain($"Prowess has {instances} definition instances; its lines print 2");
     }
 
     [Theory]
