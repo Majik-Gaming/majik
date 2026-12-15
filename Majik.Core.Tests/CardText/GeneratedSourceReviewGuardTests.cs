@@ -39,6 +39,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("definition.WithKeyword(\"When this creature enters, draw a card.\");", "string")]
     [InlineData("definition.WithKeyword(\"Hexproof from a whole sentence.\");", "string")]
     [InlineData("var line = $\"Flying {answer}\";", "interpolated string")]
+    [InlineData("definition.WithAbility(new EquipDef(\"Equip {1}\"));", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -74,18 +75,20 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             { Parent: VariableDeclaratorSyntax { Identifier.ValueText: "CardName", Parent.Parent: FieldDeclarationSyntax field } }
             && field.Modifiers.Any(SyntaxKind.ConstKeyword))
             return true;
-        if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument
-            || arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
+        // A mana cost is data wherever it is written (a card's cost, an ability's, Equip's), never rules text.
+        var value = literal.Token.ValueText;
+        if (ManaCostFamily.IsCost(value)) return true;
+        if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
+            return false;
+        if (arguments.Parent is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member })
             return false;
 
-        var value = literal.Token.ValueText;
         return (member.Name.Identifier.ValueText, arguments.Arguments.IndexOf(argument)) switch
         {
             ("WithKeyword", 0) => value == CombatAbilities.AttacksEachCombat || KeywordNames.All.Contains(value, StringComparer.Ordinal),
             ("Target", 0) => value == "target creature",
-            ("Mana", 0) => ManaCostFamily.IsCost(value),
             (_, 1) when member.Expression is IdentifierNameSyntax { Identifier.ValueText: "CardDefinition" }
-                => value.Length == 0 || ManaCostFamily.IsCost(value),
+                => value.Length == 0,
             _ => false,
         };
     }
