@@ -8,7 +8,7 @@ namespace Majik.TestSupport;
 /// <summary>
 /// The game state a reversed action must restore (CR 732.1), as text: equal
 /// before and after, and readable when it is not. Life and counters, floating
-/// mana, every zone in order (hand and battlefield by identity, CR 402.3),
+/// mana, every zone in order (hand and battlefield by card state then identity, CR 402.3),
 /// what each permanent carries, the monarch and the initiative, the stack and
 /// the waiting triggers.
 /// </summary>
@@ -36,9 +36,14 @@ public static class StateFingerprint
                 .AppendLine("]");
             foreach (var zone in Zones)
             {
-                var cards = player.Zones.GetZone(zone).GetCards().Select(Card).ToList();
-                if (zone is ZoneType.Hand or ZoneType.Battlefield) cards.Sort(StringComparer.Ordinal);
-                if (cards.Count > 0) text.Append("  ").Append(zone).Append(": ").AppendLine(string.Join(", ", cards));
+                var cards = player.Zones.GetZone(zone).GetCards().Select(Describe).ToList();
+                if (cards.Count == 0) continue;
+                // #6042. A replay can assign new IDs. Compare the original and its tokens
+                // separately, then their state. Only indistinguishable cards need the ID
+                // tie-breaker. Undo still sees every ID beside the state it belongs to.
+                if (zone is ZoneType.Hand or ZoneType.Battlefield)
+                    cards.Sort(CardDescription.Compare);
+                text.Append("  ").Append(zone).Append(": ").AppendLine(string.Join(", ", cards));
             }
         }
         if (stack is not null)
@@ -55,10 +60,25 @@ public static class StateFingerprint
         return text.Append("waiting triggers: ").Append(pendingTriggers).ToString();
     }
 
-    private static string Card(ICard card)
+    private readonly record struct CardDescription(string Name, bool Token, string State, string Id)
     {
-        var text = new StringBuilder(card.Name).Append('#').Append(card.InstanceId.ToString("N")[..6]);
-        if (card is not Permanent permanent || card.Zone != ZoneType.Battlefield) return text.ToString();
+        public override string ToString() => $"{Name}#{Id}{State}";
+
+        internal static int Compare(CardDescription left, CardDescription right)
+        {
+            var order = string.CompareOrdinal(left.Name, right.Name);
+            if (order == 0) order = left.Token.CompareTo(right.Token);
+            if (order == 0) order = string.CompareOrdinal(left.State, right.State);
+            return order == 0 ? string.CompareOrdinal(left.Id, right.Id) : order;
+        }
+    }
+
+    private static CardDescription Describe(ICard card)
+    {
+        var id = card.InstanceId.ToString("N")[..6];
+        if (card is not Permanent permanent || card.Zone != ZoneType.Battlefield)
+            return new(card.Name, false, "", id);
+        var text = new StringBuilder();
         if (permanent.IsTapped) text.Append(" tapped");
         if (permanent.MarkedDamage != 0) text.Append(" damage ").Append(permanent.MarkedDamage);
         foreach (var (type, count) in permanent.Counters.All.Where(c => c.Value != 0).OrderBy(c => c.Key.ToString()))
@@ -67,6 +87,6 @@ public static class StateFingerprint
         if (permanent.Controller is { } controller) text.Append(" (").Append(controller.Name).Append(')');
         var goaders = Majik.Core.Game.Game.GoadersOf(permanent);
         if (goaders != 0) text.Append(" goad ").Append(goaders);
-        return text.ToString();
+        return new(card.Name, permanent.IsToken, text.ToString(), id);
     }
 }
