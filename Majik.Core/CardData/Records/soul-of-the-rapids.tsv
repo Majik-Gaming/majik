@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soul of the Rapids	hash	06e156ba83d231e7	
+Soul of the Rapids	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Elemental 3/2
+Soul of the Rapids	1	family:combat-keyword(flying)	Flying
+Soul of the Rapids	2	family:static-keyword(hexproof)	Hexproof
