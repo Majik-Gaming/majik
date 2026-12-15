@@ -1,0 +1,5 @@
+card	line	proved by	text
+Icecave Crasher	hash	ffee579c42c6aaf9	
+Icecave Crasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 4/4
+Icecave Crasher	1	family:combat-keyword(trample)	Trample
+Icecave Crasher	2	family:landfall-pump(1;0)	Landfall — Whenever a land you control enters, this creature gets +1/+0 until end of turn.

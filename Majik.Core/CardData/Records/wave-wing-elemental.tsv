@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wave-Wing Elemental	hash	81b059fb0c9fd831	
+Wave-Wing Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Elemental 3/4
+Wave-Wing Elemental	1	family:combat-keyword(flying)	Flying
+Wave-Wing Elemental	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

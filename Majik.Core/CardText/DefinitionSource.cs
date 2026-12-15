@@ -47,6 +47,16 @@ public static class DefinitionSource
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
             TriggeredAbilityDef
             {
+                When: TriggerDef.LandEntersUnderYourControl,
+                Effect: EffectDef.ModifyPt { Who: Affected.ThisObject { PrintedReference: null }, Duration: var duration,
+                    Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness },
+                Targets.Count: 0,
+            } frame when duration == DurationDef.UntilEndOfTurn
+                && frame == LandfallPumpFamily.Ability(power.Value, toughness.Value) =>
+                "WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+                + $"new QuantityDef.Fixed({Number(power.Value)}), new QuantityDef.Fixed({Number(toughness.Value)}))))",
+            TriggeredAbilityDef
+            {
                 When: TriggerDef.DiesSelf,
                 Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count },
                 Targets.Count: 0,

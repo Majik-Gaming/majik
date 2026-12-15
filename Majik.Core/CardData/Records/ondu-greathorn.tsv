@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ondu Greathorn	hash	bab8c0efda28d0f6	
+Ondu Greathorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Beast 2/3
+Ondu Greathorn	1	family:combat-keyword(first strike)	First strike
+Ondu Greathorn	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.
