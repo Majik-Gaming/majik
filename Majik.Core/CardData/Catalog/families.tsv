@@ -5,9 +5,9 @@ attached-blocking-grant	4	0	4	4	per-card games	unowned	static		0/6	0	per-card ga
 attack-each-combat	1	1	56	56	family proved	#5927	static	1	5/5	1	definition-built	
 blocking-restriction	4	4	170	171	family proved	#5992	static	18	5/5	1	definition-built	
 blood	3	0	7	7	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-candidate	3370	184	19246	19399	-		keyword		-	-	-	
+candidate	3370	184	19247	19400	-		keyword		-	-	-	
 clue	2	0	6	6	per-card games	unowned	spell		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-combat-keyword	11	0	7873	7945	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
+combat-keyword	11	0	7874	7946	per-card games	#5882	keyword	103	58/60	6	per-card games	the six scenarios are not written (per-card games only, L16)
 controller-blocking-grant	2	0	3	3	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 counter-target-spell	5	0	57	57	per-card games	unowned	spell		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
 creature-blocking-grant	1	0	1	1	per-card games	unowned	static		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
@@ -69,6 +69,6 @@ transmute	1	0	14	14	per-card games	unowned	keyword		0/6	0	per-card games	not reg
 treasure	7	0	38	38	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 typecycling	9	0	104	104	per-card games	#5337	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 unearth	1	0	55	55	per-card games	unowned	keyword		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
-unique	29391	320	29391	29411	-		triggered		-	-	-	
+unique	29390	320	29390	29410	-		triggered		-	-	-	
 young-hero-role	1	0	1	1	per-card games	unowned	triggered		0/6	0	per-card games	not registered: no family object, so no six-scenario proof
 zone-ability	52	0	93	93	per-card games	unowned	activated		0/6	0	per-card games	the six scenarios are not written (per-card games only, L16)
