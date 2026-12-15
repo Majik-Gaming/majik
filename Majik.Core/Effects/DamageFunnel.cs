@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -132,12 +133,7 @@ public static class DamageFunnel
         bool firstStrike = false)
     {
         ArgumentNullException.ThrowIfNull(target);
-        if (amount <= 0) return default;
-        if (target is Player { HasLost: true }) return default; // CR 800.4a — left the game
-        // CR 120.1 / 400.7 — damage is dealt to permanents. A reference to one
-        // that has left (Walking Ballista pinging itself, dead from paying the
-        // cost) is to an object that no longer exists.
-        if (target is Permanent { HasLeftTheBattlefield: true }) return default;
+        if (!CanBeDealt(target, amount)) return default;
 
         // CR 120.3. The counters, life loss and lifelink of this damage share
         // one duration checkpoint, including the gains deferred by a group.
@@ -167,6 +163,67 @@ public static class DamageFunnel
             }
         }
 
+        return Commit(target, amount, source, combat, info, events, spell, firstStrike);
+    }
+
+    /// <summary>
+    /// Damage a resolving spell or ability deals, with the replacement step awaited (CR 120.4, 614.5, 615, 616): the
+    /// bus is asked once, through <see cref="ReplacementBus.ApplyAsync{TIntent}"/> and the resolution
+    /// <paramref name="context"/>, so a player who has to order two replacements of this damage is asked and the
+    /// resolution waits for the answer, with no damage dealt in the meantime. What is dealt is committed once, after
+    /// the answer, to the recipient and amount the replacements left, by the code the synchronous entry commits with.
+    /// The source is the resolving object's (<see cref="DamageSourceScope"/>) unless <paramref name="source"/> names one.
+    /// </summary>
+    internal static async ValueTask<(int Amount, object? Recipient)> DealWithResultAsync(
+        object target,
+        int amount,
+        ResolutionContext context,
+        object? source = null,
+        IEventBus? events = null,
+        bool spell = false)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(context);
+        if (!CanBeDealt(target, amount)) return default;
+
+        source ??= DamageSourceScope.SourceOf(DamageSourceScope.Current);
+        var info = source is null ? null : DamageSourceInfo.Of(source);
+        if (source is null)
+        {
+            ReportWithoutSource(target, amount);
+        }
+        else if (BusFor(target) is { } bus && IntentFor(target, amount, source, combat: false, info!) is { } intent)
+        {
+            // No change checkpoint is held while a player may be asked.
+            var replaced = await bus.ApplyAsync(intent, context).ConfigureAwait(false);
+            if (replaced is null || replaced.Amount <= 0) return default;
+            amount = replaced.Amount;
+            // A replacement may redirect the damage (CR 615.8, 616).
+            target = replaced.Target ?? target;
+            // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
+            if (!CanBeDealt(target, amount)) return default;
+        }
+
+        var group = Open.Value;
+        group?.Include(target);
+        using var changeTogether = group is null ? Primitives.Fx.ChangeTogether(target) : null;
+        return Commit(target, amount, source, combat: false, info, events, spell, firstStrike: false);
+    }
+
+    /// <summary>Whether <paramref name="amount"/> damage can still be dealt to <paramref name="target"/>.</summary>
+    private static bool CanBeDealt(object target, int amount) =>
+        amount > 0
+        && target is not Player { HasLost: true } // CR 800.4a — left the game
+        // CR 120.1 / 400.7 — damage is dealt to permanents. A reference to one
+        // that has left (Walking Ballista pinging itself, dead from paying the
+        // cost) is to an object that no longer exists.
+        && target is not Permanent { HasLeftTheBattlefield: true };
+
+    /// <summary>Deals the damage the replacements left, records and announces it. The one commit of both entries.</summary>
+    private static (int Amount, object? Recipient) Commit(
+        object target, int amount, object? source, bool combat, DamageSourceInfo? info,
+        IEventBus? events, bool spell, bool firstStrike)
+    {
         int dealt;
         var lifeChanges = new List<LifeChangedEvent>(2);
         Depth.Value++;

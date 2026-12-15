@@ -83,13 +83,22 @@ public sealed record DamageSourceInfo(
     bool PoisonToPlayers,
     int Toxic)
 {
+    /// <summary>
+    /// CR 707.10, 109.5 — the controller of the spell resolving on this flow when <paramref name="source"/> is its card:
+    /// the player who controls that spell, which is not always the one the card names (a copy of a spell shares the
+    /// card and is controlled by whoever made it). Lifelink's gain, infect's poison and "sources you control" read it.
+    /// Null for any other source.
+    /// </summary>
+    private static Player? ResolvingSpellControllerOf(object source) =>
+        DamageSourceScope.Current is Spells.ISpell spell && ReferenceEquals(spell.Card, source) ? spell.Controller : null;
+
     public static DamageSourceInfo Of(object source)
     {
         var card = source as ICard;
         var perm = source as Permanent;
         return new DamageSourceInfo(
             source,
-            card?.Controller ?? card?.Owner ?? source as Player,
+            ResolvingSpellControllerOf(source) ?? card?.Controller ?? card?.Owner ?? source as Player,
             perm is not null && CombatAbilities.HasLifelink(perm),
             perm is not null && CombatAbilities.HasDeathtouch(perm),
             CombatAbilities.DealsCreatureDamageAsMinusCounters(perm),
