@@ -44,6 +44,16 @@ public static class DefinitionSource
                 Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
+            TriggeredAbilityDef
+            {
+                When: TriggerDef.LandEntersUnderYourControl,
+                Effect: EffectDef.ModifyPt { Who: Affected.ThisObject { PrintedReference: null }, Duration: var duration,
+                    Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness },
+                Targets.Count: 0,
+            } frame when duration == DurationDef.UntilEndOfTurn
+                && frame == LandfallPumpFamily.Ability(power.Value, toughness.Value) =>
+                "WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(), EffectDef.Pump(new Affected.ThisObject(), "
+                + $"new QuantityDef.Fixed({Number(power.Value)}), new QuantityDef.Fixed({Number(toughness.Value)}))))",
             ActivatedAbilityDef { Costs: [CostDef.Mana mana], Effect: EffectDef.Regenerate { Who: Affected.ThisObject self } } frame
                 when ManaCostFamily.IsCost(mana.Cost) && frame == RegenerateSelfFamily.Frame(mana.Cost, self) =>
                 $"Activated(static c => c.Mana({Literal(mana.Cost)}), static t => {{ }}, new EffectDef.Regenerate(new Affected.ThisObject({SelfReferenceSource(self, card.Card)})))",

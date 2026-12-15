@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grove Rumbler	hash	54dee17fc7f62be3	
+Grove Rumbler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Elemental 3/3
+Grove Rumbler	1	family:combat-keyword(trample)	Trample
+Grove Rumbler	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

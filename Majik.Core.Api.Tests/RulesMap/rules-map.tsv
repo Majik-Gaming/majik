@@ -597,7 +597,7 @@ rule	status	mechanism	owner
 207.2	proved in a game	CombatKeywordFamily; ExaltedKeywordFamily; LineSplitter; ...	
 207.2a	proved in a game	EntersAsCopyBinder; OracleTriggeredAbilityBinder	
 207.2b	not started		
-207.2c	proved in a game	Domain; LandActivatedAbilityBinder; ActivatedAbilityDef; ...	
+207.2c	proved in a game	Domain; LandActivatedAbilityBinder; LandfallPumpFamily; ...	
 207.2d	proved in a game	ActivatedFrameFamily; PrintedZoneAbilities	
 207.3	not started		
 207.4	not started		
@@ -2618,7 +2618,7 @@ rule	status	mechanism	owner
 711.5	not started		
 711.6	not started		
 711.7	not started		
-712.1	not started		
+712.1	proved in a game	LandfallPumpFamily	
 712.2	tested only		
 712.2a	not started		
 712.2b	not started		

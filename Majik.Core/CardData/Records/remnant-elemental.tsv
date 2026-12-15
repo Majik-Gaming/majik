@@ -1,0 +1,5 @@
+card	line	proved by	text
+Remnant Elemental	hash	14080490607d6489	
+Remnant Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental 0/4
+Remnant Elemental	1	family:combat-keyword(reach)	Reach
+Remnant Elemental	2	family:landfall-pump(2;0)	Landfall — Whenever a land you control enters, this creature gets +2/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hedron Rover	hash	72c6f7b3d8a101a2	
+Hedron Rover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Construct 2/2
+Hedron Rover	1	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

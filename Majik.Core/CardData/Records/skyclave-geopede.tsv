@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyclave Geopede	hash	bd3d6cd691c49bcf	
+Skyclave Geopede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Insect 3/1
+Skyclave Geopede	1	family:combat-keyword(trample)	Trample
+Skyclave Geopede	2	family:landfall-pump(2;2)	Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.

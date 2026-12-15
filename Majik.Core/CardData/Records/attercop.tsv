@@ -1,0 +1,5 @@
+card	line	proved by	text
+Attercop	hash	ef5a506e7cc246dc	
+Attercop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Spider 2/1
+Attercop	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Attercop	2	family:landfall-pump(1;1)	Landfall — Whenever a land you control enters, this creature gets +1/+1 until end of turn.
