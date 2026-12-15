@@ -37,13 +37,13 @@ internal abstract class FrameCase<T> : RecordCase<T>, IFrameCase where T : Frame
     int IFrameCase.ReplacementsFor(FrameDef frame) => Replacements((T)frame);
 }
 
-/// <summary>A frame no definition card of the pool has yet: nothing is said about what it builds or shows, and a sweep that meets
+/// <summary>A frame no generated definition has yet: nothing is said about what it builds or shows, and a sweep that meets
 /// one fails until its case says it (change the base to <see cref="FrameCase{T}"/>).</summary>
-internal abstract class NoCardYetFrameCase<T> : FrameCase<T> where T : FrameDef
+internal abstract class NoGeneratedCardYetFrameCase<T> : FrameCase<T> where T : FrameDef
 {
-    protected virtual string Why => "no definition card of the pool has this frame yet";
+    protected virtual string Why => "no generated definition has this frame yet";
 
-    protected sealed override Shown<BuiltAbility> Built(T frame) => Shown<BuiltAbility>.NoCardYet(Why);
+    protected sealed override Shown<BuiltAbility> Built(T frame) => Shown<BuiltAbility>.NoGeneratedCardYet(Why);
 
-    protected sealed override Shown<CopySighting> OnACopy(T frame) => Shown<CopySighting>.NoCardYet(Why);
+    protected sealed override Shown<CopySighting> OnACopy(T frame) => Shown<CopySighting>.NoGeneratedCardYet(Why);
 }

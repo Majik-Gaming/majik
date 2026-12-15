@@ -16,14 +16,14 @@ internal sealed class Shown<T>
     internal IReadOnlyList<T> Parts { get; }
 
     /// <summary>No definition card of the pool has this frame, so nothing is said yet. A sweep that meets one fails.</summary>
-    internal bool IsNoCardYet => _noCardYet is not null;
+    internal bool IsNoGeneratedCardYet => _noCardYet is not null;
 
     internal string? Reason => _nothing ?? _noCardYet;
 
     /// <summary>These parts are shown.</summary>
     internal static Shown<T> Of(params T[] parts) =>
         parts.Length == 0
-            ? throw new ArgumentException("Of() shows nothing: say Nothing(why) if the frame adds none, or NoCardYet(why).")
+            ? throw new ArgumentException("Of() shows nothing: say Nothing(why) if the frame adds none, or NoGeneratedCardYet(why).")
             : new Shown<T>(parts, null, null);
 
     /// <summary>The frame adds none (an as-enters choice is one replacement and no ability).</summary>
@@ -31,7 +31,7 @@ internal sealed class Shown<T>
         string.IsNullOrWhiteSpace(why) ? throw new ArgumentException("Say why the frame adds none.", nameof(why)) : new Shown<T>([], why, null);
 
     /// <summary>No generated card has this frame yet.</summary>
-    internal static Shown<T> NoCardYet(string why) =>
+    internal static Shown<T> NoGeneratedCardYet(string why) =>
         string.IsNullOrWhiteSpace(why) ? throw new ArgumentException("Say why no card has it.", nameof(why)) : new Shown<T>([], null, why);
 }
 

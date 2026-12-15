@@ -1,16 +1,6 @@
 using Majik.Core.Abilities;
-using Majik.Core.Costs;
-using Majik.Core.Simulation;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Parsing;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Layers;
-using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
-using static Majik.Core.Definitions.PrintedTransformCreatureFaces;
-using static Majik.Core.Tests.Definitions.Cases.RecordParts;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -26,11 +16,12 @@ internal static class TriggeredAbilityDefCases
 
         private static readonly CopyReading OwnTriggeredAbilities = new("its own triggered abilities",
             (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
-                .Where(ability => ability.KeywordName is null && ReferenceEquals(ability.Source, copy) && ability.Program is TriggerProgram.FrameProgram)
+                .Where(ability => ability.KeywordName is null && ReferenceEquals(ability.Source, copy))
                 .Select(FrameOf));
 
         protected override Shown<BuiltAbility> Built(TriggeredAbilityDef frame) =>
-            Shown<BuiltAbility>.Of(BuiltAbility.Of<TriggeredAbility>(FrameOf, frame));
+            Shown<BuiltAbility>.Of(BuiltAbility.Of<TriggeredAbility>(
+                ability => ability.KeywordName is null ? FrameOf(ability) : ability.KeywordName, frame));
 
         protected override Shown<CopySighting> OnACopy(TriggeredAbilityDef frame) =>
             Shown<CopySighting>.Of(new CopySighting(OwnTriggeredAbilities, frame));

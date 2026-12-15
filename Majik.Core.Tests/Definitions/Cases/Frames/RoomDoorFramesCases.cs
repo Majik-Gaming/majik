@@ -1,25 +1,16 @@
-using Majik.Core.CardData;
-using Majik.Core.CardData.Parsing;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Layers;
-using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
-using static Majik.Core.Definitions.PrintedTransformCreatureFaces;
-using static Majik.Core.Tests.Definitions.Cases.RecordParts;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
-/// <summary>The frame cases of the records declared in RoomDoorFrames (#6085, PR B).</summary>
+/// <summary>The Bottomless Pool // Locker Room factory uses these frames outside the generated definitions (#6187).</summary>
 internal static class RoomDoorFramesCases
 {
-    internal sealed class UnlockBounceDefCase : NoCardYetFrameCase<UnlockBounceDef>
+    internal sealed class UnlockBounceDefCase : NoGeneratedCardYetFrameCase<UnlockBounceDef>
     {
         protected override UnlockBounceDef Make() => new UnlockBounceDef(0);
     }
 
-    internal sealed class CombatHitDrawDefCase : NoCardYetFrameCase<CombatHitDrawDef>
+    internal sealed class CombatHitDrawDefCase : NoGeneratedCardYetFrameCase<CombatHitDrawDef>
     {
         protected override CombatHitDrawDef Make() => new CombatHitDrawDef(1);
     }

@@ -1,28 +1,20 @@
 using Majik.Core.Abilities;
-using Majik.Core.Costs;
-using Majik.Core.Simulation;
-using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
-using Majik.Core.Layers;
-using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 using static Majik.Core.Definitions.PrintedTransformCreatureFaces;
-using static Majik.Core.Tests.Definitions.Cases.RecordParts;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
-/// <summary>The frame cases of the records declared in PrintedTransformCreatureFaces (#6085, PR B).</summary>
+/// <summary>Cases for printed transform frames. The cases marked absent from generated definitions
+/// have cards on printed flip or transform routes (#6187).</summary>
 internal static class PrintedTransformCreatureFacesCases
 {
-    internal sealed class PrintedTransformCreatureFacesPrintedMarkerCase : NoCardYetFrameCase<PrintedMarker>
+    internal sealed class PrintedTransformCreatureFacesPrintedMarkerCase : NoGeneratedCardYetFrameCase<PrintedMarker>
     {
         protected override PrintedMarker Make() => new PrintedMarker(new PrintedKeyword("Trample", null, null));
     }
 
-    internal sealed class PrintedTransformCreatureFacesManaWardCase : NoCardYetFrameCase<ManaWard>
+    internal sealed class PrintedTransformCreatureFacesManaWardCase : NoGeneratedCardYetFrameCase<ManaWard>
     {
         protected override ManaWard Make() => new ManaWard(new PrintedKeyword("Ward", "{3}", 3), new CostDef.Mana("{3}"));
     }
@@ -57,18 +49,18 @@ internal static class PrintedTransformCreatureFacesCases
             Shown<CopySighting>.Of(new CopySighting(ManaAbilities, [.. frame.Outputs]));
     }
 
-    internal sealed class PrintedTransformCreatureFacesBinderActivationCase : NoCardYetFrameCase<BinderActivation>
+    internal sealed class PrintedTransformCreatureFacesBinderActivationCase : NoGeneratedCardYetFrameCase<BinderActivation>
     {
         protected override BinderActivation Make() => new BinderActivation(
             "{T}: This creature deals 1 damage to any target.", "Face");
     }
 
-    internal sealed class PrintedTransformCreatureFacesTapTransformCase : NoCardYetFrameCase<TapTransform>
+    internal sealed class PrintedTransformCreatureFacesTapTransformCase : NoGeneratedCardYetFrameCase<TapTransform>
     {
         protected override TapTransform Make() => new TapTransform("creature", "{T}, Tap an untapped creature you control: Transform this creature.");
     }
 
-    internal sealed class PrintedTransformCreatureFacesEndStepTransformCase : NoCardYetFrameCase<EndStepTransform>
+    internal sealed class PrintedTransformCreatureFacesEndStepTransformCase : NoGeneratedCardYetFrameCase<EndStepTransform>
     {
         protected override EndStepTransform Make() => new EndStepTransform(3,
             "At the beginning of your end step, if you gained 3 or more life this turn, transform this creature.");

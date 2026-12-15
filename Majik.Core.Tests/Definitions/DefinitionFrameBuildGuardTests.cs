@@ -59,6 +59,8 @@ public class DefinitionFrameBuildGuardTests
             problems.AddRange(FrameExpectations.BuildProblems(
                 name, definition.Faces[0], built, _game.Services.Replacements.Count - replacementsBefore, DefinitionCases.All, reached));
 
+            problems.AddRange(FrameExpectations.OtherFaceCaseProblems(definition, DefinitionCases.All));
+
             // The other arms of the one route make the same card.
             NamedCardFactory.Create(name, _game.Alice)!.Name.Should().Be(name);
             ((Card)DefinitionBuild.Build(definition, _game.Alice)).Definition.Should().BeSameAs(definition, name);

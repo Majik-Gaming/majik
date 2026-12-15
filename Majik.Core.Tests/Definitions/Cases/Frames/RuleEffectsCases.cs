@@ -1,16 +1,6 @@
-using Majik.Core.Abilities;
-using Majik.Core.Costs;
-using Majik.Core.Simulation;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Parsing;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
-using Majik.Core.Layers;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
-using static Majik.Core.Definitions.PrintedTransformCreatureFaces;
-using static Majik.Core.Tests.Definitions.Cases.RecordParts;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -30,12 +20,12 @@ internal static class RuleEffectsCases
     }
 
     // The two below are private types a test cannot name: they are made through FrameDef.
-    internal sealed class StaticGoadCase : NoCardYetFrameCase<FrameDef>
+    internal sealed class StaticGoadCase : NoGeneratedCardYetFrameCase<FrameDef>
     {
         protected override FrameDef Make() => RuleEffects.StaticGoad(Selector.AttachedTo);
     }
 
-    internal sealed class StaticVentureLimitCase : NoCardYetFrameCase<FrameDef>
+    internal sealed class StaticVentureLimitCase : NoGeneratedCardYetFrameCase<FrameDef>
     {
         protected override FrameDef Make() => RuleEffects.StaticVentureLimit();
     }

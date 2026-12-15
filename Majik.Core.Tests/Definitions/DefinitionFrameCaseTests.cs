@@ -1,4 +1,5 @@
-using System.Text.RegularExpressions;
+using System.Reflection;
+using System.Reflection.Emit;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -10,6 +11,8 @@ using Majik.Core.Tests.Definitions.Cases;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
@@ -22,6 +25,9 @@ namespace Majik.Core.Tests.Definitions;
 [Trait("Category", "Guard")]
 public sealed class DefinitionFrameCaseTests
 {
+    private const BindingFlags DeclaredMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+        | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
     private static readonly CardDefinition Firebreather = CardDefinition.Creature("Fixture Firebreather", "{2}{R}", 2, 2)
         .WithKeyword("Defender")
         .Activated(static c => c.Mana("{R}"), static t => { },
@@ -61,7 +67,7 @@ public sealed class DefinitionFrameCaseTests
     {
         ((Action)(() => Shown<BuiltAbility>.Of())).Should().Throw<ArgumentException>();
         ((Action)(() => Shown<BuiltAbility>.Nothing(" "))).Should().Throw<ArgumentException>();
-        ((Action)(() => Shown<CopySighting>.NoCardYet(""))).Should().Throw<ArgumentException>();
+        ((Action)(() => Shown<CopySighting>.NoGeneratedCardYet(""))).Should().Throw<ArgumentException>();
     }
 
     [Fact]
@@ -136,13 +142,26 @@ public sealed class DefinitionFrameCaseTests
     }
 
     [Fact]
-    public void BuildProblems_AFrameMarkedAsOnNoCardYet_IsFoundOnACardThatHasIt()
+    public void BuildProblems_AFrameMarkedAsOnNoGeneratedCardYet_IsFoundOnACardThatHasIt()
     {
         using var game = new TestGame();
         var card = (Card)DefinitionBuild.Build(Firebreather, game.Alice);
 
         FrameExpectations.BuildProblems("x", Firebreather.Faces[0], card, 0, With(new UnbuiltActivation())).Should()
-            .Contain(p => p.Contains("marked as on no card yet"));
+            .Contain(p => p.Contains("marked as on no generated card yet"));
+    }
+
+    [Fact]
+    public void ACatalogFrameMarkerIsCheckedOnAHiddenFace()
+    {
+        var front = CardDefinition.Creature("Fixture Front", "{G}", 1, 1).Build().Faces[0];
+        var definition = new CardDefinition("Fixture Front // Fixture Firebreather", Layout.Transform, Seq.Of(front, Firebreather.Faces[0]));
+
+        FrameExpectations.OtherFaceCaseProblems(definition, DefinitionCases.All).Should().BeEmpty();
+        FrameExpectations.OtherFaceCaseProblems(definition, With(new UnbuiltActivation())).Should()
+            .ContainSingle(problem => problem.Contains("ActivatedAbilityDef on Fixture Firebreather is marked as on no generated card yet"));
+        FrameExpectations.OtherFaceCaseProblems(definition, With().Where(entry => entry.Key != typeof(ActivatedAbilityDef))
+            .ToDictionary()).Should().ContainSingle(problem => problem.Contains("ActivatedAbilityDef on Fixture Firebreather has no frame case"));
     }
 
     [Fact]
@@ -161,7 +180,7 @@ public sealed class DefinitionFrameCaseTests
     // ---- reach ----
 
     [Fact]
-    public void ACaseNoCardReaches_IsFound_AndOneMarkedOnNoCardYetIsNot()
+    public void ACaseNoCardReaches_IsFound_AndOneMarkedOnNoGeneratedCardYetIsNot()
     {
         var reached = new HashSet<Type> { typeof(ActivatedAbilityDef) };
 
@@ -210,6 +229,18 @@ public sealed class DefinitionFrameCaseTests
     }
 
     [Fact]
+    public void CopyProblems_AnExtraUnmarkedTriggerWithoutAFrame_IsFound()
+    {
+        var name = PoolCardWith<TriggeredAbilityDef>();
+        using var game = new TestGame();
+        var (token, replacements) = TokenCopyOf(game, name);
+        token.AddAbility(new TriggeredAbility(token, game.Alice, Triggers.OnEnterBattlefieldSelf(token)));
+
+        FrameExpectations.CopyProblems(name, NamedCardFactory.DefinitionOf(name)!.Faces[0], token, replacements, DefinitionCases.All)
+            .Should().ContainSingle(p => p.Contains("its own triggered abilities"));
+    }
+
+    [Fact]
     public void CopyProblems_AnAbilityWhoseSourceIsTheOriginal_IsNotTheCopysOwn()
     {
         // CR 707.2: the copy has abilities of its own, bound to it.
@@ -236,6 +267,24 @@ public sealed class DefinitionFrameCaseTests
     }
 
     [Fact]
+    public void CopyProblems_TwoFrameTypesThatShareAReadingContributeInPrintedOrder()
+    {
+        var activation = Example<ActivatedAbilityDef>();
+        var printed = Example<PrintedTransformCreatureFaces.PrintedActivation>();
+        var definition = CardDefinition.Creature("Fixture Two Activations", "{G}", 1, 1)
+            .WithAbility(activation).WithAbility(printed).Build();
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        var copy = TokenFactory.CreateCopies((Permanent)source, game.Alice).Single();
+        var face = definition.Faces[0];
+        var reversed = new FaceDef(face.Printed, new Seq<AbilityDef>(face.Abilities.Reverse()), face.Spell);
+
+        FrameExpectations.CopyProblems(source.Name, face, copy, 0, DefinitionCases.All).Should().BeEmpty();
+        FrameExpectations.CopyProblems(source.Name, reversed, copy, 0, DefinitionCases.All)
+            .Should().ContainSingle(p => p.Contains("its own activated abilities"));
+    }
+
+    [Fact]
     public void CopyProblems_AnEquipCopyHasOneEquipAbilityWithThePrintedCost_AndTheKeyword()
     {
         var name = PoolCardWith<EquipDef>();
@@ -249,14 +298,14 @@ public sealed class DefinitionFrameCaseTests
     }
 
     [Fact]
-    public void CopyProblems_AFrameMarkedAsOnNoCardYet_AndAWrongReplacementCount_AreFound()
+    public void CopyProblems_AFrameMarkedAsOnNoGeneratedCardYet_AndAWrongReplacementCount_AreFound()
     {
         var name = PoolCardWith<ActivatedAbilityDef>();
         var face = NamedCardFactory.DefinitionOf(name)!.Faces[0];
         using var game = new TestGame();
         var (token, replacements) = TokenCopyOf(game, name);
 
-        FrameExpectations.CopyProblems(name, face, token, replacements, With(new UnbuiltActivation())).Should().Contain(p => p.Contains("marked as on no card yet"));
+        FrameExpectations.CopyProblems(name, face, token, replacements, With(new UnbuiltActivation())).Should().Contain(p => p.Contains("marked as on no generated card yet"));
         FrameExpectations.CopyProblems(name, face, token, replacements + 1, DefinitionCases.All).Should().ContainSingle(p => p.Contains("replacement"));
     }
 
@@ -274,20 +323,107 @@ public sealed class DefinitionFrameCaseTests
 
     // ---- a case says what a frame shows, never by building it ----
 
-    [Fact]
-    public void ACaseFileThatBuildsWhatItProves_IsFound()
-    {
-        var forbidden = new Regex(@"\b(?:Bind|Materialize|Render|DefinitionBuild|KeywordTriggers\s*\.\s*Build)\b");
-        forbidden.IsMatch("new X().Bind(card, owner)").Should().BeTrue();
-        forbidden.IsMatch("DefinitionBuild.Build(definition, owner)").Should().BeTrue();
-        forbidden.IsMatch("frame.Cost, KeywordTriggers.Has(name)").Should().BeFalse();
+    [Theory]
+    [InlineData("frame.Bind(card, owner)")]
+    [InlineData(@"frame.\u0042ind(card, owner)")]
+    [InlineData("frame.Materialize(context)")]
+    [InlineData("frame.Render()")]
+    [InlineData("DefinitionBuild.Build(definition, owner)")]
+    [InlineData("NamedCardFactory.Create(name, owner)")]
+    [InlineData("game.CreateCard(owner, name)")]
+    [InlineData("TokenFactory.CreateCopies(source, owner)")]
+    [InlineData("#if NET10_0\nframe.Bind(card, owner);\n#endif")]
+    [InlineData("KeywordTriggers /* build the trigger */ .Build(name, card, owner)")]
+    [InlineData("frame.Build(card, owner)")]
+    [InlineData("Action build = frame.Materialize;")]
+    [InlineData("Inspect(\"https://example.invalid\", frame.Bind(card, owner))")]
+    public void ACaseFileThatBuildsWhatItProves_IsFound(string source) =>
+        BuildReferences(source).Should().NotBeEmpty();
 
+    [Fact]
+    public void ACaseFileCanDescribeTheBuildAndConstructDefinitionData() =>
+        BuildReferences("""
+            // Bind and Render would build the example.
+            /* DefinitionBuild.Build is forbidden here. */
+            Say("https://example.invalid/Materialize", frame.Cost, KeywordTriggers.Has(name));
+            var definition = CardDefinition.Creature("Render", "{G}", 1, 1).Build();
+            """).Should().BeEmpty();
+
+    [Fact]
+    public void CaseFilesReadDefinitionsAndCopiesWithoutBuildingThem()
+    {
         var directory = Path.Combine(Ratchet.RepoRoot(), "Majik.Core.Tests", "Definitions", "Cases");
         var found = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
-            .Where(file => forbidden.IsMatch(string.Join("\n", File.ReadAllLines(file).Select(line => line.Split("//")[0]))))
-            .Select(file => Path.GetRelativePath(directory, file)).ToList();
+            .SelectMany(file => BuildReferences(File.ReadAllText(file))
+                .Select(reference => $"{Path.GetRelativePath(directory, file)}:{reference}")).ToList();
 
         found.Should().BeEmpty("a case reads the frame record; building it to compare with the build proves the code with itself");
+    }
+
+    [Fact]
+    public void CasesCannotBuildThroughATestHelper()
+    {
+        var helper = typeof(DefinitionFrameCaseTests).GetMethod(nameof(CallBuildHelper), DeclaredMembers)!;
+        BuildCalls([helper]).Should().ContainSingle(call => call.Contains("DefinitionBuild.Build"));
+
+        var cases = DefinitionCases.All.Values.Select(record => record.GetType()).Distinct();
+        BuildCalls(cases.SelectMany(type => type.GetMethods(DeclaredMembers).Cast<MethodBase>()
+            .Concat(type.GetConstructors(DeclaredMembers)))).Should().BeEmpty();
+    }
+
+    private static object CallBuildHelper(TestGame game) => BuildHelper(Firebreather, game.Alice);
+
+    private static object BuildHelper(CardDefinition definition, Majik.Core.Players.Player owner) =>
+        DefinitionBuild.Build(definition, owner);
+
+    private static IEnumerable<string> BuildCalls(IEnumerable<MethodBase> roots)
+    {
+        var pending = new Stack<MethodBase>(roots);
+        var visited = new HashSet<MethodBase>();
+        while (pending.TryPop(out var method))
+        {
+            if (!visited.Add(method)) continue;
+            foreach (var (instruction, token) in CompiledCode.Instructions(method))
+            {
+                // Method references cover calls, constructors and delegates, including lambdas in CopyReading.
+                if (instruction.OperandType != OperandType.InlineMethod
+                    || method.Module.ResolveMethod(token, method.DeclaringType?.GetGenericArguments(),
+                        (method as MethodInfo)?.GetGenericArguments())
+                        is not { DeclaringType: { } type } called)
+                    continue;
+
+                if (type.Assembly == typeof(DefinitionFrameCaseTests).Assembly)
+                    pending.Push(called);
+                else if (type == typeof(TestGame) || type.Assembly == typeof(FrameDef).Assembly
+                    && (IsRuntimeBuilder(type.Name) || called.Name is "Bind" or "Materialize" or "Render" or "CreateCard"
+                        || called.Name == "Build" && (type == typeof(KeywordTriggers) || typeof(FrameDef).IsAssignableFrom(type))))
+                    yield return $"{method.DeclaringType?.Name}.{method.Name} calls {type.Name}.{called.Name}";
+            }
+        }
+    }
+
+    private static bool IsRuntimeBuilder(string name) =>
+        name is "DefinitionBuild" or "DeckCardBuilder" or "NamedCardFactory" or "ScryfallCardFactory" or "TokenFactory" or "CopiedFace";
+
+    private static IEnumerable<string> BuildReferences(string source, int lineOffset = 0)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var root = tree.GetRoot();
+        foreach (var name in root.DescendantNodes().OfType<SimpleNameSyntax>())
+        {
+            var identifier = name.Identifier.ValueText;
+            var expression = name.Parent is MemberAccessExpressionSyntax member && member.Name == name ? member : (ExpressionSyntax)name;
+            // Definition builders use parameterless Build to finish a data record. Runtime builders
+            // take a card, owner or context. Also reject references that capture their method group.
+            if (identifier is "Bind" or "Materialize" or "Render" or "CreateCard" or "TestGame" || IsRuntimeBuilder(identifier)
+                || identifier == "Build" && expression.Parent is not InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0 }
+                || identifier == "KeywordTriggers" && name.Ancestors().OfType<UsingDirectiveSyntax>().Any())
+                yield return $"{lineOffset + tree.GetLineSpan(name.Span).StartLinePosition.Line + 1}: {identifier}";
+        }
+
+        foreach (var branch in root.DescendantTrivia().Where(trivia => trivia.RawKind == (int)SyntaxKind.DisabledTextTrivia))
+            foreach (var reference in BuildReferences(branch.ToFullString(), lineOffset + tree.GetLineSpan(branch.Span).StartLinePosition.Line))
+                yield return reference;
     }
 
     // ---- planted cases ----
@@ -330,7 +466,7 @@ public sealed class DefinitionFrameCaseTests
         protected override int Replacements(ActivatedAbilityDef frame) => 1;
     }
 
-    private sealed class UnbuiltActivation : NoCardYetFrameCase<ActivatedAbilityDef>
+    private sealed class UnbuiltActivation : NoGeneratedCardYetFrameCase<ActivatedAbilityDef>
     {
         protected override ActivatedAbilityDef Make() => Example<ActivatedAbilityDef>();
     }

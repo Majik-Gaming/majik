@@ -33,7 +33,7 @@ internal static class FrameExpectations
                 case AbilityDef.Keyword keyword:
                     expected.Add(BuiltAbility.Of<KeywordAbility>(k => k.Keyword, keyword.Name));
                     // CR 603.1: a keyword that is a triggered ability is that ability too, once for each keyword line.
-                    if (KeywordTriggers.Has(keyword.Name) && built is Permanent)
+                    if (KeywordTriggers.Has(keyword.Name))
                         expected.Add(BuiltAbility.Of<TriggeredAbility>(t => t.KeywordName, keyword.Name));
                     break;
                 case AbilityDef.Static:
@@ -44,7 +44,7 @@ internal static class FrameExpectations
                     if (CaseOf(name, frame, cases, problems) is not { } found) break;
                     reached?.Add(frame.GetType());
                     var shown = found.BuiltFor(frame);
-                    if (shown.IsNoCardYet) problems.Add($"{name}: {frame.GetType().Name} is marked as on no card yet, and this card has it: say what it builds");
+                    if (shown.IsNoGeneratedCardYet) problems.Add($"{name}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what it builds");
                     expected.AddRange(shown.Parts);
                     replacements += found.ReplacementsFor(frame);
                     break;
@@ -71,6 +71,19 @@ internal static class FrameExpectations
         return problems;
     }
 
+    /// <summary>Check whether any frame on another printed face is missing or marked as absent from generated cards.</summary>
+    internal static IEnumerable<string> OtherFaceCaseProblems(CardDefinition card, IReadOnlyDictionary<Type, RecordCase> cases)
+    {
+        foreach (var face in card.Faces.Skip(1))
+        foreach (var frame in face.Abilities.OfType<FrameDef>())
+        {
+            if (!cases.TryGetValue(frame.GetType(), out var record) || record is not IFrameCase frameCase)
+                yield return $"{card.Name}: {frame.GetType().Name} on {face.Printed.Name} has no frame case";
+            else if (frameCase.BuiltFor(frame).IsNoGeneratedCardYet || frameCase.OnACopyFor(frame).IsNoGeneratedCardYet)
+                yield return $"{card.Name}: {frame.GetType().Name} on {face.Printed.Name} is marked as on no generated card yet";
+        }
+    }
+
     internal static IReadOnlyList<string> CopyProblems(
         string what, FaceDef face, Permanent copy, int replacementsMade, IReadOnlyDictionary<Type, RecordCase> cases, ISet<Type>? reached = null)
     {
@@ -82,7 +95,7 @@ internal static class FrameExpectations
             if (CaseOf(what, frame, cases, problems) is not { } found) continue;
             reached?.Add(frame.GetType());
             var shown = found.OnACopyFor(frame);
-            if (shown.IsNoCardYet) problems.Add($"{what}: {frame.GetType().Name} is marked as on no card yet, and this card has it: say what a copy shows");
+            if (shown.IsNoGeneratedCardYet) problems.Add($"{what}: {frame.GetType().Name} is marked as on no generated card yet, and this card has it: say what a copy shows");
             replacements += found.ReplacementsFor(frame);
             foreach (var sighting in shown.Parts)
             {
@@ -116,10 +129,10 @@ internal static class FrameExpectations
     internal static IReadOnlyList<string> NotFrameCases(IEnumerable<Type> frames, IReadOnlyDictionary<Type, RecordCase> cases) =>
         frames.Where(frame => cases.TryGetValue(frame, out var found) && found is not IFrameCase)
             .Select(frame => $"{frame.FullName} is a frame, and {cases[frame].GetType().FullName} is a plain RecordCase: derive from FrameCase<{frame.Name}> " +
-                "(or NoCardYetFrameCase) and say what a built card holds and what a copy shows (Cases/FrameCase.cs)")
+                "(or NoGeneratedCardYetFrameCase) and say what a built card holds and what a copy shows (Cases/FrameCase.cs)")
             .Order(StringComparer.Ordinal).ToList();
 
-    /// <summary>The frame cases that say something (are not <see cref="Shown{T}.IsNoCardYet"/>) about a built card
+    /// <summary>The frame cases that say something (are not <see cref="Shown{T}.IsNoGeneratedCardYet"/>) about a built card
     /// (<paramref name="onACopy"/> false) or a copy (true), and that no card of the sweep had.</summary>
     internal static IReadOnlyList<string> Unreached(IReadOnlyDictionary<Type, RecordCase> cases, ISet<Type> reached, bool onACopy) =>
         cases.Where(c => c.Value is IFrameCase)
@@ -127,9 +140,9 @@ internal static class FrameExpectations
             {
                 var frame = (FrameDef)c.Value.Example();
                 var found = (IFrameCase)c.Value;
-                return !(onACopy ? found.OnACopyFor(frame).IsNoCardYet : found.BuiltFor(frame).IsNoCardYet) && !reached.Contains(c.Key);
+                return !(onACopy ? found.OnACopyFor(frame).IsNoGeneratedCardYet : found.BuiltFor(frame).IsNoGeneratedCardYet) && !reached.Contains(c.Key);
             })
-            .Select(c => $"{c.Key.Name}: its case says what {(onACopy ? "a copy shows" : "a built card holds")}, and no card of the pool " +
+            .Select(c => $"{c.Key.Name}: its case says what {(onACopy ? "a copy shows" : "a built card holds")}, and no generated definition card " +
                 $"{(onACopy ? "was copied" : "was built")} with it")
             .Order(StringComparer.Ordinal).ToList();
 
