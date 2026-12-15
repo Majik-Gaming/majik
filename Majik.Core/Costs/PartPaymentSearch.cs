@@ -55,12 +55,14 @@ internal sealed class PartPaymentSearch
 
     private readonly Player _caster;
     private readonly ManaCost _rest;
+    private readonly int _maxPayers;
     private readonly ManaSpendContext _spend;
     private readonly ManaAvailability _mana;
     private readonly Func<ManaCost, ManaSpendContext, bool> _canPay;
     private readonly IReadOnlyList<Kind> _kinds;
     private Group[]? _groups;
-    private ConvokeAssignment.Payer[][]? _open;
+    private ConvokeAssignment.Payer[]? _open;
+    private int[]? _start;
     private List<(HashSet<ICard> Eligible, bool Grouped)>? _objectCosts;
     private bool? _anyMayRemoveAnyPermanent;
     private IReadOnlyList<Candidate>? _recommended;
@@ -82,6 +84,7 @@ internal sealed class PartPaymentSearch
     {
         _caster = caster;
         _rest = rest;
+        _maxPayers = rest.TotalValue;
         _spend = spend;
         _mana = mana;
         _canPay = canPay;
@@ -113,6 +116,7 @@ internal sealed class PartPaymentSearch
     {
         if (recommend && _recommended is not null) return _recommended;
         Prepare();
+        if (!EnoughUnits()) return null;
         if (!Dfs(0, [], new int[_kinds.Count], recommend)) return null;
         var found = _found!.OrderBy(c => c.Position).ToList();
         if (recommend) _recommended = found;
@@ -138,10 +142,10 @@ internal sealed class PartPaymentSearch
                 if (owner[candidate] != k) continue;
                 var onBattlefield = candidate.Zone == Zones.ZoneType.Battlefield;
                 var payer = kind.Keyword.PaysItsColours && candidate is Permanent creature
-                    ? ConvokeAssignment.PayerOf(creature) with { Colours = ConvokeAssignment.PayerOf(creature).Colours & costColours }
+                    ? new ConvokeAssignment.Payer(ConvokeAssignment.PayerOf(creature).Colours & costColours, true)
                     : ConvokeAssignment.Payer.Generic;
-                if (ConvokeAssignment.For(_rest, [payer]).Paid < 1) continue;
-                var rank = candidate is Permanent permanent ? TotalCostPayments.TapRank(permanent) : 0;
+                if (_rest.PlainGeneric == 0 && ConvokeAssignment.For(_rest, [payer]).Paid < 1) continue;
+                var rank = onBattlefield && candidate is Permanent permanent ? TotalCostPayments.TapRank(permanent) : 0;
                 all.Add(new Candidate(candidate, k, rank, all.Count, payer, onBattlefield));
             }
         }
@@ -165,10 +169,16 @@ internal sealed class PartPaymentSearch
         // given up last. What costs nothing comes last, the earliest first.
         _groups = groups.Where(g => g.Rank > 0).OrderByDescending(g => g.Rank).ThenByDescending(g => g.Members[0].Position)
             .Concat(groups.Where(g => g.Rank == 0).OrderBy(g => g.Members[0].Position)).ToArray();
-        _open = new ConvokeAssignment.Payer[_groups.Length + 1][];
-        _open[_groups.Length] = [];
-        for (var i = _groups.Length - 1; i >= 0; i--)
-            _open[i] = [.. _groups[i].Members.Select(m => m.Payer), .. _open[i + 1]];
+        // One suffix per depth, sharing storage. Extra identical payers
+        // beyond the number of units cannot change a relaxed assignment.
+        _start = new int[_groups.Length + 1];
+        var open = new List<ConvokeAssignment.Payer>();
+        for (var i = 0; i < _groups.Length; i++)
+        {
+            open.AddRange(_groups[i].Members.Take(_maxPayers).Select(m => m.Payer));
+            _start[i + 1] = open.Count;
+        }
+        _open = open.ToArray();
     }
 
     /// <summary>
@@ -187,7 +197,8 @@ internal sealed class PartPaymentSearch
     {
         var identity = $"#{c.Position}";
         var head = $"{c.Kind}/{c.Rank}/{c.Payer.Colours}/{c.Payer.Convokes}";
-        if (AnyMayRemoveAnyPermanent()) return identity;
+        if (AnyMayRemoveAnyPermanent() || _spend.ObjectNominations?.Values.Any(n =>
+                n.Objects.Contains(c.Card, ReferenceEqualityComparer.Instance)) == true) return identity;
 
         var bits = new System.Text.StringBuilder();
         foreach (var (eligible, grouped) in ObjectCosts())
@@ -200,7 +211,10 @@ internal sealed class PartPaymentSearch
 
         var abilities = _mana.AbilitiesOf(c.Card);
         if (abilities.Count == 0) return $"{head}/{bits}/-";
-        if (!Costs.ManaPaymentResolver.IsPlain(abilities, _rest.Snow > 0)) return identity;
+        // IsPlain also admits sources that share a life or energy budget.
+        // Those are neither interchangeable nor a free substitute for a tap.
+        if (!abilities.All(ManaPaymentResolver.IsFree) || !ManaPaymentResolver.IsPlain(abilities, _rest.Snow > 0)
+            || _caster.Game?.Services.Triggers.HasManaAdded == true) return identity;
         var outputs = Outputs(c);
         return $"{head}/{bits}/{string.Join(',', outputs.Select(o => $"{o.White}.{o.Blue}.{o.Black}.{o.Red}.{o.Green}.{o.Colorless}"))}";
     }
@@ -238,20 +252,62 @@ internal sealed class PartPaymentSearch
     {
         if (_objectCosts is not null) return _objectCosts;
         var costs = new List<(HashSet<ICard>, bool)>();
+        // A later activation can see which card an earlier one removed,
+        // even when the two cards met exactly the same eligibility tests.
+        var readsObjects = _mana.Abilities.SelectMany(s => s.Abilities).Any(a =>
+            ManaPaymentState.BaseAbility(a) is ManaAbility
+                { OutputRead.From: ManaReadFrom.Graveyard or ManaReadFrom.Battlefield } or ManaAbility
+                { ConditionRead.From: ManaReadFrom.Graveyard or ManaReadFrom.Battlefield });
         foreach (var (_, abilities) in _mana.Abilities)
             foreach (var ability in abilities)
-                if (ManaPaymentState.CardChoiceOf(ability, _caster) is { } part) costs.Add(Describe(part));
+                if (ManaPaymentState.CardChoiceOf(ability, _caster) is { } part)
+                    costs.Add(Describe(part, readsObjects && part.Cost is not ITapChoiceCost));
         if (_spend.ObjectCosts is { } entries)
             foreach (var entry in entries)
                 if ((entry.Part ?? entry.Read(_caster).Part) is { } part) costs.Add(Describe(part));
         return _objectCosts = costs;
 
-        static (HashSet<ICard>, bool) Describe(ObjectPayment.Part part) =>
+        static (HashSet<ICard>, bool) Describe(ObjectPayment.Part part, bool distinguish = false) =>
             (new HashSet<ICard>(part.Eligible, ReferenceEqualityComparer.Instance),
-                part.GroupSelection is { } selection && (selection.HasGroupConditions || selection.HasSlotFilters));
+                distinguish || part.GroupSelection is { } selection && (selection.HasGroupConditions || selection.HasSlotFilters));
     }
 
     // ── The search ──────────────────────────────────────────────────────
+
+    // An optimistic bound before letting open groups both tap and make
+    // mana. A tap-only source can do just one of those. A repeatable
+    // sacrifice for one mana shares its fuel with the payers too: count
+    // each eligible permanent once, plus any mana it could tap for before
+    // being sacrificed. Leave other repeatable or growing outputs unbounded.
+    private bool EnoughUnits()
+    {
+        if (_caster.Game?.Services.Triggers.HasManaAdded == true) return true;
+        var need = _rest.CheapestTotal - _rest.PhyrexianPips.Count;
+        long units = _caster.ManaPool.Total;
+        if (units >= need) return true;
+        var payers = new HashSet<ICard>(_groups!.SelectMany(g => g.Members).Select(m => m.Card),
+            ReferenceEqualityComparer.Instance);
+        var fuel = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        foreach (var (card, abilities) in _mana.Abilities)
+        {
+            if (abilities.Any(ManaPaymentState.CanShowMoreLater)) return true;
+            var output = _mana.OutputsOf(card).Select(o => o.Total).DefaultIfEmpty().Max();
+            if (ManaPaymentState.CanUseMoreThanOnce(abilities))
+            {
+                if (output > 1) return true;
+                foreach (var ability in abilities)
+                {
+                    if (ManaPaymentState.SacrificeOf(ability) is not { SacrificeCount: > 0 } sacrifice) return true;
+                    fuel.UnionWith(sacrifice.EligiblePermanents(_caster));
+                }
+                continue;
+            }
+            units += output;
+            if (output > 0 && abilities.All(a => a.TapsAsCost)) payers.Remove(card);
+        }
+        payers.UnionWith(fuel);
+        return units + payers.Count >= need;
+    }
 
     private bool Dfs(int at, List<Candidate> chosen, int[] kindsUsed, bool recommend)
     {
@@ -264,7 +320,7 @@ internal sealed class PartPaymentSearch
         }
 
         var group = groups[at];
-        var limit = Math.Min(group.Members.Length, Math.Max(0, _rest.TotalValue - chosen.Count));
+        var limit = Math.Min(group.Members.Length, Math.Max(0, _maxPayers - chosen.Count));
         if (_kinds[group.Kind].MostCards is { } most) limit = Math.Min(limit, Math.Max(0, most - kindsUsed[group.Kind]));
         if (group.PaysAsWellByMana) limit = 0;
 
@@ -302,7 +358,7 @@ internal sealed class PartPaymentSearch
     /// </summary>
     private bool Relaxed(List<Candidate> chosen, int at)
     {
-        var payers = chosen.Select(c => c.Payer).Concat(_open![at]);
+        var payers = chosen.Select(c => c.Payer).Concat(_open!.Skip(_start![at]));
         var rests = ConvokeAssignment.Undominated(ConvokeAssignment.For(_rest, payers).Rests);
         var spend = Reserve(chosen);
         foreach (var rest in rests)

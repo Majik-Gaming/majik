@@ -226,13 +226,14 @@ public static class TotalCostPayments
             // rest is offered, and as many may be chosen as can pay together
             // (the most is not the length of the list: five 1/1 white
             // creatures each pay a {W}, but a cost with one {W} takes one).
-            var candidates = kind.Candidates(spell, caster).Where(c => !used.Contains(c)).ToList();
-            var eligible = candidates.Where(c => kind.Build(spell, [c]).ManaPaid(rest) >= 1).ToList();
+            var candidates = Available(kind, spell, caster, used, total.Spend);
+            var eligible = rest.PlainGeneric > 0 ? candidates
+                : candidates.Where(c => kind.Build(spell, [c]).ManaPaid(rest) >= 1).ToList();
             var most = Math.Min(kind.Build(spell, eligible).ManaPaid(rest), Math.Max(0, candidates.Count - KeptBack(kind, alternative)));
             if (eligible.Count == 0 || most <= 0) continue;
 
             var recommended = Recommend(spell, caster, total, alternative, payment, toAsk.Skip(at).ToList(),
-                rest, used, result.SelectMany(p => p.PaidWith).ToList());
+                rest, used, result.SelectMany(p => p.PaidWith).ToList(), candidates);
             var request = new ChoiceRequest(
                 ChoiceKind.PickN,
                 $"{kind.Keyword}: choose up to {most} {kind.Objects} to {kind.Action}. "
@@ -269,6 +270,16 @@ public static class TotalCostPayments
     private static int KeptBack(TotalCostPaymentKind kind, IAlternativeCost? alternative) =>
         kind.FromGraveyard && alternative is IChooseCardsCost exiles ? exiles.CardCount : 0;
 
+    // CR 601.2h — a fixed tap or exile already named by another cost cannot
+    // be paid again. A creature to be sacrificed can still tap first.
+    private static List<ICard> Available(TotalCostPaymentKind kind, ICard spell, Player caster,
+        HashSet<ICard> used, ManaSpendContext spend)
+    {
+        var reserved = kind.FromGraveyard ? spend.Taken : spend.Tapped;
+        return kind.Candidates(spell, caster).Where(c => !used.Contains(c)
+            && reserved?.Contains(c, ReferenceEqualityComparer.Instance) != true).ToList();
+    }
+
     /// <summary>
     /// What a bot pays with at the prompt for the first of <paramref name="kinds"/>:
     /// the objects <see cref="PartPaymentSearch"/> names for all the kinds still
@@ -279,7 +290,8 @@ public static class TotalCostPayments
     /// </summary>
     private static IReadOnlyList<ICard> Recommend(
         ICard spell, Player caster, TotalCost total, IAlternativeCost? alternative, PaymentContext payment,
-        IReadOnlyList<TotalCostPaymentKind> kinds, ManaCost rest, IReadOnlyCollection<ICard> used, IReadOnlyCollection<ICard> chosenHere)
+        IReadOnlyList<TotalCostPaymentKind> kinds, ManaCost rest, IReadOnlyCollection<ICard> used,
+        IReadOnlyCollection<ICard> chosenHere, IReadOnlyList<ICard> candidates)
     {
         // What was chosen at the prompts before this one is set aside.
         var spend = total.Spend
@@ -287,7 +299,8 @@ public static class TotalCostPayments
             .Taking(chosenHere.Where(c => c.Zone == Zones.ZoneType.Graveyard).ToArray());
         foreach (var counted in new Func<IManaAbility, bool>[] { BotManaPolicy.TakesNoOtherObject, BotManaPolicy.MayTapOrSpend })
         {
-            var search = SearchFor(spell, caster, rest, total, spend, used, kinds, alternative, new ManaAvailability(payment, counted));
+            var search = SearchFor(spell, caster, rest, total, spend, used, kinds, alternative,
+                new ManaAvailability(payment, counted), candidates);
             if (search.RecommendByKind() is not { } set) continue;
             return set.Where(t => t.Kind == 0).Select(t => t.Card).ToList();
         }
@@ -304,12 +317,13 @@ public static class TotalCostPayments
     internal static PartPaymentSearch SearchFor(
         ICard spell, Player caster, ManaCost rest, TotalCost total, ManaSpendContext spend,
         IEnumerable<ICard> used, IReadOnlyList<TotalCostPaymentKind> kinds, IAlternativeCost? alternative,
-        ManaAvailability mana)
+        ManaAvailability mana, IReadOnlyList<ICard>? firstCandidates = null)
     {
         var taken = new HashSet<ICard>(used, ReferenceEqualityComparer.Instance);
-        var parts = kinds.Select(kind =>
+        var parts = kinds.Select((kind, index) =>
         {
-            var candidates = kind.Candidates(spell, caster).Where(c => !taken.Contains(c)).ToList();
+            var candidates = index == 0 && firstCandidates is not null ? firstCandidates
+                : Available(kind, spell, caster, taken, spend);
             var keptBack = KeptBack(kind, alternative);
             return new PartPaymentSearch.Kind(kind, candidates, keptBack > 0 ? Math.Max(0, candidates.Count - keptBack) : null);
         }).ToList();

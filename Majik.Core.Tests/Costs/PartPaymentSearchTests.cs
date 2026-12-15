@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
@@ -9,6 +10,7 @@ using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -55,6 +57,180 @@ public sealed class PartPaymentSearchTests
         var agent = new Recommending(game.Script(player));
         game.SetAgent(player, agent);
         return agent;
+    }
+
+    private static Card Spell(TestGame game, string price, params string[] keywords)
+    {
+        var card = new Creature("Test spell", price, 1, 1);
+        card.ChangeOwner(game.Alice);
+        foreach (var keyword in keywords) card.AddAbility(new KeywordAbility(keyword, card, game.Alice));
+        game.Place(game.Alice, card, ZoneType.Hand);
+        return card;
+    }
+
+    private static PartPaymentSearch Search(TestGame game, Card spell, ICard? tapped = null)
+    {
+        var total = TotalCost.ForCast(spell, game.Alice, game.Players);
+        var spend = tapped is null ? total.Spend : total.Spend.Withholding([tapped]);
+        return TotalCostPayments.SearchFor(spell, game.Alice, total.Mana, total, spend, [],
+            TotalCostPayments.KindsOn(spell), null, new ManaAvailability(PaymentContext.For(game.Alice)));
+    }
+
+    [Fact]
+    public async Task Convoke_TwoSourcesShareOneEnergy_ButConvokingDoesNotSpendIt()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{G}{G}", "Convoke");
+        game.Alice.GainEnergy(1);
+        var bears = Enumerable.Range(0, 2).Select(_ => Creature(game, game.Alice, "Grizzly Bears")).ToList();
+        foreach (var bear in bears)
+            bear.AddAbility(new ManaAbility(bear, game.Alice, ManaCost.Parse("{G}"), canActivateCheck: null,
+                additionalCostPayer: ManaAbilityCosts.PayEnergy(1)));
+        var bot = Bot(game, game.Alice);
+
+        Offered(game, spell).Should().BeTrue();
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        bot.Requests.Single(r => r.PaysPartOfTotal != null).PaysPartOfTotal!.Recommended.Should().ContainSingle();
+        bears.Should().OnlyContain(b => b.IsTapped);
+        game.Alice.EnergyCounters.Should().Be(0);
+    }
+
+    [Fact]
+    public void Convoke_OneFixedTapCannotPayAgain()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{G}", "Convoke");
+        var first = Creature(game, game.Alice, "Grizzly Bears");
+        Search(game, spell, first).Exists().Should().BeFalse();
+        var other = Creature(game, game.Alice, "Grizzly Bears");
+        Search(game, spell, first).Recommend().Should().Equal(other);
+    }
+
+    [Fact]
+    public async Task ImproviseThenConvoke_TheWhiteArtifactCreaturePaysWhite()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{1}{W}", "Improvise", "Convoke");
+        var white = Creature(game, game.Alice, "Court Homunculus");
+        var other = Creature(game, game.Alice, "Ornithopter");
+        var bot = Bot(game, game.Alice);
+
+        Offered(game, spell).Should().BeTrue();
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        bot.Requests.Where(r => r.PaysPartOfTotal != null).SelectMany(r => r.PaysPartOfTotal!.Recommended)
+            .Should().BeEquivalentTo(new[] { white, other });
+        (white.IsTapped, other.IsTapped).Should().Be((true, true));
+    }
+
+    [Fact]
+    public void Delve_GraveyardPermanentsKeepTheirExileOrderEvenWithManaToSpare()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{1}", "Delve");
+        game.Place(game.Alice, "Opt", ZoneType.Graveyard);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        game.AddMana(game.Alice, "{C}");
+        Search(game, spell).Recommend().Should().Equal(land);
+    }
+
+    [Fact]
+    public void Delve_TheCardExiledForManaIsNotAlsoAvailableForDelve()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{1}{B}", "Delve");
+        var source = Creature(game, game.Alice, "Grizzly Bears");
+        var exile = new ExileGraveyardCardsCost(1, "a land card", c => c.Name == "Forest");
+        source.AddAbility(new ManaAbility(source, game.Alice, ManaCost.Parse("{B}"),
+            ManaRead.Cost(() => exile.CanPay(game.Alice)), ManaAbilityCosts.Pays(exile), tapsAsCost: true));
+        game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        Offered(game, spell).Should().BeFalse();
+        var spare = game.Place(game.Alice, "Opt", ZoneType.Graveyard);
+        Offered(game, spell).Should().BeTrue();
+        Search(game, spell).Recommend().Should().Equal(spare);
+    }
+
+    [Fact]
+    public void Delve_AnActivationCanReadWhatAnotherActivationLeftInTheGraveyard()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{1}{B}{B}", "Delve");
+        var source = Creature(game, game.Alice, "Grizzly Bears");
+        var filter = Creature(game, game.Alice, "Savannah Lions");
+        var exile = new ExileGraveyardCardsCost(1, "a card");
+        source.AddAbility(new ManaAbility(source, game.Alice, ManaCost.Parse("{C}"),
+            ManaRead.Cost(() => exile.CanPay(game.Alice)), ManaAbilityCosts.Pays(exile), tapsAsCost: true));
+        game.Place(game.Alice, "Forest", ZoneType.Graveyard);
+        var opt = game.Place(game.Alice, "Opt", ZoneType.Graveyard);
+        // Both cards are eligible for exile. The filter needs Opt
+        // still present after the first activation, before paying delve.
+        filter.AddAbility(new ManaAbility(filter, game.Alice, ManaCost.Parse("{B}{B}"),
+            ManaRead.Graveyard(filter, cards => cards.Contains(opt)), ManaAbilityCosts.PayMana(ManaCost.Parse("{1}"))));
+        Offered(game, spell).Should().BeTrue();
+        Search(game, spell).Recommend().Should().Equal(opt);
+    }
+
+    [Fact]
+    public void ChordOfCalling_UsesTheLockedXAndCountsTriggeredManaOnce()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var chord = game.Place(game.Alice, "Chord of Calling", ZoneType.Hand);
+        game.Place(game.Alice, "Forest");
+        ColorChoice.Of(game.Place(game.Alice, "Caged Sun"))!.Choose(ManaColor.Green);
+        Creature(game, game.Alice, "Llanowar Elves");
+        var bear = Creature(game, game.Alice, "Grizzly Bears");
+
+        PartPaymentSearch At(int x)
+        {
+            var total = TotalCost.ForCast(chord, game.Alice, game.Players, x: x);
+            return TotalCostPayments.SearchFor(chord, game.Alice, total.Mana, total, total.Spend, [],
+                TotalCostPayments.KindsOn(chord), null, new ManaAvailability(PaymentContext.For(game.Alice)));
+        }
+
+        game.Services.Triggers.HasManaAdded.Should().BeTrue();
+        At(1).Recommend().Should().Equal([bear], "the Forest makes two green and the Elves make one");
+        At(2).Exists().Should().BeFalse("the Elves cannot also convoke");
+    }
+
+    [Fact]
+    public void DistinctPricedSourcesCannotBothTapAndConvoke()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{15}", "Convoke");
+        game.Alice.GainEnergy(14);
+        for (var i = 1; i <= 14; i++)
+        {
+            var bear = Creature(game, game.Alice, "Grizzly Bears");
+            bear.AddAbility(new ManaAbility(bear, game.Alice, ManaCost.Parse("{G}"), canActivateCheck: null,
+                additionalCostPayer: ManaAbilityCosts.PayEnergy(i)));
+        }
+        var search = Search(game, spell);
+        search.Exists().Should().BeFalse();
+        search.Questions.Should().Be(0);
+        game.AddMana(game.Alice, "{C}");
+        Search(game, spell).Exists().Should().BeTrue();
+    }
+
+    [Fact]
+    public void ARepeatableSacrificeDoesNotMultiplyTheSearchForParts()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var spell = Spell(game, "{9}{W}", "Convoke");
+        game.Place(game.Alice, "Phyrexian Altar");
+        foreach (var name in new[] { "Savannah Lions", "Grizzly Bears", "Watchwolf", "Raging Goblin", "Ornithopter",
+                     "Memnite", "Court Homunculus", "Craw Wurm", "Serra Angel" })
+            Creature(game, game.Alice, name);
+        var search = Search(game, spell);
+        search.Exists().Should().BeFalse();
+        search.Questions.Should().Be(0, "nine creatures can pay at most nine units between sacrificing and convoking");
     }
 
     // ── Mana abilities that tap another creature (CR 601.2g-h) ──────────

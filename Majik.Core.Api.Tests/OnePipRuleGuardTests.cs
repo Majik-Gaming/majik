@@ -27,6 +27,22 @@ public sealed class OnePipRuleGuardTests
     private static readonly Regex Read = new(@"\.HybridPips\b|\bHybridPips\b");
 
     [Fact]
+    public void OnlyThePaymentSearchAndThePaymentItselfAssignConvokePayers()
+    {
+        var root = RepoRoot();
+        var callers = Directory.EnumerateFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => File.ReadLines(path).Any(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                && line.Contains("ConvokeAssignment.", StringComparison.Ordinal)))
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'));
+        callers.Should().BeEquivalentTo(new[]
+        {
+            "Majik.Core/Costs/PartPaymentSearch.cs",
+            "Majik.Core/Costs/ConvokeAdditionalCost.cs",
+            "Majik.Core/Costs/ConvokeAlternativeCost.cs",
+        }, "the offer and recommendations share one search, and named payments check the same assignment");
+    }
+
+    [Fact]
     public void OnlyTheCostItself_ReadsHybridPips()
     {
         var root = RepoRoot();

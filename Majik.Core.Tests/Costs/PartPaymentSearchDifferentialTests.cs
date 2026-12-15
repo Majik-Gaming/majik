@@ -162,6 +162,34 @@ public sealed class PartPaymentSearchDifferentialTests
         return TotalCostPayments.SearchFor(b.Spell, b.Caster, b.Total.Mana, b.Total, b.Total.Spend, [], kinds, null, b.Mana);
     }
 
+    [Fact]
+    public void SharedEnergyAndSummoningSickness_AgreeWithEveryChoice()
+    {
+        foreach (var price in new[] { "{G}{G}", "{G}{W}", "{1}{W}{G}", "{G/W}{G/W}", "{C}{1}", "{W/P}{G}" })
+        foreach (var energy in new[] { 0, 1, 2 })
+        for (var mask = 0; mask < 8; mask++)
+        {
+            var board = new Board(mask, price, ["Convoke", "Improvise"], false, false,
+                ["Grizzly Bears", "Grizzly Bears", "Court Homunculus"], [], "");
+            var b = Build(board);
+            using var game = b.Game;
+            if (energy > 0) b.Caster.GainEnergy(energy);
+            var creatures = b.Caster.Zones.Battlefield.GetCards().OfType<Permanent>().ToArray();
+            for (var i = 0; i < creatures.Length; i++)
+            {
+                var creature = creatures[i];
+                creature.HasSummoningSickness = (mask & (1 << i)) != 0;
+                creature.AddAbility(new ManaAbility(creature, b.Caster, ManaCost.Parse(i == 0 ? "{G}" : "{W}"),
+                    canActivateCheck: null, additionalCostPayer: ManaAbilityCosts.PayEnergy(1)));
+            }
+            var expected = AnyWayPays(b);
+            Search(b).Exists().Should().Be(expected, $"{board}, energy {energy}");
+            var recommended = Recommended(b);
+            (recommended is not null).Should().Be(expected, $"{board}, energy {energy}");
+            if (recommended is not null) Pays(b, recommended).Should().BeTrue($"{board}, energy {energy}");
+        }
+    }
+
     [Theory]
     [InlineData(0, 250)]
     [InlineData(1000, 250)]
@@ -225,7 +253,7 @@ public sealed class PartPaymentSearchDifferentialTests
             }
             named++;
             // No attacker or mana source in the set that the cast can do without.
-            foreach (var member in recommended!.Where(r => r.Card is Permanent p && TotalCostPayments.TapRank(p) > 0))
+            foreach (var member in recommended!.Where(r => r.Card is Permanent { Zone: ZoneType.Battlefield } p && TotalCostPayments.TapRank(p) > 0))
             {
                 var without = recommended!.Where(r => !ReferenceEquals(r.Card, member.Card)).ToList();
                 if (Pays(b, without))

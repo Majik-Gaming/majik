@@ -129,6 +129,21 @@ public sealed class BotPaysWithCardsTests
             .Should().OnlyContain(p => p.IsTapped, "each tapped artifact paid for {1}");
     }
 
+    [Fact]
+    public async Task Improvise_MoxOpalMakesBlueWhileTheOtherTwoArtifactsPayGeneric()
+    {
+        var g = await Play(
+            new Side(Hand: ["Kappa Cannoneer"],
+                Battlefield: ["Mox Opal", "Ornithopter", "Memnite", "Wastes", "Wastes", "Wastes"]),
+            new Side());
+
+        g.Reversed.Should().BeEmpty();
+        g.Cast.Should().Contain("Kappa Cannoneer");
+        g.Card("Kappa Cannoneer").Zone.Should().Be(ZoneType.Battlefield);
+        foreach (var name in new[] { "Mox Opal", "Ornithopter", "Memnite" })
+            ((Permanent)g.Card(name)).IsTapped.Should().BeTrue();
+    }
+
     /// <summary>The full-game gate's finding on this change: with a Lotus Bloom
     /// the bot's mana pays Whir of Invention only by naming the Bloom (auto-pay
     /// never sacrifices a source). The improvise prompt's hint must count that
