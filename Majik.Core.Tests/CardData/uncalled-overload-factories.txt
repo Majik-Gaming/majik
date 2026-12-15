@@ -167,7 +167,6 @@ CultivatorColossusFactory
 CuratorOfMysteriesFactory
 CuriousCadaverFactory
 CursecatcherFactory
-CynicalLonerFactory
 DalkovanEncampmentFactory
 DarkConfidantFactory
 DarkmossBridgeFactory
@@ -607,7 +606,6 @@ PsychicFrogFactory
 PugnaciousHammerskullFactory
 PuresteelPaladinFactory
 PyromancerAscensionFactory
-QuestingBeastFactory
 QuietusSpikeFactory
 QuirionBeastcallerFactory
 RabanastreRoyalCityFactory

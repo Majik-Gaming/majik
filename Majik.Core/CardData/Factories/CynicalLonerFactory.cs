@@ -60,13 +60,8 @@ namespace Majik.Core.CardData.Factories;
 ///   graveyard, then shuffle (CR 701.18 / 701.20a). Empty library / decline =
 ///   no card moved; the library is still shuffled (CR 701.20a).
 ///
-/// ## Single-arg dispatcher path
-/// The <see cref="Create(Player)"/> overload attaches the evasion effect and
-/// the Survival trigger structurally (correct card shape for factory-shape /
-/// dispatch tests). The evasion effect is NOT registered against a live
-/// <see cref="ContinuousEffectsService"/> (so blockers aren't actually
-/// restricted) and the trigger is NOT registered with a
-/// <see cref="TriggerManager"/>. Production callers use the full overload.
+/// A game binds Survival by zone and registers the blocking restriction
+/// through <see cref="CardBuildContext"/> while the Loner is on the battlefield.
 /// </summary>
 [CardName("Cynical Loner")]
 public static class CynicalLonerFactory
@@ -79,15 +74,17 @@ public static class CynicalLonerFactory
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
-    /// <summary>
-    /// Construct Cynical Loner with no live wiring. The "can't be blocked by
-    /// Glimmers" effect and the Survival trigger attach structurally; the
-    /// evasion effect is NOT registered against a live
-    /// <see cref="ContinuousEffectsService"/> (no block restriction is
-    /// enforced) and the trigger is NOT enrolled with a
-    /// <see cref="TriggerManager"/>. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, BlockingRestriction);
+        return card;
+    }
+
+    private static ContinuousEffect BlockingRestriction(Permanent source) =>
+        RuleEffects.StaticBlockableOnlyBy(source, static blocker => !CurrentTypes.HasSubtype(blocker, CardSubtype.Glimmer));
+
+    /// <summary>Build the card and its Survival trigger without live services.</summary>
     public static Creature Create(Player owner)
         => Create(owner, continuousEffects: null, triggers: null, zoneService: null);
 
@@ -107,7 +104,7 @@ public static class CynicalLonerFactory
     /// <see cref="Majik.Core.Events.CardMovedEvent"/> fires (graveyard-arrival
     /// triggers see the milled card — CR 603.6a). May be null (raw-zone move
     /// fallback).</param>
-    public static Creature Create(
+    internal static Creature Create(
         Player owner,
         ContinuousEffectsService? continuousEffects,
         TriggerManager? triggers,
@@ -134,9 +131,7 @@ public static class CynicalLonerFactory
         if (continuousEffects != null)
         {
             card.ActiveEffects = continuousEffects;
-            continuousEffects.Register(RuleEffects.StaticBlockableOnlyBy(
-                source: card,
-                blocker => !BlockerIsGlimmer(blocker)));
+            continuousEffects.Register(BlockingRestriction(card));
         }
 
         // ----------------------------------------------------------------
@@ -233,14 +228,4 @@ public static class CynicalLonerFactory
         // CR 701.20a — shuffle after the search resolves, even if nothing moved.
         Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(controller, "cynical-loner-survival");
     }
-
-    /// <summary>
-    /// True iff <paramref name="blocker"/> is (layer-computed) a Glimmer
-    /// (CR 205.3 — subtype check). "Can't be blocked by Glimmers" is the
-    /// complement: a legal blocker is one that is NOT a Glimmer.
-    /// </summary>
-    private static bool BlockerIsGlimmer(ICard blocker) =>
-        blocker is Permanent p
-            ? p.GetEffectiveSubtypes().Contains(CardSubtype.Glimmer)
-            : blocker.HasSubtype(CardSubtype.Glimmer);
 }

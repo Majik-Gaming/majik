@@ -58,18 +58,8 @@ namespace Majik.Core.CardData.Factories;
 ///   player's as the ability is put on the stack (CR 603.3d), and with none
 ///   the ability is removed. The damage removes loyalty (CR 120.3c).
 ///
-/// ## Deferred (v1 gaps)
-/// - <b>"Combat damage that would be dealt by creatures you control can't
-///   be prevented" (CR 615.x prevention-suppression)</b>: NO-OP. The engine
-///   has prevention <i>shields</i> (<see cref="PreventAllCombatDamageShield"/>
-///   et al.) but no prevention-<i>suppression</i> surface to disable them —
-///   the same documented gap deferred by <see cref="WildSlashFactory"/> and
-///   <see cref="SkullcrackFactory"/> ("damage can't be prevented this turn").
-///   Building that infrastructure here would be half-built engine work, so
-///   the clause is intentionally not wired. The keyword/block/redirect
-///   clauses are fully functional; this static is the lone deferral and
-///   only matters opposite a prevention effect (rare in Modern).
-/// - <b>Single-target chooser</b>: see Target selection above.
+/// - CR 615.12 — while Questing Beast is face up on the battlefield, combat
+///   damage from creatures its controller controls can't be prevented.
 ///
 /// CR rule references: 205.2 (Legendary), 205.3m (Beast subtype), 509.1b
 /// (block restrictions), 510 (combat damage), 603.1/603.3c (triggered
@@ -91,13 +81,22 @@ public static class QuestingBeastFactory
     /// </summary>
     public const int MinBlockerPower = 3;
 
-    /// <summary>
-    /// Construct Questing Beast with no live wiring. Keyword markers and the
-    /// combat-damage trigger are attached for shape; the block restriction is
-    /// NOT registered (no effects service) and the trigger is not registered
-    /// on a <see cref="TriggerManager"/>. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
+    public static Creature Create(CardBuildContext ctx)
+    {
+        var card = Create(ctx.Owner);
+        ctx.ContinuousEffectWhileOnBattlefield(card, BlockingRestriction);
+        ctx.WhileOnBattlefield(card, static (source, services) =>
+            DamageCantBePreventedWhileOnBattlefield.Register(services.Replacements, source,
+                static (beast, damage) => damage.IsCombatDamage && damage.Source is Permanent dealer
+                    && dealer.IsEffectivelyCreature() && ReferenceEquals(dealer.Controller, beast.Controller)));
+        return card;
+    }
+
+    private static ContinuousEffect BlockingRestriction(Permanent source) =>
+        RuleEffects.StaticBlockableOnlyBy(source, static blocker =>
+            blocker is Permanent p && p.IsEffectivelyCreature() && p.GetEffectivePower() >= MinBlockerPower);
+
+    /// <summary>Build the card, keywords and combat-damage trigger without live services.</summary>
     public static Creature Create(Player owner) =>
         Create(owner, effects: null, triggers: null);
 
@@ -112,7 +111,7 @@ public static class QuestingBeastFactory
     /// <param name="triggers">When supplied, the combat-damage trigger is
     /// registered so a <see cref="CombatDamageDealtEvent"/> automatically
     /// queues the ability.</param>
-    public static Creature Create(
+    internal static Creature Create(
         Player owner,
         ContinuousEffectsService? effects,
         TriggerManager? triggers)
@@ -145,9 +144,7 @@ public static class QuestingBeastFactory
         if (effects != null)
         {
             card.ActiveEffects = effects;
-            effects.Register(RuleEffects.StaticBlockableOnlyBy(
-                source: card,
-                blocker => blocker is Creature c && c.Power >= MinBlockerPower));
+            effects.Register(BlockingRestriction(card));
         }
 
         // ----------------------------------------------------------------

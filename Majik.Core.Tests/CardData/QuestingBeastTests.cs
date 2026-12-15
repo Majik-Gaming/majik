@@ -98,6 +98,31 @@ public class QuestingBeastTests
     }
 
     [Fact]
+    public void QuestingBeast_OnlyItsControllersCreatureCombatDamageIgnoresPreventionWhileFaceUp()
+    {
+        using var game = new Majik.TestSupport.TestGame();
+        var beast = (Permanent)game.Enter(game.Alice, "Questing Beast");
+        var ally = game.Enter(game.Alice, "Grizzly Bears");
+        var enemy = game.Enter(game.Bob, "Grizzly Bears");
+        var bus = game.Services.Replacements;
+        var ours = new DamageIntent(ally, 2, TargetPlayer: game.Bob) { IsCombatDamage = true };
+        var theirs = new DamageIntent(enemy, 2, TargetPlayer: game.Alice) { IsCombatDamage = true };
+
+        bus.CantBePrevented(ours).Should().BeTrue();
+        bus.CantBePrevented(ours with { IsCombatDamage = false }).Should().BeFalse();
+        bus.CantBePrevented(theirs).Should().BeFalse();
+        beast.MarkFaceDown();
+        bus.CantBePrevented(ours).Should().BeFalse();
+        beast.ChangeController(game.Bob);
+        bus.CantBePrevented(theirs).Should().BeFalse();
+        beast.TurnFaceUp();
+        bus.CantBePrevented(ours).Should().BeFalse();
+        bus.CantBePrevented(theirs).Should().BeTrue();
+        game.Leave(beast, ZoneType.Exile);
+        bus.CantBePrevented(theirs).Should().BeFalse();
+    }
+
+    [Fact]
     public void QuestingBeast_HasCombatDamageTrigger_ActiveOnBattlefieldOnly()
     {
         var qb = QuestingBeastFactory.Create(_alice);
