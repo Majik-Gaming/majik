@@ -23,7 +23,8 @@ public sealed class KeywordAbility : IStaticAbility
     public string Keyword { get; }
     public object Source { get; }
     public Player? Controller { get; }
-    public string Description => Arg is int n ? $"{Keyword} {n}" : Keyword;
+    public string Description => Arg is int n ? $"{Keyword} {n}"
+        : Effects.BloodthirstReplacement.IsMarker(this) ? $"{Keyword} X" : Keyword;
 
     /// <summary>
     /// Optional numeric parameter for parameterised keywords (CR 702.x —

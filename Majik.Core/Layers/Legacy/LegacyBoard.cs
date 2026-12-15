@@ -73,7 +73,7 @@ internal static class LegacyBoard
         ReplacementBus? replacements = null)
     {
         if (move.Card is not Permanent permanent || move.ToZone != ZoneType.Battlefield) return null;
-        var game = (move.Controller ?? permanent.Owner)?.Game;
+        var game = Services.EntryCounters.EnteringController(move, permanent)?.Game;
         if (game is null) return null;
         // Most ordinary entries have no continuous effect writing the requested fields.
         // If one can write them, run the full pass, including every selector dependency.
@@ -118,7 +118,7 @@ internal static class LegacyBoard
             }
         }
 
-        if (entry?.Card is Permanent entering && (entry.Controller ?? entering.Owner) is { } controller)
+        if (entry?.Card is Permanent entering && Services.EntryCounters.EnteringController(entry, entering) is { } controller)
         {
             var captured = Captured.Of(entering, ZoneType.Battlefield, controller, layers, controller.Ref, entry);
             if (!entering.IsFaceDown)
@@ -140,9 +140,17 @@ internal static class LegacyBoard
         foreach (var effect in layers.RegisteredEffects)
         {
             var appliesToEntry = ReferenceEquals(effect.StaticAbilityOf, entry?.Card)
-                    && effect.StaticAbilityOf is Permanent { IsFaceDown: false }
-                || effect is DefinedEffect { Copy: not null, Anchor: { } target }
-                    && ReferenceEquals(target, entry?.Card) && !effect.TrackedObjectGone() && effect.IsActive();
+                    && effect.StaticAbilityOf is Permanent { IsFaceDown: false };
+            if (effect is DefinedEffect { Anchor: { } target } defined && ReferenceEquals(target, entry?.Card))
+            {
+                // CR 400.7a, 614.12: a spell grant that follows the object supplies an
+                // ability to the prospective permanent. A grant to the old object ends.
+                if (defined.Copy is not null || BloodthirstReplacement.Grants(defined))
+                {
+                    if (defined.Copy is null && !defined.AffectsNextBattlefieldObject) continue;
+                    appliesToEntry = !effect.TrackedObjectGone() && effect.IsActive();
+                }
+            }
             if (!appliesToEntry && !effect.IsLive()) continue;
             var stamp = effect.Timestamp;
 
@@ -386,6 +394,7 @@ internal static class LegacyBoard
             var enteringFace = entry?.EntryFace?.ToCharacteristics();
             var seededCreature = seed as CreatureCharacteristics;
             var printedNumbers = permanent.PrintedPowerToughness;
+            var keywords = PrintedKeywords(permanent, seed, entry);
             var captured = new Captured(card, zone, owner, new ObjectCharacteristics
             {
                 Names = enteringFace?.Names ?? seed.Names,
@@ -394,7 +403,7 @@ internal static class LegacyBoard
                 Types = enteringFace?.Types ?? seed.Types.ToImmutableHashSet(),
                 Subtypes = enteringFace?.Subtypes ?? seed.Subtypes.ToImmutableHashSet(),
                 Supertypes = enteringFace?.Supertypes ?? seed.Supertypes.ToImmutableHashSet(),
-                Abilities = seed.Keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k))).ToImmutableArray(),
+                Abilities = keywords,
                 Power = enteringFace?.Power ?? seededCreature?.Power ?? printedNumbers?.Power,
                 Toughness = enteringFace?.Toughness ?? seededCreature?.Toughness ?? printedNumbers?.Toughness,
                 Controller = controller,
@@ -409,6 +418,23 @@ internal static class LegacyBoard
             captured.Abilities.AddRange(OwnPowerToughness(
                 permanent.CharacteristicPowerToughness, permanent.PowerToughnessModifier, permanent, layers));
             return captured;
+        }
+
+        private static ImmutableArray<AbilityInstance> PrintedKeywords(Permanent permanent,
+            PermanentCharacteristics seed, ZoneMoveIntent? entry)
+        {
+            var names = seed.Keywords.AsEnumerable();
+            IEnumerable<int?>? bloodthirst = seed.PrintedBloodthirst;
+            if (entry is not null && permanent.HasBloodthirstMarker)
+                bloodthirst = permanent.BloodthirstMarkersOnEntryFace(entry.EnteringFaceOrdinal).OfType<KeywordAbility>()
+                    .Where(k => BloodthirstReplacement.IsMarker(k) && !k.FromNumberedKeywordGrant).Select(k => k.Arg);
+
+            if (bloodthirst is null)
+                return names.Select(name => AbilityInstance.Printed(new AbilityDef.Keyword(name))).ToImmutableArray();
+
+            return [.. names.Where(name => !BloodthirstReplacement.IsKeyword(name))
+                .Select(name => AbilityInstance.Printed(new AbilityDef.Keyword(name))),
+                .. bloodthirst.Select(n => AbilityInstance.Printed(new AbilityDef.Keyword(BloodthirstReplacement.Keyword) { Value = n }))];
         }
 
         public BoardObject ToBoardObject()
