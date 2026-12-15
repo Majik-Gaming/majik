@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
 using Majik.TestSupport;
@@ -209,14 +208,13 @@ public static partial class RulesMap
 
     public static Inventory Scan(IEnumerable<(string Path, string Text)> sources)
     {
-        var files = sources.Where(file => KindOf(file.Path) != Kind.None);
-        var found = new ConcurrentBag<FileFinding>();
-        Parallel.ForEach(Partitioner.Create(files, EnumerablePartitionerOptions.NoBuffering),
-            file => found.Add(Read(file.Path, file.Text.ReplaceLineEndings("\n"))));
-
-        var inventory = new Inventory { Files = found.Count };
-        foreach (var f in found)
+        var inventory = new Inventory();
+        foreach (var (path, text) in sources)
         {
+            var kind = KindOf(path);
+            if (kind == Kind.None) continue;
+            inventory.Files++;
+            var f = Read(path, text.ReplaceLineEndings("\n"), kind);
             foreach (var number in f.Numbers)
             {
                 switch (f.Kind)
@@ -238,9 +236,8 @@ public static partial class RulesMap
 
     private sealed record FileFinding(Kind Kind, bool PlaysAGame, Dictionary<string, Dictionary<string, int>> Numbers);
 
-    private static FileFinding Read(string relative, string text)
+    private static FileFinding Read(string relative, string text, Kind kind)
     {
-        var kind = KindOf(relative);
         var lines = text.Split('\n');
         var numbers = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
         var types = kind == Kind.Engine ? OutermostTypes(lines) : [];

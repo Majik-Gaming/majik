@@ -748,6 +748,15 @@ merge_main() {
 
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || behind=0
     if [[ $behind == 0 && $mode != force ]]; then
+        if ! load_tables; then
+            MERGE=conflict MERGE_WHAT=$TABLES_PROBLEM
+            return
+        fi
+        views=$(tracked_retired_paths "$ROOT" "$head") || return
+        if [[ -n $views ]]; then
+            MERGE=conflict MERGE_WHAT="retired generated tables are tracked: $(paste -sd' ' - <<<"$views")"
+            return
+        fi
         MERGE=current
         return
     fi

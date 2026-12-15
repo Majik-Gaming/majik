@@ -1209,6 +1209,10 @@ sed -i '/^rulesmap\t/d' scripts/generated-tables.tsv
 grep '^rulesmap	' "$repo/scripts/generated-tables.tsv" >>scripts/generated-tables.tsv
 git add -A && git commit -qm 'retire rules map'
 branch restore-rules-map 'mkdir -p "$(dirname "$rules_map")"; echo restored >"$rules_map"'
+git push -q origin main
+no_drift
+run --no-regenerate --branch restore-rules-map
+check "an up-to-date branch may not revive the rules map" line "NEEDS-AGENT restore-rules-map retired generated tables are tracked:*$rules_map"
 echo unrelated >unrelated
 git add unrelated && git commit -qm 'advance main' && git push -q origin main
 
