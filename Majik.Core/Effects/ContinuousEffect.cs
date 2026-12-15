@@ -96,6 +96,7 @@ public abstract class ContinuousEffect : IHoldsObjects
         CreatedOnTurn = original.CreatedOnTurn;
         CreatedBy = (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
         if (original._untilNextTurnOf is { } player) _untilNextTurnOf = (Player)rebinder.Rebind(player)!;
+        Given = original.Given;
         if (original.RequiredAbility is { } required)
             RequiredAbility = ((Card)rebinder.Rebind(required.Card)!, (Abilities.IAbility)rebinder.Rebind(required.Ability)!);
         _tracked = (List<TrackedObject>?)rebinder.Rebind(original._tracked);
@@ -368,7 +369,16 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>What the service asks: the effect applies now and its objects
     /// are still the objects it was created for.</summary>
     public bool IsLive() => IsActive() && TrackedObjectsPresent()
-        && (RequiredAbility is not { } requirement || requirement.Card.HasAttachedAbility(requirement.Ability));
+        && (RequiredAbility is { } requirement
+            ? requirement.Card.HasAttachedAbility(requirement.Ability)
+            : Given || StaticAbilityOf is not { IsFaceDown: true });
+
+    /// <summary>
+    /// CR 611.2, 613.1f — a resolved effect gave its source this ability, so it is not one the permanent prints and
+    /// turning it face down does not end it (CR 708.2a). Any other static ability of a face-down permanent has no
+    /// effect, in every layer: face-down status is applied in layer 1b (CR 613.2b), before any of them began.
+    /// </summary>
+    internal bool Given { get; set; }
 
     internal (Card Card, Abilities.IAbility Ability)? RequiredAbility { get; set; }
 

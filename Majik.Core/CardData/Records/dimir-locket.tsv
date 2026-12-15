@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dimir Locket	hash	7549973601d11a8c	
+Dimir Locket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Dimir Locket	1	family:tap-for-mana(U or B)	{T}: Add {U} or {B}.
+Dimir Locket	2	family:artifact-sacrifice-draw({U/B}{U/B}{U/B}{U/B};2)	{U/B}{U/B}{U/B}{U/B}, {T}, Sacrifice this artifact: Draw two cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gruul Cluestone	hash	163bb7efdf40744d	
+Gruul Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Gruul Cluestone	1	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
+Gruul Cluestone	2	family:artifact-sacrifice-draw({R}{G};1)	{R}{G}, {T}, Sacrifice this artifact: Draw a card.

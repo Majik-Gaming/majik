@@ -1,0 +1,5 @@
+card	line	proved by	text
+Izzet Cluestone	hash	3c8cd62ec4fe09d4	
+Izzet Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Izzet Cluestone	1	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.
+Izzet Cluestone	2	family:artifact-sacrifice-draw({U}{R};1)	{U}{R}, {T}, Sacrifice this artifact: Draw a card.

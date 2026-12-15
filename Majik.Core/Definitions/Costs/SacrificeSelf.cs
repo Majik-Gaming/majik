@@ -7,6 +7,10 @@ public abstract partial record CostDef
     /// <summary>"Sacrifice this creature" (CR 701.21a).</summary>
     public sealed record SacrificeSelf(string? PrintedReference = null) : CostDef
     {
+        /// <summary>"Sacrifice this artifact" (CR 701.21a, 201.5): the cost as an artifact's line prints its source, so a
+        /// generated definition names it and holds no rules text (#5996).</summary>
+        internal static SacrificeSelf ThisArtifact { get; } = new("this artifact");
+
         internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }
