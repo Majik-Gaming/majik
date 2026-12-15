@@ -161,4 +161,126 @@ public sealed class ActivatedLootAdversarialTests
             discarded.Should().ContainSingle().Which.Card.Name.Should().Be("Island");
         }
     }
+
+    // CR 701.6a-b: a countered ability does nothing, and what was paid for it stays paid.
+    [Fact]
+    public async Task ACounteredActivationRefundsNothingAndNeitherDrawsNorDiscards()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var source = (Permanent)game.Place(game.Alice, OneDraw);
+        var old = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        Pay(game, game.Alice, "{1}{U}");
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+        await ScenarioKit.Cast(game, game.Bob, "Tale's End", "{1}{U}", game.Services.Stack.GetAll().Single());
+        await game.ResolveAsync();
+
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        drawn.Should().BeEmpty();
+        discarded.Should().BeEmpty();
+        source.IsTapped.Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(0);
+        game.Alice.Zones.Hand.GetCards().Should().Equal(old);
+    }
+
+    // CR 121.2b: a limit stops the draw past it, never the discard that follows.
+    [Fact]
+    public async Task ADrawLimitStopsTheSecondDrawAndNotTheDiscard()
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        game.Place(game.Bob, "Narset, Parter of Veils");
+        var source = (Permanent)game.Place(game.Alice, TwoDraws);
+        var old = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var top = game.Alice.Zones.Library.GetCards().First();
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        game.Script(game.Alice).QueueFromHand(old);
+        Pay(game, game.Alice, "{5}");
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        drawn.Should().ContainSingle().Which.Card.Should().BeSameAs(top);
+        discarded.Should().ContainSingle().Which.Card.Should().BeSameAs(old);
+        game.Alice.Zones.Hand.GetCards().Should().Equal(top);
+    }
+
+    // CR 121.4, 121.6a, 704.5b: each attempt is replaced on its own. Only replacing both avoids the loss.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(0, false)]
+    public async Task ReplacingOneOfTwoEmptyLibraryDrawsDoesNotEraseTheOther(int onlyAttempt, bool loses)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, TwoDraws);
+        var old = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var attempt = 0;
+        game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+            (intent, _) => intent.Player == game.Alice,
+            (intent, _) => ++attempt == onlyAttempt || onlyAttempt == 0 ? null : intent));
+        var discarded = game.Record<DiscardedEvent>();
+        Pay(game, game.Alice, "{5}");
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        attempt.Should().Be(2);
+        discarded.Should().ContainSingle().Which.Card.Should().BeSameAs(old);
+        game.Alice.HasLost.Should().Be(loses);
+    }
+
+    // CR 109.5, 113.7a, 400.7: the source returns to its owner as a new object, and the activation is still its activator's.
+    [Fact]
+    public async Task ASourceThatReturnsToItsOwnerIsANewObjectTheActivationDoesNotTouch()
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat);
+        var source = ScenarioKit.Steal(game, game.Alice, game.Bob, OneDraw);
+        var old = game.Place(game.Bob, "Memnite", ZoneType.Hand);
+        var top = game.Bob.Zones.Library.GetCards().First();
+        game.Script(game.Bob).QueueFromHand(old);
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        Pay(game, game.Bob, "{1}{U}");
+        (await game.ActivateAsync(game.Bob, Ability(source))).Should().BeTrue();
+        game.Leave(source, ZoneType.Exile);
+        var returned = (Permanent)await game.EnterAsync(game.Alice, source);
+        await game.ResolveAsync();
+
+        drawn.Should().ContainSingle(e => e.Player == game.Bob && e.Card == top);
+        discarded.Should().ContainSingle(e => e.Player == game.Bob && e.Card == old);
+        returned.Controller.Should().BeSameAs(game.Alice);
+        returned.IsTapped.Should().BeFalse();
+        Ability(returned).Controller.Should().BeSameAs(game.Alice);
+        game.Alice.Zones.Hand.Count.Should().Be(0);
+        game.Alice.Zones.Library.Count.Should().Be(ScenarioKit.Library.Length);
+    }
+
+    // CR 800.4a: the activation leaves with the player who controls it, not with the source's owner or a bystander.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task AnActivationLeavesTheStackOnlyWithItsController(int leaver, bool resolves)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat);
+        var source = ScenarioKit.Steal(game, game.Alice, game.Bob, OneDraw);
+        var old = game.Place(game.Bob, "Memnite", ZoneType.Hand);
+        if (resolves) game.Script(game.Bob).QueueFromHand(old);
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        Pay(game, game.Bob, "{1}{U}");
+        (await game.ActivateAsync(game.Bob, Ability(source))).Should().BeTrue();
+        var leaving = game.Players[leaver];
+        var concession = game.Game.ConcedeWhenNextChecked(leaving);
+        await game.ResolveAsync();
+        await concession.WaitAsync(HangGuard.Bound);
+
+        game.Game.Departures.Should().ContainSingle().Which.Player.Should().BeSameAs(leaving);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        drawn.Select(e => e.Player).Should().Equal(resolves ? [game.Bob] : []);
+        discarded.Select(e => e.Card).Should().Equal(resolves ? [old] : []);
+        game.Game.Standing.Winner.Should().BeNull();
+    }
 }
