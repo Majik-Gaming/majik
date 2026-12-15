@@ -32,12 +32,12 @@ namespace Majik.Core.Tests.CardData;
 public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper output)
 {
     // The whole printed line, anchored at both ends. The sacrifice names the card itself.
-    [GeneratedRegex(@"^(?<mana>(\{[^{}]+\})+), \{T\}, Sacrifice (this artifact|(?<name>[^:]+)): Draw (?<count>a card|two cards|three cards|four cards)\.$")]
+    [GeneratedRegex(@"^(?<mana>(\{[^{}]+\})+), \{T\}, Sacrifice (this artifact|(?<name>[^:]+)): Draw (?<count>a card|two cards|three cards|four cards|five cards)\.$")]
     private static partial Regex PrintedLine();
 
     private static int Cards(string word) => word switch
     {
-        "a card" => 1, "two cards" => 2, "three cards" => 3, "four cards" => 4,
+        "a card" => 1, "two cards" => 2, "three cards" => 3, "four cards" => 4, "five cards" => 5,
         _ => throw new ArgumentOutOfRangeException(nameof(word), word, null),
     };
 
@@ -77,6 +77,24 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         && ability.Costs[1] is AdditionalCost { CostType: AdditionalCostType.Tap } tap && ReferenceEquals(tap.Permanent, artifact)
         && (ability.Costs[2] is AdditionalCost { CostType: AdditionalCostType.Sacrifice } sacrifice && ReferenceEquals(sacrifice.Permanent, artifact)
             || ability.Costs[2] is SacrificeSelfCost self && ReferenceEquals(self.Self, artifact));
+
+    [Theory]
+    [InlineData("a card", 1)]
+    [InlineData("two cards", 2)]
+    [InlineData("three cards", 3)]
+    [InlineData("four cards", 4)]
+    [InlineData("five cards", 5)]
+    public void TheGuardReadsTheFullFixedDrawRangeWithoutAFactoryName(string wording, int cards)
+    {
+        var row = new CardEntity
+        {
+            Name = "Test artifact",
+            OracleText = "{W/U}{W/U}, {T}, Sacrifice this artifact: Draw " + wording + "."
+        };
+        var line = LinesOf(row).Should().ContainSingle().Which;
+        line.Mana.Should().Be("{W/U}{W/U}");
+        line.Cards.Should().Be(cards);
+    }
 
     [Fact]
     public async Task EveryPrintedSelfSacrificeDraw_PaysAsItIsActivatedAndOnlyDrawsAsItResolves()
