@@ -7,8 +7,11 @@ namespace Majik.Core.Players.Agents;
 /// spell's total cost" (<see cref="Majik.Core.Costs.TotalCostPayments"/>):
 /// everything that costs it nothing (every offered graveyard card for delve, a
 /// permanent with nothing else to do for improvise and convoke), and beyond
-/// that only what its mana cannot pay. The candidates arrive in the order to
-/// give them up, so the answer is their first cards. Shared by both bot agents.
+/// that only what its mana cannot pay. The prompt names that set
+/// (<see cref="Majik.Core.Costs.TotalCostPaymentHint.Recommended"/>), in the
+/// order to give them up, and it is always a legal answer: the list of
+/// candidates can be longer than the most that may be chosen. Shared by both
+/// bot agents.
 /// </summary>
 public static class TotalCostPaymentPolicy
 {
@@ -18,9 +21,7 @@ public static class TotalCostPaymentPolicy
         answer = Array.Empty<object>();
         if (request.PaysPartOfTotal is not { } hint || !request.Intent.HasAny(BotIntent.TotalCostPayment)) return false;
 
-        var candidates = request.Candidates ?? Array.Empty<object>();
-        var take = Math.Clamp(Math.Max(hint.Needed, hint.Free), 0, Math.Min(request.Max, candidates.Count));
-        answer = candidates.Take(take).ToList();
+        answer = hint.Recommended.Take(Math.Max(0, request.Max)).Cast<object>().ToList();
         return true;
     }
 }
