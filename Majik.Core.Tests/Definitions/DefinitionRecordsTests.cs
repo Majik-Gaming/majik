@@ -109,6 +109,7 @@ public class DefinitionRecordsTests
         (typeof(CombatHitDrawDef), () => new CombatHitDrawDef(1)),
         (typeof(TriggeredAbilityDef), () => new TriggeredAbilityDef(new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep), new EffectDef.TransformSelf())),
         (typeof(TriggerDef.EntersSelf), () => new TriggerDef.EntersSelf()),
+        (typeof(TriggerDef.LandEntersUnderYourControl), () => new TriggerDef.LandEntersUnderYourControl()),
         (typeof(TriggerDef.AttacksSelf), () => new TriggerDef.AttacksSelf()),
         (typeof(TriggerDef.CombatDamageToAnOpponent), () => new TriggerDef.CombatDamageToAnOpponent()),
         (typeof(TriggerDef.YourCreaturesHitAPlayer), () => new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.PowerAtLeast(7))),
