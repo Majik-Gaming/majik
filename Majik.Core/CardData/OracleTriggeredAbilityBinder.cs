@@ -335,6 +335,20 @@ public static class OracleTriggeredAbilityBinder
         @"(?:(?:that\s+player|they)\s+exiles?\s+the\s+top\s+card\s+of\s+(?:their|that\s+player'?s)\s+library|exile\s+the\s+top\s+card\s+of\s+that\s+player'?s\s+library)",
         RegexOptions.IgnoreCase);
 
+    /// <summary>Builds the ability of each paragraph that <paramref name="frameOf"/> reads whole, and blanks the paragraph.</summary>
+    private static string BindTypedFrames(string text, List<TriggeredAbility> built, ICard source, Player controller,
+        Func<string, Majik.Core.Definitions.TriggeredAbilityDef?> frameOf)
+    {
+        var paragraphs = text.Split('\n');
+        for (var i = 0; i < paragraphs.Length; i++)
+        {
+            if (frameOf(paragraphs[i]) is not { } frame) continue;
+            paragraphs[i] = "";
+            built.Add(frame.Build(source, controller));
+        }
+        return string.Join('\n', paragraphs);
+    }
+
     public static IEnumerable<TriggeredAbility> Bind(
         ICard source, CardEntity entity, Player? controller = null,
         IReadOnlyList<Player>? allPlayers = null,
@@ -355,21 +369,22 @@ public static class OracleTriggeredAbilityBinder
         // (e.g. "Ragavan, Nimble Pilferer" → match both "Ragavan" and the
         // full name) with `~`.
         var text = CardText.LineSplitter.OwnAbilityText(entity.OracleText, CardText.PrintedLines.IsClass(entity.TypeLine));
+        // CR 603.3d, 608.2b: a typed frame keeps the target chosen on the stack. Each family consumes the whole paragraph
+        // it reads, so the legacy ETB scan below cannot bind it again.
+        var typed = new List<TriggeredAbility>();
         if (PumpUntilEndOfTurnFamily.MayRead(text))
         {
             var entryPump = new PumpUntilEndOfTurnFamily();
-            var paragraphs = text.Split('\n');
-            for (var i = 0; i < paragraphs.Length; i++)
-            {
-                if (entryPump.Read(entity, paragraphs[i]) is not { } reading
-                    || PumpUntilEndOfTurnFamily.EntersFrame(reading) is not { } pump) continue;
-                // CR 603.3d, 608.2b: the typed frame keeps the target chosen on the stack.
-                // Consume the whole paragraph so the legacy ETB scan cannot bind it again.
-                paragraphs[i] = "";
-                yield return pump.Build(source, ctrl);
-            }
-            text = string.Join('\n', paragraphs);
+            text = BindTypedFrames(text, typed, source, ctrl,
+                paragraph => entryPump.Read(entity, paragraph) is { } reading ? PumpUntilEndOfTurnFamily.EntersFrame(reading) : null);
         }
+        if (PutCountersOnTargetFamily.MayRead(text))
+        {
+            var entryCounters = new PutCountersOnTargetFamily();
+            text = BindTypedFrames(text, typed, source, ctrl,
+                paragraph => entryCounters.Read(entity, paragraph) is { } reading ? PutCountersOnTargetFamily.EntersFrame(reading) : null);
+        }
+        foreach (var frame in typed) yield return frame;
         if (!string.IsNullOrEmpty(entity.Name))
         {
             text = text.Replace(entity.Name, "~");
