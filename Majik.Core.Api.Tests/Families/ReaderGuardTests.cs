@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Definitions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -180,6 +181,67 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         }
         checkedAbilities.Should().BeGreaterThan(0);
         return failed;
+    }
+
+    /// <summary>#6145 - every activated ability a family defines prints exactly the line it was read from, through the family's
+    /// own <see cref="IAbilitySourceWriter.TryPrintAbility"/>: that line is the ability's label, which keys its once-each-turn
+    /// count, and <c>ActivatedAbilityDef.Bind</c> names no family. A family that defines a frame and prints no line, or prints
+    /// another, fails here with the card, the line and the family.</summary>
+    [Fact]
+    public void EveryActivationAFamilyDefines_PrintsItsLine()
+    {
+        var failures = PrintFailures(Pool.Value, AbilitySource.Writers);
+
+        failures.Take(25).Should().BeEmpty("a family that defines an activated frame prints its line (IAbilitySourceWriter.TryPrintAbility, #6145)");
+        output.WriteLine($"{Pool.Value.Count(h => h.Family.Define(h.Reading) is { } defined && defined.Any(a => a is ActivatedAbilityDef))} activated lines print");
+    }
+
+    private static List<string> PrintFailures(IEnumerable<Hit> hits, IReadOnlyList<AbilitySource.Candidate> writers)
+    {
+        var failed = new List<string>();
+        var checkedFrames = 0;
+        foreach (var hit in hits)
+        {
+            if (hit.Family.Define(hit.Reading) is not { } abilities) continue;
+            foreach (var frame in abilities.OfType<ActivatedAbilityDef>())
+            {
+                checkedFrames++;
+                try
+                {
+                    var printed = AbilitySource.PrintedLine(frame, writers);
+                    var line = WithoutItsFace(hit.Text, hit.Card);
+                    if (printed is null) failed.Add($"{hit.Card.Name} line {hit.Number} ({hit.Family.Id}): no family prints its line");
+                    else if (!LineText.Prints(printed, line, hit.Card))
+                        failed.Add($"{hit.Card.Name} line {hit.Number} ({hit.Family.Id}): read '{hit.Text}', prints '{printed}'");
+                }
+                catch (InvalidOperationException e)
+                {
+                    failed.Add($"{hit.Card.Name} line {hit.Number} ({hit.Family.Id}): {e.Message}");
+                }
+            }
+        }
+        checkedFrames.Should().BeGreaterThan(0);
+        return failed;
+    }
+
+    // A line of one face of a card with several carries its face's name; the printed line of the frame does not.
+    private static string WithoutItsFace(string line, CardEntity card) =>
+        card.Faces.Select(f => f.Name + ": ").FirstOrDefault(prefix => line.StartsWith(prefix, StringComparison.Ordinal)) is { } face
+            ? line[face.Length..] : line;
+
+    [Fact]
+    public void ThePrintGuard_NamesTheCardLineAndFamilyForAMissingAndADuplicatePrinter()
+    {
+        var hits = Pool.Value.Where(h => h.Card.Name == "Blazing Rootwalla" && h.Family.Define(h.Reading)?.Any(a => a is ActivatedAbilityDef) == true).ToArray();
+        var writers = AbilitySource.Writers;
+        var only = writers.Single(w => w.FamilyId == hits.Single().Family.Id);
+        var duplicate = only with { FamilyId = "line.fixture" };
+
+        PrintFailures(hits, writers).Should().BeEmpty();
+        PrintFailures(hits, [.. writers.Where(w => w != only)]).Should().ContainSingle().Which.Should()
+            .Contain("Blazing Rootwalla line").And.Contain(only.FamilyId).And.Contain("no family prints its line");
+        PrintFailures(hits, [.. writers, duplicate]).Should().ContainSingle().Which.Should()
+            .Contain("Blazing Rootwalla").And.Contain(only.FamilyId).And.Contain(duplicate.FamilyId);
     }
 
     [Fact]

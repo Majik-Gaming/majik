@@ -90,11 +90,12 @@ public sealed class HeldTarget
     /// <summary>This target in a simulated copy of the game: the copy's object
     /// for what was chosen, the same object there (<see cref="ObjectRef"/>
     /// survives the copy).</summary>
-    internal HeldTarget CopyFor(Func<object, object> copyOf)
-    {
-        var copied = copyOf(Chosen);
-        return new HeldTarget(copied, _object is not null && copied is Card card ? _object.CopyFor(card) : null);
-    }
+    internal HeldTarget CopyFor(Func<object, object> copyOf) => Mapped(copyOf(Chosen));
+
+    /// <summary>This target as <paramref name="copied"/>, the copy's object for what was chosen: it
+    /// is still the object it was (CR 400.7), however many times the game is copied.</summary>
+    internal HeldTarget Mapped(object copied) =>
+        new(copied, _object is not null && copied is Card card ? _object.CopyFor(card) : null);
 }
 
 // An inspection-only fork keeps the identity of an unavailable stack target (CR 115.1).

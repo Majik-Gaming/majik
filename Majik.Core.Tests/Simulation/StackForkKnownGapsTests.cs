@@ -246,7 +246,7 @@ public sealed class StackForkKnownGapsTests
 
     [Fact]
     [StackWitness(typeof(TriggeredAbility))]
-    public async Task MaxSpeedSandwich_KeepsSpellsAndReportsOmittedFiringInSourceOrder()
+    public async Task MaxSpeedSandwich_KeepsSpellsAndTheFiringInSourceOrder_ThoughTheGrantIsLost()
     {
         using var live = new TestGame();
         var source = live.Place(live.Alice, new Creature("Trigger bearer", "", 1, 2));
@@ -268,16 +268,45 @@ public sealed class StackForkKnownGapsTests
         SpeedRules.Change(live.Alice, -1);
         source.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
         live.Services.Stack.Count.Should().Be(3);
-        live.Services.Stack.GetAll()[1].Should().BeOfType<TriggeredAbility>().Which.SourceObject.Should().Be(source.Ref);
+        var firing = live.Services.Stack.GetAll()[1].Should().BeOfType<TriggeredAbility>().Which;
+        firing.SourceObject.Should().Be(source.Ref);
 
+        // CR 113.7a, 603.3: the firing is independent of the grant that made it. A copy carries all three
+        // entries in order, with the identity each had, and gives the copy's bearer no grant back.
         var ids = live.Services.Stack.GetEntryIds();
-        await ObserveForksAsync(live, copy =>
+        var before = Fingerprint(live.Game);
+        var fork = Fork(live.Game);
+        var sibling = Fork(live.Game);
+        var child = Fork(fork.Game);
+        var siblingBefore = Fingerprint(sibling.Game);
+        foreach (var copy in new[] { fork, sibling, child })
         {
-            copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids[0], ids[2]);
-            copy.State.StackCopyIssues.Should().Equal(
-                new StackCopyIssue(1, ids[1], StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger));
+            copy.State.IsComplete.Should().BeTrue();
+            copy.State.StackCopyIssues.Should().BeEmpty();
+            copy.Game.Services.Stack.GetEntryIds().Should().Equal(ids);
+            var carried = copy.Game.Services.Stack.GetAll()[1].Should().BeOfType<TriggeredAbility>().Which;
+            (carried.Id, carried.Timestamp, carried.SourceObject).Should().Be((firing.Id, firing.Timestamp, source.Ref));
+            carried.Should().NotBeSameAs(firing);
+            var bearer = (Permanent)copy.Game.Players[0].Zones.Battlefield.GetCards().Single(card => card.InstanceId == source.InstanceId);
+            bearer.Abilities.OfType<TriggeredAbility>().Should().BeEmpty("no grant is restored");
             Pump(copy.Game, source).Power.Should().Be(1);
-        });
+        }
+
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Pump(fork.Game, source).Power.Should().Be(3);
+        fork.Game.Players[1].LifeTotal.Should().Be(16);
+        Fingerprint(live.Game).Should().Be(before);
+        Fingerprint(sibling.Game).Should().Be(siblingBefore);
+        Pump(child.Game, source).Power.Should().Be(1);
+
+        // Without a supplied stack the seated trigger is selected alone, in its place: the spells are reported.
+        var implicitCopy = SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true });
+        implicitCopy.Game.Services.Stack.GetEntryIds().Should().Equal(ids[1]);
+        implicitCopy.State.StackCopyIssues.Select(issue => (issue.SourceOrdinal, issue.EntryId, issue.Kind)).Should().Equal(
+            (0, ids[0], StackCopyKind.Spell), (2, ids[2], StackCopyKind.Spell));
+        using (implicitCopy.UncheckedDriver.Open()) await implicitCopy.UncheckedDriver.PriorityRoundAsync();
+        Pump(implicitCopy.Game, source).Power.Should().Be(3);
+
         await live.ResolveAsync();
         live.Bob.LifeTotal.Should().Be(16);
         Pump(live.Game, source).Power.Should().Be(3); // CR 113.7a, 603.3

@@ -529,8 +529,14 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             }
 
             var pending = Fork(live);
-            pending.State.StackCopyIssues.Should().ContainSingle().Which.Reasons.Should().Be(StackCopyReason.UnsupportedTrigger);
-            Assert.Throws<IncompleteStackCopyException>(() => pending.Driver);
+            // #6048: the frame is carried with the target it chose as it went on the stack (CR 603.3d, 400.7),
+            // and what it does there is the copy's own.
+            pending.State.IsComplete.Should().BeTrue();
+            Bear(live).Toughness.Should().Be(2);
+            var copiedBear = (Creature)pending.State.CardMap[Bear(live).InstanceId];
+            using (pending.Game.EnterScope()) copiedBear.Toughness.Should().Be(2);
+            using (pending.Driver.Open()) await pending.Driver.PriorityRoundAsync();
+            using (pending.Game.EnterScope()) copiedBear.Toughness.Should().Be(3);
             Bear(live).Toughness.Should().Be(2);
 
             var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;

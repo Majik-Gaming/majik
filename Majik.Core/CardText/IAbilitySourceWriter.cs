@@ -38,4 +38,14 @@ internal interface IAbilitySourceWriter
     /// <summary>The call that writes <paramref name="spell"/>, the spell ability of the card <paramref name="cardName"/>
     /// (the builder's <c>Spell</c>), or null when this family does not write that spell.</summary>
     AbilitySourceCall? TryWriteSpell(Definitions.SpellDef spell, string cardName) => null;
+
+    /// <summary>The line <paramref name="ability"/> prints as, without a face name (#6145), or null when this family does not
+    /// print it. A family that defines an activated ability implements it next to <c>TryWriteAbility</c>, for exactly the
+    /// frames it defines, so the binder of the activation (<c>ActivatedAbilityDef.Bind</c>) names no family: the line is the
+    /// ability's label, which keys its once-each-turn count (CR 602.5b), so it is the same bytes for the same frame.</summary>
+    string? TryPrintAbility(AbilityDef ability) => null;
+
+    /// <summary>Keep the previous stack and event text when adding a label to a formerly unlabelled activation.
+    /// The stack composes costs and effect descriptions separately (CR 602.1).</summary>
+    bool LabelOnly => false;
 }

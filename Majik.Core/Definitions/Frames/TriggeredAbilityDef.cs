@@ -5,6 +5,7 @@ using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -137,29 +138,37 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// <summary>The ability this frame gives <paramref name="card"/>, built for
     /// <paramref name="builtFor"/>: what <see cref="Materialize"/> adds, and what a card factory
     /// that still builds its own card adds (#5964).</summary>
-    internal TriggeredAbility Build(ICard card, Player builtFor)
+    internal TriggeredAbility Build(ICard card, Player builtFor) => Build(card, builtFor, restored: null);
+
+    /// <summary>
+    /// As <see cref="Build(ICard, Player)"/>. With <paramref name="restored"/>, the ability is the firing a
+    /// copy of the game carries (#6048): it takes the identity that firing had and none from the copy's own
+    /// id sequence, replay slots or clock. The frame is the whole of the ability, so the one built over the
+    /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
+    /// </summary>
+    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored)
     {
         var effect = Effect;
         var description = $"{card.Name}: {When.Words}";
-        // #5964 — a copy of the stack can restore a landfall self-pump: it has no target and no
-        // linked choice to map (CR 603.3). No other frame says so.
-        var restorable = false;
+        // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.LandEntersUnderYourControl && Targets.Count == 0
             && effect is EffectDef.ModifyPt
             {
                 Who: Affected.ThisObject, Power: QuantityDef.Fixed power, Toughness: QuantityDef.Fixed toughness,
             } pump && pump.Duration == DurationDef.UntilEndOfTurn)
-        {
-            restorable = true;
             description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
-        }
 
-        return new TriggeredAbility(card, builtFor, When.Bind(card, builtFor),
+        return new TriggeredAbility(
+            source: card, controller: builtFor, condition: When.Bind(card, builtFor),
+            targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
+            interveningIf: null,
             activeZones: [ZoneType.Battlefield],
-            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList())
+            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
+            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: null,
+            interveningIfFor: null, targetRequestsFor: null, restored: restored)
         {
-            RebindStackEntry = restorable,
+            Program = TriggerProgram.OfFrame(this),
         };
     }
 }

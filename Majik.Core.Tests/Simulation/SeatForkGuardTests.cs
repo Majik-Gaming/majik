@@ -1,8 +1,12 @@
 using System.Reflection;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -80,6 +84,69 @@ public sealed class SeatForkGuardTests
             Assert.True(GameBuilder.TryBuildSeatCopy(source.Players, plan, out var fork, out var refusal,
                 liveStack: supplied ? source.Services.Stack : null), refusal.ToString());
             return fork!.Value;
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ADefinitionFiringKeepsItsConcealedTarget(bool supplied, bool changedRepresentation)
+    {
+        using var live = new TestGame(bob: new(Deck: ["Grizzly Bears"]));
+        var manifest = ManifestEffect.Resolve(live.Bob, live.Services.Zones)!;
+        var physical = Assert.IsAssignableFrom<Permanent>(manifest.UnderlyingCard);
+        live.Script(live.Alice).QueueTargets([manifest]);
+        live.Enter(live.Alice, "Bond Beetle");
+        await live.Services.Triggers.PutPendingTriggersOnStackAsync(live.Alice,
+            live.Players.ToDictionary(player => player, player => (IPlayerAgent)live.Script(player)), live.Context());
+        var liveFiring = Assert.IsType<TriggeredAbility>(live.Services.Stack.Top);
+        Assert.IsType<TriggerProgram.FrameProgram>(liveFiring.Program);
+        var stamp = Assert.Single(Assert.Single(liveFiring.HeldTargetsForChange.Slots)).Object;
+
+        Permanent hidden = manifest;
+        if (changedRepresentation)
+        {
+            // CR 708.8: the held target still names this permanent after the stand-in is gone.
+            Assert.Same(physical, manifest.TryTurnFaceUp());
+            physical.MarkFaceDown();
+            hidden = physical;
+        }
+        Assert.False(SeatCardView.Of(live.Alice, hidden).MayKnowFace);
+
+        var parent = Fork(live.Game, hidden, "Island");
+        var parentTarget = Assert.IsType<ManifestedCreature>(parent.State.CardMap[hidden.InstanceId]);
+        var child = Fork(parent.Game, parentTarget, "Mountain");
+        var childTarget = Assert.IsType<ManifestedCreature>(child.State.CardMap[parentTarget.InstanceId]);
+        foreach (var (copy, target, print) in new[] { (parent, parentTarget, "Island"), (child, childTarget, "Mountain") })
+        {
+            Assert.True(copy.State.IsComplete);
+            var firing = Assert.IsType<TriggeredAbility>(copy.Game.Services.Stack.Top);
+            var held = Assert.Single(Assert.Single(firing.HeldTargetsForChange.Slots));
+            Assert.Equal(liveFiring.Id, firing.Id);
+            Assert.Equal(stamp, held.Object);
+            Assert.Same(target, held.Chosen);
+            Assert.Same(target, held.Current);
+            Assert.Equal(print, target.UnderlyingCard.Name);
+            var graph = GameGraph.Of(copy.Game, copy.State);
+            Assert.False(graph.Reaches(manifest));
+            Assert.False(graph.Reaches(physical));
+            if (physical.PrintedBuild is { } build) Assert.False(graph.Reaches(build));
+
+            using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+            Assert.Equal(1, target.Counters.Count(CounterType.PlusOnePlusOne));
+            Assert.Equal(0, copy.Game.Services.Stack.Count);
+        }
+        Assert.Equal(0, hidden.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Same(liveFiring, live.Services.Stack.Top);
+
+        SandboxGame Fork(Majik.Core.Game.Game source, ICard target, string print)
+        {
+            var plan = new SeatForkPlan(source.Players[0], new Dictionary<ICard, string> { [target] = print });
+            Assert.True(SandboxGame.TryFromSeat(source.Players, plan, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+                out var copy, out var refusal, liveStack: supplied ? source.Services.Stack : null), refusal.ToString());
+            return copy!;
         }
     }
 

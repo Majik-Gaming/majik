@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -36,20 +37,29 @@ public sealed class OnceEachTurnLockGuardTests
     {
         var cards = EmbeddedCardRepository.Shared
             .Search(q: null, implementedOnly: false, limit: int.MaxValue)
-            .Where(row => LimitedLines(row) > 0 && ImplementedCardNames.FactoryBackedNames.Contains(row.Name))
+            .Where(row => LimitedLines(row) > 0)
             .OrderBy(row => row.Name, StringComparer.Ordinal)
             .ToList();
-        cards.Select(c => c.Name).Should().Contain(
+        cards.Select(c => c.Name).Where(ImplementedCardNames.FactoryBackedNames.Contains).Should().Contain(
             ["Blazing Rootwalla", "Hired Claw", "Quirion Ranger", "Steel Hellkite", "Three Tree Mascot",
                 "Usher of the Fallen", "Wall of Roots", "Wirewood Symbiote"],
             "the guard reads the cards it was written for");
 
         var missing = new List<string>();
         var missingBoast = new List<string>();
+        var unlabelled = new List<string>();
         foreach (var row in cards)
         {
             using var game = new TestGame();
             var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+            // #6145: the label keys the count (ActivatedAbility.UseKey), so a limited frame has the line it prints, not a flavor word.
+            unlabelled.AddRange(card.Abilities.OfType<ActivatedAbility>()
+                .Where(a => a is { OnceEachTurn: true, IsBoast: false, Definition: ActivatedAbilityDef })
+                .Where(a => string.IsNullOrEmpty(a.Label) || a.Label == ((ActivatedAbilityDef)a.Definition!).FlavorWord)
+                .Select(_ => row.Name));
+
+            // Text binders also build limited frames. Only the factory inventory promises every printed line is built.
+            if (!ImplementedCardNames.FactoryBackedNames.Contains(row.Name)) continue;
             var limited = card.Abilities.OfType<ActivatedAbility>().Count(a => a.OnceEachTurn)
                 + card.Abilities.OfType<ManaAbility>().Select(a => a.OnceEachTurnLine).OfType<string>().Distinct().Count();
             if (limited < LimitedLines(row)) missing.Add(row.Name);
@@ -60,6 +70,8 @@ public sealed class OnceEachTurnLockGuardTests
                 missingBoast.Add(row.Name);
         }
 
+        unlabelled.Should().BeEmpty(
+            "a limited activated frame keeps its printed line as its label (#6145): the family that defines it prints it, and the count is keyed by it");
         missingBoast.Should().BeEmpty("CR 702.142: a printed boast uses the same restriction and activation identity");
         missing.Should().BeEmpty(
             "\"activate only once each turn\" is ActivatedAbility.OnceEachTurn (a mana ability: ManaAbility.OnceEachTurnLine), "

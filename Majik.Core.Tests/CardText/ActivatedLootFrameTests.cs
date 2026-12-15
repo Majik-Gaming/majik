@@ -28,7 +28,7 @@ public sealed class ActivatedLootFrameTests
         Assert.Equal(shape, ActivatedLoot.Of(frame));
 
         var source = game.Game.CreateCard(game.Alice, "Island");
-        var ability = frame.Bind(source, game.Alice);
+        var ability = frame.Bind(source, game.Alice, shape.Render());
         Assert.Equal(printed, ability.Label);
         Assert.Empty(frame.Targets);
         Assert.Null(ActivatedLoot.Of(frame with { Boast = true }));

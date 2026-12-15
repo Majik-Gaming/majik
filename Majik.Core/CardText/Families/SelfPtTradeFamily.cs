@@ -116,6 +116,10 @@ public sealed partial class SelfPtTradeFamily : WholeLineFamily, IAbilitySourceW
                 + $"new QuantityDef.Fixed({DefinitionLiterals.Number(trade.Toughness)}), DurationDef.UntilEndOfTurn))", "Majik.Core.Layers")
             : null;
 
+    // #6145: the grammar's line of exactly this family's frame.
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame && Of(frame) is not null ? Grammar.Engine.Start().Render(NodeKind.Ability, frame) : null;
+
     private static string SelfSource(string? reference, string cardName) =>
         reference == Affected.ThisObject.ThisCreature.PrintedReference
             ? "Affected.ThisObject.ThisCreature"

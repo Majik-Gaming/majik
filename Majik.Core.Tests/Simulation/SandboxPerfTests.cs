@@ -166,6 +166,75 @@ public sealed class SandboxPerfTests
     }
 
     /// <summary>
+    /// #6048, PR 3 — what carrying a definition's triggered ability costs a fork: N firings of a frame with a target (CR 603.3d),
+    /// waiting or on the stack, forked with the stack supplied and with the one the game is seated with. Reported by firing like
+    /// <see cref="SeededForks_WithTriggeredAbilities_ReportProcessCpuAndAllocations"/>, whose melee firings are the comparison:
+    /// a frame adds the mapping of the target it holds. On a revision without frame programs the same workload reports every
+    /// firing and carries none, so this is the first divergence, not a like-for-like benchmark.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Measurement")]
+    public async Task SeededForks_WithFrameTriggers_ReportProcessCpuAndAllocations()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_FORK_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        foreach (var location in new[] { "waiting", "stacked" })
+        foreach (var firings in new[] { 0, 1, 5, 32 })
+        foreach (int seed in new[] { 103, 271 })
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var deck = Enumerable.Repeat("Forest", 20).ToArray();
+            using var game = new TestGame(alice: new(Deck: deck), bob: new(Deck: deck), carol: new(Deck: deck), seed: seed);
+            var victim = game.Place(game.Bob, "Grizzly Bears");
+            var frame = new Majik.Core.Definitions.TriggeredAbilityDef(new Majik.Core.Definitions.TriggerDef.AttacksSelf(),
+                new Majik.Core.Definitions.EffectDef.ModifyPt(new Majik.Core.Definitions.Affected.Target(0),
+                    new Majik.Core.Definitions.QuantityDef.Fixed(1), new Majik.Core.Definitions.QuantityDef.Fixed(1),
+                    Majik.Core.Layers.DurationDef.UntilEndOfTurn),
+                Majik.Core.Definitions.Seq.Of(Majik.Core.Targeting.TargetSpec.Creature()));
+            for (int i = 0; i < firings; i++)
+            {
+                var bearer = (Majik.Core.Cards.Permanent)game.Place(game.Alice, Majik.Core.Definitions.DefinitionBuild.Build(
+                    Majik.Core.Definitions.CardDefinition.Creature("Frame Bearer", "", 2, 2).WithAbility(frame).Build(), game.Alice));
+                game.Services.Triggers.EnqueuePending(bearer.Abilities.OfType<Majik.Core.Abilities.TriggeredAbility>().Single());
+            }
+            if (location == "stacked")
+            {
+                game.Script(game.Alice).QueueTargets([victim]);
+                for (int i = 1; i < firings; i++) game.Script(game.Alice).QueueTargets([victim]);
+                using var scope = game.Game.EnterScope();
+                await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+                    game.Players.ToDictionary(player => player, player => (Majik.Core.Players.Agents.IPlayerAgent)game.Script(player)),
+                    game.Context());
+            }
+            game.Services.Triggers.PendingCount.Should().Be(location == "waiting" ? firings : 0);
+            game.Services.Stack.Count.Should().Be(location == "stacked" ? firings : 0);
+
+            foreach (var supplied in new[] { true, false })
+            {
+                SandboxGame Fork() => SandboxGame.From(game.Players, new GameRandom(seed), _ => new DeterministicBotAgent(),
+                    supplied ? game.Services.Stack : null, game.Services.TurnState, game.Services.Cards);
+
+                for (int i = 0; i < 20; i++) _ = Fork();
+                var sample = Fork();
+                var carried = sample.Game.Services.Triggers.PendingCount + sample.Game.Services.Stack.Count;
+                sample.State.IsComplete.Should().BeTrue("every frame firing is carried");
+                carried.Should().Be(firings);
+                var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(StateFingerprint.Of(
+                    sample.Game.Players, sample.Game.Services.Stack, sample.Game.Services.Triggers.PendingCount,
+                    includeStackIdentity: true))))[..16];
+                const int forks = 150;
+                var allocations = GC.GetTotalAllocatedBytes(precise: true);
+                var cpu = process.TotalProcessorTime;
+                Benchmark.Within(TimeSpan.MaxValue, () => { for (int i = 0; i < forks; i++) _ = Fork(); });
+                double cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds / forks / (Benchmark.Enabled ? 3 : 1);
+                long bytes = (GC.GetTotalAllocatedBytes(precise: true) - allocations) / forks / (Benchmark.Enabled ? 3 : 1);
+                _out.WriteLine(FormattableString.Invariant(
+                    $"[FORK-PERF] frames-{location} supplied={supplied} firings={firings} carried={carried} seed={seed} n={forks} cpuMs={cpuMs:F4} bytes={bytes} fingerprint={fingerprint}"));
+            }
+        }
+    }
+
+    /// <summary>
     /// #6048, PR 2 — what reporting the firings a fork cannot carry costs: N dead Doomed Traveler tokens, whose triggers have no
     /// program a copy can build, waiting or on the stack, forked with the stack supplied and with the one the game is seated
     /// with, and the fork of that fork. Bytes per fork are reported with the number of reports, so the slope is read from the

@@ -322,10 +322,19 @@ internal sealed class SimRebinder
             ? carried : null;
     }
 
+    // A target can still name an earlier face-down stand-in (CR 708.8).
+    // Find its assignment by the physical object's handle before any no-zone copy.
+    internal ICard? AssignedStandInFor(ICard card)
+    {
+        if (_seat is null || card is not ManifestedCreature standIn) return null;
+        var physicalId = standIn.Ref.CardId;
+        return _seat.Conceals(physicalId) ? _cards.GetValueOrDefault(physicalId) : null;
+    }
+
     private ICard MappedCard(Card card) =>
         _cards.TryGetValue(card.InstanceId, out var copy) ? copy
         : _keepsOtherCards || _seat is not null && card.Owner?.Game == _seat.Game ? card
-        : CopyOfACardInNoZone(card);
+        : AssignedStandInFor(card) ?? CopyOfACardInNoZone(card);
 
     /// <summary>
     /// The copy's version of <paramref name="o"/>: the copy's card or player,
