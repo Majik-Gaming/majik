@@ -464,6 +464,8 @@ public class ThreeSeatEachPlayerTests
             player.Zones.Exile.GetCards().Should().Equal([tops[player]], $"the top card of {player.Name}'s library");
     }
 
+    // ── Each player can't ───────────────────────────────────────────────
+
     [Fact]
     [ThreeSeatProof("Spirit of the Labyrinth", 1, Each)]
     public async Task SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn()
@@ -484,8 +486,6 @@ public class ThreeSeatEachPlayerTests
 
         foreach (var player in Everyone) player.Zones.Hand.Count.Should().Be(1, $"{player.Name} is a player too");
     }
-
-    // ── Each player can't ───────────────────────────────────────────────
 
     [Theory]
     [ThreeSeatCase("Eidolon of Rhetoric", 1, Each)]
