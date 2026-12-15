@@ -594,7 +594,7 @@ rule	status	mechanism	owner
 206.4	not started		
 206.5	not started		
 207.1	not started		
-207.2	proved in a game	CombatKeywordFamily; ExaltedKeywordFamily; LineSplitter; ...	
+207.2	proved in a game	BloodthirstKeywordFamily; CombatKeywordFamily; ExaltedKeywordFamily; ...	
 207.2a	proved in a game	EntersAsCopyBinder; OracleTriggeredAbilityBinder	
 207.2b	not started		
 207.2c	proved in a game	Domain; LandActivatedAbilityBinder; LandfallPumpFamily; ...	
@@ -1940,9 +1940,9 @@ rule	status	mechanism	owner
 702.53a	proved in a game	Transmute; SpellTemplateCoverage	
 702.53b	not started		
 702.54	proved in a game	BloodthirstReplacement; Player	
-702.54a	proved in a game	TurnState	
-702.54b	proved in a game	TurnState	
-702.54c	proved in a game	BloodthirstReplacement; KeywordBinder	
+702.54a	proved in a game	BloodthirstKeywordFamily; TurnState	
+702.54b	proved in a game	BloodthirstKeywordFamily; CombatKeywordFamily; TurnState	
+702.54c	proved in a game	BloodthirstKeywordFamily; BloodthirstReplacement; KeywordBinder	
 702.55	not started		
 702.55a	not started		
 702.55b	not started		
@@ -2610,7 +2610,7 @@ rule	status	mechanism	owner
 710.4	implemented	EffectDef; Permanent	
 710.5	not started		
 711.1	implemented	MultiFaceCard	
-711.2	proved in a game	PtEffects; ArtifactSacrificeDrawFamily; BushidoKeywordFamily; ...	
+711.2	proved in a game	PtEffects; ArtifactSacrificeDrawFamily; BloodthirstKeywordFamily; ...	
 711.2a	proved in a game	LevelBandActivation	
 711.2b	implemented	LevelBandActivation	
 711.3	proved in a game	TriggeredAbility	
