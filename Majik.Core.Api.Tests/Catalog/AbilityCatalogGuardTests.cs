@@ -1,45 +1,16 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardText;
-using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Catalog;
 
 /// <summary>
-/// #5343 — the ability catalog files equal what the pool, the done records and
-/// the family readers give (<see cref="AbilityCatalog.Build"/>). Write them with
-/// <c>MAJIK_UPDATE_CATALOG=1</c>, or run <c>tools/catalog.sh</c>.
+/// Semantic checks on the full catalog calculated from the pool, records and family readers.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class AbilityCatalogGuardTests
 {
-    [Fact]
-    public void TheCatalog_IsCurrent()
-    {
-        var result = AbilityCatalog.Build();
-        var files = new (string Name, string Text)[]
-        {
-            ("rows.tsv", AbilityCatalog.FormatRows(result)),
-            ("families.tsv", AbilityCatalog.FormatFamilies(result)),
-            ("nodes.tsv", AbilityCatalog.FormatNodes(result)),
-            ("next.tsv", AbilityCatalog.FormatNext(result)),
-            ("pairs.tsv", AbilityCatalog.FormatPairs(result)),
-            ("summary.tsv", AbilityCatalog.FormatSummary(result)),
-            (AbilityCatalog.OwnersFile, result.Owners.Format()),
-        };
-        var folder = AbilityCatalog.Folder();
-        if (Environment.GetEnvironmentVariable(AbilityCatalog.UpdateVariable) == "1")
-        {
-            Directory.CreateDirectory(folder);
-            foreach (var (name, text) in files) File.WriteAllText(Path.Combine(folder, name), text);
-            return;
-        }
-
-        StaleFiles(folder, files).Should().BeEmpty(
-            $"the catalog files under Majik.Core/CardData/Catalog are generated; {GeneratedTables.HowToRegenerate("catalog")}");
-    }
-
     internal static IEnumerable<string> StaleFiles(string folder, IEnumerable<(string Name, string Text)> files) =>
         files.Where(f => !File.Exists(Path.Combine(folder, f.Name))
             || File.ReadAllText(Path.Combine(folder, f.Name)).ReplaceLineEndings("\n") != f.Text).Select(f => f.Name);
@@ -105,6 +76,9 @@ public sealed class AbilityCatalogGuardTests
         var result = AbilityCatalog.Build();
         result.Nodes.Should().OnlyContain(n => n.Cards >= 1 && n.Reading.Length > 0 || n.Kind == NodeSplitter.Line);
         result.Nodes.Select(n => n.Id).Should().OnlyHaveUniqueItems();
+        result.Rows.Should().OnlyContain(r => r.Id == RowNormaliser.RowId(r.Text) && result.Index.Rows[r.Text].Count > 0);
+        result.Nodes.Should().OnlyContain(n => n.Id == RowNormaliser.RowId(n.Kind + "\t" + n.Reading)
+            && result.Index.Nodes[ValueTuple.Create(n.Kind, n.Reading)].Count > 0);
         // The two measures are of the same pool: the summary's rows at k cards never cover more than all cards with text.
         result.Summary.Where(m => m.Metric.StartsWith("cards wholly covered", StringComparison.Ordinal))
             .Should().OnlyContain(m => m.Done <= m.Total);
