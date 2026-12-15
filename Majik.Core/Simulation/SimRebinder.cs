@@ -301,6 +301,14 @@ internal sealed class SimRebinder
     /// <summary>The copy already made for <paramref name="original"/>, or null.</summary>
     internal object? Held(object original) => _memo.GetValueOrDefault(original);
 
+    // The buses already know the type of a registration's owner. Skip the runtime
+    // type lookup for every record, using the same mapping as Rebind.
+    internal Card RebindCard(Card card) =>
+        _substitutes is null ? (Card)MappedCard(card) : (Card)Rebind(card)!;
+
+    private ICard MappedCard(Card card) =>
+        _cards.TryGetValue(card.InstanceId, out var copy) ? copy : _keepsOtherCards ? card : CopyOfACardInNoZone(card);
+
     /// <summary>
     /// The copy's version of <paramref name="o"/>: the copy's card or player,
     /// the shared object itself, or a copy of it bound to the copy.
@@ -319,7 +327,7 @@ internal sealed class SimRebinder
             case Kind.Service:
                 return _services?.Map(o) ?? o;
             case Kind.Card:
-                return _cards.TryGetValue(((Card)o).InstanceId, out var cc) ? cc : _keepsOtherCards ? o : CopyOfACardInNoZone((Card)o);
+                return MappedCard((Card)o);
             case Kind.Player:
                 return _players.TryGetValue((Player)o, out var cp) ? cp : o;
             case Kind.Zone:

@@ -13,7 +13,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Effects;
 
 /// <summary>
-/// CR 122.1m — Finality counter die-replacement tests. Covers:
+/// CR 122.1h — Finality counter die-replacement tests. Covers:
 /// <list type="bullet">
 ///   <item><see cref="CounterType.Finality"/> is a registered counter type.</item>
 ///   <item>A creature with a finality counter dying → exile (not graveyard)

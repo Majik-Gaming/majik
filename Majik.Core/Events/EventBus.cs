@@ -32,6 +32,87 @@ public class EventBus : IEventBus
     /// (#5822). Shared with <see cref="Game.GameServices.Wiring"/>.</summary>
     internal HashSet<object> Wiring { get; init; } = new(ReferenceEqualityComparer.Instance);
 
+    // #6099 - record the subscription slot, not the delegate. The same delegate can occur
+    // outside a build, in two nested builds, or twice in one build. Publish never reads this.
+    private Dictionary<(Type Event, bool Async), List<Cards.Card?>>? _origins;
+    private List<(List<Cards.Card?> Owners, int Index)>? _made;
+    private int _building;
+
+    internal int BeginBuild()
+    {
+        _building++;
+        return _made?.Count ?? 0;
+    }
+
+    // Inner builds finish first. A failed build leaves no pending slots for its caller to claim.
+    internal void EndBuild(int mark, Cards.Card? card)
+    {
+        if (_made is { } made)
+        {
+            for (var i = mark; i < made.Count; i++)
+                if (made[i].Index >= 0) made[i].Owners[made[i].Index] = card;
+            made.RemoveRange(mark, made.Count - mark);
+        }
+        if (--_building == 0) _made = null;
+    }
+
+    private void Record(Type type, bool async, int index, Cards.Card? card)
+    {
+        if (card is null && _building == 0) return;
+        var owners = Owners(type, async, index + 1);
+        while (owners.Count < index) owners.Add(null);
+        owners.Add(card);
+        if (card is null) (_made ??= []).Add((owners, index));
+    }
+
+    private List<Cards.Card?> Owners(Type type, bool async, int capacity)
+    {
+        _origins ??= new();
+        if (!_origins.TryGetValue((type, async), out var owners))
+            _origins[(type, async)] = owners = new(capacity);
+        return owners;
+    }
+
+    private void Forget(Type type, bool async, int index)
+    {
+        if (_origins is null || !_origins.TryGetValue((type, async), out var owners) || index >= owners.Count) return;
+        owners.RemoveAt(index);
+        if (owners.Count == 0) _origins.Remove((type, async));
+        // Keep build marks stable even if an inner build removes an outer subscription.
+        if (_made is null) return;
+        for (var i = 0; i < _made.Count; i++)
+        {
+            var slot = _made[i];
+            if (slot.Owners == owners && slot.Index >= index)
+                _made[i] = (owners, slot.Index == index ? -1 : slot.Index - 1);
+        }
+    }
+
+    /// <summary>The first subscription of this delegate. Use HandlersMadeFor for repeated delegates.</summary>
+    internal Cards.Card? MadeFor(Delegate handler) =>
+        HandlersMadeFor().FirstOrDefault(h => ReferenceEquals(h.Handler, handler)).Card;
+
+    internal IReadOnlyList<(Type Event, Delegate Handler, Cards.Card? Card)> HandlersMadeFor()
+    {
+        var result = new List<(Type, Delegate, Cards.Card?)>();
+        AddChannel(_syncHandlers, false);
+        AddChannel(_asyncHandlers, true);
+        return result;
+
+        void AddChannel(Dictionary<Type, IReadOnlyList<Delegate>> channel, bool async)
+        {
+            foreach (var (type, handlers) in channel)
+            {
+                var owners = _origins?.GetValueOrDefault((type, async));
+                for (var i = 0; i < handlers.Count; i++)
+                    result.Add((type, handlers[i], owners is not null && i < owners.Count ? owners[i] : null));
+            }
+        }
+    }
+
+    internal bool IsRecordingABuild => _building > 0;
+    internal int OriginCount => _origins?.Values.Sum(list => list.Count(card => card is not null)) ?? 0;
+
     // Copy-on-write handler stores. Each value/field below holds an
     // IMMUTABLE list reference. Subscribe/Unsubscribe replace the reference
     // with a fresh list (never mutate in place); Publish/PublishAsync read
@@ -66,11 +147,13 @@ public class EventBus : IEventBus
             .ToList();
 
     /// <summary>Subscribe a handler whose event type is known only at run time (one taken from <see cref="TypedHandlers"/>, or made from it).</summary>
-    internal void SubscribeTyped(Type eventType, Delegate handler)
+    /// <param name="madeFor">The card the handler is subscribed for, when it is a card's (#6099): a permanent
+    /// that is a copy of another card (CR 707.2).</param>
+    internal void SubscribeTyped(Type eventType, Delegate handler, Cards.Card? madeFor = null)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        if (handler.Method.ReturnType == typeof(Task)) Add(ref _asyncHandlers, eventType, handler);
-        else Add(ref _syncHandlers, eventType, handler);
+        if (handler.Method.ReturnType == typeof(Task)) Add(ref _asyncHandlers, eventType, handler, madeFor);
+        else Add(ref _syncHandlers, eventType, handler, madeFor);
     }
 
     /// <summary>Undo <see cref="SubscribeTyped"/>.</summary>
@@ -89,24 +172,38 @@ public class EventBus : IEventBus
     /// </summary>
     internal void CarryInto(EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
     {
-        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, rebinder, wiring);
-        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, rebinder, wiring);
+        copy._syncHandlers = Carried(_syncHandlers, copy._syncHandlers, copy, rebinder, wiring, false);
+        copy._asyncHandlers = Carried(_asyncHandlers, copy._asyncHandlers, copy, rebinder, wiring, true);
     }
 
-    private static Dictionary<Type, IReadOnlyList<Delegate>> Carried(
+    private Dictionary<Type, IReadOnlyList<Delegate>> Carried(
         Dictionary<Type, IReadOnlyList<Delegate>> source, Dictionary<Type, IReadOnlyList<Delegate>> target,
-        Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring)
+        EventBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object> wiring, bool async)
     {
         Dictionary<Type, IReadOnlyList<Delegate>>? next = null;
         foreach (var (type, handlers) in source)
         {
+            var owners = _origins?.GetValueOrDefault((type, async));
+            List<Cards.Card?>? copiedOwners = null;
             List<Delegate>? list = null;
             for (var i = 0; i < handlers.Count; i++)
             {
                 var handler = handlers[i];
                 if (wiring.Contains(handler) || handler.Method.Module.Assembly != typeof(EventBus).Assembly) continue;
-                list ??= target.TryGetValue(type, out var have) ? [.. have] : new List<Delegate>(handlers.Count);
+                if (list is null)
+                {
+                    target.TryGetValue(type, out var have);
+                    list = new List<Delegate>((have?.Count ?? 0) + handlers.Count);
+                    if (have is not null) list.AddRange(have);
+                }
                 list.Add((Delegate)rebinder.Rebind(handler)!);
+                // #6099 — the copy's handler is the copy's card's, as the source's is its card's.
+                if (owners is not null && i < owners.Count && owners[i] is { } card)
+                {
+                    copiedOwners ??= copy.Owners(type, async, list.Capacity);
+                    while (copiedOwners.Count < list.Count - 1) copiedOwners.Add(null);
+                    copiedOwners.Add(rebinder.RebindCard(card));
+                }
             }
             if (list is not null) (next ??= new(target))[type] = list;
         }
@@ -171,10 +268,14 @@ public class EventBus : IEventBus
     }
 
     public void Unsubscribe<T>(Action<T> handler) where T : GameEvent
-        => Remove(ref _syncHandlers, typeof(T), handler);
+    {
+        Remove(ref _syncHandlers, typeof(T), handler);
+    }
 
     public void Unsubscribe<T>(Func<T, Task> handler) where T : GameEvent
-        => Remove(ref _asyncHandlers, typeof(T), handler);
+    {
+        Remove(ref _asyncHandlers, typeof(T), handler);
+    }
 
     public void Publish<T>(T @event) where T : GameEvent
     {
@@ -260,7 +361,7 @@ public class EventBus : IEventBus
     // Each swaps a fresh list/dictionary reference into the field. Never
     // mutates a list an in-flight Publish may be iterating.
 
-    private static void Add(ref Dictionary<Type, IReadOnlyList<Delegate>> map, Type t, Delegate d)
+    private void Add(ref Dictionary<Type, IReadOnlyList<Delegate>> map, Type t, Delegate d, Cards.Card? madeFor = null)
     {
         var next = new Dictionary<Type, IReadOnlyList<Delegate>>(map);
         if (next.TryGetValue(t, out var existing))
@@ -274,14 +375,16 @@ public class EventBus : IEventBus
         {
             next[t] = new List<Delegate> { d };
         }
+        Record(t, ReferenceEquals(map, _asyncHandlers), existing?.Count ?? 0, madeFor);
         map = next;
     }
 
-    private static void Remove(ref Dictionary<Type, IReadOnlyList<Delegate>> map, Type t, Delegate d)
+    private void Remove(ref Dictionary<Type, IReadOnlyList<Delegate>> map, Type t, Delegate d)
     {
         if (!map.TryGetValue(t, out var existing)) return;
         var idx = IndexOf(existing, d);
         if (idx < 0) return;
+        Forget(t, ReferenceEquals(map, _asyncHandlers), idx);
 
         var next = new Dictionary<Type, IReadOnlyList<Delegate>>(map);
         if (existing.Count == 1)
