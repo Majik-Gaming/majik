@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Channels;
 using FluentAssertions;
@@ -465,14 +464,16 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
         added.Should().Be(0, "no land of the controller's entered");
 
         var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var clock = Stopwatch.StartNew();
-        Batch(game, [.. friendly.Select(l => ((ICard)l, ZoneType.Battlefield, game.Alice))]);
-        await game.ResolveAsync();
-        clock.Stop();
+        var elapsed = TimeSpan.Zero;
+        await Benchmark.OnceAsync(TimeSpan.FromSeconds(5), async () =>
+        {
+            Batch(game, [.. friendly.Select(l => ((ICard)l, ZoneType.Battlefield, game.Alice))]);
+            await game.ResolveAsync();
+        }, took => elapsed = took);
 
         added.Should().Be(bearers * lands, "one firing for each bearer and each land (CR 603.2c)");
         creatures.Select(Stats).Should().OnlyContain(stats => stats.Power == 4 + 2 * lands && stats.Toughness == 3 + 2 * lands);
-        output.WriteLine($"{bearers} bearers x {lands} lands: {added} firings, {clock.Elapsed.TotalMilliseconds:F1} ms, "
+        output.WriteLine($"{bearers} bearers x {lands} lands: {added} firings, {elapsed.TotalMilliseconds:F1} ms, "
             + $"{GC.GetAllocatedBytesForCurrentThread() - allocated} bytes");
     }
 }
