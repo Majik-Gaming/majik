@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duty-Bound Dead	hash	2e24f2c747a43812	
+Duty-Bound Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Skeleton 0/2
+Duty-Bound Dead	1	family:exalted(1)	Exalted
+Duty-Bound Dead	2	family:regenerate-self({3}{B})	{3}{B}: Regenerate this creature.
