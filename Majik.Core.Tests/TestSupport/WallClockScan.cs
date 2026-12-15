@@ -27,8 +27,8 @@ namespace Majik.Core.Tests.TestSupportGuards;
 /// three calls deep). A loop counts once.</item>
 /// <item><c>stopwatch</c>: a stopwatch started or read for a duration.</item>
 /// </list>
-/// A length is followed through a helper's parameter to every call of the
-/// helper in the compilation and is the shortest argument given; a call it
+/// A length is followed through a helper's parameter to its calls in the
+/// compilation and is the shortest positive argument given; a call it
 /// cannot read, or no call, leaves the length unknown. A time limit given to an
 /// engine type (<c>SeatPolicy.Timeout</c>, <c>SearchGate</c>) and
 /// <c>HttpClient.Timeout</c> are not counted: those tests check the limit
@@ -94,7 +94,8 @@ internal static class WallClockScan
         for (var i = 0; i < files.Count; i++)
         {
             if (!Words.Any(w => files[i].Code.Contains(w, StringComparison.Ordinal))
-                && !world.NamesAHelper(files[i].Code)) continue;
+                && !world.NamesAHelper(files[i].Code)
+                && !world.NamesAGlobalAlias(files[i].Code)) continue;
             foreach (var kind in world.For(scanned[i]).Sites())
             {
                 found[(kind, files[i].Path)] = found.GetValueOrDefault((kind, files[i].Path)) + 1;
@@ -110,7 +111,7 @@ internal static class WallClockScan
     {
         private readonly Dictionary<SyntaxTree, Reader> _readers = [];
         private readonly Dictionary<SyntaxTree, string> _code;
-        private readonly Dictionary<IMethodSymbol, List<(SyntaxTree Tree, SeparatedSyntaxList<ArgumentSyntax> Arguments, bool Reduced)>> _calls =
+        private readonly Dictionary<IMethodSymbol, List<(SyntaxTree Tree, SeparatedSyntaxList<ArgumentSyntax> Arguments, bool Reduced)>?> _calls =
             new(SymbolEqualityComparer.Default);
 
         // Methods, local functions and properties whose body compares the clock,
@@ -123,12 +124,18 @@ internal static class WallClockScan
             Compilation = compilation;
             Trees = trees;
             _code = trees.ToDictionary(t => t.Tree, t => t.Code);
+            GlobalAliases = trees.Where(t => t.Code.Contains("global", StringComparison.Ordinal))
+                .SelectMany(t => ((CompilationUnitSyntax)t.Tree.GetRoot()).Usings)
+                .Where(u => u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword))
+                .Select(TypeAlias).OfType<string>().ToHashSet(StringComparer.Ordinal);
             FindHelpers();
         }
 
         public CSharpCompilation Compilation { get; }
 
         public IReadOnlyList<(SyntaxTree Tree, string Code)> Trees { get; }
+
+        public HashSet<string> GlobalAliases { get; }
 
         public Reader For(SyntaxTree tree)
         {
@@ -143,6 +150,8 @@ internal static class WallClockScan
         public string CodeOf(SyntaxTree tree) => _code[tree];
 
         public bool NamesAHelper(string code) => _helperNames.Any(n => code.Contains(n, StringComparison.Ordinal));
+
+        public bool NamesAGlobalAlias(string code) => GlobalAliases.Any(n => code.Contains(n, StringComparison.Ordinal));
 
         public bool IsHelperName(string name) => _helperNames.Contains(name);
 
@@ -215,8 +224,8 @@ internal static class WallClockScan
             }
         }
 
-        /// <summary>Every call of a method in the compilation, with its arguments.</summary>
-        public List<(SyntaxTree Tree, SeparatedSyntaxList<ArgumentSyntax> Arguments, bool Reduced)> CallsTo(IMethodSymbol method)
+        /// <summary>Direct calls and their arguments, or null if the method can be called through a delegate.</summary>
+        public List<(SyntaxTree Tree, SeparatedSyntaxList<ArgumentSyntax> Arguments, bool Reduced)>? CallsTo(IMethodSymbol method)
         {
             if (_calls.TryGetValue(method, out var known)) return known;
 
@@ -224,35 +233,50 @@ internal static class WallClockScan
             var calls = new List<(SyntaxTree, SeparatedSyntaxList<ArgumentSyntax>, bool)>();
             foreach (var (tree, code) in Trees)
             {
-                if (!code.Contains(name, StringComparison.Ordinal)) continue;
+                if (method.MethodKind != MethodKind.Constructor && !code.Contains(name, StringComparison.Ordinal)) continue;
                 var reader = For(tree);
                 foreach (var node in tree.GetRoot().DescendantNodes())
                 {
                     switch (node)
                     {
                         case InvocationExpressionSyntax call when NameOfCall(call.Expression) == name:
-                            if (reader.Symbol(call) is IMethodSymbol target
-                                && SymbolEqualityComparer.Default.Equals((target.ReducedFrom ?? target).OriginalDefinition, method.OriginalDefinition))
+                            if (reader.Symbol(call) is IMethodSymbol target && IsTarget(target))
                             {
                                 calls.Add((tree, call.ArgumentList.Arguments, target.ReducedFrom is not null));
                             }
 
                             break;
-                        case BaseObjectCreationExpressionSyntax created when method.MethodKind == MethodKind.Constructor
-                            && (created is ImplicitObjectCreationExpressionSyntax
-                                || (created is ObjectCreationExpressionSyntax { Type: { } type } && LastName(type) == name)):
-                            if (reader.Symbol(created) is IMethodSymbol ctor
-                                && SymbolEqualityComparer.Default.Equals(ctor.OriginalDefinition, method.OriginalDefinition))
-                            {
-                                calls.Add((tree, created.ArgumentList?.Arguments ?? default, false));
-                            }
-
+                        case SimpleNameSyntax reference when reference.Identifier.ValueText == name:
+                            var expression = reference.Parent is MemberAccessExpressionSyntax access && access.Name == reference
+                                ? access : (SyntaxNode)reference;
+                            if (expression.Parent is not InvocationExpressionSyntax && reader.Symbol(reference) is IMethodSymbol referenced
+                                && IsTarget(referenced)) return _calls[method] = null;
                             break;
+                        case BaseObjectCreationExpressionSyntax created when method.MethodKind == MethodKind.Constructor:
+                            AddConstructorCall(created, created.ArgumentList?.Arguments ?? default);
+                            break;
+                        case ConstructorInitializerSyntax initializer when method.MethodKind == MethodKind.Constructor:
+                            AddConstructorCall(initializer, initializer.ArgumentList.Arguments);
+                            break;
+                        case PrimaryConstructorBaseTypeSyntax initializer when method.MethodKind == MethodKind.Constructor:
+                            AddConstructorCall(initializer, initializer.ArgumentList.Arguments);
+                            break;
+                    }
+                }
+
+                void AddConstructorCall(SyntaxNode node, SeparatedSyntaxList<ArgumentSyntax> arguments)
+                {
+                    if (reader.Symbol(node) is IMethodSymbol ctor && IsTarget(ctor))
+                    {
+                        calls.Add((tree, arguments, false));
                     }
                 }
             }
 
             return _calls[method] = calls;
+
+            bool IsTarget(IMethodSymbol target) => SymbolEqualityComparer.Default.Equals(
+                (target.ReducedFrom ?? target).OriginalDefinition, method.OriginalDefinition);
         }
 
         public static string? NameOfCall(ExpressionSyntax expression) => expression switch
@@ -270,6 +294,11 @@ internal static class WallClockScan
             AliasQualifiedNameSyntax a => a.Name.Identifier.ValueText,
             _ => null,
         };
+
+        public static string? TypeAlias(UsingDirectiveSyntax directive) =>
+            directive.NamespaceOrType is { } type && LastName(type) is "Stopwatch" or "CancellationTokenSource"
+                ? directive.Alias?.Name.Identifier.ValueText
+                : null;
     }
 
     private sealed class Reader
@@ -341,12 +370,12 @@ internal static class WallClockScan
             Prepare();
             var nodes = _tree.GetRoot().DescendantNodes().ToList();
             var aliases = nodes.OfType<UsingDirectiveSyntax>()
-                .Where(u => u.Alias is not null && u.NamespaceOrType is { } type && World.LastName(type) is "Stopwatch" or "CancellationTokenSource")
-                .Select(u => u.Alias!.Name.Identifier.ValueText)
+                .Select(World.TypeAlias).OfType<string>().Concat(_world.GlobalAliases)
                 .ToHashSet(StringComparer.Ordinal);
             var code = _world.CodeOf(_tree);
             var mentionsTheTypes = code.Contains("Stopwatch", StringComparison.Ordinal)
-                                   || code.Contains("CancellationTokenSource", StringComparison.Ordinal);
+                                   || code.Contains("CancellationTokenSource", StringComparison.Ordinal)
+                                   || aliases.Any(a => code.Contains(a, StringComparison.Ordinal));
             var loops = new HashSet<SyntaxNode>();
             foreach (var node in nodes)
             {
@@ -359,7 +388,8 @@ internal static class WallClockScan
                         if (OfCreation(created, aliases, mentionsTheTypes) is { } made) yield return made;
                         break;
                     case AttributeArgumentSyntax { NameEquals.Name.Identifier.ValueText: "Timeout" } limit:
-                        if (IsShort(Length(limit.Expression))) yield return "limit";
+                        if (IsShort(Length(limit.Expression)) && limit.Parent?.Parent is AttributeSyntax attribute
+                            && IsXunitTest(attribute)) yield return "limit";
                         break;
                 }
             }
@@ -412,14 +442,12 @@ internal static class WallClockScan
                            && arguments.Any(a => IsShort(Length(a.Expression), unknownIsShort: false))
                         ? "wait"
                         : null;
-                case "CancelAfter" when arguments.Count == 1:
-                    return Cancels(arguments) ? "cancel" : null;
-                case "CreateCancellationTokenSource" when arguments.Count == 1:
-                    // On a provider other than the real one the length is the test's own clock.
-                    return call.Expression is MemberAccessExpressionSyntax { Expression: { } receiver }
-                           && IsTimeProvider(receiver) && !IsRealProvider(receiver)
-                        ? null
-                        : Cancels(arguments) ? "cancel" : null;
+                case "CancelAfter" when arguments.Count == 1 && Owner(call) == "System.Threading.CancellationTokenSource":
+                    return Cancels(arguments[0].Expression) ? "cancel" : null;
+                case "CreateCancellationTokenSource" when arguments.Count == 1
+                    && call.Expression is MemberAccessExpressionSyntax { Expression: { } receiver }
+                    && IsRealProvider(receiver):
+                    return Cancels(arguments[0].Expression) ? "cancel" : null;
                 default:
                     return null;
             }
@@ -443,15 +471,26 @@ internal static class WallClockScan
             {
                 "System.Diagnostics.Stopwatch" => "stopwatch",
                 "System.Threading.CancellationTokenSource" when arguments.Count > 0
-                    && !OnATestClock(arguments) && Cancels(arguments) => "cancel",
+                    && !OnATestClock(arguments)
+                    && Cancels((arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "delay") ?? arguments[0]).Expression)
+                    => "cancel",
                 _ => null,
             };
         }
 
         /// <summary>Whether the length a source cancels after may be under a minute.
         /// It fails closed: a length nobody can read counts.</summary>
-        private bool Cancels(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
-            IsShort(Length(arguments[0].Expression), unknownIsShort: true);
+        private bool Cancels(ExpressionSyntax length) => IsShort(Length(length), unknownIsShort: true);
+
+        private bool IsXunitTest(AttributeSyntax attribute)
+        {
+            for (var type = Symbol(attribute)?.ContainingType; type is not null; type = type.BaseType)
+            {
+                if (type.ToDisplayString() == "Xunit.FactAttribute") return true;
+            }
+
+            return false;
+        }
 
         private static bool IsShort(TimeSpan? length, bool unknownIsShort = false) =>
             length is null ? unknownIsShort : length > TimeSpan.Zero && length < Bound;
@@ -465,8 +504,14 @@ internal static class WallClockScan
         private bool OnATestClock(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
             arguments.Any(a => IsTimeProvider(a.Expression) && !IsRealProvider(a.Expression));
 
-        private bool IsRealProvider(ExpressionSyntax expression) =>
-            Symbol(expression) is IPropertySymbol { Name: "System", ContainingType.Name: "TimeProvider" };
+        private bool IsRealProvider(ExpressionSyntax expression, int depth = 0)
+        {
+            if (depth > MaxDepth) return false;
+            var model = expression.SyntaxTree == _tree ? _model : _compilation.GetSemanticModel(expression.SyntaxTree);
+            var symbol = model.GetSymbolInfo(expression).Symbol;
+            return symbol is IPropertySymbol { Name: "System" } && symbol.ContainingType.ToDisplayString() == "System.TimeProvider"
+                || InitialValue(symbol) is { } value && IsRealProvider(value, depth + 1);
+        }
 
         // A provider from a package this compilation does not hold is known by its name.
         private bool IsTimeProvider(ExpressionSyntax argument)
@@ -482,7 +527,7 @@ internal static class WallClockScan
         /// <summary>A name for a length that only a hang reaches.</summary>
         private bool IsNamedBound(ExpressionSyntax argument) =>
             argument is IdentifierNameSyntax or MemberAccessExpressionSyntax
-            && Symbol(argument) is not (ILocalSymbol { IsConst: false } or IFieldSymbol { IsStatic: false })
+            && Symbol(argument) is not (ILocalSymbol { IsConst: false } or IFieldSymbol { IsStatic: false } or IParameterSymbol)
             && Length(argument) is { } length
             && (length >= Bound || length == Timeout.InfiniteTimeSpan);
 
@@ -503,7 +548,8 @@ internal static class WallClockScan
                 case ParenthesizedExpressionSyntax parenthesized:
                     return Length(parenthesized.Expression, depth + 1);
                 case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax from } call
-                    when call.ArgumentList.Arguments.Count == 1:
+                    when call.ArgumentList.Arguments.Count == 1
+                    && model.GetSymbolInfo(from.Expression).Symbol?.ToDisplayString() == "System.TimeSpan":
                     var unit = from.Name.Identifier.ValueText switch
                     {
                         "FromMilliseconds" => TimeSpan.FromMilliseconds(1),
@@ -541,23 +587,27 @@ internal static class WallClockScan
 
                     // A local, a readonly field or a static get-only property holds the
                     // length it was given. Only the static ones can name a bound.
-                    if (symbol is not (ILocalSymbol or IFieldSymbol { IsReadOnly: true }
-                        or IPropertySymbol { IsStatic: true, SetMethod: null }))
-                    {
-                        return null;
-                    }
-
-                    var value = symbol.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).Select(s => s switch
-                    {
-                        VariableDeclaratorSyntax v => v.Initializer?.Value,
-                        PropertyDeclarationSyntax p => p.ExpressionBody?.Expression ?? p.Initializer?.Value,
-                        _ => null,
-                    }).FirstOrDefault();
-                    return value is null ? null : Length(value, depth + 1);
+                    return InitialValue(symbol) is { } value ? Length(value, depth + 1) : null;
                 default:
                     return null;
             }
         }
+
+        private static ExpressionSyntax? InitialValue(ISymbol? symbol) =>
+            symbol is ILocalSymbol or IFieldSymbol { IsReadOnly: true } or IPropertySymbol { IsStatic: true, SetMethod: null }
+                ? symbol.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).Select(s => s switch
+                {
+                    VariableDeclaratorSyntax v => v.Initializer?.Value,
+                    PropertyDeclarationSyntax p => p.ExpressionBody?.Expression ?? p.Initializer?.Value ??
+                        (p.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration)) switch
+                        {
+                            { ExpressionBody.Expression: { } expression } => expression,
+                            { Body.Statements: [ReturnStatementSyntax { Expression: { } expression }] } => expression,
+                            _ => null,
+                        }),
+                    _ => null,
+                }).FirstOrDefault()
+                : null;
 
         /// <summary>The shortest length a helper's parameter is given by its calls, or
         /// null when one call cannot be read or the helper is never called here.</summary>
@@ -582,7 +632,8 @@ internal static class WallClockScan
             try
             {
                 TimeSpan? shortest = null;
-                foreach (var (callTree, arguments, reduced) in _world.CallsTo(method))
+                if (_world.CallsTo(method) is not { } calls) return null;
+                foreach (var (callTree, arguments, reduced) in calls)
                 {
                     var ordinal = reduced ? parameter.Ordinal - 1 : parameter.Ordinal;
                     var argument = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name)
@@ -600,7 +651,9 @@ internal static class WallClockScan
                     }
 
                     if (given is not { } length) return null;
-                    shortest = shortest is { } so && so < length ? so : length;
+                    // Zero and infinite never make a finite positive timeout safe.
+                    if (shortest is null || length > TimeSpan.Zero && (shortest <= TimeSpan.Zero || length < shortest))
+                        shortest = length;
                 }
 
                 return shortest;

@@ -91,7 +91,11 @@ public sealed class WallClockInTestsGuardTests
     [InlineData("cancel", "var cts = new CancellationTokenSource(); cts.CancelAfter(Short);")]
     [InlineData("cancel", "using var cts = new CancellationTokenSource(length);")]
     [InlineData("cancel", "using var cts = new CancellationTokenSource(Hang / 100);")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(30_000));")]
+    [InlineData("cancel", "using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(2 * 15_000));")]
+    [InlineData("cancel", "Func<CancellationTokenSource> make = () => new CancellationTokenSource(Brief);")]
     [InlineData("cancel", "using var cts = new CancellationTokenSource(Brief, TimeProvider.System);")]
+    [InlineData("cancel", "var clock = TimeProvider.System; using var cts = new CancellationTokenSource(Brief, clock);")]
     [InlineData("cancel", "using var cts = TimeProvider.System.CreateCancellationTokenSource(Brief);")]
     [InlineData("cancel", "using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(0.5));")]
     // An xunit limit under a minute.
@@ -132,6 +136,9 @@ public sealed class WallClockInTestsGuardTests
     [InlineData("using var cts = new CancellationTokenSource((Hang));")]
     [InlineData("[Fact(Timeout = 60_000)] void Check() { }")]
     [InlineData("[Fact(Timeout = Long * 5)] void Check() { }")]
+    [InlineData("[Theory(Timeout = 120_000)] void Check() { }")]
+    [InlineData("using var cts = new CancellationTokenSource(timeProvider: TimeProvider.System, delay: Hang);")]
+    [InlineData("using var cts = new CancellationTokenSource(timeProvider: new FakeTimeProvider(), delay: Brief);")]
     [InlineData("[Fact] void Check() { }")]
     [InlineData("var options = new Options { Timeout = 5 };")]
     public void TheScan_LeavesAWaitForTheThingItself(string code) => KindsIn(code).Should().BeEmpty();
@@ -158,6 +165,30 @@ public sealed class WallClockInTestsGuardTests
             ["cancel"], "a virtual property: its length cannot be known" },
         { Class("static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } void A() { Play(Hang); Play(limit: TimeSpan.FromSeconds(1)); }"),
             ["cancel"], "a short length given by argument name" },
+        { Class("static void Play(int ms) { using var c = new CancellationTokenSource(ms); } void A() { Play(0); Play(Timeout.Infinite); Play(30_000); }"),
+            ["cancel"], "zero and infinite lengths do not mask the short caller" },
+        { Class("static void Play(int ms) { using var c = new CancellationTokenSource(ms); } void A() { Play(0); Play(Timeout.Infinite); Play(60_000); }"),
+            [], "every caller is zero, infinite or at least one minute" },
+        { Class("static void Play(int ms) { using var c = new CancellationTokenSource(ms); } void A() { Play(60_000); Action<int> start = Play; start(5); }"),
+            ["cancel"], "a method group makes the lengths unknown" },
+        { Class("void A() { _ = new Base(Hang); }", """
+            class Base { public Base(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } }
+            class Derived : Base { public Derived() : base(TimeSpan.FromSeconds(5)) { } }
+            """), ["cancel"], "a base constructor also receives a short argument from a derived constructor" },
+        { Class("void A() { _ = new Base(Hang); }", """
+            class Base { public Base(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } }
+            class Derived() : Base(TimeSpan.FromSeconds(5)) { }
+            """), ["cancel"], "a primary constructor can pass a short argument too" },
+        { Class("static TimeSpan Limit => TimeSpan.FromMinutes(1); void A() { using var c = new CancellationTokenSource(Limit); }"),
+            [], "a static property with a provably long bound" },
+        { Class("static TimeSpan Limit { get { return TimeSpan.FromMinutes(1); } } void A() { using var c = new CancellationTokenSource(Limit); }"),
+            [], "a static getter that returns a provably long bound" },
+        { Class("void A() { using var c = new CancellationTokenSource(Lengths.FromMinutes(5)); }", """
+            static class Lengths { public static TimeSpan FromMinutes(int n) => TimeSpan.FromMilliseconds(n); }
+            """), ["cancel"], "a method on another type cannot prove a long TimeSpan" },
+        { Class("[Options(Timeout = 5)] void A() { var opts = new OptionsAttribute(); opts.CancelAfter(5); }", """
+            class OptionsAttribute : Attribute { public int Timeout { get; set; } public void CancelAfter(int ms) { } }
+            """), [], "an unrelated method and attribute use the same names" },
         // A loop that names a method, local function or property that compares the clock.
         { Class("static bool Late(DateTime end) => DateTime.UtcNow > end; void A(DateTime end) { while (!Late(end)) { } }"),
             ["deadline"], "a method that compares the clock" },
@@ -209,6 +240,26 @@ public sealed class WallClockInTestsGuardTests
         WallClockScan.Scan(shared).Should().BeEmpty("the shared file is not scanned");
     }
 
+    [Fact]
+    public void TheScan_FollowsLengthsFromOtherFiles()
+    {
+        var helper = ("Helper.cs", "static class Games { public static void Play(TimeSpan limit) { using var c = new CancellationTokenSource(limit); } }");
+        var longCall = ("Long.cs", "class A { void Long() => Games.Play(TimeSpan.FromMinutes(1)); }");
+        var shortCall = ("Short.cs", "class B { void Short() => Games.Play(TimeSpan.FromMilliseconds(30_000)); }");
+
+        WallClockScan.Scan([helper, longCall]).Should().BeEmpty();
+        WallClockScan.Scan([helper, longCall, shortCall]).Keys.Should().Equal(("cancel", "Helper.cs"));
+    }
+
+    [Fact]
+    public void TheScan_SeesTargetTypedNewThroughAGlobalAlias()
+    {
+        WallClockScan.Scan([
+            ("Aliases.cs", "global using Source = System.Threading.CancellationTokenSource;"),
+            ("Test.cs", "class Test { Source Make() => new(5000); }"),
+        ]).Keys.Should().Equal(("cancel", "Test.cs"));
+    }
+
     private static string Class(string members, string types = "", string bases = "") => $$"""
         using System.Diagnostics;
         class Other { public static readonly TimeSpan Long = TimeSpan.FromMinutes(2); }
@@ -226,6 +277,7 @@ public sealed class WallClockInTestsGuardTests
     private static IEnumerable<string> KindsIn(string body) =>
         WallClockScan.Scan([("Snippet.cs", $$"""
             using System.Diagnostics;
+            using Xunit;
             class Snippet
             {
                 const int Short = 50;

@@ -121,9 +121,15 @@ public class PriorityLegalActionsTests
             Benchmark.Within(TimeSpan.FromMilliseconds(100), () => result = PriorityLegalActions.Build(ctx));
             return result!;
         });
-        var finished = await Task.WhenAny(build, Task.Delay(HangGuard.Bound)) == build;
-        finished.Should().BeTrue("the legal actions must not search without bound");
-        var legal = await build;
+        LegalActionsDto legal;
+        try
+        {
+            legal = await build.WaitAsync(HangGuard.Bound);
+        }
+        catch (TimeoutException) when (!build.IsCompleted)
+        {
+            throw HangGuard.Hung("the legal action search");
+        }
 
         legal.CastableCardIds.Should().BeEquivalentTo(new[]
         {
