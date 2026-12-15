@@ -63,6 +63,47 @@ public sealed class SeatForkNoninterferenceTests
         }
     }
 
+    [Fact]
+    public void HiddenRegistrationsLeaveNoCapacityOrCacheTrace()
+    {
+        var baseline = Read("Forest");
+        foreach (var name in new[] { "Orcish Bowmasters", "Stinkweed Imp", "Bloodsoaked Champion" })
+            AssertSame(baseline, Read(name), name);
+
+        static string Read(string name)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: Enumerable.Repeat(name, 9).ToArray()), carol: new());
+            game.Place(game.Alice, "Bloodsoaked Champion");
+            using var look = HiddenZoneReveals.Show([game.Bob.Zones.Library.CardsView[0]], ZoneType.Library, [game.Carol]);
+            return ReadFork(game);
+        }
+    }
+
+    [Fact]
+    public void SeatIdsAreIndependentOfTheShuffleSeedAndContinueInChildren()
+    {
+        Assert.Equal(Sequence(0), Sequence(1701));
+
+        static Guid[] Sequence(int seed)
+        {
+            using var game = new TestGame(seed: seed);
+            game.Game.StartWith(new DeterministicIdSource(seed));
+            var trusted = GameBuilder.BuildCopy(game.Players).Game;
+            var trustedId = trusted.IdSource!.NextId();
+            Assert.True(GameBuilder.TryBuildSeatCopy(trusted.Players, Plan(trusted), out var first, out _));
+            var parent = first!.Value.Game;
+            var id = parent.IdSource!.NextId();
+            Assert.NotEqual(trustedId, id);
+            var expected = ((DeterministicIdSource)parent.IdSource).ForACopy().NextId();
+            Assert.True(GameBuilder.TryBuildSeatCopy(parent.Players, Plan(parent), out var second, out _));
+            var next = second!.Value.Game.IdSource!.NextId();
+            Assert.NotEqual(id, next);
+            Assert.Equal(expected, parent.IdSource.NextId());
+            return [id, next];
+        }
+    }
+
     /// <summary>CR 401.2 — the order of a library, its owner's own included.</summary>
     [Fact]
     public void TheOrderOfALibraryIsNotInTheFork()
@@ -163,6 +204,25 @@ public sealed class SeatForkNoninterferenceTests
             GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out _, out var refusal);
             return refusal;
         }
+    }
+
+    /// <summary>CR 401.2, 406.3 — a private look at one Forest must not tell which Forest was shuffled away.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APrivateLookDoesNotChooseWhetherTheForkIsRefused(bool sameCard)
+    {
+        using var game = new TestGame(bob: new(Deck: ["Forest", "Forest", "Mountain"]));
+        using var scope = game.Game.EnterScope();
+        var cards = game.Bob.Zones.Library.CardsView.ToArray();
+        var zones = game.Services.Zones;
+        zones.MoveCard(cards[0], ZoneType.Library, ZoneType.Battlefield, game.Bob);
+        zones.MoveCard(cards[0], ZoneType.Battlefield, ZoneType.Library);
+        zones.ExileFaceDown(cards[2], ZoneType.Library, [game.Bob], game.Bob);
+        zones.ExileFaceDown(cards[sameCard ? 0 : 1], ZoneType.Library, [game.Alice], game.Bob);
+        Assert.False(GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game), out var copy, out var reason));
+        Assert.Null(copy);
+        Assert.Equal(SeatForkRefusal.PublicPast, reason);
     }
 
     /// <summary>A player's agent may remember what that player has seen: a copy that would take one is refused.</summary>

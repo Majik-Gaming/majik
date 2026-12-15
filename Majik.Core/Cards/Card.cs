@@ -498,11 +498,13 @@ public partial class Card : ICard
             ChoicesToWrite.Player = cloned;
     }
 
-    internal void RelinkPublicReferences(Card src, IReadOnlyDictionary<Player, Player> players)
+    internal void RelinkPublicReferences(Card src, IReadOnlyDictionary<Player, Player> players, bool hiddenInHandOrLibrary = false)
     {
         if (src.Owner is { } o && players.TryGetValue(o, out var co))
             Owner = co;
-        if (src.Controller is { } c && players.TryGetValue(c, out var cc))
+        // CR 108.4 — even temporarily installing the old controller can invalidate the layer cache.
+        if (hiddenInHandOrLibrary) Controller = Owner;
+        else if (src.Controller is { } c && players.TryGetValue(c, out var cc))
             Controller = cc;   // internal setter — ActiveEffects is null on clones, so no cache bump
 
         // CR 701.20. A fork has its own grants naming its own seats.

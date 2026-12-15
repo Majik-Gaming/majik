@@ -18,6 +18,7 @@ public sealed partial class ContinuousEffectsService
     {
         copy._currentTurnNumber = _currentTurnNumber;
         if (_effects.Count == 0) return;
+        var before = copy._effects.Count;
 
         // Rule 613.2a: a copy effect carries its whole materialized set, including suspended
         // registrations. Binding a child a second time here would leave an unowned duplicate.
@@ -43,7 +44,8 @@ public sealed partial class ContinuousEffectsService
         if (copiesToBind is not null)
             foreach (var (effect, gifts) in copiesToBind) effect.Copy = (CopyGifts)rebinder.Rebind(gifts)!;
 
-        copy.BumpGeneration();
+        // A discarded printed effect must leave no mark in the seat's cache counters.
+        if (seat is null || copy._effects.Count != before) copy.BumpGeneration();
     }
 
     private static ContinuousEffect BoundFor(

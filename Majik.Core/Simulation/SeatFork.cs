@@ -22,8 +22,7 @@ public enum SeatForkRefusal
     ReferenceType = 4,
     /// <summary>Something in the game holds a player's agent, which may remember what only that player has seen.</summary>
     PlayerAgent = 8,
-    /// <summary>A player has an object face down, and a card all have seen among those no one sees now:
-    /// whether they are the same card is hidden, and the records that name the one name the other.</summary>
+    /// <summary>A face-down object's owner has a public record that could identify it.</summary>
     PublicPast = 16,
 }
 
@@ -87,15 +86,28 @@ internal sealed class SeatFork
         for (var i = 0; i < unordered.Length; i++) _handles.Add(unordered[i], handles[i]);
     }
 
-    // CR 406.3, 708.5: an object face down on the battlefield or in exile keeps its id, which public
-    // references name. Both halves of this are public: everyone sees the object, and sees a card they
-    // know go where it is not seen.
-    private bool MayBeACardAllHaveSeen(Player player)
+    // CR 400.2, 406.3, 708.5: do not ask which hidden card a public record names. A look at
+    // one of two identical cards after a shuffle must not tell the viewer which copy they saw.
+    // A known move to hand or library is enough, even if a card has since become visible.
+    private bool MayBeACardAllHaveSeen(Player viewer)
     {
-        var hidden = _assignments.Keys.Where(card => card.Owner == player).ToArray();
-        if (!hidden.Any(card => card.Zone is ZoneType.Battlefield or ZoneType.Exile)) return false;
-        var ids = hidden.Select(card => card.Ref.CardId).ToHashSet();
-        return player.Memory.Any(past => ids.Contains(past.Ref.CardId) && !Forgets(past));
+        if (!_assignments.Keys.Any(card => card.Zone is ZoneType.Battlefield or ZoneType.Exile)) return false;
+        var owners = _assignments.Keys.Where(card => card.Zone is ZoneType.Battlefield or ZoneType.Exile)
+            .Select(card => card.Owner).OfType<Player>().ToHashSet();
+        var publicIds = new HashSet<Guid>();
+        foreach (var player in viewer.Game?.Players ?? [viewer])
+        foreach (var zone in GameStateCloner.ZoneTypes)
+        {
+            if (zone is ZoneType.Hand or ZoneType.Library or ZoneType.Sideboard) continue;
+            foreach (var card in player.Zones.GetZone(zone).CardsView)
+            {
+                var view = SeatCardView.Of(viewer, card);
+                if (!view.IsFaceDown && view.MayKnowFace) publicIds.Add(view.Key);
+            }
+        }
+        return owners.Any(player => player.Memory.Any(past => past.Owner == player && !past.Status.IsFaceDown
+            && past.Zone is ZoneType.Battlefield or ZoneType.Stack or ZoneType.Graveyard
+            && (past.MovedTo is ZoneType.Hand or ZoneType.Library || !publicIds.Contains(past.Ref.CardId))));
     }
 
     /// <summary>The id the copy's card for <paramref name="card"/> is found by.</summary>
@@ -122,8 +134,7 @@ internal sealed class SeatFork
         if (stack is not null && (stack.ObjectsTopFirst.Any(HiddenSpell) || HiddenSpell(stack.CurrentlyResolving)
                 || stack.BeingCast.Any(cast => cast.Caster != viewer && SeatCardView.Of(viewer, cast.Card).IsFaceDown)))
             result |= SeatForkRefusal.StackEntry;
-        if (_assignments.Keys.Select(card => card.Owner).OfType<Player>().Distinct().Any(MayBeACardAllHaveSeen))
-            result |= SeatForkRefusal.PublicPast;
+        if (MayBeACardAllHaveSeen(viewer)) result |= SeatForkRefusal.PublicPast;
         var services = _assignments.Keys.OfType<Permanent>().Where(p => p.Zone == ZoneType.Battlefield)
             .Select(p => p.ActiveEffects).OfType<ContinuousEffectsService>().Distinct();
         foreach (var service in services)

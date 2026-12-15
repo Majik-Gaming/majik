@@ -142,9 +142,7 @@ public static class GameStateCloner
             if (!replaced) card.RelinkReferences(src, cardMap, playerMap);
             else
             {
-                card.RelinkPublicReferences(src, playerMap);
-                // CR 108.4 — it has no controller there; what the live card still names tells where it has been.
-                if (seat!.HidesWhich(src)) card.Controller = card.Owner;
+                card.RelinkPublicReferences(src, playerMap, hiddenInHandOrLibrary: seat!.HidesWhich(src));
                 if (card is ManifestedCreature wrapper)
                     wrapper.RelinkAttachments((Permanent)src, cardMap, playerMap);
             }

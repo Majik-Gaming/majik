@@ -168,9 +168,9 @@ public static class GameBuilder
         // flow of the game it copies (the bot is asked for a decision inside
         // the live run), where that game's are the ambient ones.
         var source = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
-        var ids = (source?.IdSource ?? DeterministicIdScope.Current) is DeterministicIdSource theirs
-            ? theirs.ForACopy()
-            : DeterministicIdSource.ForACopyOfNoSource();
+        var originalIds = source?.IdSource ?? DeterministicIdScope.Current;
+        var ids = seat is not null ? DeterministicIdSource.ForASeat(originalIds)
+            : (originalIds as DeterministicIdSource)?.ForACopy() ?? DeterministicIdSource.ForACopyOfNoSource();
         var clock = (source?.Clock ?? LogicalClockScope.Current) is LogicalClock running
             ? running.ForACopy()
             : new LogicalClock();

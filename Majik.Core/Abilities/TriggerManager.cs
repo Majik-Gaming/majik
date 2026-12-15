@@ -133,7 +133,8 @@ public class TriggerManager
 
         if (_boundCards.Count > 0)
         {
-            copy._boundCards.EnsureCapacity(_boundCards.Count);
+            // Even the capacity of an empty set would tell a seat how many hidden cards had triggers.
+            if (seat is null) copy._boundCards.EnsureCapacity(_boundCards.Count);
             // Not BindCard: reading a library card's abilities binds it now, and most are never
             // needed (Card.RebindBehaviourWhenNeeded). What is registered for it is carried below.
             // That a concealed card has a trigger is its own print's: its substitute was bound as it

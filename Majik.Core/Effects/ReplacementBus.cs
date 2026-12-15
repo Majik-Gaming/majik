@@ -206,8 +206,12 @@ public sealed class ReplacementBus
     internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring,
         Simulation.SeatFork? seat = null)
     {
-        copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
-        if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
+        // CR 400.2 — in a seat copy even storage grows only with registrations it keeps.
+        if (seat is null)
+        {
+            copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
+            if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
+        }
         for (var i = 0; i < _effects.Count; i++)
         {
             var effect = _effects[i];

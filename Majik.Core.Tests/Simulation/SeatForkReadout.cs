@@ -16,8 +16,8 @@ namespace Majik.Core.Tests.Simulation;
 /// written as the order in which it is first met, so two forks read the same exactly when nothing in
 /// them but the spelling of an id differs. A timestamp is written as its place among those of the fork:
 /// building a card may take one, so the count itself sums up what all the decks of the game hold. Left
-/// out are the card pool, which every game shares, a copy's own random numbers, the layers' cache
-/// counters and what a mana cost, shared by every game, has worked out about itself.
+/// out are the card pool, which every game shares, a copy's own random numbers and what a mana cost,
+/// shared by every game, has worked out about itself.
 /// </summary>
 internal static class SeatForkReadout
 {
@@ -100,6 +100,8 @@ internal static class SeatForkReadout
             // By what a collection holds: its buckets are laid out by the hash of an id.
             if (ofTheRuntime && o is IEnumerable items)
             {
+                // Preallocating for listeners or replacements that were filtered out is observable.
+                if (t.GetProperty("Capacity")?.GetValue(o) is int capacity) text.Append(" capacity=").Append(capacity);
                 foreach (var item in items)
                 {
                     text.Append(' ');
@@ -113,7 +115,7 @@ internal static class SeatForkReadout
                 foreach (var field in c.GetFields(BindingFlags.Instance | BindingFlags.Public
                     | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 {
-                    if (field.Name is "_generation" or "_boardRevision" or "_hybridResolutions") continue;
+                    if (field.Name == "_hybridResolutions") continue;
                     text.Append(' ').Append(field.Name).Append('=');
                     Value(field.GetValue(o));
                 }

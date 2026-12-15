@@ -195,7 +195,8 @@ public class EventBus : IEventBus
                 if (list is null)
                 {
                     target.TryGetValue(type, out var have);
-                    list = new List<Delegate>((have?.Count ?? 0) + handlers.Count);
+                    // The number of skipped handlers can identify a concealed card (CR 400.2).
+                    list = new List<Delegate>((have?.Count ?? 0) + (seat is null ? handlers.Count : 1));
                     if (have is not null) list.AddRange(have);
                 }
                 list.Add((Delegate)rebinder.Rebind(handler)!);

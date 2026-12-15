@@ -65,6 +65,8 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal ZoneType MovedTo { get; }
 
+    internal Players.Player? Owner => _card.Owner;
+
     public PermanentState Status { get; }
 
     /// <summary>CR 603.10a — who controlled it as it left the battlefield

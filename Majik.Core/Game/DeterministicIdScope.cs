@@ -67,19 +67,20 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     public Guid NextId()
     {
         var n = Interlocked.Increment(ref _counter);
-        return _forCopies ? ComposeForACopy(_seed, n) : Compose(_seed, n);
+        return _domain == Domain.Live ? Compose(_seed, n) : ComposeForACopy(_seed, n, _domain);
     }
 
     // #4757 — the ids of a simulated copy of a game: their own sequence, so a
     // copy never advances the sequence its source game's replay depends on,
     // and never mints an id the source game has minted or will mint.
-    private readonly bool _forCopies;
+    private enum Domain : byte { Live, Copy, Seat }
+    private readonly Domain _domain;
 
-    private DeterministicIdSource(int seed, long counter)
+    private DeterministicIdSource(int seed, long counter, Domain domain = Domain.Copy)
     {
         _seed = seed;
         _counter = counter;
-        _forCopies = true;
+        _domain = domain;
     }
 
     /// <summary>
@@ -89,19 +90,25 @@ public sealed class DeterministicIdSource : IDeterministicIdSource
     /// keep their ids in it), without advancing it.
     /// </summary>
     internal DeterministicIdSource ForACopy() =>
-        new(_seed, _forCopies ? Interlocked.Read(ref _counter) : 0);
+        _domain == Domain.Live ? new(_seed, 0) : new(_seed, Interlocked.Read(ref _counter), _domain);
+
+    // CR 401.2 — the live id seed can also be the shuffle seed. A seat starts a separate
+    // sequence even when it forks a trusted copy. Descendants continue their seat's sequence.
+    internal static DeterministicIdSource ForASeat(IDeterministicIdSource? source) =>
+        source is DeterministicIdSource { _domain: Domain.Seat } seat
+            ? seat.ForACopy() : new(0, 0, Domain.Seat);
 
     /// <summary>The id source of a copy of a game that has none.</summary>
     internal static DeterministicIdSource ForACopyOfNoSource() => new(seed: 0, counter: 0);
 
-    private static Guid ComposeForACopy(int seed, long counter)
+    private static Guid ComposeForACopy(int seed, long counter, Domain domain)
     {
         // One byte longer than Compose's input: no id of the two sequences is
         // the hash of the same bytes.
         Span<byte> input = stackalloc byte[13];
         BinaryPrimitives.WriteInt32LittleEndian(input[..4], seed);
         BinaryPrimitives.WriteInt64LittleEndian(input[4..12], counter);
-        input[12] = 1;
+        input[12] = (byte)domain;
 
         Span<byte> digest = stackalloc byte[32];
         SHA256.HashData(input, digest);
