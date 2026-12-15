@@ -122,8 +122,15 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         var spend = total.Spend;
-        foreach (var left in TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay))
-            if (Pays(Matched(total, left), spend)) return true;
+        if (total.PaidAnotherWay.IsEmpty)
+        {
+            if (Pays(total.Match, spend)) return true;
+        }
+        else
+        {
+            foreach (var left in TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay))
+                if (Pays(Matched(total, left), spend)) return true;
+        }
         foreach (var plan in TotalCostPayments.Plans(card, caster, total.Mana, alternative))
         {
             if (Pays(Matched(total, plan.Rest), plan.ReserveIn(spend))) return true;
@@ -142,6 +149,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
     /// it pays none, and the cast is then reversed at the mana payment.</summary>
     private static TotalCost LeavingWhatCanBePaid(TotalCost total, ManaAvailability mana, ICard card)
     {
+        if (total.PaidAnotherWay.IsEmpty) return total;
         var rests = TotalCostPayments.Rests(total.Mana, total.PaidAnotherWay);
         if (rests.Count == 1) return total;
         var rest = rests.FirstOrDefault(left => mana.CanPayWithAnySource(Matched(total, left), total.Spend, card));

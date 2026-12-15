@@ -169,6 +169,8 @@ public static class TotalCostPayments
         var useful = new List<ICard>();
         foreach (var candidate in chosen)
         {
+            // No more objects than the total has mana can each pay one.
+            if (useful.Count >= total.TotalValue) break;
             useful.Add(candidate);
             if (kind.Build(spell, useful).ManaPaid(total) < useful.Count) useful.RemoveAt(useful.Count - 1);
         }

@@ -114,6 +114,12 @@ A named source may appear more than once in a mana payment. An ability with a ch
 
 At a multiplayer proposal or declaration, a departure retires the pending offer. The engine checks the unfinished choice against the current board and builds any replacement offer from the live mana sources and cost objects. The cost locked under CR 601.2f, 508.1h or 509.1d carries through that retry. Completed mana activations remain in the journal and their output is available to the rest of the payment. If the action cannot finish, the journal reverses the action under CR 732.1, including its exceptions for library operations. A surviving client receives the replacement through the existing payment prompt.
 
+### Convoke and the mana it pays (CR 702.51a; #3923)
+
+`Costs/ConvokeAssignment.cs` is the one answer to which mana each creature tapped for convoke pays: {1}, a coloured symbol of its colour, or a hybrid or Phyrexian symbol with a half of its colour (CR 107.4e-f), never {C}, {S} or life. It returns every mana that can be left (`IPaysPartOfTotal.RestsAfter`, `TotalCostPayments.Rests`), with as many creatures paying as can, and the payer takes the first of them their mana pays. The player does not yet choose which of its colours a multicolour creature pays: between two payable remainders the order in `ConvokeAssignment` decides.
+
+Where a convoke spell's total has a hybrid or Phyrexian symbol and the caster has a creature to tap, `AnnounceChoices` asks for the nonhybrid cost and the life first (CR 601.2b), lists only announcements that can be paid and takes a single one without asking. The announced mana (`Costs/AnnouncedSymbols.cs`) replaces the symbols before increases, reductions and minimums are applied (CR 601.2f), so Trinisphere counts the mana left after life. Other spells announce nothing and keep their symbols until payment.
+
 ## The offer is the dry run of the stages (CR 117.1; #4604)
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
