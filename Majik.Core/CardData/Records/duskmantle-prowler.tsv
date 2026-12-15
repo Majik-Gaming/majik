@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskmantle Prowler	hash	57c421b8469fde14	
+Duskmantle Prowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Vampire Rogue 2/2
+Duskmantle Prowler	1	family:combat-keyword(haste)	Haste
+Duskmantle Prowler	2	family:exalted(1)	Exalted
