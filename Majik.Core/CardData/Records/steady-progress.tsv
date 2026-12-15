@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steady Progress	hash	25d35a599fa20911	
+Steady Progress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Steady Progress	1	family:proliferate(you;1)	Proliferate.
+Steady Progress	2	family:draw-cards(1)	Draw a card.
