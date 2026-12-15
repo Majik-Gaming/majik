@@ -105,6 +105,31 @@ public sealed class DefinitionGeneratorTests
         Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = unsupported }));
     }
 
+    [Theory]
+    [InlineData("Bushido", 2)]
+    [InlineData("Soulshift", 0)]
+    public void NumberedTriggers_ShareTheSourceWriter(string name, int value)
+    {
+        var card = Written(Row("Fixture Keyword Bearer"));
+        var definition = CardDefinition.Creature(card.Card, "{1}", 2, 2)
+            .WithAbility(new AbilityDef.Keyword(name) { Value = value })
+            .Build();
+        DefinitionSource.Write(card with { Definition = definition }).Should().Contain($".WithKeyword(\"{name}\", {value})");
+    }
+
+    [Theory]
+    [InlineData("Flying", 1)]
+    [InlineData("Prowess", 1)]
+    [InlineData("Bushido", -1)]
+    public void TheWriterRefusesUnsupportedValuedKeywords(string name, int value)
+    {
+        var card = Written(Row("Fixture Keyword Bearer"));
+        var definition = CardDefinition.Creature(card.Card, "{1}", 2, 2)
+            .WithAbility(new AbilityDef.Keyword(name) { Value = value })
+            .Build();
+        Assert.Throws<NotSupportedException>(() => DefinitionSource.Write(card with { Definition = definition }));
+    }
+
     // ── what a line must be ─────────────────────────────────────────────
 
     [Fact]
