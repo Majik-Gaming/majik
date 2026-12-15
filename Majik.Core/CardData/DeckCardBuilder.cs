@@ -203,6 +203,7 @@ public static class DeckCardBuilder
             TriggerManager? triggers, ZoneService? zones, IEventBus? eventBus, GameServices? services)
         {
             int firstReplacement = replacements.Count;
+            using var origin = BuildOrigin.Begin(replacements, eventBus ?? services?.EventBus, firstReplacement);
             var built = Route switch
             {
                 Route.ContextFactory => BuildFromContext(Name, Entity, owner, services!),
@@ -229,6 +230,7 @@ public static class DeckCardBuilder
                     shellCard.MarkAsVanillaShell();
             }
             if (Route == Route.FrontFactory && triggers is not null) BindTriggersToZone(built, triggers);
+            origin.Stamp(built);
             return FinishSplitCard(built);
         }
     }

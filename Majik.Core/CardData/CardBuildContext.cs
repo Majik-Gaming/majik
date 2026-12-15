@@ -40,12 +40,22 @@ namespace Majik.Core.CardData;
 /// <item><b>On a control change</b> (CR 108.4, 110.2) the battlefield
 /// registrations are undone and redone, so one that reads the permanent's
 /// controller (Teferi's "each opponent") follows the new controller.</item>
+/// <item><b>Whose each registration is</b> (CR 400.2, 603.6, 614.1c–d, 614.12, 708.2a): what a card registers as
+/// it is built, from a hand or a library, is that card's, and the buses say so
+/// (<see cref="ReplacementBus.MadeFor"/>, <see cref="Majik.Core.Events.EventBus.MadeFor"/>), recorded once for every
+/// build path by <see cref="BuildOrigin"/>, never by a factory. A rule of the game that a card only introduces
+/// (finality counters, CR 122.1h) is the game's: it is registered with
+/// <see cref="ReplacementBus.RegisterForTheGame{TIntent}"/> and has no card. A copy of the game keeps the record
+/// bound to the copy's cards, so a copy made for one seat can leave out what a card hidden from that seat
+/// registered. What a resolution registers (CR 611.2) has no card. A permanent that becomes a copy of another
+/// card (CR 707.2) is given that card's registrations as its own.</item>
 /// <item><b>Phasing</b> (CR 702.26d) is not implemented by the engine; when it
 /// is, phasing out must undo the battlefield registrations like leaving.</item>
 /// </list>
 /// <para>The guard test (CardBuildContextGuardTests) builds every migrated
 /// card, moves it onto the battlefield and off it to each other zone, and
-/// requires every service to be back at its pre-entry registrations.</para>
+/// requires every service to be back at its pre-entry registrations; BuildOriginGuardTests
+/// builds every implemented card and requires each registration to name it.</para>
 /// </summary>
 public sealed record CardBuildContext(Player Owner, CardEntity? Entity, GameServices Services)
 {
@@ -171,7 +181,7 @@ public sealed record CardBuildContext(Player Owner, CardEntity? Entity, GameServ
     /// is built"): how the card itself enters (CR 614.1c-d, 614.12: enters
     /// tapped, with counters, as a copy), what it does from its own zone
     /// (dredge from the graveyard, CR 702.52a) and game rules a card only
-    /// introduces (finality counters, CR 122.1m), which outlast the card.
+    /// introduces (finality counters, CR 122.1h), which outlast the card.
     /// </summary>
     public TCard ReplacementsForTheGame<TCard>(Func<ReplacementBus, TCard> build)
         where TCard : Majik.Core.Cards.ICard

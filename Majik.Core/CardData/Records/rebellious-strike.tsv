@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rebellious Strike	hash	13f59b3fadd57fbe	
+Rebellious Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Rebellious Strike	1	family:target-creature-gets(+3/+0)	Target creature gets +3/+0 until end of turn.
+Rebellious Strike	2	family:draw-cards(1)	Draw a card.

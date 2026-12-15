@@ -48,6 +48,7 @@ public static class DefinitionBuild
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(context);
+        using var origin = BuildOrigin.Begin(context.Services.Replacements, context.Services.EventBus);
 
         if (ReferenceEquals(NamedCardFactory.DeclaredDefinitionOf(definition.Name), definition))
             definition = context.Entity?.Print ?? NamedCardFactory.DefinitionOf(definition.Name)!;
@@ -121,6 +122,7 @@ public static class DefinitionBuild
             card.PrintedDefinition = definition;
         }
         card.PrintedBuild = definition;
+        origin.Stamp(card);
         return card;
     }
 

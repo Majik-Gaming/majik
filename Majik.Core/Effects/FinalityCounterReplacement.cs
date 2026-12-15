@@ -6,10 +6,11 @@ using Majik.Core.Zones;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 122.1m — Global replacement effect for finality counters:
+/// CR 122.1h — Global replacement effect for finality counters:
 ///
-///   "If a creature with one or more finality counters on it would die,
-///    exile it instead."
+/// A permanent with a finality counter goes to exile if it would move
+/// from the battlefield to a graveyard. See #6155 for the current
+/// limitation to creatures.
 ///
 /// <para>
 /// Funnels through <see cref="Majik.Core.Services.ZoneService.MoveCard"/>'s
@@ -44,13 +45,8 @@ namespace Majik.Core.Effects;
 ///   the redirect never fires on a destroy that didn't actually move
 ///   the creature.</item>
 ///   <item><b>Multiple finality counters</b> behave identically to one
-///   (CR 122.1m — "one or more"); each redirect to exile fires once per
+///   (CR 122.1h — "one or more"); each redirect to exile fires once per
 ///   would-die event.</item>
-///   <item><b>Non-creature permanents</b>: the gate checks
-///   <see cref="CardType.Creature"/> on the moving card. Finality
-///   counters on a non-creature (off-rules / Conspiracy / Mycosynth
-///   Lattice corner cases) do NOT redirect, matching the printed text
-///   ("If a CREATURE … would die").</item>
 ///   <item><b>Tokens</b> are still creatures (CR 111.6), so a tokens
 ///   with a finality counter on it is redirected to exile by this
 ///   effect; the post-exile SBA (CR 704.5d) then cleans the token up
@@ -96,7 +92,9 @@ public static class FinalityCounterReplacement
             oneShot: false,
             tag: _tag);
 
-        replacements.Register(effect);
+        // A rule of the game that a card only introduces (CR 122.1h): it outlasts the card that was built
+        // first and belongs to none (#6099).
+        replacements.RegisterForTheGame(effect);
         return effect;
     }
 

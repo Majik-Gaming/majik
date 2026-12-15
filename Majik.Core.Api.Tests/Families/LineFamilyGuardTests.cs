@@ -323,6 +323,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Divination", "Draw two cards.", "2")]
     [InlineData("Harmonize", "Draw three cards.", "3")]
     [InlineData("Divination", "Draw a card.", "1")]
+    [InlineData("Opt", "Draw a card.", "1")]                                  // a card with a second line (#5969)
+    [InlineData("Afflict", "Draw a card.", "1")]
     public void TheDrawReader_TakesAWholeLine(string card, string line, string parameters) =>
         DrawCardsLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().Be(parameters);
 
@@ -331,7 +333,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Divination", "Draw two cards, then discard a card.")]
     [InlineData("Divination", "Target player draws two cards.")]
     [InlineData("Divination", "Each player draws two cards.")]
-    [InlineData("Opt", "Draw a card.")]                                       // a card with a second line
+    [InlineData("Fire // Ice", "Draw a card.")]                               // a face of a card with several (CR 712)
+    [InlineData("Grizzly Bears", "Draw a card.")]                             // a creature
     public void TheDrawReader_LeavesAnythingElse(string card, string line) =>
         DrawCardsLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
 

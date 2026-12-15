@@ -1,0 +1,5 @@
+card	line	proved by	text
+Afflict	hash	148b30c084997aa6	
+Afflict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Afflict	1	family:target-creature-gets(-1/-1)	Target creature gets -1/-1 until end of turn.
+Afflict	2	family:draw-cards(1)	Draw a card.

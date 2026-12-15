@@ -100,7 +100,7 @@ public static class EmperorOfBonesFactory
         Create(owner, triggers: null, zoneService: null,
             replacements: null, eventBus: null, agent: null);
 
-    /// <summary>The real game's build (#4006): finality counters (CR 122.1m) are a rule of the game once a card can put them, registered on the game's bus when the card is built and kept after it leaves; the counters it puts go through the bus of the game they are put in (CountersService).</summary>
+    /// <summary>The real game's build (#4006): finality counters (CR 122.1h) are a rule of the game once a card can put them, registered on the game's bus when the card is built and kept after it leaves; the counters it puts go through the bus of the game they are put in (CountersService).</summary>
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
@@ -306,7 +306,7 @@ public static class EmperorOfBonesFactory
         }
 
         // --------------------------------------------------------------
-        // "With a finality counter on it" — CR 122.1m. Route through
+        // "With a finality counter on it" — CR 122.1h. Route through
         // CountersService.Add so the placement honours any replacement
         // bus modifiers (none today for finality; symmetry with Persist /
         // Modular). When the card is not a Permanent (shouldn't happen

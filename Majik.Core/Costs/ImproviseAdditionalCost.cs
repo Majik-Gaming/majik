@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -72,6 +73,10 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
     /// </summary>
     public int ReductionAmount => Chosen.Count;
 
+    // CR 400.7 — a mana ability activated after the choice (CR 601.2g) can make
+    // a chosen permanent leave and return as an object nobody chose.
+    private readonly ObjectPayment.Nomination _chosenObjects;
+
     public IReadOnlyList<ICard> PaidWith => Chosen;
 
     /// <summary>CR 702.126a — each tapped artifact pays for {1} of the total.</summary>
@@ -88,6 +93,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
         if (chosen == null) throw new ArgumentNullException(nameof(chosen));
         // Defensive copy — value object semantics; mirrors DelveCost.
         Chosen = chosen.ToList();
+        _chosenObjects = new(Chosen);
     }
 
     /// <summary>
@@ -99,7 +105,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
     /// </summary>
     public bool CanPay(Player caster)
     {
-        if (caster == null) return false;
+        if (caster == null || !_chosenObjects.IsCurrent) return false;
 
         var seen = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
         foreach (var a in Chosen)

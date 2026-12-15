@@ -30,7 +30,7 @@ internal sealed class PaidCosts
     private readonly List<Action> _restore = new();
     private readonly Action<IEnumerable<ICard>> _triggers;
     private readonly List<ContinuousEffect> _ended = new();
-    private readonly List<object> _used = new();
+    private readonly List<ReplacementBus.Spent> _used = new();
 
     private PaidCosts(Game game)
     {
