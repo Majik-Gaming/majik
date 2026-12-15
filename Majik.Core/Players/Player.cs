@@ -620,6 +620,11 @@ public class Player
     /// </summary>
     public Majik.Core.Game.Game? Game { get; private set; }
 
+    /// <summary>The deck this player was dealt, the one thing they know of
+    /// their library (<see cref="Cards.SeatLibrary"/>). Set by the game's
+    /// builder; a copy of the game shares it.</summary>
+    internal Cards.DealtDeck DealtDeck { get; set; } = Cards.DealtDeck.None;
+
     /// <summary>CR 702.179f. An effect reads 0 while this player has no speed.</summary>
     public int Speed { get; internal set; }
 
@@ -1062,6 +1067,7 @@ public class Player
         // Preserve the original's stable Id so snapshot equality holds:
         // Player.Id is the key emitted into PlayerDto and GameStateDto.
         clone.Id = Id;
+        clone.DealtDeck = DealtDeck;
 
         // ── Scalar counters ──────────────────────────────────────────────────
         // PoisonCounters has internal set — assign directly.

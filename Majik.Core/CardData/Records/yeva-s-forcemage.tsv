@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yeva's Forcemage	hash	a6962c8f38d3ea22	
+Yeva's Forcemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Shaman 2/2
+Yeva's Forcemage	1	family:pump-until-end-of-turn(enters;2;2)	When this creature enters, target creature gets +2/+2 until end of turn.

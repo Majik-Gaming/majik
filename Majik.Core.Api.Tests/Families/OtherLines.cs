@@ -1,4 +1,6 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -13,11 +15,14 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static class OtherLines
 {
+    private static readonly PumpUntilEndOfTurnFamily EntryPump = new();
+
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);
 
     /// <summary>Queues <paramref name="you"/>'s answers for the prompts of <paramref name="row"/>'s
     /// other lines: the opponent for a line that targets a player, and a
-    /// creature card in your graveyard for one that targets such a card.</summary>
+    /// creature card in your graveyard for one that targets such a card, and
+    /// a creature outside the test's combat for a targeted entry pump.</summary>
     public static void Answer(TestGame game, CardEntity row, Player you, Player opponent)
     {
         var text = row.OracleText ?? "";
@@ -30,6 +35,13 @@ internal static class OtherLines
             var bears = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
             game.Script(you).QueueYesNo(true);
             game.Script(you).QueueTargets([bears]);
+        }
+
+        if (!PumpUntilEndOfTurnFamily.MayRead(text)) return;
+        foreach (var line in PrintedLines.Of(row).Where(line => EntryPump.Read(row, line.RecordText) is not null))
+        {
+            var bystander = game.Place(opponent, "Grizzly Bears");
+            game.Script(you).QueueTargets([bystander]);
         }
     }
 }

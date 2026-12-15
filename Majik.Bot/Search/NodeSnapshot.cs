@@ -31,7 +31,8 @@ internal sealed record ResumeCtx(
     Guid ActivePlayerId,
     IReadOnlyList<SimMove> SuffixFromParent,
     IReadOnlyDictionary<Guid, int> LandDropsUsed,
-    bool AttackersDeclared = false)
+    bool AttackersDeclared = false,
+    bool HasSampledHands = false)
 {
     private static readonly IReadOnlyDictionary<Guid, int> NoDrops =
         new Dictionary<Guid, int>();
@@ -56,7 +57,8 @@ internal sealed record ResumeCtx(
             root.TurnNumber, root.Phase, root.ActivePlayer.Id,
             SuffixFromParent: Array.Empty<SimMove>(),
             LandDropsUsed: NoDrops,
-            AttackersDeclared: root.AttackersDeclared);
+            AttackersDeclared: root.AttackersDeclared,
+            HasSampledHands: root.HasSampledHands);
     }
 }
 

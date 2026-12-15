@@ -210,9 +210,39 @@ public static class ZonePlayPermissions
     internal static LibraryTopVisibility TopVisibility(Player player)
     {
         var visibility = LibraryTopVisibility.Hidden;
-        foreach (var grant in Holding(player, ZoneType.Library))
-            if (grant.Permission.TopVisibility > visibility) visibility = grant.Permission.TopVisibility;
-        return visibility;
+        var store = _ambient.Current;
+        // A seat observation only needs the strongest active reveal. Avoid
+        // materializing Holding's two lists for every look at the same top.
+        // As in Holding, evaluate conditions outside the registry lock.
+        ZonePlayPermission[]? conditional = null;
+        var count = 0;
+        lock (store.Gate)
+        {
+            foreach (var grant in store.Grants)
+            {
+                var permission = grant.Permission;
+                if (!ReferenceEquals(grant.Player, player) || permission.From != ZoneType.Library) continue;
+                if (permission.While is null)
+                {
+                    if (permission.TopVisibility > visibility) visibility = permission.TopVisibility;
+                    continue;
+                }
+                conditional ??= System.Buffers.ArrayPool<ZonePlayPermission>.Shared.Rent(store.Grants.Count);
+                conditional[count++] = permission;
+            }
+        }
+        if (conditional is null) return visibility;
+        try
+        {
+            for (var i = 0; i < count; i++)
+                if (conditional[i].While!(player) && conditional[i].TopVisibility > visibility)
+                    visibility = conditional[i].TopVisibility;
+            return visibility;
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<ZonePlayPermission>.Shared.Return(conditional, clearArray: true);
+        }
     }
 
     internal static bool StillGiven(Grant grant)

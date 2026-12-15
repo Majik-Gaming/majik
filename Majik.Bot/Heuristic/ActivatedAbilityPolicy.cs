@@ -208,9 +208,8 @@ public static class ActivatedAbilityPolicy
     /// Score a land-fetch activation. Cracking is almost always correct —
     /// mana-neutral (fetched land replaces the sacrificed source), thins the
     /// deck, and fixes colours — so it gets a modest strictly-positive delta
-    /// whenever a fetchable land exists in our library (searching our own
-    /// library is legal knowledge — CR 701.23). Two hold-backs:
-    /// no target in library (pure loss: life + a land for nothing) and
+    /// whenever our library may hold a fetchable land. Two hold-backs:
+    /// certainly no target left (pure loss: life + a land for nothing) and
     /// critically low life when the cost includes a life payment.
     /// </summary>
     private static double LandFetchDelta(
@@ -224,12 +223,9 @@ public static class ActivatedAbilityPolicy
             .Select(t => t.Subtype)
             .ToList();
 
-        var libraryLands = self.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Land))
-            .ToList();
-        var hasTarget = wantedTypes.Count > 0
-            ? libraryLands.Any(l => wantedTypes.Any(l.HasSubtype))
-            : libraryLands.Count > 0;
+        // CR 401.2 — nobody looks at a library: worked out from the bot's own
+        // deck less what it can see (SeatLibrary).
+        var hasTarget = SeatLibrary.MayHoldLand(self, wantedTypes);
 
         if (!hasTarget)
         {

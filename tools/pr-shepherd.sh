@@ -37,21 +37,45 @@
 # A draft is its builder's (majik.project#203): never refreshed, labelled or
 # commented on, red or not. A green one (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them, no conflict) is
-# reported as READY, once for each head commit, unless it has the label "hold" or
-# "needs-agent"; when only client-contract is red the session is woken to read its
-# log. Every open draft is read; none has to be named. The shepherd never marks
-# one ready.
+# reported as READY, once for each head commit, unless it has the label
+# "needs-agent" (an agent has it) or a review has started; the label "hold" does
+# not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# When only client-contract is red the session is woken to read its log. Every open
+# draft is read; none has to be named. The shepherd never marks one ready.
+#
+# Reviewers (majik.project#204). The shepherd writes no label and no comment of its
+# own and removes none: holding a pull request is the session's and the reviewer's
+# act. The session labels "hold" when it marks a pull request ready and starts a
+# reviewer; the reviewer removes it when it enqueues. A reviewer's first comment
+# begins with "<!-- review:start -->". An open pull request out of draft that is
+# green, past the grace period, has no review started, no "hold", no auto-merge,
+# no queue entry and no queue event, is reported READY too, once for each head
+# commit. READY names the route, "route architect (...)" when a changed file matches
+# tools/review-routes.txt or the routing information is missing or incomplete (no
+# file list, a truncated one, a rename, unreadable rules: it fails safe), else "route
+# reviewer"; and the builder's provider (the body line "Built by:", else the
+# commits' Co-Authored-By trailers), so that the session starts the other
+# provider's reviewer. The open-list query carries the inputs for READY, so
+# there is no extra query. If the comment history is longer than the poll reads
+# and holds no review start, the answer is WAITING (an event WAKE): check the older
+# comments for a review start before assigning a reviewer.
+# "Once for each head" lives in the state file. A lost state file can repeat one
+# READY for a head the session has not answered yet (a draft; a pull request out
+# of draft that has neither "hold" nor a review start); it never makes the shepherd
+# write to GitHub, and a head with a review start, or a pull request out of draft
+# with "hold", is never repeated.
 #
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
 # that has auto-merge off but should be watched), or the queue dropped it in the
 # last 6 hours (a drop clears auto-merge). The label "needs-agent" takes a pull
 # request out of the watch: an agent has it; remove the label when it is done.
-# "hold" leaves refreshes and triage to the holder, even on a named pull request.
+# "hold" leaves refreshes and triage to the holder, even on a named pull request
+# (on a draft, which is never refreshed, it changes nothing).
 #
 # An agent may stop without a word (#5851), so either label is timed for every open
 # pull request but a draft and one the merge queue can still merge, whether or not
-# it is watched otherwise. So is a red or conflicted draft with neither label
+# it is watched otherwise. So is a red or conflicted draft without "needs-agent"
 # ("red draft"): its builder may have stopped. The time runs from the first pass that saw the label
 # on the head commit, or from the last
 # comment written or edited since. When it reaches --quiet-after the pass prints
@@ -97,7 +121,8 @@
 #               label
 #   REFRESHED   pr-refresh.sh pushed, re-ran or re-enqueued it
 #   NEEDS-AGENT labelled "needs-agent" (now, or earlier; or its agent went quiet)
-#   READY       a draft went green: mark it ready and start its reviewer
+#   READY       a draft went green: mark it ready and start its reviewer; or a
+#               green pull request out of draft has no reviewer: start one
 #   DRAFT-RED   a draft is green but for client-contract
 #   GONE        a PR named on the command line that is not open; with
 #               --wake-on-merge, a number GitHub does not know (not found)
@@ -117,7 +142,8 @@
 # printed). At 1 MiB events rotates to events.1:
 #   WAKE <number> <reason>   labelled needs-agent now, its agent went quiet, or
 #                            a draft is green but for client-contract
-#   READY <number> <detail>  a draft is green: ready for review
+#   READY <number> <detail>  green and waiting for a reviewer; the detail names the
+#                            route and the builder's provider
 #   MERGED <number>          a tracked pull request was merged ...
 #   CLOSED <number>          ... or closed; said once
 #   HELD <number> ...        a held pull request conflicts with main; once per head
@@ -172,10 +198,13 @@
 # was first seen, cleared:<pr>:<sha> that both were seen gone, quiet:<pr>:<sha> that
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
-# again), and ready:<pr>:<sha> and contract:<pr>:<sha> (a draft reported) are kept
-# for good; resume:<kind>:<pr>:<sha> takes back a try.
-# Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH
-# and SHEPHERD_SLEEP stand in for the clock, the state file, pr-refresh.sh and sleep).
+# again), ready:<pr>:<sha> and contract:<pr>:<sha> (reported) and reviewed:<pr> (a
+# review start comment was seen, which stays true when it leaves the page read) are
+# kept for good; resume:<kind>:<pr>:<sha> takes back a try. A lost state file repeats
+# at most one READY for a head nobody has answered (see the Reviewers paragraph).
+# Tests: tools/pr-shepherd.tests.sh (SHEPHERD_NOW, SHEPHERD_STATE, SHEPHERD_REFRESH,
+# SHEPHERD_SLEEP and SHEPHERD_ROUTES stand in for the clock, the state file,
+# pr-refresh.sh, sleep and the routes).
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -201,14 +230,16 @@ EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
 RESUME_MAX_AGE=3600  # the answer of a killed loop's refresh older than this is not acted on
 NEEDS_LABEL=needs-agent
-HOLD_LABEL=hold
+HOLD_LABEL=hold   # a person's or agent's: the shepherd never writes or removes it
 WATCH_LABEL=shepherd
+REVIEW_MARKER='<!-- review:start -->'   # the first comment of a reviewer
 # The checks that decide whether CI ran: the jobs of ci.yml (the sharded ones
 # carry a suffix) and the aggregate build-test. dco is the other required check.
 # tools/pr-shepherd.tests.sh checks this against ci.yml.
 CI_JOBS='core-tests|api-tests|bot-server-gate|build-test'
 
 REFRESH=${SHEPHERD_REFRESH:-$SCRIPT_DIR/pr-refresh.sh}
+ROUTES=${SHEPHERD_ROUTES:-$SCRIPT_DIR/review-routes.txt}
 SLEEP=${SHEPHERD_SLEEP:-sleep}
 
 # Hold the operating system lock until the caller closes the pipe or the
@@ -346,7 +377,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|quiet|held|watch|reviewed|review-unknown):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -504,21 +535,25 @@ read_wake_file() {
 # the GONE line of one that is not in the answer ends in "named" instead of auto:
 #   PR number state detail action head-sha why auto
 #   REC key            a fact to put in the state file (when this is no dry run)
-# action: none | wake:quiet | label:<kind> | refresh:<kind>, kind red, conflict, drop,
+# action: none | wake:<kind> | label:<kind> | refresh:<kind>, kind red, conflict, drop,
 # noci, giveup.
 classify() {
     local json=$1
     shift
-    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))" "$@" <<'PY'
+    local routes=$ROUTES
+    [[ $REPO == "$DEFAULT_REPO" ]] || routes=''
+    "$PYTHON" -I - "$json" "$STATE" "$(now)" "$CI_JOBS" "$GRACE|$NOCI_AFTER|$BT_AFTER|$STUCK_AFTER|$IDLE_AFTER|$DROP_GRACE|$DROP_MAX_AGE|$RETRY_AFTER|$MAX_TRIES|$NEEDS_LABEL|$WATCH_LABEL|$UNQUEUED_AFTER|$UNMERGEABLE_AFTER|$HOLD_LABEL|$AHEAD_MAX|$((QUIET_AFTER * 60))|$REVIEW_MARKER" "$routes" "$@" <<'PY'
 import json, os, re, sys
 from datetime import datetime, timezone
 
 path, state_path, now, ci_jobs, knobs = sys.argv[1:6]
-explicit = {int(a.lstrip('#')) for a in sys.argv[6:]}
+routes_path = sys.argv[6]
+explicit = {int(a.lstrip('#')) for a in sys.argv[7:]}
 named = {int(a) for a in os.environ.get('SHEPHERD_NAMED', '').split()}
 now = int(now)
 (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries,
- needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after) = knobs.split('|')
+ needs_label, watch_label, unqueued_after, unmergeable_after, hold_label, ahead_max, quiet_after,
+ review_marker) = knobs.split('|')
 unqueued_after, unmergeable_after, ahead_max, quiet_after = map(int, (unqueued_after, unmergeable_after, ahead_max, quiet_after))
 grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries = map(
     int, (grace, noci_after, bt_after, stuck_after, idle_after, drop_grace, drop_max, retry_after, max_tries))
@@ -527,6 +562,55 @@ sys.stdout.reconfigure(newline='\n')
 
 ci_re = re.compile(r'^(%s)( \(|$)' % ci_jobs)
 dco_re = re.compile(r'^dco$', re.I)
+
+def load_routes(path):
+    if not path:
+        return [], 'no routes for this repository'
+    try:
+        with open(path, encoding='utf-8-sig') as f:
+            rows = [line.strip().split('\t', 1) for line in f if line.strip() and not line.lstrip().startswith('#')]
+        if rows:
+            return [(re.compile(pattern), reason) for pattern, reason in rows], ''
+    except (OSError, ValueError, re.error):
+        pass
+    return [], 'the routes could not be read'
+
+routes, route_error = load_routes(routes_path)
+
+def route_for(pr):
+    if route_error:
+        return 'route architect (%s)' % route_error
+    files = pr.get('files')
+    if not files or not files['nodes']:
+        return 'route architect (its files could not be read)'
+    for pattern, reason in routes:
+        for node in files['nodes']:
+            if pattern.search(node['path']):
+                return 'route architect (%s: %s)' % (reason, node['path'])
+    if files['pageInfo']['hasNextPage']:
+        return 'route architect (more changed files than the poll could read)'
+    if any(node['changeType'] == 'RENAMED' for node in files['nodes']):
+        return 'route architect (GitHub lists only the new path of renamed files)'
+    return 'route reviewer'
+
+def built_by(pr):
+    body = pr.get('body') or ''
+    said = re.search(r'(?im)^[ \t]*built[ -]by:[ \t]*(claude|codex)\b', body)
+    if said:
+        return said.group(1).lower()
+    for node in reversed(pr.get('builderCommits', {}).get('nodes', [])):
+        for line in re.findall(r'(?im)^co-authored-by:.*$', node['commit']['message']):
+            if re.search(r'claude|anthropic', line, re.I):
+                return 'claude'
+            if re.search(r'codex|openai', line, re.I):
+                return 'codex'
+    return 'claude' if 'Generated with [Claude Code]' in body else 'unknown'
+
+def ready(pr, number, sha, why, auto):
+    builder = built_by(pr)
+    other = {'claude': ', review with codex', 'codex': ', review with claude'}.get(builder, '')
+    why = '%s; %s; built by %s%s' % (why, route_for(pr), builder, other)
+    out('PR', number, 'READY', why, 'wake:ready', sha, why, '1' if auto else '0')
 
 state = {}
 over = set()
@@ -577,9 +661,9 @@ def judge(node):
         return node['name'], done and conclusion in ('SUCCESS', 'NEUTRAL', 'SKIPPED'), done and conclusion in RED
     return node['context'], node['state'] == 'SUCCESS', node['state'] in ('FAILURE', 'ERROR')
 
-# 'ready' when a draft is green, 'contract' when only client-contract keeps it
+# 'ready' when the head is green, 'contract' when only client-contract keeps it
 # from that by being red, '' otherwise. build-test and dco have to be there.
-def draft_verdict(commit, sha):
+def green_verdict(commit, sha):
     if not commit or commit['oid'] != sha or not commit['statusCheckRollup']:
         return ''
     if commit['statusCheckRollup']['contexts'].get('pageInfo', {}).get('hasNextPage'):
@@ -622,13 +706,12 @@ for pr in (node for page in prs for node in page['nodes']):
     if explicit and num not in explicit and num not in named:
         continue
     labels = {n['name'] for n in pr['labels']['nodes']}
-    held = hold_label in labels
-    if loop and not held and needs_label not in labels and not pr['isDraft'] and (
-            pr['mergeQueueEntry'] is None or pr['mergeQueueEntry']['state'] == 'UNMERGEABLE'):
-        out('LIVE', num, pr['headRefOid'])
+    # "hold" is a person's or an agent's: the shepherd never writes or removes it.
+    # On a draft it changes nothing (#204): a draft is its builder's either way.
+    held = hold_label in labels and not pr['isDraft']
     if loop and reported(num):
         out('REC', 'open:%d' % num)
-    if loop and held and 'track:%d' % num not in state:
+    if loop and hold_label in labels and 'track:%d' % num not in state:
         out('REC', 'track:%d' % num)
     auto = pr['autoMergeRequest'] is not None
     queue = pr['mergeQueueEntry']
@@ -636,6 +719,15 @@ for pr in (node for page in prs for node in page['nodes']):
     conflicting = pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'DIRTY'
     commit = pr['commits']['nodes'][0]['commit'] if pr['commits']['nodes'] else None
     comments = '\n'.join(c['body'] for c in pr['comments']['nodes'])
+    # A review has started: seen once, remembered when the comment leaves the page.
+    reviewed = 'reviewed:%d' % num in state
+    if not reviewed and any(c['body'].lstrip().startswith(review_marker) for c in pr['comments']['nodes']):
+        out('REC', 'reviewed:%d' % num)
+        reviewed = True
+    review_unknown = not reviewed and pr['comments']['pageInfo']['hasPreviousPage']
+    if loop and not held and needs_label not in labels and not pr['isDraft'] and (
+            queue is None or queue['state'] == 'UNMERGEABLE'):
+        out('LIVE', num, sha)
 
     # The last queue event: a removal the queue made, not one a person made.
     drop_at = None
@@ -681,7 +773,7 @@ for pr in (node for page in prs for node in page['nodes']):
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
     red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in check_nodes(commit)))
-    verdict = draft_verdict(commit, sha) if pr['isDraft'] and agent_label is None and not conflicting else ''
+    verdict = green_verdict(commit, sha) if pr['isDraft'] and agent_label is None and not conflicting else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
     needs_key = 'needs:%d:%s' % (num, sha)
@@ -702,6 +794,26 @@ for pr in (node for page in prs for node in page['nodes']):
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
 
+    # A green pull request out of draft that nobody has started a review on, once per
+    # head (#204). A "hold" (put on when it was marked ready) or a review start
+    # comment says a reviewer is on it.
+    if (not pr['isDraft'] and not held and not reviewed
+            and not auto and queue is None and not events
+            and not labels & {needs_label, watch_label} and not conflicting
+            and green_verdict(commit, sha) == 'ready'
+            and now - max(epoch(commit['committedDate']), epoch(pr['updatedAt'])) >= grace):
+        # Subsequent passes still leave the pull request to the review handoff.
+        if 'ready:%d:%s' % (num, sha) in state:
+            continue
+        if review_unknown:
+            if 'review-unknown:%d:%s' % (num, sha) not in state:
+                why = 'green; check older comments for a review start before assigning a reviewer'
+                out('PR', num, 'WAITING', why, 'wake:review-unknown', sha, why, '0')
+        else:
+            why = 'green, out of draft, no reviewer: start one (%s)' % short(sha)
+            ready(pr, num, sha, why, auto)
+        continue
+
     if held:
         key = 'held:%d:%s' % (num, sha)
         if conflicting and key not in state:
@@ -711,8 +823,13 @@ for pr in (node for page in prs for node in page['nodes']):
 
     if verdict and '%s:%d:%s' % (verdict, num, sha) not in state:
         if verdict == 'ready':
-            why = 'draft is green: ready for review (%s)' % short(sha)
-            out('PR', num, 'READY', why, 'wake:ready', sha, why, '1' if auto else '0')
+            if review_unknown:
+                if 'review-unknown:%d:%s' % (num, sha) not in state:
+                    why = 'green draft; check older comments for a review start before assigning a reviewer'
+                    out('PR', num, 'WAITING', why, 'wake:review-unknown', sha, why, '0')
+            elif not reviewed:
+                why = 'draft is green: ready for review (%s)' % short(sha)
+                ready(pr, num, sha, why, auto)
         else:
             why = 'draft is green but client-contract is red: its log says which side broke (%s)' % short(sha)
             out('PR', num, 'DRAFT-RED', why, 'wake:contract', sha, why, '1' if auto else '0')
@@ -1173,11 +1290,13 @@ pass() {
             pullRequests(states: OPEN, first: 50, after: $endCursor, orderBy: {field: CREATED_AT, direction: DESC}) {
               pageInfo { hasNextPage endCursor }
               nodes {
-                number title headRefOid isDraft mergeable mergeStateStatus updatedAt
+                number title body headRefOid isDraft mergeable mergeStateStatus updatedAt
+                files(first: 100) { pageInfo { hasNextPage } nodes { path changeType } }
+                builderCommits: commits(last: 50) { nodes { commit { message } } }
                 labels(first: 30) { nodes { name } }
                 autoMergeRequest { enabledAt }
                 mergeQueueEntry { state position }
-                comments(last: 20) { nodes { body updatedAt } }
+                comments(last: 100) { pageInfo { hasPreviousPage } nodes { body updatedAt } }
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
                 }
@@ -1271,7 +1390,7 @@ pass() {
         kind=${action#*:}
         case $action in
             wake:*)
-                # quiet, ready or contract: once for each head commit
+                # Reviewer and agent events are recorded against the head commit.
                 state_put "$kind:$number:$sha"
                 WOKEN+=("$number ($why)")
                 event=WAKE

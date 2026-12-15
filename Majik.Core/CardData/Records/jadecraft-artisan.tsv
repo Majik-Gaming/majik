@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jadecraft Artisan	hash	de695d2248639bc3	
+Jadecraft Artisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Merfolk Shaman 3/3
+Jadecraft Artisan	1	family:pump-until-end-of-turn(enters;2;2)	When this creature enters, target creature gets +2/+2 until end of turn.

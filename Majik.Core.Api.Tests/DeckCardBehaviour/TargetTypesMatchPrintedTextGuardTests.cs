@@ -83,6 +83,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
     {
         "Grizzly Bears", "Darksteel Relic", "Ornithopter", "Glorious Anthem", "Nyxborn Courser", "Forest",
         "Shivan Reef", "Darksteel Citadel", "Jace Beleren", "Isamaru, Hound of Konda", "Shock", "Divination",
+        "Lantern Kami",
     };
 
     /// <summary>The fixed board: for each player, a permanent, a spell and a
@@ -268,6 +269,21 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
 
     private static string How(TargetRequest r) =>
         r.ReadsItsPhrase ? "text" : "filter";
+
+    [Fact]
+    public void RepeatedSoulshiftSuppliesOneGraveyardPhrasePerInstance()
+    {
+        var phrases = PrintedTargetPhrase.AllIn("Soulshift 4, soulshift 4");
+        phrases.Should().HaveCount(2);
+        foreach (var phrase in phrases)
+        {
+            var target = Assert.Single(phrase.Alternatives);
+            Assert.Equal(PrintedNoun.Card, target.Noun);
+            Assert.Equal(CardSubtype.Spirit, Assert.Single(target.Subtypes));
+            Assert.Equal(1, phrase.GraveyardOwner);
+            Assert.True(phrase.AnyRider);
+        }
+    }
 
     /// <summary>An assignment of every requirement to a printed phrase of its
     /// own, or null when there is none.</summary>

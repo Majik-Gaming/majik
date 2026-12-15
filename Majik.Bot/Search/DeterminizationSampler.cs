@@ -104,6 +104,8 @@ internal static class DeterminizationSampler
         foreach (var opp in opponents)
         {
             ResampleOpponentHidden(opp, opponentDecklist, observedPublic, build, buildCard, rng);
+            // CR 401.2 — the simulated opponent's list is the guess too.
+            SeatLibrary.Redeal(self, opp, opp.Zones.Hand.GetCards().Concat(opp.Zones.GetZone(ZoneType.Library).GetCards()));
         }
         ReshuffleSelfLibrary(self, rng);
     }
