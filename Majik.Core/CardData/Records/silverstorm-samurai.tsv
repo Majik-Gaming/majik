@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silverstorm Samurai	hash	8ac5a87c6ad1d189	
+Silverstorm Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Fox Samurai 3/3
+Silverstorm Samurai	1	family:flash(this)	Flash
+Silverstorm Samurai	2	family:bushido(1)	Bushido 1
