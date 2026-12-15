@@ -70,11 +70,22 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `notcastable` | `kept by hand` | PartialTemplateBindsTests | 1, 1,317 | yes | `undecided` | 1,317 spells with no spell definition; they leave as node slices prove them (#5384, #5383), but nothing says every one does. |
 | `growth` | `kept by hand` | (the check tests of its generator) | 1, 30 | yes | `permanent` | Empty whenever no ratchet has an intended rise; it exists as long as the ratchets do. |
 | `layershadow` | `kept by hand` | LayerShadowTests | 1, 3 | yes | `zero by #4479,#5019` | Its 3 rows cite #4479 and #5019; the table is empty when both are fixed. |
-| `catalog` | `MAJIK_UPDATE_CATALOG` | AbilityCatalogGuardTests | 7, 70,568 | yes | `permanent` | The whole pool's abilities, their status and the generated map from owner declarations to board items. |
+| `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests | one file per claim | yes | `permanent` | Family standings, row claims, node contributors and owner keys under `Majik.Core/CardData/Catalog/Facts/`. The seven aggregate reports are generated on read. |
 | `definitions` | `MAJIK_UPDATE_DEFINITIONS` (`generate-definitions --existing`) | GeneratedDefinitionGuardTests | 105, 1386 | yes | `permanent` | The generated card definitions (#5893): one C# file for each card. A conflict or a drift is regenerated; see [card data](card-data.md#generated-definitions). |
 | `rulesmap` | `MAJIK_UPDATE_RULES_MAP` | RulesMapGuardTests | 1, 3,184 | yes | `permanent` | The generated map from each Comprehensive Rules number to the engine types and tests that cite it (#5370). |
 | `rulesmap-owners` | `kept by hand` | RulesMapGuardTests | 1, 102 | yes | `permanent` | The hand-kept map from rules to the board item that owns the gap. |
 | `exceptions` | `kept by hand` (`nochange-allow-list.tsv`: `MAJIK_UPDATE_NOCHANGE_ALLOWLIST`) | ExceptionListTests and each list's own class | 12, 355 | yes | `permanent` | Exception lists kept as data files (#5828, below). The files stay while their guards do; the entries only fall. |
+
+### Catalog facts (#5973)
+
+Each fact has its own TSV path. Owner keys use the full SHA-256 of the exact UTF-8 declaration key. Row and node
+filenames use the catalog's existing IDs. Node claims name the contributing family, so two families can share a
+reading without editing the same file. Counts, examples, coverage and ranks are calculated from the current
+pool and proof records when the reports are made.
+
+`CatalogFactGuardTests` compares the expected path set and contents in PR and merge-queue CI. To update changed facts
+and prune obsolete ones, build the updated records and run `tools/catalog.sh --update-facts`. Run `tools/catalog.sh`
+to read the reports under `artifacts/catalog/`.
 
 ### Exception lists as data files (#5828)
 

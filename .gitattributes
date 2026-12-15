@@ -35,13 +35,7 @@ Majik.Core/CardData/Records/*.tsv                              merge=majik-rows
 # core.autocrlf says: snapshots, goldens, generated tables and the guards that
 # read source files see the bytes Linux CI sees.
 *                                                              text=auto eol=lf
-Majik.Core/CardData/Catalog/rows.tsv                         merge=majik-rows
-Majik.Core/CardData/Catalog/families.tsv                     merge=majik-rows
-Majik.Core/CardData/Catalog/nodes.tsv                        merge=majik-rows
-Majik.Core/CardData/Catalog/next.tsv                         merge=majik-rows
-Majik.Core/CardData/Catalog/pairs.tsv                        merge=majik-rows
-Majik.Core/CardData/Catalog/summary.tsv                      merge=majik-rows
-Majik.Core/CardData/Catalog/catalog-owners.tsv               merge=majik-rows
+Majik.Core/CardData/Catalog/Facts/*.tsv                      text eol=lf
 Majik.Core.Api.Tests/RulesMap/rules-map.tsv                  merge=majik-rows
 Majik.Core.Api.Tests/RulesMap/rule-owners.tsv                merge=majik-rows
 Majik.Core.Tests/Definitions/copied-registrations-other-kind.tsv merge=majik-rows

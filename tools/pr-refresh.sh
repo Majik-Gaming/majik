@@ -321,6 +321,34 @@ text_conflicts() {
     return $status
 }
 
+# A branch based before #5960 may still have hand-written owner changes. Resolve
+# them into declarations before the old export can be dropped from its merge.
+legacy_catalog_owner_changed() {
+    local main=$1 head=$2 base registry=Majik.Core.Api.Tests/Catalog/CatalogOwnerAttribute.cs
+    git -C "$ROOT" cat-file -e "$main:Majik.Core.Api.Tests/Catalog/CatalogFactGuardTests.cs" 2>/dev/null || return 1
+    base=$(git -C "$ROOT" merge-base "$main" "$head") || return 1
+    ! git -C "$ROOT" cat-file -e "$base:$registry" 2>/dev/null &&
+        ! git -C "$ROOT" diff --quiet "$base" "$head" -- Majik.Core/CardData/Catalog/catalog-owners.tsv
+}
+
+LEGACY_OWNER_MESSAGE='migrate hand-written catalog owners to CatalogOwner declarations before refreshing'
+
+retired_catalog_paths() {
+    table_rows | awk -F'|' '$1 == "catalog" && $4 == "old" { print $2 }'
+}
+
+# Retired catalog views must stay deleted even across a conflict-free merge.
+tracked_catalog_views() {
+    local repo=$1 tree=${2:-} paths=()
+    mapfile -t paths < <(retired_catalog_paths)
+    (("${#paths[@]}")) || return 0
+    if [[ -n $tree ]]; then
+        git -C "$repo" ls-tree -r --name-only "$tree" -- "${paths[@]}"
+    else
+        git -C "$repo" ls-files -- "${paths[@]}"
+    fi
+}
+
 # inputs_from_one_side <worktree> <main commit> — whether that holds for HEAD
 # and main. Non-zero when git cannot say.
 inputs_from_one_side() {
@@ -661,9 +689,13 @@ fetch_tips() {
 # is already in). Sets MERGE (current|refreshed|regenerated|conflict|failed),
 # MERGE_WHAT and MERGE_FILES (what was rewritten).
 merge_main() {
-    local branch=$1 mode=$2 main head wt path conflicted='' behind=1
+    local branch=$1 mode=$2 main head wt path views conflicted='' behind=1
     MERGE=failed MERGE_WHAT='' MERGE_FILES=''
     fetch_tips "$branch" || return
+    if legacy_catalog_owner_changed "$main" "$head"; then
+        MERGE=conflict MERGE_WHAT=$LEGACY_OWNER_MESSAGE
+        return
+    fi
 
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || behind=0
     if [[ $behind == 0 && $mode != force ]]; then
@@ -733,6 +765,12 @@ merge_main() {
         done < <(git -C "$wt" -c core.quotePath=false diff --name-only --diff-filter=U)
     fi
 
+    views=$(tracked_catalog_views "$wt") || return
+    if [[ -n $views ]]; then
+        MERGE=conflict MERGE_WHAT="retired catalog views are tracked: $(paste -sd' ' - <<<"$views")"
+        return
+    fi
+
     # A generated file that conflicted holds a mix of two sides, so it has to be
     # written; otherwise the guards are asked first. A forced run always writes.
     CHECK_FIRST=0
@@ -750,6 +788,11 @@ merge_main() {
         MERGE_FILES=$REGEN_FILES
     fi
     [[ -z $(git -C "$wt" ls-files -u) ]] || { MERGE=conflict; return; }
+    views=$(tracked_catalog_views "$wt") || return
+    if [[ -n $views ]]; then
+        MERGE=conflict MERGE_WHAT="regeneration restored retired catalog views: $(paste -sd' ' - <<<"$views")"
+        return
+    fi
     if [[ $behind == 0 && -z $MERGE_FILES ]]; then
         MERGE=current
         return
@@ -803,7 +846,7 @@ refresh_branch() {
 # the branch is never checked out, and the attributes and the merge driver are
 # those of this checkout (main's in CI), so nothing of the branch is run.
 refresh_rows() {
-    local branch=$1 main head status=0 conflicted path outside='' files tree who commit dry=''
+    local branch=$1 main head status=0 conflicted path outside='' files tree views who commit dry=''
     if protected_branch "$branch"; then report SKIPPED "($branch is never pushed to)"; return; fi
     fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
     ! git -C "$ROOT" merge-base --is-ancestor "$main" "$head" || { report SKIPPED "(up to date with main)"; return; }
@@ -822,6 +865,9 @@ refresh_rows() {
     # The paths go through the environment: Git Bash would rewrite them inside -c.
     tree=$(MAJIK_PYTHON=$PYTHON MAJIK_ROWS=$ROOT/scripts/merge-rows.py git -C "$ROOT"         -c merge.majik-rows.driver='"$MAJIK_PYTHON" -I "$MAJIK_ROWS" %O %A %B %P'         merge-tree --write-tree --no-messages "$head" "$main" 2>>"$LOG") ||
         { report SKIPPED "(both sides changed a row, run tools/pr-refresh.sh locally: $files)"; return; }
+    load_tables || { report NEEDS-AGENT "$TABLES_PROBLEM"; return; }
+    views=$(tracked_catalog_views "$ROOT" "$tree") || { report NEEDS-AGENT "could not inspect merged catalog paths"; return; }
+    [[ -z $views ]] || { report NEEDS-AGENT "retired catalog views are tracked: $(paste -sd' ' - <<<"$views")"; return; }
 
     who=$(git -C "$ROOT" var GIT_COMMITTER_IDENT) &&
         commit=$(git -C "$ROOT" commit-tree "$tree" -p "$head" -p "$main" -m "Merge branch 'main' into $branch"             -m "Generated tables merged row by row: $files" -m "Signed-off-by: ${who%>*}>" 2>>"$LOG") ||
@@ -915,6 +961,10 @@ leave_queue() {
 refresh_unmergeable() {
     local pr=$1 main head conflicted status=0 path outside='' note
     fetch_tips "$branch" || { report SKIPPED "($MERGE_WHAT)"; return; }
+    if legacy_catalog_owner_changed "$main" "$head"; then
+        report NEEDS-AGENT "$LEGACY_OWNER_MESSAGE"
+        return
+    fi
     conflicted=$(text_conflicts "$head" "$main") || status=$?
     ((status != 0)) || { report QUEUED "(unmergeable, no conflict with main)"; return; }
     ((status == 1)) || { report SKIPPED "(could not trial-merge main, see $LOG)"; return; }
@@ -1089,6 +1139,7 @@ main() {
     # A switch left in the caller's shell would make a guard write, not check.
     local left
     for left in $(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_'); do unset "$left"; done
+    unset MAJIK_CATALOG_OUT MAJIK_CATALOG_EVIDENCE
 
     local logs=${TMPDIR:-/tmp}/pr-refresh-logs
     mkdir -p "$logs"
