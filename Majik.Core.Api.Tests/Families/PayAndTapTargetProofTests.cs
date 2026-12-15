@@ -153,7 +153,8 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
     }
 
     internal static ActivatedAbility Ability(Permanent source) =>
-        source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.TargetRequests.Count == 1);
+        source.Abilities.OfType<ActivatedAbility>().Should()
+            .ContainSingle(ability => ability.TargetRequests.Count == 1, "the printed line gives the source a targeted ability").Which;
 
     internal static async Task Play(TestGame game, Player player, Permanent source, Permanent target, Permanent bystander, string mana)
     {

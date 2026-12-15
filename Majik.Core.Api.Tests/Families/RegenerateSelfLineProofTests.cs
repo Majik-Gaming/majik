@@ -103,17 +103,19 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 
     internal static string CardThatPrints(LineReading node) => Exemplars.Value[node];
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
         var creature = (Permanent)scene.Facts["creature"]!;
         var near = (List<Permanent>)scene.Facts["near"]!;
         var line = Family.TryRender(node)!;
         // The card's own ability where it prints this very line; a mutant's is bound from its line, as a text card binds it.
-        var ability = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line)
+        var printed = creature.Abilities.OfType<ActivatedAbility>().SingleOrDefault(a => a.Label == line);
+        if (omitLine && printed is not null) creature.RemoveAbility(printed);
+        var ability = omitLine ? null : printed
             ?? Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Host(node), out _)!.Bind(creature, you, line);
 
-        scene.Facts["near refused"] = !await game.ActivateAsync(you, ability);
+        scene.Facts["near refused"] = ability is null || !await game.ActivateAsync(you, ability);
         await game.ResolveAsync();
         foreach (var land in near.Where(l => !l.IsTapped)) land.Tap();
 
@@ -122,7 +124,7 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
         foreach (var way in (IReadOnlyList<IReadOnlyList<string>>)scene.Facts["ways"]!)
         {
             paid.AddRange(way.Select(land => (Permanent)game.Place(you, land)));
-            activations.Add(await game.ActivateAsync(you, ability));
+            activations.Add(ability is not null && await game.ActivateAsync(you, ability));
             await game.ResolveAsync();
         }
 

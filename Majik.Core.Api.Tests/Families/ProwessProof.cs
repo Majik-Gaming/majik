@@ -34,15 +34,16 @@ public sealed class ProwessProof : WholeLineProof<ProwessKeywordFamily>
     public override void Arrange(LineReading node, Scene scene) =>
         scene.Facts.Add(CaseKey, new ProwessCase(node, DefinitionOf(node)));
 
-    protected override async Task PlayReading(LineReading node, Scene scene)
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var games = (ProwessCase)scene.Facts[CaseKey]!;
-        var definition = node == games.Reading ? games.Definition : DefinitionOf(node);
+        var definition = omitLine ? CardDefinition.Creature(HostName, "{0}", 2, 2).Build()
+            : node == games.Reading ? games.Definition : DefinitionOf(node);
         await CastsANoncreatureSpell(scene, definition, InstancesOf(games.Reading), games.Checks);
 
         // The mutant gets the original's combat declarations, opponents and checks.
         var expected = KeywordsOf(games.Reading);
-        var removedFlying = expected.Contains("flying") && !KeywordsOf(node).Contains("flying");
+        var removedFlying = expected.Contains("flying") && (omitLine || !KeywordsOf(node).Contains("flying"));
         var subject = new CombatSubject(HostName, Variant.Plain, expected.Contains, true, definition, games.Checks, removedFlying);
         foreach (var keyword in expected.Where(ProwessKeywordFamily.Companions.Contains)) await Plays(subject, keyword);
     }
