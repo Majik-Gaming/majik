@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of tools/pr-shepherd.sh (#5369): canned GraphQL answers, and stand-ins for
-# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about a minute.
+# gh, pr-refresh.sh and sleep. No network, nothing written to GitHub, about ten minutes.
 #   tools/pr-shepherd.tests.sh
 set -uo pipefail
 
@@ -119,7 +119,7 @@ NOW=1800000000
 # n; draft; auto; queue; queue_state; position; labels; mergeable; mss; committed (seconds ago); updated;
 # contexts ([name, status, conclusion]); comments (a body, or [body, posted seconds ago,
 # edited seconds ago], or {body, posted, assoc} for an author association other than
-# MEMBER); event ([type, reason, seconds ago]).
+# MEMBER); event ([type, reason, seconds ago]); labelled ([label, seconds ago]).
 cat >"$T/world.py" <<'EOF'
 import json, sys
 from datetime import datetime, timezone
@@ -155,6 +155,7 @@ for p in json.load(sys.stdin):
         'number': p['n'], 'title': 't', 'headRefOid': p.get('sha', '%040d' % p['n']),
         'baseRefName': p.get('base', 'main'), 'isMergeQueueEnabled': p.get('enabled', True),
         'isCrossRepository': p.get('fork', False),
+        'labelled': {'nodes': [{'createdAt': iso(ago), 'label': {'name': name}} for name, ago in p.get('labelled', [['hold', 150000]])]},
         'changes': {'nodes': [{'__typename':'HeadRefForcePushedEvent', 'createdAt':iso(p['force'])}] if 'force' in p else events if event and event[0] == 'REMOVED' else []},
         'isDraft': p.get('draft', False), 'mergeable': p.get('mergeable', 'MERGEABLE'),
         'mergeStateStatus': p.get('mss', 'BLOCKED'), 'updatedAt': iso(p.get('updated', 100000)),
@@ -2315,6 +2316,8 @@ check "exactly one merge call" test "$(merged_calls)" == 1
 check "no label, no comment" uncalled "issues/301/comments"
 check "one GraphQL call and the same 90 s rule" test "$(cat "$FAKE_GH/graphql-count")" == 1
 check "the poll reads the comment's author association and time" grep -q 'authorAssociation' "$FAKE_GH/queries"
+check "the events that cancel an approval" grep -q 'REOPENED_EVENT' "$FAKE_GH/queries"
+check "and when labels were put on" grep -qF 'labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT])' "$FAKE_GH/queries"
 check "approved, green and enqueued is QUIET (no agent to wake)" test "${OUT##*$'\n'}" == QUIET
 shep --once
 check "a second pass for the same head enqueues nothing again" test "$(merged_calls)" == 1
@@ -2570,6 +2573,87 @@ check "no indirect enqueue via the drop handler" uncalled "refresh "
 world "$(apr 316 '"labels":[],"comments":[],"event":["REMOVED","failed",600]')"
 shep --once
 check "a deleted approval cannot switch on legacy retries" uncalled "refresh "
+
+# A head is enqueued once, but every later drop of it is said: a session that queued it
+# again by hand would otherwise wait for a merge that is not coming.
+world "$(apr 316 '"labels":[],"event":["REMOVED","failed",500]')"
+loop 2
+check "a second drop of the same head is a second event" test "$(event_count 'NOT-ENQUEUED 316 ')" == 2
+world "$(apr 316 '"event":["REMOVED","failed",400],"comments":[["'"$(approved_body "$(sha_of 316)")"'",100,100]]')"
+loop 2
+check "a fresh approval of a head enqueued before is answered, not ignored" test "$(event_count 'NOT-ENQUEUED 316 approved again')" == 1
+check "and not enqueued a second time" test "$(merged_calls)" == 1
+# An approval of an older head, queued by hand since: the drop is said as well.
+fresh
+world "$(apr 316 '"labels":[],"sha":"'"$(other_sha 6)"'"')"
+loop 1
+world "$(apr 316 '"labels":[],"sha":"'"$(other_sha 6)"'","event":["REMOVED","failed_checks",600]')"
+loop 2
+check "a drop is said although the same reason was said before it" test "$(event_count 'NOT-ENQUEUED 316 .*(left the queue: failed_checks)$')" == 1
+check "with no indirect enqueue" uncalled "refresh "
+# GitHub removes a merged entry a second before the pull request reads as merged.
+fresh
+world "$(apr 316)"
+loop 1
+world "$(apr 316 '"labels":[],"event":["REMOVED","merged",1]')"
+loop 1
+check "a merge in progress is no drop" test "$(event_count 'NOT-ENQUEUED 316 ')" == 0
+# Auto-merge switched off without a queue entry leaves no removal behind.
+world "$(apr 316 '"labels":[]')"
+loop 1
+check "just enqueued: GitHub gets time to show the entry" test "$(event_count 'NOT-ENQUEUED 316 ')" == 0
+now_is $((NOW + 400))
+loop 2
+check "enqueued, and later neither queued nor auto-merge: said once" test "$(event_count 'NOT-ENQUEUED 316 was enqueued')" == 1
+check "and never enqueued again" test "$(merged_calls)" == 1
+now_is 1800000000
+
+# A hold put on after the approval is somebody's stop, not the reviewer's leftover.
+fresh
+world "$(apr 322 '"labelled":[["hold",150000],["hold",50]]')"
+loop 2
+check "a hold newer than the approval stops it" no_merge
+check "and is left on" no_hold_delete
+check "said once" test "$(event_count 'NOT-ENQUEUED 322 hold was put on after the approval')" == 1
+world "$(apr 322 '"labels":[],"labelled":[["hold",50]]')"
+loop 1
+check "taking that hold off lets it go" called "pr merge 322"
+fresh
+world "$(apr 322 '"labelled":[["hold",150000],["ci",50]]')"
+shep --once
+check "another label after the approval is no stop" called "pr merge 322"
+fresh
+world "$(apr 322 '"labelled":['"$(printf '["ci",50],%.0s' {1..19})"'["ci",50]]')"
+shep --once
+check "more label events than the poll reads: not assumed" no_merge
+
+# The labels and checks of a poll are old after a long refresh: approved heads go first.
+fresh
+world '[{"n":323,"auto":true,"mergeable":"CONFLICTING","mss":"DIRTY","committed":900,"updated":900,"contexts":[]},'"$(apr 324 | sed 's/^.//')"
+echo "REFRESHED 323 (merged main)" >"$FAKE_GH/refresh-323"
+shep --once
+check "an approved head is enqueued before a refresh starts" test "$(grep -nE '^(pr merge|refresh)' "$FAKE_GH/calls" | head -1 | cut -d: -f2 | cut -c1-12)" == "pr merge 324"
+check "and the refresh still runs" called "refresh --rerun-flaky 323"
+
+# Without a hold there is no quiet timer, so an endless wait is said here.
+fresh
+world "$(apr 325 '"labels":[],"contexts":'"$CI_GREEN")"
+loop 2
+check "an approved head that waits for hours is said once" test "$(event_count 'NOT-ENQUEUED 325 approved, but still waiting')" == 1
+fresh
+world "$(apr 325 '"labels":[],"contexts":'"$CI_GREEN"',"comments":[["'"$(approved_body "$(sha_of 325)")"'",600,600]]')"
+loop 2
+check "a wait of ten minutes is not" test -z "$(events)"
+
+# Text others write reaches neither a shell nor a command line.
+fresh
+# shellcheck disable=SC2016  # the point: it must stay unexpanded
+evil='$(touch '$T/owned')`touch '$T/owned'`;x'
+world "$(apr 326 '"contexts":'"${APPROVAL_GREEN%]},[\"$evil\",\"COMPLETED\",\"FAILURE\"]]")"
+loop 1
+check "a check name is data" test ! -e "$T/owned"
+# shellcheck disable=SC2016
+check "and is printed as it is" test "$(event_count 'NOT-ENQUEUED 326 checks failed on the approved head: \$(touch')" == 1
 
 # A merge call that fails: retried after 5 minutes, then reported once; the hold stays.
 fresh

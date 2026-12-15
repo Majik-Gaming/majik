@@ -51,7 +51,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `UNMERGEABLE` | Its merge queue entry is `UNMERGEABLE`, seen for 3 minutes | runs `pr-refresh.sh`, which trial-merges `main`: generated tables only in conflict are rebuilt (out of the queue, pushed, auto-merge set again); any other conflict gets the label, naming the files; so does an entry that merges cleanly with `main`. One behind other entries with no conflict with `main` waits for them, an hour at most. One that left the queue during the refresh and was not queued again gets the label |
 | `REFRESHED` | `pr-refresh.sh` pushed, re-ran or re-enqueued it | nothing more |
 | `ENQUEUED` | A reviewer's recorded approval names the current head, every check on it is green and GitHub reports it `MERGEABLE` ([approved heads](#approved-heads)) | `gh pr merge <N> --squash --auto --match-head-commit <head>`, then removes the label `hold` if it is on; one event per head |
-| `NOT-ENQUEUED` | The record, target or history is insufficient, or the head is blocked by a draft, push, failure, conflict, `needs-agent`, queue removal or exhausted retries | nothing; one event per head and reason |
+| `NOT-ENQUEUED` | The record, target or history is insufficient, or the head is blocked by a draft, push, failure, conflict, `needs-agent`, a `hold` newer than the approval, queue removal or exhausted retries | nothing; one event per head and reason, and per queue removal |
 | `NEEDS-AGENT` | Carries the label (just now or earlier) | nothing: an agent has it. After `--quiet-after` minutes (45) with no new commit and no new or edited comment, it wakes the session again (below) |
 
 A comment and label are added once for each head commit (a hidden marker
@@ -176,8 +176,11 @@ Finish any refreshes and pushes, review the resulting head and get its SHA with
   does not identify an agent. Builders must never post either record.
 - The poll reads the comments, labels and timeline in the same query. The approval must
   match the head and must not predate the commit. Its creation time must strictly follow
-  any queue removal, head force push or restoration, base change and ready-for-review
-  event. Even a force push back to an approved SHA requires another approval.
+  any queue removal, head force push or restoration, reopening, base change and
+  ready-for-review event. Even a force push back to an approved SHA requires another approval.
+- A `hold` that was on before the approval is the review's own and does not stop it. A `hold`
+  put on after the approval does: the watcher leaves it on and says so. Remove it, or approve
+  again, to let the pull request go.
 - Only same-repository PRs targeting the enabled `main` queue in `Majik-Gaming/majik`
   qualify. The PR must be out of draft and `MERGEABLE` without conflict. All labels must
   fit the poll. There must be no `needs-agent`, auto-merge request or queue entry.
@@ -189,12 +192,16 @@ Finish any refreshes and pushes, review the resulting head and get its SHA with
 
 The watcher runs `gh pr merge <N> -R Majik-Gaming/majik --squash --auto --match-head-commit <sha>`.
 Only a successful command allows removal of `hold`. The SHA guards against a racing push.
-The other conditions reflect the poll snapshot. To withdraw before enqueue, apply
-`needs-agent`, delete all applicable approvals and check the queue separately. Changing
-a comment cannot undo an issued merge request.
+The other conditions reflect the poll snapshot, so approved heads are handled before
+any refresh of the same pass. To withdraw before enqueue, put `hold` on again (remove it
+first if it is on) or apply `needs-agent`, and check the queue separately. Changing a
+comment cannot undo an issued merge request.
 
 The loop writes `ENQUEUED` once per PR and SHA on success, including any problem removing
-`hold`. A refusal writes `NOT-ENQUEUED` once per head and reason. If older comments are
+`hold`. A refusal writes `NOT-ENQUEUED` once per head and reason, and again for each later
+queue removal. It is also said when an enqueued head has neither a queue entry nor
+auto-merge after 5 minutes, when a head enqueued before is approved again (enqueue that one
+by hand), and when an approved head without `hold` still waits after an hour. If older comments are
 unavailable, check the review and post fresh records if needed. A rate limit stops the
 watcher. Other failures get at most three attempts per head, five minutes apart. This
 budget and successful enqueues survive normal state pruning and restarts. A drop after

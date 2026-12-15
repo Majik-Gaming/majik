@@ -75,7 +75,8 @@
 # main queue is eligible, never forks. A pull request out of draft that has
 # no auto-merge, no queue entry and no needs-agent, whose approval names exactly
 # its current head (a later push makes the comment name another head and cancels it),
-# newer than a removal, force push, restore, base change or ready event, whose
+# newer than a removal, force push, restore, reopen, base change or ready event and
+# than the last time "hold" was put on (a hold put on later is a stop), whose
 # checks are all green (including client-contract) and that GitHub reports
 # MERGEABLE, gets ENQUEUED: "gh pr merge <N> --squash --auto --match-head-commit
 # <sha>", the queue's own call and the engine's only merge path, then the label
@@ -84,8 +85,10 @@
 # then said once. Running checks and unknown mergeability are waits, not decisions.
 # NOT-ENQUEUED says why not, once per head and reason, and leaves "hold" as it is: a
 # draft; the approval names another head (a push followed it); checks failed (named);
-# conflicts with main; labelled needs-agent; the approval predates a queue removal;
-# or three failed calls. A dry run decides and prints and writes nothing.
+# conflicts with main; labelled needs-agent; hold put on after the approval; the
+# approval predates a queue removal; it left the queue (said for each removal); or
+# three failed calls. Approved heads are handled first in a pass. A dry run decides
+# and prints and writes nothing.
 #
 # A pull request is watched when it is open, not a draft, and has auto-merge on,
 # a merge queue entry or the label "shepherd" (put the label on a pull request
@@ -630,6 +633,7 @@ def route_for(pr):
 # supersedes earlier ones, even when the branch returns to an earlier commit.
 APPROVAL = re.compile(r'<!-- review:approved ([0-9a-fA-F]{40}) -->(?=\r?\n|\Z)')
 APPROVERS = ('OWNER', 'MEMBER', 'COLLABORATOR')
+HOLDS_READ = 20   # the label events the poll reads: all newer than the approval is unknown
 
 def approval_of(pr):
     start = approval = None
@@ -685,8 +689,12 @@ def epoch(text):
 def clean(text):
     return re.sub(r'[\x00-\x1f]+', ' ', str(text)).strip()
 
+# Approved heads are printed, and so enqueued, before anything else: a refresh can run
+# for many minutes, and the labels and checks read by this poll would be old after it.
+enqueues, lines = [], []
 def out(*fields):
-    print(US.join(clean(x) for x in fields))
+    text = US.join(clean(x) for x in fields)
+    (enqueues if len(fields) > 4 and fields[4].startswith('approve:') else lines).append(text)
 
 def short(sha):
     return sha[:7]
@@ -837,15 +845,31 @@ for pr in (node for page in prs for node in page['nodes']):
     # A drop used to go straight to pr-refresh.sh, which can itself re-enqueue
     # or push. Removing hold on success must not open that second path.
     managed = approval or num in enqueued_prs
+    removed_at = epoch(events[0]['createdAt']) if removed_before else 0
+    removed_why = clean(events[0].get('reason') or 'no reason given') if removed_before else ''
+    # A merge takes the entry out of the queue a moment before the state flips.
+    if managed and removed_why.lower() == 'merged':
+        out('PR', num, 'WAITING', '(merged; GitHub still lists it as open)', 'none', sha, '', '0')
+        continue
     truncated = pr['comments']['pageInfo']['hasPreviousPage'] and not pr['isDraft'] and (held or reviewed or removed_before)
     if not auto and queue is None and (approval or truncated or (managed and removed_before)):
         def note(slug, text):
+            # Each drop is said, also when the same head or reason was reported before it.
+            if removed_before:
+                slug += '-%d' % removed_at
+                text += ' (left the queue: %s)' % removed_why
             if 'approval-note:%s:%d:%s' % (slug, num, sha) not in state:
                 out('PR', num, 'NOT-ENQUEUED', text, 'note:' + slug, sha, text, '0')
         changes = pr['changes']['nodes']
+        # Labels put on since the approval: a hold among them is somebody's stop.
+        holds = [h for h in pr['labelled']['nodes'] if approval and epoch(h['createdAt']) >= approved_at]
         if enqueued:
             if removed_before:
                 note('removed', 'left the queue after enqueue: check the failed run or manual removal before retrying')
+                if approval and approved_at > removed_at:
+                    note('again', 'approved again, but a head is enqueued once only: enqueue it by hand (%s)' % short(sha))
+            elif now - max(state['enqueued:%d:%s' % (num, sha)]) >= retry_after:
+                note('unqueued', 'was enqueued, but has no queue entry and auto-merge is off: check who switched it off')
         elif not approval:
             if truncated:
                 note('window', 'older comments unavailable: check the review and post fresh records if needed')
@@ -866,10 +890,12 @@ for pr in (node for page in prs for node in page['nodes']):
             note('needs-agent', 'labelled needs-agent: an agent has it (approved head %s)' % short(sha))
         elif conflicting:
             note('conflict', 'conflicts with main: refresh it, then a reviewer approves the new head (%s)' % short(sha))
-        elif removed_before and approved_at <= epoch(events[0]['createdAt']):
+        elif removed_before and approved_at <= removed_at:
             note('removed', "the approval is older than the merge queue's removal of it: approve the head again (%s)" % short(sha))
         elif changes and approved_at <= epoch(changes[0]['createdAt']):
-            note('changed', 'approval must follow the last force push, restore, base change, ready or removal event')
+            note('changed', 'approval must follow the last force push, restore, reopen, base change, ready or removal event')
+        elif held and (any(h['label']['name'] == hold_label for h in holds) or len(holds) == HOLDS_READ):
+            note('hold', 'hold was put on after the approval: remove it, or approve again (%s)' % short(sha))
         elif commit and commit['oid'] == sha and approved_at < epoch(commit['committedDate']):
             note('predates', 'approval predates the head commit: check the commit clock and approve again')
         elif commit and commit['oid'] == sha:
@@ -891,6 +917,9 @@ for pr in (node for page in prs for node in page['nodes']):
                     out('PR', num, 'ENQUEUED', 'approved head %s is green and mergeable' % short(sha),
                         'approve:' + ('hold' if held else 'free'), sha, short(sha), '0')
                 continue
+            elif not held and now - max(approved_at, epoch(commit['committedDate'])) >= 3 * unqueued_after:
+                # One with hold has the quiet timer below.
+                note('waiting', 'approved, but still waiting after an hour: checks are missing or running, or mergeability is unknown')
         # Held/draft PRs still take their usual HELD, READY and quiet-wake paths.
         if not held and not pr['isDraft'] and (managed or removed_before) and needs_label not in labels:
             continue
@@ -1179,6 +1208,9 @@ for num in sorted((explicit | named | tracked) - seen_numbers):
     if loop and reported(num):
         continue
     out('PR', num, 'GONE', '(not open)', 'none', '', '', 'named' if num in named or num in tracked else '0')
+
+for text in enqueues + lines:
+    print(text)
 PY
 }
 
@@ -1492,11 +1524,15 @@ pass() {
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
                 }
+                labelled: timelineItems(last: 20, itemTypes: [LABELED_EVENT]) {
+                  nodes { ... on LabeledEvent { createdAt label { name } } }
+                }
                 changes: timelineItems(last: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT, HEAD_REF_RESTORED_EVENT,
-                    BASE_REF_CHANGED_EVENT, READY_FOR_REVIEW_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
+                    REOPENED_EVENT, BASE_REF_CHANGED_EVENT, READY_FOR_REVIEW_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes {
                     ... on HeadRefForcePushedEvent { createdAt }
                     ... on HeadRefRestoredEvent { createdAt }
+                    ... on ReopenedEvent { createdAt }
                     ... on BaseRefChangedEvent { createdAt }
                     ... on ReadyForReviewEvent { createdAt }
                     ... on RemovedFromMergeQueueEvent { createdAt }
