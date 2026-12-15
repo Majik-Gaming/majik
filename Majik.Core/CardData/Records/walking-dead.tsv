@@ -1,0 +1,4 @@
+card	line	proved by	text
+Walking Dead	hash	3d6a39a07ca7f119	
+Walking Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 1/1
+Walking Dead	1	family:regenerate-self({B})	{B}: Regenerate this creature.

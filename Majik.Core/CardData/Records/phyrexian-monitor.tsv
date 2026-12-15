@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Monitor	hash	d78f6090678e3303	
+Phyrexian Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Skeleton 2/2
+Phyrexian Monitor	1	family:regenerate-self({B})	{B}: Regenerate this creature.

@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -33,18 +36,20 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily
         line.Contains(Verb, StringComparison.Ordinal) && Parse(line, card) is not null;
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        Parse(text, card) is { } read ? new LineReading(Name, read.Cost, read.Self) : null;
+        Parse(text, card) is { } read ? new LineReading(Name, read.Cost, read.Self, read.PrintedName) : null;
 
-    private static (string Cost, string Self)? Parse(string text, CardEntity? card)
+    private static (string Cost, string Self, string? PrintedName)? Parse(string text, CardEntity? card)
     {
         if (card is null) return null;
         var line = LineText.Bare(text);
         if (Printed().Match(Normalised(line, card)) is not { Success: true } m) return null;
         var cost = m.Groups["cost"].Value;
-        if (!Families.ManaCostFamily.IsCost(cost) || IsInASection(card, line)) return null;
+        if (!ManaCostFamily.IsCost(cost) || IsInASection(card, line)) return null;
         // Normalising writes "this creature" as the mark too: the words of the line say which it was.
         var printed = line[(line.IndexOf(Verb, StringComparison.Ordinal) + Verb.Length)..^1];
-        return (cost, printed.StartsWith("this ", StringComparison.Ordinal) ? printed : OwnName);
+        return printed.StartsWith("this ", StringComparison.Ordinal)
+            ? (cost, printed, null)
+            : (cost, OwnName, printed);
     }
 
     // CR 711.2 — a line of a level band is only the card's while the level is in the band.
@@ -54,13 +59,27 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily
         return printed.Count > 0 && printed.All(l => l.Section.Kind != SectionKind.None);
     }
 
+    private static string? Reference(LineReading reading) => reading.Self switch
+    {
+        OwnName when reading.Rest is { Length: > 0 } name => name,
+        { } self when reading.Rest is null && self.StartsWith("this ", StringComparison.Ordinal) => self,
+        _ => null,
+    };
+
     protected override string? PrintLine(LineReading reading) =>
-        Families.ManaCostFamily.IsCost(reading.Parameters) && reading.Rest is null
-        && reading.Self is { } self && (self == OwnName || self.StartsWith("this ", StringComparison.Ordinal))
-            ? $"{reading.Parameters}{Verb}{self}."
+        ManaCostFamily.IsCost(reading.Parameters) && Reference(reading) is { } reference
+            ? $"{reading.Parameters}{Verb}{reference}."
             : null;
 
-    protected override string? SelfOf(CardEntity? card) =>
-        card is null ? null
-        : PrintedLines.Of(card).Select(l => Parse(l.Text, card)).FirstOrDefault(r => r is not null)?.Self ?? OwnName;
+    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
+        card is null ? null : PrintedLines.Of(card).Select(line => Read(card, line.RecordText))
+            .FirstOrDefault(reading => reading is not null && Cite(reading) == citation);
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        reading.Family == Name && ManaCostFamily.IsCost(reading.Parameters) && Reference(reading) is { } reference
+            ? Seq.Of<AbilityDef>(Frame(reading.Parameters, RegenerateEffectFamily.Self(reference)))
+            : null;
+
+    internal static ActivatedAbilityDef Frame(string mana, Affected.ThisObject self) =>
+        new(Seq.Of<CostDef>(new CostDef.Mana(mana)), default, new EffectDef.Regenerate(self), TimingDef.AnyTime);
 }

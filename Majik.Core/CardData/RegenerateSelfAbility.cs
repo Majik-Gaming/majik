@@ -1,5 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 
@@ -18,6 +20,6 @@ internal static class RegenerateSelfAbility
     /// <summary>The ability <paramref name="card"/> prints, paid with <paramref name="cost"/> mana. <paramref name="self"/> is
     /// what the printed line calls the card (CR 201.5).</summary>
     internal static ActivatedAbility Printed(ICard card, Player owner, string cost, string self = "this creature") =>
-        new ActivatedAbilityDef(new Seq<CostDef>([new CostDef.Mana(cost)]), Seq<Targeting.TargetSpec>.Empty, Effect, TimingDef.AnyTime)
+        RegenerateSelfFamily.Frame(cost, RegenerateEffectFamily.Self(self))
             .Bind(card, owner, $"{cost}: Regenerate {self}.");
 }
