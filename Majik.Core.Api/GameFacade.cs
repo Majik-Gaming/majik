@@ -1307,7 +1307,7 @@ public sealed partial class GameFacade : IDisposable
         try
         {
             ct.ThrowIfCancellationRequested();
-            facade._replayPrompt = p => channel.Writer.TryWrite(p);
+            using var sub = facade.SubscribePrompts(p => channel.Writer.TryWrite(p));
 
             var cursor = new ReplayCursor(facade, log);
             await cursor.BeforeStartAsync().ConfigureAwait(false);
@@ -1404,7 +1404,6 @@ public sealed partial class GameFacade : IDisposable
         {
             facade._game.ReplayDeparture = null;
             facade._game.RecordDeparture = facade.Seats.Count > 2 ? facade._log.AppendDeparture : null;
-            facade._replayPrompt = null;
             channel.Writer.TryComplete();
             facade._suppressEventFanout = false;
         }
@@ -1668,7 +1667,6 @@ public sealed partial class GameFacade : IDisposable
     }
 
     private readonly List<Action<PromptDto>> _promptSubscribers = new();
-    private Action<PromptDto>? _replayPrompt;
 
     /// <summary>
     /// A seat's agent is about to wait (engine flow). In order:
@@ -1696,15 +1694,17 @@ public sealed partial class GameFacade : IDisposable
         var previousSignal = Interlocked.Exchange(ref _nextPromptSignal, NewSignal());
         Action<PromptDto>[] observers;
         lock (_promptSubscribers) observers = _promptSubscribers.ToArray();
+        // CR 104.3a: an observer's concession retires the offer for the rest.
+        // Ask whether the seat is closed, not whether it lost: a closed seat's
+        // prompts are answered by its agent, while the engine still waits on one
+        // put to a two-seat loser by the same check that made them lose (CR 704.3).
+        var agent = _seatsById[player.Id].Remote;
         foreach (var observer in observers)
         {
-            if (!player.IsInGame || _game.Services.Decisions.OfferWithdrawn) break;
+            if (agent.IsClosed || _game.Services.Decisions.OfferWithdrawn) break;
             try { RunOffEngineFlow(() => observer(prompt)); }
             catch { /* one observer's fault must not starve the others or the engine */ }
         }
-        // Host recovery consumes the saved command log. It may need to settle
-        // an opening decision even when the seat has already been marked lost.
-        if (!_game.Services.Decisions.OfferWithdrawn) _replayPrompt?.Invoke(prompt);
         previousSignal.TrySetResult(true);
     }
 

@@ -450,19 +450,16 @@ public class SnapshotReplayTests
         using var original = Position();
         var snapshot = WithMulligans(original, new PassPriorityCommand { PlayerId = original.Alice.Id });
         GameFacade? partial = null;
-        List<Guid> seen = [];
 
         var restore = GameFacade.FromSnapshot(snapshot, Position, onFacadeCreated: facade =>
         {
             partial = facade;
             facade.Bob.MarkLost();
-            facade.SubscribePrompts(p => seen.Add(p.PlayerId));
         });
 
         var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => restore.WaitAsync(HangGuard.Bound));
         Assert.Equal("Game ended before command 3 (PassPriorityCommand).", failure.Message);
         Assert.True(partial!.FullGameTask!.IsCompletedSuccessfully);
-        Assert.DoesNotContain(partial.Bob.Id, seen);
     }
 
     [Theory]

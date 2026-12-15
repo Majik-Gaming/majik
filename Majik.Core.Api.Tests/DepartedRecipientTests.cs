@@ -309,6 +309,52 @@ public sealed class DepartedRecipientTests
         (await table.FullGameTask!).TurnsPlayed.Should().Be(2);
     }
 
+    // CR 704.3: one pass checks for a loss and the legend rule together, so a
+    // seat can lose and still be put a question. A two-seat table closes no seat
+    // for that loss: a prompt the engine waits on has to reach somebody.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ALossInTheSamePassAsALegendChoiceDoesNotStallTheGame(int seats)
+    {
+        using var table = GameFacade.Create(FacadeSeats.Table(seats));
+        var (loser, owner) = (table.Seats[0], table.Seats[1]);
+        await table.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(6052));
+        var arranged = false;
+        table.EventBus.Subscribe<PriorityReceivedEvent>(_ =>
+        {
+            if (arranged) return;
+            arranged = true;
+            for (var i = 0; i < 2; i++)
+            {
+                var legend = new Creature("Twice-named", "{1}", 1, 1);
+                legend.SetPrintedSupertypes([CardSupertype.Legendary]);
+                legend.SetOwner(loser);
+                table.Place(loser, legend, ZoneType.Battlefield);
+            }
+            loser.LoseLife(loser.LifeTotal);
+        });
+        List<Guid> askedAfterLoss = [];
+        using var prompts = table.SubscribePrompts(p =>
+        {
+            if (!loser.HasLost) return;
+            askedAfterLoss.Add(p.PlayerId);
+            AssertHiddenHand(table.GetStateFor(loser.Id)!, owner);
+            if (p.PlayerId == loser.Id)
+                _ = table.SubmitAsync(new ChoiceCommand(p.ChoiceView!.Kind, [p.Candidates![0].InstanceId]) { PlayerId = loser.Id });
+        });
+        foreach (var seat in table.Seats)
+            await table.SubmitAsync(new MulliganCommand(true) { PlayerId = seat.Id }).WaitAsync(HangGuard.Bound);
+
+        loser.HasLost.Should().BeTrue();
+        if (seats > 2)
+        {
+            askedAfterLoss.Should().NotBeEmpty().And.NotContain(loser.Id);
+            return;
+        }
+        (await table.FullGameTask!.WaitAsync(HangGuard.Bound)).Winner.Should().BeSameAs(owner);
+    }
+
     [Fact]
     public async Task ASecondObserverDoesNotReceiveAPromptForASeatThatConcedesInTheFirst()
     {
