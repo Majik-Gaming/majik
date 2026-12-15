@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tyrranax	hash	98994b71ebb77f94	
+Tyrranax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dinosaur Beast 5/4
+Tyrranax	1	family:self-pt-trade({1}{G};-1;+1)	{1}{G}: This creature gets -1/+1 until end of turn.

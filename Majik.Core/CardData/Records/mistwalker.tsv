@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mistwalker	hash	4b22cbf2e63109a0	
+Mistwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Shapeshifter 1/4
+Mistwalker	1	family:changeling(changeling)	Changeling
+Mistwalker	2	family:combat-keyword(flying)	Flying
+Mistwalker	3	family:self-pt-trade({1}{U};+1;-1)	{1}{U}: This creature gets +1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hermitic Nautilus	hash	518eb0e454f0ef92	
+Hermitic Nautilus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Artifact Creature — Nautilus 1/4
+Hermitic Nautilus	1	family:combat-keyword(vigilance)	Vigilance
+Hermitic Nautilus	2	family:self-pt-trade({1}{U};+3;-3)	{1}{U}: This creature gets +3/-3 until end of turn.

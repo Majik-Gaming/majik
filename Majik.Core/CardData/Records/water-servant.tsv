@@ -1,0 +1,5 @@
+card	line	proved by	text
+Water Servant	hash	c650a188de1e2b4c	
+Water Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Elemental 3/4
+Water Servant	1	family:self-pt-trade({U};+1;-1)	{U}: This creature gets +1/-1 until end of turn.
+Water Servant	2	family:self-pt-trade({U};-1;+1)	{U}: This creature gets -1/+1 until end of turn.

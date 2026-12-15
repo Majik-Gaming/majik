@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yavimaya Ancients	hash	5f930102df3be6a3	
+Yavimaya Ancients	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Treefolk 2/7
+Yavimaya Ancients	1	family:self-pt-trade({G};+1;-2)	{G}: This creature gets +1/-2 until end of turn.

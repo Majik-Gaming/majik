@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scion of Glaciers	hash	5b07171e90f5b916	
+Scion of Glaciers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Elemental 2/5
+Scion of Glaciers	1	family:self-pt-trade({U};+1;-1)	{U}: This creature gets +1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowstone Kavu	hash	4736b1790adbcf8a	
+Flowstone Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu 2/3
+Flowstone Kavu	1	family:combat-keyword(menace)	Menace
+Flowstone Kavu	2	family:self-pt-trade({R};+1;-1)	{R}: This creature gets +1/-1 until end of turn.

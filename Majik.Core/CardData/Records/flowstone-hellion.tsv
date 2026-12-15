@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flowstone Hellion	hash	2a6a69bf1f4d4221	
+Flowstone Hellion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Hellion Beast 3/3
+Flowstone Hellion	1	family:combat-keyword(haste)	Haste
+Flowstone Hellion	2	family:self-pt-trade({0};+1;-1)	{0}: This creature gets +1/-1 until end of turn.
