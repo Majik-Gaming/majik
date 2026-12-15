@@ -1,0 +1,25 @@
+# Which changes need the architect (#204): the umbrella CLAUDE.md list of crucial or complex
+# pull requests, as paths of this repository. tools/pr-shepherd.sh reads it for a pull request it
+# reports READY: the first row that matches a changed file routes it to the architect, no match to
+# the reviewer. Change it with that list. Tab separated: a Python regex over the path, then what it is.
+# tools/pr-shepherd.tests.sh fails when a row matches no tracked file.
+^Majik\.Core\.Api/.*\.cs$	the engine API the client uses
+^Majik\.Server/.*\.cs$	networking and online play
+^Majik\.Core/Stack/.*\.cs$	the stack
+^Majik\.Core/Game/.*\.cs$	casting, activating, priority and turns
+^Majik\.Core/Spells/.*\.cs$	spells on the stack
+^Majik\.Core/Rules/.*\.cs$	state-based actions and legality
+^Majik\.Core/Layers/.*\.cs$	layers
+^Majik\.Core/Combat/.*\.cs$	combat
+^Majik\.Core/Targeting/.*\.cs$	targeting
+^Majik\.Core/(Mana|Payments|Costs)/.*\.cs$	mana, costs and payment
+^Majik\.Core/(Zones|Services)/.*\.cs$	zones and the shared services
+^Majik\.Core/Decisions/.*\.cs$	how a seat is asked
+^Majik\.Core/Players/Agents/(IPlayerAgent|[A-Za-z]*Request)\.cs$	what a seat is asked
+^Majik\.Core/Events/(I?EventBus|EventBusRegistry)\.cs$	the event bus
+^Majik\.Core/Abilities/(TriggerManager[A-Za-z]*|Triggers|TriggeredAbility|DelayedTriggeredAbility|StaticAbilityManager|ResolutionContext|ActivatedAbility|ManaAbility)\.cs$	how abilities work
+^Majik\.Core/Effects/([A-Za-z]*Replacement[A-Za-z]*|ContinuousEffect[A-Za-z.]*|Layer|[A-Za-z]+Intent|DamageFunnel)\.cs$	replacement and continuous effects
+^Majik\.Core/Cards/(Card|Permanent|PermanentState|ObjectState|ObjectRef|TrackedObject|LastKnownStore)(\.[A-Za-z]+)?\.cs$	what an object is
+^Majik\.Core/Simulation/.*\.cs$	game copies
+^Majik\.Core/Primitives/.*\.cs$	shared resolution primitives
+^Majik\.Core/(Definitions/.*|CardData/Definitions/CardDefRuntime)\.cs$	the definition model cards are built from
