@@ -1,9 +1,11 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -23,7 +25,7 @@ namespace Majik.Core.Tests.Simulation;
 public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper output)
 {
     [Fact]
-    public void NoPrintedRegistrationOfAnImplementedPermanent_IsInForceWhileItIsFaceDown()
+    public async Task NoPrintedRegistrationOfAnImplementedPermanent_IsInForceWhileItIsFaceDown()
     {
         var names = EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue)
             .Where(card => card.IsImplemented).Select(card => card.Name)
@@ -35,11 +37,9 @@ public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper ou
         var notPlaced = new List<string>();
         foreach (var name in names)
         {
-            // #4469 — a reversible card's row ("Forest // Forest") builds a card that cannot be copied at all.
-            if (name.Split(" // ") is [var front, var back] && front == back) continue;
             try
             {
-                if (Check(name, failures)) checkedCards++;
+                if (await Check(name, failures)) checkedCards++;
             }
             catch (Exception e)
             {
@@ -54,8 +54,9 @@ public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper ou
         failures.Should().BeEmpty();
     }
 
-    // CR 712.8, 708.2a: a transforming permanent registers what the face that is up prints, turned over and back
-    // it holds what it held (none twice, none left behind), and face down on its back it holds nothing printed.
+    // CR 712.8: only the current face registers. Forcing ordinal -1 on the back
+    // exercises the registration primitive only. A double-faced permanent in
+    // play cannot actually be turned face down by an effect.
     [Fact]
     public void ATransformingPermanent_HoldsTheRegistrationsOfTheFaceThatIsUp()
     {
@@ -91,46 +92,81 @@ public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper ou
     }
 
     /// <summary>False for a card that is not a permanent.</summary>
-    private static bool Check(string name, List<string> failures)
+    private static async Task<bool> Check(string name, List<string> failures)
     {
         using var game = new TestGame(carol: new());
+        // Capture before construction. A predicate or effect installed by a factory
+        // may hold only an opaque token and no discoverable reference to its card.
+        var services = game.Services;
+        // Finality is a rule of the game, installed lazily by the first card that
+        // mentions it (#6099). Give the empty game that rule first (CR 122.1h).
+        FinalityCounterReplacement.Register(services.Replacements);
+        var before = Stripped([.. RegistrationInventory.Registries(services), .. RegistrationInventory.TurnFacts(services)]);
+        var originalEffects = services.Effects.RegisteredEffects.ToHashSet(ReferenceEqualityComparer.Instance);
+        var originalReplacements = services.Replacements.All.ToHashSet(ReferenceEqualityComparer.Instance);
         if (game.Game.CreateCard(game.Alice, name) is not Permanent permanent) return false;
 
+        // Build-time listeners track history or maintain effects even outside play
+        // (#6099). Entry subscriptions must go away and their contributions are
+        // checked against the pre-build stores, like every other registration.
+        before.AddRange(RegistrationInventory.Handlers(services));
+        before.Sort(StringComparer.Ordinal);
         var bears = permanent.HasType(CardType.Enchantment) && permanent.HasSubtype(CardSubtype.Aura)
             ? (Permanent)game.Enter(game.Alice, "Grizzly Bears")
             : null;
-        var before = Others(game);
-        game.Enter(game.Alice, permanent);
-        if (bears is not null) permanent.AttachTo(bears);
-        var up = Stripped(RegistrationInventory.Of(game.Services));
+        game.Script(game.Alice).QueueCardName("Mind Stone");
+        game.Script(game.Alice).QueueFromPile((ICard?)null); // decline optional copy
+        game.Script(game.Alice).QueueYesNo(false);
+        await game.EnterAsync(game.Alice, permanent);
+        // Some Auras require another kind of host. Exercise their actual battlefield
+        // entries even when the generic Bear was not a legal choice on the move.
+        if (bears is not null)
+        {
+            if (permanent.Zone != ZoneType.Battlefield) game.Place(game.Alice, permanent);
+            permanent.AttachTo(bears);
+        }
+        if (permanent.Zone != ZoneType.Battlefield)
+            throw new InvalidOperationException($"Expected a permanent in play, found it in {permanent.Zone}");
+        var up = Inventory();
 
         permanent.MarkFaceDown();
 
-        var live = game.Services.Effects.RegisteredEffects
-            .Where(e => e.IsLive() && ReferenceEquals(e.StaticAbilityOf, permanent)).Select(e => e.GetType().Name)
-            .Distinct().ToList();
-        if (live.Count > 0) failures.Add($"{name}: face down, still a live effect of its static ability: {string.Join(", ", live)}");
+        // A printed rule incorrectly modelled as a resolved effect has no
+        // StaticAbilityOf. Judge everything added by this isolated build and entry.
+        var live = services.Effects.RegisteredEffects
+            .Where(e => !originalEffects.Contains(e) && e.IsLive())
+            .Select(e => e.GetType().Name).Distinct().ToList();
+        if (live.Count > 0) failures.Add($"{name}: face down, still a live effect: {string.Join(", ", live)}");
 
-        var id = $"card:{permanent.InstanceId}";
-        var replacements = game.Services.Replacements.All
-            .Where(r => RegistrationInventory.Bound(r).Split(',').Contains(id) && !game.Services.Replacements.IsGatedByItsSource(r) && !AppliesOnlyAsItEnters(r) && r is not Majik.Core.Definitions.IFaceReplacement)
+        // FaceReplacement.Applies itself rejects a face-down source.
+        var replacements = services.Replacements.All
+            .Where(r => !originalReplacements.Contains(r) && !services.Replacements.IsGatedByItsSource(r)
+                && !InactiveOutsideItsZone(r) && r is not Majik.Core.Definitions.IFaceReplacement)
+            .Concat(services.Replacements.Suppressors)
             .Select(r => r.GetType().Name).Distinct().ToList();
-        if (replacements.Count > 0) failures.Add($"{name}: face down, still a replacement it made applies: {string.Join(", ", replacements)}");
+        if (replacements.Count > 0) failures.Add($"{name}: face down, still a replacement or suppressor: {string.Join(", ", replacements)}");
 
         Compare(name, "face down, the other stores", before, Others(game), failures);
 
         permanent.TurnFaceUp();
-        Compare(name, "turned face up again", up, Stripped(RegistrationInventory.Of(game.Services)), failures);
+        Compare(name, "turned face up again", up, Inventory(), failures);
         return true;
+
+        List<string> Inventory() => Stripped([.. RegistrationInventory.Of(services), .. RegistrationInventory.TurnFacts(services)]);
+
+        bool InactiveOutsideItsZone(object replacement)
+        {
+            // The bus suppresses the entrant's own abilities (CR 614.12).
+            if (replacement is IReplacementEffect { EntryAbilitySource: { } source })
+                return ReferenceEquals(source, permanent);
+            // Dredge works only in the graveyard. Give it enough cards to mill
+            // so a missing zone check really would fail here (CR 702.52a).
+            if (replacement is not IReplacementEffect<DrawCardIntent>
+                { Tag: KeywordAbility { Keyword: "Dredge", Arg: int count } } dredge) return false;
+            for (int i = 0; i < count; i++) game.Place(game.Alice, "Forest", ZoneType.Library);
+            return !dredge.Applies(new DrawCardIntent(game.Alice), []);
+        }
     }
-
-    // A replacement of a definition-built card is wrapped in a FaceReplacement, which does not apply to a face-down
-    // card of its own (CR 708.2a): held, not applied.
-
-    /// <summary>The replacement is one of the entering card's own abilities (CR 614.12): the bus does not apply it
-    /// to a card that enters face down, and it applies to nothing else.</summary>
-    private static bool AppliesOnlyAsItEnters(object replacement) =>
-        replacement is IReplacementEffect { EntryAbilitySource: not null };
 
     /// <summary>The stores the face-down rule empties: the rule registries (casting, activation, attack, zone play,
     /// draw, untap, flash and the others) and the event handlers.</summary>

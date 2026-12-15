@@ -199,7 +199,7 @@ public static class RuleEffects
 
     /// <summary>CR 509.1b — "<paramref name="source"/> can't be blocked except by
     /// ...". "This turn" applies to the creature as it is now (CR 611.2);
-    /// without a duration it is the creature's own ability.</summary>
+    /// for a printed ability use <see cref="StaticBlockableOnlyBy"/>.</summary>
     public static DefinedEffect BlockableOnlyBy(
         Permanent source, Func<ICard, bool> blockers, bool untilEndOfTurn = false)
     {

@@ -102,7 +102,8 @@ public static class RegistrationInventory
     public static IEnumerable<string> Replacements(GameServices services) =>
         services.Replacements.All
             .Where(r => !services.Wiring.Contains(r))
-            .Select(r => $"replacement {r.GetType().Name} {Bound(r)}");
+            .Select(r => $"replacement {r.GetType().Name} {Bound(r)}")
+            .Concat(services.Replacements.Suppressors.Select(s => $"suppression {s.GetType().Name} {Bound(s)}"));
 
     public static IEnumerable<string> Handlers(GameServices services) =>
         ((EventBus)services.EventBus).TypedHandlers()
@@ -114,7 +115,7 @@ public static class RegistrationInventory
 
     /// <summary>The ids of the cards and players <paramref name="holder"/> holds
     /// in its own fields, and in those of a list or closure one level down.</summary>
-    public static string Bound(object? holder)
+    private static string Bound(object? holder)
     {
         if (holder is null) return "static";
         var ids = new SortedSet<string>(StringComparer.Ordinal);

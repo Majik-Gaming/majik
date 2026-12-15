@@ -3310,7 +3310,7 @@ non-static card lambda	CardData/Factories/VividMeadowFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/VivienChampionOfTheWildsFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/VivienChampionOfTheWildsFactory.cs	1
 class test: Creature	CardData/Factories/VivienChampionOfTheWildsFactory.cs	1
-non-static card lambda	CardData/Factories/VivienChampionOfTheWildsFactory.cs	4
+non-static card lambda	CardData/Factories/VivienChampionOfTheWildsFactory.cs	3
 Card.HasType(CardType)	CardData/Factories/VivienReidFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/VivienReidFactory.cs	2
 non-static card lambda	CardData/Factories/VivienReidFactory.cs	5

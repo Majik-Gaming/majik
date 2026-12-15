@@ -33,13 +33,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>"You may cast creature spells as though they had flash"</b>
-///   (CR 117.1a / 702.8): a battlefield-gated <see cref="FlashGrantStaticEffect"/>
-///   registers a <see cref="FlashGrantRegistry"/> predicate matching every
-///   CREATURE card owned (= controlled at cast time per CR 108.4) by Vivien's
-///   controller, so they may cast their creatures at instant speed while Vivien
-///   is on the battlefield. Lifts automatically on LTB. Same surface as
-///   <see cref="ValleyFloodcallerFactory"/>'s noncreature-flash static (inverted
-///   type predicate).
+///   (CR 117.1a / 702.8) is registered for Vivien's current controller
+///   through <see cref="FlashGrantRegistry"/> while she is face up in play.
 /// - <b>+1: up to one target creature gains vigilance and reach until your next
 ///   turn (CR 606 + CR 611 + CR 514.2)</b>: routed via the
 ///   <paramref name="targetResolver"/> — the first offered creature gains
@@ -81,8 +76,7 @@ public static class VivienChampionOfTheWildsFactory
     private const string Reach = "Reach";
 
     /// <summary>
-    /// Construct Vivien with no live wiring — the flash-grant static is created
-    /// but not attached (registry untouched), the +1 no-ops (no target
+    /// The flash grant starts on battlefield entry. The +1 no-ops (no target
     /// resolver), and the −2 digs three (deterministic first-eligible pick,
     /// exiled face down with a cast-if-creature grant). Loyalty changes still
     /// apply. The overload <see cref="NamedCardFactory"/> dispatches to.
@@ -92,8 +86,8 @@ public static class VivienChampionOfTheWildsFactory
 
     /// <summary>
     /// Effects-aware build — the overload the production
-    /// <c>NamedCardFactory.CreateGeneratedWithEffects</c> dispatch invokes. When
-    /// the cast-creature-spells-as-though-flash static is registered as she
+    /// <c>NamedCardFactory.CreateGeneratedWithEffects</c> dispatch invokes. The
+    /// cast-creature-spells-as-though-flash static is registered as she
     /// enters the battlefield and ends as she leaves it or is turned face down.
     /// </summary>
     public static Planeswalker Create(Player owner, ContinuousEffectsService? continuousEffects)
@@ -126,7 +120,7 @@ public static class VivienChampionOfTheWildsFactory
         // battlefield face up; the card owns that lifetime.
         FlashGrantRegistry.WhileOnBattlefield(
             vivien,
-            c => c.HasType(CardType.Creature) && ReferenceEquals(c.Owner, owner));
+            static c => c.HasType(CardType.Creature));
 
         // -- +1: Until your next turn, up to one target creature gains vigilance
         //    and reach. (CR 606 + CR 611) -------------------------------------

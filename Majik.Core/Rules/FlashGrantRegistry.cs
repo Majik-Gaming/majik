@@ -91,7 +91,7 @@ public static class FlashGrantRegistry
         source.AddBattlefieldRegistration(() =>
         {
             var token = new object();
-            AddGrant(token, predicate);
+            AddGrant(token, card => ReferenceEquals(card.Owner, source.Controller) && predicate(card));
             return () => RemoveGrant(token);
         });
     }

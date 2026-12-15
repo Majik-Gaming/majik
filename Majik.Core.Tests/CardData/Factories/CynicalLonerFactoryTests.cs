@@ -89,6 +89,10 @@ public class CynicalLonerFactoryTests
 
         BlockLegality.CanBlock(glimmer, loner, out _).Should()
             .BeFalse("Cynical Loner can't be blocked by Glimmers (CR 509.1b)");
+        loner.MarkFaceDown();
+        BlockLegality.CanBlock(glimmer, loner, out _).Should().BeTrue();
+        loner.TurnFaceUp();
+        BlockLegality.CanBlock(glimmer, loner, out _).Should().BeFalse();
         BlockLegality.CanBlock(plain, loner, out _).Should()
             .BeTrue("a non-Glimmer creature can block normally");
     }

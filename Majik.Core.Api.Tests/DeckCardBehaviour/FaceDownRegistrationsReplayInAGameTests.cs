@@ -55,7 +55,6 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
                 restrictedDown = BobMustCastFromHand(facade);
                 down = facade.SaveSnapshot();
                 var faceDown = facade.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
-                Console.WriteLine("DIAG " + faceDown.UnderlyingCard.Name + " " + faceDown.UnderlyingCard.GetType().Name + " zone " + faceDown.UnderlyingCard.Zone + " abilities: " + string.Join(",", faceDown.Abilities.Select(a => a.GetType().Name)) + " eff: " + string.Join(",", faceDown.EffectiveAbilities.Select(a => a.GetType().Name)));
                 return new ActivateAbilityCommand(faceDown.InstanceId, faceDown.EffectiveAbilities.OfType<FaceDownActivatedAbility>().Single().Id);
             },
             () =>

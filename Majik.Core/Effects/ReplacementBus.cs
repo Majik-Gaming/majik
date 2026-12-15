@@ -100,6 +100,8 @@ public sealed class ReplacementBus
     /// bus, <see cref="Majik.Core.CardData.CardBuildContext"/>).</summary>
     internal IReadOnlyList<object> All => _effects.ToList();
 
+    internal IReadOnlyList<IDamagePreventionSuppressor> Suppressors => _suppressors;
+
     /// <summary>#4006 — register a replacement whose intent type is known only
     /// at run time (one taken from <see cref="All"/>).</summary>
     /// <param name="staticOf">The permanent whose own static ability the effect comes from: it does not

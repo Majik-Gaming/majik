@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -328,6 +329,9 @@ public sealed class FaceDownRegistrationsInAGameTests
         bears.Power.Should().Be(4, "2/2 and Rancor's +2/+0");
         bears.TurnFaceUp();
         bears.Power.Should().Be(4);
+
+        rancor.MarkFaceDown();
+        bears.Power.Should().Be(2, "Rancor itself no longer has its printed static ability");
     }
 
     // CR 702.168a, 708.2a: what the cloak gave the face-down permanent is its own ability.
@@ -366,7 +370,95 @@ public sealed class FaceDownRegistrationsInAGameTests
         Restricted(game.Bob).Should().BeTrue();
     }
 
-    // CR 611.2, 614.12: an Aura the effect made keeps the grant it was given, even turned face down.
+    [Fact]
+    public void FlashFollowsTheControllerWhenVivienIsTurnedUp()
+    {
+        using var game = new TestGame();
+        var vivien = Put(game, game.Alice, "Vivien, Champion of the Wilds");
+        var mine = game.Game.CreateCard(game.Alice, "Grizzly Bears");
+        var theirs = game.Game.CreateCard(game.Bob, "Grizzly Bears");
+        vivien.MarkFaceDown();
+        vivien.ChangeController(game.Bob);
+        FlashGrantRegistry.HasGrantedFlash(theirs).Should().BeFalse();
+        vivien.TurnFaceUp();
+        FlashGrantRegistry.HasGrantedFlash(mine).Should().BeFalse();
+        FlashGrantRegistry.HasGrantedFlash(theirs).Should().BeTrue();
+    }
+
+    [Fact]
+    public void EachDrawSkipUsesTheSameLifetimeIncludingTheDirectFactoryOverloads()
+    {
+        using var game = new TestGame();
+        var wiring = YawgmothsBargainFactory.Create(game.Alice, registerSkipDraw: true);
+        using var cleanup = wiring.Cleanup;
+        foreach (var enchantment in new[]
+            { wiring.Card, NecropotenceFactory.Create(game.Alice), SolitaryConfinementFactory.Create(game.Alice) })
+        {
+            SkipDrawRegistry.ShouldSkipDraw(game.Alice).Should().BeFalse();
+            game.Enter(game.Alice, enchantment);
+            SkipDrawRegistry.ShouldSkipDraw(game.Alice).Should().BeTrue();
+            enchantment.MarkFaceDown();
+            SkipDrawRegistry.ShouldSkipDraw(game.Alice).Should().BeFalse();
+            enchantment.TurnFaceUp();
+            SkipDrawRegistry.ShouldSkipDraw(game.Alice).Should().BeTrue();
+            game.Leave(enchantment, ZoneType.Hand);
+            SkipDrawRegistry.ShouldSkipDraw(game.Alice).Should().BeFalse();
+        }
+    }
+
+    [Fact]
+    public void ACopyOfAFaceDownMagistrate_NeverAcquiresItsRestriction()
+    {
+        using var game = new TestGame();
+        var hidden = Put(game, game.Bob, "Drannith Magistrate");
+        var copy = Put(game, game.Alice, "Grizzly Bears");
+        hidden.MarkFaceDown();
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, hidden);
+        hidden.TurnFaceUp();
+        Restricted(game.Alice).Should().BeTrue();
+        Restricted(game.Bob).Should().BeFalse("the copy took only the face-down values (CR 707.2)");
+    }
+
+    [Fact]
+    public void AResolvedRestrictionKeepsItsTimestamp_TheStaticOneFollowsItsPermanent()
+    {
+        using var game = new TestGame();
+        var pest = Put(game, game.Alice, "Signal Pest");
+        var effects = game.Services.Effects;
+        var resolved = RuleEffects.Cant(CombatRestriction.CannotBlock, pest);
+        effects.Register(resolved);
+        var original = resolved.Timestamp;
+        var printed = effects.RegisteredEffects.Single(e => ReferenceEquals(e.StaticAbilityOf, pest));
+        printed.Timestamp.CompareTo(original).Should().BeNegative();
+        pest.MarkFaceDown();
+        var down = pest.Timestamp;
+        down.CompareTo(original).Should().BePositive();
+        effects.HasRestriction(pest, CombatRestriction.CannotBlock).Should().BeTrue();
+        pest.TurnFaceUp();
+        pest.Timestamp.CompareTo(down).Should().BePositive();
+        printed.Timestamp.Should().Be(pest.Timestamp);
+        resolved.Timestamp.Should().Be(original);
+        effects.ExpireEndOfTurn();
+        effects.HasRestriction(pest, CombatRestriction.CannotBlock).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AModalLandRegistersOnlyItsChosenFace()
+    {
+        using var game = new TestGame();
+        var land = SoporificSpringsFactory.Create(game.Alice);
+        int front = 0, back = 0;
+        land.AddBattlefieldRegistration(() => { front++; return () => front--; }, faceOrdinal: 0);
+        land.AddBattlefieldRegistration(() => { back++; return () => back--; }, faceOrdinal: 1);
+        game.Place(game.Alice, land);
+        (front, back).Should().Be((0, 1));
+        game.Leave(land, ZoneType.Hand);
+        (front, back).Should().Be((0, 0));
+    }
+
+    // The resolved return effect makes the Troll an Aura in layer 4 and gives
+    // it the granting ability in layer 6, after face-down values in layer 1b.
+    // An ordinary Aura's printed grant does not survive (CR 611.2e, 613.1f).
     [Fact]
     public async Task TheGrantOfAnAuraAnEffectMade_StaysWhileItIsFaceDown()
     {
@@ -383,6 +475,8 @@ public sealed class FaceDownRegistrationsInAGameTests
         granted.Should().BeGreaterThan(0, "the Aura gives the Forest its sacrifice ability");
 
         aura.MarkFaceDown();
+        game.Services.Effects.SyncAbilityGrants();
+        game.Services.Effects.RegisteredEffects.Count(e => e.StaticAbilityOf == aura && e.IsLive()).Should().Be(2);
         forest.Abilities.OfType<ActivatedAbility>().Count().Should().Be(granted, "the effect gave the Aura these abilities (CR 611.2)");
         aura.TurnFaceUp();
         forest.Abilities.OfType<ActivatedAbility>().Count().Should().Be(granted);

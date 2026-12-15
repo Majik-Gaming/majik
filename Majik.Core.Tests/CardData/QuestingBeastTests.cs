@@ -78,13 +78,18 @@ public class QuestingBeastTests
     [Fact]
     public void QuestingBeast_CantBeBlockedByPower2OrLess()
     {
-        var effects = new ContinuousEffectsService();
-        var qb = QuestingBeastFactory.Create(_alice, effects, triggers: null);
+        using var game = new Majik.TestSupport.TestGame();
+        var qb = game.Enter(game.Alice, QuestingBeastFactory.Create(game.Alice, game.Services.Effects, triggers: null));
 
         // Power-2 blocker is illegal (CR 509.1b — "power 2 or less").
         var smallBlocker = new Creature("Grizzly Bears", "{1}{G}", 2, 2) { Owner = _bob };
         BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeFalse(
             "creatures with power 2 or less can't block Questing Beast");
+
+        qb.MarkFaceDown();
+        BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeTrue();
+        qb.TurnFaceUp();
+        BlockLegality.CanBlock(smallBlocker, qb, out _).Should().BeFalse();
 
         // Power-3 blocker is legal.
         var bigBlocker = new Creature("Centaur", "{2}{G}", 3, 3) { Owner = _bob };
