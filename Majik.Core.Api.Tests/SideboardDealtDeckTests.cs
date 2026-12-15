@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Moq;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -48,5 +49,38 @@ public class SideboardDealtDeckTests
 
         facade.Alice.DealtDeck.Count.Should().Be(cards);
         facade.Bob.DealtDeck.Count.Should().Be(0, "the other seat's list is its own");
+    }
+
+    [Fact]
+    public void RepeatedShellInOneBatch_ListsOnlyTheCardsTheZoneAccepted()
+    {
+        using var facade = Empty();
+        var first = new Instant("Wish A", "R");
+        var second = new Instant("Wish A", "R");
+
+        facade.PopulateSideboard(facade.Alice, [first, first, second]);
+
+        facade.Alice.Zones.Sideboard.GetCards().Should().Equal(first, second);
+        var dealt = facade.Alice.DealtDeck;
+        Enumerable.Range(0, dealt.Count).Select(i => dealt[i].Id).Should().Equal(first.InstanceId, second.InstanceId);
+    }
+
+    [Fact]
+    public void RetryingAfterABuildFails_AccountsForTheCardsAlreadyAdded()
+    {
+        using var facade = Empty();
+        var first = new Instant("Wish A", "R");
+        var second = new Instant("Wish B", "R");
+        var brokenShell = new Mock<ICard>();
+        brokenShell.SetupGet(card => card.Name).Throws(new InvalidOperationException("Cannot build this card."));
+
+        var populate = () => facade.PopulateSideboard(facade.Alice, [first, brokenShell.Object]);
+        populate.Should().Throw<InvalidOperationException>().WithMessage("Cannot build this card.");
+        facade.Alice.DealtDeck.Count.Should().Be(1);
+        facade.PopulateSideboard(facade.Alice, [first, second]);
+
+        facade.Alice.Zones.Sideboard.GetCards().Should().Equal(first, second);
+        var dealt = facade.Alice.DealtDeck;
+        Enumerable.Range(0, dealt.Count).Select(i => dealt[i].Id).Should().Equal(first.InstanceId, second.InstanceId);
     }
 }
