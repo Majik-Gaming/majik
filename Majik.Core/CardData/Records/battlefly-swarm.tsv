@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battlefly Swarm	hash	ba84782d53b44d9f	
+Battlefly Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Phyrexian Insect 1/1
+Battlefly Swarm	1	family:combat-keyword(flying)	Flying
+Battlefly Swarm	2	family:self-keyword-grant({B};Deathtouch)	{B}: This creature gains deathtouch until end of turn.

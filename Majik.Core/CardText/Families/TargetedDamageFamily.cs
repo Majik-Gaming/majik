@@ -9,6 +9,10 @@ namespace Majik.Core.CardText;
 /// chooses the creature while casting (CR 115.1a, 601.2c). If the target is still legal (CR 608.2b), the spell deals the
 /// damage through the shared replacement and prevention path (CR 120.2, 120.4b). The other paragraphs and faces each
 /// need their own proof. The generator refuses layouts and spell instructions it cannot compose.</summary>
+/// <remarks>
+/// The caster may choose a creature of any controller. A paragraph beside another instruction, or on a card of several faces,
+/// is read too; every other line still needs its own proof (#6121).
+/// </remarks>
 public sealed class TargetedDamageFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "targeted-damage";

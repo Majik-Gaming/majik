@@ -1,0 +1,4 @@
+card	line	proved by	text
+Narnam Cobra	hash	0927dba2cb9e777c	
+Narnam Cobra	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Snake 2/1
+Narnam Cobra	1	family:self-keyword-grant({G};Deathtouch)	{G}: This creature gains deathtouch until end of turn.

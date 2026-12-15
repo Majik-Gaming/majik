@@ -17,9 +17,13 @@ public static class LineSplitter
     private static readonly Regex ChapterMark = new(@"^(?<n>[IVX]+(?:, [IVX]+)*) — ", RegexOptions.Compiled);
     private static readonly Regex CaseMark = new(@"^(?<part>To solve|Solved) — ", RegexOptions.Compiled);
     private static readonly Regex ModeCostMark = new(@"^\+ (?<cost>(?:\{[^}]+\})+) — ", RegexOptions.Compiled);
+    private static readonly Regex StationMark = new(@"^(STATION \d|\d+\+ \|)", RegexOptions.CultureInvariant);
 
     /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
+
+    // CR 721.2: later paragraphs within the station section are conditional as well.
+    internal static bool IsStationBoundary(string paragraph) => StationMark.IsMatch(paragraph);
 
     /// <summary>The cost a class level bar prints, "{1}{R}" of "{1}{R}: Level 2" (CR 716.2); null for any other line.</summary>
     internal static string? LevelBarCost(string paragraph) =>

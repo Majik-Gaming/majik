@@ -11,6 +11,9 @@ namespace Majik.Core.CardText;
 /// Fixed Soulshift on one permanent face. The printed order keeps every instance (CR 702.46a–b).
 /// The keyword runtime handles look-back and the held graveyard object (CR 603.10a, 400.7, 608.2b).
 /// </summary>
+/// <remarks>
+/// Reads fixed positive values on single-face permanents (#5995).
+/// </remarks>
 public sealed class SoulshiftKeywordFamily : WholeLineFamily
 {
     public const string One = "1";

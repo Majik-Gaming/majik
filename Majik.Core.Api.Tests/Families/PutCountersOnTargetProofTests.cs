@@ -40,6 +40,16 @@ namespace Majik.Core.Api.Tests.Families;
 /// the stack and checked again as it resolves. The counters for each target are placed together through the one
 /// placement path (CR 603.6a, 603.3d, 608.2b, 122.1a, 122.6, 614.16).
 /// </summary>
+/// <remarks>
+/// Part 1 plays each claimed card as printed, under a changed controller, at three seats, as a copy and with the source gone
+/// before resolution (CR 400.7). The <c>enters-filtered</c> partition proves source exclusion, the control and subtype rechecks,
+/// simultaneous deaths, and an independent replacement choice for each target (CR 115.3, 603.3d, 608.2b, 122.6, 614.16, 616.1,
+/// 704.3, 704.5f, 704.5q). Part 3 (<c>dies</c>, <c>attacks</c>, <c>enters-or-dies</c>, <c>enters-or-attacks</c>) proves the
+/// stacked target against every change of it, a source that leaves first, replacements of counters, a creature exiled in
+/// place of dying, a token that dies, a creature that enters and dies together, and a creature put onto the battlefield
+/// attacking, which was never declared (CR 603.3d, 608.2b, 700.4, 704.5f, 614.16, 508.4). Other printed lines of a card need
+/// their own evidence.
+/// </remarks>
 [Trait("Category", "Guard")]
 [PlaysFamily(PutCountersOnTargetFamily.FamilyName)]
 [CatalogOwner(typeof(PutCountersOnTargetFamily), "family:put-counters-on-target", "row:c3599ff0a4c1", "row:06ca92064958", "row:bd9ee4ca4ad4", "row:4f328aa24d87",

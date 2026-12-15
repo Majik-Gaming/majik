@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pestilent Wolf	hash	aa057f6e47490583	
+Pestilent Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 2/2
+Pestilent Wolf	1	family:self-keyword-grant({2}{G};Deathtouch)	{2}{G}: This creature gains deathtouch until end of turn.

@@ -12,6 +12,10 @@ namespace Majik.Core.CardText;
 /// A line of a section (a level band, CR 711) is conditional and is not read. The card built from its text binds the line
 /// through the activated frame (<c>OracleActivatedAbilityBinder.BindPrinted</c>).
 /// </summary>
+/// <remarks>
+/// The activation is mana only and gives its source a regeneration shield (CR 602.2, 701.19a). The generated frame and the
+/// frame built from the text both identify the source by its current object identity (CR 400.7).
+/// </remarks>
 public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySourceWriter
 {
     /// <summary>The partition of a cost of generic and coloured symbols only.</summary>
