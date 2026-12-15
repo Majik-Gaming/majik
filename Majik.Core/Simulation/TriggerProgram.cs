@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -50,24 +49,18 @@ internal readonly record struct TriggerIdentity(Guid Id, DateTime Timestamp, int
 /// <param name="Value">The number of a keyword that takes one, else null.</param>
 internal sealed record TriggerProgram(string Keyword, int? Value = null)
 {
-    // Each program is restored only once its whole behaviour is known to be: its condition, its
-    // effect, and that the ability carries no target, mode, division, "may" or limit of its own.
-    private static readonly FrozenDictionary<string, Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>> Restored =
-        new Dictionary<string, Func<Permanent, Player, TriggerIdentity?, TriggeredAbility>>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Melee"] = Melee.Build,
-        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-
     /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
     internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new(keyword, value);
 
-    /// <summary>Whether a copy of the game can build this program for its own bearer.</summary>
-    internal bool CanBuild => Restored.ContainsKey(Keyword);
+    /// <summary>Whether a copy of the game can build this program for its own bearer. A keyword is
+    /// restored only once its whole behaviour is known to be: its condition, its effect, and that the
+    /// ability carries no target, mode, division, "may" or limit of its own.</summary>
+    internal bool CanBuild => KeywordTriggers.CanRestore(Keyword);
 
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
-    internal TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity = null) =>
-        Restored[Keyword](bearer, builtFor, identity);
+    internal TriggeredAbility Build(Permanent bearer, Player builtFor, TriggerIdentity? identity) =>
+        KeywordTriggers.Build(Keyword, bearer, builtFor, Value, identity ?? throw new ArgumentNullException(nameof(identity)));
 
     /// <summary>
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
