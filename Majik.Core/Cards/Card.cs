@@ -457,6 +457,8 @@ public partial class Card : ICard
         _zone = zone;
     }
 
+    internal void ForgetBlankRecords() => _object = _object?.WithoutBlankRecords();
+
     internal void UseForkAlias(Guid alias) => InstanceId = alias;
 
     // CR 400.2. A card built for a seat's copy, as one of the cards of a hidden zone (or, gone from the

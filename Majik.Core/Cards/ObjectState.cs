@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+using System.Reflection;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -61,7 +63,8 @@ internal sealed class ObjectState
     public void ForgetUseOnTurn(AbilityUseKey key, int turn)
     {
         var times = TimesUsedOnTurn(key, turn);
-        if (times > 0) TurnUses![key] = (turn, times - 1);
+        if (times > 1) TurnUses![key] = (turn, times - 1);
+        else if (times == 1) TurnUses!.Remove(key);
     }
 
     /// <summary>
@@ -145,6 +148,37 @@ internal sealed class ObjectState
         copy.Reveals = Reveals;
         copy.Permanent = owner is null ? null : Permanent?.CopyInPlace(owner);
         return copy;
+    }
+
+    /// <summary>CR 402.3 — this state without the records that say nothing; null when none is left. A record is made
+    /// when it is first written to, by an offer that reads the card as one of its faces too, and that it was made
+    /// is no state of the object.</summary>
+    internal ObjectState? WithoutBlankRecords()
+    {
+        if (Blank<CastStamps>.Is(Cast)) Cast = null;
+        if (Blank<SpellStamps>.Is(Spell)) Spell = null;
+        if (Blank<CastPermissions>.Is(Permissions)) Permissions = null;
+        if (Blank<ExileStatus>.Is(Exile)) Exile = null;
+        if (Blank<ChoiceSlots>.Is(Choices)) Choices = null;
+        if (TurnUses is { Count: 0 }) TurnUses = null;
+        if (Reveals is { Count: 0 }) Reveals = null;
+        return Blank<ObjectState>.Is(this) ? null : this;
+    }
+
+    private static class Blank<T> where T : class
+    {
+        // Whether every field has the value it has in a new record.
+        private static readonly Func<T, bool> IsBlank = Compile();
+
+        internal static bool Is(T? record) => record is not null && IsBlank(record);
+
+        private static Func<T, bool> Compile()
+        {
+            var record = Expression.Parameter(typeof(T));
+            return Expression.Lambda<Func<T, bool>>(typeof(T).GetFields(BindingFlags.Instance | BindingFlags.Public)
+                .Select(field => (Expression)Expression.Equal(Expression.Field(record, field), Expression.Default(field.FieldType)))
+                .Aggregate(Expression.AndAlso), record).Compile();
+        }
     }
 
     /// <summary>A copy for a simulated game (<paramref name="owner"/> is the

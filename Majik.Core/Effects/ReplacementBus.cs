@@ -216,7 +216,11 @@ public sealed class ReplacementBus
         {
             var effect = _effects[i];
             if (wiring?.Contains(effect) == true
-                || seat is not null && seat.Conceals(_madeFor.GetValueOrDefault(effect))) continue;
+                // CR 400.2 — what waits on a card the seat cannot see, and the game's own rules, which are there
+                // once a card that needs them was built: the seat's copy has those rules always (StandingRegistrations).
+                || seat is not null && (IsOfTheGame(effect)
+                    || seat.Conceals(effect is Definitions.IFaceReplacement { Source: Cards.Card face } ? face : _madeFor.GetValueOrDefault(effect))))
+                continue;
             var made = rebinder.Rebind(effect)!;
             copy._effects.Add(made);
             if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))

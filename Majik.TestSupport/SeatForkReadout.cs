@@ -4,11 +4,13 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Layers;
-using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.Zones;
 
-namespace Majik.Core.Tests.Simulation;
+namespace Majik.TestSupport;
 
 /// <summary>
 /// Everything that can be read from a seat's fork, as text: every field of every object reachable
@@ -18,8 +20,27 @@ namespace Majik.Core.Tests.Simulation;
 /// another: two forks read the same only when they are the same. Left out are the card pool, which every
 /// game shares, and what a mana cost, shared by every game, has worked out about itself.
 /// </summary>
-internal static class SeatForkReadout
+public static class SeatForkReadout
 {
+    /// <summary>The fork a seat gets of <paramref name="game"/> as it is, and a fork of that fork; the refusal where
+    /// there is none.</summary>
+    /// <param name="assigned">The print given to each card the seat cannot see.</param>
+    public static string OfAFork(TestGame game, int viewer, Func<ICard, string> assigned, out SeatForkRefusal refusal)
+    {
+        if (!GameBuilder.TryBuildSeatCopy(game.Players, Plan(game.Game, viewer, assigned), out var copy, out refusal, game.Services.Stack))
+            return refusal.ToString();
+        var (fork, state) = copy!.Value;
+        if (!GameBuilder.TryBuildSeatCopy(fork.Players, Plan(fork, viewer, assigned), out var child, out var again, fork.Services.Stack))
+            throw new InvalidOperationException($"The fork cannot be forked: {again}.");
+        return Of(fork, state) + "\n=== child" + Of(child!.Value.Game, child.Value.State);
+    }
+
+    /// <summary>Every card the seat cannot see, with the print it is given.</summary>
+    public static SeatForkPlan Plan(Game game, int viewer, Func<ICard, string> assigned) => new(game.Players[viewer], game.Players
+        .SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).SelectMany(z => p.Zones.GetZone(z).CardsView))
+        .Where(card => !SeatCardView.Of(game.Players[viewer], card).MayKnowFace)
+        .ToDictionary(card => card, assigned));
+
     public static string Of(params object[] roots)
     {
         var text = new StringBuilder();

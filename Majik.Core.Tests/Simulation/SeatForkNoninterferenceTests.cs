@@ -269,22 +269,10 @@ public sealed class SeatForkNoninterferenceTests
 
     internal static string ReadForkOrRefusal(TestGame game, int viewer, out SeatForkRefusal refusal)
     {
-        var plan = Plan(game.Game, viewer);
-        if (!GameBuilder.TryBuildSeatCopy(game.Players, plan, out var copy, out refusal)) return refusal.ToString();
-        Assert.True(GameBuilder.TryBuildSeatCopy(copy!.Value.Game.Players, Plan(copy.Value.Game, viewer), out var child, out refusal),
-            refusal.ToString());
-        return SeatForkReadout.Of(copy.Value.Game, copy.Value.State) + "\n=== child"
-            + SeatForkReadout.Of(child!.Value.Game, child.Value.State);
+        return SeatForkReadout.OfAFork(game, viewer, _ => "Elvish Mystic", out refusal);
     }
 
-    private static SeatForkPlan Plan(Majik.Core.Game.Game game, int seat = 0)
-    {
-        var viewer = game.Players[seat];
-        return new(viewer, game.Players
-            .SelectMany(p => Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None).SelectMany(z => p.Zones.GetZone(z).CardsView))
-            .Where(card => !SeatCardView.Of(viewer, card).MayKnowFace)
-            .ToDictionary(card => card, _ => "Elvish Mystic"));
-    }
+    private static SeatForkPlan Plan(Majik.Core.Game.Game game) => SeatForkReadout.Plan(game, 0, _ => "Elvish Mystic");
 
     internal static void AssertSame(string one, string other, string what)
     {

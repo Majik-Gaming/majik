@@ -82,9 +82,12 @@ internal sealed class SeatLives
         return one;
     }
 
-    /// <summary>Whether the seat knows <paramref name="one"/> to be the card where it is now.</summary>
+    /// <summary>Whether the seat knows <paramref name="one"/> to be the card where it is now. A card it sees names
+    /// itself as what it was before it was ever seen in what it made as it was built: that is no other object to
+    /// the seat.</summary>
     internal bool IsNow(ObjectRef one) =>
-        _now.TryGetValue(one.CardId, out var now) && !now.Hidden && ThreadOf(one) == ThreadOf(now.Object);
+        _now.TryGetValue(one.CardId, out var now) && !now.Hidden && ThreadOf(one) is var thread
+        && (thread == ThreadOf(now.Object) || !now.Concealed && !_lastOfThread.ContainsKey(thread));
 
     /// <summary>The last record the seat has of the card <paramref name="one"/> was.</summary>
     internal ObjectSnapshot? LastOf(ObjectRef one) => _lastOfThread.GetValueOrDefault(ThreadOf(one));

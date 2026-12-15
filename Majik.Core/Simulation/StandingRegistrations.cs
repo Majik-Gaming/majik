@@ -28,7 +28,8 @@ internal static class StandingRegistrations
         var rebinder = state.Rebinder;
         var wiring = source?.Wiring;
 
-        if (LiveEffects(players, source) is { } effects)
+        // CR 400.2 — a seat's copy always has the service: whether the game has an effect waiting can be a hidden card's.
+        if ((seat is null ? LiveEffects(players, source) : source?.Effects) is { } effects)
         {
             // The seats only: an effect keeps this lambda, and one that reached
             // the ClonedGame would hold the copy's own rebinder.
@@ -46,6 +47,9 @@ internal static class StandingRegistrations
         }
 
         Replacements(players, source)?.CarryInto(copy.Replacements, rebinder, wiring, seat);
+        // CR 122.1h, 400.2 — a rule the game learns from the first card that mentions it. A seat's copy always has
+        // it: that it is there would say that a hidden card mentions it.
+        if (seat is not null) FinalityCounterReplacement.Register(copy.Replacements);
 
         if (source?.EventBus is EventBus bus && copy.EventBus is EventBus copied)
             bus.CarryInto(copied, rebinder, wiring!, seat);

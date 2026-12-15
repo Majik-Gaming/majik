@@ -117,6 +117,7 @@ public static class GameStateCloner
                     src.MaterializeBehaviour();
                     originalById[src.InstanceId] = src;
                     var cc = src.CloneForSim();
+                    if (seat is not null) cc.ForgetBlankRecords();
                     cardMap[cc.InstanceId] = cc;
                     ZoneService.InstallCopiedCard(cc, (Zone)clonePlayer.Zones.GetZone(zoneType));
                     // CR 708.9 / 712.8a — the card a face-down or back-face

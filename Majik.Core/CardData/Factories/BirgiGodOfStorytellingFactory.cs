@@ -122,6 +122,8 @@ public static class BirgiGodOfStorytellingFactory
         var backFace = MdfcFace.Permanent(
             BackName,
             BackCost,
+            types: [CardType.Artifact],
+            subtypes: [],
             buildCard: landOwner => BuildHarnfel(landOwner),
             buildDefinition: (caster, _, stack, zones) =>
                 // Harnfel has no targeted ETB — a Vanilla permanent definition

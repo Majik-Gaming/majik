@@ -92,7 +92,7 @@ public partial class FactorySpellsInAGameTests
     private static ICard WithATargetedBackFace(Table t, string front)
     {
         var card = (Card)t.Find(t.Alice, front, ZoneType.Hand)!;
-        card.MdfcState = new MdfcState(front, "Test Zap", MdfcFace.Spell("Test Zap", "{R}",
+        card.MdfcState = new MdfcState(front, "Test Zap", MdfcFace.Spell("Test Zap", "{R}", [CardType.Instant],
             _ => new Instant("Test Zap", "{R}"),
             (_, _, _, _) => new SpellDefinition(
                 Array.Empty<string>(), false,
