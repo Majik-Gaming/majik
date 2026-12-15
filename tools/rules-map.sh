@@ -52,5 +52,5 @@ awk -F'\t' '
 if ((changes)); then
     python=$(command -v python3 || command -v python)
     echo
-    "$python" scripts/ci-rules-map.py --plain "$evidence/changes.tsv"
+    PYTHONIOENCODING=utf-8 "$python" scripts/ci-rules-map.py --plain "$evidence/changes.tsv"
 fi
