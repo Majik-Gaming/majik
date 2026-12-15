@@ -203,7 +203,7 @@ public static class GlintHornBuccaneerFactory
             // CR 602.5c — "Activate only if this creature is attacking." Asked
             // of the game's combat each time (CR 508.1k, 506.4): the same read
             // as Adanto Vanguard's while-attacking pump.
-            canActivateCheck: () => Majik.Core.Combat.CombatStatus.IsAttacking(card));
+            canActivateCheck: _ => Majik.Core.Combat.CombatStatus.IsAttacking(card));
 
         card.AddAbility(loot);
     }
