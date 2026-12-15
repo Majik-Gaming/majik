@@ -24,13 +24,14 @@ internal sealed class DealtDeck
     internal static readonly DealtDeck None = new([]);
 
     private readonly Entry[] _entries;
-    private readonly Dictionary<Guid, int> _indexes;
+    private readonly IReadOnlyDictionary<Guid, int> _indexes;
 
     private DealtDeck(Entry[] entries)
     {
         _entries = entries;
-        _indexes = new Dictionary<Guid, int>(entries.Length);
-        for (var i = 0; i < entries.Length; i++) _indexes[entries[i].Id] = i;
+        var indexes = new Dictionary<Guid, int>(entries.Length);
+        for (var i = 0; i < entries.Length; i++) indexes[entries[i].Id] = i;
+        _indexes = indexes;
     }
 
     internal static DealtDeck Of(IReadOnlyList<ICard> cards) => new(cards.Select(EntryFor).ToArray());
