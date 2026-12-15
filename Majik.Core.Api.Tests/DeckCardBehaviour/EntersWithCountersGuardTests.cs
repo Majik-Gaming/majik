@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -24,7 +25,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// game's card builder), its cast is stamped (X = 2, cast from hand, two
 /// colours of mana spent) and it is moved from the stack onto the battlefield through the
 /// game's zone service. With no trigger resolved, it must already carry the
-/// printed counters. Cards whose count depends on something else are listed in
+/// printed counters. Bloodthirst is checked with and without qualifying damage.
+/// Other cards whose count depends on something else are listed in
 /// <see cref="Conditional"/> (and must enter with none here), and cards whose
 /// clause is about another permanent in <see cref="OtherPermanents"/>, each
 /// with the reason; both lists are exact.</para>
@@ -47,7 +49,7 @@ public sealed class EntersWithCountersGuardTests
 
     /// <summary>Cards that print the clause with a count that depends on
     /// something else. In this test's position (no other permanents, nothing
-    /// died, no damage dealt, nothing exiled, no kicker or impending cost paid)
+    /// died, nothing exiled, no kicker or impending cost paid)
     /// the condition is unmet, so each enters with none: no binder may give
     /// them the counters unconditionally. Each condition is proved by the
     /// card's own tests. Exact: a card that leaves the inventory must leave the
@@ -57,8 +59,6 @@ public sealed class EntersWithCountersGuardTests
         ["Avatar of the Resolute"] = "for each other creature you control with a +1/+1 counter",
         ["Banner of Kinship"] = "for each creature you control of the chosen type (CR 614.12)",
         ["Murktide Regent"] = "for each instant and sorcery card exiled with it (delve); still a trigger, refused (#4424)",
-        ["Bloodrage Vampire"] = "Bloodthirst: only if an opponent was dealt damage this turn (CR 702.54a)",
-        ["Gorehorn Minotaurs"] = "Bloodthirst: only if an opponent was dealt damage this turn (CR 702.54a)",
         ["Cackling Slasher"] = "only if a creature died this turn",
         ["Narnam Renegade"] = "Revolt: only if a permanent you controlled left the battlefield this turn",
         ["Everflowing Chalice"] = "for each time it was kicked (CR 702.33d)",
@@ -86,9 +86,10 @@ public sealed class EntersWithCountersGuardTests
     private static readonly string[] Words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
     private const int CastX = 2;
+    private const int DamageToEnableBloodthirst = 3;
     private static readonly ManaColor[] SpentColors = [ManaColor.White, ManaColor.Blue];
 
-    private sealed record Expected(string Name, CounterType Kind, int Count, bool Tapped);
+    private sealed record Expected(string Name, CounterType Kind, int Count, bool Tapped, bool Bloodthirst = false);
 
     private static CounterType KindOf(string word) => word switch
     {
@@ -124,19 +125,27 @@ public sealed class EntersWithCountersGuardTests
     {
         var text = Repo.GetByName(name)!.OracleText!;
         var sunburst = Regex.IsMatch(text, @"^Sunburst\b", RegexOptions.Multiline);
+        // The matched clause belongs to Bloodthirst only on its own keyword line (CR 702.54a–b).
+        var lineStart = text.LastIndexOf('\n', m.Index) + 1;
+        var bloodthirst = text.AsSpan(lineStart, m.Index - lineStart).StartsWith("Bloodthirst ", StringComparison.Ordinal);
+        var number = m.Groups["n"].Value;
+        var count = bloodthirst && number == "X" ? DamageToEnableBloodthirst : CountOf(number, sunburst);
         // CR 702.44a — sunburst: +1/+1 counters on a creature, charge counters otherwise.
         var kind = sunburst
             ? (Repo.GetByName(name)!.TypeLine!.Contains("Creature", StringComparison.Ordinal) ? CounterType.PlusOnePlusOne : CounterType.Charge)
             : KindOf(m.Groups["kind"].Value);
-        return new Expected(name, kind, CountOf(m.Groups["n"].Value, sunburst), m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase));
+        return new Expected(name, kind, count, m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase), bloodthirst);
     }
 
     /// <summary>Builds the card as a real game does, stamps its cast and moves it
     /// from the stack onto the battlefield through the game's zone service; returns
     /// its counters of the kind at once (no trigger resolved, no priority).</summary>
     private static (int Counters, bool Tapped) CountersAsItEnters(Expected e, string[]? battlefield = null,
-        List<(CounterType Type, int Amount)>? announced = null)
+        List<(CounterType Type, int Amount)>? announced = null, bool qualifyBloodthirst = true)
     {
+        const string damageSource = "Grizzly Bears";
+        var dealDamage = e.Bloodthirst && qualifyBloodthirst;
+        if (dealDamage) battlefield = [.. (battlefield ?? []), damageSource];
         var t = LiveTable.Create(new Seat(Hand: [e.Name], Battlefield: battlefield), new Seat());
         var card = (Card)t.In(t.Alice, ZoneType.Hand, e.Name);
         t.Facade.EventBus.Subscribe<Majik.Core.Events.CounterAddedEvent>(x =>
@@ -151,6 +160,12 @@ public sealed class EntersWithCountersGuardTests
         // What the entry registers is this game's (#4509), not the next game's:
         // a lock left on the battlefield (Karn, the Great Creator's) stays here.
         using var scope = t.Facade.Game.EnterScope();
+        if (dealDamage)
+        {
+            var source = (Card)t.In(t.Alice, ZoneType.Battlefield, damageSource);
+            DamageFunnel.Deal(t.Bob, DamageToEnableBloodthirst, source, bus: t.Facade.Game.Services.Replacements,
+                events: t.Facade.EventBus).Should().Be(DamageToEnableBloodthirst);
+        }
         t.Facade.Zones.EnterFromSpell(card, t.Alice, CastX);
         card.Zone.Should().Be(ZoneType.Battlefield, $"{e.Name} was moved onto the battlefield");
         var permanent = (Permanent)card;
@@ -172,7 +187,15 @@ public sealed class EntersWithCountersGuardTests
             if (Conditional.ContainsKey(name)) e = e with { Count = 0 };
             int got;
             bool tapped;
-            try { (got, tapped) = CountersAsItEnters(e); }
+            try
+            {
+                if (e.Bloodthirst)
+                {
+                    var undamaged = CountersAsItEnters(e, qualifyBloodthirst: false).Counters;
+                    if (undamaged != 0) failures.Add($"{name}: expected zero Bloodthirst counters without damage, had {undamaged}");
+                }
+                (got, tapped) = CountersAsItEnters(e);
+            }
             catch (Exception ex) { (got, tapped) = (-1, false); _out.WriteLine($"{name}: threw {ex.GetType().Name}: {ex.Message}"); }
             _out.WriteLine($"{name}: expected {e.Count} {e.Kind.Name}{(e.Tapped ? ", tapped" : "")}, got {got}{(tapped ? ", tapped" : "")}");
             if (got != e.Count) failures.Add($"{name}: expected {e.Count} {e.Kind.Name} counter(s) as it enters, had {got}");
@@ -183,6 +206,17 @@ public sealed class EntersWithCountersGuardTests
             "\"enters with N counters\" is a replacement: the permanent enters with them and no player gets priority while it has none (CR 122.6, 614.1c)");
         Conditional.Keys.Concat(OtherPermanents.Keys).Except(inventory.Keys).Should().BeEmpty(
             "a listed card no longer prints the clause or is not implemented: remove it (the lists are exact)");
+    }
+
+    [Fact]
+    public void BloodthirstXCountsDamageIndependentlyOfTheCastValue()
+    {
+        const string name = "Petrified Wood-Kin";
+        var clause = Clause.Match(Repo.GetByName(name)!.OracleText!);
+        clause.Success.Should().BeTrue();
+        var expected = ExpectedFor(name, clause);
+        expected.Count.Should().Be(DamageToEnableBloodthirst, "Bloodthirst X reads damage (CR 702.54b)");
+        CountersAsItEnters(expected, ["Doubling Season"]).Counters.Should().Be(2 * DamageToEnableBloodthirst);
     }
 
     /// <summary>
