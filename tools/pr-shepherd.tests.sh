@@ -22,8 +22,9 @@ lacks() { ! grep -qF -- "$1" <<<"$OUT"; }
 called() { grep -qF -- "$1" "$FAKE_GH/calls" 2>/dev/null; }
 uncalled() { ! grep -qF -- "$1" "$FAKE_GH/calls" 2>/dev/null; }
 count_calls() { grep -cF -- "$1" "$FAKE_GH/calls" 2>/dev/null || true; }
-# Nothing written or run but the label "hold" (and creating it).
-only_held() { ! grep -vE '(^label create label create hold |/labels -f labels\[\]=hold$)' "$FAKE_GH/calls" 2>/dev/null | grep -q .; }
+# Nothing written or run but the shepherd's own hold: creating the label, the comment that records it,
+# and the label.
+only_held() { ! grep -vE '(^label create label create hold-auto |^POST [^ ]+/comments -f body=<!-- pr-shepherd:hold-auto -->|/labels -f labels\[\]=hold-auto$)' "$FAKE_GH/calls" 2>/dev/null | grep -q .; }
 # What READY says of a pull request whose files and builder say nothing.
 UNSAID='route reviewer; built by unknown'
 
@@ -63,7 +64,8 @@ case "$1 $2" in
         shift 3
         path=$1
         shift
-        echo "$method $path $*" >>"$FAKE_GH/calls"
+        args="$*"
+        echo "$method $path ${args//$'\n'/ }" >>"$FAKE_GH/calls"
         if [[ -f $FAKE_GH/limit-path && $path == "$(cat "$FAKE_GH/limit-path")" ]]; then
             echo 'HTTP 429: secondary rate limit' >&2
             exit 1
@@ -1833,7 +1835,10 @@ NOW=1800000000
 check "no CR in the script" test "$(tr -cd '\r' <"$here/pr-shepherd.sh" | wc -c)" -eq 0
 # ---- reviewers: hold at first sight, READY, the route and the builder (#204) ----------------
 
-HOLD_CALL='/labels -f labels[]=hold'
+HOLD_CALL='/labels -f labels[]=hold-auto'
+MARK_CALL='/comments -f body=<!-- pr-shepherd:hold-auto -->'
+# What the shepherd's own record on GitHub looks like when the poll reads it back.
+MARKED='"<!-- pr-shepherd:hold-auto --> **pr-shepherd** saw this pull request for the first time"'
 green_pr() { echo '[{"n":'"$1"',"contexts":'"$CI_GREEN${2:+,$2}"'}]'; }
 described() { # described <number> <body> <commit message> <path>... — what the query about it answers
     local number=$1
@@ -1865,7 +1870,8 @@ fresh
 world "$(draft 200 "$CI_RUNNING")"
 shep --once
 check "a new draft is labelled hold at first sight" called "issues/200$HOLD_CALL"
-check "the label is created" called "label create label create hold"
+check "the label is created" called "label create label create hold-auto"
+check "its comment is written first, as the record of the decision" called "issues/200$MARK_CALL"
 shep --once
 check "once" test "$(count_calls "issues/200$HOLD_CALL")" == 1
 world "$(draft 200 "$CI_RUNNING")"
@@ -1881,13 +1887,13 @@ shep --once
 check "a green pull request with no reviewer is READY" has "201 READY green, out of draft, no reviewer: start one (0000000); $UNSAID"
 check "and held" called "issues/201$HOLD_CALL"
 check "not labelled needs-agent" uncalled "needs-agent"
-world '[{"n":201,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+world '[{"n":201,"labels":["hold-auto"],"comments":['"$MARKED"'],"contexts":'"$CI_GREEN"'}]'
 shep --once
 check "said once" lacks "READY"
-world '[{"n":201,"sha":"beef","labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+world '[{"n":201,"sha":"beef","labels":["hold-auto"],"comments":['"$MARKED"'],"contexts":'"$CI_GREEN"'}]'
 shep --once
 check "an unreviewed new head is READY" has "201 READY"
-world '[{"n":201,"sha":"cafe","labels":["hold"],"comments":["<!-- review:start --> Review started."],"contexts":'"$CI_GREEN"'}]'
+world '[{"n":201,"sha":"cafe","labels":["hold-auto"],"comments":["<!-- review:start --> Review started."],"contexts":'"$CI_GREEN"'}]'
 shep --once
 check "not again when a reviewer starts and pushes" lacks "READY"
 
@@ -1895,7 +1901,7 @@ check "not again when a reviewer starts and pushes" lacks "READY"
 fresh
 world "$(draft 202 "$CI_GREEN")"
 loop 1
-world '[{"n":202,"labels":["hold"],"contexts":'"$CI_GREEN"'}]'
+world '[{"n":202,"labels":["hold-auto"],"comments":['"$MARKED"'],"contexts":'"$CI_GREEN"'}]'
 loop 1
 check "a READY draft that left draft is not READY again" test "$(event_count READY)" == 1
 
@@ -1945,46 +1951,116 @@ check "a red one is held" called "issues/206$HOLD_CALL"
 check "and not READY" lacks "206 READY"
 
 # The shepherd's own hold comes off when the pull request is asked to merge.
-UNHOLD='DELETE repos/Majik-Gaming/majik/issues/213/labels/hold'
+UNHOLD='DELETE repos/Majik-Gaming/majik/issues/213/labels/hold-auto'
+# Nobody's "hold" is ever removed: that call is by name, and the name may be a replacement.
+manual_hold_deleted() { grep -qE 'DELETE [^ ]*/labels/hold( |$)' "$FAKE_GH/calls" 2>/dev/null; }
+manual_hold_kept() { ! manual_hold_deleted; }
+manual_hold_added() { grep -qE 'labels -f labels\[\]=hold$' "$FAKE_GH/calls" 2>/dev/null; }
+manual_hold_untouched() { ! manual_hold_added && ! manual_hold_deleted; }
 for asked in '"auto":true' '"queue":true' '"event":["REMOVED","failed checks",60]'; do
     fresh
     world "$(green_pr 213 '"committed":900,"updated":900')"
     shep --once
-    world "$(green_pr 213 '"labels":["hold"],"committed":900,"updated":900')"
+    world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],"committed":900,"updated":900')"
     shep --once
     check "kept while nobody asked: $asked" uncalled "$UNHOLD"
-    world "$(green_pr 213 '"labels":["hold"],'"$asked")"
+    world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],'"$asked")"
     shep --once
     check "taken off: $asked" called "$UNHOLD"
     shep --once
-    check "once: $asked" test "$(count_calls "$UNHOLD")" == 1
+    check "its next pass: $asked" called "$UNHOLD"
+    check "never a hold of anybody else's: $asked" manual_hold_kept
 done
+# "hold" is somebody else's, whatever happens to it.
 fresh
 world "$(green_pr 213 '"labels":["hold"],"auto":true')"
 shep --once
 shep --once
 check "a hold somebody else put on stays" uncalled "$UNHOLD"
+check "and is never removed" manual_hold_kept
+# Race: the reviewer took "hold" off and put it on again between two polls, so
+# that the shepherd's record of its own hold is older than the reviewer's. The
+# shepherd's removal is of its own label alone, so the replacement cannot be lost.
 fresh
 world "$(draft 213 "$CI_RUNNING")"
 shep --once
+world "$(green_pr 213 '"labels":["hold-auto","hold"],"comments":['"$MARKED"'],"committed":900,"updated":900')"
+shep --once
+world "$(green_pr 213 '"labels":["hold-auto","hold"],"comments":['"$MARKED"'],"auto":true')"
+shep --once
+check "race: its own label comes off" called "$UNHOLD"
+check "race: the reviewer's replacement stays" manual_hold_kept
+check "race: its own label is the only one removed" test "$(count_calls 'DELETE ')" == 1
+# The same when a reviewer's "hold" arrives after the shepherd read and before it wrote: the
+# write is of its own label, a different one, so the two never meet.
+fresh
 world "$(green_pr 213)"
 shep --once
-world "$(green_pr 213 '"labels":["hold"],"auto":true')"
-shep --once
-check "a hold put on again after ours was removed is somebody else's" uncalled "$UNHOLD"
+check "it adds its own label alone" called "labels -f labels[]=hold-auto"
+check "and never writes the name a reviewer uses" manual_hold_untouched
+# Lost state: the loop restarted with a new state directory and finds its own hold on a
+# pull request that was asked to merge. The comment on GitHub proves the label is its own.
 fresh
 world "$(draft 213 "$CI_RUNNING")"
 shep --once
+rm -f "$T/state"
+world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],"auto":true')"
+shep --once
+check "lost state: its own hold is still taken off, the comment shows it is its own" called "$UNHOLD"
+# Lost state, and nothing shows the label is the shepherd's: it stays, and the session is told.
+fresh
+world "$(green_pr 213 '"labels":["hold-auto"],"auto":true')"
+shep --once
+check "lost state, no comment: left alone" uncalled "$UNHOLD"
+check "and said" grep -qF "left hold-auto on #213" "$T/stderr"
+loop 2
+check "in a loop an event says so once" test "$(event_count 'ERROR hold-auto on #213 is not provably')" == 1
+check "and still nothing is removed" uncalled "$UNHOLD"
+fresh
+world "$(green_pr 213 '"labels":["hold-auto"],"auto":true,"more_comments":true')"
+shep --once
+check "lost state and the comments cannot all be read: left alone" uncalled "$UNHOLD"
+fresh
+world "$(green_pr 213 '"labels":["hold-auto"],"auto":true,"comments":["post <!-- pr-shepherd:hold-auto --> before you read"]')"
+shep --once
+check "a quoted marker proves nothing" uncalled "$UNHOLD"
+# Lost state after the hold was removed by hand: it is not put back.
+fresh
+world "$(draft 213 "$CI_RUNNING")"
+shep --once
+check "(it was put on)" called "issues/213$HOLD_CALL"
+rm -f "$T/state"
+: >"$FAKE_GH/calls"
+world "$(draft 213 "$CI_RUNNING" '"comments":['"$MARKED"']')"
+shep --once
+check "lost state, label removed by hand: not put back" uncalled "issues/213$HOLD_CALL"
+check "no second comment either" uncalled "issues/213$MARK_CALL"
 now_is $((1800000000 + 6 * 86400))
-world "$(green_pr 213 '"labels":["hold"],"auto":true')"
 shep --once
-check "ours is remembered days later" called "$UNHOLD"
+check "days later too" uncalled "issues/213$HOLD_CALL"
 now_is 1800000000
+world "$(green_pr 213 '"comments":['"$MARKED"']')"
+shep --once
+check "out of draft too: not put back" uncalled "issues/213$HOLD_CALL"
+fresh
+world "$(draft 213 "$CI_RUNNING" '"more_comments":true')"
+shep --once
+check "lost state and the older comments cannot be read: nothing is labelled" test ! -s "$FAKE_GH/calls"
+# A restart with the state kept: the same, and a loop takes it off.
+fresh
+world "$(draft 213 "$CI_RUNNING")"
+loop 1
+world "$(draft 213 "$CI_RUNNING" '"comments":['"$MARKED"']')"
+loop 1
+check "a restarted loop does not label again" test "$(count_calls "issues/213$HOLD_CALL")" == 1
+world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],"auto":true')"
+loop 1
+check "and takes it off after the restart" called "$UNHOLD"
 fresh
 world "$(draft 213 "$CI_RUNNING")"
 shep --once
-world "$(green_pr 213 '"labels":["hold"],"auto":true')"
-echo "repos/Majik-Gaming/majik/issues/213/labels/hold" >"$FAKE_GH/limit-path"
+world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],"auto":true')"
+echo "repos/Majik-Gaming/majik/issues/213/labels/hold-auto" >"$FAKE_GH/limit-path"
 shep --once
 check "a rate limit on taking it off stops the shepherd" test "$CODE" == 3
 rm "$FAKE_GH/limit-path"
@@ -1995,10 +2071,36 @@ fresh
 world "$(draft 213 "$CI_RUNNING")"
 shep --once
 : >"$FAKE_GH/calls"
-world "$(green_pr 213 '"labels":["hold"],"auto":true')"
+world "$(green_pr 213 '"labels":["hold-auto"],"comments":['"$MARKED"'],"auto":true')"
 shep --once --dry-run
 check "a dry run removes nothing" test ! -s "$FAKE_GH/calls"
-
+# The record comes first and the label after it.
+fresh
+world "$(draft 214 "$CI_RUNNING")"
+shep --once
+check "the comment is written before the label" test "$(grep -n -F -m1 'comments -f body=<!-- pr-shepherd:hold-auto -->' "$FAKE_GH/calls" | cut -d: -f1)" -lt "$(grep -n -F -m1 'labels -f labels[]=hold-auto' "$FAKE_GH/calls" | cut -d: -f1)"
+check "the comment says no state is needed to understand it" grep -qF "if the label is removed by hand it is not put back" "$FAKE_GH/calls"
+# A comment that fails is tried again; a label that fails after the comment is not (it would look like one
+# somebody removed), and the session is told.
+fresh
+world "$(draft 215 "$CI_RUNNING")"
+echo "repos/Majik-Gaming/majik/issues/215/comments" >"$FAKE_GH/limit-path"
+shep --once
+check "a rate limit on the comment stops the shepherd" test "$CODE" == 3
+check "with no label put on" uncalled "issues/215$HOLD_CALL"
+rm "$FAKE_GH/limit-path"
+shep --once
+check "and both are written by the next run" called "issues/215$HOLD_CALL"
+fresh
+world "$(draft 216 "$CI_RUNNING")"
+echo "repos/Majik-Gaming/majik/issues/216/labels" >"$FAKE_GH/limit-path"
+shep --once
+check "a rate limit on the label stops the shepherd" test "$CODE" == 3
+rm "$FAKE_GH/limit-path"
+: >"$FAKE_GH/calls"
+world "$(draft 216 "$CI_RUNNING" '"comments":['"$MARKED"']')"
+shep --once
+check "the comment is there, so the label is not tried again" uncalled "issues/216$HOLD_CALL"
 # "hold" on a draft changes nothing: it is READY, and timed when red.
 fresh
 world "$(draft 207 "$CI_GREEN" '"labels":["hold"]')"
@@ -2035,16 +2137,23 @@ at 0 "$(green_pr 210 '"labels":["hold"]')"
 at 46 "$(green_pr 210 '"labels":["hold"]')"
 check "nobody started on it for 46 minutes" last_is "WAKE 210 (hold, no activity for 46 min)"
 
-# A label that could not be added is tried again.
+# The shepherd's own hold pauses, times and tracks a pull request like a manual one.
 fresh
-world "$(draft 211 "$CI_RUNNING")"
-echo "repos/Majik-Gaming/majik/issues/211/labels" >"$FAKE_GH/limit-path"
+at 0 "$(green_pr 217 '"labels":["hold-auto"],"comments":['"$MARKED"']')"
+at 46 "$(green_pr 217 '"labels":["hold-auto"],"comments":['"$MARKED"']')"
+check "its own hold that nobody acts on for 46 minutes wakes" last_is "WAKE 217 (hold, no activity for 46 min)"
+fresh
+world '[{"n":218,"labels":["hold-auto"],"comments":['"$MARKED"'],"mergeable":"CONFLICTING"}]'
 shep --once
-check "a rate limit on the hold stops the shepherd" test "$CODE" == 3
-rm "$FAKE_GH/limit-path"
-: >"$FAKE_GH/calls"
-shep --once
-check "and it is added by the next run" called "issues/211$HOLD_CALL"
+check "its own hold leaves a conflict to the holder" has "HELD 218 conflicts with main; the holder refreshes"
+check "and writes nothing" test ! -s "$FAKE_GH/calls"
+fresh
+world '[{"n":219,"labels":["hold-auto"],"comments":['"$MARKED"']}]'
+loop 1
+world '[]'
+looked 219 MERGED
+loop 1
+check "a pull request it holds is followed to its merge" events_are "MERGED 219"
 
 fresh
 world "$(green_pr 212)"

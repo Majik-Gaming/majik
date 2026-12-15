@@ -101,7 +101,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates a rate limit or startup error. Read the preceding error before restarting |
 
-**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed or commented on.
+**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, and commented on only by the one comment that records their `hold-auto` (below).
 Every open draft is read. One whose checks all concluded as success, neutral or skipped, with `build-test`
 and `dco` successful and no conflict, is reported `READY` once for each head commit, unless it has the label
 `needs-agent` or a reviewer has started. `hold` does not hide it. A red or conflicted draft with no new commit or comment for `--quiet-after` minutes
@@ -109,19 +109,33 @@ wakes once per head (`red draft, no activity`) unless its failing client contrac
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
 
-- **`hold` at first sight.** The first pass that sees a pull request labels it `hold`, once: a draft, or one that
-  nobody has queued or asked to merge (no auto-merge, no queue event, no label `shepherd` or `needs-agent`, no
-  review started). Out of draft it waits for the 90 s grace period first. A label someone removes is not put
-  back (`first:<number>` in the state file).
-- **Automatic release.** The watcher records the holds it applies in its state file. When a pull request
-  leaves draft and is asked to merge, it uses that record to remove `hold`. This record cannot distinguish
-  a hold replaced between polls and is lost if the state directory is deleted.
+- **`hold-auto` at first sight.** The first pass that sees a pull request puts the shepherd's own label
+  `hold-auto` on it, once: a draft, or one that nobody has queued or asked to merge (no auto-merge, no queue
+  event, no label `hold`, `shepherd` or `needs-agent`, no review started). Out of draft it waits for the 90 s
+  grace period first. `hold` stays a person's or agent's label: the shepherd never adds or removes it, and
+  both pause refreshes and triage. Nobody else uses `hold-auto`.
+- **Ownership is on GitHub.** Before the label the shepherd writes one comment that begins with
+  `<!-- pr-shepherd:hold-auto -->`. It records the first-sight decision and proves the label is the
+  shepherd's, so a state directory that is lost or new changes nothing: a `hold-auto` somebody removed is not
+  put back (the comment is there), and a pull request whose comments the poll cannot all see and that shows no
+  marker is left unlabelled. Removing a label is by name, so the shepherd removes only `hold-auto`: a
+  reviewer's `hold`, even one replaced between two polls, is never touched. If the label write fails
+  after the comment, the pull request stays unheld (an `ERROR` event says so in a loop).
+- **Automatic release.** When a pull request out of draft is asked to merge (auto-merge or the queue), the
+  shepherd removes `hold-auto`, but only when the comment or its state record shows it put the label there.
+  A `hold-auto` it cannot show is its own is left on and reported once as `ERROR hold-auto on #<n> is not
+  provably the shepherd's own`.
 - **`READY`** is said for a green draft (above) and for a green pull request out of draft with no reviewer,
   once per head. For an open pull request out of draft, the shepherd also checks that it has never queued
-  and has no auto-merge request. An existing manual hold stays with its holder, including at rollout.
+  and has no auto-merge request. An existing manual `hold` stays with its holder, including at rollout.
   The reviewer posts a comment beginning with `<!-- review:start -->`.
   If the poll cannot see all the comments and has no record of a review start, it wakes the session to
   check the older comments.
+  *One-time rollout effect.* A review that was already running when the new watcher first started, with
+  neither the label `hold` nor a `<!-- review:start -->` comment, cannot be told from a pull request that
+  waits for one: nothing on GitHub or in the state file records it, and the shepherd does not guess. Such a
+  pull request gets one `READY` for its head. Before the first start, label each of them `hold` (the reviewer
+  rule already says so) or note it in the state file as `reviewed:<number> <epoch>`.
 - **Route.** `route architect (<what>: <file>)` when a changed file matches a row of
   [`review-routes.txt`](review-routes.txt) (the umbrella `CLAUDE.md` list of crucial or complex changes, as path
   regexes), else `route reviewer`. Missing routes, incomplete file lists and renames whose source path
@@ -145,7 +159,7 @@ echo 5975 >>"${TMPDIR:-/tmp}/pr-shepherd-Majik-Gaming-majik/wake-on-merge"
 ```
 
 It is read every pass, so add and remove numbers without a restart. These numbers (and `--wake-on-merge`)
-are also watched and refreshed like any other. Pull requests labelled `hold` need no entry, so every pull
+are also watched and refreshed like any other. Pull requests labelled `hold` or `hold-auto` need no entry, so every pull
 request the shepherd held is reported when it merges or closes. A new watch skips merges and closures from before the watch began.
 
 **Its directory** is `$TMPDIR/pr-shepherd-<owner>-<repo>`, or `--dir DIR` (`SHEPHERD_DIR`): `events`,
@@ -172,7 +186,7 @@ request comes from this script's lines and events.
 
 It never merges, closes or force-pushes, and never enqueues a pull request that was not
 already set to auto-merge; only `pr-refresh.sh` pushes, enqueues or dequeues, by its own rules.
-It puts two labels on: `hold` (above) and `needs-agent`. Labels and comments go through the REST API, a second apart.
+It puts two labels on: `hold-auto` (above) and `needs-agent`. Labels and comments go through the REST API, a second apart.
 
 Tests: `tools/pr-shepherd.tests.sh` (canned answers; no network). CI runs it in the
 `engine` shard.
