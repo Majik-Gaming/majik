@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sugar Rush	hash	e7649cf5463bab61	
+Sugar Rush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Sugar Rush	1	family:target-creature-gets(+3/+0)	Target creature gets +3/+0 until end of turn.
+Sugar Rush	2	family:draw-cards(1)	Draw a card.

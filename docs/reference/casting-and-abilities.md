@@ -175,6 +175,14 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
+Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121): the target slot and the amount, with the resolving
+object as the source (CR 120.1, 609.7), never named by the record. It deals through `DamageFunnel.DealWithResultAsync`, which
+asks the replacement bus once with the live resolution, so the affected seat is asked to order two replacements of the damage
+and the resolution waits for the answer with nothing dealt and no change checkpoint held (CR 616.1). What the replacements leave
+(recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
+there. While a spell resolves, the controller of its damage is the spell's, so a copy made by another player is that player's
+(CR 707.10): lifelink's gain, infect's poison and "sources you control" read it from `DamageSourceInfo`.
+
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).

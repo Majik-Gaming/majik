@@ -1,0 +1,4 @@
+card	line	proved by	text
+Backup Agent	hash	9a32461ef819062a	
+Backup Agent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Citizen 1/1
+Backup Agent	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.

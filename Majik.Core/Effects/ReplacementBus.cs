@@ -28,6 +28,10 @@ public sealed class ReplacementBus
     private readonly List<IDamagePreventionSuppressor> _suppressors = new();
     private readonly Dictionary<object, Cards.Permanent> _staticOf = new(ReferenceEqualityComparer.Instance);
 
+    // #6099 — whose each registration is, when nothing else on it says: the card whose build or copy
+    // made it. A null value is a rule of the game, which no card owns (RegisterForTheGame).
+    private readonly Dictionary<object, Cards.Card?> _madeFor = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>
     /// CR 616.1 — asks the affected player which of several replacement orders
     /// with different results to apply: the player, and one description per
@@ -80,7 +84,68 @@ public sealed class ReplacementBus
     {
         for (int i = start; i < _effects.Count; i++)
             if (_effects[i] is IReplacementEffect effect and not Definitions.IFaceReplacement)
+            {
+                // The face wrapper names its card itself.
+                _madeFor.Remove(effect);
                 _effects[i] = effect.OnPrintedFace(card, ordinal);
+            }
+    }
+
+    /// <summary>
+    /// #6099 — the card a registration belongs to: the card of a face wrapper, the permanent whose static
+    /// ability it is (<see cref="IsGatedByItsSource"/>), or the card whose build or copy registered it
+    /// (<see cref="StampBuild"/>). Null for a rule of the game (<see cref="IsOfTheGame"/>), and for a
+    /// replacement that a resolution registered, which no card owns (CR 611.2).
+    /// </summary>
+    internal Cards.Card? MadeFor(object effect)
+    {
+        if (effect is Definitions.IFaceReplacement { Source: Cards.Card face }) return face;
+        if (_staticOf.TryGetValue(effect, out var permanent)) return permanent;
+        return _madeFor.GetValueOrDefault(effect);
+    }
+
+    /// <summary>#6099 — how many registrations have a recorded origin, a card's or the game's (guards read it:
+    /// an effect that has gone leaves none behind).</summary>
+    internal int OriginCount => _madeFor.Count;
+
+    /// <summary>#6099 — <paramref name="effect"/> is a rule of the game that a card only introduces
+    /// (<see cref="RegisterForTheGame{TIntent}"/>): it has no card.</summary>
+    internal bool IsOfTheGame(object effect) => _madeFor.TryGetValue(effect, out var card) && card is null;
+
+    /// <summary>
+    /// #6099 — the replacements from index <paramref name="first"/> on were registered while
+    /// <paramref name="card"/> was built (CR 614.1c–d, 614.12: how it enters; CR 702.52a: what it does
+    /// from a graveyard). Each that no face wrapper, static ability, inner build or rule of the game
+    /// already names is the card's. The same index range <see cref="BindToPrintedFace"/> reads.
+    /// </summary>
+    internal void StampBuild(int first, Cards.Card card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        for (var i = first; i < _effects.Count; i++)
+        {
+            var effect = _effects[i];
+            if (effect is Definitions.IFaceReplacement || _staticOf.ContainsKey(effect)) continue;
+            _madeFor.TryAdd(effect, card);
+        }
+    }
+
+    /// <summary>
+    /// #6099 — register a rule of the game that a card only introduces (finality counters, CR 122.1h):
+    /// it outlasts the card and has no card of its own, however many cards mention it.
+    /// </summary>
+    internal void RegisterForTheGame<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
+    {
+        Register(effect);
+        _madeFor[effect] = null;
+    }
+
+    /// <summary>#6099 — register a replacement that <paramref name="card"/> gives to itself or to a copy of
+    /// another card (CR 707.2).</summary>
+    internal void RegisterFor<TIntent>(Cards.Card card, IReplacementEffect<TIntent> effect) where TIntent : class
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        Register(effect);
+        _madeFor[effect] = card;
     }
 
     public void Register<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
@@ -92,7 +157,7 @@ public sealed class ReplacementBus
     public void Unregister<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class
     {
         if (effect == null) return;
-        _effects.Remove(effect);
+        if (_effects.Remove(effect)) _madeFor.Remove(effect);
     }
 
     /// <summary>#4006 — every registered replacement, whatever its intent
@@ -106,13 +171,17 @@ public sealed class ReplacementBus
     /// at run time (one taken from <see cref="All"/>).</summary>
     /// <param name="staticOf">The permanent whose own static ability the effect comes from: it does not
     /// apply while the permanent has lost its abilities (CR 611.3, 613.1f). Null for any other effect.</param>
-    internal void RegisterAny(object effect, Cards.Permanent? staticOf = null)
+    /// <param name="madeFor">The card the effect is given to when no static ability of a permanent is its source
+    /// (#6099): a permanent that is a copy of another card (CR 707.2).</param>
+    /// <param name="ofTheGame">The effect is a rule of the game that no card owns (<see cref="IsOfTheGame"/>).</param>
+    internal void RegisterAny(object effect, Cards.Permanent? staticOf = null, Cards.Card? madeFor = null, bool ofTheGame = false)
     {
         ArgumentNullException.ThrowIfNull(effect);
         if (!effect.GetType().GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IReplacementEffect<>)))
             throw new ArgumentException($"{effect.GetType().Name} is not a replacement effect.", nameof(effect));
         _effects.Add(effect);
         if (staticOf is not null) _staticOf[effect] = staticOf;
+        else if (madeFor is not null || ofTheGame) _madeFor[effect] = madeFor;
     }
 
     /// <summary>#4006 — undo <see cref="RegisterAny"/>.</summary>
@@ -120,6 +189,7 @@ public sealed class ReplacementBus
     {
         _effects.Remove(effect);
         _staticOf.Remove(effect);
+        _madeFor.Remove(effect);
     }
 
     private bool ItsAbilityIsLost(object effect) =>
@@ -135,28 +205,38 @@ public sealed class ReplacementBus
     /// game's own rules, which the copy registers for itself.</summary>
     internal void CarryInto(ReplacementBus copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
     {
+        copy._effects.EnsureCapacity(copy._effects.Count + _effects.Count);
+        if (_madeFor.Count > 0) copy._madeFor.EnsureCapacity(copy._madeFor.Count + _madeFor.Count);
         for (var i = 0; i < _effects.Count; i++)
         {
             var effect = _effects[i];
             if (wiring?.Contains(effect) == true) continue;
             var made = rebinder.Rebind(effect)!;
             copy._effects.Add(made);
-            if (_staticOf.TryGetValue(effect, out var permanent))
+            if (_staticOf.Count != 0 && _staticOf.TryGetValue(effect, out var permanent))
                 copy._staticOf[made] = (Cards.Permanent)rebinder.Rebind(permanent)!;
+            else if (_madeFor.TryGetValue(effect, out var card))
+                copy._madeFor[made] = card is null ? null : rebinder.RebindCard(card);
         }
         foreach (var suppressor in _suppressors)
             copy.RegisterSuppressor((IDamagePreventionSuppressor)rebinder.Rebind(suppressor)!);
-        if (UsedSince is { } used) copy.UsedSince = used.Select(effect => rebinder.Rebind(effect)!).ToList();
+        if (UsedSince is { } used)
+            copy.UsedSince = used.Select(item => new Spent(rebinder.Rebind(item.Effect)!,
+                item.Recorded, (Cards.Card?)rebinder.Rebind(item.Card))).ToList();
     }
 
     /// <summary>CR 732.1 — while a cost is being paid, the "the next time" effects it used up
     /// (<see cref="Resume"/>); null otherwise.</summary>
-    internal List<object>? UsedSince { get; set; }
+    internal List<Spent>? UsedSince { get; set; }
+
+    // Keep an origin only for as long as the payment can still be reversed.
+    internal readonly record struct Spent(object Effect, bool Recorded, Cards.Card? Card);
 
     /// <summary>CR 732.1 — what used <paramref name="effect"/> up is undone.</summary>
-    internal void Resume(object effect)
+    internal void Resume(Spent effect)
     {
-        if (!_effects.Contains(effect)) _effects.Add(effect);
+        if (!_effects.Contains(effect.Effect)) _effects.Add(effect.Effect);
+        if (effect.Recorded) _madeFor[effect.Effect] = effect.Card;
     }
 
     /// <summary>
@@ -185,7 +265,12 @@ public sealed class ReplacementBus
     /// </summary>
     public void ExpireEndOfTurn()
     {
-        _effects.RemoveAll(e => e is IEndOfTurnExpirable eot && eot.ExpiresAtEndOfTurn);
+        _effects.RemoveAll(e =>
+        {
+            if (e is not IEndOfTurnExpirable { ExpiresAtEndOfTurn: true }) return false;
+            _madeFor.Remove(e);
+            return true;
+        });
         _suppressors.RemoveAll(s => s is IEndOfTurnExpirable eot && eot.ExpiresAtEndOfTurn);
     }
 
@@ -234,6 +319,10 @@ public sealed class ReplacementBus
             foreach (var step in application.Steps())
             {
                 if (batch is not null) chain ??= batch.StartChain(intent, completed);
+                // The order question and a replacement's own question can both suspend resolution.
+                // Track this step's recipient, which may have changed after a redirection.
+                var damage = step.Event as DamageIntent;
+                var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
                 if (step.NeedsOrder)
                 {
                     var pick = ctx.DecisionsOf(step.Player!) is { } decisions
@@ -244,7 +333,12 @@ public sealed class ReplacementBus
                     step.Choose(pick);
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
+                // Stop before spending a shield on an object that has gone.
+                if (recipient?.IsGone == true || damage?.TargetPlayer?.HasLost == true) return null;
                 application.Current = await step.Effect.ReplaceAsync(step.Event, step.History, ctx).ConfigureAwait(false);
+                if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
+                    || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
+                    application.Current = null;
                 if (chain is not null && (step.Effect.OneShot || chain.HasContributions))
                     chain.Save(application.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
             }
@@ -321,7 +415,12 @@ public sealed class ReplacementBus
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (Effect.OneShot && !(skipChoices && Effect.RequiresChoice && !Effect.AsksOnEveryPath))
                 {
-                    if (bus._effects.Remove(Effect)) bus.UsedSince?.Add(Effect);
+                    // Used up. A cost being paid may take it back (CR 732.1, Resume), and then it is the same card's.
+                    if (bus._effects.Remove(Effect))
+                    {
+                        var recorded = bus._madeFor.Remove(Effect, out var card);
+                        bus.UsedSince?.Add(new Spent(Effect, recorded, card));
+                    }
                 }
                 if (prohibited) yield break;
                 (_applied ??= []).Add(HistoryKey(Effect));

@@ -137,7 +137,7 @@ public static class DeflectingPalmFactory
                                 // source's controller". A genuine damage
                                 // event from Deflecting Palm, routed through
                                 // Fx.DealDamage (Player → LoseLife).
-                                var controller = ResolveSourceController(intent.Source);
+                                var controller = intent.SourceController;
                                 if (controller is not null)
                                 {
                                     // #3991 — Deflecting Palm is the source, not
@@ -149,16 +149,4 @@ public static class DeflectingPalmFactory
                 }),
         };
     }
-
-    /// <summary>
-    /// Resolve the controller of a damage source. A player source bounces
-    /// back to itself; a card source to its current controller. Mirrors the
-    /// family template's <c>ResolveSourceController</c>.
-    /// </summary>
-    private static Player? ResolveSourceController(object source) => source switch
-    {
-        Player p => p,
-        ICard card => card.Controller,
-        _ => null,
-    };
 }

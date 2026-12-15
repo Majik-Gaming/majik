@@ -2,4 +2,4 @@ card	line	proved by	text
 Pearl of Wisdom	hash	8a2909ec0767e473	
 Pearl of Wisdom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
 Pearl of Wisdom	1	FactorySpellsInAGameTests.BattlefieldPresence_DrawSpellsPayOnceWhenTheirConditionsHold	This spell costs {1} less to cast if you control an Otter.
-Pearl of Wisdom	2	FactorySpellsInAGameTests.BattlefieldPresence_DrawSpellsPayOnceWhenTheirConditionsHold	Draw two cards.
+Pearl of Wisdom	2	FactorySpellsInAGameTests.BattlefieldPresence_DrawSpellsPayOnceWhenTheirConditionsHold, family:draw-cards(2)	Draw two cards.

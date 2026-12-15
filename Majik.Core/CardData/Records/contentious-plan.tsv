@@ -1,0 +1,5 @@
+card	line	proved by	text
+Contentious Plan	hash	cc6296da9a355042	
+Contentious Plan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Contentious Plan	1	family:proliferate(you;1)	Proliferate.
+Contentious Plan	2	family:draw-cards(1)	Draw a card.

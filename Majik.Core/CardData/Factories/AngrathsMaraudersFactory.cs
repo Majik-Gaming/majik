@@ -111,22 +111,10 @@ public static class AngrathsMaraudersFactory
     }
 
     /// <summary>
-    /// "A source you control" — true when the damage intent's source is
-    /// controlled by <paramref name="controller"/>. A <see cref="Card"/>
-    /// source uses <see cref="Card.Controller"/>; a <see cref="Player"/>
-    /// source is its own controller; anything else fails closed.
-    /// Exposed internal for shared use by Gisela's identical predicate.
+    /// "A source you control" uses the damage source's controller, including a spell copy's.
     /// </summary>
-    internal static bool SourceControlledBy(DamageIntent intent, Player? controller)
-    {
-        if (controller is null) return false;
-        return intent.Source switch
-        {
-            Card src => ReferenceEquals(src.Controller, controller),
-            Player p => ReferenceEquals(p, controller),
-            _ => false,
-        };
-    }
+    internal static bool SourceControlledBy(DamageIntent intent, Player? controller) =>
+        controller is not null && ReferenceEquals(intent.SourceController, controller);
 
     /// <summary>
     /// "An opponent or a permanent an opponent controls" — true when the

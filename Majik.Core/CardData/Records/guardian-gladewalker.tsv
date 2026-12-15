@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian Gladewalker	hash	9003a2a66d968503	
+Guardian Gladewalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Shapeshifter 1/1
+Guardian Gladewalker	1	family:changeling(changeling)	Changeling
+Guardian Gladewalker	2	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.

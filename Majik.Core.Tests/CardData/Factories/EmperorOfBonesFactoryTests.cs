@@ -42,7 +42,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///       ledger, the trigger is a clean no-op.</item>
 ///   <item>End-to-end — Adapt 2 → ability 3 fires → exile-tracked
 ///       creature returns with finality + haste; subsequent sac at
-///       end step redirects to exile (CR 122.1m).</item>
+///       end step redirects to exile (CR 122.1h).</item>
 /// </list>
 /// </summary>
 [Trait("Color", "B")]
@@ -259,7 +259,7 @@ public class EmperorOfBonesFactoryTests
         await game.BeginStepAsync(StepStateType.End);
 
         zombie.Zone.Should().Be(ZoneType.Exile,
-            because: "finality counter redirects sac → exile (CR 122.1m)");
+            because: "finality counter redirects sac → exile (CR 122.1h)");
         game.Alice.Zones.Exile.GetCards().Should().Contain(zombie);
         game.Alice.Zones.Graveyard.GetCards().Should().NotContain(zombie);
     }

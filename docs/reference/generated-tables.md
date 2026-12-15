@@ -72,7 +72,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `layershadow` | `kept by hand` | LayerShadowTests | 1, 3 | yes | `zero by #4479,#5019` | Its 3 rows cite #4479 and #5019; the table is empty when both are fixed. |
 | `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests, CatalogCalculationTests | one file per claim; `pins.tsv` one value per line | yes | `permanent` | Family standings, row claims, node contributors and owner keys under `Majik.Core/CardData/Catalog/Facts/`, and the pins of what the catalog reads from the printed pool (`pins.tsv`, #6063). The seven aggregate reports are generated on read. |
 | `definitions` | `MAJIK_UPDATE_DEFINITIONS` (`generate-definitions --existing`) | GeneratedDefinitionGuardTests | 105, 1386 | yes | `permanent` | The generated card definitions (#5893): one C# file for each card. A conflict or a drift is regenerated; see [card data](card-data.md#generated-definitions). |
-| `rulesmap` | `MAJIK_UPDATE_RULES_MAP` | RulesMapGuardTests | 1, 3,184 | yes | `permanent` | The generated map from each Comprehensive Rules number to the engine types and tests that cite it (#5370). |
+| `rulesmap` | `old` | — | 0 | no | `deleted with #6148` | The retired tracked path. `tools/rules-map.sh` builds the map on demand and CI reports changed rules. |
 | `rulesmap-owners` | `kept by hand` | RulesMapGuardTests | 1, 102 | yes | `permanent` | The hand-kept map from rules to the board item that owns the gap. |
 | `exceptions` | `kept by hand` (`nochange-allow-list.tsv`: `MAJIK_UPDATE_NOCHANGE_ALLOWLIST`) | ExceptionListTests and each list's own class | 12, 355 | yes | `permanent` | Exception lists kept as data files (#5828, below). The files stay while their guards do; the entries only fall. |
 

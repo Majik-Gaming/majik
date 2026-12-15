@@ -1,28 +1,28 @@
-using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.Events;
-using Majik.Core.Zones;
-using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// majik.project#124 — the family of an instant's or sorcery's printed line
-/// that is wholly "Draw a card." or "Draw N cards." (CR 121). Every card with
-/// a definition that prints the line is cast in a real game: its caster draws
-/// exactly that many cards, one at a time from the top of their library
-/// (CR 121.2), and nobody else draws; with fewer cards in the library the
-/// caster draws what is there and loses the game the next time state-based
-/// actions are checked (CR 704.5b). The citation is
-/// <c>family:draw-cards(3)</c>.
+/// majik.project#124, #5969 — the family of a paragraph of an instant or sorcery that is wholly "Draw a card." or "Draw N
+/// cards." (CR 121). Every card whose other paragraphs these games drive is cast in a real game: its controller draws
+/// exactly that many cards, one at a time from the top of their own library (CR 121.2, 109.5), and nobody else draws;
+/// with fewer cards in the library the controller draws what is there and loses the game the next time state-based
+/// actions are checked (CR 704.5b). The citation is <c>family:draw-cards(3)</c>. A card with another paragraph is
+/// played when that paragraph is read by a family these games drive (a creature pump, cycling, a type cycling, proliferate,
+/// scry, surveil or milling a player) or has a real game of its own in a done record (a cost, a delve, a mana effect): any
+/// other card is left unclaimed, each by its unproved line, until its paragraph has a proof (<see cref="Plays"/>).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[CatalogOwner(typeof(DrawCardsFamily))]
 [PlaysFamily("draw-cards")]
-public sealed class DrawCardsLinesInAGameTests
+public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -30,51 +30,39 @@ public sealed class DrawCardsLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("draw-cards");
 
-    private static readonly string[] Library = ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Memnite"];
+    /// <summary>Whether these games play this paragraph: every other paragraph of the card is one they drive. A paragraph
+    /// beside an unread or an undriven one is not claimed, for the card could not be cast and resolved as printed.</summary>
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        PrintedLines.Of(card).Where(l => l.Number > 0 && l.Number != line.Number).All(other => DrawSpellGame.Drives(card, other));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public async Task EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsCastersLibrary(string name)
+    public async Task EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsControllersLibrary(string name)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var n = Family.LinesOf(name).Sum(l => int.Parse(l.Parameters, System.Globalization.CultureInfo.InvariantCulture));
-
-        using (var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library)))
-        {
-            var card = SpellLines.InHandWithItsMana(game, row);
-            var top = game.Alice.Zones.Library.GetCards().Take(n).ToList();
-            top.Select(c => c.Name).Should().Equal(Library.Take(n));
-            var drawn = game.Record<CardDrawnEvent>();
-            OtherLines.Answer(game, row);
-
-            (await game.CastAsync(game.Alice, card)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
-            game.Alice.Zones.Hand.GetCards().Should().BeEmpty("nothing is drawn before the spell resolves");
-            await game.ResolveAsync();
-
-            drawn.Should().HaveCount(n, $"{name} draws {n}, one card at a time (CR 121.2)");
-            drawn.Should().OnlyContain(d => d.Player == game.Alice);
-            game.Alice.Zones.Hand.GetCards().Should().Equal(top, $"the {n} cards from the top of the library, in order");
-            game.Alice.Zones.Library.GetCards().Should().HaveCount(Library.Length - n);
-            game.Alice.Zones.Library.GetCards().First().Name.Should().Be(Library[n]);
-            game.Bob.Zones.Hand.GetCards().Should().BeEmpty("only its caster draws");
-            game.Bob.Zones.Library.GetCards().Should().HaveCount(Library.Length);
-            (game.Alice.LifeTotal, game.Bob.LifeTotal).Should().Be((20, 20));
-            SpellLines.HasResolved(game, card, row);
-        }
+        // The card is cast from its caster's hand, and resolves.
+        await DrawSpellGame.Plays(name, Variant.Plain);
 
         // One card short: the caster draws what is there and has drawn from an empty library (CR 121.4, 704.5b).
-        using (var game = new TestGame(alice: new(Deck: Library.Take(n - 1).ToArray()), bob: new(Deck: Library)))
+        await DrawSpellGame.OneCardShort(name);
+    }
+
+    [Fact]
+    public void TheGamesPlayTheCardsOfTheirFrames_AndLeaveTheRestUnclaimedByTheirUnprovedLine()
+    {
+        var played = Family.PlayedCards();
+        var unclaimed = FamilyCards.PoolLines().Where(c => c.Lines.Any(l => Family.Reads(c.Card, l.RecordText)))
+            .Select(c => c.Card).Where(c => !played.Contains(c.Name)).ToList();
+        var implemented = unclaimed.Count(c => CardImplementation.IsImplementedInFull(c.Name, out _));
+        output.WriteLine($"{played.Count} cards played, {unclaimed.Count} cards read and not claimed ({implemented} implemented in full)");
+        foreach (var card in unclaimed.OrderBy(c => c.Name, StringComparer.Ordinal))
         {
-            var card = SpellLines.InHandWithItsMana(game, row);
-            OtherLines.Answer(game, row);
-            (await game.CastAsync(game.Alice, card)).Should().BeTrue();
-            await game.ResolveAsync();
-            game.Alice.Zones.Hand.GetCards().Should().HaveCount(n - 1);
-            game.CheckStateBasedActions();
-            game.Alice.HasLost.Should().BeTrue($"{name}'s caster drew from a library with no cards (CR 704.5b)");
-            game.Bob.HasLost.Should().BeFalse();
+            var why = PrintedLines.Of(card).Where(l => l.Number > 0 && Family.Read(card, l.RecordText) is null)
+                .Where(l => !DrawSpellGame.Drives(card, l)).Select(l => $"{l.Number}: {l.RecordText}").FirstOrDefault()
+                ?? "(not built from its text in full)";
+            output.WriteLine($"  {card.Name} — line {why}");
         }
+        played.Should().NotBeEmpty();
     }
 }
