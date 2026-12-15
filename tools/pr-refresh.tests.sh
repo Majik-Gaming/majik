@@ -1308,7 +1308,7 @@ branch j-rew 'echo rew >j-rew.txt'
 branch j-main-moves 'echo mm >j-mm.txt'
 branch j-tamper 'echo tamper >j-tamper.txt'
 branch j-old 'echo old >j-old.txt'
-for name in mo mo-queue mo-unmergeable mo-auto mo-dropped mo-fork mo-moved mo-race mo-dry mo-source; do
+for name in mo mo-queue mo-unmergeable mo-auto mo-dropped mo-fork mo-moved mo-dry mo-source; do
     branch "j-$name" "echo $name >j-$name.txt"
 done
 branch j-mo-race 'record theirs-j'
