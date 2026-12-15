@@ -87,13 +87,51 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
     public void TheClaimedCards_AreTheCardsThatPrintTheLineAndAreBuilt()
     {
         var family = FamilyRegistry.Reader<LandfallPumpFamily>();
-        family.PlayedCards().Should().Contain([
+        family.PlayedCards().Should().BeEquivalentTo([
             "Akoum Hellhound", "Canopy Baloth", "Geyserfield Stalker", "Grove Rumbler", "Hedron Rover", "Hedron Scrabbler", "Icecave Crasher",
             "Makindi Sliderunner", "Ondu Greathorn", "Plated Geopede", "Remnant Elemental", "Scythe Leopard", "Skyclave Geopede",
             "Snapping Gnarlid", "Steppe Lynx", "Territorial Baloth", "Valakut Predator", "Wave-Wing Elemental", "Windrider Eel",
             "Attercop", "Planetary Patrol", "Hagra Crocodile", "Kazandu Mammoth // Kazandu Valley",
         ]);
         output.WriteLine($"{family.PlayedCards().Count} cards: {string.Join(", ", family.PlayedCards())}");
+    }
+
+    [Fact]
+    public void OnlyCompleteRecordsPassTheDeckGateAtTwoAndThreeSeats()
+    {
+        const string modal = "Kazandu Mammoth // Kazandu Valley";
+        var family = FamilyRegistry.Reader<LandfallPumpFamily>();
+        var repo = EmbeddedCardRepository.Shared;
+        foreach (var ((name, line), citation) in family.Claims())
+        {
+            var record = CardRecords.All[name];
+            record.Lines.Single(l => l.Line == line).ProvedBy.Should().Contain(citation);
+            var missing = CardRecords.Judge(repo.GetByName(name)!, record);
+            if (name == modal)
+                missing!.Lines.Should().Equal(0, 2, 3); // #5744 and #5485
+            else
+                missing.Should().BeNull(name);
+        }
+
+        (string Name, int Line)[] unread =
+        [
+            ("Boughside Wanderers", 1), ("Brushfire Elemental", 2), ("Saurian Explorer", 2),
+            ("Sunstar Expansionist", 1), ("Ambrosia Whiteheart", 2), ("Choco, Seeker of Paradise", 1),
+        ];
+        foreach (var (name, line) in unread)
+        {
+            var result = DefinitionGenerator.Generate(repo.GetByName(name)!);
+            result.Card.Should().BeNull();
+            result.Refusals.Should().Contain(r => r.Contains($"line {line} ", StringComparison.Ordinal), name);
+            output.WriteLine($"{name} — {string.Join(", ", result.Refusals)}");
+        }
+        var unclaimed = unread.Select(pair => pair.Name).ToList();
+        foreach (var seats in new[] { 2, 3 })
+        {
+            var refused = CardPlayability.RefusedIn(family.PlayedCards().Concat(unclaimed), repo, seats);
+            refused.Select(c => c.Name).Should().BeEquivalentTo(unclaimed.Append(modal));
+            foreach (var card in refused) output.WriteLine($"{seats} seats, {card.Name} — {card.Reason}");
+        }
     }
 
     [Theory]

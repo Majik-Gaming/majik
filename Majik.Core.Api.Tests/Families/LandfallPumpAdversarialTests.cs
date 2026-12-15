@@ -14,6 +14,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -59,9 +60,11 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
     // ── Lands that enter together (CR 603.2c, 603.6a, 603.10) ───────────
 
     [Theory]
-    [InlineData(Both)]
-    [InlineData(Power)]
-    public async Task ALandsThatEnterTogether_GiveOneFiringForEachOfTheControllersLands(string name)
+    [InlineData(Both, false)]
+    [InlineData(Power, false)]
+    [InlineData(Both, true)]
+    [InlineData(Power, true)]
+    public async Task LandsThatEnterTogether_GiveIndependentlyCounterableFirings(string name, bool counterOne)
     {
         using var game = new TestGame();
         var bearer = (Creature)game.Place(game.Alice, name);
@@ -70,13 +73,25 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
         var theirs = game.Place(game.Bob, "Forest", ZoneType.Hand);
         var nonland = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         var triggers = LandfallPumpInAGameTests.Triggers(game, bearer);
+        if (counterOne)
+        {
+            var counter = game.Place(game.Bob, "Tale's End", ZoneType.Hand);
+            game.AddMana(game.Bob, "1U");
+            game.Script(game.Bob).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+            {
+                var stack = game.Services.Stack;
+                stack.GetEntryIds().Should().HaveCount(2).And.OnlyHaveUniqueItems();
+                game.Script(game.Bob).QueueTargets([new StackEntry(stack.Top!, stack.TopEntryId!.Value)]);
+                return new PriorityAction.CastSpell(counter, []);
+            });
+        }
 
         Batch(game, (first, ZoneType.Battlefield, game.Alice), (second, ZoneType.Battlefield, game.Alice),
             (theirs, ZoneType.Battlefield, game.Bob), (nonland, ZoneType.Battlefield, game.Alice));
         await game.ResolveAsync();
 
         triggers.Should().HaveCount(2, "two lands of the controller's entered at once (CR 603.2c)");
-        Stats(bearer).Should().Be(Plus(bearer, 2));
+        Stats(bearer).Should().Be(Plus(bearer, counterOne ? 1 : 2));
         await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
         Stats(bearer).Should().Be(Plus(bearer, 0));
     }
@@ -315,7 +330,7 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
         game.Enter(game.Bob, Land);
         await game.ResolveAsync();
         firsts.Should().ContainSingle();
-        copied.Should().HaveCount(sameController ? 1 : 1);
+        copied.Should().ContainSingle();
         Stats(copy).Should().Be(Plus(original, 1));
     }
 
@@ -364,9 +379,9 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
     // ── A stacked firing in the bot's copy and in a saved game (CR 603.3, 400.7) ──
 
     [Theory]
-    [InlineData(Both, 0, 3, 2, 2)]
+    [InlineData(Both, 4, 3, 2, 2)]
     [InlineData(Power, 0, 4, 2, 0)]
-    public async Task AStackedFiring_IsInTheBotsCopyAndSurvivesSaveAndReplay(string name, int _, int printedToughness, int power, int toughness)
+    public async Task AStackedFiring_IsInTheBotsCopyAndSurvivesSaveAndReplay(string name, int printedPower, int printedToughness, int power, int toughness)
     {
         const int seed = 5962;
         GameFacade Position() => LiveTable.Create(new Seat(Hand: ["Forest"], Battlefield: [name]), new Seat()).Facade;
@@ -375,7 +390,7 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
         var land = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Forest");
         var bearer = (Creature)live.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == name);
         var printed = Stats(bearer);
-        printed.Toughness.Should().Be(printedToughness);
+        printed.Should().Be((printedPower, printedToughness));
         var bonus = (printed.Power + power, printed.Toughness + toughness);
         using var stop = new CancellationTokenSource();
         var prompts = Channel.CreateUnbounded<PromptDto>();
@@ -397,12 +412,15 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
 
             var copy = SandboxGame.From(live.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
                 liveStack: live.LiveStack);
+            copy.State.Stack!.Count.Should().Be(1);
             using (copy.Driver.Open())
                 await copy.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
             var copied = (Creature)copy.State.Players[0].Zones.Battlefield.GetCards().Single(c => c.Name == name);
             Stats(copied).Should().Be(bonus);
             Stats(bearer).Should().Be(printed, "the copy shares nothing with the live game");
             var forked = StateFingerprint.Of(copy.State.Players, copy.State.Stack, 0);
+            using (copy.Driver.Open()) await copy.Driver.RunTurnAsync(copy.State.Players[0], 1);
+            Stats(copied).Should().Be(printed);
 
             var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -415,7 +433,7 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
 
             var actual = await Finish(live, prompts.Reader, prompt);
             (await Finish(replay, replayPrompts.Reader, replayPrompt)).Should().Be(actual);
-            forked.Should().Be(actual);
+            forked.Should().Be(actual.Resolved);
         }
         finally
         {
@@ -425,15 +443,27 @@ public sealed class LandfallPumpAdversarialTests(ITestOutputHelper output)
         static Task<PromptDto> Read(ChannelReader<PromptDto> reader) =>
             reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
-        async Task<string> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
+        async Task<(string Resolved, string Cleaned)> Finish(GameFacade facade, ChannelReader<PromptDto> reader, PromptDto prompt)
         {
+            facade.LiveStack.Count.Should().Be(1);
             while (facade.LiveStack.Count != 0)
             {
                 await facade.SubmitAsync(new PassPriorityCommand { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
                 prompt = await Read(reader);
             }
-            Stats((Creature)facade.Seats[0].Zones.Battlefield.GetCards().Single(c => c.Name == name)).Should().Be(bonus);
-            return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+            var creature = (Creature)facade.Seats[0].Zones.Battlefield.GetCards().Single(c => c.Name == name);
+            Stats(creature).Should().Be(bonus);
+            facade.Triggers.PendingCount.Should().Be(0);
+            var resolved = StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+            var turn = facade.CurrentTurn;
+            while (facade.CurrentTurn == turn)
+            {
+                var answer = SnapshotReplayTests.NextCommand(facade, prompt);
+                await facade.SubmitAsync(answer with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+                prompt = await Read(reader);
+            }
+            Stats(creature).Should().Be(printed);
+            return (resolved, StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount));
         }
     }
 

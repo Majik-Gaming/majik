@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -216,6 +217,9 @@ public sealed class LandfallPumpFamilyTests
         Family.Read(Mammoth(), "Fixture Valley: " + Pump("this creature")).Should().BeNull();
         Family.Read(Mammoth(), Pump("this creature")).Should().BeNull();
         Family.Read(Mammoth(), "Fixture Mammoth: " + Pump("Fixture Valley")).Should().BeNull();
+        Family.Read(Mammoth(), "Fixture Mammoth: " + Pump("this land")).Should().BeNull();
+        Family.Uncite("family:landfall-pump(front;2;2)", Hound()).Should().BeNull();
+        Family.Uncite("family:landfall-pump(2;2)", Mammoth()).Should().BeNull();
     }
 
     [Theory]
@@ -300,7 +304,8 @@ public sealed class LandfallPumpFamilyTests
     [InlineData("front;1;0", "1;0")]
     public void ACitation_ReadsBackToTheSameReading(string parameters, string bonus)
     {
-        var reading = Family.Uncite($"family:landfall-pump({parameters})", Hound());
+        var host = parameters.StartsWith("front;", StringComparison.Ordinal) ? Mammoth() : Hound();
+        var reading = Family.Uncite($"family:landfall-pump({parameters})", host);
 
         reading.Should().Be(new LineReading("landfall-pump", parameters, WholeLineFamily.OwnName));
         Family.Define(reading!)!.Value.Should().ContainSingle().Which.Should().Be(
@@ -380,15 +385,26 @@ public sealed class LandfallPumpFamilyTests
         // Another duration, another recipient and a target each leave the writer with no call for them.
         var card = DefinitionGenerator.Generate(DefinitionGeneratorTests.Row("Zz Fixture Plain", "Creature — Dog",
             text: null, cost: "{1}", power: "1", toughness: "1")).Card!;
-        var other = card with
+        var pump = LandfallPumpFamily.Ability(1, 1);
+        var conditional = new DurationDef.Conditional([new(DurationObject.Source, DurationState.OnBattlefield)]);
+        TriggeredAbilityDef[] others =
+        [
+            new(new TriggerDef.AttacksSelf(), pump.Effect),
+            new(pump.When, pump.Effect, Seq.Of(TargetSpec.CreaturePermanent)),
+            new(pump.When, new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(1),
+                new QuantityDef.Fixed(1), conditional)),
+            new(pump.When, EffectDef.Pump(new Affected.Target(0), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1)),
+                Seq.Of(TargetSpec.CreaturePermanent)),
+            new(pump.When, EffectDef.Pump(new Affected.ThisObject("Zz"), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))),
+        ];
+        foreach (var ability in others)
         {
-            Definition = CardDefinition.Creature("Zz Fixture Plain", "{1}", 1, 1)
-                .WithAbility(new TriggeredAbilityDef(new TriggerDef.LandEntersUnderYourControl(),
-                    new EffectDef.ModifyPt(new Affected.ThisObject("Zz"), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1),
-                        DurationDef.UntilEndOfTurn))).Build(),
-        };
-
-        var write = () => DefinitionSource.Write(other);
-        write.Should().Throw<NotSupportedException>();
+            var other = card with
+            {
+                Definition = CardDefinition.Creature("Zz Fixture Plain", "{1}", 1, 1).WithAbility(ability).Build(),
+            };
+            var write = () => DefinitionSource.Write(other);
+            write.Should().Throw<NotSupportedException>();
+        }
     }
 }

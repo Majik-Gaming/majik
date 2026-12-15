@@ -53,7 +53,18 @@ public sealed class LandfallPumpFamily : WholeLineFamily
         if (card is null || !text.Contains(Label, StringComparison.Ordinal)) return null;
         var front = !LineText.HasOneFace(card);
         // The face is judged on the printed text, before a name in it is marked: the back face's line is never the front's.
-        if (front ? !PrintsOnTheFront(card, text) : !LineText.IsA(card, "Creature")) return null;
+        if (front)
+        {
+            if (card.Layout != Modal || card.Faces.Count != 2 || card.Name.Length == 0) return null;
+            var face = card.Faces[0];
+            // The round-trip guard expands the mark to the joined name. Only the front's own
+            // names and types can identify it here (CR 712.8), including in the effect.
+            text = text.Replace(card.Name, OwnName, StringComparison.Ordinal);
+            if (!text.StartsWith(face.Name + ": ", StringComparison.Ordinal)
+                && !text.StartsWith(OwnName + ": ", StringComparison.Ordinal)) return null;
+            card = new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "" };
+        }
+        if (!LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(Normalised(LineText.Bare(text), card)) is not { Success: true } match
             || match.Groups["face"].Success != front)
             return null;
@@ -61,18 +72,11 @@ public sealed class LandfallPumpFamily : WholeLineFamily
         return new LineReading(Name, front ? $"{Front};{bonus}" : bonus, OwnName);
     }
 
-    // A modal double-faced card (CR 712.1) whose first face is a creature, and a line that opens with that face's name,
-    // the card's own name or the mark, never the back face's name.
-    private static bool PrintsOnTheFront(CardEntity card, string text)
+    public override LineReading? Uncite(string citation, CardEntity? card = null)
     {
-        if (card.Layout != Modal || card.Faces.Count != 2 || !IsACreature(card.Faces[0].TypeLine)) return false;
-        // The card's whole name holds the back's; outside it the back's name is another card's, never this line's.
-        return new[] { card.Faces[0].Name, card.Name, OwnName }.Any(name => text.StartsWith(name + ": ", StringComparison.Ordinal))
-            && !text.Replace(card.Name, "", StringComparison.Ordinal).Contains(card.Faces[1].Name, StringComparison.Ordinal);
+        var reading = base.Uncite(citation, card);
+        return reading is not null && card is not null && ReadLine(PrintLine(reading)!, card) == reading ? reading : null;
     }
-
-    private static bool IsACreature(string? typeLine) =>
-        typeLine is not null && typeLine.Split('—')[0].Contains("Creature", StringComparison.Ordinal);
 
     protected override string? PrintLine(LineReading reading) =>
         Bonus(reading) is var (front, power, toughness)
