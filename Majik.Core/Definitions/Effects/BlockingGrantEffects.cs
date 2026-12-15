@@ -15,7 +15,8 @@ public abstract partial record EffectDef
     {
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff;
+        internal override Cards.BotIntent Intent =>
+            Counter == CounterType.MinusOneMinusOne ? Cards.BotIntent.Removal : Cards.BotIntent.Buff;
 
         internal override ValueTask Resolve(EffectContext context)
         {

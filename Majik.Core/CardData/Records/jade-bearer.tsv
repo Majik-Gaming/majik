@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jade Bearer	hash	813b9600bd405e64	
+Jade Bearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Merfolk Shaman 1/1
+Jade Bearer	1	family:put-counters-on-target(enters-filtered;+1/+1;1;another target Merfolk you control)	When this creature enters, put a +1/+1 counter on another target Merfolk you control.

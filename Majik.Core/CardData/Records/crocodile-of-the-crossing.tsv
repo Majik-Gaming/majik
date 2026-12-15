@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crocodile of the Crossing	hash	a02db2e6442040ce	
+Crocodile of the Crossing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Crocodile 5/4
+Crocodile of the Crossing	1	family:combat-keyword(haste)	Haste
+Crocodile of the Crossing	2	family:put-counters-on-target(enters-filtered;-1/-1;1;target creature you control)	When this creature enters, put a -1/-1 counter on target creature you control.

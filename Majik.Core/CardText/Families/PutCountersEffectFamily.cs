@@ -1,6 +1,7 @@
 using System.Globalization;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -12,10 +13,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
     private const string On = " on ";
+    private const string EachOf = "each of ";
     private const int Largest = 5;
-
-    // Each kind the node reads: its printed name and the counter it stands for (CR 122.1a). A kind not listed is not read.
-    private static readonly (string Text, CounterType Counter)[] Kinds = [("+1/+1", CounterType.PlusOnePlusOne)];
 
     public string Id => "effect.put-counters";
 
@@ -33,11 +32,16 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     /// <summary>The counters of a kind a family reads, with their printed name; null for a kind it does not.</summary>
     internal static string? NameOf(CounterType counter) =>
-        Array.Find(Kinds, kind => kind.Counter == counter) is { Text: { } text } ? text : null;
+        CounterOf(counter.Name) is not null ? counter.Name : null;
 
     /// <summary>The counter a printed kind names; null for a kind the family does not read.</summary>
     internal static CounterType? CounterOf(string text) =>
-        Array.Find(Kinds, kind => kind.Text == text) is { Text: not null } kind ? kind.Counter : null;
+        text switch
+        {
+            "+1/+1" => CounterType.PlusOnePlusOne,
+            "-1/-1" => CounterType.MinusOneMinusOne,
+            _ => null,
+        };
 
     /// <summary>"a" for one, the word for two to five; null outside them.</summary>
     internal static string? Number(int count) => count == 1 ? "a" : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
@@ -53,18 +57,25 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             || CounterOf(kind) is not { } counter) return null;
         var count = number == "a" ? 1 : LineText.NumberOf(number);
         if (count is < 1 or > Largest || Number(count) != number || noun != (count == 1 ? "counter" : "counters")) return null;
-        return EffectPhrases.Subject(grammar, phrase, text[(on + On.Length)..]) is Affected.Target { Distributive: false, JoinedSource: null } who
-            ? new EffectDef.PutCounters(who, counter, count)
-            : null;
+        var subject = text[(on + On.Length)..];
+        var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
+        var target = distributive ? subject[EachOf.Length..] : subject;
+        if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
+            || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
+        return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
     }
 
     public string Render(EffectDef.PutCounters node, IRenderer renderer)
     {
-        if (node.Who is not Affected.Target { Distributive: false, JoinedSource: null }
+        if (node.Who is not Affected.Target { JoinedSource: null } who
             || NameOf(node.Counter) is not { } kind || Number(node.Count) is not { } number)
             throw new InvalidOperationException($"{Id} does not write {node}.");
+        var target = renderer.Target(who.Slot);
+        if (who.Distributive != (target.Max > 1))
+            throw new InvalidOperationException($"{Id} cannot distribute counters over {target}.");
+        var prefix = who.Distributive ? EachOf : "";
         var noun = node.Count == 1 ? "counter" : "counters";
         return string.Create(CultureInfo.InvariantCulture,
-            $"{Put}{number} {kind} {noun}{On}{renderer.Render(NodeKind.Filter, node.Who)}");
+            $"{Put}{number} {kind} {noun}{On}{prefix}{renderer.Render(NodeKind.Filter, target)}");
     }
 }
