@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
@@ -347,6 +348,79 @@ public sealed class FixedDrawReplacementInAGameTests(ITestOutputHelper output)
 
         AssertDredged(game.Alice, imp, top, drawn, 0);
         game.Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    public async Task ABotSeatAnswersTheDredgeOfEachDraw()
+    {
+        using var game = NewGame();
+        var imp = PutImp(game, game.Alice);
+        var top = game.Alice.Zones.Library.GetCards().ToArray();
+        var drawn = game.Record<CardDrawnEvent>();
+        await Cast(game, game.Alice, "Divination");
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default")));
+        var log = Watch(game);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        var answers = DredgePrompts(log).ToArray();
+        answers.Should().NotBeEmpty();
+        answers.Select(e => e.Decision.For).Should().OnlyContain(p => p == game.Alice);
+        var accepted = answers.Count(e => e.Answer is true);
+        // The Imp leaves the graveyard with the first yes, and each of the two draws asks at most once.
+        accepted.Should().BeLessThanOrEqualTo(1);
+        (accepted == 1 || answers.Length == 2).Should().BeTrue();
+        drawn.Should().HaveCount(2 - accepted);
+        game.Alice.Zones.Library.Count.Should().Be(top.Length - (accepted * 5) - (2 - accepted));
+        game.Alice.Zones.Hand.GetCards().Contains(imp).Should().Be(accepted == 1);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
+    // CR 707.10: a named definition, like a template, draws for the copy's controller.
+    [Theory]
+    [InlineData("Cleansing Wildfire", "Forest")]
+    [InlineData("Might of the Meek", "Grizzly Bears")]
+    public async Task ReverberateCopyOfANamedCantrip_DredgesForTheCopyController(string name, string targetName)
+    {
+        using var game = NewGame();
+        var imp = PutImp(game, game.Bob);
+        var top = game.Bob.Zones.Library.GetCards().ToArray();
+        var target = game.Place(game.Carol, targetName);
+        var drawn = game.Record<CardDrawnEvent>();
+        var log = Watch(game);
+        game.Script(game.Carol).QueueYesNo(false);
+        await Cast(game, game.Alice, name, target);
+        await Cast(game, game.Bob, "Reverberate", (ISpell)game.Services.Stack.Top!);
+        game.Script(game.Bob).QueueTargets([target]); // the copy keeps the target
+        game.Script(game.Bob).QueueYesNo(true);
+        await game.ResolveAsync();
+
+        DredgePrompts(log).Select(e => e.Decision.For).Should().Equal(game.Bob);
+        drawn.Where(e => e.Player == game.Bob).Should().BeEmpty();
+        game.Bob.Zones.Library.GetCards().Should().Equal(top.Skip(5));
+    }
+
+    // CR 104.3a, 800.4a: the caster concedes while its first draw waits for an answer; nobody else draws.
+    [Fact]
+    public async Task ACasterWhoConcedesDuringTheDredgeQuestionLeavesWithoutStallingTheGame()
+    {
+        using var game = NewGame();
+        PutImp(game, game.Alice);
+        var drawn = game.Record<CardDrawnEvent>();
+        await Cast(game, game.Alice, "Divination");
+        var deferred = new DeferredDredge();
+        game.SetAgent(game.Alice, deferred);
+        var resolving = game.ResolveAsync();
+        (await Task.WhenAny(resolving, deferred.Asked.Task)).Should().BeSameAs(deferred.Asked.Task);
+        _ = game.Game.ConcedeWhenNextChecked(game.Alice);
+        deferred.Answer.TrySetResult(false);
+        await resolving.WaitAsync(HangGuard.Bound);
+
+        // The engine carries out the departure at the next check, after the instruction is finished.
+        drawn.Select(e => e.Player).Should().Equal(game.Alice, game.Alice);
+        game.Alice.HasLost.Should().BeTrue();
+        game.Bob.Zones.Library.Count.Should().Be(Library.Length);
+        game.Carol.Zones.Library.Count.Should().Be(Library.Length);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
     [Fact]
