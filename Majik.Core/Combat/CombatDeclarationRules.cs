@@ -301,6 +301,7 @@ public static class CombatDeclarationRules
         defender.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
             .Where(c => c.IsEffectivelyCreature() && !c.IsBattle && !c.IsTapped
+                && !CombatAbilities.HasCantBlock(c)
                 && (effects ?? c.ActiveEffects)?.HasRestriction(c, CombatRestriction.CannotBlock) != true)
             .ToList();
 

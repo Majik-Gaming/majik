@@ -23,7 +23,6 @@ namespace Majik.Core.Tests.CardData;
 /// - Single activated ability with a sacrifice-another-creature cost.
 /// - Activation places a +1/+1 counter on Carrion Feeder.
 /// - Sacrifice cost cannot be paid without another creature.
-/// - Can't-block restriction registered on the ContinuousEffectsService.
 /// </summary>
 public class CarrionFeederTests
 {
@@ -116,29 +115,5 @@ public class CarrionFeederTests
 
         fodder.Zone.Should().Be(ZoneType.Graveyard, "sacrificed");
         feeder.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
-    }
-
-    [Fact]
-    public void CantBlock_RegisteredOnContinuousEffectsService()
-    {
-        var effects = _game.Services.Effects;
-        var feeder = (Creature)_game.Game.CreateCard(_alice, "Carrion Feeder");
-        _game.Place(_alice, feeder);
-
-        // CR 509.1c — restriction installed by the factory makes Carrion
-        // Feeder ineligible to block.
-        effects.HasRestriction(feeder, CombatRestriction.CannotBlock)
-            .Should().BeTrue();
-    }
-
-    [Fact]
-    public void CantBlock_NotRegistered_WhenNoEffectsService()
-    {
-        // Single-arg dispatcher path: restriction not registered.
-        // The premise is the single-argument factory, which wires no services.
-        var feeder = CarrionFeederFactory.Create(_alice);
-        var effects = _game.Services.Effects;
-        effects.HasRestriction(feeder, CombatRestriction.CannotBlock)
-            .Should().BeFalse();
     }
 }

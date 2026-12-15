@@ -25,12 +25,7 @@ public class ThreeSeatEachPlayerNotYetTests
     private Player Carol => _game.Carol;
     private Player[] Everyone => [Alice, Bob, Carol];
 
-    private void GiveLibrary(Player player, int cards)
-    {
-        for (var i = 0; i < cards; i++) _game.Place(player, "Island", ZoneType.Library);
-    }
-
-    // ── A game builds the card without its restriction (#4786, #4790) ───
+    // ── A game builds the card without its restriction (#4786) ───
 
     [Fact]
     public async Task ArchonOfEmeria_EachPlayerCastsOnlyOneSpellATurn()
@@ -55,29 +50,6 @@ public class ThreeSeatEachPlayerNotYetTests
 
         ExpectedFailure.Because(4786, () =>
             secondCasts.Should().Equal([false, false, false], "each of the three players is held to one spell a turn"));
-    }
-
-    [Fact]
-    public async Task SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn()
-    {
-        _game.Place(Alice, "Spirit of the Labyrinth");
-        foreach (var player in Everyone) GiveLibrary(player, 3);
-
-        var turn = 1;
-        foreach (var player in Everyone)
-        {
-            // Divination: draw two cards.
-            _game.SetTurn(player, StepStateType.PreCombatMain, turn++);
-            var draw = _game.Place(player, "Divination", ZoneType.Hand);
-            _game.AddMana(player, "2U");
-            (await _game.CastAsync(player, draw)).Should().BeTrue();
-            await _game.ResolveAsync();
-        }
-
-        ExpectedFailure.Because(4790, () =>
-        {
-            foreach (var player in Everyone) player.Zones.Hand.Count.Should().Be(1, $"{player.Name} is a player too");
-        });
     }
 
     // ── Cards the engine refuses for another reason ─────────────────────

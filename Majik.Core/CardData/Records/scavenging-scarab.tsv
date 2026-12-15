@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scavenging Scarab	hash	846e86bc14d5e03d	
+Scavenging Scarab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Insect 3/3
+Scavenging Scarab	1	family:blocking-restriction(cant-block)	This creature can't block.

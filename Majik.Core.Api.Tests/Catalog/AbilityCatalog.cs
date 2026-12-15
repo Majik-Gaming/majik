@@ -29,7 +29,6 @@ namespace Majik.Core.Api.Tests.Catalog;
 public static class AbilityCatalog
 {
     public const string OwnersFile = "catalog-owners.tsv";
-    public const string UpdateVariable = "MAJIK_UPDATE_CATALOG";
 
     public const string NotStarted = "not started";
     public const string Implemented = "implemented";
@@ -101,11 +100,20 @@ public static class AbilityCatalog
     /// <summary>One node reading (section 9.1, L3). <c>Completes</c> is the number of cards wholly covered by nodes on
     /// <see cref="CompletesAt"/> or more cards that hold this reading: what proving the reading is worth to them.</summary>
     public sealed record NodeRow(string Id, string Kind, string Reading, string Family, string Source, int Cards,
-        int RecordCards, int Completes, string Examples, string Status);
+        int RecordCards, int Completes, string Examples, string Status)
+    {
+        internal IReadOnlySet<string>? ReadingFamilies { get; init; }
+    }
 
     public sealed record Result(IReadOnlyList<Row> Rows, IReadOnlyList<FamilyRow> Families,
         IReadOnlyList<(string Metric, int Done, int Total)> Summary, IReadOnlyList<NodeRow> Nodes, IReadOnlyList<Unit> Next,
-        IReadOnlyList<Pair> Pairs, Index Index, Owners Owners);
+        IReadOnlyList<Pair> Pairs, Index Index, Owners Owners)
+    {
+        internal IReadOnlyDictionary<string, Standing> Standings { get; init; } = new Dictionary<string, Standing>();
+
+        /// <summary>What each refused card still needs, from which <see cref="Unit.Unlocks"/> is counted.</summary>
+        internal IReadOnlyList<CatalogUnlocks.Card> Refused { get; init; } = [];
+    }
 
     /// <summary>The card count a unit needs to be shared, for the <c>completes</c> column of nodes.tsv.</summary>
     public const int CompletesAt = 3;
@@ -398,7 +406,7 @@ public static class AbilityCatalog
         owners.ThrowIfStale(built, ranked);
         var index = new Index(rowOccurrences,
             nodeAcc.ToDictionary(n => n.Key, n => n.Value.Occurrences), cardLines);
-        return new Result(built, families, summary, nodes, ranked, pairs, index, owners);
+        return new Result(built, families, summary, nodes, ranked, pairs, index, owners) { Standings = standings, Refused = needs };
     }
 
     private static HashSet<string> KeywordFamilies(CardEntity card, PrintedLine line, string? claim, IReadOnlyList<string> proofs)
@@ -564,7 +572,10 @@ public static class AbilityCatalog
                 ? who.ReadingFamilies.All(f => standings[f].Proved) ? FamilyProved : ReaderExists
                 : who.RecordCards.Count > 0 ? Implemented : NotStarted;
             list.Add(new NodeRow(id, kind, reading, family, CrudeSplit, who.Cards.Count, who.RecordCards.Count,
-                completes.GetValueOrDefault((kind, reading)), examples, status));
+                completes.GetValueOrDefault((kind, reading)), examples, status)
+            {
+                ReadingFamilies = who.ReadingFamilies.Count > 0 ? who.ReadingFamilies : null,
+            });
         }
         list.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
         return list;
@@ -751,8 +762,10 @@ public static class AbilityCatalog
             _entries.Add(key, (kind, value, FormattableString.Invariant($"#{issue}"), origin));
         }
 
+        internal IEnumerable<(string Key, string Owner)> Entries => _entries.Select(e => (e.Key, e.Value.Owner));
+
         internal string Format() => "key\towner\n" +
-            string.Concat(_entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key}\t{e.Value.Owner}\n"));
+            string.Concat(Entries.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key}\t{e.Owner}\n"));
 
         public string? OwnerOf(string id, string text, string family) =>
             _entries.Values.FirstOrDefault(e => e.Kind == "row" && e.Value == id).Owner

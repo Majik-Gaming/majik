@@ -51,6 +51,6 @@ public sealed class CatalogDemandReport
         var demand = CatalogDemand.ReadDemand(input);
         var decks = string.IsNullOrWhiteSpace(deckPath) ? [] : CatalogDemand.ReadDecks(deckPath);
         var all = Environment.GetEnvironmentVariable(CatalogDemand.AllVariable) == "1";
-        File.WriteAllText(output, CatalogDemand.Report(demand, decks, AbilityCatalog.Build(), AbilityCatalog.Folder(), all));
+        File.WriteAllText(output, CatalogDemand.Report(demand, decks, AbilityCatalog.Build(), all));
     }
 }

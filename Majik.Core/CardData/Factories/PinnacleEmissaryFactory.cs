@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -209,7 +210,7 @@ public static class PinnacleEmissaryFactory
             // CombatAbilities.CanBlockOnlyCreaturesWithFlying and gated in both
             // CombatValidator.CanBlock and BlockLegality.CanBlock: the Drone may
             // be declared as a blocker only against a flying attacker.
-            Keywords: new[] { "Flying", "CanBlockOnlyFlying" },
+            Keywords: new[] { "Flying", CombatAbilities.CanBlockOnlyFlying },
             // CR 105 / CR 111.4 — printed "colourless" token. Explicit
             // empty colour list stamps the colourless override on the
             // resulting Card.TokenColorsOverride.

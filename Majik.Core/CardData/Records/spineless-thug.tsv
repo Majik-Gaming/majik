@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spineless Thug	hash	0975b93584b77c63	
+Spineless Thug	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Zombie Mercenary 2/2
+Spineless Thug	1	family:blocking-restriction(cant-block)	This creature can't block.

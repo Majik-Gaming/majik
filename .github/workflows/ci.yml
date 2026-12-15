@@ -126,6 +126,10 @@ jobs:
         if: matrix.shard == 'engine'
         run: python3 scripts/ci-shard.py --self-test
 
+      - name: Catalog publication and status page fixtures
+        if: matrix.shard == 'engine'
+        run: node --test tools/status-page/*.test.mjs
+
       - name: Test Majik.Core.Tests
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}')"
@@ -212,10 +216,27 @@ jobs:
       - name: Test Majik.Core.Api.Tests
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}')"
+          if [[ ${{ matrix.shard }} == rest ]]; then
+            export MAJIK_CATALOG_EVIDENCE="$RUNNER_TEMP/catalog-evidence"
+          fi
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=DeckCoverage)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
+
+      - name: Catalog evidence from the checked build
+        if: matrix.shard == 'rest'
+        run: |
+          {
+            printf '## Catalog at %s\n\n' "$(git rev-parse HEAD)"
+            echo '### Summary'
+            echo
+            sed 's/^/    /' "$RUNNER_TEMP/catalog-evidence/summary.tsv"
+            echo
+            echo '### Top 20 units (rank, id, kind, unlocks, completes, share)'
+            echo
+            head -n 21 "$RUNNER_TEMP/catalog-evidence/next.tsv" | cut -f1-6 | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Built-in deck coverage
         if: matrix.shard == 'rest'

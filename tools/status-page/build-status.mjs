@@ -1,18 +1,16 @@
 // #5812 — builds the ability status page (one self-contained HTML file) from the card catalog tables.
 //
-//   node tools/status-page/build-status.mjs <out.html> [catalogDir]
+//   node tools/status-page/build-status.mjs <out.html> <catalogDir>
 //
 // The commit shown is GITHUB_SHA, or HEAD of this checkout. It stops, naming the file, when a column or figure it reads
 // is missing or a row has a status it does not know: a page with wrong numbers is worse than a page that is not updated.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
-const [out, dir = path.join(here, '..', '..', 'Majik.Core', 'CardData', 'Catalog')] = process.argv.slice(2);
-if (!out) fail('usage: node build-status.mjs <out.html> [catalogDir]');
+const [out, dir] = process.argv.slice(2);
+if (!out || !dir) fail('usage: node build-status.mjs <out.html> <catalogDir>');
 
 /** The rows of a catalog table as objects, after checking that it has every column read from it. */
 function table(file, columns) {
@@ -53,7 +51,7 @@ const shared = rows.filter(r => +r.cards >= 2)
     r.examples.split(' | ').slice(0, 3).join(', ')]);
 const famData = families.filter(f => f.family !== 'candidate' && f.family !== 'unique')
   .map(f => [f.family, f.kind, +f.rows, +f['rows done'], +f.cards, f.status, f.owner]);
-const commit = process.env.GITHUB_SHA || execFileSync('git', ['-C', here, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const commit = process.env.GITHUB_SHA || execFileSync('git', ['-C', import.meta.dirname, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const data = { summary, kinds, shared, famData, commit, built: new Date().toISOString().slice(0, 16).replace('T', ' ') };
 
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Majik ability status</title>
@@ -83,7 +81,7 @@ input{min-width:280px}.scroll{max-height:620px;overflow:auto;border:1px solid va
 .muted{color:var(--text-secondary)}footer{color:var(--text-secondary);font-size:12px;margin-top:32px}
 </style></head><body><div class="viz-root">
 <h1>Majik ability status</h1>
-<p class="sub">From the engine's card catalog (<code>Majik.Core/CardData/Catalog</code>) at main <a id="commit"></a>, built <span id="built"></span>. An ability "row" is one distinct printed ability text; a card is playable only when every one of its lines is proved.</p>
+<p class="sub">From the engine's card catalog at <a id="commit"></a>, built <span id="built"></span>. An ability "row" is one distinct printed ability text. A card is playable only when every one of its lines is proved.</p>
 <div class="tiles" id="tiles"></div>
 
 <h2>By ability kind</h2>

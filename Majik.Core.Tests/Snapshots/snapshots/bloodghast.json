@@ -15,8 +15,10 @@
   "loyalty": null,
   "abilities": {
     "keyword": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "CantBlock"
+      ]
     },
     "mana": {
       "count": 0,

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloud Sprite	hash	111b1deaa42fbfd1	
+Cloud Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Faerie 1/1
+Cloud Sprite	1	family:combat-keyword(flying)	Flying
+Cloud Sprite	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

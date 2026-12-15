@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vaporkin	hash	11511386df34e8d3	
+Vaporkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Elemental 2/1
+Vaporkin	1	family:combat-keyword(flying)	Flying
+Vaporkin	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
