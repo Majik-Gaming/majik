@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Layers;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -172,6 +173,79 @@ public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
     public void TheTargetCreatureGetsReader_LeavesAnythingElse(string card, string line) =>
         TargetCreatureGetsLinesInAGameTests.Family.ParametersOf(Card(card), line).Should().BeNull();
 
+    // #5924 — a whole list with at least one prowess (CR 702.108), beside flying, haste, menace or vigilance.
+    [Theory]
+    [InlineData("Prowess", "prowess")]
+    [InlineData("Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)", "prowess")]
+    [InlineData("Flying, prowess", "flying;prowess")]
+    [InlineData("Vigilance, prowess", "vigilance;prowess")]
+    [InlineData("Menace, prowess", "menace;prowess")]
+    [InlineData("Prowess, haste", "prowess;haste")]
+    [InlineData("Prowess, prowess", "prowess;prowess")]
+    [InlineData("Flying, vigilance, prowess, prowess", "flying;vigilance;prowess;prowess")]
+    public void TheProwessReader_TakesAWholeListWithProwess(string line, string parameters) =>
+        FamilyRegistry.LineFamily("prowess").ParametersOf(Card("Monastery Swiftspear"), line).Should().Be(parameters);
+
+    [Theory]
+    [InlineData("Monastery Swiftspear", "Flying")]                                  // the combat family's
+    [InlineData("Monastery Swiftspear", "Flying, vigilance")]
+    [InlineData("Monastery Swiftspear", "prowess")]                                 // not as printed
+    [InlineData("Monastery Swiftspear", "Prowess.")]
+    [InlineData("Monastery Swiftspear", "Flying, Prowess")]
+    [InlineData("Monastery Swiftspear", "Prowess 2")]
+    [InlineData("Monastery Swiftspear", "Prowess, flying, flying")]
+    [InlineData("Monastery Swiftspear", "Flying, hexproof, prowess")]               // a companion it does not read
+    [InlineData("Monastery Swiftspear", "Trample, prowess")]
+    [InlineData("Monastery Swiftspear", "Trample, ward {2}, prowess, prowess")]
+    [InlineData("Monastery Swiftspear", "Prowess; flying")]
+    [InlineData("Monastery Swiftspear", "Raid — Prowess")]
+    [InlineData("Monastery Swiftspear", "{T}: Prowess")]
+    [InlineData("Monastery Swiftspear", "Other creatures you control have prowess.")]
+    [InlineData("Monastery Swiftspear", "This creature has prowess as long as you control an Island.")]
+    [InlineData("Monastery Swiftspear", "Create a 1/1 white Monk creature token with prowess.")]
+    [InlineData("Monastery Swiftspear", "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.")]
+    [InlineData("Monastery Swiftspear", "(Prowess)")]
+    [InlineData("Wizard's Staff", "Prowess")]                                       // not a creature card
+    [InlineData("Elusive Otter // Grove's Bounty", "Prowess")]                      // a multi-face card
+    public void TheProwessReader_LeavesAnythingElse(string card, string line) =>
+        FamilyRegistry.LineFamily("prowess").ParametersOf(Card(card), line).Should().BeNull();
+
+    // The reading carries the list and nothing else: an unread list, another field or another family prints no line.
+    [Theory]
+    [InlineData("flying", null, null)]
+    [InlineData("prowess;flying;flying", null, null)]
+    [InlineData("prowess;trample", null, null)]
+    [InlineData("Prowess", null, null)]
+    [InlineData("", null, null)]
+    [InlineData("prowess", "~", null)]
+    [InlineData("prowess", null, "x")]
+    public void AProwessReadingItDoesNotCarry_PrintsAndDefinesNothing(string parameters, string? self, string? rest)
+    {
+        var family = FamilyRegistry.LineFamily("prowess");
+        var reading = new LineReading("prowess", parameters, self, rest);
+        family.TryRender(reading).Should().BeNull();
+        family.Define(reading).Should().BeNull();
+    }
+
+    [Fact]
+    public void AForeignReading_PrintsAndDefinesNothing()
+    {
+        var family = FamilyRegistry.LineFamily("prowess");
+        var reading = new LineReading("combat-keyword", "prowess");
+        family.TryRender(reading).Should().BeNull();
+        family.Define(reading).Should().BeNull();
+    }
+
+    // One ability for each printed instance, in printed order (CR 702.108b).
+    [Theory]
+    [InlineData("prowess", "Prowess")]
+    [InlineData("prowess;prowess", "Prowess,Prowess")]
+    [InlineData("flying;vigilance;prowess;prowess", "Flying,Vigilance,Prowess,Prowess")]
+    [InlineData("prowess;haste", "Prowess,Haste")]
+    public void AProwessReading_DefinesOneKeywordForEachPrintedInstance(string parameters, string keywords) =>
+        FamilyRegistry.LineFamily("prowess").Define(new LineReading("prowess", parameters))!.Value
+            .Should().Equal(keywords.Split(',').Select(k => new AbilityDef.Keyword(k)).Cast<AbilityDef>());
+
     /// <summary>The mechanism of each keyword a family here reads has its
     /// real-game proof: the keyword is in a row of
     /// <see cref="KeywordEnforcement"/>, which the guard of that table holds
@@ -198,12 +272,13 @@ public sealed class KeywordLineFamilyGuardTests(ITestOutputHelper output)
     [InlineData(KeywordEnforcement.Timing, "Flash")]
     [InlineData(KeywordEnforcement.EquipAbility, "Equip")]
     [InlineData(KeywordEnforcement.BinderTrigger, "Melee")]
+    [InlineData(KeywordEnforcement.BinderTrigger, "Prowess")]
     public void EveryKeywordAFamilyReads_HasItsMechanismProof(string mechanism, string keyword) =>
         KeywordEnforcement.Rows[mechanism].Should().Contain(keyword);
 
     /// <summary>The families of a keyword's line and of a one-sentence line that many cards print (#5000).</summary>
     private static readonly IReadOnlyList<WholeLineFamily> KeywordLineFamilies =
-        [.. new[] { "cycling", "indestructible", "infect", "flash", "equip", "enters-draw", "target-creature-gets", "melee" }
+        [.. new[] { "cycling", "indestructible", "infect", "flash", "equip", "enters-draw", "target-creature-gets", "melee", "prowess" }
             .Select(FamilyRegistry.LineFamily)];
 
     [Fact]

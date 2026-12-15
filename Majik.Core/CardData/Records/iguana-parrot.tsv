@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iguana Parrot	hash	02441bae1e00c95e	
+Iguana Parrot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Lizard Bird Pirate 2/2
+Iguana Parrot	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Iguana Parrot	2	family:prowess(prowess)	Prowess

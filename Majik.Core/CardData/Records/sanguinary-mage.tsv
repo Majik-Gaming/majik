@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanguinary Mage	hash	2b50c7c494010e3f	
+Sanguinary Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Vampire Wizard 1/3
+Sanguinary Mage	1	family:prowess(prowess)	Prowess

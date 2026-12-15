@@ -90,9 +90,7 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 
     private static async Task<Outcome> Exercise(TestGame game, Permanent subject, Player controller, Permanent comparator)
     {
-        var creature = subject as Creature;
-        var spellName = creature is null ? "Beast Within" : "Giant Growth";
-        var spell = game.Place(controller, spellName, ZoneType.Hand);
+        var spell = game.Place(controller, "Beast Within", ZoneType.Hand);
         var offeredToFoe = false;
         foreach (var opponent in game.Players.Where(player => player != controller))
         {
@@ -103,12 +101,13 @@ public sealed class StaticKeywordProof : WholeLineProof<StaticKeywordFamily>
 
         var own = Candidates(game, controller, spell);
         own.Should().Contain(comparator);
-        var power = creature?.Power;
-        game.AddMana(controller, creature is null ? "2G" : "G");
+        game.AddMana(controller, "2G");
         var cast = await game.CastAsync(controller, spell, subject);
         if (!cast) return new Outcome(offeredToFoe, own.Contains(subject), false);
         await game.ResolveAsync();
-        var affected = creature is null ? subject.Zone != ZoneType.Battlefield : creature.Power == power + 3;
+        // The Beast shows that the spell affected a legal target, even if the target had Prowess or could not be destroyed.
+        var affected = controller.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Any(card => card != subject && card.IsToken && card.Name == "Beast");
         return new Outcome(offeredToFoe, own.Contains(subject), affected);
     }
 }

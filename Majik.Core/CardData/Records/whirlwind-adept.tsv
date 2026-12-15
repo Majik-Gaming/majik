@@ -1,0 +1,5 @@
+card	line	proved by	text
+Whirlwind Adept	hash	3fb80ba35f82859e	
+Whirlwind Adept	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Djinn Monk 4/2
+Whirlwind Adept	1	family:static-keyword(hexproof)	Hexproof
+Whirlwind Adept	2	family:prowess(prowess)	Prowess
