@@ -337,45 +337,182 @@ public class RejectedAnswerKeepsPromptTests
         chosen.Should().Equal(bear);
     }
 
+    /// <summary>A London mulligan game stopped on Alice's bottom offer, with
+    /// every observer of that offer attached BEFORE the game starts, so none of
+    /// them can be a late subscriber to it.</summary>
+    private sealed class BottomOffer : IDisposable
+    {
+        private readonly TaskCompletionSource _delivered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly IDisposable _facadeSubscription;
+        private int _agentOffers;
+
+        public GameFacade Facade { get; } = GameFacade.Create("Alice", "Bob",
+            Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest")).ToList(),
+            Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Mountain")).ToList());
+        public RemoteAgent Alice => Facade.AliceAgent();
+        public RemoteAgent Bob => Facade.BobAgent();
+        public System.Collections.Concurrent.ConcurrentQueue<Majik.Core.Api.Dtos.PromptDto> FacadePrompts { get; } = new();
+
+        /// <summary>How many times Alice's agent announced a bottom offer to the
+        /// observer attached before the start.</summary>
+        public int AgentOffers => Volatile.Read(ref _agentOffers);
+        public int FacadeOffers => FacadePrompts.Count(p => p.ExpectedKinds.Contains(nameof(ChooseCardsToBottomCommand)));
+        public Task Delivered => _delivered.Task.WaitAsync(HangGuard.Bound);
+
+        /// <param name="holdAgentObservers">Make the engine wait, once the facade
+        /// has released the submitters and before the agent's own observers are
+        /// told, until <see cref="Release"/>: the order in which a submitter
+        /// resumes before the agent's observers have the offer.</param>
+        public BottomOffer(bool holdAgentObservers)
+        {
+            _facadeSubscription = Facade.SubscribePrompts(FacadePrompts.Enqueue);
+            Alice.PromptRequested += kinds =>
+            {
+                if (!kinds.Contains(typeof(ChooseCardsToBottomCommand))) return;
+                Interlocked.Increment(ref _agentOffers);
+                _delivered.TrySetResult();
+            };
+            if (!holdAgentObservers) return;
+            var facadeSide = Alice.PromptRaised!;
+            Alice.PromptRaised = (kinds, payload, accepted) =>
+            {
+                facadeSide(kinds, payload, accepted);
+                if (!kinds.Contains(typeof(ChooseCardsToBottomCommand))) return;
+                _held.TrySetResult();
+                _release.Task.Wait(HangGuard.Bound);
+            };
+        }
+
+        /// <summary>The engine reached the point where the submitters are
+        /// released and the agent's observers are still to be told.</summary>
+        public Task Held => _held.Task.WaitAsync(HangGuard.Bound);
+        public void Release() => _release.TrySetResult();
+
+        public void Dispose()
+        {
+            Release();
+            _facadeSubscription.Dispose();
+            Facade.Dispose();
+        }
+
+        /// <summary>Alice mulligans once; every later mulligan decision keeps,
+        /// until Alice is asked to bottom. Reads the pending seat off the agents.</summary>
+        public async Task ReachAsync()
+        {
+            await Facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new Majik.Core.Random.GameRandom(1));
+            await Facade.SubmitAsync(new MulliganCommand(Keep: false) { PlayerId = Facade.Alice.Id });
+            for (var i = 0; i < 6 && !(Alice.ExpectedCommandKinds?.Contains(typeof(ChooseCardsToBottomCommand)) ?? false); i++)
+            {
+                var seat = Alice.HasPending ? Facade.Alice : Facade.Bob;
+                await Facade.SubmitAsync(new MulliganCommand(Keep: true) { PlayerId = seat.Id });
+            }
+            Alice.ExpectedCommandKinds.Should().Equal(typeof(ChooseCardsToBottomCommand));
+            Bob.HasPending.Should().BeFalse();
+        }
+    }
+
+    /// <summary>The wrong-count answer is rejected, the one offer stays pending
+    /// unchanged and nothing was published again; then a correct answer moves one
+    /// card to the library bottom and the game resumes.</summary>
+    private static async Task RejectThenResumeAsync(BottomOffer offer)
+    {
+        var facade = offer.Facade;
+        var alice = offer.Alice;
+        var kinds = alice.ExpectedCommandKinds!.ToList();
+        var payload = alice.PendingPayload;
+        var hand = facade.Alice.Zones.Hand.GetCards().ToList();
+
+        var bad = () => facade.SubmitAsync(new ChooseCardsToBottomCommand(Array.Empty<Guid>()) { PlayerId = facade.Alice.Id });
+        await bad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*chosen, 1 needed*");
+        alice.ExpectedCommandKinds.Should().Equal(kinds, "the same prompt is still pending");
+        alice.PendingPayload.Should().BeSameAs(payload, "the payload is untouched");
+
+        // The agent's observers were told once, before or after the rejection:
+        // wait for that delivery, not for a time.
+        await offer.Delivered;
+        offer.AgentOffers.Should().Be(1, "the bottom offer was announced to the agent's observers exactly once");
+        offer.FacadeOffers.Should().Be(1, "the bottom offer was published to the facade's observers exactly once");
+
+        await facade.SubmitAsync(new ChooseCardsToBottomCommand(new[] { hand[0].InstanceId }) { PlayerId = facade.Alice.Id });
+        (alice.HasPending || offer.Bob.HasPending).Should().BeTrue("the game moved on to its next decision");
+        (alice.ExpectedCommandKinds?.Contains(typeof(ChooseCardsToBottomCommand)) ?? false).Should().BeFalse();
+        facade.Alice.Zones.Hand.ContainsCard(hand[0]).Should().BeFalse("CR 103.4 — the chosen card left the hand");
+        facade.Alice.Zones.Library.ContainsCard(hand[0]).Should().BeTrue("CR 103.4 — it went to the library bottom");
+        facade.Alice.Zones.Library.GetCards().Last().Should().BeSameAs(hand[0], "CR 103.4 — the bottom of the library");
+        offer.AgentOffers.Should().Be(1, "answering did not announce another bottom offer");
+        offer.FacadeOffers.Should().Be(1, "answering did not publish another bottom offer");
+        facade.FullGameTask!.IsFaulted.Should().BeFalse();
+    }
+
     [Fact]
     public async Task FullGame_RejectedBottomCount_DoesNotWedge_ValidAnswerResumes()
     {
         // End-to-end through GameFacade: a London mulligan, then a wrong-count
         // bottom answer. The game must still be waiting on the same prompt and
-        // a correct answer must move it on to the opponent's mulligan.
-        var deck = Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Forest")).ToList();
-        var facade = GameFacade.Create("Alice", "Bob", deck, Enumerable.Range(0, 20).Select(_ => (ICard)new Land("Mountain")).ToList());
-        var prompts = new System.Collections.Concurrent.ConcurrentQueue<Majik.Core.Api.Dtos.PromptDto>();
-        using var sub = facade.SubscribePrompts(prompts.Enqueue);
-        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new Majik.Core.Random.GameRandom(1));
+        // a correct answer must move it on to the opponent's mulligan. The
+        // observers were attached before the start (#6140): attaching one to the
+        // prompt that is already pending counts that prompt as a second one.
+        using var offer = new BottomOffer(holdAgentObservers: false);
+        await offer.ReachAsync();
+        await RejectThenResumeAsync(offer);
+    }
 
-        await facade.SubmitAsync(new MulliganCommand(Keep: false) { PlayerId = facade.Alice.Id });
-        // Keep every following mulligan decision until Alice is asked to bottom.
-        // Read the pending seat off the agents (the prompt observers may run a
-        // moment after SubmitAsync returns).
-        var alice = facade.AliceAgent();
-        var bob = facade.BobAgent();
-        for (var i = 0; i < 6 && !(alice.ExpectedCommandKinds?.Contains(typeof(ChooseCardsToBottomCommand)) ?? false); i++)
-        {
-            var seat = alice.HasPending ? facade.Alice : facade.Bob;
-            await facade.SubmitAsync(new MulliganCommand(Keep: true) { PlayerId = seat.Id });
-        }
-        alice.ExpectedCommandKinds.Should().Equal(typeof(ChooseCardsToBottomCommand));
-        bob.HasPending.Should().BeFalse();
-        var hand = facade.Alice.Zones.Hand.GetCards().ToList();
-        var raised = 0;
-        alice.PromptRequested += _ => raised++;
+    [Fact]
+    public async Task FullGame_RejectedBottomCount_BeforeTheAgentsObserversAreTold_IsStillOneOffer()
+    {
+        // The other order (#6140): the facade has released the submitter and it
+        // has rejected a bad answer before the agent's observers are told of the
+        // offer. The offer is still announced once, the rejection did not raise it.
+        using var offer = new BottomOffer(holdAgentObservers: true);
+        await offer.ReachAsync();
+        await offer.Held;
+        offer.AgentOffers.Should().Be(0, "precondition: the submitter resumed before the agent's observers were told");
+        offer.FacadeOffers.Should().Be(1, "the facade published the offer before it released the submitter");
 
-        var bad = () => facade.SubmitAsync(new ChooseCardsToBottomCommand(Array.Empty<Guid>()) { PlayerId = facade.Alice.Id });
+        var bad = () => offer.Facade.SubmitAsync(new ChooseCardsToBottomCommand(Array.Empty<Guid>()) { PlayerId = offer.Facade.Alice.Id });
         await bad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*chosen, 1 needed*");
-        raised.Should().Be(0, "no new prompt was raised");
-        alice.ExpectedCommandKinds.Should().ContainSingle().Which.Should().Be(typeof(ChooseCardsToBottomCommand), "the same prompt is still pending");
+        offer.AgentOffers.Should().Be(0, "the rejection announced nothing");
+        offer.Release();
 
-        await facade.SubmitAsync(new ChooseCardsToBottomCommand(new[] { hand[0].InstanceId }) { PlayerId = facade.Alice.Id });
-        (alice.HasPending || bob.HasPending).Should().BeTrue("the game moved on to its next decision");
-        (alice.ExpectedCommandKinds?.Contains(typeof(ChooseCardsToBottomCommand)) ?? false).Should().BeFalse();
-        facade.Alice.Zones.Hand.ContainsCard(hand[0]).Should().BeFalse("CR 103.4 — the chosen card left the hand");
-        facade.Alice.Zones.Library.ContainsCard(hand[0]).Should().BeTrue("CR 103.4 — it went to the library bottom");
-        facade.FullGameTask!.IsFaulted.Should().BeFalse();
+        await RejectThenResumeAsync(offer);
+    }
+
+    [Fact]
+    public async Task FullGame_AnObserverAttachedAfterTheSubmitterResumed_IsNotToldOfTheOfferItSaw()
+    {
+        // #6140: a submitter released by the facade sees the bottom offer pending
+        // and attaches an observer while the engine is still about to tell the
+        // agent's observers. The offer is not announced to it: it saw the offer.
+        using var offer = new BottomOffer(holdAgentObservers: true);
+        await offer.ReachAsync();
+        await offer.Held;
+        var late = 0;
+        offer.Alice.PromptRequested += _ => Interlocked.Increment(ref late);
+        offer.Release();
+
+        await offer.Delivered;
+        await RejectThenResumeAsync(offer);
+        late.Should().Be(0, "an observer attached once the offer was pending is never told of that offer");
+    }
+
+    [Fact]
+    public void AnObserverAttachedWhileThePromptIsBeingRaised_IsNotToldOfIt()
+    {
+        // The same contract on the bare agent: the callback the facade installs
+        // releases submitters, and one of them can attach an observer in it.
+        var late = 0;
+        var early = 0;
+        _agent.PromptRequested += _ => early++;
+        _agent.PromptRaised = (_, _, _) => _agent.PromptRequested += _ => late++;
+        var a = Put(new Land("Forest"), _alice, ZoneType.Hand);
+        var b = Put(new Land("Island"), _alice, ZoneType.Hand);
+
+        _ = _agent.ChooseCardsToBottomAsync(Ctx(), new ICard[] { a, b }, countToBottom: 1);
+
+        early.Should().Be(1, "the observer present when the prompt was raised was told");
+        late.Should().Be(0, "an observer attached while the prompt was being raised was not");
+        _promptsRaised.Should().Be(1);
     }
 }

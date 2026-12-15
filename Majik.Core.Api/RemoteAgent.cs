@@ -152,7 +152,9 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     /// <summary>Fires every time the agent transitions from idle to
     /// awaiting input. Subscribers (e.g. transport bridges) receive the
     /// list of command types now legal. Resolved synchronously inside
-    /// the engine loop — handlers must not block.</summary>
+    /// the engine loop — handlers must not block. A prompt is announced to
+    /// the subscribers present when it became pending, never to one that
+    /// subscribes afterwards, however soon a released submitter resumes.</summary>
     public event Action<IReadOnlyList<Type>>? PromptRequested;
 
     public void Submit(GameCommand command) => Submit(command, null);
@@ -2543,11 +2545,19 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         PromptPayload? payload;
         long attempt;
         Action? wake = null;
+        Action<IReadOnlyList<Type>>? subscribers;
         lock (gate)
         lock (_closeLock)
         {
             if (_pending != null)
                 throw new InvalidOperationException("A prompt is already pending.");
+
+            // The audience of this prompt is whoever subscribed before it became
+            // pending. Read before _pending is published, so a subscriber that
+            // sees the prompt pending (a submitter the facade releases in
+            // PromptRaised, or a test reading ExpectedCommandKinds) can only be
+            // later than this read and is never told of a prompt it already saw.
+            subscribers = PromptRequested;
 
             // Freeze the mixed prefix before a racing submission can append.
             accepted = HostLog?.Count ?? 0;
@@ -2622,7 +2632,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             catch { /* a facade fault must not abort the engine */ }
         }
         // A facade subscriber can itself have retired the offer.
-        if (PromptRequested is { } subscribers && CanPublish(attempt))
+        if (subscribers is not null && CanPublish(attempt))
         {
             try
             {
