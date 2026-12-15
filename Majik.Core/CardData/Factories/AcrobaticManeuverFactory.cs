@@ -32,17 +32,9 @@ namespace Majik.Core.CardData.Factories;
 ///   (controller-scoped — CR 109.5 "you control" reads
 ///   <see cref="Permanent.Controller"/>). Bot intent
 ///   <see cref="BotIntent.Protection"/>.
-/// - <b>Resolve</b>: re-checks the target is still a controller-side
-///   battlefield Creature (CR 608.2b — illegal target → "no effect" for
-///   the flicker half, but the draw still happens because "Draw a card"
-///   is NOT contingent on the target — CR 608.2b only fizzles target-
-///   contingent effect lines). Moves the creature Battlefield → Exile
-///   (CR 701.21), then immediately moves it Exile → Battlefield under
-///   its owner's control (CR 614). Both moves are owner-routed so LTB /
-///   ETB events fire on each transition. After the flicker resolves
-///   (or no-ops on an illegal target), the spell's controller draws one
-///   card via <see cref="Fx.DrawCards"/> (CR 121.1 — Fx routes through
-///   the shared empty-library state-loss path per CR 704.5b).
+/// - <b>Resolve</b>: the resolver checks the sole target (CR 608.2b).
+///   Exile the creature (CR 701.21), return it under its owner's control,
+///   then draw for the resolving controller (CR 121.1, 608.2c).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Token blink</b>: tokens exiled cease to exist (CR 111.8). The
@@ -86,9 +78,8 @@ public static class AcrobaticManeuverFactory
     /// Build the <see cref="SpellDefinition"/> for Acrobatic Maneuver.
     /// Single 1..1 "target creature you control" request; on resolve,
     /// exile-then-immediate-return via owner-routed zone moves, then the
-    /// spell's controller draws one card (CR 121.1). The draw fires
-    /// unconditionally — CR 608.2b only fizzles the target-contingent
-    /// flicker half, not the draw rider.
+    /// spell's controller draws one card (CR 121.1). The resolver skips both
+    /// instructions when the target is illegal (CR 608.2b).
     /// </summary>
     public static SpellDefinition BuildSpellDefinition(Player caster)
     {
@@ -125,8 +116,7 @@ public static class AcrobaticManeuverFactory
                         $"{CardName}: exile target creature you control, return it, then draw a card",
                         async rc =>
                         {
-                            // CR 608.2b — resolution-time legality re-check
-                            // for the FLICKER half. The draw is unconditional.
+                            // The resolver has already checked the spell's sole target (CR 608.2b).
                             var flickerLegal =
                                 target.Zone == ZoneType.Battlefield
                                 && ReferenceEquals(target.Controller, caster);
@@ -150,12 +140,8 @@ public static class AcrobaticManeuverFactory
                                 }
                             }
 
-                            // CR 121.1 — "Draw a card." Unconditional —
-                            // fires whether the flicker half succeeded or
-                            // fizzled to an illegal target. Fx.DrawCards
-                            // routes through the empty-library CR 704.5b
-                            // loss flag automatically.
-                            Fx.DrawCards(caster, 1);
+                            // CR 608.2c, 121.6 — finish the flicker before the draw.
+                            await Fx.DrawCardsAsync(rc.YouOf(caster), 1, rc).ConfigureAwait(false);
                         }),
                 };
             });

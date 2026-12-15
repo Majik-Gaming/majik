@@ -171,9 +171,7 @@ public static class RepealFactory
         // the zone service so the move is announced and replacements apply.
         await Fx.BounceToHandAsync(target, rc, zones).ConfigureAwait(false);
 
-        // CR 121.1 — "Draw a card." Simple top-of-library draw for the caster;
-        // an empty library flags the SBA-driven loss (CR 704.5b) via
-        // MarkTriedToDrawFromEmptyLibrary (same posture as PeekFactory).
-        Fx.DrawCards(caster, 1);
+        // CR 608.2c, 121.6 — finish the bounce before the draw.
+        await Fx.DrawCardsAsync(rc.YouOf(caster), 1, rc).ConfigureAwait(false);
     }
 }
