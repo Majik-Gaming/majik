@@ -89,6 +89,17 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
         lines.Should().ContainSingle(line => line.ProvedBy.Contains("family:changeling(changeling)"));
     }
 
+    // The ability in words: a card with no keyword line is the same characteristic, proved as the second reading.
+    [Fact]
+    public void MistformUltimus_IsPlayable_AndItsLineIsTheSecondReading()
+    {
+        CardImplementation.IsPlayable("Mistform Ultimus", out var reason).Should().BeTrue(reason);
+
+        var lines = CardRecords.All["Mistform Ultimus"].Lines;
+        lines.Should().OnlyContain(line => line.IsProved);
+        lines.Should().ContainSingle(line => line.ProvedBy.Contains("family:changeling(every-type)"));
+    }
+
     // Recomputing the layers costs a changeling whose types are its printed subtypes what it costs the factory
     // changeling that was already built so: nothing is walked or copied for each recompute on its account.
     [Fact]

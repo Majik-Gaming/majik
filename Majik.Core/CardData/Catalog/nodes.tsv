@@ -625,7 +625,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 05c4ff9e1a43	effect	<F> gets -X/-N <DUR>, where X is the number of Merfolk and/or Faeries you control	unique	crude split	1	0	0	Silvergill Douser	not started
 05c9f2298742	effect	Until end of turn, target <F> gains <KW>, can attack as though it didn't have <KW>, and assigns combat damage <QTY>	unique	crude split	1	0	0	Walking Bulwark	not started
 05cabb846efc	effect	<F> gets +N/+N and must be blocked by an Eldrazi if able	unique	crude split	1	0	0	Slayer's Cleaver	not started
-05cdc837ab19	effect	~ is every <F> type 	unique	crude split	1	0	0	Mistform Ultimus	not started
+05cdc837ab19	effect	~ is every <F> type 	unique	crude split	1	1	0	Mistform Ultimus	implemented
 05d2ee280a7f	filter	black or green creature	candidate:05d2ee280a7f	crude split	2	0	0	Orcish Healer | Scarred Puma	not started
 05d3349078f7	effect	If <COND>, put <QTY> +N/+N counters or charge counters on an <F>	unique	crude split	1	0	0	Dismantle	not started
 05d5f1877b7f	effect	Put a pin counter on this <F>	unique	crude split	1	0	0	Voodoo Doll	not started
@@ -15987,7 +15987,7 @@ node id	kind	reading	family	source	cards	record cards	completes	examples	status
 99ae59a5085e	effect	N+ | Whenever you attack, Dawnsire deals N damage to up to N target <F>	unique	crude split	1	0	0	Dawnsire, Sunstar Dreadnought	not started
 99b3dbea4a8c	effect	Return another target <F> with lesser mana value from your graveyard to the battlefield	unique	crude split	1	0	0	Jackdaw Savior	not started
 99b8b9a69241	filter	other faerie creatures you control	candidate:99b8b9a69241	crude split	2	1	0	Faerie Noble | Scion of Oona	implemented
-99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	1072	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
+99b90b148d5a	filter	creature	candidate:99b90b148d5a	crude split	11444	1073	5996	"Lifetime" Pass Holder | "Name Sticker" Goblin | 70,000 Light-Years from Home	implemented
 99b944c75acc	filter	white beast creature token	unique	crude split	1	0	0	Toby, Beastie Befriender	not started
 99bb3addb0d4	effect	<F> deals N damage to the <F> it's attacking	unique	crude split	1	1	0	Hellrider	implemented
 99beab1b9d05	effect	You get {E}{E}{E}	candidate:99beab1b9d05	crude split	3	2	2	Galvanic Discharge | Harnessed Lightning | Wheel of Potential	implemented

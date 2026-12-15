@@ -21556,7 +21556,7 @@ a7d39e1a2ac1	Whenever N or more +N/+N counters are put on this creature, draw a 
 a7d66322c0ec	Counter target instant spell if it's blue.	unique	spell		1	1	0	0	Burnout	not started		
 a7d993322eba	[mode] Look at the top N cards of your library. Put N of them into your hand and the rest on the bottom of your library in any order.	unique	spell		1	1	0	0	Supreme Will	not started		
 a7d995fb158d	Landfall — Whenever a land you control enters, Tannuk deals N damage to each opponent. If this is the second time this ability has resolved this turn, draw a card.	unique	triggered		1	1	0	0	Tannuk, Memorial Ensign	not started	#4890	
-a7dce78a28db	~ is every creature type .	unique	static		1	1	0	0	Mistform Ultimus	not started		
+a7dce78a28db	~ is every creature type .	changeling	static		1	1	1	1	Mistform Ultimus	family proved	#5994	
 a7dda7dea713	~ gets +N/+N for each Treasure you control.	unique	static		1	1	0	0	Grand Nagus Zek	not started		
 a7dee220f505	{M}: This artifact becomes a N/N white and blue Bird artifact creature with flying until end of turn.	unique	activated		1	1	0	0	Azorius Keyrune	not started		
 a7e130a771bc	{M}: Create a tapped Planet land token named New Planet with "{T}: Add N mana of any color." Activate only as a sorcery.	unique	activated		1	1	0	0	Saurian Explorer	not started		
