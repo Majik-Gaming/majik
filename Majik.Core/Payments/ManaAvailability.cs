@@ -23,14 +23,21 @@ internal sealed class ManaAvailability
     private const int RepeatableManaXCeiling = 256;
     private readonly Player _payer;
     private readonly PaymentContext _context;
+    private readonly Func<IManaAbility, bool>? _abilities;
     private List<Source>? _sources;
+    private Dictionary<ICard, Source>? _byCard;
     private ManaCounts[][]? _unrestrictedTaps;
 
-    public ManaAvailability(PaymentContext context)
+    /// <param name="context">Who pays, and what they pay with.</param>
+    /// <param name="abilities">Which mana abilities count; null: every one
+    /// that could be activated. A bot's choice of what to tap asks about the
+    /// abilities that take no other object first (#5985).</param>
+    public ManaAvailability(PaymentContext context, Func<IManaAbility, bool>? abilities = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         _context = context;
         _payer = context.Payer;
+        _abilities = abilities;
     }
 
     /// <summary>The available abilities of a source, with its outputs cached for this offer.</summary>
@@ -57,7 +64,30 @@ internal sealed class ManaAvailability
     internal void Invalidate()
     {
         _sources = null;
+        _byCard = null;
         _unrestrictedTaps = null;
+    }
+
+    /// <summary>The mana abilities of <paramref name="card"/> that count
+    /// here (none: it is no source).</summary>
+    internal IReadOnlyList<IManaAbility> AbilitiesOf(ICard card)
+    {
+        _byCard ??= Sources.ToDictionary(s => s.Card, ReferenceEqualityComparer.Instance as IEqualityComparer<ICard>);
+        return _byCard.TryGetValue(card, out var source) ? source.Abilities : [];
+    }
+
+    /// <summary>Every mana ability that counts here, with the mana each can make.</summary>
+    internal IEnumerable<(ICard Card, IReadOnlyList<IManaAbility> Abilities)> Abilities =>
+        Sources.Select(s => (s.Card, s.Abilities));
+
+    /// <summary>What <paramref name="card"/> can make with each of its
+    /// abilities that count here, one entry for each way an ability can be
+    /// activated (a choice of colour is one entry for each colour).</summary>
+    internal IEnumerable<ManaCounts> OutputsOf(ICard card)
+    {
+        _byCard ??= Sources.ToDictionary(s => s.Card, ReferenceEqualityComparer.Instance as IEqualityComparer<ICard>);
+        return _byCard.TryGetValue(card, out var source)
+            ? source.Outputs(1).Select(ProjectedManaAbility.CountsOf) : [];
     }
 
     private List<Source> Sources => _sources ??= Read();
@@ -73,6 +103,7 @@ internal sealed class ManaAvailability
                     .Where(ManaPaymentResolver.CouldActivateInSequence)
                     // #4115 — a bot does not count a source that costs its last life.
                     .Where(a => !_payer.DeclinesLastLifeFor(a))
+                    .Where(a => _abilities is null || _abilities(a))
                     .ToList();
                 if (abilities.Count > 0) list.Add(new Source(card, abilities));
             }
