@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
@@ -37,8 +38,7 @@ public static class PrintedStructure
     /// faces compare by equality of their <see cref="Describe"/> lines.</summary>
     public sealed record FaceChars(
         string Name, string ManaCost, IReadOnlyList<string> Colors, IReadOnlyList<string> Supertypes,
-        IReadOnlyList<string> Types, IReadOnlyList<string> Subtypes, string Power, string Toughness, string Loyalty,
-        bool Changeling = false)
+        IReadOnlyList<string> Types, IReadOnlyList<string> Subtypes, string Power, string Toughness, string Loyalty)
     {
         /// <summary>One line, the same for two faces with the same characteristics.</summary>
         public string Describe() =>
@@ -301,9 +301,7 @@ public static class PrintedStructure
         if (!expected.Colors.SequenceEqual(built.Colors)) yield return $"colours {string.Join("", built.Colors)} (card data {string.Join("", expected.Colors)})";
         if (!expected.Supertypes.SequenceEqual(built.Supertypes)) yield return $"supertypes {string.Join(" ", built.Supertypes)} (card data {string.Join(" ", expected.Supertypes)})";
         if (!expected.Types.SequenceEqual(built.Types)) yield return $"types {string.Join(" ", built.Types)} (card data {string.Join(" ", expected.Types)})";
-        // CR 702.73a: a changeling is every creature type, so the engine's card carries all of them besides the printed ones.
-        var subtypesEqual = built.Changeling ? expected.Subtypes.All(built.Subtypes.Contains) : expected.Subtypes.SequenceEqual(built.Subtypes);
-        if (!subtypesEqual) yield return $"subtypes {string.Join(" ", built.Subtypes)} (card data {string.Join(" ", expected.Subtypes)})";
+        if (!expected.Subtypes.SequenceEqual(built.Subtypes)) yield return $"subtypes {string.Join(" ", built.Subtypes)} (card data {string.Join(" ", expected.Subtypes)})";
         if (!SameStat(expected.Power, built.Power)) yield return $"power {built.Power} (card data {expected.Power})";
         if (!SameStat(expected.Toughness, built.Toughness)) yield return $"toughness {built.Toughness} (card data {expected.Toughness})";
         // A planeswalker that prints X for its loyalty (Nissa, Steward of Elements) has 0 until it enters (CR 107.3m, 306.5b).
@@ -330,7 +328,13 @@ public static class PrintedStructure
     public static IReadOnlyList<FaceChars> ExpectedFaces(CardEntity row)
     {
         if (row.Faces.Count == 0)
-            return [Printed(row.Name, row.ManaCost, row.TypeLine, row.Power, row.Toughness, row.Loyalty, JsonSerializer.Deserialize<string[]>(row.Colors))];
+        {
+            var face = Printed(row.Name, row.ManaCost, row.TypeLine, row.Power, row.Toughness, row.Loyalty, JsonSerializer.Deserialize<string[]>(row.Colors));
+            // CR 702.73a, 604.3: a card whose text makes it every creature type carries all of them besides the printed ones.
+            return [ChangelingFamily.Matches(row)
+                ? face with { Subtypes = face.Subtypes.Union(CreatureTypes.AllSubtypes.Select(s => Label(s.ToString()))).OrderBy(w => w, StringComparer.Ordinal).ToList() }
+                : face];
+        }
         return row.Faces.Select(f => Printed(f.Name, f.ManaCost, f.TypeLine ?? "", f.Power, f.Toughness, f.Loyalty, f.Colors?.ToArray())).ToList();
     }
 
@@ -425,9 +429,7 @@ public static class PrintedStructure
             types.Select(t => t.ToString()).OrderBy(w => w, StringComparer.Ordinal).ToList(),
             subtypes.Select(s => Label(s.ToString())).OrderBy(w => w, StringComparer.Ordinal).ToList(),
             pt?.Power.ToString() ?? "", pt?.Toughness.ToString() ?? "",
-            (card as Permanent)?.PrintedLoyalty?.ToString() ?? "",
-            Changeling: card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
-                .Any(k => string.Equals(k.Keyword, "Changeling", StringComparison.OrdinalIgnoreCase)));
+            (card as Permanent)?.PrintedLoyalty?.ToString() ?? "");
     }
 
     private static string ColourLetter(Majik.Core.ValueObjects.ManaColor colour) => colour switch

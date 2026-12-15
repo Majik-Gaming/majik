@@ -34,8 +34,10 @@ public sealed record PrintedFace(
 
     /// <summary>The characteristics of the face as printed (CR 707.2): its colours are those
     /// of the mana symbols in its cost and of its colour indicator (CR 105.2, 202.2, 204), unless
-    /// its text defines them (CR 604.3).</summary>
-    public ObjectCharacteristics ToCharacteristics()
+    /// its text defines them (CR 604.3), and its subtypes include every creature type when its text says so.</summary>
+    public ObjectCharacteristics ToCharacteristics() => ToCharacteristics(includeDefinedSubtypes: true);
+
+    internal ObjectCharacteristics ToCharacteristics(bool includeDefinedSubtypes)
     {
         // The one reading of a cost's colours (CardColors), the card's own.
         var colors = DefinedColors
@@ -47,12 +49,21 @@ public sealed record PrintedFace(
             ManaCost = ManaCost,
             Colors = colors,
             Types = [.. Types],
-            Subtypes = [.. Subtypes],
+            Subtypes = includeDefinedSubtypes && DefinesEveryCreatureType
+                ? [.. Subtypes, .. Effects.CreatureTypes.AllSubtypes] : [.. Subtypes],
             Supertypes = [.. Supertypes],
             Power = Power,
             Toughness = Toughness,
         };
     }
+
+    /// <summary>CR 604.3, 604.3a, 702.73a — whether the face's text makes it every creature type: the keyword
+    /// Changeling, or the same ability in words.</summary>
+    internal bool DefinesEveryCreatureType => Cards.Changeling.IsPrintedOn(Name, OracleText);
+
+    /// <summary>Whether the face has the subtype as printed, its text counted (CR 613.3).</summary>
+    internal bool HasSubtype(CardSubtype type) =>
+        Subtypes.Contains(type) || Effects.CreatureTypes.IsCreatureType(type) && DefinesEveryCreatureType;
 
     /// <summary>CR 604.3, 604.3a — the colours the face's text gives it ("[this] is all colors.",
     /// "[this] is colorless."), or null when it says nothing. Devoid says the latter as a keyword

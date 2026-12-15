@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
 
 namespace Majik.Core.CardData;
 
@@ -62,7 +63,7 @@ public static class PrintedCharacteristics
             changes.Add($"supertypes {string.Join(" ", concrete.Supertypes)} -> {string.Join(" ", parsed.Supertypes)}");
             concrete.SetPrintedSupertypes(parsed.Supertypes);
         }
-        if (!SameSet(concrete.PrintedSubtypes, parsed.Subtypes) && !KeepsFactorySubtypes(concrete, parsed.Subtypes))
+        if (!SameSet(concrete.PrintedSubtypes, parsed.Subtypes) && !KeepsFactorySubtypes(concrete, entity, parsed.Subtypes))
         {
             changes.Add($"subtypes {string.Join(" ", concrete.PrintedSubtypes)} -> {string.Join(" ", parsed.Subtypes)}");
             concrete.SetPrintedSubtypes(parsed.Subtypes);
@@ -85,6 +86,7 @@ public static class PrintedCharacteristics
         }
 
         if (ApplyColours(concrete, entity)) changes.Add("colour -> colourless");
+        ApplyChangeling(concrete, entity);
         return changes;
     }
 
@@ -112,6 +114,17 @@ public static class PrintedCharacteristics
         return true;
     }
 
+    /// <summary>
+    /// CR 702.73a, 604.3 — a card whose text makes it every creature type is built with every creature type, in every
+    /// zone. Applied by the two routes that build a card from the data: the deck shell and a factory's card.
+    /// </summary>
+    public static void ApplyChangeling(Card card, CardEntity entity)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(entity);
+        if (ChangelingFamily.Matches(entity)) Changeling.Define(card);
+    }
+
     /// <summary>A composite row ("Front // Back") whose faces' characteristics
     /// the card data does not carry (#3869).</summary>
     public static bool IsComposite(CardEntity entity) =>
@@ -123,11 +136,10 @@ public static class PrintedCharacteristics
     public static string Brace(string? cost) =>
         string.IsNullOrEmpty(cost) ? "" : ValueObjects.ManaCost.Parse(cost).ToBraceString();
 
-    /// <summary>CR 702.73a — Changeling: a factory that stamps every creature
-    /// type as printed subtypes keeps them, as long as it has the data's.</summary>
-    private static bool KeepsFactorySubtypes(Card card, IReadOnlyList<CardSubtype> printed) =>
-        card.Abilities.OfType<Abilities.KeywordAbility>().Any(k =>
-            string.Equals(k.Keyword, "Changeling", StringComparison.OrdinalIgnoreCase))
+    /// <summary>CR 702.73a — a changeling built with every creature type keeps them, as long as it has the
+    /// data's subtypes too.</summary>
+    private static bool KeepsFactorySubtypes(Card card, CardEntity entity, IReadOnlyList<CardSubtype> printed) =>
+        ChangelingFamily.Matches(entity) && Changeling.IsEveryCreatureType(card)
         && printed.All(card.PrintedSubtypes.Contains);
 
     private static bool SameSet<T>(IReadOnlyList<T> a, IReadOnlyList<T> b) =>

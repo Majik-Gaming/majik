@@ -1,0 +1,5 @@
+card	line	proved by	text
+Avian Changeling	hash	2bf10103752a7276	
+Avian Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Shapeshifter 2/2
+Avian Changeling	1	family:changeling(changeling)	Changeling
+Avian Changeling	2	family:combat-keyword(flying)	Flying

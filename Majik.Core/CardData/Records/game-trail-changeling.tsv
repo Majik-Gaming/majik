@@ -1,0 +1,5 @@
+card	line	proved by	text
+Game-Trail Changeling	hash	479950ce5efbf197	
+Game-Trail Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Shapeshifter 4/4
+Game-Trail Changeling	1	family:changeling(changeling)	Changeling
+Game-Trail Changeling	2	family:combat-keyword(trample)	Trample
