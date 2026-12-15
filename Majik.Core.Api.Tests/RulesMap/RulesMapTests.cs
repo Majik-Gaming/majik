@@ -6,6 +6,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.RulesMap;
 
 /// <summary>#5370 — how the map reads a citation, a type, an owners row and a status.</summary>
+[Trait("NotAGuard", "Exercises the scan on inline sources and temporary repositories created by the tests.")]
 public sealed class RulesMapTests
 {
     private static string[] Cited(string line) => [.. RulesMap.CitedIn(line).Order(StringComparer.Ordinal)];

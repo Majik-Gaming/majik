@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 using Majik.TestSupport;
@@ -66,11 +67,14 @@ public static partial class RulesMap
         @"(?<![A-Za-z0-9])(?:CR|Rule|SBA)_?(?<a>[1-9]\d\d)_(?<b>\d+)(?<letters>[a-z]{0,2})(?![a-z])",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly SearchValues<string> CitationMarkers =
+        SearchValues.Create(["CR", "rule", "SBA", "§"], StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The rule numbers a line cites, whether or not they are rules.</summary>
     public static IEnumerable<string> CitedIn(string line)
     {
         // The cheap test first: nearly every line cites nothing.
-        if (line.IndexOfAny(['.', '_']) < 0) yield break;
+        if (line.IndexOfAny(['.', '_']) < 0 || !line.AsSpan().ContainsAny(CitationMarkers)) yield break;
         foreach (Match citation in Citation.Matches(line))
         {
             foreach (Match item in Item.Matches(citation.Groups["list"].Value))
@@ -240,16 +244,18 @@ public static partial class RulesMap
     {
         var lines = text.Split('\n');
         var numbers = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
-        var types = kind == Kind.Engine ? OutermostTypes(lines) : [];
+        IReadOnlyList<(int Line, string Name)>? types = null;
         var fallback = Path.GetFileNameWithoutExtension(relative);
         for (var i = 0; i < lines.Length; i++)
         {
+            string? type = null;
             foreach (var number in CitedIn(lines[i]))
             {
                 if (!numbers.TryGetValue(number, out var set)) numbers[number] = set = new Dictionary<string, int>(StringComparer.Ordinal);
                 if (kind == Kind.Engine)
                 {
-                    var type = TypeAt(lines, types, i, fallback);
+                    types ??= OutermostTypes(lines);
+                    type ??= TypeAt(lines, types, i, fallback);
                     set[type] = set.GetValueOrDefault(type) + 1;
                 }
             }
