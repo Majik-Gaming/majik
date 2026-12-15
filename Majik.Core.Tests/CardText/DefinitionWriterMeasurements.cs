@@ -38,14 +38,16 @@ public sealed class DefinitionWriterMeasurements
         Assert.All(runs, r => Assert.Equal((first.Written, first.Refused, first.Digest), (r.Written, r.Refused, r.Digest)));
 
         var written = rows.Select(r => DefinitionGenerator.Generate(r).Card).OfType<GeneratedCard>().ToArray();
-        var once = Writer(written);
-        var twice = Writer([.. written, .. written]);
+        GeneratedCard[] doubled = [.. written, .. written];
+        var samples = Enumerable.Range(0, 5).Select(_ => (Once: Writer(written), Twice: Writer(doubled))).ToArray();
+        var once = samples.OrderBy(s => s.Once.Time).ElementAt(2).Once;
+        var twice = samples.OrderBy(s => s.Twice.Time).ElementAt(2).Twice;
 
         var report = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"rows {rows.Length}, written {first.Written}, refused {first.Refused}, bytes {first.Bytes}, digest {first.Digest}")
             .AppendLine(CultureInfo.InvariantCulture, $"wall ms {Median(runs, r => r.Wall.TotalMilliseconds):0}; cpu ms {Median(runs, r => r.Cpu.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.Allocated):0}")
             .AppendLine(CultureInfo.InvariantCulture, $"writer alone ms {Median(runs, r => r.Writer.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.WriterAllocated):0}")
-            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.Time.TotalMilliseconds:0} ms, {once.Bytes} bytes; over them twice: {twice.Time.TotalMilliseconds:0} ms, {twice.Bytes} bytes")
+            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.Time.TotalMilliseconds:0.00} ms, {once.Bytes} bytes; over them twice: {twice.Time.TotalMilliseconds:0.00} ms, {twice.Bytes} bytes")
             .ToString();
         if (Environment.GetEnvironmentVariable(Variable + "_OUT") is { Length: > 0 } file) File.WriteAllText(file, report);
         else System.Console.Error.Write(report);
@@ -60,30 +62,28 @@ public sealed class DefinitionWriterMeasurements
 
     private static (TimeSpan Time, long Bytes) Writer(IReadOnlyList<GeneratedCard> cards)
     {
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var time = TimeSpan.Zero;
+        // A single pass takes only a few milliseconds. Amortize scheduling and GC noise.
+        const int passes = 10;
         var total = 0L;
-        Benchmark.Within(TimeSpan.MaxValue, () =>
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var time = Timed(() =>
         {
-            total = 0;
-            foreach (var card in cards) total += DefinitionSource.WriteBytes(card).Length;
-        }, t => time = t);
+            for (var pass = 0; pass < passes; pass++)
+                foreach (var card in cards) total += DefinitionSource.WriteBytes(card).Length;
+        });
         GC.KeepAlive(total);
-        var runs = Benchmark.Enabled ? 3 : 1;
-        return (time, (GC.GetAllocatedBytesForCurrentThread() - allocated) / runs);
+        return (time / passes, (GC.GetAllocatedBytesForCurrentThread() - allocated) / passes);
     }
 
     private static Run Once(CardEntity[] rows)
     {
-        var process = Process.GetCurrentProcess();
+        using var process = Process.GetCurrentProcess();
         var cpu = process.TotalProcessorTime;
         var allocated = GC.GetAllocatedBytesForCurrentThread();
         var written = new List<GeneratedCard>();
         var refusals = new List<string>();
         var generate = Timed(() =>
         {
-            written.Clear();
-            refusals.Clear();
             foreach (var row in rows)
             {
                 var result = DefinitionGenerator.Generate(row);
@@ -95,7 +95,6 @@ public sealed class DefinitionWriterMeasurements
         var buffers = new List<byte[]>(written.Count);
         var writerTime = Timed(() =>
         {
-            buffers.Clear();
             foreach (var card in written) buffers.Add(DefinitionSource.WriteBytes(card));
         });
         var writerAllocated = GC.GetAllocatedBytesForCurrentThread() - afterGenerate;
@@ -118,7 +117,9 @@ public sealed class DefinitionWriterMeasurements
     private static TimeSpan Timed(Action work)
     {
         var elapsed = TimeSpan.Zero;
-        Benchmark.Within(TimeSpan.MaxValue, work, t => elapsed = t);
+        // Within repeats the work three times when benchmarks are enabled, inflating CPU and allocations.
+        Benchmark.OnceAsync(TimeSpan.MaxValue, () => { work(); return Task.CompletedTask; }, t => elapsed = t)
+            .GetAwaiter().GetResult();
         return elapsed;
     }
 

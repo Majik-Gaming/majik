@@ -118,23 +118,32 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             .Which.Should().Contain("Serra Angel line 1");
     }
 
-    /// <summary>#6076 — every ability a family defines for a line of the pool has exactly one writer. The cached hits are
+    /// <summary>#6076 - every ability a family defines for a line of the pool has exactly one writer. The cached hits are
     /// all the lines the families read, so a family with no committed output yet (or one that never will) is covered; a
     /// shape no family writes, or two that write it, fails here with the card, the line and the family.</summary>
     [Fact]
-    public void EveryAbilityAFamilyDefines_HasExactlyOneWriter()
+    public void EveryAbilityAFamilyDefines_HasExactlyOneWriter() =>
+        WriterFailures(Pool.Value, AbilitySource.Writers).Take(25).Should()
+            .BeEmpty("each ability a family defines is written by one family (IAbilitySourceWriter, #6076)");
+
+    private static List<string> WriterFailures(IEnumerable<Hit> hits, IReadOnlyList<AbilitySource.Candidate> writers)
     {
         var failed = new List<string>();
         var checkedAbilities = 0;
-        foreach (var hit in Pool.Value)
+        // Pool visits each card in printed order. Use the same index as DefinitionSource,
+        // including every ability emitted by an earlier line on the card.
+        CardEntity? card = null;
+        var index = 0;
+        foreach (var hit in hits)
         {
+            if (card != hit.Card) { card = hit.Card; index = 0; }
             if (hit.Family.Define(hit.Reading) is not { Count: > 0 } abilities) continue;
-            for (var i = 0; i < abilities.Count; i++)
+            foreach (var ability in abilities)
             {
                 checkedAbilities++;
                 try
                 {
-                    _ = AbilitySource.Write(hit.Card.Name, i, abilities[i], AbilitySource.Writers);
+                    _ = AbilitySource.Write(hit.Card.Name, index++, ability, writers);
                 }
                 catch (Exception e) when (e is NotSupportedException or InvalidOperationException)
                 {
@@ -143,7 +152,21 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             }
         }
         checkedAbilities.Should().BeGreaterThan(0);
-        failed.Take(25).Should().BeEmpty("each ability a family defines is written by one family (IAbilitySourceWriter, #6076)");
+        return failed;
+    }
+
+    [Fact]
+    public void TheWriterGuard_NamesTheCardLineAndAbilityForMissingAndDuplicateWriters()
+    {
+        var hits = Pool.Value.Where(h => h.Card.Name == "Valkyrior Skyrider").ToArray();
+        var writers = AbilitySource.Writers;
+        var second = writers.Single(w => w.FamilyId == hits[1].Family.Id);
+        var duplicate = second with { FamilyId = "line.fixture" };
+
+        WriterFailures(hits, [.. writers.Where(w => w != second)]).Should().ContainSingle().Which.Should()
+            .Contain("Valkyrior Skyrider line 2").And.Contain(second.FamilyId).And.Contain("no family writes ability 1");
+        WriterFailures(hits, [.. writers, duplicate]).Should().ContainSingle().Which.Should()
+            .Contain("Valkyrior Skyrider line 2").And.Contain("ability 1").And.Contain(second.FamilyId).And.Contain(duplicate.FamilyId);
     }
 
     [Fact]

@@ -40,7 +40,14 @@ public sealed class DefinitionWriterGuardTests
 
     // The ids and names the families answer to: a string literal of one is an inventory of a family by name.
     private static readonly Lazy<IReadOnlySet<string>> FamilyNames = new(() =>
-        DefinitionGenerator.Readers.SelectMany(f => new[] { f.Id, f.Name }).ToHashSet(StringComparer.Ordinal));
+        DefinitionGenerator.Readers.SelectMany(f => new[] { f.Id, f.Name, f.GetType().FullName! })
+            .Concat(FamilyTypes.Value).ToHashSet(StringComparer.Ordinal));
+
+    // An ability subtype has no place in the envelope, even behind a namespace, a using alias,
+    // a generic filter or a switch on GetType().Name. The resolver may name the base AbilityDef.
+    private static readonly Lazy<IReadOnlySet<string>> Shapes = new(() =>
+        typeof(AbilityDef).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(AbilityDef)))
+            .SelectMany(t => new[] { t.Name, t.FullName! }).ToHashSet(StringComparer.Ordinal));
 
     [Fact]
     public void TheSharedFilesOfTheWriter_HaveNoSwitchOverAnAbilityAndNameNoFamily()
@@ -57,6 +64,11 @@ public sealed class DefinitionWriterGuardTests
     [InlineData("class C { string W(AbilityDef a) => a switch { AbilityDef.Keyword { Value: null } k => k.Name, _ => \"\" }; }", "pattern")]
     [InlineData("class C { string W(AbilityDef a) => a switch { TriggeredAbilityDef t => \"t\", _ => \"\" }; }", "pattern")]
     [InlineData("class C { string W(AbilityDef a) { switch (a) { case EquipDef e: return \"e\"; } return \"\"; } }", "pattern")]
+    [InlineData("class C { bool W(AbilityDef a) => a switch { Majik.Core.Definitions.EquipDef e => true, _ => false }; }", "shape")]
+    [InlineData("using E = global::Majik.Core.Definitions.EquipDef; class C { bool W(AbilityDef a) => a is E; }", "shape")]
+    [InlineData("class C { object W(IEnumerable<AbilityDef> all) => all.OfType<EquipDef>(); }", "shape")]
+    [InlineData("class C { bool W(AbilityDef a) => a.GetType().Name switch { \"EquipDef\" => true, _ => false }; }", "shape")]
+    [InlineData("class C { string[] Writers = [\"EquipFamily\"]; }", "family")]
     [InlineData("class C { bool W(AbilityDef a) => a is EquipDef; }", "pattern")]
     [InlineData("class C { bool W(AbilityDef a) => a is AbilityDef.Static { CharacteristicDefining: false }; }", "pattern")]
     [InlineData("class C { bool W(AbilityDef a) => a is { Effect: EffectDef.Regenerate }; }", "pattern")]
@@ -131,6 +143,13 @@ public sealed class DefinitionWriterGuardTests
                     break;
                 case IdentifierNameSyntax identifier when FamilyTypes.Value.Contains(identifier.Identifier.ValueText):
                     yield return $"{Line(node)}: names the family {identifier.Identifier.ValueText}";
+                    break;
+                case SimpleNameSyntax name when Shapes.Value.Contains(name.Identifier.ValueText):
+                    yield return $"{Line(node)}: names the ability shape {name.Identifier.ValueText}";
+                    break;
+                case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
+                    && Shapes.Value.Contains(literal.Token.ValueText):
+                    yield return $"{Line(node)}: ability shape '{literal.Token.ValueText}'";
                     break;
                 case LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression)
                     && FamilyNames.Value.Contains(literal.Token.ValueText):

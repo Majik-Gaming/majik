@@ -180,14 +180,12 @@ public sealed class AbilitySourceTests
     {
         var cards = Enumerable.Range(0, 64).Select(i => WithAbilities(Written(Row($"Zz Fixture Many {i}")),
             new AbilityDef.Keyword("Flying"), new EquipDef($"{{{i}}}"))).ToArray();
-        var writers = new[] { WritesMarker("line.a", typeof(FixtureFamilyA)),
-            Candidate("line.b", typeof(FixtureFamilyB), a => a is EquipDef e ? AbilitySourceCall.Needing($"WithAbility(new EquipDef(\"{e.Cost}\"))", "Majik.Core.Layers") : null) };
-        var expected = cards.Select(c => DefinitionSource.Write(c, writers)).ToArray();
+        var expected = cards.Select(c => DefinitionSource.Write(c)).ToArray();
 
         var concurrent = new string[cards.Length];
         Parallel.For(0, cards.Length, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
         {
-            for (var pass = 0; pass < 20; pass++) concurrent[i] = DefinitionSource.Write(cards[i], writers);
+            for (var pass = 0; pass < 20; pass++) concurrent[i] = DefinitionSource.Write(cards[i]);
         });
 
         concurrent.Should().Equal(expected);
