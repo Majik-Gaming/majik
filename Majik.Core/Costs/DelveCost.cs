@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -52,6 +53,10 @@ public sealed class DelveCost : IPaysPartOfTotal
     /// </summary>
     public int ReductionAmount => Chosen.Count;
 
+    // CR 400.7 — a mana ability activated after the choice (CR 601.2g) can make
+    // a chosen card leave the graveyard and return as an object nobody chose.
+    private readonly ObjectPayment.Nomination _chosenObjects;
+
     public IReadOnlyList<ICard> PaidWith => Chosen;
 
     public string Description =>
@@ -70,6 +75,7 @@ public sealed class DelveCost : IPaysPartOfTotal
         // Defensive copy — caller may mutate their list after construction;
         // the cost value is supposed to be immutable.
         Chosen = chosen.ToList();
+        _chosenObjects = new(Chosen);
     }
 
     /// <summary>
@@ -81,6 +87,7 @@ public sealed class DelveCost : IPaysPartOfTotal
     {
         if (caster == null) return false;
         if (printedCost == null) return false;
+        if (!_chosenObjects.IsCurrent) return false;
 
         // CR 702.66 — delve only reduces generic mana, capped by the
         // generic count of the spell's printed cost.
