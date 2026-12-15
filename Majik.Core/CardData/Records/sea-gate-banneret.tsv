@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Gate Banneret	hash	34ff14a8f59dfc76	
+Sea Gate Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kor Warrior 1/2
+Sea Gate Banneret	1	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

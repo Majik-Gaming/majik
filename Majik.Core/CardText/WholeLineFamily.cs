@@ -72,6 +72,11 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// null when the family has none yet, and the generator then writes no definition for a card with such a line.</summary>
     public virtual Definitions.Seq<Layers.AbilityDef>? Define(LineReading reading) => null;
 
+    /// <summary>The spell ability a reading stands for, when the line is the spell ability of an instant or a sorcery
+    /// (CR 113.3a, 608.2c) and not an ability of the card, or null (#5990). A reading gives the generator either
+    /// abilities (<see cref="Define"/>) or one spell, never both; a family that has neither has no definition form yet.</summary>
+    public virtual Definitions.SpellDef? DefineSpell(LineReading reading) => null;
+
     public LineReading? Read(Phrase phrase, IGrammar grammar) => ReadLine(phrase.Text, phrase.Card);
 
     /// <summary>The printed line with the card's own name, and "this &lt;its own type&gt;", written as <see cref="OwnName"/>, the way a

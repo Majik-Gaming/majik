@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timid Shieldbearer	hash	bd7daaa0cae76ade	
+Timid Shieldbearer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Soldier 2/2
+Timid Shieldbearer	1	family:pump-until-end-of-turn(team;1;1;{4}{W})	{4}{W}: Creatures you control get +1/+1 until end of turn.

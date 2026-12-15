@@ -199,7 +199,14 @@ public static class GameBuilder
         if (liveStack is not null)
             services.Stack.RestoreFrom(liveStack, state.CardMap, state.PlayerMap, state.Rebinder,
                 services);
+        // #6048 — what the copy could not carry is read from the copy's own services, so a copy made of
+        // this one keeps it.
+        state.CopyStack = services.Stack;
+        state.CopyTriggers = services.Triggers;
         if (source is not null) CarryTriggers(source, services, state);
+        services.Triggers.ReportResolution(liveStack);
+        if (source is not null && source.Services.Stack != liveStack)
+            services.Triggers.ReportResolution(source.Services.Stack);
         return (game, state);
     }
 
