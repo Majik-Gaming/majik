@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -14,4 +16,7 @@ public sealed class EquipFamily() : WholeLineFamily("equip", "CR 702.6", "CR 207
         Shape.Match(LineText.Bare(text)) is { Success: true } m ? new LineReading(Name, m.Groups[1].Value) : null;
 
     protected override string? PrintLine(LineReading reading) => Cost.IsMatch(reading.Parameters) ? $"Equip {reading.Parameters}" : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        Cost.IsMatch(reading.Parameters) ? Seq.Of<AbilityDef>(new EquipDef(reading.Parameters)) : null;
 }

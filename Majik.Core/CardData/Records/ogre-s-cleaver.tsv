@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ogre's Cleaver	hash	dac6a6401f7becbd	
+Ogre's Cleaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Ogre's Cleaver	1	family:equipped-creature-gets(+5/+0)	Equipped creature gets +5/+0.
+Ogre's Cleaver	2	family:equip({5})	Equip {5}
