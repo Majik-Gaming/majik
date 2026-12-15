@@ -445,6 +445,37 @@ Start-Sleep -Seconds 1
             Pop-Location
         }
 
+        # What Git Bash would change if it parsed these from a command line.
+        $argsScript = Join-Path $work "it's args.sh"
+        [IO.File]::WriteAllText($argsScript, 'printf "<%s>" "$@"' + "`n")
+        $plain = @("it's", '*', '?.ps1', '{a,b}', '@caller.sh', '$HOME', '`id`', ';x', 'a  b')
+        # Quotes and empty arguments: Windows PowerShell mangles these itself on
+        # the way into any child, so only pwsh is held to them.
+        $quoted = @('say "hi"', 'a"b', '"quoted"', 'C:\dir\', 'a\\b', 'sp ace\', '', '-p:N=v', '--', '-Timeout')
+        $call = Join-Path $work 'call.ps1'
+        foreach ($name in 'pwsh', 'powershell') {
+            $hostile = if ($name -eq 'pwsh') { $plain + $quoted } else { $plain }
+            # A call from inside a session, so no -File splits the arguments.
+            Set-Content $call ('& $env:SLOT_TEST_WRAPPER -Timeout 20s -- $env:SLOT_TEST_SCRIPT ' +
+                (($hostile | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ' ') + "`nexit `$LASTEXITCODE")
+            $env:SLOT_TEST_WRAPPER = $wrapper
+            $env:SLOT_TEST_SCRIPT = $argsScript
+            $out = & $name -NoProfile -ExecutionPolicy Bypass -File $call 2>$null
+            $code = $LASTEXITCODE
+            $want = -join ($hostile | ForEach-Object { "<$_>" })
+            Assert ($code -eq 0 -and "$out" -ceq $want) "a .sh gets its arguments unchanged under $name (exit $code, $out)"
+        }
+        $env:SLOT_TEST_WRAPPER = $env:SLOT_TEST_SCRIPT = $null
+
+        $killed = Join-Path $work 'killed.sh'
+        [IO.File]::WriteAllText($killed, 'kill -9 $$' + "`n")
+        & $wrapper -Timeout 20s -- $killed 2>$null
+        $code = $LASTEXITCODE
+        Assert ($code -eq 137) "a .sh that is killed exits 137 (got $code)"
+        & $gitBash $bashWrapper -Timeout 20s -- ($killed.Replace('\', '/')) 2>$null
+        $code = $LASTEXITCODE
+        Assert ($code -eq 137) "and through test-slot.sh (got $code)"
+
         $bashCaller = Join-Path $work 'caller.sh'
         Set-Content $bashCaller ('cat /proc/$$/winpid > "$1/y.caller"' + "`n" +
             '"$2" -- "$3" -NoProfile -ExecutionPolicy Bypass -File "$4" "$1" y' + "`ntrue`n") -NoNewline

@@ -528,13 +528,23 @@ try {
             # A child shell, so the script's -Name options bind as parameters.
             & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $command.Source @passed
         } elseif ($gitBash) {
+            # Git Bash re-reads a Windows command line by its own rules (an
+            # apostrophe, *, {a,b}, ~ and @file all change), so the script and
+            # its arguments go as bash words in the environment.
+            $words = @($command.Source.Replace('\', '/')) + $passed |
+                ForEach-Object { "'" + ([string]$_).Replace("'", "'\''") + "'" }
+            $env:MAJIK_TEST_SLOT_SH = 'unset MAJIK_TEST_SLOT_SH; exec "$BASH" -- ' + ($words -join ' ')
             # Keep a failure code if bash.exe fails to start.
             $global:LASTEXITCODE = 126
-            & $gitBash -- $command.Source.Replace('\', '/') @passed
+            # No quote characters here: Windows PowerShell does not escape them.
+            & $gitBash -c 'set -f; IFS=; eval $MAJIK_TEST_SLOT_SH'
         } else {
             & $command.Source @passed
         }
         $code = $global:LASTEXITCODE
+        # Git Bash reports death by signal n as n * 256, which a calling Git
+        # Bash reads as 0: exit 128+n, as bash itself does.
+        if ($gitBash -and $code -gt 255 -and -not ($code -band 0xFF)) { $code = 128 + ($code -shr 8) }
     } catch {
         [Console]::Error.WriteLine("test-slot: could not run ${name}: $($_.Exception.Message)")
         $code = 126
