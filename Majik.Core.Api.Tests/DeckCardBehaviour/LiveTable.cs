@@ -46,6 +46,9 @@ public sealed class LiveTable
     /// <summary>The seed of the game's random source (coin flips, shuffles).</summary>
     public int Seed { get; set; } = 1;
 
+    /// <summary>Keep drawn cards in hand for replay tests. Tidy moves them outside the command log.</summary>
+    public bool KeepOpeningHands { get; set; }
+
     /// <summary>Asked first at a target prompt (more than one target for one
     /// slot); null leaves the default answer.</summary>
     public Func<PromptDto, GameCommand?>? TargetAnswer { get; set; }
@@ -471,7 +474,7 @@ public sealed class LiveTable
         if (Expects(nameof(MulliganCommand))) return new MulliganCommand(Keep: true);
         if (Expects(nameof(PassPriorityCommand)))
         {
-            if (useScript) Tidy(me);
+            if (useScript && !KeepOpeningHands) Tidy(me);
             var scripted = (isAlice ? alice?.Invoke(p) : bob?.Invoke(p)) ?? new PassPriorityCommand();
             // The X a test gave to Cast(..., x:) answers the cast's ChooseX prompt.
             if (scripted is CastSpellCommand cast) CastX = cast.XValue;

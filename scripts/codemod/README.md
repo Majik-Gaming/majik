@@ -135,8 +135,8 @@ engine shard of `core-tests`.
 2. Regenerate the sweep's baseline with its switch (`scripts/generated-tables.tsv`,
    `CONTRIBUTING.md`); the count falls by what was rewritten, and the failure of a
    guard that was not lowered tells you what is still listed.
-3. Run the tests that cover the files (`tools/test-slot.sh`), and `tools/test-slot.sh --guards`
-   before the push.
+3. Run the tests that cover the files (`tools/test-slot.sh`), then push to a draft pull request: CI runs the
+   guards (`tools/test-slot.sh --guards`, to diagnose a failure of its `guards` job).
 4. The pull request says: sites rewritten by the tool, sites left for a person
    (the report's list), the baseline before and after.
 

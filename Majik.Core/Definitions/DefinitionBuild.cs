@@ -151,8 +151,9 @@ public static class DefinitionBuild
                             $"{definition.Name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
                     break;
-                case AbilityDef.Static:
-                    throw new NotSupportedException($"{definition.Name}: a static ability has no frame yet.");
+                case AbilityDef.Static fixedAbility:
+                    frames.AddStatic(fixedAbility);
+                    break;
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;

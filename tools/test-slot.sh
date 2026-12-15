@@ -3,24 +3,21 @@
 #   tools/test-slot.sh [-Slots N] [-Timeout <n>[s|m|h]] -- dotnet test <args>
 #
 #   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [dotnet args, e.g. -c Release]
-# Run before every push (#5217): checks the generated-table merge driver,
+# CI runs it on every pull request head and merge queue entry (ci.yml, the
+# bot-server-gate guards leg; Majik-Gaming/majik.project#203, owner,
+# 2026-12-14), so it is not needed before a push; run it to diagnose that leg.
+# It checks the generated-table merge driver,
 # builds the solution, then runs the guard and
 # inventory classes ([Trait("Category", "Guard")]; Majik.TestSupport/GuardClasses.cs
 # says which those are) of each test project in turn. The run waits for a slot
 # once and holds that one slot for every project (#5245), so it never queues
 # again between projects; the build is outside the slot. The whole sweep may
-# hold it for 60 minutes (#5795; -Timeout changes that).
+# hold it for 60 minutes (#5795; -Timeout changes that). In a GitHub Actions
+# job on Linux there is no slot: the runner is its own machine and the slot
+# wrapper is Windows only, so the same projects and filter run directly.
 set -euo pipefail
 
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# The calling shell as a Windows process id, so the run stops when that shell dies
-# (Git Bash breaks the Windows parent chain). Empty if the caller is not MSYS.
-export MAJIK_TEST_SLOT_CALLER="$(cat "/proc/$PPID/winpid" 2>/dev/null)"
-shell=$(command -v pwsh || command -v powershell) || {
-    echo "test-slot: neither pwsh nor powershell is on PATH" >&2
-    exit 127
-}
-wrapper=("$shell" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$dir/test-slot.ps1")")
 
 guards=
 for argument in "$@"; do
@@ -28,6 +25,21 @@ for argument in "$@"; do
     # --guards-held is this script calling itself inside the slot (below).
     [[ $argument == --guards || $argument == --guards-held ]] && guards=$argument
 done
+
+unslotted=
+[[ $guards && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1
+if [[ $unslotted ]]; then
+    wrapper=(env) # "env -- <command>" just runs the command
+else
+    # The calling shell as a Windows process id, so the run stops when that shell dies
+    # (Git Bash breaks the Windows parent chain). Empty if the caller is not MSYS.
+    export MAJIK_TEST_SLOT_CALLER="$(cat "/proc/$PPID/winpid" 2>/dev/null)"
+    shell=$(command -v pwsh || command -v powershell) || {
+        echo "test-slot: neither pwsh nor powershell is on PATH" >&2
+        exit 127
+    }
+    wrapper=("$shell" -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$dir/test-slot.ps1")")
+fi
 [[ $guards ]] || exec "${wrapper[@]}" "$@"
 
 # The wrapper's options. A -Timeout of the caller's comes later, so it wins.
@@ -67,7 +79,7 @@ if [[ $guards == --guards ]]; then
     fi
     # Wait for one slot and run every project inside it: this script again, as
     # the wrapper's command. The wrapper calls below then find the slot held.
-    exec "${wrapper[@]}" "${options[@]}" -- "$(cygpath -w "$BASH")" "$(cygpath -w "$dir/test-slot.sh")" \
+    [[ $unslotted ]] || exec "${wrapper[@]}" "${options[@]}" -- "$(cygpath -w "$BASH")" "$(cygpath -w "$dir/test-slot.sh")" \
         --guards-held --no-build ${extra[@]+"${extra[@]}"}
 fi
 

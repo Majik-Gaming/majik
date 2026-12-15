@@ -104,12 +104,15 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     }
 
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
-        service.HasRegisteredCopyEffect
-            ? On(service, permanent)
-                // Rule 614.12: the entering object's replacements must already participate in its move.
-                .Where(e => asEntering ? e.IsActive() && !e.TrackedObjectGone() : e.IsLive())
-                .MaxBy(e => e.Timestamp)
-            : null;
+        service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;
+
+    // Apart from Latest so that a game with no copy effect allocates nothing: every read of a static
+    // ability's marker asks, and the lambda's closure over asEntering is made on entry to its method.
+    private static DefinedEffect? LatestOf(ContinuousEffectsService service, Permanent permanent, bool asEntering) =>
+        On(service, permanent)
+            // Rule 614.12: the entering object's replacements must already participate in its move.
+            .Where(e => asEntering ? e.IsActive() && !e.TrackedObjectGone() : e.IsLive())
+            .MaxBy(e => e.Timestamp);
 
     private static IEnumerable<DefinedEffect> On(ContinuousEffectsService service, Permanent permanent) =>
         service.RegisteredEffects.OfType<DefinedEffect>()
