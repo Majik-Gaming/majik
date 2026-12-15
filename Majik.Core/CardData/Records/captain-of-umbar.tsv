@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captain of Umbar	hash	a16233ce6e7e8856	
+Captain of Umbar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Pirate 2/3
+Captain of Umbar	1	family:activated-loot({1};1;1)	{1}, {T}: Draw a card, then discard a card.

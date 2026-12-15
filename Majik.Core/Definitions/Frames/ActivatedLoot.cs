@@ -40,8 +40,7 @@ internal sealed record ActivatedLoot
     /// <summary>Read the whole, unprefixed line after removal of reminder text (CR 207.2a).</summary>
     internal static ActivatedLoot? Read(string text)
     {
-        var draws = text.EndsWith(DrawOne, StringComparison.Ordinal) ? 1
-            : text.EndsWith(DrawTwo, StringComparison.Ordinal) ? 2 : 0;
+        var draws = DrawCount(text);
         if (draws == 0 || !text.StartsWith('{')) return null;
         var cost = text.AsSpan(0, text.Length - (draws == 1 ? DrawOne.Length : DrawTwo.Length));
         if (cost.SequenceEqual(TapSymbol)) return new ActivatedLoot(null, true, draws);
@@ -49,6 +48,9 @@ internal sealed record ActivatedLoot
         var mana = (tap ? cost[..^TapSuffix.Length] : cost).ToString();
         return Create(mana, tap, draws);
     }
+
+    internal static int DrawCount(string text) => text.EndsWith(DrawOne, StringComparison.Ordinal) ? 1
+        : text.EndsWith(DrawTwo, StringComparison.Ordinal) ? 2 : 0;
 
     internal static ActivatedLoot? Of(ActivatedAbilityDef frame)
     {
