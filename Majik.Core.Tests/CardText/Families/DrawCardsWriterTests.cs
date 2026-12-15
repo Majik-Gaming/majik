@@ -181,17 +181,23 @@ public sealed class DrawCardsWriterTests
 
     // ── the generator's refusals around the line ────────────────────────
 
-    // The family reads the line only when it is the card's one printed line (the whole spell ability), so a card with
-    // a second line, read or not, has no reading of this family at all: that is the reader's rule, kept in this step.
+    // The family reads the paragraph beside others (#5969, CR 608.2c): the card is refused by the line nobody reads, with its
+    // number, and nothing is written for the card.
     [Fact]
-    public void ALineBesideAnotherLine_IsNotReadByThisFamily_SoNothingIsWritten() =>
+    public void ALineBesideAnUnreadLine_IsRead_AndTheCardIsRefusedByTheUnreadLineAlone() =>
         Refused(Spell("Draw a card.\nZz unread rules line."))
-            .Should().HaveCount(2).And.OnlyContain(reason => reason.Contains("not read whole", StringComparison.Ordinal));
+            .Should().ContainSingle().Which.Should().Be("line 2 is not read whole by any family");
 
     [Fact]
-    public void TwoDrawLines_AreNotReadByThisFamily_TheSecondSpellOfAFaceIsTheGeneratorsRule() =>
+    public void TwoDrawLines_AreBothRead_TheSecondSpellOfAFaceIsTheGeneratorsRule() =>
         Refused(Spell("Draw a card.\nDraw two cards."))
-            .Should().HaveCount(2).And.OnlyContain(reason => reason.Contains("not read whole", StringComparison.Ordinal));
+            .Should().ContainSingle().Which.Should().Be("line 2: a second spell ability, after line 1's, is not composed in printed order yet");
+
+    // The paragraph beside a line whose family has no definition form: the draw is read, the other line names the refusal.
+    [Fact]
+    public void ADrawBesideALineWithNoDefinitionForm_IsRefusedByThatLine() =>
+        Refused(Spell("Draw a card.\nProliferate.")).Should().ContainSingle().Which.Should().Contain("line 2")
+            .And.Contain("proliferate").And.Contain("no definition form");
 
     [Theory]
     [InlineData("Creature — Bird")]

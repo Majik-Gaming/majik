@@ -1,0 +1,5 @@
+card	line	proved by	text
+Befuddle	hash	2444d4c785c46e0e	
+Befuddle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Befuddle	1	family:target-creature-gets(-4/-0)	Target creature gets -4/-0 until end of turn.
+Befuddle	2	family:draw-cards(1)	Draw a card.
