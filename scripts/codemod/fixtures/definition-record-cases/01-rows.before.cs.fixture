@@ -9,12 +9,14 @@ internal static class Earlier
     [
         (typeof(ModeDef), () => new ModeDef("a")),
         (typeof(EffectDef.Draw), () => new EffectDef.Draw(2)),
-        (typeof(EffectDef.Tap), () => EffectDef.Pump(1)),
+        (typeof(EffectDef.Tap), () => DateTime.Today.Day == 1 ? EffectDef.Pump(1) : EffectDef.Pump(2)),
         (typeof(Choice), Picked),
         (typeof(Wide), () => new Wide(
             1,
             2)),
     ];
+
+    private static readonly (Type Type, Func<object> Make)[] Other = [(typeof(Choice), Picked)];
 
     private static Choice Picked() => new(3);
 }

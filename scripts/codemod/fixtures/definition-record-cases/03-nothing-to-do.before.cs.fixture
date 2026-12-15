@@ -4,7 +4,7 @@ internal static class Elsewhere
 {
     internal static readonly (string Name, Func<object> Make)[] Other = [("a", () => 1)];
 
-    internal static readonly (Type Type, Func<object> Make)[] Left =
+    internal static readonly (Type Type, Func<object> Make)[] Makers =
     [
         (Secret.Hidden().GetType(), () => Secret.Hidden()),
     ];

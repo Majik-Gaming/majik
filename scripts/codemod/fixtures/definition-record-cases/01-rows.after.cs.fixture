@@ -17,7 +17,7 @@ internal static class Earlier
 
     internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
     {
-        protected override EffectDef.Tap Make() => (EffectDef.Tap)EffectDef.Pump(1);
+        protected override EffectDef.Tap Make() => (EffectDef.Tap)(DateTime.Today.Day == 1 ? EffectDef.Pump(1) : EffectDef.Pump(2));
     }
 
     internal sealed class ChoiceCase : RecordCase<Choice>
@@ -31,6 +31,8 @@ internal static class Earlier
             1,
             2);
     }
+
+    private static readonly (Type Type, Func<object> Make)[] Other = [(typeof(Choice), Picked)];
 
     private static Choice Picked() => new(3);
 }

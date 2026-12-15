@@ -51,7 +51,7 @@ public class DefinitionRecordsTests
     [Theory]
     [MemberData(nameof(AllCases))]
     public void EveryRecord_ComparesByValue(string name, Type type) =>
-        DefinitionCases.Problems(DefinitionCases.All[type]).Should().BeEmpty(name);
+        DefinitionCases.Problems(type, DefinitionCases.All[type]).Should().BeEmpty(name);
 
     [Fact]
     public void ARecord_DiffersWhenOneThingInItDoes()

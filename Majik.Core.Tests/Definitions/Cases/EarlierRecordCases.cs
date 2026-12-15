@@ -64,12 +64,12 @@ internal static class EarlierRecordCases
 
     internal sealed class EffectDefModifyPtCase : RecordCase<EffectDef.ModifyPt>
     {
-        protected override EffectDef.ModifyPt Make() => (EffectDef.ModifyPt)EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX);
+        protected override EffectDef.ModifyPt Make() => (EffectDef.ModifyPt)(EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX));
     }
 
     internal sealed class EffectDefGrantKeywordsCase : RecordCase<EffectDef.GrantKeywords>
     {
-        protected override EffectDef.GrantKeywords Make() => (EffectDef.GrantKeywords)EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach");
+        protected override EffectDef.GrantKeywords Make() => (EffectDef.GrantKeywords)(EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach"));
     }
 
     internal sealed class EffectDefBlockCapacityThisTurnCase : RecordCase<EffectDef.BlockCapacityThisTurn>

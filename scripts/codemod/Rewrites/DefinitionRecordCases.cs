@@ -35,7 +35,7 @@ public sealed class DefinitionRecordCases : Rewrite
         {
             if (field.Declaration.Type is not ArrayTypeSyntax { ElementType: TupleTypeSyntax { Elements.Count: 2 } tuple }
                 || tuple.Elements[0].Type.ToString() != "Type" || tuple.Elements[1].Type.ToString() != "Func<object>"
-                || field.Declaration.Variables is not [{ Initializer.Value: CollectionExpressionSyntax rows }])
+                || field.Declaration.Variables is not [{ Identifier.ValueText: "Makers", Initializer.Value: CollectionExpressionSyntax rows }])
                 continue;
 
             var classes = new List<Made>();
@@ -113,7 +113,7 @@ public sealed class DefinitionRecordCases : Rewrite
             return null;
         }
 
-        var value = conversion.IsImplicit ? expression : $"({written}){expression}";
+        var value = conversion.IsImplicit ? expression : $"({written})({expression})";
         return new Made(name, written, value);
     }
 

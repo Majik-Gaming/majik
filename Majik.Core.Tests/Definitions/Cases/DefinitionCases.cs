@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Reflection;
 using Majik.Core.Definitions;
 
@@ -28,7 +29,7 @@ internal static class DefinitionCases
             && typeof(RecordCase).IsAssignableFrom(t) && Outermost(t) != typeof(DefinitionCaseRegistryTests)));
 
     /// <summary>One instance of each type, in the order of their full names.</summary>
-    /// <exception cref="InvalidOperationException">A type is an open generic or has no parameterless constructor; names each one.</exception>
+    /// <exception cref="InvalidOperationException">Names an unusable case, including one whose constructor throws.</exception>
     internal static IReadOnlyList<RecordCase> Instantiate(IEnumerable<Type> types)
     {
         var problems = new List<string>();
@@ -40,7 +41,16 @@ internal static class DefinitionCases
             else if (type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
                 problems.Add($"{type.FullName}: a case needs a parameterless constructor");
             else
-                made.Add((RecordCase)Activator.CreateInstance(type, nonPublic: true)!);
+            {
+                try
+                {
+                    made.Add((RecordCase)Activator.CreateInstance(type, nonPublic: true)!);
+                }
+                catch (TargetInvocationException thrown)
+                {
+                    throw new InvalidOperationException($"{type.FullName}: the case constructor threw", thrown.InnerException ?? thrown);
+                }
+            }
         }
 
         if (problems.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, problems));
@@ -56,7 +66,14 @@ internal static class DefinitionCases
         var made = new List<(Type Record, RecordCase Case)>();
         foreach (var found in cases)
         {
-            var record = found.Example().GetType();
+            var example = found.Example();
+            if (example is null)
+            {
+                problems.Add($"{found.GetType().FullName}: its example is null");
+                continue;
+            }
+
+            var record = example.GetType();
             made.Add((record, found));
             if (DeclaredRecord(found.GetType()) is { IsAbstract: false } declared && declared != record)
                 problems.Add($"{found.GetType().FullName}: its example is a {record.FullName}, not the {declared.FullName} it is a case of");
@@ -67,7 +84,7 @@ internal static class DefinitionCases
                 string.Join(" and ", group.Select(m => m.Case.GetType().FullName!).Order(StringComparer.Ordinal)));
 
         if (problems.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, problems.Order(StringComparer.Ordinal)));
-        return made.ToDictionary(m => m.Record, m => m.Case);
+        return made.ToFrozenDictionary(m => m.Record, m => m.Case);
     }
 
     /// <summary>Every concrete type of <paramref name="engine"/> that is definition data, nested and not public ones included.
@@ -92,12 +109,19 @@ internal static class DefinitionCases
 
     /// <summary>What is wrong with one case: its examples are not equal values, or a value that must differ equals it, or a
     /// construction it must refuse does not throw an <see cref="ArgumentException"/>.</summary>
-    internal static IReadOnlyList<string> Problems(RecordCase found)
+    internal static IReadOnlyList<string> Problems(Type record, RecordCase found)
     {
         var problems = new List<string>();
         var a = found.Example();
         var b = found.Example();
-        var name = a.GetType().Name;
+        var name = record.Name;
+        if (a is null || b is null || a.GetType() != record || b.GetType() != record)
+        {
+            problems.Add($"{found.GetType().FullName}: both examples must be {record.FullName}; got " +
+                $"{a?.GetType().FullName ?? "null"} and {b?.GetType().FullName ?? "null"}");
+            return problems;
+        }
+
         if (!found.OneInstance && ReferenceEquals(a, b))
             problems.Add($"{name}: two examples are one object, so equality is not proved; make a new value each time, or set OneInstance if the record has only one");
         if (!a.Equals(b)) problems.Add($"{name}: two examples are not equal");

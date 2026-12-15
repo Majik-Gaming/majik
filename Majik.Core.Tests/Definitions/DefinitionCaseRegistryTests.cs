@@ -39,19 +39,19 @@ public sealed class DefinitionCaseRegistryTests
     }
 
     [Fact]
-    public void EveryAbstractBaseOfDefinitionData_CannotBeDerivedFromInAnotherAssembly()
+    public void VisibleAbstractDefinitionBases_HaveNoExternallyAccessibleNonCopyConstructor()
     {
         var open = Engine.GetTypes().Where(t => t.IsAbstract && typeof(IDefinitionData).IsAssignableFrom(t) && !t.IsInterface)
-            .Where(OpenToOtherAssemblies).Select(t => t.FullName).ToList();
+            .Where(HasExternalNonCopyConstructor).Select(t => t.FullName).ToList();
 
-        open.Should().BeEmpty("a record in another assembly would be outside the inventory, which reads the engine only");
+        open.Should().BeEmpty("the inventory reads the engine only, so ordinary construction through a definition base stays within the engine and its friends");
     }
 
     [Fact]
-    public void ABaseAnotherAssemblyCouldDeriveFrom_IsFound()
+    public void AnExternallyAccessibleNonCopyConstructor_IsFound()
     {
-        OpenToOtherAssemblies(typeof(PlantedOpenBase)).Should().BeTrue();
-        OpenToOtherAssemblies(typeof(PlantedClosedBase)).Should().BeFalse();
+        HasExternalNonCopyConstructor(typeof(PlantedOpenBase)).Should().BeTrue();
+        HasExternalNonCopyConstructor(typeof(PlantedClosedBase)).Should().BeFalse();
     }
 
     // ---- planted failures ----
@@ -93,6 +93,7 @@ public sealed class DefinitionCaseRegistryTests
     {
         Message(() => DefinitionCases.Instantiate([typeof(PlantedNeedsAnArgument)])).Should().Contain(typeof(PlantedNeedsAnArgument).FullName!);
         Message(() => DefinitionCases.Instantiate([typeof(PlantedOpenGeneric<>)])).Should().Contain("PlantedOpenGeneric");
+        Message(() => DefinitionCases.Instantiate([typeof(PlantedThrowingConstructor)])).Should().Contain(typeof(PlantedThrowingConstructor).FullName!);
         Message(() => DefinitionCases.Resolve([new PlantedWrongType()])).Should()
             .Contain(typeof(PlantedWrongType).FullName!).And.Contain(typeof(PlantedDerived).FullName!);
         DefinitionCases.Instantiate([typeof(PlantedOnly), typeof(PlantedSecond)]).Should().HaveCount(2);
@@ -116,36 +117,45 @@ public sealed class DefinitionCaseRegistryTests
     [Fact]
     public void ASharedInstance_NeedsOneInstance()
     {
-        DefinitionCases.Problems(new PlantedShared()).Should().ContainSingle(p => p.Contains("one object"));
-        DefinitionCases.Problems(new PlantedSharedOnPurpose()).Should().BeEmpty();
-        DefinitionCases.Problems(new PlantedOnly()).Should().BeEmpty();
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedShared()).Should().ContainSingle(p => p.Contains("one object"));
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedSharedOnPurpose()).Should().BeEmpty();
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedOnly()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void BothExamples_MustHaveTheRegisteredType()
+    {
+        var found = new PlantedThroughItsBase();
+
+        DefinitionCases.Problems(typeof(PlantedOtherUnder), found).Should()
+            .ContainSingle(p => p.Contains(typeof(PlantedOtherUnder).FullName!) && p.Contains(typeof(PlantedUnder).FullName!));
     }
 
     [Fact]
     public void ADifferentValueThatIsEqual_IsReported()
     {
-        DefinitionCases.Problems(new PlantedDifferent(new PlantedRecord(2))).Should().BeEmpty();
-        DefinitionCases.Problems(new PlantedDifferent(new PlantedRecord(1))).Should().ContainSingle(p => p.Contains("different equals the example"));
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedDifferent(new PlantedRecord(2))).Should().BeEmpty();
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedDifferent(new PlantedRecord(1))).Should().ContainSingle(p => p.Contains("different equals the example"));
     }
 
     [Fact]
     public void ARefusedConstructionThatDoesNotThrow_IsReported()
     {
-        DefinitionCases.Problems(new PlantedRefused(() => throw new ArgumentOutOfRangeException("n"))).Should().BeEmpty("a subtype of ArgumentException is one");
-        DefinitionCases.Problems(new PlantedRefused(() => { })).Should().ContainSingle(p => p.Contains("did not throw"));
-        DefinitionCases.Problems(new PlantedRefused(() => throw new InvalidOperationException())).Should().ContainSingle(p => p.Contains("InvalidOperationException"));
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedRefused(() => throw new ArgumentOutOfRangeException("n"))).Should().BeEmpty("a subtype of ArgumentException is one");
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedRefused(() => { })).Should().ContainSingle(p => p.Contains("did not throw"));
+        DefinitionCases.Problems(typeof(PlantedRecord), new PlantedRefused(() => throw new InvalidOperationException())).Should().ContainSingle(p => p.Contains("InvalidOperationException"));
     }
 
     [Fact]
     public void TheInventory_FindsNestedAndPrivateTypes()
     {
         DefinitionCases.Inventory(typeof(DefinitionCaseRegistryTests).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic))
-            .Should().BeEquivalentTo([typeof(PlantedRecord), typeof(PlantedPrivateRecord), typeof(PlantedDerived), typeof(PlantedBase), typeof(PlantedUnder)]);
+            .Should().BeEquivalentTo([typeof(PlantedRecord), typeof(PlantedPrivateRecord), typeof(PlantedDerived), typeof(PlantedBase), typeof(PlantedUnder), typeof(PlantedOtherUnder)]);
     }
 
     // ---- what the tests plant ----
 
-    private static bool OpenToOtherAssemblies(Type type) =>
+    private static bool HasExternalNonCopyConstructor(Type type) =>
         type.IsVisible && type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
             .Where(c => !(c.GetParameters() is [var only] && only.ParameterType == type)) // the copy constructor of a record
             .Any(c => c.IsPublic || c.IsFamily || c.IsFamilyOrAssembly);
@@ -172,6 +182,8 @@ public sealed class DefinitionCaseRegistryTests
 
     private sealed record PlantedUnder(int N) : PlantedAbstract;
 
+    private sealed record PlantedOtherUnder : PlantedAbstract;
+
     private sealed class PlantedOnly : RecordCase<PlantedRecord>
     {
         protected override PlantedRecord Make() => new(1);
@@ -185,6 +197,13 @@ public sealed class DefinitionCaseRegistryTests
     private sealed class PlantedNeedsAnArgument(int n) : RecordCase<PlantedRecord>
     {
         protected override PlantedRecord Make() => new(n);
+    }
+
+    private sealed class PlantedThrowingConstructor : RecordCase<PlantedRecord>
+    {
+        private PlantedThrowingConstructor() => throw new InvalidOperationException("planted constructor failure");
+
+        protected override PlantedRecord Make() => new(1);
     }
 
     private sealed class PlantedOpenGeneric<T> : RecordCase<PlantedRecord>
