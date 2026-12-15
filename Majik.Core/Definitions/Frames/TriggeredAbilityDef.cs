@@ -50,6 +50,45 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
     }
 
+    /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
+    /// (CR 603.2), not two abilities. The entry is read on the board after the move (CR 603.6a); the death looks
+    /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
+    public sealed record EntersOrDiesSelf : TriggerDef
+    {
+        internal override string Words => "enters or dies";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisEntersOrDies.Instance;
+    }
+
+    /// <summary>"Whenever this creature enters or attacks": one ability that triggers once for each of the two
+    /// events (CR 603.2). An attack is the declaration of this creature as an attacker (CR 508.3a); one put onto
+    /// the battlefield attacking was never declared (CR 508.4).</summary>
+    public sealed record EntersOrAttacksSelf : TriggerDef
+    {
+        internal override string Words => "enters or attacks";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => new EntersOrAttacks(source);
+
+        /// <summary>It watches two kinds of event, so it reports the common one and answers for each kind itself:
+        /// a move is read after it has happened, an attack as it is declared, every other event not at all.</summary>
+        private sealed class EntersOrAttacks(ICard source) : ITriggerCondition
+        {
+            public Type EventType => typeof(GameEvent);
+
+            ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.Ordinary;
+
+            ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent e) =>
+                e is CardMovedEvent or CreatureAttacksEvent ? ZoneTriggerTiming.Ordinary : ZoneTriggerTiming.Inapplicable;
+
+            public bool Matches(GameEvent e, ITriggeredAbility ability) => e switch
+            {
+                CardMovedEvent move => move.ToZone == ZoneType.Battlefield && ReferenceEquals(move.ArrivedCard, source),
+                CreatureAttacksEvent attack => ReferenceEquals(attack.Attacker, source),
+                _ => false,
+            };
+        }
+    }
+
     /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c).</summary>
     public sealed record LandEntersUnderYourControl : TriggerDef
     {

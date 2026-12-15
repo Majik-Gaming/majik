@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bile-Vial Boggart	hash	8232c08012300fa8	
+Bile-Vial Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Goblin Assassin 1/1
+Bile-Vial Boggart	1	family:put-counters-on-target(dies;-1/-1;1;up to one target creature)	When this creature dies, put a -1/-1 counter on up to one target creature.

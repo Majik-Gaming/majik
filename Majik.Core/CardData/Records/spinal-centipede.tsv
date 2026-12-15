@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spinal Centipede	hash	6cf224d2d2e36755	
+Spinal Centipede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Insect 3/2
+Spinal Centipede	1	family:put-counters-on-target(dies;+1/+1;1;target creature you control)	When this creature dies, put a +1/+1 counter on target creature you control.

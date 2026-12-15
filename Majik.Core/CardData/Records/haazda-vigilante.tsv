@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haazda Vigilante	hash	7817dc465de02fe9	
+Haazda Vigilante	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Giant Soldier 4/4
+Haazda Vigilante	1	family:put-counters-on-target(enters-or-attacks;+1/+1;1;target creature you control with power 2 or less)	Whenever this creature enters or attacks, put a +1/+1 counter on target creature you control with power 2 or less.
