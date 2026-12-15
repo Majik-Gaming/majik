@@ -460,7 +460,7 @@ rule	status	mechanism	owner
 121.8	not started		
 121.9	not started		
 122.1	proved in a game	OracleActivatedAbilityBinder; CardDefRuntime; CountersService; ...	
-122.1a	proved in a game	PutCountersEffectFamily; PutCountersOnTargetFamily; CounterRules	
+122.1a	proved in a game	PutCountersEffectFamily; CounterRules; PutCountersOnTargetFamily	
 122.1b	proved in a game	CardDefRuntime; ContinuousEffectsService; CounterRules; ...	
 122.1c	proved in a game	CardDefRuntime; ExileWithReturnEffectDef	
 122.1d	proved in a game	Fx; PermanentUntappedEvent	

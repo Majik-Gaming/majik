@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kujar Seedsculptor	hash	c77bbfe09074272d	
+Kujar Seedsculptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Druid 1/2
+Kujar Seedsculptor	1	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.

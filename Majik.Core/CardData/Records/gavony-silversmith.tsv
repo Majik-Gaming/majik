@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gavony Silversmith	hash	1cd00d992c7e5a76	
+Gavony Silversmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/3
+Gavony Silversmith	1	family:put-counters-on-target(enters-filtered;+1/+1;1;up to two target creatures)	When this creature enters, put a +1/+1 counter on each of up to two target creatures.

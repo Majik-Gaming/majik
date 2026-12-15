@@ -1,0 +1,47 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText;
+
+/// <summary>C# source for target specs made of the typed battlefield terms supported by definition writers.</summary>
+internal static class TargetSpecSource
+{
+    internal static string? TryWrite(TargetSpec spec)
+    {
+        if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
+        if (spec is not { Filter: ZoneSelector { Zone: ZoneType.Battlefield } selector,
+                Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
+            || WriteFilter(selector.Filter) is not { } filter) return null;
+
+        // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
+        try
+        {
+            if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+
+        var min = DefinitionLiterals.Number(spec.Min);
+        var max = DefinitionLiterals.Number(spec.Max);
+        var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
+        return $"TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
+    }
+
+    private static string? WriteFilter(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
+        ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
+        ObjectFilter.Not { A: ObjectFilter.HasCardSubtype subtype } => $"!{WriteFilter(subtype)}",
+        ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
+        ObjectFilter.AnyObject => "ObjectFilter.Any",
+        ObjectFilter.And(var left, var right) => Join(left, "&", right),
+        ObjectFilter.Or(var left, var right) => Join(left, "|", right),
+        _ => null,
+    };
+
+    private static string? Join(ObjectFilter left, string op, ObjectFilter right) =>
+        WriteFilter(left) is { } a && WriteFilter(right) is { } b ? $"({a} {op} {b})" : null;
+}

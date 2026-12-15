@@ -1,0 +1,5 @@
+card	line	proved by	text
+Virtuous Variant	hash	7653693ae721deb7	
+Virtuous Variant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spider Human Hero 1/2
+Virtuous Variant	1	family:combat-keyword(flying)	Flying
+Virtuous Variant	2	family:put-counters-on-target(enters-filtered;+1/+1;1;target creature you control)	When this creature enters, put a +1/+1 counter on target creature you control.
