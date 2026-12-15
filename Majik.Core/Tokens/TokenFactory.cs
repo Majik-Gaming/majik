@@ -177,6 +177,8 @@ public static class TokenFactory
         {
             if (KeywordTriggers.RequiresValue(kw)) KeywordTriggers.ValidateValue(kw, value: null);
             token.AddAbility(new KeywordAbility(kw, token, controller));
+            // CR 702.73a, 111.4 — a token created with changeling is every creature type, in every zone.
+            if (string.Equals(kw, Changeling.Keyword, StringComparison.OrdinalIgnoreCase)) Changeling.Define(token);
         }
         foreach (var type in spec.ExtraTypes ?? Array.Empty<CardType>()) token.AddCardType(type);
         foreach (var supertype in spec.Supertypes ?? Array.Empty<CardSupertype>()) token.AddSupertype(supertype);

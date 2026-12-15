@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spore Crawler	hash	70470a29223fecfe	
+Spore Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Fungus 3/2
+Spore Crawler	1	family:dies-draw(1)	When this creature dies, draw a card.

@@ -44,7 +44,7 @@ public sealed class DesignationWriterGuardTests
         var gameFolder = Path.Combine(root.FullName, "Majik.Core", "Game") + Path.DirectorySeparatorChar;
         Assert.All(Directory.EnumerateFiles(Path.Combine(root.FullName, "Majik.Core"), "*.cs", SearchOption.AllDirectories)
                 .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                    && File.ReadAllText(file).Contains("partial class Game", StringComparison.Ordinal)),
+                    && System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), @"partial class Game\b")),
             file => Assert.StartsWith(gameFolder, file, StringComparison.Ordinal));
 
         var assignments = sources

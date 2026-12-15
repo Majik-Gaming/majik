@@ -37,6 +37,21 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         Run("--existing", "--check").Exit.Should().Be(0);
     }
 
+    // #5972 — "When this creature dies, draw a card." and its two-card wording are one family (CR 603.6c, 700.4).
+    [Theory]
+    [InlineData("Purple-Crystal Crab", "PurpleCrystalCrab.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
+    [InlineData("Spore Crawler", "SporeCrawler.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
+    [InlineData("Youthful Scholar", "YouthfulScholar.cs", "new EffectDef.Draw(new QuantityDef.Fixed(2))")]
+    public void ADiesDrawCard_IsWrittenAsTheTypedTrigger(string card, string file, string effect)
+    {
+        var run = Run("--card", card);
+
+        run.Exit.Should().Be(0, run.Output);
+        run.Output.Should().Contain("1 written");
+        Read(file).Should().Contain("new TriggeredAbilityDef(new TriggerDef.DiesSelf(), " + effect + ")")
+            .And.NotContain("When this creature dies");
+    }
+
     [Fact]
     public void ARefusedCard_IsReportedWithItsReason_AndNoFileIsWritten()
     {

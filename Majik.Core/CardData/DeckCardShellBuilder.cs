@@ -28,8 +28,8 @@ public static class DeckCardShellBuilder
 {
     /// <summary>
     /// Build the typed shell for <paramref name="entity"/>, preserving ALL
-    /// printed card types (CR 205.1b) and stamping the printed color
-    /// indicator (CR 202.2c). Does NOT set an owner — callers assign
+    /// printed card types (CR 205.1b), stamping the printed color
+    /// indicator (CR 202.2c) and, for a changeling, every creature type (CR 702.73a). Does NOT set an owner — callers assign
     /// ownership at game start — and does NOT bind abilities; that happens in
     /// the GameFacade binder/factory chain.
     /// </summary>
@@ -48,6 +48,7 @@ public static class DeckCardShellBuilder
         var card = Shell(row, PickPrimaryType(row.Types), requireStats: false);
         card.PrintedDefinition = print;
         PrintedCharacteristics.ApplyColours(card, entity);
+        PrintedCharacteristics.ApplyChangeling(card, entity);
         return card;
     }
 

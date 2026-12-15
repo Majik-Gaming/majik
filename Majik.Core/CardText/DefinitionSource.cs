@@ -45,6 +45,12 @@ public static class DefinitionSource
                 Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount },
                 Targets.Count: 0,
             } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed({Number(amount.Value)}))))",
+            TriggeredAbilityDef
+            {
+                When: TriggerDef.DiesSelf,
+                Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count },
+                Targets.Count: 0,
+            } => $"WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed({Number(count.Value)}))))",
             TriggeredAbilityDef { Effect: EffectDef.ModifyPt { Power: QuantityDef.Fixed { Value: >= 0 } power,
                 Toughness: QuantityDef.Fixed { Value: >= 0 } toughness } } frame
                 when frame == PumpUntilEndOfTurnFamily.Frame(power.Value, toughness.Value) =>

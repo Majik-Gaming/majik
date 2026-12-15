@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Sage	hash	6acdb9b6e3dc35e9	
+Jeskai Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Monk 1/1
+Jeskai Sage	1	family:prowess(prowess)	Prowess
+Jeskai Sage	2	family:dies-draw(1)	When this creature dies, draw a card.
