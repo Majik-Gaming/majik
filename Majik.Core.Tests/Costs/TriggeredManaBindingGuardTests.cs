@@ -56,7 +56,7 @@ public sealed class TriggeredManaBindingGuardTests
         }
         reads.Should().BeEquivalentTo(new[]
         {
-            "LegacyBoard.cs:Capture", "PtFormula.cs:Evaluate", "LiveDefinition.cs:Evaluate"
+            "LegacyBoard.cs:BoardOf", "PtFormula.cs:Evaluate", "LiveDefinition.cs:Evaluate"
         });
         PoolReads("NewEffect.cs", "class Effect { bool Applies(Player p) => p.ManaPool.Green > 1; }")
             .Should().Equal("NewEffect.cs:Applies");

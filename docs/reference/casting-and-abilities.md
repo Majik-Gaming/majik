@@ -134,6 +134,8 @@ At a multiplayer proposal or declaration, a departure retires the pending offer.
 
 Once the creatures are chosen, the caster sees a cancellable choice if there are multiple payable remainders with different mana requirements. Each option says what mana is left to pay. The bot and an empty answer take the first option, with remainders the bot's mana sources can pay listed first. The chosen remainder carries into mana payment and the assignment is checked again after mana abilities resolve. What convoke, improvise and delve pay with is held as the objects that were chosen: one that a mana ability moved out of its zone and back is a new object, and the cast is reversed (CR 400.7, 732.1; `ObjectPayment.Nomination`).
 
+A static ability can give the keyword to spells ("Artifact spells you cast have convoke", Chief Engineer). Its definition is a layer 6 grant over `Selector.CardsIn(ZoneType.Stack, ...)`, and `LegacyBoard.CastCharacteristics` reads it for the offer, the choice and the payment (CR 601.2a, 611.3a). That read holds only the spell and the permanents that grant to it, so a definition whose filter asks about anything but the spell and its controller is refused. The grant is read again as costs are paid (CR 601.2h): a spell that lost convoke during mana abilities is reversed, and mana that takes sacrificing the only granter is not counted beside convoke (`TotalCostPayments.GranterNeededBy`).
+
 Where a convoke spell's total has a hybrid or Phyrexian symbol and the caster has a creature to tap, `AnnounceChoices` asks for the nonhybrid cost and the life first (CR 601.2b), lists only announcements that can be paid and takes a single one without asking. The announced mana (`Costs/AnnouncedSymbols.cs`) replaces the symbols before increases, reductions and minimums are applied (CR 601.2f), so Trinisphere counts the mana left after life. Other spells announce nothing and keep their symbols until payment.
 
 ## The offer is the dry run of the stages (CR 117.1; #4604)
@@ -180,6 +182,14 @@ and the resolution waits for the answer with nothing dealt and no change checkpo
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
 there. While a spell resolves, the controller of its damage is the spell's, so a copy made by another player is that player's
 (CR 707.10): lifelink's gain, infect's poison and "sources you control" read it from `DamageSourceInfo`.
+
+A player loses life or gets poison counters from an infect source (CR 120.3a-b). For a permanent,
+`DamageFunnel.RecipientKindsOf` reads the current types (CR 613.1d, 712.8e). One `DamageIntent` names
+all those types, so a replacement or prevention keyed on any one of them sees the whole amount.
+A planeswalker loses loyalty (120.3c), a creature gets -1/-1 counters from wither or infect or has
+damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For example, if an effect
+adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
+gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
 

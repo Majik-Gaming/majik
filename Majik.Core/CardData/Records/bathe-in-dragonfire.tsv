@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bathe in Dragonfire	hash	bdd3fdc7be1387b9	
+Bathe in Dragonfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Bathe in Dragonfire	1	family:targeted-damage(spell;4;creature)	Bathe in Dragonfire deals 4 damage to target creature.

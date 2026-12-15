@@ -1,0 +1,361 @@
+using Majik.Core.CardData;
+using Majik.Core.CardData.Parsing;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using static Majik.Core.Definitions.PrintedTransformCreatureFaces;
+using static Majik.Core.Tests.Definitions.Cases.RecordParts;
+
+namespace Majik.Core.Tests.Definitions.Cases;
+
+/// <summary>The examples of the records that came before the registry, one case class each (#6085). The frames are in <c>Frames/</c>, one file for each file that declares them.</summary>
+internal static class EarlierRecordCases
+{
+    internal sealed class CostDefManaCase : RecordCase<CostDef.Mana>
+    {
+        protected override CostDef.Mana Make() => new CostDef.Mana("{X}{B}");
+    }
+
+    internal sealed class CostDefTapSelfCase : RecordCase<CostDef.TapSelf>
+    {
+        protected override CostDef.TapSelf Make() => new CostDef.TapSelf();
+    }
+
+    internal sealed class CostDefSacrificeSelfCase : RecordCase<CostDef.SacrificeSelf>
+    {
+        protected override CostDef.SacrificeSelf Make() => new CostDef.SacrificeSelf();
+    }
+
+    internal sealed class CostDefSacrificeCase : RecordCase<CostDef.Sacrifice>
+    {
+        protected override CostDef.Sacrifice Make() => new CostDef.Sacrifice(Artifact(), 1, "an artifact");
+    }
+
+    internal sealed class CostDefDiscardCase : RecordCase<CostDef.Discard>
+    {
+        protected override CostDef.Discard Make() => new CostDef.Discard(1);
+    }
+
+    internal sealed class EffectDefModifyPtCase : RecordCase<EffectDef.ModifyPt>
+    {
+        protected override EffectDef.ModifyPt Make() => (EffectDef.ModifyPt)(EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(2), QuantityDef.AnnouncedX));
+    }
+
+    internal sealed class EffectDefGrantKeywordsCase : RecordCase<EffectDef.GrantKeywords>
+    {
+        protected override EffectDef.GrantKeywords Make() => (EffectDef.GrantKeywords)(EffectDef.Grant(new Affected.ThisObject(), "Flying", "Reach"));
+    }
+
+    internal sealed class EffectDefBlockCapacityThisTurnCase : RecordCase<EffectDef.BlockCapacityThisTurn>
+    {
+        protected override EffectDef.BlockCapacityThisTurn Make() => new EffectDef.BlockCapacityThisTurn(new Affected.ThisObject(), 1);
+    }
+
+    internal sealed class EffectDefRegenerateCase : RecordCase<EffectDef.Regenerate>
+    {
+        protected override EffectDef.Regenerate Make() => new EffectDef.Regenerate(new Affected.ThisObject());
+    }
+
+    internal sealed class EffectDefPutCountersCase : RecordCase<EffectDef.PutCounters>
+    {
+        protected override EffectDef.PutCounters Make() => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
+    }
+
+    internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
+    {
+        protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, CardSubtype.Giant, ManaColor.Red, "Trample");
+    }
+
+    internal sealed class EffectDefTapCase : RecordCase<EffectDef.Tap>
+    {
+        protected override EffectDef.Tap Make() => new EffectDef.Tap(new Affected.Target(0));
+    }
+
+    internal sealed class EffectDefUntapCase : RecordCase<EffectDef.Untap>
+    {
+        protected override EffectDef.Untap Make() => new EffectDef.Untap(new Affected.Target(0));
+    }
+
+    internal sealed class EffectDefSkipNextUntapStepCase : RecordCase<EffectDef.SkipNextUntapStep>
+    {
+        protected override EffectDef.SkipNextUntapStep Make() => new EffectDef.SkipNextUntapStep(0, Seq.Of(CardType.Creature, CardType.Land));
+    }
+
+    internal sealed class EffectDefSequenceCase : RecordCase<EffectDef.Sequence>
+    {
+        protected override EffectDef.Sequence Make() => new EffectDef.Sequence(Seq.Of(
+            EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(1), QuantityDef.Of(1)),
+            EffectDef.Grant(new Affected.ThisObject(), "Flying")));
+    }
+
+    internal sealed class EffectDefModalCase : RecordCase<EffectDef.Modal>
+    {
+        protected override EffectDef.Modal Make() => new EffectDef.Modal(1, 1, Seq.Of(Mode("a"), Mode("b", "target Pirate")));
+    }
+
+    internal sealed class AffectedThisObjectCase : RecordCase<Affected.ThisObject>
+    {
+        protected override Affected.ThisObject Make() => new Affected.ThisObject();
+    }
+
+    internal sealed class AffectedTriggeringPermanentCase : RecordCase<Affected.TriggeringPermanent>
+    {
+        protected override Affected.TriggeringPermanent Make() => new Affected.TriggeringPermanent();
+    }
+
+    internal sealed class AffectedTargetCase : RecordCase<Affected.Target>
+    {
+        protected override Affected.Target Make() => new Affected.Target(0);
+    }
+
+    internal sealed class AffectedLinkedCase : RecordCase<Affected.Linked>
+    {
+        protected override Affected.Linked Make() => new Affected.Linked(new LinkDef.Chosen(ChoiceSlot.Creature));
+    }
+
+    internal sealed class AffectedEachCase : RecordCase<Affected.Each>
+    {
+        protected override Affected.Each Make() => new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+    }
+
+    internal sealed class AffectedAttachedHostCase : RecordCase<Affected.AttachedHost>
+    {
+        protected override Affected.AttachedHost Make() => new Affected.AttachedHost(Attachment.Enchanted);
+    }
+
+    internal sealed class QuantityDefFixedCase : RecordCase<QuantityDef.Fixed>
+    {
+        protected override QuantityDef.Fixed Make() => new QuantityDef.Fixed(3);
+    }
+
+    internal sealed class QuantityDefXCase : RecordCase<QuantityDef.X>
+    {
+        protected override QuantityDef.X Make() => new QuantityDef.X();
+    }
+
+    internal sealed class QuantityDefSpeedCase : RecordCase<QuantityDef.Speed>
+    {
+        protected override QuantityDef.Speed Make() => new QuantityDef.Speed();
+    }
+
+    internal sealed class QuantityDefNegatedCase : RecordCase<QuantityDef.Negated>
+    {
+        protected override QuantityDef.Negated Make() => new QuantityDef.Negated(QuantityDef.AnnouncedX);
+    }
+
+    internal sealed class LinkDefChosenCase : RecordCase<LinkDef.Chosen>
+    {
+        protected override LinkDef.Chosen Make() => new LinkDef.Chosen(ChoiceSlot.Creature);
+    }
+
+    internal sealed class ConditionDefMaxSpeedCase : RecordCase<ConditionDef.MaxSpeed>
+    {
+        protected override ConditionDef.MaxSpeed Make() => new ConditionDef.MaxSpeed();
+    }
+
+    internal sealed class ConditionDefYouControlAtLeastCase : RecordCase<ConditionDef.YouControlAtLeast>
+    {
+        protected override ConditionDef.YouControlAtLeast Make() => new ConditionDef.YouControlAtLeast(3, ObjectFilter.Is(CardType.Artifact));
+    }
+
+    internal sealed class TriggerDefEntersSelfCase : RecordCase<TriggerDef.EntersSelf>
+    {
+        protected override TriggerDef.EntersSelf Make() => new TriggerDef.EntersSelf();
+    }
+
+    internal sealed class TriggerDefDiesSelfCase : RecordCase<TriggerDef.DiesSelf>
+    {
+        protected override TriggerDef.DiesSelf Make() => new TriggerDef.DiesSelf();
+    }
+
+    internal sealed class TriggerDefLandEntersUnderYourControlCase : RecordCase<TriggerDef.LandEntersUnderYourControl>
+    {
+        protected override TriggerDef.LandEntersUnderYourControl Make() => new TriggerDef.LandEntersUnderYourControl();
+    }
+
+    internal sealed class TriggerDefAttacksSelfCase : RecordCase<TriggerDef.AttacksSelf>
+    {
+        protected override TriggerDef.AttacksSelf Make() => new TriggerDef.AttacksSelf();
+    }
+
+    internal sealed class TriggerDefCombatDamageToAnOpponentCase : RecordCase<TriggerDef.CombatDamageToAnOpponent>
+    {
+        protected override TriggerDef.CombatDamageToAnOpponent Make() => new TriggerDef.CombatDamageToAnOpponent();
+    }
+
+    internal sealed class TriggerDefYourCreaturesHitAPlayerCase : RecordCase<TriggerDef.YourCreaturesHitAPlayer>
+    {
+        protected override TriggerDef.YourCreaturesHitAPlayer Make() => new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.PowerAtLeast(7));
+    }
+
+    internal sealed class TriggerDefYourStepCase : RecordCase<TriggerDef.YourStep>
+    {
+        protected override TriggerDef.YourStep Make() => new TriggerDef.YourStep(Majik.Core.StateMachine.StepStateType.Upkeep);
+    }
+
+    internal sealed class QuantityDefOpponentsCase : RecordCase<QuantityDef.Opponents>
+    {
+        protected override QuantityDef.Opponents Make() => new QuantityDef.Opponents();
+    }
+
+    internal sealed class QuantityDefPlayersAttackedThisCombatCase : RecordCase<QuantityDef.PlayersAttackedThisCombat>
+    {
+        protected override QuantityDef.PlayersAttackedThisCombat Make() => new QuantityDef.PlayersAttackedThisCombat();
+    }
+
+    internal sealed class QuantityDefPlayersDealtCombatDamageThisTurnCase : RecordCase<QuantityDef.PlayersDealtCombatDamageThisTurn>
+    {
+        protected override QuantityDef.PlayersDealtCombatDamageThisTurn Make() => new QuantityDef.PlayersDealtCombatDamageThisTurn();
+    }
+
+    internal sealed class EffectDefBecomeArtifactCreaturesCase : RecordCase<EffectDef.BecomeArtifactCreatures>
+    {
+        protected override EffectDef.BecomeArtifactCreatures Make() => new EffectDef.BecomeArtifactCreatures(new Affected.Target(0), 3, 3);
+    }
+
+    internal sealed class EffectDefSacrificeAtNextEndStepCase : RecordCase<EffectDef.SacrificeAtNextEndStep>
+    {
+        protected override EffectDef.SacrificeAtNextEndStep Make() => new EffectDef.SacrificeAtNextEndStep(new Affected.Target(0));
+    }
+
+    internal sealed class EffectDefAtNextMainPhaseCase : RecordCase<EffectDef.AtNextMainPhase>
+    {
+        protected override EffectDef.AtNextMainPhase Make() => new EffectDef.AtNextMainPhase(new EffectDef.Draw(QuantityDef.Of(1)));
+    }
+
+    internal sealed class EffectDefDrawCase : RecordCase<EffectDef.Draw>
+    {
+        protected override EffectDef.Draw Make() => new EffectDef.Draw(QuantityDef.Of(2));
+    }
+
+    internal sealed class EffectDefDiscardCase : RecordCase<EffectDef.Discard>
+    {
+        internal override IEnumerable<object> Different() => [new EffectDef.Discard(2)]; // the count is part of the instruction
+
+        protected override EffectDef.Discard Make() => new EffectDef.Discard(1);
+    }
+
+    internal sealed class EffectDefDealDamageCase : RecordCase<EffectDef.DealDamage>
+    {
+        protected override EffectDef.DealDamage Make() => new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4));
+    }
+
+    internal sealed class EffectDefGainLifeCase : RecordCase<EffectDef.GainLife>
+    {
+        protected override EffectDef.GainLife Make() => new EffectDef.GainLife(QuantityDef.Of(2));
+    }
+
+    internal sealed class EffectDefCreateCreatureTokensCase : RecordCase<EffectDef.CreateCreatureTokens>
+    {
+        protected override EffectDef.CreateCreatureTokens Make() => new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 1, ManaColor.Red,
+            Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"));
+    }
+
+    internal sealed class EffectDefReturnToBattlefieldCase : RecordCase<EffectDef.ReturnToBattlefield>
+    {
+        protected override EffectDef.ReturnToBattlefield Make() => new EffectDef.ReturnToBattlefield(new Affected.Target(0));
+    }
+
+    internal sealed class EffectDefDealThatMuchToEachOtherOpponentCase : RecordCase<EffectDef.DealThatMuchToEachOtherOpponent>
+    {
+        protected override EffectDef.DealThatMuchToEachOtherOpponent Make() => new EffectDef.DealThatMuchToEachOtherOpponent();
+    }
+
+    internal sealed class EffectDefAdditionalCombatIfFirstCase : RecordCase<EffectDef.AdditionalCombatIfFirst>
+    {
+        protected override EffectDef.AdditionalCombatIfFirst Make() => new EffectDef.AdditionalCombatIfFirst();
+    }
+
+    internal sealed class EffectDefPayLifeForManaUntilEndOfTurnCase : RecordCase<EffectDef.PayLifeForManaUntilEndOfTurn>
+    {
+        protected override EffectDef.PayLifeForManaUntilEndOfTurn Make() => new EffectDef.PayLifeForManaUntilEndOfTurn(1, "{C}");
+    }
+
+    internal sealed class EffectDefExileTopForPlayCase : RecordCase<EffectDef.ExileTopForPlay>
+    {
+        protected override EffectDef.ExileTopForPlay Make() => new EffectDef.ExileTopForPlay(2);
+    }
+
+    internal sealed class EffectDefTransformSelfCase : RecordCase<EffectDef.TransformSelf>
+    {
+        protected override EffectDef.TransformSelf Make() => new EffectDef.TransformSelf();
+    }
+
+    internal sealed class EffectDefFlipSelfCase : RecordCase<EffectDef.FlipSelf>
+    {
+        protected override EffectDef.FlipSelf Make() => new EffectDef.FlipSelf();
+    }
+
+    internal sealed class EffectDefTokenAndFlipCase : RecordCase<EffectDef.TokenAndFlip>
+    {
+        protected override EffectDef.TokenAndFlip Make() => new EffectDef.TokenAndFlip(1, 1, ManaColor.Green, CardSubtype.Snake, 10);
+    }
+
+    internal sealed class EffectDefDrawAndFlipCase : RecordCase<EffectDef.DrawAndFlip>
+    {
+        protected override EffectDef.DrawAndFlip Make() => new EffectDef.DrawAndFlip(9);
+    }
+
+    internal sealed class EffectDefConvertSelfCase : RecordCase<EffectDef.ConvertSelf>
+    {
+        protected override EffectDef.ConvertSelf Make() => new EffectDef.ConvertSelf();
+    }
+
+    internal sealed class EffectDefRevealTopIfCase : RecordCase<EffectDef.RevealTopIf>
+    {
+        protected override EffectDef.RevealTopIf Make() => new EffectDef.RevealTopIf(Seq.Of(CardType.Instant), new EffectDef.TransformSelf());
+    }
+
+    internal sealed class SpellDefCase : RecordCase<SpellDef>
+    {
+        protected override SpellDef Make() => new SpellDef(Seq.Of(TargetSpec.Target("target creature")),
+            EffectDef.Grant(new Affected.Target(0), "Flying"));
+    }
+
+    internal sealed class ModeDefCase : RecordCase<ModeDef>
+    {
+        protected override ModeDef Make() => Mode("a");
+    }
+
+    internal sealed class TimingDefCase : RecordCase<TimingDef>
+    {
+        // Each window and limit has one shared instance (TimingDef.Of, #6145).
+        internal override bool OneInstance => true;
+
+        protected override TimingDef Make() => TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.OnceEachTurn);
+
+        internal override IEnumerable<object> Different() =>
+        [
+            TimingDef.AnyTime, TimingDef.Sorcery, TimingDef.OncePerTurn,
+            TimingDef.Of(ActivationWindow.YourTurn, ActivationLimit.None),
+            TimingDef.Of(ActivationWindow.Sorcery, ActivationLimit.OnceEachTurn),
+        ];
+
+        internal override IEnumerable<Action> Refused() =>
+        [
+            () => _ = TimingDef.Of((ActivationWindow)99, ActivationLimit.None),
+            () => _ = TimingDef.Of(ActivationWindow.AnyTime, (ActivationLimit)99),
+        ];
+    }
+
+    internal sealed class PrintedFaceCase : RecordCase<PrintedFace>
+    {
+        protected override PrintedFace Make() => new PrintedFace("Name", "{1}{R}", Seq.Of(CardType.Creature), Seq.Of(CardSubtype.Human),
+            Seq<CardSupertype>.Empty, 1, 2);
+    }
+
+    internal sealed class FaceDefCase : RecordCase<FaceDef>
+    {
+        protected override FaceDef Make() => new FaceDef(
+            new PrintedFace("Name", "{1}{R}", Seq.Of(CardType.Creature), Seq<CardSubtype>.Empty, Seq<CardSupertype>.Empty, 1, 2),
+            Seq.Of<AbilityDef>(new AbilityDef.Keyword("Flying")));
+    }
+
+    internal sealed class CardDefinitionCase : RecordCase<CardDefinition>
+    {
+        protected override CardDefinition Make() => CardDefinition.Creature("Name", "{1}{R}", 1, 2).WithKeyword("Flying").Build();
+    }
+}

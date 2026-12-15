@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pith Driller	hash	d12dfeabb6f9d5cd	
+Pith Driller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B/P} Artifact Creature — Phyrexian Horror 2/4
+Pith Driller	1	family:put-counters-on-target(enters-filtered;-1/-1;1;target creature)	When this creature enters, put a -1/-1 counter on target creature.

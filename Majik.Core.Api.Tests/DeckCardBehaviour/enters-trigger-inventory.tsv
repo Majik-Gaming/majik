@@ -1,10 +1,12 @@
 # card	verdict (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
 Abbot of Keral Keep	kept
 Acidic Slime	kept
+Aeronaut Cavalry	kept
 Aether Adept	kept
 Aether Channeler	kept
 Aftermath Analyst	kept
 Amateur Hero	kept
+Angelic Quartermaster	kept
 Animate Dead	lost
 Arboreal Grazer	kept
 Architects of Will	no-effect
@@ -15,8 +17,10 @@ Atraxa, Grand Unifier	kept
 Augur of Bolas	kept
 Backup Agent	kept
 Badgermole Cub	kept
+Baleful Ammit	kept
 Bandit's Talent	kept
 Banishing Light	duration
+Basri's Acolyte	kept
 Bastion of Remembrance	kept
 Bedlam Reveler	kept
 Bellowing Crier	kept
@@ -57,6 +61,8 @@ Conquering Manticore	kept
 Converter Beast	kept
 Crackling Drake	kept
 Craterhoof Behemoth	no-effect
+Crocodile of the Crossing	kept
+Cultbrand Cinder	kept
 Cultivator Colossus	kept
 Cursed Courtier	lost
 Daring Waverider	no-effect
@@ -76,6 +82,7 @@ Dress Down	kept
 Drownyard Explorers	kept
 Dusk Legion Zealot	kept
 Dwynen's Elite	no-effect
+Earth Kingdom Soldier	kept
 Earthshaker Khenra	no-effect
 Eldrazi Skyspawner	kept
 Elvish Visionary	kept
@@ -107,6 +114,7 @@ Frilled Mystic	no-effect
 Frost Lynx	no-effect
 Fury	kept
 Galactic Wayfarer	kept
+Gavony Silversmith	kept
 Generous Ent	kept
 Generous Stray	kept
 Geralf's Messenger	kept
@@ -147,11 +155,14 @@ Ingot Chewer	kept
 Iron Bully	kept
 Ironpaw Aspirant	kept
 Ironshell Beetle	kept
+Jade Bearer	kept
+Jade Guardian	kept
 Jadecraft Artisan	no-effect
 Jadelight Ranger	kept
 Jeong Jeong's Deserters	kept
 Jewel Thief	kept
 Journey to Nowhere	kept
+Keen-Eyed Raven	kept
 Keldon Marauders	differs
 Kessig Malcontents	lost
 Khalni Gem	kept
@@ -167,12 +178,14 @@ Kor Outfitter	no-effect
 Kozilek's Predator	kept
 Krang, Master Mind	unmeasured
 Kroxa, Titan of Death's Hunger	kept
+Kujar Seedsculptor	kept
 Kutzil's Flanker	no-effect
 Lembas	kept
 Leonin Relic-Warder	kept
 Leyline Binding	duration
 Llanowar Visionary	kept
 Long-Bodied Grey Dog	kept
+Loxodon Restorer	kept
 Lumbering Worldwagon	kept
 Lumra, Bellow of the Woods	kept
 Mage's Attendant	kept
@@ -208,6 +221,7 @@ Oblivion Ring	kept
 Obstinate Baloth	kept
 Omen of the Sea	kept
 Orcish Bowmasters	kept
+Ornery Kudu	kept
 Outcaster Greenblade	kept
 Patient Naturalist	kept
 Patron of the Arts	kept
@@ -217,6 +231,7 @@ Phyrexian Rager	kept
 Pia Nalaar	kept
 Pia and Kiran Nalaar	kept
 Pilgrim's Eye	kept
+Pith Driller	kept
 Plaguecrafter	kept
 Plumecreed Escort	no-effect
 Plundering Pirate	kept
@@ -248,6 +263,7 @@ Salt Road Packbeast	kept
 Sanctifier en-Vec	kept
 Sandstorm Salvager	kept
 Sanguine Evangelist	kept
+Sanguine Glorifier	kept
 Satyr Grovedancer	kept
 Satyr Wayfinder	kept
 Scrapwork Mutt	kept
@@ -269,6 +285,7 @@ Shu Soldier-Farmers	kept
 Siege-Gang Commander	kept
 Silvergill Adept	kept
 Simulacrum Synthesizer	no-effect
+Skinrender	kept
 Skullcap Snail	kept
 Skyclave Apparition	kept
 Skyscanner	kept
@@ -293,12 +310,14 @@ Springbloom Druid	kept
 Spyglass Siren	kept
 Static Prison	duration
 Steamcore Scholar	kept
+Sterling Supplier	kept
 Stitcher's Supplier	kept
 Stockpiling Celebrant	kept
 Stone Retrieval Unit	kept
 Stoneforge Mystic	no-effect
 Stormchaser's Talent	kept
 Stormwing Entity	no-effect
+Stromkirk Mentor	kept
 Sun Titan	kept
 Suncleanser	no-effect
 Sundering Titan	differs
@@ -310,6 +329,7 @@ Temple Acolyte	kept
 Tenth District Guard	no-effect
 Teroh's Faithful	kept
 Tersa Lightshatter	kept
+Teyo's Lightshield	kept
 Thalia's Lancers	no-effect
 Thalia's Lieutenant	no-effect
 The Goose Mother	kept
@@ -339,6 +359,7 @@ Vexing Devil	kept
 Viashino Pyromancer	kept
 Vibrance	kept
 Vinereap Mentor	kept
+Virtuous Variant	kept
 Voldaren Epicure	kept
 Voltaic Brawler	no-effect
 Voracious Greatshark	unmeasured
@@ -354,6 +375,7 @@ Werefox Bodyguard	duration
 Whirler Rogue	kept
 Whirler Virtuoso	no-effect
 Wicked Wolf	lost
+Will Riker, Assuming Command	kept
 Wily Goblin	kept
 Wispmare	kept
 Wistfulness	kept

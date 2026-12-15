@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Tests.Definitions.Cases;
 using Majik.Core.Tokens;
 using Majik.Core.Tests.Snapshots;
 using Majik.TestSupport;
@@ -16,8 +17,8 @@ namespace Majik.Core.Tests.Definitions;
 /// <summary>
 /// #3703, CR 707.2 — a copy has every ability of what it copies. For each permanent card that is a
 /// definition, each frame of its face is on a token that is a copy of it (also with the effect's own
-/// exceptions) and on a permanent that becomes a copy of it, bound to the copy. A kind of frame this
-/// guard has no case for fails it, so a new frame cannot be added without saying how a copy shows it;
+/// exceptions) and on a permanent that becomes a copy of it, bound to the copy. What a copy shows for a frame is
+/// the frame's case (<see cref="FrameCase{T}"/>, #6085), so a new frame cannot be added without saying how a copy shows it;
 /// a frame whose materialization makes nothing on a copy fails it too. Each static ability
 /// (<see cref="AbilityDef.Static"/>, no frame) is an effect of the copy's own.
 /// </summary>
@@ -34,14 +35,14 @@ public class CopiedDefinitionCardsGuardTests
             .Where(n => PermanentTypes.Contains(NamedCardFactory.DefinitionOf(n)!.Faces[0].Printed.Types[0]))
             .ToList();
         names.Should().NotBeEmpty("a guard over no card proves nothing");
-        var frameKinds = new HashSet<Type>();
+        var reached = new HashSet<Type>();
+        var problems = new List<string>();
 
         foreach (var name in names)
         {
             var definition = NamedCardFactory.DefinitionOf(name)!;
-            var frames = definition.Faces[0].Abilities.OfType<FrameDef>().ToList();
-            var statics = definition.Faces[0].Abilities.OfType<AbilityDef.Static>().ToList();
-            foreach (var frame in frames) frameKinds.Add(frame.GetType());
+            var face = definition.Faces[0];
+            var statics = face.Abilities.OfType<AbilityDef.Static>().ToList();
 
             // A token that's a copy.
             foreach (var except in new CopyExceptions?[] { null, new CopyExceptions(Name: "Renamed") })
@@ -50,7 +51,7 @@ public class CopiedDefinitionCardsGuardTests
                 var source = (Permanent)game.Place(game.Alice, name);
                 var before = game.Services.Replacements.Count;
                 var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except).Single();
-                Observe($"{name}, token copy", frames, token, game.Services.Replacements.Count - before);
+                problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 token.Definition.Should().BeSameAs(definition, $"{name}: built as the card is built");
             }
@@ -63,14 +64,14 @@ public class CopiedDefinitionCardsGuardTests
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
                 game.Services.Effects.SyncAbilityGrants();
-                Observe($"{name}, becomes a copy", frames, target, game.Services.Replacements.Count - before);
+                problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, becomes a copy", statics, target);
             }
         }
 
-        frameKinds.Should().Contain(typeof(EquipDef));
-        frameKinds.Should().Contain(typeof(ActivatedAbilityDef)).And.Contain(typeof(AsEntersChoiceDef),
-            "the guard reaches every kind of frame the pilot has");
+        problems.Should().BeEmpty();
+        FrameExpectations.Unreached(DefinitionCases.All, reached, onACopy: true).Should().BeEmpty(
+            "a case that says what a copy shows is proved by a card that has the frame");
     }
 
     // Rule 707.9b: even a second-generation copy whose name is another real card's
@@ -208,71 +209,5 @@ public class CopiedDefinitionCardsGuardTests
             copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>()
                 .Count(effect => ReferenceEquals(effect.Anchor, copy) && effect.Def.Equals(ability.Effect))
                 .Should().Be(statics.Count(s => s == ability), $"{what}: the static ability is the copy's own");
-    }
-
-    private static void Observe(string what, IReadOnlyList<FrameDef> frames, Permanent copy, int replacementsMade)
-    {
-        var expectedReplacements = 0;
-        foreach (var frame in frames)
-        {
-            switch (frame)
-            {
-                case ActivatedAbilityDef activated:
-                    ObserveActivation(activated);
-                    break;
-                case PrintedTransformCreatureFaces.PrintedActivation printed:
-                    ObserveActivation(printed.Ability);
-                    break;
-                case RuleEffects.BlockPermission permission:
-                    copy.ActiveEffects!.RegisteredEffects.Where(effect => effect is IDefinedEffect defined
-                            && ReferenceEquals(defined.Anchor, copy) && defined.Def.Equals(permission.Definition)
-                            && effect.IsLive())
-                        .Should().ContainSingle($"{what}: the copy has its own live blocking permission");
-                    break;
-                case PrintedTransformCreatureFaces.TapMana mana:
-                    copy.Abilities.OfType<ManaAbility>().Select(a => a.ManaGenerated.ToBraceString())
-                        .Should().Equal(mana.Outputs, what);
-                    break;
-                case StaticKeywordGrant or GrantedCombatHit:
-                    copy.ActiveEffects!.RegisteredEffects.OfType<DefinedStaticEffect>().Where(effect =>
-                        ReferenceEquals(effect.Anchor, copy) && effect.Layer == Layer.Abilities
-                        && effect.IsLive()).Should().HaveCount(frames.Count(f => f is StaticKeywordGrant or GrantedCombatHit),
-                            $"{what}: one grant of the copy's own for each such frame");
-                    break;
-                case AsEntersChoiceDef:
-                    expectedReplacements++;
-                    break;
-                case TriggeredAbilityDef:
-                    copy.Abilities.OfType<TriggeredAbility>()
-                        .Count(a => a.KeywordName is null && ReferenceEquals(a.Source, copy))
-                        .Should().Be(frames.OfType<TriggeredAbilityDef>().Count(), $"{what}: the triggered abilities are the copy's own");
-                    break;
-                case EquipDef equip:
-                    copy.Abilities.OfType<EquipActivatedAbility>()
-                        .Count(a => ReferenceEquals(a.Source, copy) && a.EquipCost.Equals(Majik.Core.ValueObjects.ManaCost.Parse(equip.Cost)))
-                        .Should().Be(1, $"{what}: the copy equips itself");
-                    copy.HasEffectiveKeyword("Equip").Should().BeTrue($"{what}: the keyword is copiable (CR 707.2)");
-                    break;
-                case StaticNoncombatDamagePreventionDef:
-                    // The shield is a prevention effect in force while the copy is on the battlefield (CR 615.1, 611.3a).
-                    expectedReplacements++;
-                    break;
-                case CostModifierDef modifier:
-                    copy.Abilities.OfType<Majik.Core.Costs.CostModifierAbility>()
-                        .Count(a => ReferenceEquals(a.Definition, modifier))
-                        .Should().Be(1, $"{what}: the copy has its own cost modifier");
-                    break;
-                default:
-                    Assert.Fail($"{what}: {frame.GetType().Name} has no case in this guard: say how a copy shows it.");
-                    break;
-            }
-        }
-
-        replacementsMade.Should().Be(expectedReplacements, $"{what}: the replacements its frames make, and no other");
-
-        void ObserveActivation(ActivatedAbilityDef activated) =>
-            copy.Abilities.OfType<ActivatedAbility>()
-                .Count(a => ReferenceEquals(a.Definition, activated) && ReferenceEquals(a.Source, copy))
-                .Should().BeGreaterThanOrEqualTo(1, $"{what}: the activated ability is the copy's own");
     }
 }

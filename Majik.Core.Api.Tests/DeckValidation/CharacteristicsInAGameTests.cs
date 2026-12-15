@@ -465,9 +465,10 @@ public sealed class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
         t.PreferTargets.Add(t.Bob.Id);
-        // An enters ability that divides damage among creatures has a creature of the opponent's to aim at,
-        // not the card itself (#4910, Fury).
-        if (text.Contains("among any number of target creatures", StringComparison.Ordinal))
+        // Direct harmful entry choices toward a legal opposing creature so the characteristics
+        // check can observe the source after its ability resolves (CR 603.3d, 704.5f).
+        if (text.Contains("among any number of target creatures", StringComparison.Ordinal)
+            || PutCountersOnTargetFamily.MayRead(text) && text.Contains(" -1/-1 counter", StringComparison.Ordinal))
             t.PreferTargets.Add(t.Bob.Zones.Battlefield.GetCards().First(c => c.Name == "Hill Giant").InstanceId);
         if (graveyard.Length > 0) t.PreferTargets.Add(t.Bob.Zones.Graveyard.GetCards().First().InstanceId);
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.

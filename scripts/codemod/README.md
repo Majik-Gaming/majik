@@ -152,6 +152,7 @@ Files another open pull request changes are `--exclude`d and listed as left, so 
 | `drop-dead-event-bus` | #5772 | A factory's `IEventBus` parameter that is provably dead (never read; passed only to a dead parameter of a factory class, to cycling or to `SagaBinder.Bind`; only discarded; or only the fallback of `ResolvingGame.EventBus`) is removed with its arguments. A forwarder that would get the survivor's signature is deleted. Run it over the test projects first (bound against the built engine), then over `Majik.Core`. |
 | `exile-cast-price` | #5835 | The price of a permission to play a card from exile, `card.ManaCostValue` or `ManaCost.Zero`, becomes `PermittedCastPrice.ItsManaCost` or `PermittedCastPrice.WithoutPayingItsManaCost` (CR 118.6). Skips written costs and the madness window. |
 | `rename-cast-price` | #5857 | The enum `ExileCastPrice` is named `PermittedCastPrice`: a graveyard grant says it too. |
+| `definition-record-cases` | #6085 | Each row `(typeof(T), () => expr)` of the central list of record examples (`EarlierRecordCases.Makers`) becomes a `RecordCase<T>` class beside it, named after the type and the types it is nested in; the expression is kept as written, and cast to `T` when it is typed as a base. Leaves, in the field that stays, a row whose type is not written `typeof(T)` and a maker that is not a parameterless lambda or method. |
 
 ## Re-running a sweep after `main` moves
 

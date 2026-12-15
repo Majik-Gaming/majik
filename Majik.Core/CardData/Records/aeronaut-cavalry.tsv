@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aeronaut Cavalry	hash	647c8db6c7c780cb	
+Aeronaut Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Human Soldier 3/4
+Aeronaut Cavalry	1	family:combat-keyword(flying)	Flying
+Aeronaut Cavalry	2	family:put-counters-on-target(enters-filtered;+1/+1;1;another target Soldier you control)	When this creature enters, put a +1/+1 counter on another target Soldier you control.

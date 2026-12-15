@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conclave Equenaut	hash	ed554d24050e174e	
+Conclave Equenaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Human Soldier 3/3
+Conclave Equenaut	1	family:convoke(convoke)	Convoke
+Conclave Equenaut	2	family:combat-keyword(flying)	Flying
