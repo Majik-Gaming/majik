@@ -1,5 +1,5 @@
 card	line	proved by	text
 Hedron Archive	hash	4ad1467219241469	
-Hedron Archive	0	-	{4} Artifact
+Hedron Archive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
 Hedron Archive	1	family:tap-for-mana(CC)	{T}: Add {C}{C}.
-Hedron Archive	2	-	{2}, {T}, Sacrifice this artifact: Draw two cards.
+Hedron Archive	2	family:artifact-sacrifice-draw({2};2)	{2}, {T}, Sacrifice this artifact: Draw two cards.

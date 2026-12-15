@@ -28,6 +28,7 @@ public class CantBeBlockedExceptByEffectTests
     {
         var effects = _game.Services.Effects;
         var pest = SignalPestFactory.Create(_alice, effects);
+        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
         var ground = Make("Bear", null, _bob);
 
         BlockLegality.CanBlock(ground, pest, out var reason).Should().BeFalse();
@@ -39,6 +40,7 @@ public class CantBeBlockedExceptByEffectTests
     {
         var effects = _game.Services.Effects;
         var pest = SignalPestFactory.Create(_alice, effects);
+        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
         var bird = Make("Bird", "Flying", _bob);
 
         BlockLegality.CanBlock(bird, pest, out _).Should().BeTrue();
@@ -49,6 +51,7 @@ public class CantBeBlockedExceptByEffectTests
     {
         var effects = _game.Services.Effects;
         var pest = SignalPestFactory.Create(_alice, effects);
+        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
         var spider = Make("Spider", "Reach", _bob);
 
         BlockLegality.CanBlock(spider, pest, out _).Should().BeTrue();

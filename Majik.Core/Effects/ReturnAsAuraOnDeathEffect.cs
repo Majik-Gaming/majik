@@ -82,10 +82,11 @@ public static class ReturnAsAuraOnDeathEffect
                 aura.AddBattlefieldRegistration(() =>
                 {
                     var grant = AbilityEffects.AttachedHas(aura, ability);
+                    grant.Given = true;
                     continuousEffects.Register(grant);
                     grant.Sync();
                     return () => continuousEffects.Unregister(grant);
-                });
+                }, given: true); // CR 611.2: the effect gave the Aura these abilities, it does not print them
             }
         }
 

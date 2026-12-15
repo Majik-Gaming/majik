@@ -1,0 +1,5 @@
+card	line	proved by	text
+Selesnya Cluestone	hash	48e89a3fc35bac35	
+Selesnya Cluestone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Selesnya Cluestone	1	family:tap-for-mana(G or W)	{T}: Add {G} or {W}.
+Selesnya Cluestone	2	family:artifact-sacrifice-draw({G}{W};1)	{G}{W}, {T}, Sacrifice this artifact: Draw a card.
