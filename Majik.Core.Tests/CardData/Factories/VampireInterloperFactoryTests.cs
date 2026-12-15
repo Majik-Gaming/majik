@@ -5,7 +5,6 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
@@ -24,9 +23,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///   - Identity (Vampire Scout 2/1 at {1}{B}).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Flying keyword marker (CR 702.9) read by CombatAbilities.HasFlying.
-///   - Shape-only Create overload does NOT register the combat restriction;
-///     with a <see cref="ContinuousEffectsService"/> the CannotBlock
-///     restriction is registered, scoped, and non-expiring (CR 509.1c).
 /// </summary>
 [Trait("Color", "B")]
 public class VampireInterloperFactoryTests
@@ -85,37 +81,4 @@ public class VampireInterloperFactoryTests
     // Can't block — CR 509.1c
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void VampireInterloper_ShapeOnly_DoesNotRegisterCombatRestriction()
-    {
-        var effects = new ContinuousEffectsService();
-        var c = VampireInterloperFactory.Create(_alice);
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeFalse(
-            "shape-only Create overload does not install the combat restriction");
-    }
-
-    [Fact]
-    public void VampireInterloper_WithEffectsService_RegistersCannotBlockRestriction()
-    {
-        var effects = new ContinuousEffectsService();
-        var c = VampireInterloperFactory.Create(_alice, effects);
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeTrue(
-            "CR 509.1c — Vampire Interloper's static 'can't block' rider is " +
-            "registered as a non-expiring CombatRestrictionEffect");
-    }
-
-    [Fact]
-    public void VampireInterloper_Restriction_DoesNotExpireAtEndOfTurn()
-    {
-        var effects = new ContinuousEffectsService();
-        var c = VampireInterloperFactory.Create(_alice, effects);
-
-        effects.ExpireEndOfTurn();
-        effects.Prune();
-
-        effects.HasRestriction(c, CombatRestriction.CannotBlock).Should().BeTrue(
-            "the can't-block is a permanent static — it does NOT expire at end of turn");
-    }
 }

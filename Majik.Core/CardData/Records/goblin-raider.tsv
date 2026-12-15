@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Raider	hash	4c0db57cad8b7c69	
+Goblin Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/2
+Goblin Raider	1	family:blocking-restriction(cant-block)	This creature can't block.

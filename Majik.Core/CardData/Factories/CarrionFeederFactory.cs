@@ -21,9 +21,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - 1/1 Zombie at {B}, owner/controller assigned.
-/// - <b>Can't block (CR 509.1b)</b> — a
-///   <see cref="CombatRestriction.CannotBlock"/> restriction, made as Carrion
-///   Feeder enters the battlefield and gone as it leaves (CR 611.3a).
+/// - <b>Can't block (CR 509.1b)</b> — <see cref="CombatAbilities.CantBlock"/> is read through layer 6.
 /// - <b>Activated ability</b>: cost =
 ///   <see cref="SacrificeFilteredCost"/>, effect = add 1
 ///   <see cref="CounterType.PlusOnePlusOne"/> counter to Carrion Feeder via
@@ -45,19 +43,10 @@ public static class CarrionFeederFactory
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        var card = Build(ctx.Owner, ctx.Services.EventBus);
-        Permanent source = card;
-
-        // "Carrion Feeder can't block." CR 509.1b, 611.3a.
-        ctx.ContinuousEffectWhileOnBattlefield(card, () => RuleEffects.Cant(
-            CombatRestriction.CannotBlock,
-            target: source,
-            untilEndOfTurn: false));
-        return card;
+        return Build(ctx.Owner, ctx.Services.EventBus);
     }
 
-    /// <summary>The printed shape and the sacrifice ability, with no game to
-    /// hold the restriction.</summary>
+    /// <summary>The printed shape and the sacrifice ability.</summary>
     public static Creature Create(Player owner) => Build(owner, eventBus: null);
 
     private static Creature Build(Player owner, IEventBus? eventBus)
@@ -94,6 +83,7 @@ public static class CarrionFeederFactory
                 rc => CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, 1, ResolvingGame.Replacements(rc, null), ResolvingGame.EventBus(rc, null))));
 
         card.AddAbility(ability);
+        card.AddAbility(new KeywordAbility(CombatAbilities.CantBlock, card, owner));
         return card;
     }
 }

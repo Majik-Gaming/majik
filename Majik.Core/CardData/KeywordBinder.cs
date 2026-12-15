@@ -41,6 +41,21 @@ public static class KeywordBinder
             card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
     }
 
+    private static void BindBlockingRestrictions(ICard card, CardEntity entity, Player controller)
+    {
+        if (entity.OracleText is not { } text
+            || (!text.Contains("can't b", StringComparison.Ordinal) && !text.Contains("can block only", StringComparison.Ordinal))
+            || !BlockingRestrictionFamily.CanRead(entity)) return;
+
+        // CR 509.1b, 613.1f — the marker is an intrinsic ability read at declaration.
+        foreach (var line in PrintedLines.Of(entity))
+        foreach (var marker in BlockingRestrictionFamily.MarkersFor(entity, line))
+        {
+            if (!card.Abilities.OfType<KeywordAbility>().Any(k => string.Equals(k.Keyword, marker, StringComparison.OrdinalIgnoreCase)))
+                card.AddAbility(new KeywordAbility(marker, card, controller));
+        }
+    }
+
     /// <summary>#3892 — adds the printed protection unless the card already
     /// has a protection from each of its qualities.</summary>
     internal static void BindPrintedProtection(ICard card, string from)
@@ -110,6 +125,7 @@ public static class KeywordBinder
         Majik.Core.Definitions.DefinitionRoute.Refuse(card, "the keyword binder");
 
         BindAttackRequirement(card, entity, controller);
+        BindBlockingRestrictions(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         var prowessCount = 0;
         foreach (var kw in printedKeywords)

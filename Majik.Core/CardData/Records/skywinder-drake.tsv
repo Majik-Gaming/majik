@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skywinder Drake	hash	c1263bab98076022	
+Skywinder Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 3/1
+Skywinder Drake	1	family:combat-keyword(flying)	Flying
+Skywinder Drake	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tattered Haunter	hash	6790d09c4cd9ca2e	
+Tattered Haunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Spirit 2/1
+Tattered Haunter	1	family:combat-keyword(flying)	Flying
+Tattered Haunter	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

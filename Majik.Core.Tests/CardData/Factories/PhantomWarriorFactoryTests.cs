@@ -4,7 +4,6 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Xunit;
@@ -24,14 +23,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///     owner / controller, mana value 3, blue colour).
 ///   - <see cref="NamedCardFactory"/> dispatch.
 ///   - Unblockable keyword marker attached on the shape-only path.
-///   - When a <see cref="ContinuousEffectsService"/> is supplied a
-///     non-expiring <see cref="CombatRestrictionEffect"/> with
-///     <see cref="CombatRestriction.CannotBeBlocked"/> is registered
-///     and <see cref="ContinuousEffectsService.HasRestriction"/>
-///     answers true for the warrior (CR 509.1c read path).
-///   - The unblockable restriction is scoped to Phantom Warrior — a
-///     different creature is NOT restricted.
-///   - The restriction does not expire at end of turn (static ability).
 /// </summary>
 [Trait("Color", "U")]
 public class PhantomWarriorFactoryTests
@@ -88,64 +79,5 @@ public class PhantomWarriorFactoryTests
         var keywords = c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Unblockable",
             "card-text marker for the static 'can't be blocked' rider");
-    }
-
-    [Fact]
-    public void PhantomWarrior_ShapeOnly_DoesNotRegisterCombatRestriction()
-    {
-        // Shape-only path — pass no service.
-        var effects = new ContinuousEffectsService();
-        var c = PhantomWarriorFactory.Create(_alice);
-
-        // The standalone service should see no restriction for this creature.
-        effects.HasRestriction(c, CombatRestriction.CannotBeBlocked).Should().BeFalse(
-            "shape-only Create overload does not install the combat restriction");
-    }
-
-    // -------------------------------------------------------------------------
-    // Live continuous-effects path — CombatRestriction.CannotBeBlocked
-    // -------------------------------------------------------------------------
-
-    [Fact]
-    public void PhantomWarrior_WithEffectsService_RegistersCannotBeBlockedRestriction()
-    {
-        var effects = new ContinuousEffectsService();
-        var warrior = PhantomWarriorFactory.Create(_alice, effects);
-
-        effects.HasRestriction(warrior, CombatRestriction.CannotBeBlocked).Should().BeTrue(
-            "CR 509.1c — Phantom Warrior's static 'can't be blocked' rider " +
-            "is registered as a non-expiring CombatRestrictionEffect");
-    }
-
-    [Fact]
-    public void PhantomWarrior_RestrictionIsScopedToWarrior_OtherCreatureUnaffected()
-    {
-        var effects = new ContinuousEffectsService();
-        var warrior = PhantomWarriorFactory.Create(_alice, effects);
-
-        var bystander = new Creature("Bystander", "{1}", 1, 1);
-        bystander.SetOwner(_alice);
-        bystander.SetController(_alice);
-
-        effects.HasRestriction(bystander, CombatRestriction.CannotBeBlocked).Should().BeFalse(
-            "Phantom Warrior's restriction targets the warrior specifically — " +
-            "other creatures are not affected");
-        // Sanity — the warrior itself still reads true.
-        effects.HasRestriction(warrior, CombatRestriction.CannotBeBlocked).Should().BeTrue();
-    }
-
-    [Fact]
-    public void PhantomWarrior_Restriction_DoesNotExpireAtEndOfTurn()
-    {
-        var effects = new ContinuousEffectsService();
-        var warrior = PhantomWarriorFactory.Create(_alice, effects);
-
-        // Static ability — must survive end-of-turn pruning.
-        effects.ExpireEndOfTurn();
-        effects.Prune();
-
-        effects.HasRestriction(warrior, CombatRestriction.CannotBeBlocked).Should().BeTrue(
-            "Phantom Warrior's unblockable is a static ability — it does NOT " +
-            "expire at end of turn");
     }
 }

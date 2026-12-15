@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gloomwidow	hash	85851ffbf57fda52	
+Gloomwidow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spider 3/3
+Gloomwidow	1	family:combat-keyword(reach)	Reach
+Gloomwidow	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.

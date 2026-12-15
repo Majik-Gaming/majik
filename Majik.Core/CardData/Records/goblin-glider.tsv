@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Glider	hash	b093eefc7c0fd569	
+Goblin Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 1/1
+Goblin Glider	1	family:combat-keyword(flying)	Flying
+Goblin Glider	2	family:blocking-restriction(cant-block)	This creature can't block.

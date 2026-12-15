@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jhessian Infiltrator	hash	80db83a79fd2917e	
+Jhessian Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Creature — Human Rogue 2/2
+Jhessian Infiltrator	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

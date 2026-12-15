@@ -58,6 +58,55 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
 
     [Fact]
     [Trait("Category", "Measurement")]
+    public void BlockingRestrictions_ReportBoardCostAgainstPremarkedControls()
+    {
+        if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;
+        using var process = Process.GetCurrentProcess();
+        using var game = new TestGame();
+        var effects = game.Services.Effects;
+        const int passes = 1_000;
+        var attackers = Enumerable.Range(0, 64).Select(i => i % 2 == 0
+            ? (Permanent)game.Place(game.Alice, "Slither Blade")
+            : (Permanent)game.Place(game.Alice, "Welkin Tern")).ToArray();
+        var controls = attackers.Select((attacker, i) =>
+        {
+            var copy = game.Place(game.Alice, new Creature(attacker.Name, "{U}", 1, 1));
+            copy.AddAbility(new KeywordAbility(i % 2 == 0 ? CombatAbilities.Unblockable : "Flying", copy, game.Alice));
+            return copy;
+        }).Cast<Permanent>().ToArray();
+        var blockers = Enumerable.Range(0, 64)
+            .Select(_ => (Permanent)game.Place(game.Bob, "Cloud Elemental")).ToArray();
+
+        foreach (var size in new[] { 1, 16, 64 })
+        {
+            var printed = attackers[..size];
+            var marked = controls[..size];
+            for (var warm = 0; warm < 50; warm++)
+            {
+                var first = new BlockBoard(printed, blockers, effects, null);
+                var second = new BlockBoard(marked, blockers, effects, null);
+                Assert.Equal(second.Options.Select(o => o.Attackers.Select(a => a.Name)),
+                    first.Options.Select(o => o.Attackers.Select(a => a.Name)));
+            }
+            var (markedCpu, markedBytes) = Measure(marked);
+            var (printedCpu, printedBytes) = Measure(printed);
+            Assert.Equal(markedBytes, printedBytes);
+            output.WriteLine(FormattableString.Invariant(
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}"));
+        }
+
+        (double CpuMs, long Bytes) Measure(Permanent[] army)
+        {
+            var cpu = process.TotalProcessorTime;
+            var bytes = GC.GetAllocatedBytesForCurrentThread();
+            for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Measurement")]
     public void AttackRequirements_ReportCheckAndRepairAgainstPremarkedControls()
     {
         if (Environment.GetEnvironmentVariable("MAJIK_COMBAT_MEASURE") != "1") return;

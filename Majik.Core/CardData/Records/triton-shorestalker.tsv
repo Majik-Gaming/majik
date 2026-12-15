@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triton Shorestalker	hash	1765de9581d3aecd	
+Triton Shorestalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Rogue 1/1
+Triton Shorestalker	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

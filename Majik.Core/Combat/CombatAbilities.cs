@@ -11,6 +11,9 @@ namespace Majik.Core.Combat;
 public static class CombatAbilities
 {
     internal const string AttacksEachCombat = "AttacksEachCombat";
+    internal const string Unblockable = "Unblockable";
+    internal const string CantBlock = "CantBlock";
+    internal const string CanBlockOnlyFlying = "CanBlockOnlyFlying";
 
     public static bool HasFirstStrike(Permanent c) => Has(c, "First strike");
     public static bool HasDoubleStrike(Permanent c) => Has(c, "Double strike");
@@ -42,10 +45,13 @@ public static class CombatAbilities
     /// marker on the creature itself, e.g. Mirrex's Phyrexian Mite token's quoted
     /// "This token can't block."). Distinct from the per-turn effect-installed
     /// <see cref="CombatRestriction.CannotBlock"/> (Falter / Magmatic Chasm) which
-    /// CombatValidator checks separately — this is the printed/granted static.
+    /// <see cref="BlockLegality"/> checks separately.
     /// A creature with this restriction can't be declared as a blocker.
     /// </summary>
-    public static bool HasCantBlock(Permanent c) => Has(c, "CantBlock");
+    public static bool HasCantBlock(Permanent c) => Has(c, CantBlock);
+
+    /// <summary>CR 509.1b — the attacker's printed or granted evasion ability, after layer 6.</summary>
+    internal static bool CantBeBlocked(Permanent c) => Has(c, Unblockable);
 
     /// <summary>
     /// CR 702.90a — Wither. A source with wither deals damage to creatures
@@ -123,7 +129,7 @@ public static class CombatAbilities
     /// in this class.
     /// </summary>
     public static bool CanBlockOnlyCreaturesWithFlying(Permanent? c) =>
-        c != null && Has(c, "CanBlockOnlyFlying");
+        c != null && Has(c, CanBlockOnlyFlying);
 
     /// <summary>
     /// CR 509.1c / 509.1g — the "all creatures able to block this creature

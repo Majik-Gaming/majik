@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phantom Ninja	hash	cee6c36b34b0ae17	
+Phantom Ninja	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Illusion Ninja 2/2
+Phantom Ninja	1	family:blocking-restriction(unblockable)	This creature can't be blocked.

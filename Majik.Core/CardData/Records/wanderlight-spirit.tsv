@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wanderlight Spirit	hash	5bb8b6955ea58a42	
+Wanderlight Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 2/3
+Wanderlight Spirit	1	family:combat-keyword(flying)	Flying
+Wanderlight Spirit	2	family:blocking-restriction(block-only-flyers)	This creature can block only creatures with flying.
