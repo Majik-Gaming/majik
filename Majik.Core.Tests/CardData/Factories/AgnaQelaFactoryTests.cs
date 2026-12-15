@@ -5,6 +5,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -43,7 +44,7 @@ public class AgnaQelaFactoryTests
 
     private Land PlaceOnBattlefield()
     {
-        var land = (Land)_game.Game.CreateCard(_alice, "Agna Qel'a");
+        var land = AgnaQelaFactory.Create(_alice);
         _game.Place(_alice, land);
         return land;
     }
@@ -139,7 +140,7 @@ public class AgnaQelaFactoryTests
     [Fact]
     public void AgnaQela_HasExactlyOneActivatedAbility_WithCorrectCosts()
     {
-        var land = (Land)_game.Game.CreateCard(_alice, "Agna Qel'a");
+        var land = AgnaQelaFactory.Create(_alice);
 
         var activated = land.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().HaveCount(1,
@@ -150,10 +151,12 @@ public class AgnaQelaFactoryTests
             "the {2}{U} mana cost is declared as a ManaCostCost");
         ability.Costs.OfType<AdditionalCost>().Should().HaveCount(1,
             "the {T} is declared as an AdditionalCost.Tap");
+        ability.Definition.Should().Be(ActivatedLoot.Create("{2}{U}", true, 1)!.Definition());
+        ability.Label.Should().Be("{2}{U}, {T}: Draw a card, then discard a card.");
     }
 
     [Fact]
-    public void AgnaQela_RummageActivation_DrawsOneThenDiscardsOne()
+    public async Task AgnaQela_RummageActivation_DrawsOneThenDiscardsOne()
     {
         var land = PlaceOnBattlefield();
 
@@ -167,10 +170,9 @@ public class AgnaQelaFactoryTests
 
         var ability = land.Abilities.OfType<ActivatedAbility>().Single();
 
-        // Execute the effect directly (cost payment handled separately in
-        // full activation flow; same posture as UnderworldCookbookTests).
-        foreach (var effect in ability.Effects)
-            effect.Execute();
+        _game.AddMana(_alice, "{2}{U}");
+        (await _game.ActivateAsync(_alice, ability)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         // Drew one card.
         _alice.Zones.Hand.GetCards().Should().Contain(libTop,
@@ -184,10 +186,9 @@ public class AgnaQelaFactoryTests
     }
 
     [Fact]
-    public void AgnaQela_RummageActivation_EmptyLibrary_DiscardsButNoDrawError()
+    public async Task AgnaQela_RummageActivation_EmptyLibrary_DiscardsThenLoses()
     {
-        // Empty library + one hand card. Draw from empty library is a no-op
-        // via Fx.DrawCards (marks tried-to-draw flag); discard still fires.
+        // CR 121.4, 704.4, 704.5b: finish resolving the ability before the loss.
         var land = PlaceOnBattlefield();
 
         var handCard = MakeHandCard(_alice, "Hand Card");
@@ -195,15 +196,12 @@ public class AgnaQelaFactoryTests
 
         var ability = land.Abilities.OfType<ActivatedAbility>().Single();
 
-        var act = () =>
-        {
-            foreach (var effect in ability.Effects)
-                effect.Execute();
-        };
-
-        act.Should().NotThrow("empty-library draw is handled gracefully");
+        _game.AddMana(_alice, "{2}{U}");
+        (await _game.ActivateAsync(_alice, ability)).Should().BeTrue();
+        await _game.ResolveAsync();
         _alice.Zones.Graveyard.GetCards().Should().Contain(handCard,
             "discard still executes even when library is empty");
+        _alice.HasLost.Should().BeTrue();
     }
 
     // -----------------------------------------------------------------------
