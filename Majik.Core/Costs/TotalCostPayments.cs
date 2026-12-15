@@ -154,6 +154,24 @@ public static class TotalCostPayments
         return false;
     }
 
+    /// <summary>CR 601.2g-h, 702.51a. The only permanent that gives <paramref name="spell"/> one of
+    /// <paramref name="used"/>. A mana ability that sacrifices it ends the keyword before the cost is
+    /// paid, so mana made that way cannot pay beside it. Null when the spell has every kind itself or
+    /// more than one permanent grants it.</summary>
+    internal static Permanent? GranterNeededBy(ICard spell, Player caster, IEnumerable<TotalCostPaymentKind> used)
+    {
+        var own = KindsOn(spell);
+        return used.All(own.Contains) ? null : LegacyBoard.OnlyStackGranter(caster);
+    }
+
+    /// <inheritdoc cref="GranterNeededBy(ICard, Player, IEnumerable{TotalCostPaymentKind})"/>
+    internal static Permanent? GranterNeededBy(ICard spell, Player caster, IEnumerable<IAdditionalCost>? costs)
+    {
+        var parts = costs?.OfType<IPaysPartOfTotal>().Select(part => part.GetType()).ToList();
+        return parts is not { Count: > 0 } ? null
+            : GranterNeededBy(spell, caster, Kinds.Where(kind => parts.Contains(kind.Build(spell, []).GetType())));
+    }
+
     /// <summary>The mana left of <paramref name="total"/> once every
     /// <see cref="IPaysPartOfTotal"/> among <paramref name="costs"/> has paid its part.</summary>
     public static ManaCost Remaining(ManaCost total, IEnumerable<IAdditionalCost>? costs)

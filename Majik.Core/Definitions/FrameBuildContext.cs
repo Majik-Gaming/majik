@@ -170,7 +170,8 @@ public sealed class FrameBuildContext
             throw new NotSupportedException(
                 $"{_card.Name}: a static ability with parts in more than one layer has no frame yet (CR 613.1), "
                 + "as in an \"and has\" line (#5940).");
-        if (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Stack }
+        if (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Stack } spells
+            && Layers.Legacy.LegacyBoard.SelectsBySpellAlone(spells.Filter)
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
                 && add.Added.All(a => a is AbilityDef.Keyword { Value: null })))
             return Layer.Abilities;
