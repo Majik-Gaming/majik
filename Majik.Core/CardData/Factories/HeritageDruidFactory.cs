@@ -27,8 +27,8 @@ namespace Majik.Core.CardData.Factories;
 ///   overload (<c>tapsAsCost: false</c>) — Heritage Druid does NOT tap
 ///   itself as part of the cost (there is no {T} symbol in the printed
 ///   cost). The entire activation cost is the
-///   <see cref="TapElvesYouControlCost"/> (count 3), consulted by
-///   <c>canActivateCheck</c> and executed by <c>additionalCostPayer</c>.
+///   <see cref="TapElvesYouControlCost"/> (count 3), checked and paid by
+///   <see cref="ManaAbility"/> for the current controller.
 ///   This is the same composition Springleaf Drum uses, minus the self-tap.
 ///
 /// ## Notes
@@ -117,7 +117,7 @@ public sealed class HeritageDruidManaAbility : ManaAbility
             // CR 605.1 — legal only while three untapped Elves you control
             // exist. No {T}/summoning-sickness gate (cost is "Tap … Elves",
             // not a {T} symbol — CR 302.6 does not apply).
-            canActivateCheck: ManaRead.Cost(() => tapCost.CanPay(controller)),
+            canActivateCheck: ManaRead.Cost(static () => true),
             // The entire cost is paying the tap-three-Elves cost.
             additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Other: "Taps three untapped Elves you control", OnlyTaps: true), ManaAbilityCosts.Pays(tapCost)),
             // CR 602.2b — Heritage Druid does NOT tap itself; the only cost
