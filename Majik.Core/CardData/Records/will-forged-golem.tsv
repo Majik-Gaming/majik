@@ -1,0 +1,4 @@
+card	line	proved by	text
+Will-Forged Golem	hash	466d3a443e1496bf	
+Will-Forged Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 4/4
+Will-Forged Golem	1	family:convoke(convoke)	Convoke

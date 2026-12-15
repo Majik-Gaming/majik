@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loxodon Restorer	hash	70b6a0e974b8a1ce	
+Loxodon Restorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Elephant Cleric 3/4
+Loxodon Restorer	1	family:convoke(convoke)	Convoke
+Loxodon Restorer	2	family:enters-gain-life(4)	When this creature enters, you gain 4 life.

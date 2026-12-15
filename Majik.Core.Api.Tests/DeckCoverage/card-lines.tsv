@@ -41,7 +41,7 @@ Atraxa, Grand Unifier	1	Keyword:Vigilance	present	on the creature in play	Flying
 Atraxa, Grand Unifier	1	Keyword:Deathtouch	present	on the creature in play	Flying, vigilance, deathtouch, lifelink
 Atraxa, Grand Unifier	1	Keyword:Lifelink	present	on the creature in play	Flying, vigilance, deathtouch, lifelink
 Atraxa, Grand Unifier	2	Triggered	present	triggered ability	When Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order.
-Autochthon Wurm	1	Keyword:Convoke	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Convoke
+Autochthon Wurm	1	Keyword:Convoke	present	keyword enforced by total cost payment	Convoke
 Autochthon Wurm	2	Keyword:Trample	present	on the creature in play	Trample
 Badgermole Cub	1	Triggered	present	triggered ability	When this creature enters, earthbend 1.
 Badgermole Cub	2	Triggered	present	triggered ability	Whenever you tap a creature for mana, add an additional {G}.

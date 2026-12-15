@@ -1,0 +1,5 @@
+card	line	proved by	text
+Collective Nightmare	hash	e020766be667024e	
+Collective Nightmare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Collective Nightmare	1	family:convoke(convoke)	Convoke
+Collective Nightmare	2	family:target-creature-gets(-3/-3)	Target creature gets -3/-3 until end of turn.

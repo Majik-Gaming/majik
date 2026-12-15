@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sun-Dappled Celebrant	hash	a54ce8231a906e3e	
+Sun-Dappled Celebrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Treefolk Cleric 5/6
+Sun-Dappled Celebrant	1	family:convoke(convoke)	Convoke
+Sun-Dappled Celebrant	2	family:combat-keyword(vigilance)	Vigilance

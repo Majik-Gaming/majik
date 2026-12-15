@@ -13,13 +13,11 @@ Permanent.Tap(Player?)	Cards/Permanent.cs	Permanent.Tap() calls Tap(causedBy)
 Permanent.ReverseTap()	Payments/ProducedMana.cs	a reversed mana payment is not an untap (CR 732.1)
 Permanent.HoldTapped()	Combat/Declarations/Declaration.cs	an attacker is tapped while the attack's costs are paid (CR 508.1f)
 Permanent.ReverseTap()	Combat/Declarations/Declaration.cs	a reversed declaration is not an untap (CR 732.1)
-Permanent.MarkDamage(int)	Cards/Planeswalker.cs	Planeswalker.MarkDamage override calls its base
 Card.CardTypes	Effects/ContinuousEffectsService.cs	the layer system seeds from printed values (CR 613.1)
 Card.Subtypes	Effects/ContinuousEffectsService.cs	the layer system seeds from printed values (CR 613.1)
 Creature.BasePower	Effects/ContinuousEffectsService.cs	the layer system seeds from printed values (CR 613.1)
 Creature.BaseToughness	Effects/ContinuousEffectsService.cs	the layer system seeds from printed values (CR 613.1)
 Permanent.MarkDamage(int)	Effects/DamageFunnel.cs	DamageFunnel
-Planeswalker.MarkDamage(int)	Effects/DamageFunnel.cs	DamageFunnel
 Player.LifeTotal.set	Players/Player.cs	Player.SetLifeTotal, itself banned
 Player.PoisonCounters.set	Players/Player.cs	the player's own counter store and simulation copy
 CounterCollection.Remove(CounterType, int)	Services/CountersService.cs	CountersService.Remove: the counter funnel
@@ -82,7 +80,6 @@ Card.PrintedCardTypes	Effects/CopyEffects.cs	copiable values (CR 707.2)
 Card.PrintedSubtypes	Effects/CopyEffects.cs	copiable values (CR 707.2)
 class test: Creature	Effects/ContinuousEffect.cs	the layer pass: dispatch to an effect's creature-row overload, and the same class as the fast answer for a later layer (CR 613.1); goes with the legacy evaluation (#4597)
 class test: Creature	Effects/ContinuousEffectsService.cs	the layer pass: a creature row is seeded from the object's class and stripped sources are keyed by it (CR 613.1); goes with the legacy evaluation (#4597)
-class test: Planeswalker	Effects/DamageFunnel.cs	DamageFunnel: damage to a Planeswalker object removes loyalty through its own class (CR 120.3c)
 Card.Subtypes	Effects/EffectiveManaAbilities.cs	the printed side of a comparison: a land has the mana ability of a basic land type it has now and does not print (CR 305.6)
 new Timestamp	Game/TimestampAuthority.cs	the game's one timestamp authority: the only place a CR 613.7 timestamp is made (#4585)
 Card.TakeStamp(Timestamp)	Game/TimestampAuthority.cs	the timestamp authority orders the stamps of objects that entered at once (CR 613.7m)
