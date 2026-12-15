@@ -7,6 +7,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Catalog;
 
 /// <summary>#6172 — the rules, partitions, reader and games columns of <c>families.tsv</c> are read from the code.</summary>
+[Trait("Category", "Guard")]
 public sealed class FamilyColumnsTests
 {
     private static readonly IReadOnlyList<Type> Games = FamilyLines.Sources;
