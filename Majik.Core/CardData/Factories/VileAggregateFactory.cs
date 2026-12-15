@@ -47,15 +47,8 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Combat.CombatAbilities.HasTrample"/> for the
 ///   excess-combat-damage rule. Same posture as
 ///   <see cref="AkoumWarriorFactory"/>.
-/// - <b>Ingest (CR 702.115 / CR 510, CR 603.1)</b> — "Whenever this creature
-///   deals combat damage to a player, that player exiles the top card of their
-///   library." A <see cref="TriggeredAbility"/> over
-///   <see cref="CombatDamageDealtEvent"/> filtered to this card as source and a
-///   non-null <see cref="DamageDealtEvent.TargetPlayer"/>; resolution exiles
-///   the top card of the damaged player's library (empty-library is a no-op —
-///   CR 120.3, the loss-condition is an SBA, not this effect). Same
-///   combat-damage-to-a-player shape as <see cref="RagavanNimblePilfererFactory"/>
-///   minus the Treasure / may-cast grant.
+/// - <b>Ingest (CR 702.115a)</b> — the keyword's one trigger,
+///   <see cref="Ingest"/>, built through <see cref="KeywordTriggers"/>.
 /// </summary>
 [CardName("Vile Aggregate")]
 public static class VileAggregateFactory
@@ -82,7 +75,6 @@ public static class VileAggregateFactory
         // the 0 when active; the 5 is the printed toughness).
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
-        Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);
 
@@ -99,53 +91,8 @@ public static class VileAggregateFactory
         card.DefinePowerToughness(new CharacteristicPowerToughness(
             Power: ctx => ctx.PermanentsYouControl(CardType.Creature).Count(CharacteristicContext.IsColorless)));
 
-        // ----------------------------------------------------------------
-        // Ingest — CR 702.115 / CR 510 / CR 603.1.
-        //   "Whenever this creature deals combat damage to a player, that
-        //    player exiles the top card of their library."
-        // The predicate captures the damaged player off the event; the effect
-        // exiles the top of that player's library (empty-library no-op —
-        // CR 120.3). Same combat-damage-to-a-player shape as Ragavan minus the
-        // Treasure / may-cast grant.
-        // ----------------------------------------------------------------
-        Player? capturedDamaged = null;
-
-        var ingestEffect = Effect.WithContext(
-            $"{CardName}: damaged player exiles the top card of their library (Ingest)",
-            rc =>
-            {
-                var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                var victim = capturedDamaged;
-                if (victim == null) return;
-
-                var top = victim.Zones.Library.GetCards().FirstOrDefault();
-                if (top == null) return; // empty library — SBAs own the loss
-
-                if (zoneServiceInPlay != null)
-                {
-                    zoneServiceInPlay.MoveCard(top, ZoneType.Library, ZoneType.Exile, victim);
-                }
-                else
-                {
-                    victim.Zones.Library.RemoveCard(top);
-                    victim.Zones.Exile.AddCard(top);
-                    top.SetZone(ZoneType.Exile);
-                }
-            });
-
-        var ingestTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: new EventTriggerCondition<CombatDamageDealtEvent>((e, _) =>
-            {
-                if (!ReferenceEquals(e.Source, abilitySource)) return false;
-                if (e.TargetPlayer == null) return false;
-                capturedDamaged = e.TargetPlayer;
-                return true;
-            }),
-            effects: new IEffect[] { ingestEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
+        // CR 702.115a — ingest, the one trigger the keyword stands for (#5983).
+        var ingestTrigger = KeywordTriggers.Build(IngestKeyword, card, owner);
         card.AddAbility(ingestTrigger);
         triggers?.RegisterTriggeredAbility(ingestTrigger);
 

@@ -22,6 +22,8 @@ dotnet run --project Majik.Console -- export-modern-cards <path-to-bulk-file> \
 
 For text-built permanents with multiple printed activations and no authoritative factory, `OracleActivatedAbilityBinder.BindPrinted` reads each unconditional pump or keyword activation separately (CR 113.2c, 602.1). A line accepted by the activated-frame grammar builds the same cost, targets and effect as a definition. The printed line labels the choice, including when two choices share a mana cost. The self-pump reader also handles restrictions and calculated values outside the grammar. Zone and keyword binders supply abilities such as channel, saddle and unearth alongside these choices.
 
+The text binder of triggered abilities (`OracleTriggeredAbilityBinder`) reads only a card's own abilities, `LineSplitter.OwnAbilityText` (#5983): reminder text is no ability (CR 207.2a), a quoted ability belongs to the object it is given to, and a line of a section (a later Class level, a level band, a Saga chapter, a Case part, a mode cost) holds only in its state. A keyword that was only in reminder text is bound from its keyword line (`KeywordTriggers`). `QuotedAndReminderTriggerGuardTests` holds this over the pool.
+
 ## Legality is per format
 
 Each row carries Scryfall's `legalities` per format (`CardEntity.Legalities`; read it through `LegalityIn(GameFormat)`). A game has a format (`GameOptions.Format`, `GameFacade.Format`; Modern by default). Legality is deck construction: `Majik.Core.Rules.DeckValidator` checks it and `Majik.Core.Api.DeckCheck`, which a client runs before building a game, adds the cards the engine cannot play. `GameFacade.Create` checks no deck and no rule of play refuses a card for its legality.
