@@ -236,6 +236,7 @@ public sealed class ActivatedLootAdversarialTests
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, seat);
         var source = ScenarioKit.Steal(game, game.Alice, game.Bob, OneDraw);
+        source.ClearSummoningSickness();
         var old = game.Place(game.Bob, "Memnite", ZoneType.Hand);
         var top = game.Bob.Zones.Library.GetCards().First();
         game.Script(game.Bob).QueueFromHand(old);
@@ -266,6 +267,7 @@ public sealed class ActivatedLootAdversarialTests
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, seat);
         var source = ScenarioKit.Steal(game, game.Alice, game.Bob, OneDraw);
+        source.ClearSummoningSickness();
         var old = game.Place(game.Bob, "Memnite", ZoneType.Hand);
         if (resolves) game.Script(game.Bob).QueueFromHand(old);
         var drawn = game.Record<CardDrawnEvent>();
