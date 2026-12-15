@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Fleetwing	hash	5eb0f25407163ae6	
+Aven Fleetwing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Soldier 2/2
+Aven Fleetwing	1	family:combat-keyword(flying)	Flying
+Aven Fleetwing	2	family:static-keyword(hexproof)	Hexproof

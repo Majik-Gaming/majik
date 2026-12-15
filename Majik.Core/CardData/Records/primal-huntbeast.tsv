@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primal Huntbeast	hash	d800d8459069f50b	
+Primal Huntbeast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Beast 3/3
+Primal Huntbeast	1	family:static-keyword(hexproof)	Hexproof

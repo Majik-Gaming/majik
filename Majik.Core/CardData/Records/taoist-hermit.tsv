@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taoist Hermit	hash	8547e3656a12cf94	
+Taoist Hermit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Mystic 2/2
+Taoist Hermit	1	family:static-keyword(hexproof)	Hexproof
