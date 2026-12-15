@@ -106,8 +106,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
     internal static DefinedEffect? Latest(ContinuousEffectsService service, Permanent permanent, bool asEntering = false) =>
         service.HasRegisteredCopyEffect ? LatestOf(service, permanent, asEntering) : null;
 
-    // Apart from Latest so that a game with no copy effect allocates nothing: every read of a static
-    // ability's marker asks, and the lambda's closure over asEntering is made on entry to its method.
+    // Every read of a static ability's marker asks this, so it walks the list and allocates nothing.
     private static DefinedEffect? LatestOf(ContinuousEffectsService service, Permanent permanent, bool asEntering)
     {
         DefinedEffect? latest = null;

@@ -783,7 +783,7 @@ public class SnapshotReplayTests
         }
     }
 
-    // CR 702.54a, 702.54b — replay reconstructs both readings from the damage event.
+    // CR 702.54a, 702.54b â€” replay reconstructs both readings from the damage event.
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 2)]

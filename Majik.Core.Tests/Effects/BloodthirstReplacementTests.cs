@@ -25,7 +25,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Effects;
 
-/// <summary>CR 702.54 — Bloodthirst on the real damage and battlefield entry paths.</summary>
+/// <summary>CR 702.54 â€” Bloodthirst on the real damage and battlefield entry paths.</summary>
 [Trait("Category", "Guard")]
 public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDisposable
 {
@@ -242,6 +242,26 @@ public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDis
         Counters(donor).Should().Be(9);
     }
 
+    // CR 702.54 â€” a pool card's copy is built as the card, so its marker must be there exactly once.
+    [Theory]
+    [InlineData("Bloodrage Vampire", 1)]
+    [InlineData("Gorehorn Minotaurs", 2)]
+    [InlineData("Petrified Wood-Kin", 3)]
+    public async Task TokenAndSpellCopiesOfAPoolCardCountOnceForTheirOwnController(string name, int expected)
+    {
+        var spell = _game.PushSpell(_game.Alice, (Card)_game.Game.CreateCard(_game.Alice, name));
+        await SpellCopier.PushCopyAsync(ResolutionContext.For(_game.Bob, null, _game.Context(), null),
+            _game.Services.Stack, spell, _game.Bob);
+        Deal(_game.Alice, 3, _game.Place(_game.Carol, "Grizzly Bears"));
+        await _game.ResolveAsync();
+
+        var original = (Permanent)_game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == name);
+        Counters(original).Should().Be(0);
+        Counters(_game.Bob.Zones.Battlefield.GetCards().Single(c => c.Name == name)).Should().Be(expected);
+        Counters(TokenFactory.CreateCopies(original, _game.Alice).Single()).Should().Be(0);
+        Counters(TokenFactory.CreateCopies(original, _game.Bob).Single()).Should().Be(expected);
+    }
+
     [Fact]
     public async Task LosingTheAbilityInTheProspectiveViewStopsTheReplacement()
     {
@@ -268,7 +288,7 @@ public sealed class BloodthirstReplacementTests(ITestOutputHelper output) : IDis
         Counters(donor).Should().Be(0, "becoming a copy is not an entry");
     }
 
-    // CR 400.7a, 702.54c — the spell grant that follows counts once, as does every surviving instance.
+    // CR 400.7a, 702.54c â€” the spell grant that follows counts once, as does every surviving instance.
     [Theory]
     [InlineData(false, 13)]
     [InlineData(true, 11)]
