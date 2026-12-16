@@ -98,6 +98,12 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>What a done record's proof says of a reading.</summary>
     public virtual string Cite(LineReading node) => $"{CardRecords.FamilyProofPrefix}{node.Family}({node.Parameters})";
 
+    /// <summary>Read each face-qualified wording once when resolving a citation. Occurrence counts
+    /// belong to the record and installed operations, since one citation can describe identical lines.</summary>
+    protected IEnumerable<LineReading> ReadDistinctPrintedLines(CardEntity card) =>
+        PrintedLines.Of(card).Select(line => line.RecordText).Distinct(StringComparer.Ordinal)
+            .Select(text => ReadLine(text, card)).OfType<LineReading>();
+
     /// <summary>The reading a citation stands for, as the card has it, or null when it is not a citation of this
     /// family or its parameters are ones the family does not read.</summary>
     public virtual LineReading? Uncite(string citation, CardEntity? card = null)

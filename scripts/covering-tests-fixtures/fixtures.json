@@ -1,6 +1,79 @@
 {
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
+   {
+    "name": "6312-deleted-definition",
+    "synthetic": true,
+    "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
+    ]
+   },
+   {
+    "name": "6312-renamed-definition",
+    "synthetic": true,
+    "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
+     "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
+    ]
+   },
+   {
+    "name": "6312-binder",
+    "synthetic": true,
+    "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
+    ]
+   },
+   {
+    "name": "6312-json-interpreter",
+    "synthetic": true,
+    "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
+    "expect": [
+     {
+      "project": "Majik.Core.Api.Tests",
+      "class": "DoneRecords.ConstructedLineGuardTests",
+      "methods": [
+       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+      ],
+      "via": "path"
+     }
+    ],
+    "paths": [
+     "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
+    ]
+   },
   {
    "name": "pr6231-c022a807e",
    "pr": 6231,
@@ -741,8 +814,8 @@
    "head": "c942886cb6da67bad99731e7b555de898ea0bc1b",
    "digest": "c565ec0e82739ae688b3c43bb6d303ae189533bfbcdc3fc3892ffc09cadb7233",
    "logged": false,
-   "budget": 240,
-   "note": "A keyword family and its generated records, as #6149 merged.",
+   "budget": 242,
+   "note": "A keyword family and its generated records, as #6149 merged. Includes the 2.809 s recorded for the constructed-line guard added by #6312.",
    "touched": [
     {
      "project": "Majik.Core.Api.Tests",

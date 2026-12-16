@@ -1,3 +1,5 @@
+using Majik.Core.CardData;
+
 namespace Majik.Core.Game;
 
 /// <summary>One contained fault: what went wrong and where.</summary>
@@ -16,9 +18,14 @@ public sealed class FaultCollector : IDisposable
     private readonly List<ContainedFault> _faults = new();
     private bool _closed;
 
-    internal FaultCollector(FaultCollector? outer) => Outer = outer;
+    internal FaultCollector(FaultCollector? outer, ConstructionAudit? construction = null)
+    {
+        Outer = outer;
+        Construction = construction ?? outer?.Construction;
+    }
 
     internal FaultCollector? Outer { get; }
+    internal ConstructionAudit? Construction { get; }
 
     /// <summary>The faults so far, in the order they were reported.</summary>
     public IReadOnlyList<ContainedFault> Faults

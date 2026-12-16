@@ -53,7 +53,7 @@ public static class TargetFilters
         // "creature" — control is locked at announcement (CR 601.2c) and not
         // re-checked unless the printed effect says so.
         var controlScope = ControlScopeOf(normalized);
-        return TargetRequest.For(
+        var request = TargetRequest.For(
                 TargetSpec.Matching(
                     description,
                     (predicate, controlScope),
@@ -64,6 +64,9 @@ public static class TargetFilters
                     },
                     min: optional ? 0 : 1),
                 intent);
+        if (ConstructionAudit.Current is { } audit && normalized == "creature" && verb == "tap" && !optional)
+            audit.RecordJsonTarget(request, TargetSpec.Creature());
+        return request;
     }
 
     private enum ControlScope { Any, YouControl, YouDontControl, OpponentPlayer }

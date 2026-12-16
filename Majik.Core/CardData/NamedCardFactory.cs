@@ -60,6 +60,7 @@ public static partial class NamedCardFactory
         card?.SetOwner(ctx.Owner);
         if (card is Permanent { PrintedBuild: null } permanent)
             permanent.PrintedBuild = new FactoryBuild(name, WithEffects: false, WithContext: true, ctx.Entity);
+        ConstructionAudit.Current?.RecordRoute(card, "context factory");
         return card;
     }
 
@@ -107,6 +108,7 @@ public static partial class NamedCardFactory
                 }
                 if (withEffects is Permanent { PrintedBuild: null } permanent)
                     permanent.PrintedBuild = new FactoryBuild(name, WithEffects: true);
+                ConstructionAudit.Current?.RecordRoute(withEffects, "named factory");
                 return withEffects;
             }
         }
@@ -157,6 +159,7 @@ public static partial class NamedCardFactory
         }
         if (card is Permanent { PrintedBuild: null } single)
             single.PrintedBuild = new FactoryBuild(name, WithEffects: false);
+        ConstructionAudit.Current?.RecordRoute(card, "named factory");
         return card;
     }
 

@@ -111,39 +111,16 @@ public static class PrintedStructure
 
     private static IReadOnlyDictionary<string, Result> CompareThePool()
     {
-        // Building the pool reports a fault for each flashback cost the engine cannot pay;
-        // that is no test's: the work runs where no test's flow can see it.
-        using var _ = ExecutionContext.SuppressFlow();
-        return Task.Run(() =>
+        var repo = EmbeddedCardRepository.Shared;
+        var results = new Dictionary<string, Result>(StringComparer.Ordinal);
+        var pool = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
+        NamedDeckBuild.Visit(pool, (row, canonical, built, owner) =>
         {
-            var repo = EmbeddedCardRepository.Shared;
-            var results = new Dictionary<string, Result>(StringComparer.Ordinal);
-            var pool = repo.Search(null, implementedOnly: false, limit: int.MaxValue);
-            var oracleRows = pool.Where(row => row.Layout != "reversible_card").ToLookup(row => row.OracleId);
-            foreach (var chunk in pool.Chunk(2000))
-            {
-                // The cards as a player's game builds them: one card for each shell in the library, in deck order.
-                var shells = chunk.Select(DeckCardShellBuilder.Build).ToList();
-                var table = new List<SeatSetup>
-                {
-                    new("deck check", shells),
-                    new("opponent", Array.Empty<ICard>()),
-                };
-                using var facade = GameFacade.Create(new GameSetup(table, repo, new GameOptions { UnprovedCardsArePlayable = false }));
-                var built = facade.Seats[0].Zones.GetZone(ZoneType.Library).GetCards().ToList();
-                if (built.Count != chunk.Length)
-                    throw new InvalidOperationException($"The pool check built {built.Count} cards for {chunk.Length} names.");
-                for (var i = 0; i < chunk.Length; i++)
-                {
-                    var row = chunk[i];
-                    var canonical = row.Layout == "reversible_card" ? oracleRows[row.OracleId].Single() : row;
-                    var runtime = Compare(row, built[i], facade.Seats[0]);
-                    var physical = ComparePrint(canonical, (built[i] as Card)?.PrintedDefinition);
-                    results.Add(row.Name, runtime with { Differences = [.. runtime.Differences, .. physical] });
-                }
-            }
-            return (IReadOnlyDictionary<string, Result>)results;
-        }).GetAwaiter().GetResult();
+            var runtime = Compare(row, built, owner);
+            var physical = ComparePrint(canonical, (built as Card)?.PrintedDefinition);
+            results.Add(row.Name, runtime with { Differences = [.. runtime.Differences, .. physical] });
+        }, audit: false);
+        return results;
     }
 
     // ── comparison ──────────────────────────────────────────────────────
@@ -238,22 +215,15 @@ public static class PrintedStructure
             if (registrations.OfType<TriggeredAbility>().Any(ability => ability.Effects is [PrintedFlipFaces.BoundTrigger bound]
                     && frames.Contains(bound.Frame with { SourceParagraph = null }))) return null;
             if (registrations.OfType<ActivatedAbility>().Any(ability => ability.Definition is ActivatedAbilityDef definition
-                    && ability.Effects is [ActivatedAbilityDef.BoundEffect bound] && bound.Node == definition.Effect
-                    && ability.Costs.Count == definition.Costs.Count && ability.IsSorcerySpeed == definition.Timing.SorcerySpeed
-                    && ability.OnceEachTurn == (definition.Timing.OnceEachTurn || definition.Boast)
-                    && ability.CanActivateCheckCtx == definition.Timing.Gate
+                    && InstalledActivation.Difference(definition, ability) is null
                     && frames.OfType<PrintedTransformCreatureFaces.PrintedActivation>().Any(frame => frame.Ability == definition))) return null;
             return line;
         }
 
         foreach (var ability in registrations.OfType<ActivatedAbility>())
         {
-            if (ability.Definition is not ActivatedAbilityDef node
-                || ability.Effects is not [ActivatedAbilityDef.BoundEffect bound]
-                || bound.Node != node.Effect || ability.Costs.Count != node.Costs.Count
-                || ability.IsSorcerySpeed != node.Timing.SorcerySpeed
-                || ability.CanActivateCheckCtx != node.Timing.Gate
-                || ability.OnceEachTurn != (node.Timing.OnceEachTurn || node.Boast)) continue;
+            if (ability.Definition is not ActivatedAbilityDef node || InstalledActivation.Difference(node, ability) is not null)
+                continue;
             if (node == Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, printed, out _)) return null;
             if (node is { Costs: [CostDef.Mana mana], Effect: EffectDef.TransformSelf, Targets.Count: 0 }
                 && node.Timing == TimingDef.AnyTime

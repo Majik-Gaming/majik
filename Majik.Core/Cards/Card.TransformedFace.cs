@@ -88,6 +88,15 @@ public partial class Card
     internal bool HasAbilitiesOnFace(int ordinal) =>
         (ordinal == 0 ? _frontFaceAbilities : _backFaceAbilities) is { Count: > 0 };
 
+    internal bool OnPrintedFace(IAbility ability, int face, out FaceParagraph? paragraph)
+    {
+        paragraph = null;
+        return (face == 0 ? _frontFaceAbilities : _backFaceAbilities)?.TryGetValue(ability, out paragraph) == true;
+    }
+
+    internal SectionGate? PrintedSectionGate(IAbility ability) =>
+        _sectionAbilities?.TryGetValue(ability, out var gate) == true ? gate : null;
+
     internal int UpFaceOrdinal => PrintedDefinition?.Layout == Layout.Flip
         ? this is Permanent { IsFlipped: true } ? 1 : 0
         : _mdfcState?.IsBackFace == true ? 1 : 0;

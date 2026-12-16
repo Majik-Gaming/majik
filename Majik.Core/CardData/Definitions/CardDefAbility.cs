@@ -139,7 +139,7 @@ public sealed class CardDefActivatedAbility : CardDefAbility
         // ActivationPipeline collects them via the shared
         // TargetCollection pipeline (CR 602.2b) and stamps ChosenTargets that
         // the effects read at resolution.
-        return new ActivatedAbility(
+        var ability = new ActivatedAbility(
             source: card,
             controller: controller,
             costs: costs,
@@ -155,6 +155,8 @@ public sealed class CardDefActivatedAbility : CardDefAbility
             // ability of an imprinted creature this way rather than re-parsing
             // its oracle text.
             rebindSafe: true);
+        ConstructionAudit.Current?.RecordJsonActivation(ability, costs, effects, requests, SorcerySpeed);
+        return ability;
     }
 }
 
