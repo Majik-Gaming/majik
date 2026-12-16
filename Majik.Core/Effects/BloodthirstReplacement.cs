@@ -27,7 +27,7 @@ internal sealed class BloodthirstReplacement(Permanent card, int amount, object 
         {
             Parameter = value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "X",
             FromCardData = fromCardData,
-            FromNumberedKeywordGrant = granted,
+            FromCountedGrant = granted,
         };
     }
 
@@ -122,7 +122,7 @@ internal sealed class BloodthirstReplacement(Permanent card, int amount, object 
             {
                 var ordinal = 0;
                 foreach (var ability in card.BloodthirstMarkersOnEntryFace(move.EnteringFaceOrdinal))
-                    if (ability is KeywordAbility marker && IsMarker(marker) && !marker.FromNumberedKeywordGrant)
+                    if (ability is KeywordAbility marker && IsMarker(marker) && !marker.FromCountedGrant)
                         Add(marker.Arg, new(card.Ref, default, false, ordinal++));
                 return;
             }

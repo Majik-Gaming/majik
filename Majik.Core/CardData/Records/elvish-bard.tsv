@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Bard	hash	82f9e4e6d0ed2eca	
+Elvish Bard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Elf Shaman Bard 2/4
+Elvish Bard	1	family:combat-declaration(all-able)	All creatures able to block this creature do so.
