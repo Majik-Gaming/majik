@@ -125,8 +125,8 @@ public static class FearOfFallingFactory
                 target.ActiveEffects.Register(pump);
                 target.ActiveEffects.Register(loseFlying);
 
-                // A game ends both at the untap step; a caller with only a bus
-                // ends them on the controller's next turn-start.
+                // A game ends both as that turn begins (TurnDriver's sweep). A caller
+                // with only a bus ends them on the controller's next turn-start.
                 if (eventBusInPlay != null)
                 {
                     Action<TurnStartedEvent>? handler = null;

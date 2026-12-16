@@ -291,6 +291,87 @@ public sealed class NextTurnExpiryInAGameTests
     }
 
     [Fact]
+    public async Task AnEffectMadeAsAnotherEndsAtTheBoundaryLastsUntilTheNextTurnAfterIt()
+    {
+        var t = LiveTable.Create(new Seat(), new Seat(Battlefield: ["Hill Giant"]));
+        using var facade = t.Facade;
+        var giant = (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Hill Giant");
+        var effects = facade.Services.Effects;
+        var starts = new List<bool>();
+        var creationTurn = 0;
+        facade.EventBus.Subscribe<TurnStartedEvent>(_ =>
+            starts.Add(effects.HasRestriction(giant, CombatRestriction.CannotAttack)));
+
+        await t.RunAsync(t.InMain(() =>
+        {
+            effects.Register(RuleEffects.WhenItEnds(() =>
+            {
+                var next = RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotAttack, giant, t.Alice);
+                effects.Register(next);
+                creationTurn = next.CreatedOnTurn;
+            }).UntilNextTurnOf(t.Alice));
+            return null;
+        }), maxTurns: 5);
+
+        t.Problems.Should().BeEmpty();
+        creationTurn.Should().Be(3, "the turn is stamped before anything ends at its boundary");
+        starts.Should().Equal(false, false, true, true, false);
+    }
+
+    [Fact]
+    public async Task ADuringYourTurnEffectAppliesToTheFirstObserverOfTheTurn()
+    {
+        // CR 500.1 — an observer runs before every subscriber, the effects service included.
+        var t = LiveTable.Create(new Seat(Battlefield: ["Skophos Reaver"]), new Seat());
+        using var facade = t.Facade;
+        var reaver = (Creature)t.In(t.Alice, ZoneType.Battlefield, "Skophos Reaver");
+        var powers = new List<int>();
+        facade.EventBus.SubscribeObserver(e =>
+        {
+            if (e is TurnStartedEvent) powers.Add(reaver.Power);
+        });
+
+        await t.RunAsync(_ => null, maxTurns: 3);
+
+        t.Problems.Should().BeEmpty();
+        powers.Should().Equal(4, 2, 4);
+    }
+
+    [Fact]
+    public async Task TheLiveGameAndAForkEndTheSameEffectsInTheSameOrder()
+    {
+        var t = LiveTable.Create(new Seat(), new Seat(Battlefield: ["Hill Giant", "Grizzly Bears"]));
+        using var facade = t.Facade;
+        var giant = (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Hill Giant");
+        var bears = (Permanent)t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var effects = facade.Services.Effects;
+        SandboxGame? fork = null;
+        var live = new List<string>();
+        var forked = new List<string>();
+        static string Name(ContinuousEffectRemovedEvent e) =>
+            $"{e.Effect.Layer} {e.Effect.Timestamp} {e.Effect.SimAnchorPermanent?.Name}";
+        facade.EventBus.Subscribe<ContinuousEffectRemovedEvent>(e => live.Add(Name(e)));
+
+        await t.RunAsync(t.InMain(() =>
+        {
+            effects.Register(PtEffects.PumpUntilNextTurnOf(bears, -1, 0, t.Alice));
+            effects.Register(RuleEffects.CantUntilNextTurnOf(CombatRestriction.CannotAttack, giant, t.Alice));
+            effects.Register(AbilityEffects.GrantUntilNextTurnOf(giant, t.Alice, "Hexproof"));
+            effects.Register(PtEffects.PumpUntilNextTurnOf(giant, -1, 0, t.Bob));
+            fork = Copy(facade.Game);
+            return null;
+        }), maxTurns: 3);
+        t.Problems.Should().BeEmpty();
+        fork!.Game.Services.EventBus.Subscribe<ContinuousEffectRemovedEvent>(e => forked.Add(Name(e)));
+        using (fork.Driver.Open())
+            await fork.ResumeAsync(PhaseStateType.PostCombatMain, fork.Game.Players[0], 1, 3);
+
+        live.Should().HaveCount(4);
+        live[0].Should().StartWith("PT_Modify").And.EndWith("Hill Giant", "Bob's turn comes first");
+        forked.Should().Equal(live);
+    }
+
+    [Fact]
     public async Task ReplayOfAResolvedAnimationExpiresAtTheSameStartAndHasTheSamePosition()
     {
         const int seed = 6324;
