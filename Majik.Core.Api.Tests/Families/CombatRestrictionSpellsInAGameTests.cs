@@ -325,6 +325,122 @@ public sealed class CombatRestrictionSpellsInAGameTests
                 .Should().Be(!cannotBlock.Contains(blocker) && !cannotBeBlocked.Contains(attacker), "CR 509.1b");
     }
 
+    /// <summary>The first pick of a counted slot leaving does not take the rest with it (CR 608.2b).</summary>
+    [Fact]
+    public async Task TheFirstPickLeavingLeavesTheOthersRestricted()
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var gone = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var bobs = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var carols = (Permanent)game.Place(game.Carol, "Hill Giant");
+        await CastAt(game, "Panic Attack", "RCC", gone, bobs, carols);
+        ScenarioKit.Leave(game, gone, ZoneType.Exile);
+        await game.ResolveAsync();
+
+        HasRestriction(game, gone, block: true).Should().BeFalse("CR 608.2b");
+        HasRestriction(game, bobs, block: true).Should().BeTrue("CR 608.2b");
+        HasRestriction(game, carols, block: true).Should().BeTrue("CR 608.2b");
+    }
+
+    /// <summary>"You may choose new targets for the copy" replaces each pick of a counted slot (CR 707.10c).</summary>
+    [Fact]
+    public async Task ACopyWithNewTargetsRestrictsThoseAndTheSpellItsOwn()
+    {
+        using var game = new TestGame();
+        var creatures = Enumerable.Range(0, 5).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
+        await CastAt(game, "Panic Attack", "RCC", creatures[0], creatures[1]);
+        var spell = game.Services.Stack.GetAll().Single();
+        var reverberate = game.Place(game.Alice, ScenarioKit.SpellCopier, ZoneType.Hand);
+        game.AddMana(game.Alice, "RR");
+        game.Script(game.Alice).QueueTargets([spell]);
+        foreach (var pick in creatures[2..4]) game.Script(game.Alice).QueueTargets([pick]);
+        (await game.CastAsync(game.Alice, reverberate)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creatures.Select(c => HasRestriction(game, c, block: true)).Should().Equal([true, true, true, true, false], "CR 707.10c");
+    }
+
+    /// <summary>Evasion given once blockers are declared undoes no block (CR 509.1h).</summary>
+    [Fact]
+    public async Task InfiltrateAfterBlocksLeavesTheBlock()
+    {
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var blocker = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var infiltrate = game.Place(game.Alice, "Infiltrate", ZoneType.Hand);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.AddMana(game.Alice, "U");
+            return new PriorityAction.CastSpell(infiltrate, []);
+        });
+        game.Script(game.Alice).QueueTargets([attacker]);
+
+        var fought = await CombatKeywordLinesInAGameTests.Fight(game, game.Alice, [attacker], (blocker, attacker));
+
+        infiltrate.Zone.Should().Be(ZoneType.Graveyard, "the spell resolved after blocks");
+        fought.Blocked(blocker, attacker).Should().BeTrue("CR 509.1h");
+        fought.DealtBy(attacker, game.Bob).Should().Be(0);
+    }
+
+    /// <summary>Both instructions read one slot, so a target that stopped matching its printed words gets neither (CR 608.2b).</summary>
+    [Fact]
+    public async Task ATargetTakenByAnotherPlayerGetsNeitherInstruction()
+    {
+        using var game = new TestGame();
+        var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        await CastAt(game, "Stealth Mission", "2U", target);
+        game.Services.Effects.Register(ControlEffects.Gain(target, game.Bob));
+        await game.ResolveAsync();
+
+        target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0, "CR 608.2b");
+        HasRestriction(game, target, block: false).Should().BeFalse("CR 608.2b");
+    }
+
+    /// <summary>The power limit of Break Through the Line is checked once, as the ability starts to resolve (CR 608.2b).</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APowerLimitGatesBothInstructionsOnlyAsTheAbilityResolves(bool grownInResponse)
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Break Through the Line");
+        var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.AddMana(game.Alice, "R");
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single(), target)).Should().BeTrue();
+        void Grow() => game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(target, 1, 0));
+        if (grownInResponse) Grow();
+        await game.ResolveAsync();
+        if (!grownInResponse) Grow();
+
+        CombatAbilities.HasKeyword(target, "Haste").Should().Be(!grownInResponse);
+        HasRestriction(game, target, block: false).Should().Be(!grownInResponse, "CR 608.2b, 611.2c");
+    }
+
+    /// <summary>An ability that names its own card reaches no new object (CR 400.7).</summary>
+    [Fact]
+    public async Task CephalidInkshrouderReturningInResponseGetsNeitherInstruction()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Cephalid Inkshrouder");
+        game.Place(game.Alice, "Forest", ZoneType.Hand);
+        (await game.ActivateAsync(game.Alice, source.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        ScenarioKit.Leave(game, source, ZoneType.Exile);
+        game.Enter(game.Alice, source);
+        await game.ResolveAsync();
+
+        source.Zone.Should().Be(ZoneType.Battlefield);
+        CombatAbilities.HasKeyword(source, "Shroud").Should().BeFalse("CR 400.7");
+        HasRestriction(game, source, block: false).Should().BeFalse("CR 400.7");
+    }
+
+    private static async Task CastAt(TestGame game, string name, string mana, params Permanent[] picks)
+    {
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        game.Script(game.Alice).QueueTargets(picks);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, []))).Should().BeTrue(name);
+    }
+
     private static Card Paragraph(TestGame game, string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;

@@ -75,7 +75,7 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
             if (source == ScryfallCardFactory.SpellDefinitionSource.None) notCastable.Add(e.Name);
         }
 
-        // #6236: the owner asked to retire the two substring restriction templates.
+        // #6236 retires the two substring restriction templates (its acceptance criteria).
         // These cards were already refused by the game's proof gate. They need a
         // second spell paragraph (#5399), discover, or two independent clauses (#6240).
         string[] retiredLossyBindings = ["Blow Your House Down", "Daring Discovery", "Enter the Enigma", "Seismic Shift"];
