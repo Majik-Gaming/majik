@@ -31,13 +31,14 @@ internal static class LiveDefinition
     };
 
     /// <summary>Whether <see cref="Matches"/> can read this whole filter from the live game.</summary>
-    public static bool Supports(ObjectFilter? filter) => filter switch
+    public static bool Supports(ObjectFilter? filter, bool inAttackRule = false) => filter switch
     {
-        ObjectFilter.And f => Supports(f.A) && Supports(f.B),
-        ObjectFilter.Or f => Supports(f.A) && Supports(f.B),
-        ObjectFilter.Not f => Supports(f.A),
-        ObjectFilter.WithAttached f => Supports(f.Attachment),
-        ObjectFilter.YouControlOne f => Supports(f.Matching),
+        ObjectFilter.And f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
+        ObjectFilter.Or f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
+        ObjectFilter.Not f => Supports(f.A, inAttackRule),
+        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule),
+        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule),
+        ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule) && Supports(f.Condition, inAttackRule),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -49,6 +50,17 @@ internal static class LiveDefinition
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost => true,
+        _ => false,
+    };
+
+    internal static bool ReadsDefendingPlayer(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => ReadsDefendingPlayer(f.A) || ReadsDefendingPlayer(f.B),
+        ObjectFilter.Or f => ReadsDefendingPlayer(f.A) || ReadsDefendingPlayer(f.B),
+        ObjectFilter.Not f => ReadsDefendingPlayer(f.A),
+        ObjectFilter.WithAttached f => ReadsDefendingPlayer(f.Attachment),
+        ObjectFilter.YouControlOne f => ReadsDefendingPlayer(f.Matching),
+        ObjectFilter.ReadAs f => f.Who == PlayerRef.DefendingPlayer || ReadsDefendingPlayer(f.Condition),
         _ => false,
     };
 
@@ -66,6 +78,7 @@ internal static class LiveDefinition
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
         ObjectFilter.SourceIsAttached => scope.Source?.AttachedTo is not null,
         ObjectFilter.YouControlOne f => YouControl(f.Matching, scope),
+        ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
         ObjectFilter.DevotionBelow f => Devotion.To(scope.You, f.Colors.AsSpan()) < f.Threshold,
@@ -116,6 +129,22 @@ internal static class LiveDefinition
         ObjectFilter.SharesTypeWithHost => SharesCreatureType(scope.HostOfSource, obj),
         _ => throw Refused(filter),
     };
+
+    private static Player? PlayerFor(PlayerRef who, in LiveScope scope)
+    {
+        if (who == PlayerRef.DefendingPlayer)
+            return scope.DefendingPlayer ?? throw new InvalidOperationException("The defending player requires an attack declaration.");
+        if (scope.You?.Ref == who) return scope.You;
+        if (scope.You?.Game?.Players is { } players)
+        {
+            for (var i = 0; i < players.Count; i++)
+                if (players[i].Ref == who) return players[i];
+            return null;
+        }
+        foreach (var player in scope.Players)
+            if (player.Ref == who) return player;
+        return null;
+    }
 
     private static bool AnyMatches(IReadOnlyList<Permanent> attachments, ObjectFilter filter, in LiveScope scope)
     {

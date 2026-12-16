@@ -34,12 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///       Cyclops' own <see cref="Creature.ActiveEffects"/> (Layer 7c +P/+T,
 ///       end-of-turn-expirable per CR 514.2) — same shape as
 ///       <see cref="WeeDragonautsFactory"/>'s +2/+0, here +3/+0;
-///     * sets <see cref="Creature.CanAttackAsThoughItDidntHaveDefenderThisTurn"/>
-///       = true so the Defender can't-attack rule (CR 702.3b) is relaxed for
-///       this creature for the rest of the turn (CR 508.1a — "can attack this
-///       turn as though it didn't have defender"). The flag is cleared at
-///       cleanup (CR 514.2); the creature still HAS the defender keyword, it is
-///       merely permitted to be declared as an attacker.
+///     * registers the permission through RuleEffects for the rest of the turn (CR 702.3b, 514.2).
 ///   Each instant/sorcery cast stacks the +3/+0 additively (multiple Layer 7c
 ///   effects all apply — CR 613) and re-asserts the attack permission.
 ///
@@ -49,9 +44,7 @@ namespace Majik.Core.CardData.Factories;
 ///   rider are attached for shape observability, but without a
 ///   <see cref="TriggerManager"/> the bus won't fire it and without a
 ///   <see cref="ContinuousEffectsService"/> on
-///   <see cref="Creature.ActiveEffects"/> the pump body silently no-ops on
-///   execute (the attack-permission flag is still set — it lives on the
-///   Creature, not the effects service). This is the overload
+///   <see cref="Creature.ActiveEffects"/> its effects cannot be registered. This is the overload
 ///   <see cref="NamedCardFactory"/> dispatches to.
 /// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/>
 ///   — fully wired. Cast rider registered with <paramref name="triggers"/>;
@@ -140,11 +133,7 @@ public static class NivixCyclopsFactory
                 abilitySource.ActiveEffects?.Register(
                     PtEffects.PumpUntilEndOfTurn(abilitySource, PumpPower, PumpToughness));
 
-                // CR 508.1a relaxation — permit attacking as though no defender
-                // for the rest of the turn. The flag lives on the Creature, so
-                // it is set even when no effects service is wired. Cleared at
-                // cleanup (CR 514.2).
-                abilitySource.CanAttackAsThoughItDidntHaveDefenderThisTurn = true;
+                abilitySource.ActiveEffects?.Register(RuleEffects.AttacksAsThoughNoDefenderThisTurn(abilitySource));
             });
 
         var riderTrigger = new TriggeredAbility(

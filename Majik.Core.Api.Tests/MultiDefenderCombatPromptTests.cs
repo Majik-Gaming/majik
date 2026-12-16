@@ -4,9 +4,15 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Random;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -33,9 +39,9 @@ public class MultiDefenderCombatPromptTests
             permanents.Concat(Enumerable.Repeat("Wastes", 20)).Select(Shell).ToList());
         var facade = GameFacade.Create(new GameSetup(
             [
-                Seat("Alice", "Juggernaut", "Grizzly Bears", "Savannah Lions"),
+                Seat("Alice", "Juggernaut", "Grizzly Bears", "Savannah Lions", "Gladecover Scout"),
                 Seat("Bob", "Hill Giant"),
-                Seat("Carol", "Jace Beleren", "Hill Giant"),
+                Seat("Carol", "Jace Beleren", "Hill Giant", "Island"),
                 Seat("Dave"),
             ],
             Repo,
@@ -59,8 +65,12 @@ public class MultiDefenderCombatPromptTests
         var walker = Put(carol, "Jace Beleren");
         var bobsBlocker = Put(bob, "Hill Giant");
         var carolsBlocker = Put(carol, "Hill Giant");
-        facade.Game.Services.AttackRestrictions.Register(new CantAttackRestriction(
-            (c, d) => c.InstanceId == juggernaut.InstanceId && ReferenceEquals(d, bob)));
+        Put(carol, "Island");
+        RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any,
+                !ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island))))
+            .Materialize(new FrameBuildContext((Permanent)juggernaut, 0, facade.Game.Services.Effects));
+        RuleEffects.StaticForbidsAttack(Selector.Source, AttackedKinds.Any, ObjectFilter.Any)
+            .Materialize(new FrameBuildContext((Permanent)Put(alice, "Gladecover Scout"), 0, facade.Game.Services.Effects));
 
         PromptDto? attackPrompt = null;
         var blockers = new List<Guid>();
@@ -113,12 +123,14 @@ public class MultiDefenderCombatPromptTests
         await game;
 
         problems.Should().BeEmpty();
-        refusals.Should().ContainSingle().Which.Should().Contain("802.3a");
+        refusals.Should().ContainSingle().Which.Should().Contain("508.1c").And.Contain("Juggernaut")
+            .And.Contain("Bob").And.Contain("Island");
 
         var options = attackPrompt!.AttackOptions!.ToDictionary(o => o.AttackerId);
         options[bears.InstanceId].DefenderIds.Should().Equal(bob.Id, carol.Id, walker.InstanceId, dave.Id);
-        options[juggernaut.InstanceId].DefenderIds.Should().Equal(carol.Id, walker.InstanceId, dave.Id);
-        options[juggernaut.InstanceId].RequirementsByDefender.Should().Equal(1, 1, 1);
+        options.Should().HaveCount(3);
+        options[juggernaut.InstanceId].DefenderIds.Should().Equal(carol.Id, walker.InstanceId);
+        options[juggernaut.InstanceId].RequirementsByDefender.Should().Equal(1, 1);
         options[bears.InstanceId].RequirementsByDefender.Should().Equal(0, 0, 0, 0);
         attackPrompt.RequirementsToObey.Should().Be(1);
 

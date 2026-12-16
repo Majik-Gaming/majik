@@ -7,6 +7,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -25,7 +26,7 @@ namespace Majik.Core.Tests.Layers;
 [Trait("Category", "Guard")]
 public sealed class PtEffectsAsDataTests
 {
-    private static readonly ObjectFilter[] Filters =
+    private static ObjectFilter[] Filters(PlayerRef otherPlayer) =>
     [
         ObjectFilter.Any,
         ObjectFilter.Named("Elf"),
@@ -36,6 +37,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Is(ManaColor.Green),
         ObjectFilter.HasKeyword("Flying"),
         ObjectFilter.YouControl,
+        ObjectFilter.For(otherPlayer, ObjectFilter.YouControl),
         ObjectFilter.OpponentControls,
         ObjectFilter.Other,
         ObjectFilter.Token,
@@ -119,11 +121,12 @@ public sealed class PtEffectsAsDataTests
         var view = capture.Compute();
         Permanent[] permanents = [elf, other, theirs, token, source, aura];
 
+        var filters = Filters(game.Bob.Ref);
         foreach (var bearer in new Permanent[] { source, elf })
         {
             var live = new LiveScope(bearer, game.Alice, game.Services.Effects);
             var data = new EffectScope(view, bearer.Ref, game.Alice.Ref);
-            foreach (var filter in Filters)
+            foreach (var filter in filters)
             {
                 var picked = Selector.Permanents(filter).Select(data);
                 foreach (var permanent in permanents)
@@ -212,7 +215,7 @@ public sealed class PtEffectsAsDataTests
     public void EveryKindOfFilterAndQuantity_IsComparedAbove()
     {
         var seen = new HashSet<Type>();
-        foreach (var filter in Filters) Walk(filter, typeof(ObjectFilter));
+        foreach (var filter in Filters(default)) Walk(filter, typeof(ObjectFilter));
         foreach (var quantity in Quantities) Walk(quantity, typeof(Quantity));
 
         // A function, and the card-type count that only a characteristic-defining

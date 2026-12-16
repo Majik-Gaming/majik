@@ -36,6 +36,8 @@ public sealed class DefendingPlayerGuardTests
         ["AttackerDeclaration.DefendingPlayerOrPlaneswalker"] = "one declared attacker (CR 508.1b)",
         ["CreatureAttacksEvent.DefendingPlayerOrPlaneswalker"] = "one attacker's event",
         ["CreatureAttacksEvent.DefendingPlayer"] = "one attacker's event (CR 508.5)",
+        ["LiveScope.DefendingPlayer"] = "one attacker and defender being checked (CR 508.1c, 508.5)",
+        ["PlayerRef.DefendingPlayer"] = "a data reference resolved only in the scope of that check (CR 508.5)",
         ["TriggeringAttack.DefendingPlayer"] = "the attack one firing triggered on (CR 508.5)",
         ["TriggeringAttack.Defender"] = "the attack one firing triggered on (CR 508.5)",
         ["TriggeredAbility.DefendingPlayer"] = "this firing's attack, or its source's (CR 802.2a)",
@@ -100,7 +102,8 @@ public sealed class DefendingPlayerGuardTests
             .Where(static m => m.Type is not null
                 && (m.Name.Contains("Defending", StringComparison.OrdinalIgnoreCase)
                     || m.Name.Contains("Defender", StringComparison.OrdinalIgnoreCase))
-                && (m.Type == typeof(Player) || m.Type == typeof(object) || m.Type == typeof(Guid) || m.Type == typeof(Guid?)))
+                && (m.Type == typeof(Player) || m.Type == typeof(PlayerRef) || m.Type == typeof(object)
+                    || m.Type == typeof(Guid) || m.Type == typeof(Guid?)))
             .Select(m => $"{type.Name}.{m.Name}");
     }
 
