@@ -79,6 +79,7 @@ internal static class InstalledActivation
             cost.Selection.Matches(sacrifice.Filter, sacrifice.Count, source, sacrifice.Group),
         (CostDef.TapPermanents tap, TapUntappedPermanentsCost cost) =>
             cost.Matches(tap.Count, tap.Noun, tap.ExcludeSource || tapsSource ? source as Permanent : null),
+        (CostDef.TapTotalPower tap, TapCreaturesWithTotalPowerCost cost) => cost.Matches(tap.Power, tap.Crews, source as Permanent),
         _ => false,
     };
 }

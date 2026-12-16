@@ -399,6 +399,8 @@ public static class OracleTriggeredAbilityBinder
                 text = text.Replace(shortName, "~");
             }
         }
+        // CR 201.5 — on a Vehicle, "this Vehicle" means the card itself, as its name does.
+        text = text.Replace("this Vehicle", "~", StringComparison.OrdinalIgnoreCase);
 
         foreach (Match m in EtbLine.Matches(text))
         {

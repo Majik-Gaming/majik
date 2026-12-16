@@ -1,0 +1,6 @@
+card	line	proved by	text
+Burner Rocket	hash	1769b6af59a0ba80	
+Burner Rocket	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Vehicle 3/1
+Burner Rocket	1	family:flash(this)	Flash
+Burner Rocket	2	family:triggered(enters;When ~ enters^ target creature you control gets +2/+0 and gains trample until end of turn.)	When this Vehicle enters, target creature you control gets +2/+0 and gains trample until end of turn.
+Burner Rocket	3	family:crew(1)	Crew 1
