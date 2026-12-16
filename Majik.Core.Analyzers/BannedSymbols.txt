@@ -57,3 +57,8 @@ M:Majik.Core.Decisions.IDecider.Decide``1(Majik.Core.Decisions.Decision{``0},Sys
 M:Majik.Core.Decisions.AgentDecider.#ctor(Majik.Core.Players.Agents.IPlayerAgent);Ask through IDecisions.Ask, or DecisionChannel.Through: only the channel makes an agent a decider
 M:Majik.Core.Players.Agents.AgentRegistry.Registered(Majik.Core.Players.Player);Use AgentRegistry.Get or a decision: the registered agent's answers are not judged
 F:Majik.Core.Players.Agents.AgentRegistry.Store.Agents;Use AgentRegistry.Get or a decision: the registered agent's answers are not judged
+
+// --- Random sources (CR 103.3, 701.24; #6385) ----------------------------------
+// They name no purpose, so a game with a private root refuses them: a card using one would work in every seeded test and fail in an online game.
+M:Majik.Core.Random.GameRandomRegistry.Get(Majik.Core.Players.Player);Use GameRandomRegistry.ForLibrary, ForOrder, ForChoice, ForPublic or FlipCoin: a private game has a stream for each purpose
+P:Majik.Core.Random.GameRandomRegistry.Default;Use GameRandomRegistry.ForLibrary, ForOrder, ForChoice, ForPublic or FlipCoin: a private game has no default source

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Burn Bright	hash	b81d37cc7ba5d7e1	
+Burn Bright	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Burn Bright	1	family:pump-until-end-of-turn(spell-team;2;0)	Creatures you control get +2/+0 until end of turn.

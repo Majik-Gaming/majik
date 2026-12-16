@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kulrath Knight	hash	679c7c3b43fc18fe	
+Kulrath Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B/R}{B/R} Creature — Elemental Knight 3/3
+Kulrath Knight	1	family:combat-keyword(flying)	Flying
+Kulrath Knight	2	family:wither(this)	Wither
+Kulrath Knight	3	family:static-combat-restriction(Creatures your opponents control with counters on them;attack or block)	Creatures your opponents control with counters on them can't attack or block.

@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>Majik.Core.Tests/Combo/CharbelcherKillLineTests.cs</c> for the
 ///   regression.
 /// - <b>Random library reorder</b> uses
-///   <see cref="GameRandomRegistry.Get"/> for seed-stable replay so tests
+///   <see cref="GameRandomRegistry.ForOrder"/> for seed-stable replay so tests
 ///   pinning a seed see the same bottom order; tests that don't pin a seed
 ///   get a fresh RNG per run.
 ///
@@ -184,7 +184,7 @@ public static class GoblinCharbelcherFactory
         }
 
         // CR 701.20 — bottom the revealed cards in a random order.
-        var random = GameRandomRegistry.Get(controller);
+        var random = GameRandomRegistry.ForOrder(controller);
         var toBottom = revealed.ToList();
         random.Shuffle(toBottom);
         foreach (var card in toBottom)

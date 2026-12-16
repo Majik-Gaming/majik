@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lash of Thorns	hash	effaecb35ab673ab	
+Lash of Thorns	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Lash of Thorns	1	family:pump-until-end-of-turn(spell-grant;2;1;Deathtouch)	Target creature gets +2/+1 and gains deathtouch until end of turn.

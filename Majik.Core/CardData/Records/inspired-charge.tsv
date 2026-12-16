@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspired Charge	hash	426e97df1543db35	
+Inspired Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Inspired Charge	1	family:pump-until-end-of-turn(spell-team;2;1)	Creatures you control get +2/+1 until end of turn.

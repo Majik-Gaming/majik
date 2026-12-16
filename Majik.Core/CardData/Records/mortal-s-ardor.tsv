@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mortal's Ardor	hash	994d2a468f29f593	
+Mortal's Ardor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Mortal's Ardor	1	family:pump-until-end-of-turn(spell-grant;1;1;Lifelink)	Target creature gets +1/+1 and gains lifelink until end of turn.

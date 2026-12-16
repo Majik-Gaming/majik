@@ -113,6 +113,7 @@ public sealed partial class Game
     internal ReplayInstances ReplayInstances { get; } = new();
 
     private IDeterministicIdSource? _idSource;
+    private KeyedIdSource? _privateCopyIds;
     private bool _hasStartingPosition;
 
     /// <summary>
@@ -299,6 +300,19 @@ public sealed partial class Game
     /// one was stamped in the order of the deck lists, which is no public order (CR 401.2).</summary>
     internal long SetUpEnds { get; set; }
 
+    internal bool UsesPrivateRandomness => Services.Registries.Randoms.UsesPrivateSources;
+
+    internal void BindPrivateSources(Majik.Core.Random.PrivateGameRandomness randomness, KeyedIdSource ids)
+    {
+        _idSource = ids;
+        _privateCopyIds = randomness.NewCopyIds();
+        Services.Registries.Randoms.BindPrivate(randomness, PlayersAsSetUp);
+    }
+
+    internal KeyedIdSource NewPrivateCopyIds() => _privateCopyIds!.ForACopy();
+
+    internal void UseCanonicalCopyIds(DeterministicIdSource names) => _idSource = names;
+
     /// <summary>The id source the game is started with. Before that (the deck
     /// build) the caller's ambient one applies, which is what fixes a replay's
     /// ids.</summary>
@@ -307,7 +321,7 @@ public sealed partial class Game
         ArgumentNullException.ThrowIfNull(idSource);
         // A copy keeps the source it was built with: a run of it, started on
         // the flow of the game it copies, must not mint that game's ids.
-        if (CopyIdSource is null) _idSource = idSource;
+        if (CopyIdSource is null && !UsesPrivateRandomness) _idSource = idSource;
     }
 
     /// <summary>The id source a run of this game uses whatever the caller's

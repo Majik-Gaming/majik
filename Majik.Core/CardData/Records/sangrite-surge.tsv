@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sangrite Surge	hash	15d5e754437ffb88	
+Sangrite Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{G} Sorcery
+Sangrite Surge	1	family:pump-until-end-of-turn(spell-grant;3;3;Double strike)	Target creature gets +3/+3 and gains double strike until end of turn.

@@ -232,7 +232,7 @@ public static class CascadeAction
     {
         // The game's seeded RNG (issue 3546): an unseeded one made same-seed
         // games diverge.
-        random ??= GameRandomRegistry.Get(controller);
+        random = GameRandomRegistry.ForOrder(controller, random);
         var library = controller.Zones.Library;
         var exile = controller.Zones.Exile;
 

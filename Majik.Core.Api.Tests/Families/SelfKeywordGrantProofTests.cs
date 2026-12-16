@@ -147,6 +147,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         // Its other line is a pair blocking restriction ("can't block creatures with power 2 or greater", CR 509.1b), proved by
         // the blocking-pair family: with both lines proved the card is complete.
         "Ironclaw Buzzardiers",
+        // Likewise with its pair restriction, "can't block white creatures with power 2 or greater" (Majik-Gaming/majik#6406).
+        "Orcish Veteran",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:

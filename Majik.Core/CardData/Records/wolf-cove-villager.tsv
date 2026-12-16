@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wolf Cove Villager	hash	46db821ee2d48b73	
+Wolf Cove Villager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Peasant 2/2
+Wolf Cove Villager	1	family:enters-tapped(this)	This creature enters tapped.

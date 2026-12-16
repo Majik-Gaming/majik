@@ -241,7 +241,7 @@ public static class LootExuberantExplorerFactory
         var remainder = peeked.Where(c => c != pick).ToList();
         if (remainder.Count > 0)
         {
-            var rng = GameRandomRegistry.Get(caster);
+            var rng = GameRandomRegistry.ForOrder(caster);
             rng.Shuffle(remainder);
 
             foreach (var c in remainder)

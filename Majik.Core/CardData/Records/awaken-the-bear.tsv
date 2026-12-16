@@ -1,0 +1,4 @@
+card	line	proved by	text
+Awaken the Bear	hash	7b2813a75169d3ec	
+Awaken the Bear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Awaken the Bear	1	family:pump-until-end-of-turn(spell-trample;3;3;Trample)	Target creature gets +3/+3 and gains trample until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snare the Skies	hash	52cd6d35b091dde4	
+Snare the Skies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Snare the Skies	1	family:pump-until-end-of-turn(spell-grant;1;1;Reach)	Target creature gets +1/+1 and gains reach until end of turn.
