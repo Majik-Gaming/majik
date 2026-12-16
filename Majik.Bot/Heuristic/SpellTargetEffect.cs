@@ -85,7 +85,7 @@ internal readonly record struct TargetEffect(
             }
             return result;
         }
-        if (effect?.ChangeForRecipient is { } read)
+        if (effect?.DescribeRecipientChange() is { } read)
             return read.Who is Affected.Target { Slot: var index } && index == slot ? Of(read) : null;
         return null;
     }

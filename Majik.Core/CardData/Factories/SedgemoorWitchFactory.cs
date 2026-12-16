@@ -142,7 +142,12 @@ public static class SedgemoorWitchFactory
         // 'When this token dies, you gain 1 life.'" Predicate: spell controller
         // matches AND the spell has Instant or Sorcery card type (CR 300.1 /
         // 307.1). The "or copy" half has no engine event yet (see class xmldoc).
-        var tokenCondition = new ControllerCastCondition(owner, ControllerCastCondition.Kind.InstantOrSorcery);
+        var instantOrSorcery = new CastCardFilter(InstantOrSorcery: true);
+        var tokenCondition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
+            ReferenceEquals(e.Spell.Controller, Triggers.You(ability, owner)) && instantOrSorcery.Matches(e.Spell.Card))
+        {
+            CastFilter = instantOrSorcery,
+        };
 
         var tokenEffect = Effect.WithContext(
             $"{CardName}: create a 1/1 black-and-green Pest token (magecraft — whenever you cast an instant or sorcery spell)",

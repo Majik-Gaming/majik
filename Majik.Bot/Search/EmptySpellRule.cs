@@ -71,7 +71,7 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
-            return effect?.ChangeForRecipient switch
+            return effect?.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
                     Target(target.Slot, TargetEffect.Of(change), change.Temporary),

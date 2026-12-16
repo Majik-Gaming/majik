@@ -36,7 +36,8 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
 
-    public virtual RecipientChange? ChangeForRecipient => null;
+    /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
+    public virtual RecipientChange? DescribeRecipientChange() => null;
 
     /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;

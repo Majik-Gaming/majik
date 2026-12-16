@@ -41,11 +41,11 @@ public abstract partial record EffectDef
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         private bool HelpsRecipient => Keywords is [{ Name: "First strike" or "Double strike" or "Flying"
-            or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace"
-            or "Fear" or "Intimidate" or "Indestructible" or "Hexproof" }];
+            or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace" }];
 
-        public override RecipientChange? ChangeForRecipient => HelpsRecipient
-            ? new(Who, true, Duration == DurationDef.UntilEndOfTurn) : null;
+        public override RecipientChange? DescribeRecipientChange() =>
+            HelpsRecipient || Keywords is [{ Name: "Fear" or "Intimidate" or "Indestructible" or "Hexproof" }]
+                ? new(Who, true, Duration == DurationDef.UntilEndOfTurn) : null;
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
             | (Who is Affected.Target && HelpsRecipient ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);

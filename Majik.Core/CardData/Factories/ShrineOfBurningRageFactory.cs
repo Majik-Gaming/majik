@@ -161,7 +161,12 @@ public static class ShrineOfBurningRageFactory
         // permanent's controller) AND the spell's card is red
         // (CR 105.2a / CR 202.2 — color derived from mana cost pips +
         // color indicator).
-        var redCastCondition = new ControllerCastCondition(owner, Color: ManaColor.Red);
+        var redSpell = new CastCardFilter(Color: ManaColor.Red);
+        var redCastCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
+            ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner) && redSpell.Matches(e.Spell.Card))
+        {
+            CastFilter = redSpell,
+        };
 
         var redCastTrigger = new TriggeredAbility(
             source: shrine,
