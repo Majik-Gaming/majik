@@ -249,7 +249,7 @@ Esika's Chariot	TriggerManager	Factory:owner/name/args	-	-
 Esika's Chariot	ZoneService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Essence Warden	TriggerManager	Factory:owner/name/args	-	-
-Etali, Primal Storm	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
+Etali, Primal Storm	TriggerManager	Factory:owner/name/args	-	-
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
 Eternal Witness	TriggerManager	Factory:owner/name/args	-	-
 Eternal Witness	ZoneService	Factory:owner/name/args	-	-
@@ -501,7 +501,7 @@ Mage's Attendant	Stack	Factory:effects	-	-
 Mage's Attendant	TriggerManager	Factory:effects	-	-
 Mage's Attendant	ZoneService	Factory:effects	-	-
 Magebane Lizard	TriggerManager	Factory:owner/name/args	-	-
-Magmatic Hellkite	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
+Magmatic Hellkite	TriggerManager	Factory:owner/name/args	-	-
 Maha, Its Feathers Night	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Maha, Its Feathers Night	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
@@ -688,8 +688,8 @@ Reality Smasher	Stack	Factory:owner/name/args	EldraziTron	-
 Reality Smasher	TriggerManager	Factory:owner/name/args	EldraziTron	-
 Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
 Reckless Lackey	ZoneService	Factory:owner/name/args	-	-
-Reckoner Bankbuster	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
-Reckoner Bankbuster	ZoneService	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
+Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
+Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-
 Reclamation Sage	TriggerManager	Factory:owner/name/args	-	-
 Recruiter of the Guard	TriggerManager	Factory:owner/name/args	-	-
 Reflector Mage	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
@@ -803,7 +803,7 @@ Sliver Legion	ContinuousEffectsService	Factory:owner/name/args	-	effect:SliverLe
 Sliver Legion	Players	Factory:owner/name/args	-	effect:SliverLegionAnthemEffect
 Slogurk, the Overslime	TriggerManager	Factory:owner/name/args	-	-
 Slogurk, the Overslime	ZoneService	Factory:owner/name/args	-	-
-Smuggler's Copter	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
+Smuggler's Copter	TriggerManager	Factory:owner/name/args	-	-
 Snapping Gnarlid	TriggerManager	Factory:owner/name/args	-	-
 Sneak Attack	TriggerManager	Factory:owner/name/args	-	-
 Sneak Attack	ZoneService	Factory:owner/name/args	-	-
@@ -984,10 +984,10 @@ Trinket Mage	TriggerManager	Factory:owner/name/args	-	-
 Triskelion	ReplacementBus	Factory:owner/name/args	-	-
 Twin-Silk Spider	TriggerManager	Factory:owner/name/args	-	-
 Twin-Silk Spider	ZoneService	Factory:owner/name/args	-	-
-Ugin, Eye of the Storms	GameRandom	Factory:owner/name/args | FrontFactory:owner/name/args	EldraziRamp	-
+Ugin, Eye of the Storms	GameRandom	Factory:owner/name/args	EldraziRamp	-
 Ulamog's Crusher	TriggerManager	Factory:owner/name/args	-	-
-Ulamog, the Ceaseless Hunger	TriggerManager	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
-Ulamog, the Ceaseless Hunger	ZoneService	Factory:owner/name/args | FrontFactory:owner/name/args	-	-
+Ulamog, the Ceaseless Hunger	TriggerManager	Factory:owner/name/args	-	-
+Ulamog, the Ceaseless Hunger	ZoneService	Factory:owner/name/args	-	-
 Umezawa's Jitte	ContinuousEffectsService	Factory:owner/name/args	BorosLandDestruction	-
 Umezawa's Jitte	TriggerManager	Factory:owner/name/args	BorosLandDestruction	-
 Underworld Breach	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEventx2

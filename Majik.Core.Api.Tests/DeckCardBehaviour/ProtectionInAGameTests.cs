@@ -1,9 +1,17 @@
 using FluentAssertions;
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -26,6 +34,108 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class ProtectionInAGameTests
 {
     private const string Yawgmoth = "Yawgmoth, Thran Physician";
+
+    [Fact]
+    [DeckValidation.Validates(Yawgmoth, 1)]
+    public async Task YawgmothCannotTargetHimselfAndStillDrawsWhenNoTargetIsChosen()
+    {
+        var table = LiveTable.Create(
+            new Seat(Battlefield: [Yawgmoth, "Young Wolf"]),
+            new Seat(Battlefield: ["Grizzly Bears"]));
+        var yawgmoth = table.In(table.Alice, ZoneType.Battlefield, Yawgmoth);
+        var fodder = table.In(table.Alice, ZoneType.Battlefield, "Young Wolf");
+        var opposing = table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        table.DeclineTargets = true;
+        table.PreferTargets.Add(fodder.InstanceId);
+        var activated = false;
+        var draws = 0;
+        table.Facade.EventBus.Subscribe<CardDrawnEvent>(draw =>
+        {
+            if (activated && draw.Player == table.Alice) draws++;
+        });
+
+        await table.RunAsync(prompt =>
+        {
+            if (activated) return null;
+            var command = OfferYawgmoth(prompt, yawgmoth);
+            activated = command is not null;
+            return command;
+        });
+
+        table.Problems.Should().BeEmpty();
+        CandidatesFor(table, table.Alice.Id).Should().Contain(fodder.InstanceId)
+            .And.Contain(opposing.InstanceId).And.NotContain(yawgmoth.InstanceId);
+        table.Alice.LifeTotal.Should().Be(19);
+        ((Permanent)fodder).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1, "Young Wolf was sacrificed and returned");
+        draws.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AThirdSeatsBorrowedYawgmothCannotTargetHimself()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Yawgmoth]),
+            new Seat(Battlefield: ["Grizzly Bears"]), new Seat(Battlefield: ["Savannah Lions"]));
+        var yawgmoth = table.In(table.Alice, ZoneType.Battlefield, Yawgmoth);
+        var opposing = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var fodder = table.In(table.Carol, ZoneType.Battlefield, "Savannah Lions");
+        ((Permanent)yawgmoth).ChangeController(table.Carol);
+        table.PreferTargets.Add(opposing.InstanceId);
+        var activated = false;
+
+        await table.RunAsync(_ => null, prompt =>
+        {
+            if (activated || prompt.PlayerId != table.Carol.Id) return null;
+            var command = OfferYawgmoth(prompt, yawgmoth);
+            activated = command is not null;
+            return command;
+        });
+
+        table.Problems.Should().BeEmpty();
+        CandidatesFor(table, table.Carol.Id).Should().Contain(opposing.InstanceId).And.NotContain(yawgmoth.InstanceId);
+        yawgmoth.Owner.Should().BeSameAs(table.Alice);
+        fodder.Zone.Should().Be(ZoneType.Graveyard);
+        opposing.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task YawgBotInAGameCopyDoesNotChooseYawgmothAsATarget()
+    {
+        var live = LiveTable.Create(new Seat(Battlefield: [Yawgmoth, "Young Wolf"]), new Seat());
+        var yawgmoth = live.In(live.Alice, ZoneType.Battlefield, Yawgmoth);
+        var answers = new List<BotDecisionRecord>();
+        var copy = SandboxGame.From(live.Facade.Seats, new GameRandom(1), player =>
+            player.Id == live.Alice.Id
+                ? new RecordingPlayerAgent(BotSeat.Create(player, "Yawg", seed: 1), record =>
+                {
+                    answers.Add(record);
+                    return Task.CompletedTask;
+                })
+                : new DeterministicBotAgent());
+        var seat = copy.State.PlayerFor(live.Alice);
+        var copiedYawgmoth = (Permanent)copy.State.CardMap[yawgmoth.InstanceId];
+        var ability = copiedYawgmoth.Abilities.OfType<ActivatedAbility>().First(a => a.TargetRequests.Count > 0);
+        copy.Driver.SetPosition(seat, 1, StepStateType.PreCombatMain);
+
+        (await copy.Driver.ActAsync(seat, new PriorityAction.ActivateAbility(ability, []))).Should().BeTrue();
+        await copy.Driver.PriorityRoundAsync();
+
+        var targetAnswer = answers.Should().ContainSingle(r => r.Kind == BotDecisionKind.Targets)
+            .Which.Payload.Should().BeOfType<TargetsPayload>().Which;
+        targetAnswer.Targets.Should().BeEmpty();
+        copiedYawgmoth.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
+        seat.LifeTotal.Should().Be(19);
+    }
+
+    private static ActivateAbilityCommand? OfferYawgmoth(PromptDto prompt, ICard yawgmoth)
+    {
+        var offer = prompt.LegalActions?.ActivatableAbilities?.FirstOrDefault(a =>
+            a.PermanentInstanceId == yawgmoth.InstanceId && a.Kind == "Activated");
+        return offer is null ? null : new ActivateAbilityCommand(yawgmoth.InstanceId, offer.AbilityId);
+    }
+
+    private static IEnumerable<Guid> CandidatesFor(LiveTable table, Guid seat) =>
+        table.Prompts.Single(p => p.PlayerId == seat && p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+            .Candidates!.Select(c => c.InstanceId);
 
     // ── Yawgmoth: protection from Humans (subtype) ──────────────────────
 

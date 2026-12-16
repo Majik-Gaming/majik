@@ -197,31 +197,32 @@ public sealed class CombatStateResumeTests
     }
 
     [Fact]
-    public async Task ResumeIntoBlocks_NoSurvivingAttacker_CombatFizzles_GameContinues()
+    public async Task ResumeIntoBlocks_NoSurvivingAttacker_ReachesDamageAndEndOfCombat()
     {
-        var alice = _game.Alice;
-        var bob = _game.Bob;
+        using var game = new TestGame(carol: new());
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        LiveAttack.Declare(alice, bob, bears);
+        game.Services.Zones.MoveCard(bears, ZoneType.Battlefield, ZoneType.Graveyard);
 
-        // The declared attacker has left the battlefield, so no creature is
-        // attacking in the copy and the resumed combat fizzles without
-        // throwing.
-        var ghost = new Creature("Grizzly Bears", "1G", 2, 2);
-        ghost.ChangeOwner(alice);
-        _game.Place(alice, ghost);
-        LiveAttack.Declare(alice, bob, ghost);
-        _game.Services.Zones.MoveCard(ghost, ZoneType.Battlefield, ZoneType.Graveyard);
+        var sandbox = SandboxGame.From(game.Players, rng: new GameRandom(1),
+            agentFactory: _ => new ScriptedAgent { PlainAnswers = true });
+        sandbox.State.PlayerFor(alice).Game!.Combat.Should().NotBeNull();
+        var steps = new List<StepStateType>();
+        var endedAt = new List<StepStateType>();
+        sandbox.Bus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        sandbox.Bus.Subscribe<CombatEndedEvent>(_ => endedAt.Add(steps[^1]));
 
-        var sandbox = SandboxGame.From(
-            new[] { alice, bob },
-            rng: new GameRandom(1),
-            agentFactory: _ => new DeterministicBotAgent());
-
-        var result = await sandbox.ResumeAsync(
+        await sandbox.ResumeAsync(
             PhaseStateType.Combat, sandbox.State.PlayerFor(alice),
             turnNumber: 4, maxTurns: 4, attackersDeclared: true);
 
-        result.Should().NotBeNull();
+        steps.Where(s => s is >= StepStateType.BeginningOfCombat and <= StepStateType.EndOfCombat)
+            .Should().Equal(StepStateType.CombatDamage, StepStateType.EndOfCombat);
+        endedAt.Should().Equal(StepStateType.EndOfCombat);
+        sandbox.State.PlayerFor(alice).Game!.Combat.Should().BeNull();
         sandbox.State.PlayerFor(bob).LifeTotal.Should().Be(20);
+        game.Game.Combat.Should().NotBeNull("the copy ended its own combat");
     }
 
     [Fact]

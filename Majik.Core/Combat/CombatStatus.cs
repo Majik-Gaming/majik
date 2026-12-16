@@ -13,12 +13,11 @@ namespace Majik.Core.Combat;
 /// </summary>
 public static class CombatStatus
 {
-    /// <summary>The combat of <paramref name="player"/>'s game; null when no
-    /// creature is attacking there.</summary>
+    /// <summary>The combat of <paramref name="player"/>'s game; null outside
+    /// combat. It can have no attacking creature left (CR 508.8).</summary>
     public static CombatState? Of(Player? player) => player?.Game?.Combat;
 
-    /// <summary>The combat of the game <paramref name="card"/> is in; null
-    /// when no creature is attacking there.</summary>
+    /// <summary><see cref="Of(Player?)"/> for the game <paramref name="card"/> is in.</summary>
     public static CombatState? Of(ICard? card) => Of(card?.Controller ?? card?.Owner);
 
     /// <summary>CR 508.1k, 508.4 — this permanent is an attacking creature.</summary>

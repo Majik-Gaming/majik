@@ -2,6 +2,57 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr6231-c022a807e",
+   "pr": 6231,
+   "base": "1d354e9709e9cb8e1b39bc011275141c5ba7c828",
+   "head": "c022a807ef5c561d28e494a4f6d38a6f0d860d90",
+   "digest": "57d8188b131858e920969aab60ace0f1a315578bada9bd9db932d31ed0199994",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.CardRecordGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ReversiblePrintingsBuildTheirCardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.StandingRegistrationsGuardTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.UncalledOverloadGuardTests",
+     "methods": [
+      "UnavailableServiceInventory_IsCurrentAndOnlyShrinks"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/CardRecordGuardTests.cs",
+    "Majik.Core.Tests/CardData/ReversiblePrintingsBuildTheirCardTests.cs",
+    "Majik.Core.Tests/Simulation/StandingRegistrationsGuardTests.cs",
+    "Majik.Core/CardData/DeckCardShellBuilder.cs",
+    "Majik.Core/CardData/Records/blood-crypt-blood-crypt.tsv",
+    "Majik.Core/CardData/Records/command-tower-command-tower.tsv",
+    "Majik.Core/CardData/Records/forest-forest.tsv",
+    "Majik.Core/CardData/Records/hallowed-fountain-hallowed-fountain.tsv",
+    "Majik.Core/CardData/Records/island-island.tsv",
+    "Majik.Core/CardData/Records/mountain-mountain.tsv",
+    "Majik.Core/CardData/Records/overgrown-tomb-overgrown-tomb.tsv",
+    "Majik.Core/CardData/Records/plains-plains.tsv",
+    "Majik.Core/CardData/Records/steam-vents-steam-vents.tsv",
+    "Majik.Core/CardData/Records/swamp-swamp.tsv",
+    "Majik.Core/CardData/Records/temple-garden-temple-garden.tsv",
+    "docs/reference/card-data.md"
+   ],
+   "run": 49721274642
+  },
+  {
    "name": "pr6189-79085007b",
    "pr": 6189,
    "base": "415dd19f695280b552c1f10691ab3aa8b8f29d5f",
