@@ -33,26 +33,32 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     /// <summary>The keyword counters a family reads (CR 122.1b), in their printed words. Decayed and exalted counters are
     /// not read: the engine does not run those keywords.</summary>
-    private static readonly string[] KeywordKinds =
+    private static readonly (string Text, CounterType Counter)[] KeywordKinds =
     [
-        "flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible", "lifelink",
-        "menace", "reach", "shadow", "trample", "vigilance",
+        ("flying", CounterType.Flying), ("first strike", CounterType.FirstStrike), ("double strike", CounterType.DoubleStrike),
+        ("deathtouch", CounterType.Deathtouch), ("haste", CounterType.Haste), ("hexproof", CounterType.Hexproof),
+        ("indestructible", CounterType.Indestructible), ("lifelink", CounterType.Lifelink), ("menace", CounterType.Menace),
+        ("reach", CounterType.Reach), ("shadow", CounterType.Shadow), ("trample", CounterType.Trample), ("vigilance", CounterType.Vigilance),
     ];
 
-    /// <summary>The counter's printed name; null for a kind the family does not read.</summary>
-    internal static string? NameOf(CounterType counter) =>
-        counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne ? counter.Name
-        : Array.Find(KeywordKinds, kind => CounterOf(kind) == counter);
+    /// <summary>The counter's printed name, or null for a kind the family does not read.</summary>
+    internal static string? NameOf(CounterType counter)
+    {
+        if (counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne) return counter.Name;
+        foreach (var kind in KeywordKinds)
+            if (kind.Counter == counter) return kind.Text;
+        return null;
+    }
 
-    /// <summary>The counter a printed kind names; null for a kind the family does not read.</summary>
-    internal static CounterType? CounterOf(string text) =>
-        text switch
-        {
-            "+1/+1" => CounterType.PlusOnePlusOne,
-            "-1/-1" => CounterType.MinusOneMinusOne,
-            _ when Array.IndexOf(KeywordKinds, text) >= 0 => new CounterType(Layers.CounterRules.Keyword(new CounterType(text))!),
-            _ => null,
-        };
+    /// <summary>The counter a printed kind names, or null for a kind the family does not read.</summary>
+    internal static CounterType? CounterOf(string text)
+    {
+        if (text == "+1/+1") return CounterType.PlusOnePlusOne;
+        if (text == "-1/-1") return CounterType.MinusOneMinusOne;
+        foreach (var kind in KeywordKinds)
+            if (kind.Text == text) return kind.Counter;
+        return null;
+    }
 
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
     internal static bool IsKeyword(CounterType counter) => counter != CounterType.PlusOnePlusOne && counter != CounterType.MinusOneMinusOne;
@@ -71,9 +77,10 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         // "<number> <kind> counter(s)": the noun agrees with the number, so a node renders back to the words it was read from.
         // A kind may be two words ("double strike").
         var words = text[Put.Length..on].Split(' ');
-        if (words.Length < 3 || CounterOf(string.Join(' ', words[1..^1])) is not { } counter) return null;
+        if (words.Length < 3) return null;
         var (number, noun) = (words[0], words[^1]);
         var kind = string.Join(' ', words[1..^1]);
+        if (CounterOf(kind) is not { } counter) return null;
         var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
         if (count is < 1 or > Largest || Number(count, kind) != number || noun != (count == 1 ? "counter" : "counters")) return null;
         var subject = text[(on + On.Length)..];

@@ -367,18 +367,29 @@ public sealed class FrameTriggersInAForkTests
         PowerOf(live.Game, victim).Should().Be(2);
     }
 
-    [Theory] // #6150: a targeted EntersSelf frame that puts a counter on the chosen creature.
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(bool stacked, bool supplied)
+    public static IEnumerable<object[]> CounterEvents() =>
+        from pair in new[] { ("Bond Beetle", "enters"), ("Seven-Tail Mentor", "enters"), ("Seven-Tail Mentor", "dies"),
+            ("Haazda Vigilante", "enters"), ("Haazda Vigilante", "attacks") }
+        from stacked in new[] { false, true }
+        from supplied in new[] { false, true }
+        select new object[] { pair.Item1, pair.Item2, stacked, supplied };
+
+    [Theory] // CR 603.3d, 400.7. Both events of a printed line keep their own chosen target.
+    [MemberData(nameof(CounterEvents))]
+    public async Task EntryCounter_ChoosesOnlyWhileWaitingAndResolvesOnTheCopiesOwnTarget(
+        string name, string occurrence, bool stacked, bool supplied)
     {
         using var live = Game();
-        var bears = (Permanent)live.Place(live.Bob, "Grizzly Bears");
-        var other = (Permanent)live.Place(live.Carol, "Hill Giant");
+        var bears = (Permanent)live.Place(name == "Bond Beetle" ? live.Bob : live.Alice, "Grizzly Bears");
+        var other = (Permanent)live.Place(name == "Bond Beetle" ? live.Carol : live.Alice, "Llanowar Elves");
         live.Script(live.Alice).QueueTargets([bears]);
-        live.Enter(live.Alice, "Bond Beetle");
+        if (occurrence == "enters") live.Enter(live.Alice, name);
+        else
+        {
+            var source = (Permanent)live.Place(live.Alice, name);
+            if (occurrence == "dies") Kill(live, source);
+            else await Evaluate(live, new CreatureAttacksEvent(source, live.Bob));
+        }
         var firing = Assert.IsType<TriggeredAbility>(live.Services.Triggers.WaitingOrDelayed.Single());
         firing.Program.Should().BeOfType<TriggerProgram.FrameProgram>();
         if (stacked) await StackAsync(live);

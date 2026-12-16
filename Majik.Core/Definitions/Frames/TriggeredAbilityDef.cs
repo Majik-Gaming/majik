@@ -57,7 +57,9 @@ public abstract record TriggerDef : IDefinitionData
     {
         internal override string Words => "enters or dies";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisEntersOrDies.Instance;
+        private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Dies);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
     /// <summary>"Whenever this creature enters or attacks": one ability that triggers once for each of the two
@@ -67,26 +69,9 @@ public abstract record TriggerDef : IDefinitionData
     {
         internal override string Words => "enters or attacks";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => new EntersOrAttacks(source);
+        private static readonly EitherSelfEvent Condition = new(SelfEvent.Enters, SelfEvent.Attacks);
 
-        /// <summary>It watches two kinds of event, so it reports the common one and answers for each kind itself:
-        /// a move is read after it has happened, an attack as it is declared, every other event not at all.</summary>
-        private sealed class EntersOrAttacks(ICard source) : ITriggerCondition
-        {
-            public Type EventType => typeof(GameEvent);
-
-            ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.Ordinary;
-
-            ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent e) =>
-                e is CardMovedEvent or CreatureAttacksEvent ? ZoneTriggerTiming.Ordinary : ZoneTriggerTiming.Inapplicable;
-
-            public bool Matches(GameEvent e, ITriggeredAbility ability) => e switch
-            {
-                CardMovedEvent move => move.ToZone == ZoneType.Battlefield && ReferenceEquals(move.ArrivedCard, source),
-                CreatureAttacksEvent attack => ReferenceEquals(attack.Attacker, source),
-                _ => false,
-            };
-        }
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
     /// <summary>"Whenever a land you control enters" (CR 603.6a): once for each land (CR 603.2c).</summary>

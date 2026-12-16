@@ -28,6 +28,21 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 public sealed partial class PutCountersOnTargetProofTests
 {
+    // CR 603.2. The text binder consumes the entire paragraph before the older single-event scan.
+    [Fact]
+    public void PrintedAndGeneratedCards_HaveTheSameSingleTriggerForEachNewLine()
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        foreach (var name in ExpectedTriggers)
+        {
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var source = game.Game.CreateCard(game.Alice, name);
+            var printed = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice).Should().ContainSingle(name).Which;
+            var generated = source.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(name).Which;
+            printed.Program.Should().NotBeNull().And.Be(generated.Program, name);
+        }
+    }
+
     /// <summary>A creature with the one ability the reading stands for, owned by <paramref name="owner"/>.</summary>
     private static Card Fixture(Player owner, string partition, string target = "target creature", string kind = "+1/+1",
         int count = 1, int power = 2, int toughness = 2)
@@ -228,36 +243,136 @@ public sealed partial class PutCountersOnTargetProofTests
         Count(target).Should().Be(1);
     }
 
-    // Plan tests 33 and 34 (CR 508.1, 508.3a, 508.4, 603.6a): a declared attacker triggers the attack half; a creature put
-    // onto the battlefield attacking was never declared, and only its entry triggers.
+    // CR 603.2, 508.3a, 603.10a. A different pair uses the same matcher, with no entry trigger.
     [Fact]
-    public async Task EntersOrAttacks_TriggersOncePerEvent_AndAnEntryThatAttacksIsOnlyAnEntry()
+    public async Task AttacksOrDies_WatchesTheDeclarationAndTheDepartureOnly()
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var source = (Creature)game.Game.CreateCard(game.Alice, "Grizzly Bears");
+        var resolved = 0;
+        source.AddAbility(new TriggeredAbility(source, game.Alice, new EitherSelfEvent(SelfEvent.Attacks, SelfEvent.Dies),
+            effects: [Effect.WithContext("Count firings", _ => resolved++)]));
+        await game.EnterAsync(game.Alice, source);
+        await game.ResolveAsync();
+        resolved.Should().Be(0);
+        source.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(source, game.Bob)]));
+        await game.RunTurnAsync(game.Alice);
+        resolved.Should().Be(1);
+        DiesDrawProof.Kill(game, source);
+        await game.ResolveAsync();
+        resolved.Should().Be(2);
+    }
+
+    // CR 115.6, 603.3d, 608.2b, 400.7. Declining the target is legal and a returned object is a new one.
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(true, false, 1)]
+    [InlineData(true, true, 0)]
+    public async Task AnOptionalDiesTarget_CanBeDeclinedAndDoesNotFollowABlink(bool choose, bool blink, int counters)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var target = (Creature)game.Place(game.Carol, "Hill Giant");
+        var source = (Permanent)game.Place(game.Alice, "Bile-Vial Boggart");
+        var script = game.Script(game.Alice);
+        script.QueueTargets(choose ? [target] : []);
+        DiesDrawProof.Kill(game, source);
+        if (blink)
+            script.QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+            {
+                game.Services.Stack.Top.Should().BeOfType<TriggeredAbility>();
+                game.Leave(target, ZoneType.Exile);
+                game.Services.Zones.MoveCard(target, ZoneType.Exile, ZoneType.Battlefield);
+                return PriorityAction.Pass;
+            });
+        await game.ResolveAsync();
+        var request = script.TargetRequestsSeen.Should().ContainSingle().Which;
+        (request.MinTargets, request.MaxTargets).Should().Be((0, 1));
+        target.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(counters);
+    }
+
+    // CR 508.3a, 510.4, 122.1b. Only another attacker can receive the counter and deal damage twice this combat.
+    [Theory]
+    [InlineData(false, 10)]
+    [InlineData(true, 8)]
+    public async Task DoubleStrikeOnAnotherAttacker_AppliesInThisCombat(bool solemnity, int damage)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        if (solemnity) await ScenarioKit.PutReplacement(game, game.Alice, "Solemnity");
+        var source = (Creature)game.Place(game.Alice, "Avenging Huntbonder");
+        var target = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Hill Giant");
+        source.ClearSummoningSickness();
+        target.ClearSummoningSickness();
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(source, game.Bob), new(target, game.Bob)]));
+        script.QueueTargets([target]);
+        var before = game.Bob.LifeTotal;
+        await game.RunTurnAsync(game.Alice);
+
+        script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(target);
+        target.Counters.Count(CounterType.DoubleStrike).Should().Be(solemnity ? 0 : 1);
+        game.Bob.LifeTotal.Should().Be(before - damage);
+    }
+
+    // CR 608.2b. The target's current power matters again on resolution.
+    [Fact]
+    public async Task ATargetThatGrowsPastThePowerLimit_GetsNoCounter()
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var target = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Hill Giant");
+        game.Place(game.Bob, "Grizzly Bears");
+        var script = game.Script(game.Alice);
+        script.QueueTargets([target]);
+        await game.EnterAsync(game.Alice, "Haazda Vigilante");
+        script.QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Services.Stack.Top.Should().BeOfType<TriggeredAbility>();
+            game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(target, 1, 0));
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(target);
+        Count(target).Should().Be(0);
+    }
+
+    // Plan tests 33 and 34 (CR 508.1m, 508.3a, 508.4, 603.6a): a declared attacker triggers the attack half; a creature put
+    // onto the battlefield attacking was never declared, and only its entry triggers.
+    [Theory]
+    [InlineData(EntersOrAttacks, 1)]
+    [InlineData(Attacks, 0)]
+    public async Task EntersOrAttacks_TriggersOncePerEvent_AndAnEntryThatAttacksIsOnlyAnEntry(string partition, int entries)
     {
         // A creature that is on the battlefield and attacks: its entry, then its attack.
         using (var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library))
         {
             var target = (Creature)game.Place(game.Carol, "Hill Giant");
             var added = game.Record<StackObjectAddedEvent>();
-            game.Script(game.Alice).QueueTargets([target]);
-            var source = await Happen(game, game.Alice, game.Bob, EntersOrAttacks, Fixture(game.Alice, EntersOrAttacks));
-            Count(target).Should().Be(1);
+            if (entries != 0) game.Script(game.Alice).QueueTargets([target]);
+            var source = await Happen(game, game.Alice, game.Bob, Enters, Fixture(game.Alice, partition));
+            Count(target).Should().Be(entries);
             source.ClearSummoningSickness();
             game.Script(game.Alice).QueueTargets([target]);
             game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(source, game.Bob)]));
             await game.RunTurnAsync(game.Alice);
 
-            added.Select(e => e.StackObject).OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1).Should().HaveCount(2);
-            Count(target).Should().Be(2);
+            added.Select(e => e.StackObject).OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1).Should().HaveCount(entries + 1);
+            Count(target).Should().Be(entries + 1);
+            DiesDrawProof.Kill(game, source);
+            await game.ResolveAsync();
+            Count(target).Should().Be(entries + 1);
+            game.Script(game.Alice).TargetRequestsSeen.Should().HaveCount(entries + 1);
         }
 
-        // The same creature put onto the battlefield attacking: one entry, no declaration.
+        // The same creature put onto the battlefield attacking has no declaration.
         using (var game = Table.New(Variant.Plain, ScenarioKit.Library))
         {
             var target = (Creature)game.Place(game.Bob, "Hill Giant");
             var other = (Creature)game.Place(game.Alice, "Grizzly Bears");
             other.ClearSummoningSickness();
             var added = game.Record<StackObjectAddedEvent>();
-            var entering = (Permanent)game.Place(game.Alice, Fixture(game.Alice, EntersOrAttacks), ZoneType.Hand);
+            var entering = (Permanent)game.Place(game.Alice, Fixture(game.Alice, partition), ZoneType.Hand);
             var attacking = false;
             game.Script(game.Alice).QueueTargets([target]);
             game.Script(game.Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(other, game.Bob)]));
@@ -273,9 +388,10 @@ public sealed partial class PutCountersOnTargetProofTests
             await game.RunTurnAsync(game.Alice);
 
             attacking.Should().BeTrue("it joined the combat that was already under way (CR 508.4)");
-            added.Select(e => e.StackObject).OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1)
-                .Should().ContainSingle().Which.Source.Should().BeSameAs(entering);
-            Count(target).Should().Be(1);
+            var triggers = added.Select(e => e.StackObject).OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1).ToArray();
+            triggers.Should().HaveCount(entries);
+            if (entries != 0) triggers.Single().Source.Should().BeSameAs(entering);
+            Count(target).Should().Be(entries);
         }
     }
 
@@ -342,6 +458,8 @@ public sealed partial class PutCountersOnTargetProofTests
         var placed = game.Record<CounterAddedEvent>();
         game.Script(game.Alice).QueueTargets([target]);
         await Happen(game, game.Alice, game.Bob, Dies, Fixture(game.Alice, Dies, kind: kind, count: count));
+        target.Counters.Count(counter).Should().Be(solemnity ? 0 : count);
+        CombatAbilities.HasKeyword(target, counter.Name).Should().Be(!solemnity);
         game.Script(game.Alice).QueueTargets([target]);
         var again = (Permanent)game.Place(game.Alice, Fixture(game.Alice, Dies, kind: kind, count: count));
         DiesDrawProof.Kill(game, again);

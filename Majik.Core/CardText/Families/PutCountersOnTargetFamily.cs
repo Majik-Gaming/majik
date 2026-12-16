@@ -37,7 +37,8 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     /// a definition's source.</summary>
     private sealed record Shape(string Partition, string Prefix, string Verb, TriggerDef When, string Source)
     {
-        internal string Join => $" {Verb}, ";
+        internal string Join { get; } = $" {Verb}, ";
+        internal string LeadIn { get; } = $" {Verb}, put ";
     }
 
     private static readonly Shape[] Shapes =
@@ -63,10 +64,13 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
     }
 
     // Keep the common binder and catalog misses out of the grammar.
-    internal static bool MayRead(string text) =>
-        text.Contains(Put, StringComparison.Ordinal)
-        && text.Contains("target ", StringComparison.Ordinal)
-        && Shapes.Any(shape => text.Contains(shape.Join + "put ", StringComparison.Ordinal));
+    internal static bool MayRead(string text)
+    {
+        if (!text.Contains(Put, StringComparison.Ordinal) || !text.Contains("target ", StringComparison.Ordinal)) return false;
+        foreach (var shape in Shapes)
+            if (text.Contains(shape.LeadIn, StringComparison.Ordinal)) return true;
+        return false;
+    }
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -78,20 +82,20 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
             var reads = printed.Select(line => ReadPrinted(line, card)).Distinct().ToArray();
             return reads.Length == 1 ? reads[0] : null;
         }
-        return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadEnters(bare, card) : null;
+        return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadTrigger(bare, card) : null;
     }
 
     private LineReading? ReadPrinted(PrintedLine line, CardEntity card)
     {
         if (line.IsModal || line.Section.Kind != SectionKind.None) return null;
         if (line.Face is null)
-            return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadEnters(line.Text, card) : null;
+            return card.Faces.Count == 0 && LineText.HasOneFace(card) ? ReadTrigger(line.Text, card) : null;
         var face = card.Faces.SingleOrDefault(f => f.Name == line.Face);
-        return face is null ? null : ReadEnters(line.Text, new CardEntity
+        return face is null ? null : ReadTrigger(line.Text, new CardEntity
             { Name = face.Name, TypeLine = face.TypeLine ?? "" }, face.Name);
     }
 
-    private LineReading? ReadEnters(string text, CardEntity face, string? label = null)
+    private LineReading? ReadTrigger(string text, CardEntity face, string? label = null)
     {
         if (!text.EndsWith('.') || text.Contains('\n') || !LineText.IsA(face, "Creature")) return null;
         foreach (var shape in Shapes)

@@ -984,8 +984,6 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         return [.. targets];
     }
 
-    /// <summary>The source's second kind of event, or its only one, after it is on the battlefield: it dies, or it attacks.
-    /// The ability takes the targets queued here and the stack resolves.</summary>
     /// <summary>The printed line is gone from the permanent, and from the triggers the game already listens for.</summary>
     internal static void Drop(TestGame game, Permanent permanent)
     {
@@ -994,6 +992,8 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         game.Services.Triggers.RetireTriggeredAbility(line);
     }
 
+    /// <summary>The source's second kind of event, or its only one, after it is on the battlefield: it dies, or it attacks.
+    /// The ability takes the targets queued here and the stack resolves.</summary>
     internal static async Task Later(TestGame game, Player you, Player foe, string partition, Permanent source,
         Permanent[] targets, TargetSpec spec, bool alreadyQueued)
     {

@@ -100,6 +100,7 @@ Majik.Bot/**	Majik.Bot.Tests	class	Decks.PoolWideImplementationAuditTests	5.697	
 Majik.Bot/**	Majik.Bot.Tests	class	Decks.SemanticImplementationAuditTests	4.594	mirror: audits the bot's decks (Majik.Bot)
 Majik.Core.Analyzers/**	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
 Majik.Core.Api.Tests/**/*.cs	Majik.Core.Api.Tests	touched	-	-	the classes of a changed test file run
+Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	#6203: compare the entry inventory with the current pool
 Majik.Core.Api.Tests/DeckValidation/**	Majik.Core.Api.Tests	class	DeckValidation.DeckValidationTableTests	7.448	mirror: a scan of that subsystem, left out of @always for its cost (7.448 s) or its game
 Majik.Core.Api/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.StartingPositionGuardTests	0.917	#6171: focused behaviour or mixed scan and game
 Majik.Core.Api/**	Majik.Core.Tests	class	CardData.DeckCardBuilderParityTests	0.603	#6171: focused behaviour or mixed scan and game
@@ -195,6 +196,7 @@ Majik.Core/Costs/Convoke*.cs	Majik.Core.Tests	class	Game.ConvokeCastPromptTests	
 Majik.Core/Costs/Convoke*.cs	Majik.Core.Tests	class	Game.ConvokeTests	0.39	#6151, #6028: convoke payment and its consumers
 Majik.Core/Costs/PartPaymentSearch*.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchBoundTests	-	#6151: the search itself (bound 90.5 s)
 Majik.Core/Costs/PartPaymentSearch*.cs	Majik.Core.Tests	class	Costs.PartPaymentSearchDifferentialTests	7.289	#6151: the search itself (bound 90.5 s)
+Majik.Core/Counters/CounterType.cs	Majik.Core.Tests	class	Rules.KeywordCounterTests	-	#6203: named keyword counters grant abilities in layer 6
 Majik.Core/Decisions/**	Majik.Bot.Tests	class	BotBaselinePromptTests	0.349	#6171: focused behaviour or mixed scan and game
 Majik.Core/Decisions/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.HandChoiceInventoryTests	5.757	mirror: a scan of that subsystem, left out of @always for its cost (5.757 s) or its game
 Majik.Core/Decisions/**	Majik.Core.Tests	class	TargetingGuards.TargetAnswerGuardTests	7.356	mirror: a scan of that subsystem, left out of @always for its cost (7.356 s) or its game

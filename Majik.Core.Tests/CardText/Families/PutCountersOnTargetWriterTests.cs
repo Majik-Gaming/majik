@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -14,6 +15,20 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "unit tests of one family's writer, the command over a folder of its own")]
 public sealed class PutCountersOnTargetWriterTests
 {
+    [Theory]
+    [InlineData("Flying")]
+    [InlineData("When this creature enters, put a +1/+1 counter on it.")]
+    [InlineData("When this creature blocks, put a +1/+1 counter on target creature.")]
+    public void TheBinderRejectsUnrelatedTextWithoutAllocating(string text)
+    {
+        PutCountersOnTargetFamily.MayRead(text).Should().BeFalse();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var accepted = PutCountersOnTargetFamily.MayRead(text);
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        accepted.Should().BeFalse();
+        bytes.Should().Be(0);
+    }
+
     private static TriggeredAbilityDef Put(int count, TriggerDef? when = null, Affected? who = null, CounterType? kind = null,
         params TargetSpec[] targets) =>
         new(when ?? new TriggerDef.EntersSelf(), new EffectDef.PutCounters(who ?? new Affected.Target(0), kind ?? CounterType.PlusOnePlusOne, count),
