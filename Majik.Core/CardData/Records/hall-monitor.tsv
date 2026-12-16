@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hall Monitor	hash	bef4f03a2390c1c2	
+Hall Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Lizard Shaman 1/1
+Hall Monitor	1	family:combat-keyword(haste)	Haste
+Hall Monitor	2	family:combat-restriction-this-turn(activated;{1}{R}+ {T};target creature;can't block)	{1}{R}, {T}: Target creature can't block this turn.

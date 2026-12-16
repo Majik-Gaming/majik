@@ -1,12 +1,17 @@
+using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -387,8 +392,17 @@ public class ObjectStateClassificationTests
     [MemberData(nameof(EveryZoneChange))]
     public void AZoneChange_KeepsOnlyWhatIsListed(ZoneType from, ZoneType to)
     {
-        var bear = Bear();
+        using var game = new TestGame(carol: new());
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var link = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var position = new FieldPosition(game, bear, link);
         var old = FilledObject(bear);
+        foreach (var field in FieldsOf(typeof(ObjectState)))
+        {
+            var empty = field.FieldType.IsValueType ? Activator.CreateInstance(field.FieldType) : null;
+            if (Equals(field.GetValue(old), empty))
+                field.SetValue(old, FieldValue.Registry.Make(field, position));
+        }
 
         var next = ObjectState.CarryOver(old, from, to, bear);
 
@@ -401,7 +415,15 @@ public class ObjectStateClassificationTests
             to == ZoneType.Stack ? old.Permissions
             : from == ZoneType.Stack && to == ZoneType.Exile ? old.Spell!.PermissionOnceExiled
             : null);
-        next.Exile.Should().BeNull("what held in exile never comes along (CR 400.7, 406.3, 607.2a)");
+        // CR 400.7 — the explicitly carried members above and the permanent
+        // state below are the complete set. New fields are filled and checked.
+        foreach (var field in FieldsOf(typeof(ObjectState)).Where(f => f.Name is not
+                     (nameof(ObjectState.Cast) or nameof(ObjectState.Spell) or nameof(ObjectState.Permissions)
+                     or nameof(ObjectState.Choices) or nameof(ObjectState.Permanent))))
+        {
+            var empty = field.FieldType.IsValueType ? Activator.CreateInstance(field.FieldType) : null;
+            field.GetValue(next).Should().Be(empty, "{0} belongs to the previous object (CR 400.7)", field.Name);
+        }
         // CR 614.12 — a choice made as it enters is written before or as the
         // move onto the battlefield commits; no other move keeps one.
         next.Choices.Should().BeSameAs(to == ZoneType.Battlefield ? old.Choices : null);
@@ -420,6 +442,96 @@ public class ObjectStateClassificationTests
         carried.Should().BeEquivalentTo(kept);
         (next.Permanent?.Counters.HasAny ?? false).Should().BeFalse("CR 122.2");
     }
+
+    [Theory]
+    [InlineData("Grizzly Bears", false)]
+    [InlineData("Delver of Secrets", false)]
+    [InlineData("The Huntsman's Redemption", false)]
+    [InlineData("Teferi, Time Raveler", false)]
+    [InlineData("Cavern of Souls", false)]
+    [InlineData("Clone", false)]
+    [InlineData("Azusa, Lost but Seeking", false)]
+    [InlineData("Grizzly Bears", true)]
+    public void ACardThatLivesAndDies_ReturnsWithOnlyItsCardState(string name, bool stolen)
+    {
+        using var game = new TestGame();
+        var card = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
+        var fields = CopyFields.All.Where(f => f.DeclaringType!.IsInstanceOfType(card)).ToArray();
+        var before = fields.ToDictionary(f => f, f => Snapshot(f.GetValue(card)));
+
+        var zones = game.Services.Zones;
+        zones.MoveCard(card, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
+        if (stolen)
+        {
+            card.ChangeController(game.Bob);
+            card.Controller.Should().BeSameAs(game.Bob);
+        }
+        if (name == "Cavern of Souls") card.ChoicesToWrite.CreatureType = "Goblin";
+        if (name == "Clone")
+        {
+            var original = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+            CopyEffects.RegisterCopy(game.Services.Effects, card, original);
+        }
+
+        if (name == "Delver of Secrets")
+        {
+            Transforming.Transform(new ResolutionContext(game.Alice, null, game.Context(), []), card)
+                .Should().BeTrue("Delver transforms on the battlefield (CR 701.27)");
+        }
+        card.Tap();
+        var priorState = card.LiveState;
+        card.Counters.Add(CounterType.PlusOnePlusOne, 2);
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(card, 3, 3));
+        var permanent = card.Ref;
+        game.Leave(card, ZoneType.Graveyard);
+        zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Hand);
+        card.Ref.Should().NotBe(permanent, "CR 400.7");
+        game.Alice.Zones.Hand.GetCards().Should().Contain(card);
+
+        foreach (var field in fields)
+        {
+            var key = Name(field.DeclaringType!, field);
+            switch (key)
+            {
+                case "Card.ZoneChangeCount":
+                case "Card.Timestamp":
+                case "Permanent.ActiveEffects":
+                case "Permanent._hasBeenOnTheBattlefield":
+                case "Card._abilitiesView":
+                case "Card._cardTypesView":
+                case "Card._supertypesView":
+                case "Card._subtypesView":
+                    break;
+                case "Card._object":
+                    if (field.GetValue(card) is ObjectState state)
+                    {
+                        foreach (var member in FieldsOf(typeof(ObjectState)).Where(f => f.Name != nameof(ObjectState.Permanent)))
+                            member.GetValue(state).Should().Be(member.GetValue(new ObjectState()), member.Name);
+                        if (state.Permanent is { } fresh)
+                        {
+                            fresh.Should().NotBeSameAs(priorState);
+                            Values(fresh).Should().BeEquivalentTo(Values(new PermanentState(card)));
+                            fresh.Counters.HasAny.Should().BeFalse();
+                            fresh.AttachmentList.Should().BeEmpty();
+                            fresh.Enchanted.Should().BeNull();
+                        }
+                    }
+                    break;
+                default:
+                    var after = Snapshot(field.GetValue(card));
+                    if (before[field] is object[] contents)
+                        ((object[])after!).Should().Equal(contents, key);
+                    else
+                        after.Should().Be(before[field], key);
+                    break;
+            }
+        }
+        card.MdfcState?.IsBackFace.Should().BeFalse("CR 712.8a");
+        if (stolen) card.Controller.Should().BeSameAs(game.Alice, "the engine restores the owner as its out-of-battlefield default (CR 108.4a)");
+    }
+
+    private static object? Snapshot(object? value) =>
+        value is IEnumerable collection and not string ? collection.Cast<object>().ToArray() : value;
 
     [Fact]
     public void ACardThatChangesZones_HasNoneOfWhatTheObjectBeforeHad()
