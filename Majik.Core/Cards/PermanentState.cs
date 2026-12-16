@@ -145,6 +145,13 @@ public sealed class PermanentState
         }
     }
 
+    // Attachments without the list it builds, for a filter asked in every offer:
+    // a slot holds null when what was attached has left.
+    internal int AttachmentSlots => _asItEnded is { } ended ? ended.Attachments.Count : AttachmentList.Count;
+
+    internal Permanent? AttachmentAt(int slot) =>
+        _asItEnded is { } ended ? ended.Attachments[slot] : AttachmentList[slot].Current as Permanent;
+
     // CR 603.10a — the links of an object that has ended, as they were when it
     // ended: its last known information does not change with what happens to
     // the other objects afterwards.
