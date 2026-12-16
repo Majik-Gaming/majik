@@ -138,7 +138,7 @@ internal abstract record TriggerProgram
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
         internal override OptionalTriggerPrompt? Optional => Keyword == Soulshift.Keyword ? Soulshift.Prompt : null;
-        internal override bool HasInterveningIf => Keyword is PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword;
+        internal override bool HasInterveningIf => Keyword is PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword or Renown.Keyword;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
         {

@@ -98,6 +98,8 @@ public class EventPayloadCoverageTests
         // CR 309, 701.49. The client has no view of dungeons yet.
         nameof(VentureMarkerMovedEvent),
         nameof(DungeonCompletedEvent),
+        // CR 702.112b. The facade keeps the designation event in the engine.
+        nameof(BecameRenownedEvent),
         // Internal inputs to the trigger manager; the combat payloads carry the block relationships.
         nameof(AttackerBlockedByCreature),
         nameof(AttackerBecameBlockedEvent),

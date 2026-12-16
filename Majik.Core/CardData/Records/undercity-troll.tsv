@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undercity Troll	hash	9b4f357c6b98066b	
+Undercity Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Troll 2/2
+Undercity Troll	1	family:renown(1)	Renown 1
+Undercity Troll	2	family:regenerate-self({2}{G})	{2}{G}: Regenerate this creature.

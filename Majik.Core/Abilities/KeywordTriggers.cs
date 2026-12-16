@@ -38,6 +38,8 @@ public static class KeywordTriggers
                 static (p, c, value, id) => Bushido.Build(p, c, value!.Value, id)), // CR 702.45a
             [Soulshift.Keyword] = new(null, OnAnyPermanent: true, Soulshift.Build,
                 static (p, c, value, id) => Soulshift.Build(p, c, value!.Value, id)), // CR 702.46a
+            [Renown.Keyword] = new(null, OnAnyPermanent: false, Renown.Build,
+                static (p, c, value, id) => Renown.Build(p, c, value!.Value, id)), // CR 702.112a
             [Fabricate.Keyword] = new(null, OnAnyPermanent: true, Fabricate.Build,
                 static (p, c, value, id) => Fabricate.Build(p, c, value!.Value, id)), // CR 702.123a
             ["Ingest"] = new(Ingest.Build, OnAnyPermanent: false,

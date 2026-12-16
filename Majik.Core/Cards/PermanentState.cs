@@ -199,6 +199,9 @@ public sealed class PermanentState
     /// <summary>CR 701.31 — it is monstrous.</summary>
     public bool IsMonstrous { get; internal set; }
 
+    /// <summary>CR 702.112b — the battlefield object has become renowned.</summary>
+    public bool IsRenowned { get; internal set; }
+
     /// <summary>Its power as it last existed on the battlefield (CR 608.2h).
     /// Set as it leaves; null while it is there, and for a noncreature.</summary>
     public int? Power { get; internal set; }

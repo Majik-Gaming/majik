@@ -1,0 +1,5 @@
+card	line	proved by	text
+Topan Freeblade	hash	0e520d4233ad563a	
+Topan Freeblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Topan Freeblade	1	family:combat-keyword(vigilance)	Vigilance
+Topan Freeblade	2	family:renown(1)	Renown 1
