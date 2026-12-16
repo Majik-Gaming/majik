@@ -66,7 +66,7 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
         {
             if (EffectPhrases.Keywords(grammar, phrase, printed.Value) is not { } read
                 || read.Any(keyword => KeywordTriggers.Has(keyword.Name)
-                    || keyword.Name.StartsWith("Protection from ", StringComparison.Ordinal))
+                    || !GrantedKeywordFamily.IsPlain(SliceInfo.Lower(keyword.Name)))
                 || read.Distinct().Count() != read.Count)
                 return null;
             keywords = new Seq<string>(read.Select(keyword => keyword.Name));

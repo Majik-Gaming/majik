@@ -196,6 +196,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
     [InlineData("{2}: This artifact becomes a X/X artifact creature until end of turn.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature with flying and \"This creature has haste\" until end of turn.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature with melee until end of turn.")]
+    [InlineData("{2}: This artifact becomes a 2/2 artifact creature with protection from red until end of turn.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of combat.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of turn. Draw a card.")]
     [InlineData("{2}: This artifact becomes a 2/2 artifact creature until end of turn and can't be blocked this turn. Draw a card.")]

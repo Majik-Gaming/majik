@@ -30,10 +30,12 @@ public sealed class GrantedKeywordFamily : INodeFamily<AbilityDef.Keyword>
         Form = ProofForm.Scenarios,
     };
 
+    internal static bool IsPlain(string text) => Plain.Contains(text);
+
     public AbilityDef.Keyword? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        var known = Plain.Contains(text)
+        var known = IsPlain(text)
             || text.StartsWith("protection from ", StringComparison.Ordinal) && ProtectionQualities.Contains(text["protection from ".Length..]);
         return known ? new AbilityDef.Keyword(SliceInfo.Sentence(text)) : null;
     }

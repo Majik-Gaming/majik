@@ -30,7 +30,7 @@ public abstract partial record EffectDef
                 {
                     using var batch = Fx.ChangeTogether(effects);
                     animation.Register(source, effects);
-                    restriction.Register(source, effects);
+                    restriction.Apply(context);
                 }
                 return;
             }

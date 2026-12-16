@@ -38,21 +38,20 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            Apply(context);
+            return ValueTask.CompletedTask;
+        }
+
+        internal void Apply(EffectContext context)
+        {
             var group = Who.Resolve(context);
             using var change = Affecting.ChangeTogether(group);
             foreach (var pick in group)
             {
                 if (pick is not Permanent { Zone: Zones.ZoneType.Battlefield } permanent) continue;
                 var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;
-                if (effects is not null) Register(permanent, effects);
+                foreach (var restriction in Restrictions) effects?.Register(RuleEffects.Cant(restriction, permanent));
             }
-
-            return ValueTask.CompletedTask;
-        }
-
-        internal void Register(Permanent permanent, ContinuousEffectsService effects)
-        {
-            foreach (var restriction in Restrictions) effects.Register(RuleEffects.Cant(restriction, permanent));
         }
     }
 }
