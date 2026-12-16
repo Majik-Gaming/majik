@@ -3964,6 +3964,15 @@ mkresult 356 job-kept
 shep --once 999
 check "a pass of another pull request neither publishes nor drops the job" test "$(publishes) $(discards)" == "0 0"
 check "and its marker stays" test -f "$T/dir/drafting/356"
+# --wake-on-merge alone limits nothing: the watcher runs with numbers to be told about
+fresh0
+preload 359
+world "$(dr 359)"
+mkjob 359 job-watched
+mkresult 359 job-watched
+looked 999 OPEN
+shep --once --wake-on-merge 999
+check "with a --wake-on-merge number, another draft's finished job is still published" test "$(publishes)" == 1
 # a stop that arrives during a pass starts no further preparation
 fresh0
 preload 357
