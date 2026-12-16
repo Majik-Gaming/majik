@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deep-Sea Serpent	hash	1ba9c999ebffaa13	
+Deep-Sea Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Serpent 5/5
+Deep-Sea Serpent	1	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.

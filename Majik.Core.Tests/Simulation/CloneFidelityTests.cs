@@ -28,7 +28,7 @@ public sealed class CloneFidelityTests
         bear.ChangeOwner(alice);
         _game.Place(alice, bear);
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var cAlice = cloned.PlayerFor(alice);
 
         var cBear = cAlice.Zones.Battlefield.GetCards().Single();   // real zone-read accessor
@@ -64,7 +64,7 @@ public sealed class CloneFidelityTests
         alice.AddPoisonCounters(2);                       // PoisonCounters
         alice.AddManaToPool(ManaCost.Parse("{R}{R}"));    // _manaPool (Red = 2)
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var c = cloned.PlayerFor(alice);
 
         c.EnergyCounters.Should().Be(3);
@@ -90,7 +90,7 @@ public sealed class CloneFidelityTests
         bear.Counters.Add(CounterType.PlusOnePlusOne, 1); // one +1/+1 counter
 
         // Act: clone
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var cAlice = cloned.PlayerFor(alice);
         var cBear = (Creature)cAlice.Zones.Battlefield.GetCards().Single();
 
@@ -117,7 +117,7 @@ public sealed class CloneFidelityTests
         _game.Place(alice, aura);
         aura.AttachTo(bear);
 
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var cAlice = cloned.PlayerFor(alice);
         var cBear = (Creature)cloned.CardMap[bear.InstanceId];
         var cAura = (Permanent)cloned.CardMap[aura.InstanceId];
@@ -163,7 +163,7 @@ public sealed class CloneFidelityTests
         _game.Place(alice, sorcery, ZoneType.Graveyard);
 
         // Act
-        var cloned = GameStateCloner.Clone(new[] { alice });
+        var cloned = GameStateCloner.Clone(_game.Players);
         var cAlice = cloned.PlayerFor(alice);
 
         var bf = cAlice.Zones.Battlefield.GetCards().ToList();

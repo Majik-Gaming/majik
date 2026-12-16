@@ -1,0 +1,109 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Players.Agents;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Multiplayer;
+
+/// <summary>
+/// CR 508.1c, 508.5, 802.2a — "can't attack unless / if defending player ..." at three seats: one opponent meets the
+/// condition and the other does not, and the answer is the attacked player's alone. The enabler is at the third seat, which
+/// a read of "the opponent" would miss.
+/// </summary>
+public class ThreeSeatAttackRestrictionTests
+{
+    private const OpponentWordings Defending = OpponentWordings.DefendingPlayer;
+
+    [Fact]
+    [ThreeSeatProof("Armored Galleon", 1, Defending)]
+    [ThreeSeatProof("Deep-Sea Serpent", 1, Defending)]
+    [ThreeSeatProof("Ethereal Whiskergill", 2, Defending)]
+    [ThreeSeatProof("Hammerhead Shark", 1, Defending)]
+    [ThreeSeatProof("Red Cliffs Armada", 1, Defending)]
+    [ThreeSeatProof("Sea Monster", 1, Defending)]
+    [ThreeSeatProof("Steam Frigate", 1, Defending)]
+    [ThreeSeatProof("Wu Warship", 1, Defending)]
+    [ThreeSeatProof("Zhou Yu, Chief Commander", 1, Defending)]
+    public void AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly()
+    {
+        foreach (var card in new[]
+        {
+            "Armored Galleon", "Deep-Sea Serpent", "Ethereal Whiskergill", "Hammerhead Shark", "Red Cliffs Armada",
+            "Sea Monster", "Steam Frigate", "Wu Warship", "Zhou Yu, Chief Commander",
+        })
+            OnlyTheThirdSeat(card, "Island");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Chained Throatseeker", 2, Defending)]
+    public void APoisonedThirdSeat_IsTheOnlyOneAttacked()
+    {
+        var game = new TestGame(carol: new());
+        var creature = Put(game, game.Alice, "Chained Throatseeker");
+        using (game.Game.EnterScope()) game.Carol.AddPoisonCounters(1, byEffect: false);
+
+        MayAttack(game, creature, game.Carol).Should().BeTrue();
+        MayAttack(game, creature, game.Bob).Should().BeFalse();
+    }
+
+    [Fact]
+    [ThreeSeatProof("Godhunter Octopus", 1, Defending)]
+    [ThreeSeatProof("Lurking Green Dragon", 2, Defending)]
+    [ThreeSeatProof("Whimwader", 1, Defending)]
+    public void TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly()
+    {
+        OnlyTheThirdSeat("Godhunter Octopus", "Glorious Anthem");
+        OnlyTheThirdSeat("Lurking Green Dragon", "Suntail Hawk");
+        OnlyTheThirdSeat("Whimwader", "Merfolk of the Pearl Trident");
+    }
+
+    [Fact]
+    [ThreeSeatProof("Branded Brawlers", 1, Defending)]
+    [ThreeSeatProof("Veteran Brawlers", 1, Defending)]
+    [ThreeSeatProof("Goblin Mutant", 2, Defending)]
+    [ThreeSeatProof("Orgg", 2, Defending)]
+    [ThreeSeatProof("Mogg Jailer", 1, Defending)]
+    public void TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly()
+    {
+        EveryoneButTheThirdSeat("Branded Brawlers", "Island");
+        EveryoneButTheThirdSeat("Veteran Brawlers", "Island");
+        EveryoneButTheThirdSeat("Goblin Mutant", "Hill Giant");
+        EveryoneButTheThirdSeat("Orgg", "Hill Giant");
+        EveryoneButTheThirdSeat("Mogg Jailer", "Grizzly Bears");
+    }
+
+    private static void OnlyTheThirdSeat(string card, string enabler)
+    {
+        var game = new TestGame(carol: new());
+        var creature = Put(game, game.Alice, card);
+        Put(game, game.Carol, enabler);
+
+        MayAttack(game, creature, game.Carol).Should().BeTrue($"{card} may attack the player with {enabler}");
+        MayAttack(game, creature, game.Bob).Should().BeFalse($"{card} may not attack the player without {enabler}");
+    }
+
+    private static void EveryoneButTheThirdSeat(string card, string stopper)
+    {
+        var game = new TestGame(carol: new());
+        var creature = Put(game, game.Alice, card);
+        Put(game, game.Carol, stopper);
+
+        MayAttack(game, creature, game.Bob).Should().BeTrue($"{card} may attack the player without {stopper}");
+        MayAttack(game, creature, game.Carol).Should().BeFalse($"{card} may not attack the player with {stopper}");
+    }
+
+    private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
+
+    private static bool MayAttack(TestGame game, Permanent creature, Player defender)
+    {
+        var effects = game.Services.Effects;
+        var eligible = CombatDeclarationRules.EligibleAttackers(creature.Controller!, game.Players, effects);
+        eligible.Should().Contain(creature, "one opponent may be attacked");
+        var request = new AttackRequest(creature.Controller!, eligible, game.Players, effects, game.Services.AttackRestrictions);
+        return request.Check(new CombatPlan([new AttackerDeclaration(creature, defender)])) is null;
+    }
+}
