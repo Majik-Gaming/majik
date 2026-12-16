@@ -16,12 +16,17 @@ namespace Majik.Core.CardText;
 public sealed class TargetedDamageFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "targeted-damage";
-    private const string Spell = "spell";
+    private const string Spell = SpellFrame;
     private const string Creature = "creature";
     private const string Target = "target creature";
 
-    public TargetedDamageFamily() : base(FamilyName, "CR 115.1a", "CR 120.2", "CR 120.3e", "CR 120.4b", "CR 601.2c", "CR 608.2b") =>
-        Info = Info with { Item = "Majik-Gaming/majik#6121" };
+    /// <summary>The one partition: the frame of an instant or sorcery's own spell ability. A creature that deals the
+    /// damage as it enters or dies, or as a cost-colon activation, is another frame with its own partition (#6103, #5953).</summary>
+    public const string SpellFrame = "spell";
+
+    public TargetedDamageFamily() : base(FamilyName, "CR 115.1a", "CR 120.2", "CR 120.3e", "CR 120.4b", "CR 601.2c", "CR 608.2b",
+        "CR 707.10") =>
+        Info = Info with { Item = "Majik-Gaming/majik#6121", Form = ProofForm.Scenarios, Partitions = [SpellFrame] };
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
