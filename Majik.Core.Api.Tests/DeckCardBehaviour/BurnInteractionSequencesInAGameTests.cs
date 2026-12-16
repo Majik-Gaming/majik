@@ -3,6 +3,8 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
@@ -595,6 +597,10 @@ public sealed class BurnInteractionSequencesInAGameTests
         var palm = t.In(t.Alice, ZoneType.Hand, "Deflecting Palm");
         var giant = t.In(t.Bob, ZoneType.Battlefield, "Hill Giant");
         var bears = t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears");
+        var hits = new List<CreaturesHitPlayer>();
+        var damage = new List<DamageDealtEvent>();
+        t.Facade.EventBus.Subscribe<CreaturesHitPlayer>(hits.Add);
+        t.Facade.EventBus.Subscribe<DamageDealtEvent>(damage.Add);
         t.BobAttacks.Add((giant.InstanceId, () => t.Alice.Id));
         t.BobAttacks.Add((bears.InstanceId, () => t.Alice.Id));
         t.PreferTargets.Add(giant.InstanceId);
@@ -608,6 +614,8 @@ public sealed class BurnInteractionSequencesInAGameTests
         palm.Zone.Should().Be(ZoneType.Graveyard);
         t.Alice.LifeTotal.Should().Be(18, "the Giant's 3 is prevented; the Bears' 2 is not");
         t.Bob.LifeTotal.Should().Be(17, "Deflecting Palm dealt the prevented 3 to the Giant's controller");
+        hits.Should().ContainSingle().Which.Creatures.Should().ContainSingle().Which.Should().BeSameAs(bears);
+        damage.Should().ContainSingle(e => e.SourceCard == palm).Which.Should().NotBeOfType<CombatDamageDealtEvent>();
     }
 
     [Fact]
