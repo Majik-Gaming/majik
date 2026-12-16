@@ -17,14 +17,20 @@ public sealed class EffectContext
 {
     private readonly ResolutionContext _resolution;
     private readonly ICard? _card;
+    private readonly ReplacementBus? _builtReplacements;
 
     internal ResolutionContext Resolution => _resolution;
 
-    internal EffectContext(ResolutionContext resolution, ICard? card)
+    internal EffectContext(ResolutionContext resolution, ICard? card, ReplacementBus? builtReplacements = null)
     {
         _resolution = resolution ?? throw new ArgumentNullException(nameof(resolution));
         _card = card;
+        _builtReplacements = builtReplacements;
     }
+
+    // The detached factory overload can supply a bus. A live (or copied) game always uses its own.
+    internal ReplacementBus? Replacements => _builtReplacements is null
+        ? null : ResolvingGame.Replacements(_resolution, _builtReplacements);
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -79,6 +85,6 @@ public sealed class EffectContext
         var own = new List<IReadOnlyList<object>>(count);
         for (var i = 0; i < count; i++)
             own.Add(offset + i < all.Count ? all[offset + i] : Array.Empty<object>());
-        return new(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own }, _card);
+        return new(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own }, _card, _builtReplacements);
     }
 }

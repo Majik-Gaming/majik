@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -217,7 +218,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// id sequence, replay slots or clock. The frame is the whole of the ability, so the one built over the
     /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
     /// </summary>
-    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored)
+    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, ReplacementBus? replacements = null)
     {
         var effect = Effect;
         var description = $"{card.Name}: {When.Words}";
@@ -232,7 +233,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         return new TriggeredAbility(
             source: card, controller: builtFor, condition: When.Bind(card, builtFor),
             targets: null,
-            effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
+            effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card, replacements)))],
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),

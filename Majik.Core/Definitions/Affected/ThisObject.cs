@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 
 namespace Majik.Core.Definitions;
 
@@ -19,10 +20,11 @@ public abstract partial record Affected
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new Affected.ThisObject({writer.Self(PrintedReference)})";
 
+        internal static Permanent? OnBattlefield(EffectContext context) =>
+            context.CurrentSource is { Zone: Zones.ZoneType.Battlefield } source ? source : null;
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
-            context.Source is { Zone: Zones.ZoneType.Battlefield } source && !context.SourceHasLeft
-                ? [source]
-                : [];
+            OnBattlefield(context) is { } source ? [source] : [];
     }
 
     /// <summary>The permanent named by this trigger, provided it is still the same object (CR 400.7).</summary>

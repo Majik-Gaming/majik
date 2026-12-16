@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.StateMachine;
 using Xunit;
@@ -106,6 +107,36 @@ public sealed class TriggeredFrameFamilyTests
         player.Should().NotBe(opponent);
         ((TriggerDef.CombatDamageSelf)player.When).To.Should().Be(TriggerPlayer.APlayer);
         ((TriggerDef.CombatDamageSelf)opponent.When).To.Should().Be(TriggerPlayer.AnOpponent);
+    }
+
+    [Theory]
+    [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.", "this creature", 1)]
+    [InlineData("Whenever Zz Fixture Warden deals combat damage to a player, put two +1/+1 counters on it.", "Zz Fixture Warden", 2)]
+    public void TheCombatCounterFrameHasItsOwnEventAndRecipient(string line, string bearer, int count)
+    {
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(Creature(), line)!;
+        var expected = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, bearer),
+            new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.PlusOnePlusOne, count));
+
+        Read(line).Should().Be(expected);
+        family.Define(reading)!.Value.Should().ContainSingle().Which.Should().Be(expected);
+        AbilitySource.Writers.Should().ContainSingle(writer => writer.Writer.TryWriteAbility(expected, Creature().Name) != null);
+        Render(expected).Should().Be(line);
+    }
+
+    [Theory]
+    [InlineData("Whenever this creature attacks, put a +1/+1 counter on it.", "attacks")]
+    [InlineData("At the beginning of your upkeep, put a +1/+1 counter on this creature.", "your-step")]
+    [InlineData("Whenever this creature deals combat damage to an opponent, put a +1/+1 counter on it.", "combat-damage")]
+    [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature.", "combat-damage")]
+    public void AnUnprovedCombinationCannotClaimOrRereadALine(string line, string partition)
+    {
+        var family = new TriggeredLineFamily();
+        var canonical = line.Replace("this creature", "~", StringComparison.Ordinal).Replace(',', '^');
+        Read(line).Should().NotBeNull();
+        family.Read(Creature(), line).Should().BeNull();
+        family.TryRender(new LineReading(family.Name, $"{partition};{canonical}", "this creature")).Should().BeNull();
     }
 
     [Theory]
