@@ -218,6 +218,28 @@ public sealed class AttackRulesInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SearchReturnsADeclarationThatTheLiveJudgeAccepts(bool fourSeats)
+    {
+        using var game = fourSeats ? new TestGame(carol: new(), dave: new()) : new TestGame(carol: new());
+        var attacker = (Permanent)game.Place(game.Alice, "Juggernaut");
+        Restrict(attacker);
+        var defender = game.Players[^1];
+        game.Place(defender, "Island");
+        defender.LoseLife(19);
+        game.SetTurn(game.Alice, StepStateType.DeclareAttackers);
+        var request = Request(game.Alice);
+        var bot = new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "mcts", RandomSeed: 6278,
+            MaxMctsIterations: 4, MaxMctsBudgetMs: 100));
+
+        var plan = await bot.DeclareAttackersAsync(game.Context().Declaring(request), request.Eligible).WaitAsync(HangGuard.Bound);
+
+        Assert.Null(request.Check(plan));
+        Assert.Equal(new AttackerDeclaration(attacker, defender), Assert.Single(plan.Attackers));
+    }
+
     [Fact]
     public async Task ThePromptIsSkippedWhenTheOnlyCreatureHasNoLegalDefender()
     {

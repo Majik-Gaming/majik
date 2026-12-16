@@ -72,7 +72,7 @@ public class CombatValidator
 
         // Per-turn CannotAttack restriction (CR 508.1c) — installed by
         // spells like Orim's Chant / "<X> creatures can't attack this turn".
-        if (_effects?.HasRestriction(creature, CombatRestriction.CannotAttack) == true)
+        if ((_effects ?? creature.ActiveEffects)?.HasRestriction(creature, CombatRestriction.CannotAttack) == true)
         {
             return false;
         }

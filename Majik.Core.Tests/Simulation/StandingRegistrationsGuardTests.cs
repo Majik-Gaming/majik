@@ -11,6 +11,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Game;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -147,6 +148,7 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         ControlPlayerRegistryProvider.Set(alice, controlled);
         ControlPlayerRegistryProvider.SetDefault(controlled);
         services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(bears, AttackedKinds.Player, ObjectFilter.Any));
+        services.AttackRestrictions.Register(PayPerAttackerRestriction.FlatMana(alice, ManaCost.Parse("{1}")));
         services.AttackRestrictions.Register(new AttackRequirement((attacker, _) => attacker == bears));
         services.AttackRestrictions.Register(new BlockCost((blocker, _) => blocker == bears ? 1 : 0));
         services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
