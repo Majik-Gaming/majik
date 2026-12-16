@@ -685,8 +685,8 @@ public sealed class TurnDriver
         _currentPhase = StepStateType.DeclareBlockers;
         _stepInProgress = true;
 
-        // No creature is attacking in the copy: there is no combat to resume.
-        if (activePlayer.Game?.Combat is not { } combat || combat.AttackingCreatures().Count == 0) return;
+        // CR 508.8 — resume the declared combat even if its attackers have left.
+        if (activePlayer.Game?.Combat is null) return;
 
         var ctx = new GameContext(
             activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };

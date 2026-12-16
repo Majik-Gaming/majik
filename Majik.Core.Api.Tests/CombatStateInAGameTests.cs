@@ -2,10 +2,14 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -39,7 +43,7 @@ public sealed class CombatStateInAGameTests
     [Fact]
     public async Task AnAttackerThatIsFlickered_IsOutOfCombat_AndTheRestGoesOn()
     {
-        using var game = NewGame();
+        using var game = NewGame(threeSeats: true);
         var (alice, bob) = (game.Alice, game.Bob);
         var flickered = (Permanent)game.Place(alice, "Grizzly Bears");
         var other = (Permanent)game.Place(alice, "Centaur Courser");
@@ -82,28 +86,145 @@ public sealed class CombatStateInAGameTests
         game.Game.Combat.Should().BeNull("CR 511.3 — combat is over");
     }
 
-    // CR 508.8 — the only attacker is flickered: no creature is attacking, so
-    // there are no declare blockers and combat damage steps.
+    // CR 508.8, 511.3 — removing the last declared attacker does not skip steps.
     [Fact]
-    public async Task WhenTheOnlyAttackerIsFlickered_NoBlockersAreDeclaredAndNoDamageIsDealt()
+    public async Task WhenTheOnlyAttackerIsFlickered_CombatFinishesWithoutBlocksOrDamage()
     {
-        using var game = NewGame();
+        using var game = NewGame(threeSeats: true);
         var (alice, bob) = (game.Alice, game.Bob);
         var bears = (Permanent)game.Place(alice, "Grizzly Bears");
-        var cloudshift = game.Place(alice, "Cloudshift", ZoneType.Hand);
-        game.Place(alice, "Plains");
-        var steps = game.Record<Majik.Core.Events.StepStartedEvent>();
-        var script = game.Script(alice);
-        script.QueueAttackers(Attack(bob, bears));
-        script.QueueTargets([bears]);
-        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ => Cast(cloudshift, bears));
+        game.Place(bob, "Centaur Courser");
+        game.SetAgent(bob, new PriorityOnlyAgent());
+        var steps = game.Record<StepStartedEvent>();
+        var hits = game.Record<CombatDamageDealtEvent>();
+        var endedAt = new List<StepStateType>();
+        game.Services.EventBus.Subscribe<CombatEndedEvent>(_ => endedAt.Add(steps[^1].StepType));
+        QueueAttackAndFlicker(game, bears);
 
         await game.RunTurnAsync(alice);
 
         bears.Zone.Should().Be(ZoneType.Battlefield);
+        hits.Should().BeEmpty();
         bob.LifeTotal.Should().Be(20);
-        steps.Select(s => s.StepType).Should().NotContain(StepStateType.DeclareBlockers)
-            .And.NotContain(StepStateType.CombatDamage);
+        CombatStepsAfterAttackers(steps).Should().Equal(StepStateType.DeclareBlockers,
+            StepStateType.CombatDamage, StepStateType.EndOfCombat);
+        endedAt.Should().Equal(StepStateType.EndOfCombat);
+        game.Game.Combat.Should().BeNull();
+    }
+
+    // CR 508.4 — an attacker put in after blockers were declared is unblocked.
+    [Fact]
+    public async Task AnAttackerPutInDuringEmptyBlocks_DealsDamageUnblocked()
+    {
+        using var game = NewGame(threeSeats: true);
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Carol);
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        game.Place(carol, "Centaur Courser");
+        game.SetAgent(carol, new PriorityOnlyAgent());
+        QueueAttackAndFlicker(game, bears);
+        var unblocked = false;
+        game.Script(alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.PushSpell(alice, new Instant("Create an attacking Soldier", "{0}"),
+                new Effect("Create an attacking Soldier", async ctx =>
+                {
+                    var tokens = await EntersAttacking.CreateTokensAsync(ctx, alice,
+                        new TokenFactory.TokenSpec("Soldier", 1, 1), against: carol);
+                    unblocked = game.Game.Combat!.IsUnblocked(tokens.Single());
+                }));
+            return PriorityAction.Pass;
+        });
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(alice);
+
+        unblocked.Should().BeTrue();
+        bob.LifeTotal.Should().Be(20);
+        carol.LifeTotal.Should().Be(19);
+        hits.Should().ContainSingle().Which.Amount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task WhenAttackersAtTwoOpponentsBothLeave_CombatStillFinishes()
+    {
+        using var game = NewGame(threeSeats: true);
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Carol);
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        var courser = (Permanent)game.Place(alice, "Centaur Courser");
+        var aetherize = game.Place(bob, "Aetherize", ZoneType.Hand);
+        for (var i = 0; i < 4; i++) game.Place(bob, "Island");
+        game.Script(alice).QueueAttackers(new CombatPlan([new(bears, bob), new(courser, carol)]));
+        game.Script(bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ => Cast(aetherize));
+        var steps = game.Record<StepStartedEvent>();
+        var hits = game.Record<CombatDamageDealtEvent>();
+
+        await game.RunTurnAsync(alice);
+
+        bears.Zone.Should().Be(ZoneType.Hand);
+        courser.Zone.Should().Be(ZoneType.Hand);
+        hits.Should().BeEmpty();
+        CombatStepsAfterAttackers(steps).Should().Equal(StepStateType.DeclareBlockers,
+            StepStateType.CombatDamage, StepStateType.EndOfCombat);
+    }
+
+    [Fact]
+    public async Task AnEmptyDeclaration_SkipsBlocksAndDamage()
+    {
+        using var game = NewGame(threeSeats: true);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueAttackers(CombatPlan.None);
+        var steps = game.Record<StepStartedEvent>();
+        var ended = game.Record<CombatEndedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        CombatStepsAfterAttackers(steps).Should().Equal(StepStateType.EndOfCombat);
+        ended.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ADelayedAbilityCreatedBeforeTheLastAttackerLeaves_ResolvesOnceAtEndOfCombat()
+    {
+        using var game = NewGame(threeSeats: true);
+        var alice = game.Alice;
+        var bears = (Permanent)game.Place(alice, "Grizzly Bears");
+        var steps = game.Record<StepStartedEvent>();
+        var resolvedAt = new List<StepStateType>();
+        game.Script(alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.PushSpell(alice, new Instant("Schedule an ability", "{0}"),
+                new Effect("Schedule an ability", () => game.Services.Triggers.RegisterDelayed(
+                    new DelayedTriggeredAbility(bears, alice, Triggers.OnStepBegin(alice, StepStateType.EndOfCombat),
+                        About.NoObject, effects: [new Effect("Record the step", () => resolvedAt.Add(steps[^1].StepType))]))));
+            return PriorityAction.Pass;
+        });
+        QueueAttackAndFlicker(game, bears);
+
+        await game.RunTurnAsync(alice);
+
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+        resolvedAt.Should().Equal(StepStateType.EndOfCombat);
+    }
+
+    private static void QueueAttackAndFlicker(TestGame game, Permanent attacker)
+    {
+        var alice = game.Alice;
+        var cloudshift = game.Place(alice, "Cloudshift", ZoneType.Hand);
+        game.Place(alice, "Plains");
+        var script = game.Script(alice);
+        script.QueueAttackers(Attack(game.Bob, attacker));
+        script.QueueTargets([attacker]);
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ => Cast(cloudshift, attacker));
+    }
+
+    private static IEnumerable<StepStateType> CombatStepsAfterAttackers(IEnumerable<StepStartedEvent> steps) =>
+        steps.Select(e => e.StepType)
+            .Where(s => s is >= StepStateType.DeclareBlockers and <= StepStateType.EndOfCombat);
+
+    private sealed class PriorityOnlyAgent : StubAgent, IPlayerAgent
+    {
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct = default) =>
+            Task.FromResult(PriorityAction.Pass);
     }
 
     // CR 509.1h — "it remains a blocked creature even if all the creatures

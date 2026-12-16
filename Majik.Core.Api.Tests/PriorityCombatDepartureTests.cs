@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -87,6 +88,127 @@ public sealed class PriorityCombatDepartureTests
         Assert.Equal(expected.Length + (casterLeaves ? 0 : 3), events.Count);
         Assert.Equal(casterLeaves ? 20 : 18, t.Bob.LifeTotal);
         Assert.Single(f.Game.Departures);
+    }
+
+    // CR 800.4j, 104.1 — these steps survive the attacking player only if the game does.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheActivePlayerConcedesAfterDeclaringAnAttacker(bool threeSeats)
+    {
+        var alice = new Seat(Hand: ["Giant Growth"], Battlefield: ["Forest", "Grizzly Bears"]);
+        var bob = new Seat(Battlefield: ["Hill Giant"]);
+        var t = threeSeats ? LiveTable.Create(alice, bob, new Seat()) : LiveTable.Create(alice, bob);
+        using var f = t.Facade;
+        t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+        var steps = new List<StepStateType>();
+        var priorityAfterDeparture = new List<Guid>();
+        f.EventBus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        Task? left = null;
+        t.CancelPrompt = p =>
+        {
+            if (f.CurrentPhase != StepStateType.DeclareAttackers || p.LegalActions is null
+                || p.PlayerId != t.Alice.Id || f.Game.Combat is null) return false;
+            left = f.ConcedeAsync(t.Alice.Id);
+            return true;
+        };
+        f.EventBus.Subscribe<PriorityPassedEvent>(e =>
+        {
+            if (f.CurrentPhase == StepStateType.DeclareBlockers)
+                priorityAfterDeparture.Add(e.Player.Id);
+        });
+
+        await t.RunAsync(_ => null);
+
+        Assert.Empty(t.Problems);
+        Assert.NotNull(left);
+        await left.WaitAsync(HangGuard.Bound);
+        Assert.Same(t.Alice, Assert.Single(f.Game.Departures).Player);
+        Assert.DoesNotContain(t.Prompts, p => p.BlockOptions is not null);
+        var afterAttackers = steps.SkipWhile(s => s != StepStateType.DeclareAttackers).Skip(1).ToArray();
+        if (threeSeats)
+        {
+            Assert.Equal([StepStateType.DeclareBlockers, StepStateType.CombatDamage, StepStateType.EndOfCombat],
+                afterAttackers.Take(3));
+            Assert.Contains(StepStateType.Cleanup, afterAttackers);
+            Assert.Equal(t.Bob.Id, priorityAfterDeparture.First());
+            Assert.DoesNotContain(t.Alice.Id, priorityAfterDeparture);
+        }
+        else
+        {
+            Assert.Empty(afterAttackers);
+            Assert.Same(t.Bob, f.Game.Standing.Winner);
+        }
+    }
+
+    // CR 508.8, 800.4j — the attacking player leaves while a defender chooses blocks.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TheActivePlayerConcedesDuringTheBlockChoice_CombatStillFinishes(int seats)
+    {
+        var alice = new Seat(Battlefield: ["Grizzly Bears"]);
+        var bob = new Seat(Battlefield: ["Hill Giant"]);
+        var t = seats == 3 ? LiveTable.Create(alice, bob, new Seat())
+            : LiveTable.Create(alice, bob, new Seat(), new Seat());
+        using var f = t.Facade;
+        t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
+        var steps = new List<StepStateType>();
+        var endedAt = new List<StepStateType>();
+        var declarations = 0;
+        f.EventBus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        f.EventBus.Subscribe<CombatEndedEvent>(_ => endedAt.Add(steps[^1]));
+        f.EventBus.Subscribe<BlockersDeclaredEvent>(_ => declarations++);
+        Task? left = null;
+        t.CancelPrompt = p =>
+        {
+            if (p.BlockOptions is null) return false;
+            left = f.ConcedeAsync(t.Alice.Id);
+            return true;
+        };
+
+        await t.RunAsync(_ => null);
+
+        Assert.Empty(t.Problems);
+        Assert.NotNull(left);
+        await left.WaitAsync(HangGuard.Bound);
+        Assert.Single(t.Prompts, p => p.BlockOptions is not null);
+        Assert.Equal([StepStateType.DeclareBlockers, StepStateType.CombatDamage, StepStateType.EndOfCombat],
+            steps.SkipWhile(s => s != StepStateType.DeclareAttackers).Skip(1).Take(3));
+        Assert.Equal([StepStateType.EndOfCombat], endedAt);
+        Assert.Equal(1, declarations);
+        Assert.Equal(20, t.Bob.LifeTotal);
+    }
+
+    [Fact]
+    public async Task AGameEndingInTheEmptyBlockersStep_DoesNotStartCombatDamage()
+    {
+        var t = LiveTable.Create(new Seat(Hand: ["Cloudshift"], Battlefield: ["Plains", "Grizzly Bears"]),
+            new Seat());
+        using var f = t.Facade;
+        var bears = t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var cloudshift = t.In(t.Alice, ZoneType.Hand, "Cloudshift");
+        t.Attack.Add(bears.InstanceId);
+        t.PreferTargets.Add(bears.InstanceId);
+        var steps = new List<StepStateType>();
+        f.EventBus.Subscribe<StepStartedEvent>(e => steps.Add(e.StepType));
+        Task? left = null;
+        t.CancelPrompt = p =>
+        {
+            if (f.CurrentPhase != StepStateType.DeclareBlockers || p.LegalActions is null) return false;
+            Assert.Empty(f.Game.Combat!.AttackingCreatures());
+            left = f.ConcedeAsync(t.Alice.Id);
+            return true;
+        };
+
+        await t.RunAsync(p => f.CurrentPhase == StepStateType.DeclareAttackers
+            && p.LegalActions?.CastableCardIds.Contains(cloudshift.InstanceId) == true ? LiveTable.Cast(cloudshift) : null);
+
+        Assert.Empty(t.Problems);
+        Assert.NotNull(left);
+        await left.WaitAsync(HangGuard.Bound);
+        Assert.Equal(StepStateType.DeclareBlockers, steps[^1]);
+        Assert.Same(t.Bob, f.Game.Standing.Winner);
     }
 
     // CR 506.4, 509.1, 800.4a. The departing player owns an attacker

@@ -148,18 +148,11 @@ public sealed class CombatFlow
             await grantStepPriority(StepStateType.DeclareAttackers, ct);
         }
 
-        // CR 508.8 — with no attacking creature left there are no declare
-        // blockers and combat damage steps. An attacker that left the
-        // battlefield or was removed from combat in the priority round is not
-        // attacking (CR 506.4), even one that is back as a new object (CR
-        // 400.7, a flickered creature); a creature put onto the battlefield
-        // attacking in this step is (CR 508.4), even when every declared
-        // attacker is gone.
-        if (combat.AttackingCreatures().Count == 0)
-        {
-            EndCombat(game, _bus);
-            return;
-        }
+        // CR 508.8 — the declaration already happened. Even if every
+        // attacker has left combat, the later steps still happen, and a
+        // creature put attacking after blocks is unblocked (CR 508.4).
+        // CR 800.4j — this turn can continue without the active player.
+        if (game.Players.Count(static player => !player.HasLost) < 2) return; // CR 104.1
 
         await RunCombatFromBlocksAsync(attacker, agents, ctx, ct, grantStepPriority, enterStep);
     }
@@ -245,7 +238,10 @@ public sealed class CombatFlow
             if ((intake ?? game.PendingCheckpoint(DepartureBoundary.Action, answered: !interrupted)) is not { } point) break;
             await game.DrainDeparturesAsync(point, ct);
             prior = ApnapDecisions.Retain(blocks, prior, static p => p.Request.Defender);
-            var abandon = game.PlayersInGame.Count < 2 || attacker.HasLost;
+            // CR 508.8, 800.4j — the attacking player leaving ends neither this
+            // step nor the combat: their creatures are gone, so nobody is left to
+            // declare blockers, and the steps go on without them.
+            var abandon = game.PlayersInGame.Count < 2; // CR 104.1
             foreach (var defender in prior.Keys.ToArray())
             {
                 if (!abandon && !defender.HasLost && combat.AttackedPlayers.Contains(defender)) continue;
@@ -271,6 +267,9 @@ public sealed class CombatFlow
         {
             await grantStepPriority(StepStateType.DeclareBlockers, ct);
         }
+
+        // CR 104.1 — a game that ended during blockers has no damage step.
+        if (game.Players.Count(static player => !player.HasLost) < 2) return;
 
         // CR 510.1 — the combat damage step begins; its first action is to
         // assign and deal the damage. Who deals and receives it is read from
