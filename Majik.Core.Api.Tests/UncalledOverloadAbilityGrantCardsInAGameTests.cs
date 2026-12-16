@@ -440,6 +440,17 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 
     [Fact]
     [Validates("Innkeeper's Talent", 2)]
+    public async Task Innkeepers_LevelTwo_IsGainedByPayingG()
+    {
+        using var game = NewGame();
+        var talent = Put(game, game.Alice, "Innkeeper's Talent");
+
+        await LevelTo(game, talent, 2);
+        talent.ClassState!.CurrentLevel.Should().Be(2);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("{G} was paid");
+    }
+
+    [Fact]
     [Validates("Innkeeper's Talent", 4)]
     public async Task Innkeepers_LevelUp_IsASorcery_OneLevelAtATime_AndPaid()
     {
@@ -466,6 +477,7 @@ public sealed class UncalledOverloadAbilityGrantCardsInAGameTests
 
         await LevelTo(game, talent, 3);
         talent.ClassState.CurrentLevel.Should().Be(3);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue("{3}{G} was paid");
         game.AddMana(game.Alice, "G");
         (await game.ActivateAsync(game.Alice, Abilities(talent)[0])).Should().BeFalse("a level is gained once");
     }

@@ -82,103 +82,6 @@ public sealed class FogTemplate : ISpellTemplate
 }
 
 /// <summary>
-/// "Target creature can't be blocked this turn" — evasion-grant spells
-/// (Trailblazer, Slip Through Space, etc). v1 lossy (cannot install
-/// the cant-be-blocked state without a per-turn-modifier service).
-/// </summary>
-public sealed class TargetCantBeBlockedTemplate : ISpellTemplate
-{
-    private static readonly Regex Pattern = new(
-        @"target\s+creature\s+can'?t\s+be\s+blocked\s+this\s+turn",
-        RegexOptions.IgnoreCase);
-
-    public int Priority => 50;
-    public string Name => "TargetCantBeBlocked";
-    public BotIntent Intent => BotIntent.Buff;
-
-    public SpellDefinition? TryBind(SpellBindContext ctx) =>
-        SpellTemplateBindHelper.DefaultTryBind(this, ctx);
-
-    public bool CanBind(SpellBindContext ctx) => ctx.Effects != null;
-
-    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText) =>
-        Pattern.IsMatch(oracleText) ? EmptyParams.Instance : null;
-
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
-    {
-        var effects = ctx.Effects!;
-        var resolver = ctx.Resolver;
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[] { TargetRequest.For(TargetSpec.Creature()) },
-            EffectFactory: p =>
-            {
-                var target = resolver(p.Targets[0][0]);
-                return new IEffect[] { new Effect("cant-be-blocked EOT", () =>
-                {
-                    if (target is Permanent c && c.IsEffectivelyCreature())
-                        effects.Register(RuleEffects.Cant(CombatRestriction.CannotBeBlocked, c));
-                }) };
-            });
-    }
-}
-
-/// <summary>
-/// "Up to N target creatures can't block this turn" — Panic Attack,
-/// Unearthly Blizzard, Crusher Zendikon-style. Same lossy posture as
-/// <see cref="TargetCantBeBlockedTemplate"/>.
-/// </summary>
-public sealed class UpToNCantBlockTemplate : ISpellTemplate
-{
-    private static readonly Regex Pattern = new(
-        @"up\s+to\s+(?<n>\d+|one|two|three|four|five)\s+target\s+creatures?\s+can'?t\s+block\s+this\s+turn",
-        RegexOptions.IgnoreCase);
-
-    public int Priority => 50;
-    public string Name => "UpToNCantBlock";
-    public BotIntent Intent => BotIntent.Removal;
-
-    public SpellDefinition? TryBind(SpellBindContext ctx) =>
-        SpellTemplateBindHelper.DefaultTryBind(this, ctx);
-
-    public bool CanBind(SpellBindContext ctx) => ctx.Effects != null;
-
-    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText)
-    {
-        var m = Pattern.Match(oracleText);
-        return m.Success
-            ? new Dictionary<string, string> { ["n"] = m.Groups["n"].Value }
-            : null;
-    }
-
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
-    {
-        var n = SpellTemplateHelpers.WordToInt(@params.TryGetValue("n", out var v) ? v : "1");
-        if (n < 1) n = 1;
-        var effects = ctx.Effects!;
-        var resolver = ctx.Resolver;
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[] { TargetRequest.For(TargetSpec.Target("target creature", 0, n)) },
-            EffectFactory: p =>
-            {
-                // p.Targets[0] is the list of chosen creature targets (0..n).
-                // Each becomes a per-target CannotBlock restriction.
-                var slots = p.Targets.Count > 0 ? p.Targets[0] : Array.Empty<object>();
-                var resolved = slots.Select(s => resolver(s)).OfType<Creature>().ToList();
-                return new IEffect[] { new Effect($"cant-block up to {n} EOT", () =>
-                {
-                    using var change = Fx.ChangeTogether(effects);
-                    foreach (var c in resolved)
-                        effects.Register(RuleEffects.Cant(CombatRestriction.CannotBlock, c));
-                }) };
-            });
-    }
-}
-
-/// <summary>
 /// "Untap all creatures you control" — Mobilize, Refresh, Twiddle's
 /// mass variant. Real effect: iterates caster's permanents and untaps
 /// every tapped creature.
@@ -963,7 +866,7 @@ public sealed class CreaturesCantBlockTemplate : ISpellTemplate
     // Whole-sentence anchor so multi-clause variants (Wrap in Flames, Trial
     // of Agony) stay unmatched and reach the composer instead. Negative
     // lookahead rejects target/up-to-N/X-target shapes (those are handled by
-    // TargetCantBeBlockedTemplate and UpToNCantBlockTemplate). The interior
+    // the shared targeted restriction family). The interior
     // allows any prefix before "creatures" (color, supertype, "Nonartifact",
     // "Monocolored", "Green creatures and white") plus a "without flying"
     // postfix or a second "creatures" half.

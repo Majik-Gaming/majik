@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -180,7 +181,7 @@ public sealed class CombatKeywordLinesInAGameTests
                 (Permanent Blocker, Permanent Attacker)[] blocks = subject.Definition is not null && subject.Prints("menace")
                     ? [(bears, card), (Other(g, Foe(g), "Giant Spider"), card)]
                     : [(bears, card)];
-                var fought = await Fight(g, You(g), [card], blocks);
+                var fought = await Fight(g, You(g), WithAttackCompany(g, card), blocks);
                 fought.AcknowledgeRefusal<DeclareBlockers>(Foe(g),
                     $"Grizzly Bears can't block {name}: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
                 subject.Check(g, () =>
@@ -198,7 +199,7 @@ public sealed class CombatKeywordLinesInAGameTests
                 var card = subject.Put(g);
                 var crow = Other(g, Foe(g), "Storm Crow");
                 var spider = Other(g, Foe(g), "Giant Spider");
-                var fought = await Fight(g, You(g), [card], (crow, card), (spider, card));
+                var fought = await Fight(g, You(g), WithAttackCompany(g, card), (crow, card), (spider, card));
                 subject.Check(g, () =>
                 {
                     fought.Blocked(crow, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
@@ -213,7 +214,12 @@ public sealed class CombatKeywordLinesInAGameTests
             using var g = NewGame(subject.Variant);
             var card = subject.Put(g);
             var crow = Other(g, Foe(g), "Storm Crow");
-            var fought = await Fight(g, Foe(g), [crow], (card, crow));
+            // CR 506.5 — a restricted flier needs a second legal blocker for the flying test.
+            (Permanent Blocker, Permanent Attacker)[] blocks =
+                CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantBlockAloneKeyword)
+                    ? [(card, crow), (Other(g, You(g), "Giant Spider"), crow)]
+                    : [(card, crow)];
+            var fought = await Fight(g, Foe(g), [crow], blocks);
             if (subject.RemovedFlying)
                 fought.AcknowledgeRefusal<DeclareBlockers>(You(g),
                     $"{name} can't block Storm Crow: attacker has flying; blocker lacks flying or reach (CR 509.1b).");
@@ -224,6 +230,12 @@ public sealed class CombatKeywordLinesInAGameTests
             });
         }
     }
+
+    // CR 506.5 — keep the other printed restriction in force while testing flying.
+    private static Permanent[] WithAttackCompany(TestGame game, Permanent card) =>
+        CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantAttackAloneKeyword)
+            ? [card, Other(game, You(game), "Grizzly Bears")]
+            : [card];
 
     /// <summary>CR 702.17b — it blocks a creature with flying.</summary>
     private static async Task Reach(CombatSubject subject)

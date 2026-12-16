@@ -413,14 +413,6 @@ public class BotIntentPerTemplateTests
             IntentOf(new FogTemplate()).Should().Be(BotIntent.None);
 
         [Fact]
-        public void TargetCantBeBlocked_Buff() =>
-            IntentOf(new TargetCantBeBlockedTemplate()).Should().Be(BotIntent.Buff);
-
-        [Fact]
-        public void UpToNCantBlock_Removal() =>
-            IntentOf(new UpToNCantBlockTemplate()).Should().Be(BotIntent.Removal);
-
-        [Fact]
         public void UntapAllYourCreatures_Buff() =>
             IntentOf(new UntapAllYourCreaturesTemplate()).Should().Be(BotIntent.Buff);
 

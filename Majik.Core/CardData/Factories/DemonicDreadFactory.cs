@@ -164,32 +164,8 @@ public static class DemonicDreadFactory
     /// label and the target candidate context.</param>
     /// <param name="targetResolver">Maps the agent-supplied raw target token
     /// to the live engine object. Pass <c>o =&gt; o</c> for tests.</param>
-    public static SpellDefinition BuildDefinition(
-        Player caster,
-        Func<object, object> targetResolver)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(targetResolver);
-
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[]
-            {
-                TargetRequest.For(TargetSpec.Creature(), BotIntent.Removal, bringsItsPool: true),
-            },
-            EffectFactory: p =>
-            {
-                var raw = p.Targets[0][0];
-                var resolved = targetResolver(raw);
-                return new IEffect[]
-                {
-                    new Effect(
-                        $"{CardName}: target creature can't block this turn (CR 509.1c)",
-                        () => ApplyCannotBlock(resolved)),
-                };
-            });
-    }
+    public static SpellDefinition BuildDefinition(Player caster, Func<object, object> targetResolver) =>
+        CardText.Families.CombatRestrictionThisTurnFamily.BindFactorySpell(CardName, caster, targetResolver);
 
     /// <summary>
     /// CR 509.1c — register a single-target CannotBlock restriction on the
@@ -205,7 +181,8 @@ public static class DemonicDreadFactory
         if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
         if (target.ActiveEffects == null) return;
 
-        target.ActiveEffects.Register(
-            RuleEffects.Cant(CombatRestriction.CannotBlock, target));
+        var restriction = new Majik.Core.Definitions.EffectDef.RestrictCombat(new Majik.Core.Definitions.Affected.Target(0),
+            Majik.Core.Definitions.Seq.Of(CombatRestriction.CannotBlock));
+        restriction.RegisterOn(target);
     }
 }

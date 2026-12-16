@@ -72,6 +72,7 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
     [InlineData(3774, false)]
     [InlineData(6261, true)]
     [InlineData(62610, true)]
+    [InlineData(6262, true)]
     public void JudgeDefaultAndRepairMatchEveryAssignmentOnSeededBoards(int seed, bool stacked)
     {
         var random = new System.Random(seed);
@@ -117,13 +118,14 @@ public sealed class BlockCapacityOracleTests(ITestOutputHelper output)
             var taxed = new bool[blockers.Length, attackers.Length];
             for (var b = 0; b < blockers.Length; b++)
             {
-                blockers[b] = game.Place(game.Bob, new Creature($"B{b}", "{1}", 2, 2));
                 alone[b] = random.Next(3) == 0;
+                blockers[b] = alone[b]
+                    ? (Permanent)game.Place(game.Bob, b % 2 == 0 ? "Craven Hulk" : "Bonded Horncrest")
+                    : game.Place(game.Bob, new Creature($"B{b}", "{1}", 2, 2));
                 reaches[b] = random.Next(3) == 0;
                 capacity[b] = random.Next(5) switch { 0 => 2, 1 => int.MaxValue, _ => 1 };
                 each[b] = random.Next(5) switch { 0 => 1, 1 => 2, _ => 0 };
                 toll[b] = random.Next(8) == 0;
-                if (alone[b]) Mark(blockers[b], game.Bob, "CantBlockAlone");
                 if (reaches[b]) Mark(blockers[b], game.Bob, "Reach");
                 if (capacity[b] == 2) effects.Register(RuleEffects.AdditionalBlocksThisTurn(blockers[b], 1));
                 if (capacity[b] == int.MaxValue) effects.Register(RuleEffects.UnlimitedBlocksThisTurn(blockers[b]));

@@ -1,6 +1,8 @@
 using System.Reflection;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -12,6 +14,34 @@ namespace Majik.Core.Tests.Simulation;
 [Trait("Category", "Guard")]
 public sealed class EveryFieldInAGameCopyTests
 {
+    // #6031 — populate even optional identities that happen to be empty in every played position.
+    // The inventory and witnesses are the trusted copy's, independent of the rename walk.
+    [Fact]
+    public void EveryIdentityFieldOnCardsAndPlayersTakesTheCopysName()
+    {
+        foreach (var field in CopyFields.All)
+        {
+            var type = Nullable.GetUnderlyingType(field.FieldType) ?? field.FieldType;
+            if (type != typeof(Guid) && type != typeof(ObjectRef) && type != typeof(Timestamp)
+                && type != typeof(DateTime)) continue;
+            using var live = new TestGame(carol: new());
+            var card = CopyFields.Specimen(live, field, ZoneType.Battlefield);
+            var link = (Permanent)live.Place(live.Carol, "Grizzly Bears");
+            var position = new FieldPosition(live, card, link);
+            CopyFields.Attach(field, position);
+            var original = CopyFields.Holder(field, card, live.Alice);
+            CopyFields.Seed(field, position, original);
+            var before = field.GetValue(original);
+            var (game, state) = GameBuilder.BuildCopy(live.Players);
+            var names = SeatCanonicalForm.Apply(game);
+            var after = field.GetValue(CopyFields.Holder(field, state.CopyOf(card), state.PlayerFor(live.Alice)));
+            Assert.True(before is not null && after is not null && !Equals(before, after), CopyFields.Name(field));
+            if (before is Guid id) Assert.Equal(names[id], after);
+            if (before is ObjectRef) Assert.Equal(state.CopyOf(link).Ref, after);
+            Assert.Equal(before, field.GetValue(original));
+        }
+    }
+
     [Theory]
     [InlineData(ZoneType.Battlefield, false)]
     [InlineData(ZoneType.Library, false)]

@@ -120,6 +120,7 @@ Bloodline Bidding
 Bloodscent
 Bloodsoaked Insight // Sanguine Morass
 Blot Out
+Blow Your House Down
 Bolt Bend
 Boneyard Parley
 Boom // Bust
@@ -239,6 +240,7 @@ Cytoshape
 Dance of Shadows
 Dance of the Manse
 Dance of the Skywise
+Daring Discovery
 Dark Bargain
 Dark Deal
 Darkness Descends
@@ -355,6 +357,7 @@ Enduring Ideal
 Engulf the Shore
 Enshrined Memories
 Enter the Avatar State
+Enter the Enigma
 Enter the Infinite
 Enter the Unknown
 Epic Experiment
@@ -469,7 +472,6 @@ Genesis Ultimatum
 Geosurge
 Germination Practicum
 Ghastly Conscription
-Ghostform
 Ghostway
 Gideon's Battle Cry
 Gideon's Sacrifice
@@ -982,6 +984,7 @@ Secret of Bloodbending
 See Double
 Seeker's Folly
 Seismic Sense
+Seismic Shift
 Seismic Strike
 Seize the Storm
 Sejiri Shelter // Sejiri Glacier

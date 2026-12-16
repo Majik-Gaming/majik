@@ -41,16 +41,16 @@ public static class KeywordBinder
             card.AddAbility(new KeywordAbility(CombatAbilities.AttacksEachCombat, card, controller));
     }
 
-    // CR 509.1c, 702.1 — one marker for each printed instance of "All creatures able to block this creature do
-    // so.", counting the ones a factory or a definition already gave the card.
-    private static void BindAllAbleBlockers(ICard card, CardEntity entity, Player controller)
+    // CR 506.5, 509.1c — count each printed marker and the ones the factory already supplied.
+    private static void BindCombatDeclarations(ICard card, CardEntity entity, Player controller)
     {
-        var printed = CombatDeclarationFamily.PrintedInstances(entity);
-        if (printed == 0) return;
-        var have = card.Abilities.OfType<KeywordAbility>().Count(k =>
-            string.Equals(k.Keyword, CombatAbilities.AllAbleBlockers, StringComparison.OrdinalIgnoreCase));
-        for (var i = have; i < printed; i++)
-            card.AddAbility(new KeywordAbility(CombatAbilities.AllAbleBlockers, card, controller));
+        foreach (var printed in CombatDeclarationFamily.PrintedMarkers(entity).GroupBy(marker => marker))
+        {
+            var have = card.Abilities.OfType<KeywordAbility>().Count(k =>
+                string.Equals(k.Keyword, printed.Key, StringComparison.OrdinalIgnoreCase));
+            for (var i = have; i < printed.Count(); i++)
+                card.AddAbility(new KeywordAbility(printed.Key, card, controller));
+        }
     }
 
     private static void BindBlockingRestrictions(ICard card, CardEntity entity, Player controller)
@@ -142,7 +142,7 @@ public static class KeywordBinder
 
         BindAttackRequirement(card, entity, controller);
         BindBlockingRestrictions(card, entity, controller);
-        BindAllAbleBlockers(card, entity, controller);
+        BindCombatDeclarations(card, entity, controller);
         var printedKeywords = PrintedKeywords(entity);
         List<PrintedKeyword>? numbered = null;
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
