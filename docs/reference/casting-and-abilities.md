@@ -227,6 +227,18 @@ Combat reports one internal `AttackerBlockedByCreature` occurrence per new attac
 
 Flanking creates one ability per instance in each pair whose blocker lacks flanking (CR 702.25). The Ring at three or more tempts uses the same event for its bearer. Each firing keeps its own blocker and can be countered independently. Its delayed sacrifice names that battlefield object until the end of combat (CR 400.7, 511.2, 603.7c).
 
+A card's "attacks or blocks", "blocks a creature", "becomes blocked" and "blocks or becomes blocked by a creature" trigger is one of the conditions in `Abilities/Triggers.cs`, never a listener of its own on a block event (`BlockTriggerConditionGuardTests`). Each firing names its creature as `TriggeringObject`, the effect reads only that (CR 113.7a, 400.7), and a filter on the other creature is read as the pair is made (CR 509.3f).
+
+| Condition | Fires once | Rule |
+| --- | --- | --- |
+| `AttacksOrBlocksSelf` | for the attack, or for the declaration it blocks in; never for one put attacking or blocking | 508.3a, 509.3a |
+| `BlocksACreatureSelf` | for each attacker it is declared blocking | 509.3b |
+| `BecomesBlockedSelf` | as it becomes blocked, however many block it | 509.3c |
+| `BecomesBlockedByACreature` | for each creature that becomes a blocker of a matching attacker | 509.3d |
+| `BlocksOrBecomesBlockedByACreatureSelf` | for each creature it is declared blocking and each that becomes a blocker of it | 509.3b, 509.3d |
+
+These are card triggers with no restore program, so a game copy reports a waiting or stacked firing as unsupported (Majik-Gaming/majik#5533). A delayed ability such a firing creates ("destroy that creature at end of combat", `EndOfCombat`) is not carried into a copy made before it triggers, and nothing reports it, until that item carries delayed abilities.
+
 Each fixed Bushido instance watches the whole blockers declaration (CR 509.3a, 509.3c, 702.45). An effect that puts a creature onto the battlefield blocking can trigger the attacker's Bushido when it first becomes blocked. Each firing records its bearer's battlefield object and applies its own +N/+N through cleanup, including when the same object leaves combat or changes controller (CR 400.7, 506.4, 514.2). Game copies carry both waiting and stacked firings. Printed numbers and their multiplicity are copiable values. Layer 6 grants add independent instances (CR 613.1f, 707.2).
 
 A keyword that is a triggered ability built from its bearer alone (melee, exalted, battle cry) is built only through `KeywordTriggers`. The binder, a definition's keyword line and its copies, `GrantedAbility.Keyword`, a timed or conditional `GrantKeywords`, all read that one map, so each of those routes gives the trigger with the keyword (CR 613.1f, 707.2). A layer part that only adds the keyword's name (`AbilityEffects.GrantUntilEndOfTurn`, `Grant`, `AbilityChange.AddKeywords`) gives a marker and no trigger, so a card must not grant one of these keywords that way (Majik-Gaming/majik#4034). Melee counts the opponents a creature was declared attacking from `CombatState.OpponentsAttackedBy`: players, not their planeswalkers or battles, and not creatures put onto the battlefield attacking, in this combat only (CR 508.4, 508.6, 511.3, 702.121a). A new combat keyword of this shape adds a row to the map, not a route.

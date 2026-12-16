@@ -2,7 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
@@ -31,10 +30,9 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Triggers.OnAttackSelf"/> that creates a 1/1 white Cat Soldier
 ///   token with vigilance, attacking (<see cref="EntersAttacking"/>). The card
 ///   says only "attacking", so it is untapped.
-/// - <b>Block token rider (CR 509.4)</b>: a <see cref="TriggeredAbility"/> on
-///   <see cref="Triggers.OnBlockSelf"/> that creates the same token blocking the
-///   attacker Brimaz blocked (it travels on <see cref="CreatureBlocksEvent"/>
-///   and is captured by the trigger's condition),
+/// - <b>Block token rider (CR 509.3b, 509.4)</b>: a <see cref="TriggeredAbility"/>
+///   on <see cref="Triggers.BlocksACreatureSelf"/>, once for each attacker it
+///   blocks, that creates the same token blocking the attacker the firing names,
 ///   via <see cref="EntersAttacking.Block"/>.
 /// </summary>
 [CardName("Brimaz, King of Oreskos")]
@@ -69,8 +67,7 @@ public static class BrimazKingOfOreskosFactory
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
     /// <param name="triggers">When supplied, both riders are registered so the
-    /// matching <see cref="CreatureAttacksEvent"/> / <see cref="CreatureBlocksEvent"/>
-    /// land them on the stack automatically.</param>
+    /// matching attack or block lands them on the stack automatically.</param>
     /// <param name="zones">When supplied, tokens are created through the
     /// ZoneService so their ETB <see cref="CardMovedEvent"/> fires.</param>
     public static Creature Create(
@@ -115,41 +112,25 @@ public static class BrimazKingOfOreskosFactory
         card.AddAbility(attackTrigger);
         triggers?.RegisterTriggeredAbility(attackTrigger);
 
-        // ----------------------------------------------------------------
-        // CR 509.1h — "Whenever Brimaz blocks a creature, create a 1/1 white
+        // CR 509.3b — "Whenever Brimaz blocks a creature, create a 1/1 white
         // Cat Soldier creature token with vigilance that's blocking that
-        // creature." The blocked attacker travels on CreatureBlocksEvent; the
-        // condition captures it so the effect knows which attacker the new
-        // token blocks (mirrors OracleTriggeredAbilityBinder's captured-event
-        // pattern).
-        // ----------------------------------------------------------------
-        Permanent? capturedBlockedAttacker = null;
-
+        // creature." One firing for each attacker, naming it.
         var blockEffect = Effect.WithContext(
             $"{CardName}: create a 1/1 white Cat Soldier (vigilance) blocking that creature",
             ctx =>
             {
                 var token = TokenFactory.CreateOnBattlefield(
                     CatSoldierSpec(), ctx.You(abilitySource), ResolvingGame.Zones(ctx, zones));
-                // CR 509.4 — the Cat is blocking the attacker Brimaz blocked.
-                var blocked = capturedBlockedAttacker;
-                if (blocked != null)
-                {
-                    EntersAttacking.Block(token, blocked);
-                }
+                // CR 509.4, 509.4a — the Cat blocks that creature if it is still the
+                // object named (CR 400.7) and attacking; otherwise it blocks nothing.
+                if (ctx.TriggeringObject is { } named && TrackedObject.Of(named).Current is Permanent attacker)
+                    EntersAttacking.Block(token, attacker);
             });
-
-        var blockCondition = new EventTriggerCondition<CreatureBlocksEvent>((e, _) =>
-        {
-            if (!ReferenceEquals(e.Blocker, abilitySource)) return false;
-            capturedBlockedAttacker = e.BlockedAttacker;
-            return true;
-        });
 
         var blockTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: blockCondition,
+            condition: Triggers.BlocksACreatureSelf(),
             effects: new IEffect[] { blockEffect },
             activeZones: new[] { ZoneType.Battlefield });
 
