@@ -24,6 +24,9 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Burn;
 
+        public override RecipientChange? DescribeRecipientChange() =>
+            new(Recipient, false, false, (Amount as QuantityDef.Fixed)?.Value);
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var amount = Amount.Evaluate(context);

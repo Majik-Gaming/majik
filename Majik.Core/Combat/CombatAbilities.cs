@@ -183,7 +183,7 @@ public static class CombatAbilities
     {
         if (creature == null) return [];
         if (creature.ActiveEffects != null)
-            return creature.ActiveEffects.Compute(creature).ValuesOf(keyword);
+            return creature.ActiveEffects.KeywordValuesOf(creature, keyword);
         return creature.Abilities
             .OfType<KeywordAbility>()
             .Where(k => k.Arg is not null && string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase))

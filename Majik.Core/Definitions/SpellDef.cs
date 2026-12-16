@@ -60,7 +60,7 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 TargetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, effect.Intent))],
-                EffectFactory: Effects);
+                EffectFactory: Effects) { Effect = effect };
         }
 
         // CR 700.2 — mode m's requests carry its index; the cast lays the slots out mode by mode.

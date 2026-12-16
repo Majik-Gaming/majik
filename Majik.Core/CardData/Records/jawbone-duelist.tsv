@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jawbone Duelist	hash	5b2dfa322f64aa0e	
+Jawbone Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Phyrexian Soldier 1/1
+Jawbone Duelist	1	family:combat-keyword(double strike)	Double strike
+Jawbone Duelist	2	family:toxic(1)	Toxic 1

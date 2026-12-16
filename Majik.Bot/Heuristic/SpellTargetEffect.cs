@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 
 namespace Majik.Bot.Heuristic;
@@ -30,6 +33,49 @@ internal readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false)
 {
     public static TargetEffect Unknown => default;
+
+    /// <summary>
+    /// The one answer to whom a target request's effect helps, for every prompt
+    /// (CR 601.2c, 602.2b, 603.3d). A spell being cast is read slot by slot from
+    /// its card; any other request says it on its effect's data (#6290).
+    /// </summary>
+    public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request) =>
+        ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+            ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
+            : request.Intent.HasAny(BotIntent.BenefitsTarget)
+                ? new TargetEffect(TargetPolarity.Beneficial)
+                : Unknown;
+
+    /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
+    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>
+        card is Card { Definition.Faces: [{ Spell.Effect: var effect }] }
+            && OfSlot(effect, slot) is { Polarity: not TargetPolarity.Unknown } typed
+                ? typed
+                : Of(card, request, slot, slotCount);
+
+    public static TargetEffect Of(EffectDef.RecipientChange change) =>
+        new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
+            Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null);
+
+    /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
+    /// when no instruction is known to touch it, Unknown when two disagree.</summary>
+    public static TargetEffect? OfSlot(EffectDef? effect, int slot)
+    {
+        if (effect is EffectDef.Sequence sequence)
+        {
+            TargetEffect? result = null;
+            foreach (var step in sequence.Steps)
+            {
+                if (OfSlot(step, slot) is not { } next) continue;
+                if (result is { } previous && previous != next) return Unknown;
+                result = next;
+            }
+            return result;
+        }
+        if (effect?.DescribeRecipientChange() is { } read)
+            return read.Who is Affected.Target { Slot: var index } && index == slot ? Of(read) : null;
+        return null;
+    }
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
@@ -69,7 +115,7 @@ internal readonly record struct TargetEffect(
     private static readonly Regex[] Help =
     [
         Rx(@"\+1/\+1 counters? on [^.]*\btarget\b"),
-        Rx(@"\bgains? [^.]*\b(?:hexproof|indestructible|protection from|flying|first strike|double strike|trample|lifelink|vigilance|haste|deathtouch|menace|reach|shroud|ward)\b"),
+        Rx(@"\bgains? [^.]*\b(?:hexproof|indestructible|protection from|flying|first strike|double strike|trample|lifelink|vigilance|haste|deathtouch|menace|reach|shroud|ward|fear|intimidate)\b"),
         Rx(@"\bcan['’]t be blocked\b"),
         Rx(@"\bcan['’]t be the target of spells or abilities your opponents control\b"),
         Rx(@"\bregenerate target\b"),

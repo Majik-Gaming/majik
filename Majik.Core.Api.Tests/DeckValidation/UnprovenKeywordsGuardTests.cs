@@ -115,7 +115,7 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         var proven = Proofs().Select(p => KeywordEnforcement.Family(p.Proof.Keyword)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         proven.Should().NotContain("Horsemanship");
         proven.Should().NotContain("Shroud", "shroud has no real-game proof, so it is in no row");
-        KeywordEnforcement.Rows.Values.SelectMany(k => k).Should().NotContain(new[] { "Shroud", "Toxic", "Horsemanship" });
+        KeywordEnforcement.Rows.Values.SelectMany(k => k).Should().NotContain(new[] { "Shroud", "Horsemanship" });
     }
 
     /// <summary>Instants and sorceries that print a cast-option keyword but

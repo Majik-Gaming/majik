@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 
@@ -38,6 +39,17 @@ public static class KeywordMarkers
         "Convoke", "Delve", "Improvise",
         "Kicker", "Multikicker",
     };
+
+    /// <summary>
+    /// Keywords a reader reads with their number off each marker, so every instance is its own ability and equal
+    /// numbers add up like different ones (CR 702.164b). A numbered keyword that is a triggered ability is not one
+    /// of these (<see cref="KeywordTriggers"/>). A new one is added here: the binder, a definition, a grant and the
+    /// definition writer read this list.
+    /// </summary>
+    private static readonly FrozenSet<string> Numbered = new[] { "Toxic" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True for a numbered keyword that works from its markers.</summary>
+    internal static bool IsNumbered(string keyword) => Numbered.Contains(keyword);
 
 
     /// <summary>True when an engine reader enforces <paramref name="keyword"/>
