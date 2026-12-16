@@ -65,7 +65,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Bot.Strategies.DeckStrategyRegistry._cache"] = "Cache: derived from code or card data",
         ["Majik.Core.Abilities.KeywordEnforcement.RowOf"] = "Table: printed or rules data",
         ["Majik.Core.Abilities.KeywordMarkers.ReadFromMarker"] = "Table: printed or rules data",
-        ["Majik.Core.Abilities.KeywordMarkers.TriggerBuiltByBinder"] = "Table: printed or rules data",
         ["Majik.Core.Abilities.KeywordNames.ByName"] = "Table: printed or rules data",
         ["Majik.Core.Abilities.ResolutionContext.<Legacy>k__BackingField"] = "Table: the context of no resolution; it names no player or game",
         ["Majik.Core.Abilities.TriggerManagerRegistry._ambient"] = "Ambient: the running game's store",

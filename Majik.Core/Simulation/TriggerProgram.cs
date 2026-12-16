@@ -133,7 +133,7 @@ internal abstract record TriggerProgram
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
     internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
     {
-        internal override bool CanBuild => Keyword is StormHelper.Keyword or PersistFactory.Keyword or UndyingFactory.Keyword or EvokeFactory.Keyword
+        internal override bool CanBuild => Keyword is StormHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
             || EquipmentEntry.PrintedToken(Keyword) is not null || KeywordTriggers.CanRestore(Keyword);
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
@@ -147,7 +147,6 @@ internal abstract record TriggerProgram
             {
                 StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
                 PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
-                UndyingFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.PlusOnePlusOne, null, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
                     EquipmentEntry.Build((Permanent)bearer, builtFor, Keyword, token, restored),

@@ -183,6 +183,32 @@ public sealed class ConstructedTriggerTests
             .Should().ContainSingle().Which.Should().Contain("no installed Bushido trigger for value 1: the effect differs");
     });
 
+    [Theory]
+    [InlineData("Butcher Ghoul")]
+    [InlineData("Howlgeist")]
+    [InlineData("Strangleroot Geist")]
+    public void UndyingNeedsItsMarkerAndItsPlusCounterDeathTrigger(string name) => Visit(name, (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+
+        var triggers = ConstructedTriggers.Own(card).ToList();
+        var undying = triggers.Single(trigger => trigger.KeywordName == "Undying");
+        triggers.Remove(undying);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Undying trigger");
+
+        var wrongCounter = Majik.Core.Keywords.ReturnOnDeath.Build(Assert.IsAssignableFrom<Permanent>(card), card.Owner!, "Undying",
+            Majik.Core.Counters.CounterType.MinusOneMinusOne, replacements: null);
+        triggers.Add(wrongCounter);
+        Check(row, card, record, triggers: triggers).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Undying trigger");
+
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        abilities.Remove(abilities.OfType<KeywordAbility>().Single(keyword => keyword.Keyword == "Undying"));
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Undying occurrence");
+    });
+
     /// <summary>CR 702.123a: the marker alone makes nothing, on a generated definition and on a text build.</summary>
     [Theory]
     [InlineData("Visionary Augmenter")]
