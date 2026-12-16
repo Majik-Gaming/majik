@@ -308,12 +308,10 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(64, option.Attackers.Count));
         Assert.Equal(128, fx.RuleSelectorReads - reads);
 
-        static (long Bytes, double Milliseconds) Offers((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects)
+        static long Offers((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects)
         {
             _ = BytesPerOffer(army, effects, 20);
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            var bytes = BytesPerOffer(army, effects, 100);
-            return (bytes, watch.Elapsed.TotalMilliseconds / 100);
+            return BytesPerOffer(army, effects, 100);
         }
 
         static long BytesPerOffer((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects, int offers)
@@ -325,8 +323,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
 
         var costly = Offers(with, fx);
         var free = Offers(without, plainFx);
-        output.WriteLine($"{shape}: offer of 64 against 64: {costly.Bytes} B, {costly.Milliseconds:F2} ms with a rule on each; "
-            + $"{free.Bytes} B, {free.Milliseconds:F2} ms without");
-        Assert.True(costly.Bytes <= free.Bytes + free.Bytes / 1000, $"{shape}: {costly.Bytes} B against {free.Bytes} B");
+        output.WriteLine($"{shape}: offer of 64 against 64: {costly} B with a rule on each; {free} B without");
+        Assert.True(costly <= free + free / 1000, $"{shape}: {costly} B against {free} B");
     }
 }
