@@ -1,0 +1,4 @@
+card	line	proved by	text
+Doran, the Siege Tower	hash	7f6a916cf3e8c38a	
+Doran, the Siege Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B}{G} Legendary Creature — Treefolk Shaman 0/5
+Doran, the Siege Tower	1	family:combat-damage-by-toughness(all)	Each creature assigns combat damage equal to its toughness rather than its power.

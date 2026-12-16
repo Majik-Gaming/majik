@@ -1,0 +1,4 @@
+card	line	proved by	text
+Belligerent Brontodon	hash	843c74d2d340f377	
+Belligerent Brontodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{W} Creature — Dinosaur 4/6
+Belligerent Brontodon	1	family:combat-damage-by-toughness(yours)	Each creature you control assigns combat damage equal to its toughness rather than its power.

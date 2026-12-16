@@ -201,7 +201,7 @@ internal static class TableAttacks
                 // One creature does not block a menace attacker (CR 702.111b).
                 if (CombatDeclarationRules.MinBlockers(attacker) > 1) continue;
                 if (spare.FirstOrDefault(b => memo.CanBlock(b, attacker)
-                        && b.GetEffectiveToughness() > attacker.GetEffectivePower()) is not { } blocker) continue;
+                        && b.GetEffectiveToughness() > attacker.CombatDamagePower()) is not { } blocker) continue;
                 blocks.Add(new BlockerDeclaration(blocker, attacker));
                 spare.Remove(blocker);
             }
@@ -213,7 +213,7 @@ internal static class TableAttacks
             // The creatures given up are gone for the next opponent's turn.
             foreach (var block in full)
             {
-                if (block.Blocker.GetEffectiveToughness() <= block.Attacker.GetEffectivePower()) home.Remove(block.Blocker);
+                if (block.Blocker.GetEffectiveToughness() <= block.Attacker.CombatDamagePower()) home.Remove(block.Blocker);
             }
         }
         return false;

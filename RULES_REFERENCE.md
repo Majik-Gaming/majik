@@ -117,6 +117,7 @@ This document references the official Magic: The Gathering Comprehensive Rules (
 - **507. Declare Attackers Step**: Attacker declaration
 - **508. Declare Blockers Step**: Blocker declaration
 - **510. Combat Damage Step**: Damage assignment
+  - **510.1a, 613.11**: Assignment uses current power or toughness as directed by live rules, for attackers and blockers alike. The amount is read again for a second damage step (510.4).
 
 ## Implementation Guidelines
 

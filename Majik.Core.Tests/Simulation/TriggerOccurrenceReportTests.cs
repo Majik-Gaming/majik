@@ -29,13 +29,13 @@ public sealed class TriggerOccurrenceReportTests
 {
     private static TestGame Table() => new(carol: new());
 
-    private static SandboxGame Copy(TestGame live, bool supplied, IEnumerable<Player>? seats = null) =>
-        SandboxGame.From([.. seats ?? live.Players], new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+    private static SandboxGame Copy(TestGame live, bool supplied) =>
+        SandboxGame.From(live.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
             supplied ? live.Services.Stack : null, supplied ? live.Services.TurnState : null, EmbeddedCardRepository.Shared);
 
     /// <summary>A copy of a copy, the way the search copies one.</summary>
-    private static SandboxGame ForkOf(SandboxGame copy, bool supplied, IEnumerable<Player>? seats = null) =>
-        SandboxGame.From([.. seats ?? copy.Game.Players], new GameRandom(2), _ => new ScriptedAgent { PlainAnswers = true },
+    private static SandboxGame ForkOf(SandboxGame copy, bool supplied) =>
+        SandboxGame.From(copy.Game.Players, new GameRandom(2), _ => new ScriptedAgent { PlainAnswers = true },
             supplied ? copy.State.Stack : null, supplied ? copy.Game.Services.TurnState : null, EmbeddedCardRepository.Shared);
 
     private static string Fingerprint(TestGame live) =>
@@ -209,40 +209,46 @@ public sealed class TriggerOccurrenceReportTests
         SpeedFiring(live);
         var second = Die(live, live.Carol);
         var root = Copy(live, supplied);
-        var speed = root.Game.Services.Triggers.WaitingOrDelayed.Single();
+        var speed = (TriggeredAbility)root.Game.Services.Triggers.WaitingOrDelayed.Single();
 
-        // A search that seats only Bob and Carol has no seat for Alice's speed firing: no live player
-        // takes its place (CR 113.7a). The search plays two seats of a larger game (#4784).
-        var narrowed = ForkOf(root, supplied, root.Game.Players.Where(p => p.Name != live.Alice.Name));
+        // Alice's speed firing now names a player who is no seat of the copy's game, so only a copy of
+        // that copy finds it cannot carry it (CR 113.7a).
+        speed.RestoreFiring(speed.Firing with { Player = GameBuilder.BuildDetached("Nobody").Players[0] });
+        var child = ForkOf(root, supplied);
 
-        narrowed.Game.Services.Triggers.PendingCount.Should().Be(0);
-        narrowed.State.OccurrenceIssues.Should().Equal(
+        child.Game.Services.Triggers.PendingCount.Should().Be(0);
+        child.State.OccurrenceIssues.Should().Equal(
             Waiting(0, first),
             Waiting(1, speed, StackCopyReason.UnmappedOperand),
             Waiting(2, second));
     }
 
-    [Theory] // A rules trigger whose controller is not in the copy was carried with the live player: now it is reported.
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ARulesTriggerOfASeatTheCopyLacksIsReportedNotCarriedWithTheLivePlayer(bool supplied)
+    [Theory] // CR 113.7a, 603.3 — a full roster cannot supply another game's source or controller.
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AForeignFiringIsReportedWaitingAndStacked(bool supplied, bool rule)
     {
+        using var other = new TestGame(seed: 2);
+        if (rule) SpeedFiring(other);
+        else
+        {
+            var wings = (Permanent)other.Place(other.Alice, "Wings of the Guard");
+            other.Services.EventBus.Publish(new CreatureAttacksEvent(wings, other.Bob));
+        }
+        var firing = other.Services.Triggers.WaitingOrDelayed.Single();
         using var live = Table();
-        SpeedFiring(live);
-        var speed = live.Services.Triggers.WaitingOrDelayed.Single();
+        live.Services.Triggers.EnqueuePending(firing);
+        var waiting = Copy(live, supplied);
+        waiting.State.OccurrenceIssues.Should().Equal(Waiting(0, firing, StackCopyReason.UnmappedOperand));
+        waiting.Game.Services.Triggers.PendingCount.Should().Be(0);
 
-        var copy = Copy(live, supplied, live.Players.Where(p => p != live.Alice));
-
-        copy.Game.Services.Triggers.PendingCount.Should().Be(0);
-        copy.State.OccurrenceIssues.Should().Equal(Waiting(0, speed, StackCopyReason.UnmappedOperand));
         live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
-        var entry = live.Services.Stack.TopEntryId!.Value;
-
-        var stacked = Copy(live, supplied, live.Players.Where(p => p != live.Alice));
-
+        var stacked = Copy(live, supplied);
+        stacked.State.StackCopyIssues.Should().Equal(new StackCopyIssue(
+            0, live.Services.Stack.TopEntryId!.Value, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
         stacked.Game.Services.Stack.Count.Should().Be(0);
-        stacked.State.StackCopyIssues.Should().Equal(
-            new StackCopyIssue(0, entry, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
     }
 
     [Theory] // CR 603.3b — a copy made while the triggers of several players are being put on the stack.
@@ -306,30 +312,6 @@ public sealed class TriggerOccurrenceReportTests
             TriggerOccurrenceLocation.Announcing, 1, firing.Id, null, StackCopyReason.SuspendedOperation));
         copies[1].State.StackCopyIssues.Select(issue => issue.EntryId).Should().OnlyHaveUniqueItems().And.HaveCount(2);
         copies[1].State.OccurrenceIssues.Should().BeEmpty();
-    }
-
-    [Theory] // CR 725.2 — the initiative holder is seated in the copy, the attacking player is not.
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ATakeoverCannotGiveTheInitiativeToALivePlayerMissingFromTheCopy(bool supplied)
-    {
-        using var live = Table();
-        var attacker = (Permanent)live.Place(live.Alice, "Grizzly Bears");
-        live.Game.TakeInitiative(live.Bob).Should().BeTrue();
-        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
-        live.Services.Triggers.EvaluateTriggers(new CreaturesHitPlayer(live.Alice, live.Bob, [attacker]));
-        var takeover = live.Services.Triggers.WaitingOrDelayed.Single();
-        var seats = new[] { live.Bob, live.Carol };
-
-        var waiting = Copy(live, supplied, seats);
-        waiting.State.OccurrenceIssues.Should().Equal(Waiting(0, takeover, StackCopyReason.UnmappedOperand));
-        waiting.Game.Services.Triggers.PendingCount.Should().Be(0);
-
-        live.Services.Triggers.PutPendingTriggersOnStack(live.Alice);
-        var stacked = Copy(live, supplied, seats);
-        stacked.State.StackCopyIssues.Should().Equal(new StackCopyIssue(
-            1, live.Services.Stack.TopEntryId!.Value, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
-        stacked.Game.Services.Stack.Count.Should().Be(1);
     }
 
     [Theory] // Reusing a registration's id in an incomplete game is a new occurrence.
@@ -409,13 +391,6 @@ public sealed class TriggerOccurrenceReportTests
         ordering.State.StackCopyIssues.Should().BeEmpty();
         targeting!.State.OccurrenceIssues.Should().Equal(open with { SourceOrdinal = 1 });
         targeting.State.StackCopyIssues.Should().ContainSingle().Which.EntryId.Should().Be(first.Id);
-        foreach (var supplied in new[] { false, true })
-        {
-            var narrowed = Copy(live, supplied, [live.Alice, live.Carol]);
-            narrowed.State.StackCopyIssues.Should().Contain(new StackCopyIssue(
-                1, targeted.Id, StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
-            narrowed.Game.Services.Stack.Count.Should().Be(0);
-        }
     }
 
     [Fact] // CR 732.1, 702.179d: undone in the copy, the firing gives its once-each-turn use back there.

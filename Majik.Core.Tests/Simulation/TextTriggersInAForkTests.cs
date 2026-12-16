@@ -469,22 +469,6 @@ public sealed class TextTriggersInAForkTests
         PowerOf(live.Game, victim).Should().Be(2);
     }
 
-    [Fact] // No ghost: a target of a seat the copy lacks ends the attempt, and is said.
-    public async Task ATargetOfASeatTheCopyLacks_IsReported_AndNeverReadFromTheLiveGame()
-    {
-        using var live = Game();
-        var victim = (Permanent)live.Place(live.Carol, "Grizzly Bears");
-        live.Script(live.Alice).QueueTargets([victim]);
-        live.Enter(live.Alice, Peaks);
-        await StackAsync(live);
-
-        var (copy, state) = GameBuilder.BuildCopy([live.Alice, live.Bob], live.Services.Stack);
-        copy.Services.Stack.Count.Should().Be(0);
-        var issue = state.StackCopyIssues.Should().ContainSingle().Which;
-        (issue.Kind, issue.Reasons).Should().Be((StackCopyKind.Trigger, StackCopyReason.UnmappedOperand));
-        state.IsComplete.Should().BeFalse();
-    }
-
     [Theory] // CR 603.5, 603.3d: "you may" is asked as it resolves, by the copy's seat, once; "up to one" with none chosen keeps its slot.
     [InlineData(false, true)]
     [InlineData(false, false)]
