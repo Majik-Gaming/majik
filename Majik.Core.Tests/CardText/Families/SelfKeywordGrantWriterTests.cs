@@ -40,6 +40,15 @@ public sealed class SelfKeywordGrantWriterTests
     [InlineData("Haste")]
     [InlineData("Trample")]
     [InlineData("Lifelink")]
+    [InlineData("Shroud")]
+    [InlineData("Hexproof")]
+    [InlineData("Indestructible")]
+    [InlineData("Shadow")]
+    [InlineData("Fear")]
+    [InlineData("Islandwalk")]
+    [InlineData("Mountainwalk")]
+    [InlineData("Infect")]
+    [InlineData("Protection from red")]
     public void WritesAndPrintsEachKeywordTheFamilyOwns(string keyword)
     {
         var frame = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{R/W}")), default,
@@ -54,6 +63,8 @@ public sealed class SelfKeywordGrantWriterTests
     [InlineData("Mantis Engine")]
     [InlineData("Insatiable Souleater")]
     [InlineData("Death-Hood Cobra")]
+    [InlineData("Frost Raptor")]
+    [InlineData("Pestilent Souleater")]
     public void TheGeneratedDefinitionHasNoDrift(string name)
     {
         using var folder = new GeneratedFolder();
@@ -87,7 +98,7 @@ public sealed class SelfKeywordGrantWriterTests
                 default, frame.Effect, frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Deathtouch", "Reach"), frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "deathtouch"), frame.Timing),
-            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Shroud"), frame.Timing),
+            new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Protection from white"), frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "First strike", "Double strike"), frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "first strike"), frame.Timing),
             new ActivatedAbilityDef(frame.Costs, default, EffectDef.Grant(self, "Bushido"), frame.Timing),
