@@ -78,7 +78,7 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
             FlavorWord: null, ActivatedFrom: null, Boast: false, MaxSpeed: false,
         }
         && frame.Timing == TimingDef.AnyTime && ManaCostFamily.IsFixedCost(mana.Cost)
-        && animation.ReplaceCreatureSubtypes == (animation.Subtypes.Count != 0)
+        && animation.ReplaceCreatureSubtypes == (animation.AddedTypes.Count != 0 && animation.Subtypes.Count != 0)
         && (sourceType == CardType.Land
             ? animation.RetainedType == CardType.Land && animation.AddedTypes is [] or [CardType.Artifact]
             : animation.RetainedType is null && animation.AddedTypes is [CardType.Artifact]);

@@ -77,9 +77,12 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
             keywords = new Seq<string>(read.Select(keyword => keyword.Name));
         }
 
+        // CR 205.1b: "still a land" keeps every prior subtype, creature types too. Only the words
+        // "[creature types] artifact creature" replace the creature types.
+        var artifact = match.Groups["artifact"].Success;
         return new EffectDef.AnimateSelf(power, toughness, new Seq<CardSubtype>(subtypes), Seq.Of(colors), keywords,
-            match.Groups["artifact"].Success ? Seq.Of(CardType.Artifact) : default,
-            ReplaceCreatureSubtypes: subtypes.Count != 0, RetainedType: land ? CardType.Land : null);
+            artifact ? Seq.Of(CardType.Artifact) : default,
+            ReplaceCreatureSubtypes: artifact && subtypes.Count != 0, RetainedType: land ? CardType.Land : null);
     }
 
     public string Render(EffectDef.AnimateSelf node, IRenderer renderer)

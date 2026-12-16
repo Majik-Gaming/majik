@@ -192,7 +192,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         AssertAnimated(game, source, expected);
         CurrentTypes.HasType(source, CardType.Enchantment).Should().BeTrue();
         CurrentTypes.HasSubtype(source, CardSubtype.Island).Should().BeTrue();
-        CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeFalse();
+        CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("\"still a land\" keeps all prior subtypes (CR 205.1b)");
         await game.RunTurnAsync(game.Alice);
 
         await Activate(game, source, expected.Cost);

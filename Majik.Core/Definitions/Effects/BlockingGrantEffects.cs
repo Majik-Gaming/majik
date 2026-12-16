@@ -30,7 +30,8 @@ public abstract partial record EffectDef
 
     /// <summary>CR 205.1b, 400.7, 611.2a and 613.1d–g. Animate the same object through cleanup.
     /// RetainedType records an explicit retention sentence. The type change is additive, so it
-    /// preserves all existing card types, supertypes and noncreature subtypes.</summary>
+    /// preserves all existing card types, supertypes and noncreature subtypes. ReplaceCreatureSubtypes is
+    /// for "[creature types] artifact creature" only: any other wording keeps the creature types too.</summary>
     public sealed record AnimateSelf(int Power, int Toughness, Seq<CardSubtype> Subtypes, Seq<ManaColor> Colors,
         Seq<string> Keywords, Seq<CardType> AddedTypes, bool ReplaceCreatureSubtypes, CardType? RetainedType = null) : EffectDef
     {
