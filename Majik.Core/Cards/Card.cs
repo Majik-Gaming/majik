@@ -147,10 +147,10 @@ public partial class Card : ICard
 
     /// <summary>CR 603.10a / 608.2h — keep the object that has just left the
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
-    private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names)
+    private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, bool faceDown)
     {
         if ((from is not (ZoneType.Battlefield or ZoneType.Stack) && copiable is null) || Memory is not { } memory) return;
-        memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(), Controller, copiable, names));
+        memory.Record(new ObjectSnapshot(departed, this, from, to, status, cast?.Copy(), choices?.Copy(), Controller, copiable, names, faceDown));
     }
     private Player? _controller;
     private readonly List<CardType> _cardTypes = new();
@@ -701,11 +701,12 @@ public partial class Card : ICard
             if (ZoneChangeCount > 1)
             {
                 var was = _object?.Permanent;
+                var faceDown = was?.IsFaceDown == true;
                 var cast = _object?.Cast;
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
                 var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
-                Remember(departed, previousZone, value, gone, cast, choices, copiable, names);
+                Remember(departed, previousZone, value, gone, cast, choices, copiable, names, faceDown);
             }
             // A new object's first zone (a token): it may have been created attached.
             else
@@ -822,11 +823,11 @@ public partial class Card : ICard
     /// gives back.</summary>
     internal sealed record BeforeCast(
         CastPermissions? Permissions, ExileStatus? Exile, ObjectSnapshot? LatestCast, ObjectRef Object,
-        Majik.Core.Layers.Timestamp Stamp);
+        Majik.Core.Layers.Timestamp Stamp, Sight Seen);
 
     /// <summary>What the card has before an attempt to cast it begins.</summary>
     internal BeforeCast RememberBeforeCast() =>
-        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp);
+        new(_object?.Permissions?.Copy(), _object?.Exile?.Copy(), Memory?.LatestCast(InstanceId), Ref, Timestamp, RememberSight());
 
     /// <summary>
     /// CR 732.1 — the attempt is reversed: nothing it announced or paid stays on
@@ -845,6 +846,7 @@ public partial class Card : ICard
             // CR 613.7d — the object it was there entered when that one did.
             Timestamp = before.Stamp;
             Memory?.ForgetFrom(before.Object);
+            SeeAgain(before.Seen);
         }
 
         Memory?.RestoreLatestCast(InstanceId, before.LatestCast);
@@ -859,13 +861,25 @@ public partial class Card : ICard
     /// is undone (<see cref="Majik.Core.Game.Proposals.PaidCosts"/>).</summary>
     internal sealed record ObjectBefore(
         Card Card, ObjectState? State, ObjectRef Object, Majik.Core.Layers.Timestamp Stamp, ZoneType Zone,
-        Player? Controller, Card? BackFaceOf, ObjectSnapshot? LatestCast);
+        Player? Controller, Card? BackFaceOf, ObjectSnapshot? LatestCast, Sight Seen);
+
+    /// <summary>CR 400.2 — since when all see this card, and when one of its print was lost sight of. A move that is
+    /// taken back showed and hid nothing (CR 732.1).</summary>
+    internal readonly record struct Sight(Majik.Core.Layers.Timestamp Since, LastKnownStore.OutOfSight? Lost);
+
+    private Sight RememberSight() => new(InSightSince, Owner is { } owner ? Memory?.LostSightOf(owner, PrintedName) : null);
+
+    private void SeeAgain(Sight before)
+    {
+        InSightSince = before.Since;
+        if (Owner is { } owner) Memory?.RestoreOutOfSight(owner, PrintedName, before.Lost);
+    }
 
     /// <summary>What <see cref="BecomeAgain"/> needs. The state of a permanent changes in
     /// place, so it is copied; another card's is replaced when it moves.</summary>
     internal ObjectBefore RememberObject() => new(this,
         Zone == ZoneType.Battlefield ? _object?.CopyInPlace(this as Permanent) : _object,
-        OwnObject, Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId));
+        OwnObject, Timestamp, Zone, _controller, BackFaceOf, Memory?.LatestCast(InstanceId), RememberSight());
 
     /// <summary>It is the object <paramref name="before"/> was again, with everything that
     /// belonged to it. Not a move: nothing is announced (CR 732.1). The caller has put it back
@@ -876,6 +890,7 @@ public partial class Card : ICard
         {
             Memory?.ForgetFrom(before.Object);
             Memory?.RestoreLatestCast(InstanceId, before.LatestCast);
+            SeeAgain(before.Seen);
         }
         _object = before.State;
         ZoneChangeCount = before.Object.Incarnation;

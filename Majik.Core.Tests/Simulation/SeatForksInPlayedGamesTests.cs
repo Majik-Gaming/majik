@@ -190,6 +190,15 @@ public sealed class SeatForksInPlayedGamesTests
     {
         private IPlayerAgent _agent = null!;
         private Func<Task> _asked = null!;
+        private bool _takesBack;
+
+        /// <summary>One that takes back every cast as it is asked for a target or for mana (CR 732.1).</summary>
+        internal static IPlayerAgent TakingBack(IPlayerAgent agent)
+        {
+            var proxy = Of(agent, () => Task.CompletedTask);
+            ((Watched)(object)proxy)._takesBack = true;
+            return proxy;
+        }
 
         internal static IPlayerAgent Of(IPlayerAgent agent, Func<Task> asked)
         {
@@ -201,6 +210,7 @@ public sealed class SeatForksInPlayedGamesTests
 
         protected override object? Invoke(MethodInfo? method, object?[]? arguments)
         {
+            if (_takesBack && method!.Name is nameof(IPlayerAgent.ChooseTargetsAsync)) throw new CastCancelledException();
             if (method!.Name != nameof(IPlayerAgent.ChoosePriorityActionAsync)) return method.Invoke(_agent, arguments);
             return After();
 

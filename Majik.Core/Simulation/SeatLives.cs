@@ -69,7 +69,7 @@ internal sealed class SeatLives
     /// it leaves the battlefield or the stack (CR 708.9), but not as the spell becomes the permanent.</summary>
     internal static bool Knows(ObjectSnapshot past) =>
         past.Zone is ZoneType.Battlefield or ZoneType.Stack or ZoneType.Graveyard
-        && !(past.Status.IsFaceDown && past.MovedTo is ZoneType.Battlefield or ZoneType.Stack);
+        && !(past.WasFaceDown && past.MovedTo is ZoneType.Battlefield or ZoneType.Stack);
 
     internal Now? Of(Guid card) => _now.TryGetValue(card, out var now) ? now : null;
 

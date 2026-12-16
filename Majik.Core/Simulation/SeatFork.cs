@@ -96,10 +96,11 @@ internal sealed class SeatFork
     internal bool HidesWhich(Card card) => Replaces(card) && card.Zone is ZoneType.Hand or ZoneType.Library or ZoneType.Sideboard;
 
     /// <summary>The cards of a zone in the order the copy has them. Which cards of another player's hand are the
-    /// ones a seat has seen is known, but not where among the others they are (CR 402.3).</summary>
+    /// ones a seat has seen is known, but where they are in it tells when they were drawn (CR 402.3): they come
+    /// first, by name.</summary>
     internal IReadOnlyList<ICard> InOrder(IReadOnlyList<ICard> cards, ZoneType zone) =>
-        zone == ZoneType.Hand && cards.Any(card => Replaces((Card)card)) && cards.Any(card => !Replaces((Card)card))
-            ? [.. cards.OrderBy(card => Replaces((Card)card))] : cards;
+        zone == ZoneType.Hand && cards.Any(card => !Replaces((Card)card) && card.Owner != _players[_viewerSeat])
+            ? [.. cards.OrderBy(card => Replaces((Card)card)).ThenBy(card => Replaces((Card)card) ? "" : card.Name, StringComparer.Ordinal)] : cards;
 
     /// <summary>
     /// What a store of the game holds, in the order the copy's store has it: by the card it belongs to, in the order

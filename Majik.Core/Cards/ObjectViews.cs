@@ -43,12 +43,13 @@ public sealed class ObjectSnapshot : IObjectView
     private readonly CastStamps _cast;
     private readonly ChoiceSlots _choices;
 
-    internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable, ObjectNames names)
+    internal ObjectSnapshot(ObjectRef reference, Card card, ZoneType zone, ZoneType to, PermanentState? status, CastStamps? cast, ChoiceSlots? choices, Players.Player? controller, Effects.CopyEffects.Snapshot? copiable, ObjectNames names, bool faceDown)
     {
         Ref = reference;
         Controller = controller;
         Copiable = copiable;
         Names = names;
+        WasFaceDown = faceDown;
         _card = card;
         Zone = zone;
         MovedTo = to;
@@ -77,6 +78,9 @@ public sealed class ObjectSnapshot : IObjectView
 
     internal Effects.CopyEffects.Snapshot? Copiable { get; }
 
+    /// <summary>CR 708.4 — it was a face-down spell or permanent.</summary>
+    internal bool WasFaceDown { get; }
+
     /// <summary>CR 608.2h. The names of this object immediately before it left its zone.</summary>
     internal ObjectNames Names { get; }
 
@@ -102,7 +106,7 @@ public sealed class ObjectSnapshot : IObjectView
         if (choices.Player is { } chosen && players.TryGetValue(chosen, out var cloned)) choices.Player = cloned;
         return new ObjectSnapshot(Ref, card, Zone, MovedTo, status, _cast.Copy(), choices,
             Controller is { } was && players.TryGetValue(was, out var copied) ? copied : null,
-            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names);
+            (Effects.CopyEffects.Snapshot?)rebinder.Rebind(Copiable), Names, WasFaceDown);
     }
 }
 

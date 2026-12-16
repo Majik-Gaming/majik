@@ -3,6 +3,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Rules;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -231,6 +232,154 @@ public sealed class SeatForkNoninterferenceTests
             // The other players have not seen it again.
             return refused + ReadFork(game, 1);
         }
+    }
+
+    /// <summary>CR 402.3 — a card seen in a hand is known to be there, not where it is among the others: that tells
+    /// whether it was drawn before them.</summary>
+    [Theory]
+    [InlineData("Grizzly Bears", "Lightning Bolt")]
+    [InlineData("Grizzly Bears", "Lightning Bolt", "Forest", "Swamp")]
+    public void WhereASeenCardIsInAHandIsNotInTheFork(params string[] seen)
+    {
+        string[] hand = ["Forest", "Grizzly Bears", "Swamp", "Lightning Bolt"];
+        var first = Read([0, 1, 2, 3]);
+        foreach (var order in new int[][] { [1, 0, 2, 3], [3, 2, 1, 0], [2, 3, 0, 1] }) AssertSame(first, Read(order), string.Join(",", order));
+
+        string Read(int[] order)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: hand));
+            using var scope = game.Game.EnterScope();
+            var cards = game.Bob.Zones.Library.CardsView.ToArray();
+            foreach (var i in order) game.Services.Zones.MoveCard(cards[i], ZoneType.Library, ZoneType.Hand, game.Bob);
+            using var look = HiddenZoneReveals.Show([.. game.Bob.Zones.Hand.CardsView.Where(card => seen.Contains(card.Name))], ZoneType.Hand, [game.Alice]);
+            var fork = Fork(game, out _);
+            Assert.Equal([.. seen.Order(StringComparer.Ordinal), .. Enumerable.Repeat("Elvish Mystic", 4 - seen.Length)],
+                fork.Players[1].Zones.Hand.CardsView.Select(card => card.Name));
+            return ReadFork(game);
+        }
+    }
+
+    /// <summary>CR 701.20 — what one opponent was shown is known to that player alone, and so is which card it was.</summary>
+    [Fact]
+    public void WhatAnotherSeatWasShownIsNotInTheFork()
+    {
+        AssertSame(Read(0), Read(1), "another card shown");
+        AssertSame(Read(0), Read(2), "another card shown");
+
+        static string Read(int shown)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: ["Orcish Bowmasters", "Forest", "Leyline of the Void"]), carol: new());
+            using var scope = game.Game.EnterScope();
+            var cards = game.Bob.Zones.Library.CardsView.ToArray();
+            game.Services.Zones.ExileFaceDown(cards[shown], ZoneType.Library, [game.Carol], game.Bob);
+            // So that which card is the hidden one differs, and the order of the rest does not.
+            foreach (var card in cards.Where((_, i) => i != shown)) game.Services.Zones.MoveCard(card, ZoneType.Library, ZoneType.Hand, game.Bob);
+            Assert.True(SeatCardView.Of(game.Carol, cards[shown]).MayKnowFace);
+            Assert.False(SeatCardView.Of(game.Alice, cards[shown]).MayKnowFace);
+            return ReadFork(game);
+        }
+    }
+
+    /// <summary>CR 708.4, 708.5 — a spell cast face down, whichever it is: no fork while it is on the stack, for
+    /// everyone who may not look at it, and the same fork once it has resolved.</summary>
+    [Fact]
+    public async Task ASpellCastFaceDownIsNotNamed()
+    {
+        string[] creatures = ["Grizzly Bears", "Orcish Bowmasters", "Drannith Magistrate", "Wurmcoil Engine"];
+        var first = await ReadAsync(creatures[0]);
+        foreach (var name in creatures.Skip(1)) AssertSame(first, await ReadAsync(name), name);
+
+        static async Task<string> ReadAsync(string name)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame(bob: new(Deck: [name, "Forest"]));
+            var spell = (Permanent)game.Bob.Zones.Library.CardsView[0];
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(spell, ZoneType.Library, ZoneType.Hand, game.Bob);
+            spell.MarkFaceDown();
+            game.Services.Zones.MoveCard(spell, ZoneType.Hand, ZoneType.Stack, game.Bob);
+            game.PushSpell(game.Bob, spell);
+            var refused = ReadForkOrRefusal(game, 0, out var refusal);
+            Assert.Equal(SeatForkRefusal.StackEntry, refusal);
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Battlefield, spell.Zone);
+            Assert.True(spell.IsFaceDown);
+            return refused + ReadFork(game);
+        }
+    }
+
+    /// <summary>CR 732.1 — a spell whose casting was taken back was never cast.</summary>
+    [Fact]
+    public async Task ACastTakenBackIsNotInTheFork()
+    {
+        AssertSame(await ReadAsync(0), await ReadAsync(1), "one cast taken back");
+        AssertSame(await ReadAsync(0), await ReadAsync(3), "three casts taken back");
+
+        static async Task<string> ReadAsync(int times)
+        {
+            using var ids = SameIds();
+            using var game = new TestGame();
+            game.SetTurn(game.Bob);
+            game.AddMana(game.Bob, "R");
+            var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+            game.Place(game.Bob, "Forest", ZoneType.Hand);
+            game.SetAgent(game.Bob, SeatForksInPlayedGamesTests.Watched.TakingBack(new HeuristicBotAgent()));
+            for (var i = 0; i < times; i++)
+            {
+                try { Assert.False(await game.ActAsync(game.Bob, new PriorityAction.CastSpell(bolt, []))); }
+                catch (CastCancelledException) { }
+                Assert.Equal(ZoneType.Hand, bolt.Zone);
+            }
+            game.Leave(game.Place(game.Bob, "Grizzly Bears"), ZoneType.Graveyard);
+            return ReadFork(game);
+        }
+    }
+
+    /// <summary>CR 400.1, 402.3 — how many cards are in each zone is public and exact, and a choice made in the fork
+    /// is made in the game by the handles its caller was given.</summary>
+    [Fact]
+    public async Task AChoiceMadeInTheForkIsMadeInTheGame()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest", "Island"]), bob: new(Deck: ["Wurmcoil Engine", "Forest", "Swamp", "Grizzly Bears", "Plains"]));
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "R");
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        using (game.Game.EnterScope())
+        {
+            ManifestEffect.Resolve(game.Bob, game.Services.Zones);
+            game.Services.Zones.ExileFaceDown(game.Bob.Zones.Library.CardsView[0], ZoneType.Library, [game.Bob], game.Bob);
+            game.Services.Zones.MoveCard(game.Bob.Zones.Library.CardsView[0], ZoneType.Library, ZoneType.Hand, game.Bob);
+        }
+        var hidden = (Permanent)game.Bob.Zones.Battlefield.CardsView[0];
+
+        var fork = Fork(game, out var handles);
+
+        foreach (var (live, copied) in game.Players.Zip(fork.Players))
+        foreach (var zone in Enum.GetValues<ZoneType>().Where(z => z != ZoneType.None))
+            Assert.Equal(live.Zones.GetZone(zone).CardsView.Count, copied.Zones.GetZone(zone).CardsView.Count);
+        var spell = fork.Players[0].Zones.Hand.CardsView.Single();
+        var target = fork.Players[1].Zones.Battlefield.CardsView.Single();
+        Assert.NotEqual(bolt.InstanceId, spell.InstanceId);
+        Assert.NotEqual(hidden.InstanceId, target.InstanceId);
+        Assert.Same(bolt, handles.LiveOf(spell));
+        Assert.Same(hidden, handles.LiveOf(target));
+        Assert.True(await game.CastAsync(game.Alice, handles.LiveOf(spell)!, handles.LiveOf(target)!));
+        await game.ResolveAsync();
+        game.CheckStateBasedActions();
+        Assert.Empty(game.Bob.Zones.Battlefield.CardsView);
+        // CR 708.9 — and it is seen then.
+        Assert.Equal("Wurmcoil Engine", game.Bob.Zones.Graveyard.CardsView.Single().Name);
+        Assert.Single(fork.Players[1].Zones.Battlefield.CardsView);
+    }
+
+    private static Majik.Core.Game.Game Fork(TestGame game, out SeatForkHandles handles)
+    {
+        Assert.True(SandboxGame.TryFromSeat(game.Players, Plan(game.Game), new Majik.Core.Random.GameRandom(1), _ => new HeuristicBotAgent(),
+            out var sandbox, out var made, out var refusal, game.Services.Stack), refusal.ToString());
+        handles = made!;
+        return sandbox!.Game;
     }
 
     /// <summary>A player's agent may remember what that player has seen: a copy that would take one is refused.</summary>

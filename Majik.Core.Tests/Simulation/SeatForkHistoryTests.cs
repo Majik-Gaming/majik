@@ -156,7 +156,10 @@ public sealed class SeatForkHistoryTests
             }
             var text = SeatForkNoninterferenceTests.ReadForkOrRefusal(game, viewer, out var refusal);
             Assert.Equal(seen ? SeatForkRefusal.ReturnedCard : SeatForkRefusal.None, refusal);
-            return text;
+            // CR 608.2h — and once the next turn has begun, when what nothing refers to any more is forgotten.
+            game.Game.ForgetUnreferencedObjects();
+            game.SetTurn(game.Alice, turn: 2);
+            return text + "\n=== next turn" + SeatForkNoninterferenceTests.ReadForkOrRefusal(game, viewer, out _);
         }
     }
 

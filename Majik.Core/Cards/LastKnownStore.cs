@@ -53,6 +53,13 @@ internal sealed class LastKnownStore
     internal OutOfSight? LostSightOf(Players.Player owner, string print) =>
         _outOfSight is not null && _outOfSight.TryGetValue((owner.Id, print), out var noted) ? noted : null;
 
+    /// <summary>CR 732.1 — as it was before a move that is taken back.</summary>
+    internal void RestoreOutOfSight(Players.Player owner, string print, OutOfSight? before)
+    {
+        if (before is { } noted) (_outOfSight ??= [])[(owner.Id, print)] = noted;
+        else if (_outOfSight?.Remove((owner.Id, print)) == true && _outOfSight.Count == 0) _outOfSight = null;
+    }
+
     public int Count => _snapshots.Count;
 
     /// <summary>Every record, in the order the objects left.</summary>
