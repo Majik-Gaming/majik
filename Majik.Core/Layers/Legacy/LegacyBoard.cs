@@ -493,7 +493,7 @@ internal static class LegacyBoard
             var names = seed.Keywords.AsEnumerable();
             // CR 702.98a: each Unleash instance offers its own entry choice.
             // Use the selected face when entering and preserve the printed multiplicity.
-            if (permanent.HasUnleashMarker || seed.Keywords.Contains(UnleashReplacement.Keyword))
+            if (seed.Keywords.Contains(UnleashReplacement.Keyword) || entry is not null && permanent.HasUnleashMarker)
             {
                 var count = entry is null ? seed.Keywords.InstancesOf(UnleashReplacement.Keyword)
                     : permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Count(a =>

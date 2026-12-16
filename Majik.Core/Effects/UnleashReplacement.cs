@@ -52,9 +52,8 @@ internal sealed class UnleashReplacement(Permanent card, string name, object key
         {
             View = ctx.Game,
             SourceName = name,
-            EntryOccurrence = key,
         };
-        var accepted = await decisions.Ask(new YesNo(controller, question), ctx.Ct).ConfigureAwait(false);
+        var accepted = await EntryBatch.Ask(decisions, new YesNo(controller, question), key, ctx.Ct).ConfigureAwait(false);
         ctx.Ct.ThrowIfCancellationRequested();
         return accepted
             ? intent with { PlusOneCountersOnEnter = checked(intent.PlusOneCountersOnEnter + 1) }
