@@ -224,6 +224,7 @@ Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ReplacementRegistrationInv
 Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.ResolverNullInertEffectAuditTests	13.792	mirror: a scan of that subsystem
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.NextUntapRestrictionGuardTests	6.064	mirror: a scan of that subsystem, left out of @always for its cost (6.064 s) or its game
 Majik.Core/Effects/**	Majik.Core.Tests	class	Effects.PowerToughnessSublayerGuardTests	3.198	mirror: a scan of that subsystem, left out of @always for its cost (3.198 s) or its game
+Majik.Core/Effects/**	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	5.0	#6166: scans every method that takes a service
 Majik.Core/Events/EventBus.cs	Majik.Core.Api.Tests	class	Simulation.SeatForkUseInHandTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Events/EventBus.cs	Majik.Core.Tests	class	Simulation.SeatForkNoninterferenceTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Events/EventBus.cs	Majik.Core.Tests	class	Simulation.SeatForkHistoryTests	-	#6166: what a seat cannot see is in no field of its fork
@@ -287,6 +288,7 @@ Majik.Core/Simulation/**	Majik.Core.Api.Tests	class	Simulation.SeatForkUseInHand
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.SeatForkNoninterferenceTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.SeatForkHistoryTests	-	#6166: what a seat cannot see is in no field of its fork
 Majik.Core/Simulation/**	Majik.Core.Tests	class	Simulation.SeatForksInPlayedGamesTests	-	#6166: what a seat cannot see is in no field of its fork
+Majik.Core/Simulation/**	Majik.Core.Tests	class	Primitives.TransformingGuardTests	1.546	#6166: the scan follows a card's lazy binding into the rebinder
 Majik.Core/Stack/**	Majik.Core.Tests	class	StackObjects.BecomesTargetedGuardTests	6.854	mirror: a scan of that subsystem, left out of @always for its cost (6.854 s) or its game
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
 Majik.Core/Targeting/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

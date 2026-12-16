@@ -98,7 +98,10 @@ internal sealed class CopiedRegistrations(GameServices services)
             copiedReplacements.Add(again);
             // A rule of the game that the card introduces (finality counters, CR 122.1h) is the game's here too.
             var ofTheGame = services.Replacements.IsOfTheGame(replacement);
-            registrations.Add(OfReplacement(replacements, again, ofTheGame ? null : owner, ofTheGame));
+            // Only what is declared in this loop: code that also held what Collect works with would keep the template
+            // game, and every copy of this game would then carry that one too.
+            var (bus, madeFor) = (replacements, ofTheGame ? null : owner);
+            registrations.Add((() => bus.RegisterAny(again, madeFor: madeFor, ofTheGame: ofTheGame), () => bus.UnregisterAny(again)));
         }
 
         foreach (var effect in services.Effects.RegisteredEffects.Except(_effectsBefore))
@@ -107,12 +110,14 @@ internal sealed class CopiedRegistrations(GameServices services)
             effects.Add(again);
         }
 
-        if (destination.Services.EventBus is EventBus bus)
+        if (destination.Services.EventBus is EventBus events)
         {
             foreach (var (eventType, handler) in Handlers(services).Where(h => !_handlersBefore.Any(b => ReferenceEquals(b.Handler, h.Handler))))
             {
                 if (!Rebound($"handler for {eventType.Name}", handler, out Delegate again)) continue;
-                registrations.Add(OfHandler(bus, eventType, again, owner));
+                // As above: nothing from outside the loop.
+                var (bus, type, madeFor) = (events, eventType, owner);
+                registrations.Add((() => bus.SubscribeTyped(type, again, madeFor), () => bus.UnsubscribeTyped(type, again)));
             }
         }
 
@@ -135,14 +140,6 @@ internal sealed class CopiedRegistrations(GameServices services)
 
         return new Outcome(found, found, []);
     }
-
-    // Made apart from the build: code that also held what Collect works with would keep the template game, and every copy
-    // of this game would then carry that one too.
-    private static (Action Give, Action Take) OfReplacement(ReplacementBus bus, IReplacementEffect effect, Card? madeFor, bool ofTheGame) =>
-        (() => bus.RegisterAny(effect, madeFor: madeFor, ofTheGame: ofTheGame), () => bus.UnregisterAny(effect));
-
-    private static (Action Give, Action Take) OfHandler(EventBus bus, Type eventType, Delegate handler, Card madeFor) =>
-        (() => bus.SubscribeTyped(eventType, handler, madeFor), () => bus.UnsubscribeTyped(eventType, handler));
 
     /// <summary>What a copy was given: <paramref name="Found"/> registrations the card's build makes, <paramref name="Made"/> of them made for the copy, and a description of each of the others.</summary>
     internal sealed record Outcome(int Found, int Made, IReadOnlyList<string> NotCarried);

@@ -1765,6 +1765,156 @@
     "docs/reference/proofs.md"
    ],
    "run": 49661952532
+  },
+  {
+   "name": "pr6166-0044a2c7f",
+   "pr": 6166,
+   "base": "9dfa4d358b7f99c8c4df14881b6881c6adddd650",
+   "head": "0044a2c7fdfed18444e8cc6dc4d07cfddc1fb238",
+   "digest": "a899043534847385066cc7a34dd6308779c994821051f78581b3a11a317f341a",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "FactorySpellsInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.ActivatedRestrictionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "ProcessWideStateInventoryTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Simulation.ACopyOfARestoredGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Simulation.SeatForkInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Simulation.SeatForkUseInHandTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.DevourerOfDestinyFactoryTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Services.ApnapOrderGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SeatForkGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SeatForkHistoryTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SeatForkNoninterferenceTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SeatForksInPlayedGamesTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Primitives.TransformingGuardTests",
+     "methods": [
+      "FramesUseTheFaceContextToRegisterBehaviour"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.BuildTimeServiceCaptureGuardTests",
+     "methods": [
+      "NoEffectBody_RegistersThroughAServiceCapturedAtBuild_BeyondTheKnownList"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Analyzers/awaited-entry-sites.tsv",
+    "Majik.Core.Api.Tests/CancelledFaceCastInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/ActivatedRestrictionTests.cs",
+    "Majik.Core.Api.Tests/ProcessWideStateInventoryTests.cs",
+    "Majik.Core.Api.Tests/Simulation/ACopyOfARestoredGameTests.cs",
+    "Majik.Core.Api.Tests/Simulation/SeatForkInAGameTests.cs",
+    "Majik.Core.Api.Tests/Simulation/SeatForkUseInHandTests.cs",
+    "Majik.Core.Tests/CardData/DevourerOfDestinyFactoryTests.cs",
+    "Majik.Core.Tests/Services/ApnapOrderGuardTests.cs",
+    "Majik.Core.Tests/Simulation/GameCopy.cs",
+    "Majik.Core.Tests/Simulation/GameGraph.cs",
+    "Majik.Core.Tests/Simulation/SeatForkGuardTests.cs",
+    "Majik.Core.Tests/Simulation/SeatForkHistoryTests.cs",
+    "Majik.Core.Tests/Simulation/SeatForkNoninterferenceTests.cs",
+    "Majik.Core.Tests/Simulation/SeatForksInPlayedGamesTests.cs",
+    "Majik.Core/Abilities/ActivatedAbility.cs",
+    "Majik.Core/Abilities/GrantedAbilityOrigin.cs",
+    "Majik.Core/Abilities/TriggerManager.cs",
+    "Majik.Core/CardData/Factories/BirgiGodOfStorytellingFactory.cs",
+    "Majik.Core/CardData/Factories/OrcishBowmastersFactory.cs",
+    "Majik.Core/CardData/GrantedActivatedAbilities.cs",
+    "Majik.Core/CardData/MDFCs/MdfcState.cs",
+    "Majik.Core/Cards/AbilityUseKey.cs",
+    "Majik.Core/Cards/Card.cs",
+    "Majik.Core/Cards/ExileLinks.cs",
+    "Majik.Core/Cards/LastKnownStore.cs",
+    "Majik.Core/Cards/ObjectState.cs",
+    "Majik.Core/Cards/ObjectViews.cs",
+    "Majik.Core/Cards/Permanent.cs",
+    "Majik.Core/Cards/PermanentState.cs",
+    "Majik.Core/Cards/TrackedObject.cs",
+    "Majik.Core/Costs/CastFaces.cs",
+    "Majik.Core/Effects/ContinuousEffect.cs",
+    "Majik.Core/Effects/ContinuousEffectsService.Carry.cs",
+    "Majik.Core/Effects/ContinuousEffectsService.cs",
+    "Majik.Core/Effects/CopiedRegistrations.cs",
+    "Majik.Core/Effects/ReplacementBus.cs",
+    "Majik.Core/Effects/ReturnAsAuraOnDeathEffect.cs",
+    "Majik.Core/Events/EventBus.cs",
+    "Majik.Core/Game/CommanderState.cs",
+    "Majik.Core/Game/DeterministicIdScope.cs",
+    "Majik.Core/Game/Game.cs",
+    "Majik.Core/Game/GameBuilder.cs",
+    "Majik.Core/Game/GameDriver.cs",
+    "Majik.Core/Game/LogicalClock.cs",
+    "Majik.Core/Game/Offering/OfferDryRun.cs",
+    "Majik.Core/Game/OpeningHandLeylineAlternativeCost.cs",
+    "Majik.Core/Game/OpeningHandRevealLook4Trigger.cs",
+    "Majik.Core/Game/ReplayInstances.cs",
+    "Majik.Core/Game/TimestampAuthority.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Game/TurnState.cs",
+    "Majik.Core/Services/ZoneService.cs",
+    "Majik.Core/Simulation/ClonedGame.cs",
+    "Majik.Core/Simulation/GameStateCloner.cs",
+    "Majik.Core/Simulation/SandboxGame.cs",
+    "Majik.Core/Simulation/SeatCanonicalForm.cs",
+    "Majik.Core/Simulation/SeatFork.cs",
+    "Majik.Core/Simulation/SeatForkHandles.cs",
+    "Majik.Core/Simulation/SeatLives.cs",
+    "Majik.Core/Simulation/SimRebinder.cs",
+    "Majik.Core/Simulation/StandingRegistrations.cs",
+    "Majik.Core/Simulation/TriggerBinder.cs",
+    "Majik.Core/Spells/Spell.cs",
+    "Majik.Core/Stack/Stack.cs",
+    "Majik.Core/Targeting/HeldTarget.cs",
+    "Majik.TestSupport/SeatForkReadout.cs",
+    "Majik.TestSupport/ratchet-growth.tsv",
+    "docs/reference/architecture.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 49695377884,
+   "candidate": true
   }
  ]
 }

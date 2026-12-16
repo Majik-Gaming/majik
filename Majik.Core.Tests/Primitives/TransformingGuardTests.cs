@@ -103,6 +103,10 @@ public sealed class TransformingGuardTests
                 // prevents synchronization of already-registered grants.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)
                     && target.Name == nameof(ContinuousEffectsService.PowerAtMost)) continue;
+                // While a seat's copy is made, an object that has left is built anew from its print (CR 400.7):
+                // what that card registers is its own, in the copy. No frame runs it.
+                if (target.DeclaringType == typeof(Majik.Core.Simulation.SeatFork)
+                    && target.Name == nameof(Majik.Core.Simulation.SeatFork.CopyOf)) continue;
                 if (target.Module == typeof(FrameDef).Module || target.Module == root.Module)
                     pending.Push(target);
             }
