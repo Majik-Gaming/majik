@@ -180,8 +180,73 @@ public sealed class TriggeredLineRulesTests
         target.GetEffectivePower().Should().Be(6 + 5);
     }
 
+    // CR 603.3d. The arriving Warrior can see itself, but "another" excludes that object.
+    [Fact]
+    public async Task AnotherWarrior_WithoutALegalTarget_RemovesTheTrigger()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Arashin Foremost");
+        game.Enter(game.Alice, "Arashin Foremost");
+        game.Services.Triggers.PendingCount.Should().Be(1);
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(p => p, p => (IPlayerAgent)game.Script(p)), game.Context());
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    // CR 102.2-4, 603.2. A player includes the controller and a teammate. Neither is an opponent.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void CombatDamage_DistinguishesAPlayerFromAnOpponent(int seats)
+    {
+        using var game = new TestGame(carol: seats >= 3 ? new() : null, dave: seats == 4 ? new() : null,
+            seatTeams: seats == 4 ? System.Collections.Immutable.ImmutableDictionary<int, int>.Empty
+                .Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2) : null);
+        var any = WithAbility(game, "Whenever this creature deals combat damage to a player, it gets +1/+1 until end of turn.");
+        var foe = WithAbility(game, "Whenever this creature deals combat damage to an opponent, it gets +1/+1 until end of turn.");
+        foreach (var player in game.Players)
+        {
+            var count = game.Services.Triggers.PendingCount;
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(any, player, 1));
+            game.Services.Triggers.PendingCount.Should().Be(count + 1);
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(foe, player, 1));
+            var friendly = player == game.Alice || seats == 4 && player == game.Bob;
+            game.Services.Triggers.PendingCount.Should().Be(count + (friendly ? 1 : 2));
+        }
+    }
+
+    // CR 603.3a-b, 603.10a. The deaths are simultaneous, in a different order from the seats.
+    // A stolen Goblin's last controller chooses for it. A token copy (CR 707.2) triggers for
+    // its own controller, even though it ceases to exist before the abilities reach the stack.
+    [Fact]
+    public async Task FourSimultaneousDeaths_AreStackedInTurnOrderStartingWithTheActivePlayer()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var fourth = game.Players[3];
+        game.SetTurn(game.Carol);
+        var target = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        var stolen = (Permanent)game.Place(game.Alice, "Festering Goblin");
+        game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain(stolen, fourth));
+        stolen.Controller.Should().BeSameAs(fourth);
+        using var scope = game.Game.EnterScope();
+        var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(stolen, game.Alice, 1, game.Services.Zones).Single();
+        var deaths = new[] { game.Bob, game.Carol }
+            .Select(p => (Permanent)game.Place(p, "Festering Goblin")).Append(copy).Append(stolen).ToArray();
+        foreach (var player in game.Players) game.Script(player).QueueTargets([target]);
+        game.Services.Zones.MoveCardsTo([.. deaths.Select(card => new Majik.Core.Services.ZoneMove(card, ZoneType.Graveyard))]);
+        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Carol,
+            game.Players.ToDictionary(p => p, p => (IPlayerAgent)game.Script(p)), game.Context());
+        var stack = game.Services.Stack.GetAll().Cast<TriggeredAbility>().ToArray();
+        stack.Select(a => a.Controller).Should().Equal(game.Carol, fourth, game.Alice, game.Bob);
+        stack[1].Source.Should().BeSameAs(stolen);
+        stack[2].Source.Should().BeSameAs(copy);
+        await game.ResolveAsync();
+        target.GetEffectivePower().Should().Be(2);
+    }
+
     // CR 603.3d: a bot seat answers the trigger's target and the ability resolves. Which creature it picks is the bot's
-    // target policy, which does not yet know a pump from outside a cast helps its target (Majik-Gaming/majik#6290).
+    // target policy, which does not yet know a pump from outside a cast helps its target (Majik-Gaming/majik#6388).
     [Fact]
     public async Task ABotSeat_AnswersTheTriggersTarget()
     {

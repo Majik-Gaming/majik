@@ -15,7 +15,7 @@ namespace Majik.Core.Definitions;
 /// <summary>Which player or players an event record is about (CR 102.1, 109.5).</summary>
 public enum TriggerPlayer
 {
-    /// <summary>"... to an opponent": a player who is not the ability's controller.</summary>
+    /// <summary>"... to an opponent": a player on the other side (CR 102.2-4).</summary>
     AnOpponent,
 
     /// <summary>"... to a player": any player, the controller among them.</summary>
@@ -130,9 +130,13 @@ public abstract record TriggerDef : IDefinitionData
             new EventTriggerCondition<CombatDamageDealtEvent>((e, ability) =>
             {
                 if (ability is not TriggeredAbility firing || e.Amount <= 0 || !ReferenceEquals(e.SourceCard, source)
-                    || e.TargetPlayer is not { } damaged
-                    || To == TriggerPlayer.AnOpponent && ReferenceEquals(damaged, Triggers.You(ability, builtFor)))
+                    || e.TargetPlayer is not { } damaged)
                     return false;
+                if (To == TriggerPlayer.AnOpponent)
+                {
+                    var you = Triggers.You(ability, builtFor);
+                    if (you.Id == damaged.Id || you.Game?.AreOpponents(you.Id, damaged.Id) == false) return false;
+                }
                 firing.SetTriggeringPlayer(damaged);
                 firing.SetTriggeringAmount(e.Amount);
                 return true;

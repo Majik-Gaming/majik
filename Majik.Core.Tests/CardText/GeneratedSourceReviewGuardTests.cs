@@ -50,6 +50,11 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
     [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
+    [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card\" };", "string")]
+    [InlineData("new Other { Word = \"Landfall\" };", "string")]
+    [InlineData("new TriggerDef.EntersSelf(\"this turn\");", "string")]
+    [InlineData("new TriggerDef.YourStep(\"this creature\");", "string")]
+    [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     public void RulesTextIsRejectedEvenIfTheWriterEmitsIt(string source, string kind) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains(kind, StringComparison.Ordinal));
 
@@ -117,18 +122,28 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax created } list } noun
             && created.Type.ToString() == "CostDef.Sacrifice" && list.Arguments.IndexOf(noun) == 2)
             return Regex.IsMatch(value, "^an? [A-Za-z]+$");
-        // Fields of a triggered frame's records (#6296): the words a record names its source by (CR 201.5), a keyword,
-        // and the word printed before an ability, which has no rules meaning (CR 207.2c): a few words, no sentence.
+        // CR 207.2c-d. A flavor word can be several words long. Check it against the card's actual
+        // label, since a word count would also accept instructions such as "Draw a card".
         if (literal.Parent is AssignmentExpressionSyntax
-            { Left: IdentifierNameSyntax { Identifier.ValueText: "Word" }, Parent: InitializerExpressionSyntax })
-            return Regex.IsMatch(value, "^[A-Z][A-Za-z'-]*( [A-Za-z'-]+){0,3}$");
-        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } })
+            { Left: IdentifierNameSyntax { Identifier.ValueText: "Word" },
+              Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax initializer } })
+            return initializer.Type.ToString() == "TriggeredAbilityDef"
+                && (ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(initializer, value));
+        if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } args } fieldArg)
         {
-            var type = record.Type.ToString();
-            if (type.StartsWith("TriggerDef.", StringComparison.Ordinal) || type is "Affected.ThisObject" or "DurationDef.Conditional")
-                return Regex.IsMatch(value, "^(it|this [A-Za-z]+)$");
-            if (type == "AbilityDef.Keyword")
-                return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
+            var slot = args.Arguments.IndexOf(fieldArg);
+            switch (record.Type.ToString(), slot)
+            {
+                case ("Affected.ThisObject", 0) when value == "it":
+                    return true;
+                case ("Affected.ThisObject" or "TriggerDef.EntersSelf" or "TriggerDef.DiesSelf" or "TriggerDef.AttacksSelf"
+                    or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
+                case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
+                    return value is "this creature" or "this land" or "this artifact" or "this enchantment"
+                        or "this permanent" or "this planeswalker" or "this battle" or "this Equipment" or "this Aura";
+                case ("AbilityDef.Keyword", 0):
+                    return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
+            }
         }
         if (literal.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax arguments } argument)
             return false;
@@ -147,6 +162,15 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 => value.Length == 0,
             _ => false,
         };
+    }
+
+    private static bool PrintedLabel(ObjectCreationExpressionSyntax initializer, string value)
+    {
+        var name = initializer.FirstAncestorOrSelf<ClassDeclarationSyntax>()?.Members.OfType<FieldDeclarationSyntax>()
+            .SelectMany(field => field.Declaration.Variables).FirstOrDefault(v => v.Identifier.ValueText == "CardName");
+        return name?.Initializer?.Value is LiteralExpressionSyntax literal
+            && EmbeddedCardRepository.Shared.GetByName(literal.Token.ValueText) is { } card
+            && PrintedLines.Of(card).Any(line => line.RecordText.StartsWith(value + " — ", StringComparison.Ordinal));
     }
 
     // "Protection from red": a keyword with qualities the engine reads (Rule 702.16a), and no sentence around it.
