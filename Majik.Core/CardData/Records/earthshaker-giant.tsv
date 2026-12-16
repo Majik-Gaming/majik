@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earthshaker Giant	hash	c66dcb7f673c03b8	
+Earthshaker Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Giant Druid 6/6
+Earthshaker Giant	1	family:combat-keyword(trample)	Trample
+Earthshaker Giant	2	family:triggered(enters;When ~ enters^ other creatures you control get +3/+3 and gain trample until end of turn.)	When this creature enters, other creatures you control get +3/+3 and gain trample until end of turn.

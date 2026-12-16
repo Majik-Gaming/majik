@@ -1,0 +1,5 @@
+card	line	proved by	text
+Haradrim Spearmaster	hash	5e98c9ea1d7703c0	
+Haradrim Spearmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/3
+Haradrim Spearmaster	1	family:combat-keyword(reach)	Reach
+Haradrim Spearmaster	2	family:triggered(your-step;At the beginning of combat on your turn^ another target creature you control gets +1/+0 until end of turn.)	At the beginning of combat on your turn, another target creature you control gets +1/+0 until end of turn.

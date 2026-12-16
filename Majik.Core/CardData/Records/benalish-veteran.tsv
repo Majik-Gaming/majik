@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Veteran	hash	6277e4e109ec536e	
+Benalish Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/2
+Benalish Veteran	1	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 until end of turn.)	Whenever this creature attacks, it gets +1/+1 until end of turn.

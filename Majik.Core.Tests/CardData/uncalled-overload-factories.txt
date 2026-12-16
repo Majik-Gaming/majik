@@ -8,7 +8,6 @@ AbradedBluffsFactory
 AbueloAncestralEchoFactory
 AcidicSlimeFactory
 AdelineResplendentCatharFactory
-AdventuringGearFactory
 AetherChannelerFactory
 AetherHubFactory
 AetherVialFactory
@@ -174,7 +173,6 @@ DarkmossBridgeFactory
 DarkslickShoresFactory
 DarksteelForgeFactory
 DarksteelReactorFactory
-DauntlessVeteranFactory
 DeathcapGladeFactory
 DeathcapMarionetteFactory
 DecreeOfPainFactory
@@ -367,7 +365,6 @@ HiveOfTheEyeTyrantFactory
 HivespineWolverineFactory
 HollowMarauderFactory
 HonestRutsteinFactory
-HonoredCropCaptainFactory
 HorizonSpellbombFactory
 HorrorOfTheBrokenLandsFactory
 HowlingMineFactory
@@ -560,7 +557,6 @@ ObstinateBalothFactory
 OcelotPrideFactory
 OkoThiefOfCrownsFactory
 OldGrowthTrollFactory
-OliphantFactory
 OmenOfTheSeaFactory
 OmnathLocusOfCreationFactory
 OnduSkyruinsFactory

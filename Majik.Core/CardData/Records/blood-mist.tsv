@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Mist	hash	06504631dc55c4df	
+Blood Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Blood Mist	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gains double strike until end of turn.)	At the beginning of combat on your turn, target creature you control gains double strike until end of turn.

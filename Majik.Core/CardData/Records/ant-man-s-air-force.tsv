@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ant-Man's Air Force	hash	b8298f7a6dcf742f	
+Ant-Man's Air Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Insect 2/1
+Ant-Man's Air Force	1	family:combat-keyword(flying)	Flying
+Ant-Man's Air Force	2	family:triggered(attacks;Whenever ~ attacks^ up to one target creature gets -1/-0 until end of turn.)	Whenever this creature attacks, up to one target creature gets -1/-0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lurking Nightstalker	hash	7ba182178fea6c70	
+Lurking Nightstalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Nightstalker 1/1
+Lurking Nightstalker	1	family:triggered(attacks;Whenever ~ attacks^ it gets +2/+0 until end of turn.)	Whenever this creature attacks, it gets +2/+0 until end of turn.

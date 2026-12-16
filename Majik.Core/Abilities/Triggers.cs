@@ -440,6 +440,19 @@ public static class Triggers
             && ReferenceEquals(e.Card.Controller, You(ability, builtFor)));
     }
 
+    /// <summary><see cref="OnLandEntersUnderControl"/>, with the land that entered stamped on the firing as its
+    /// "it" (CR 603.2, 400.7): the object that arrived, so one that has left since is not affected.</summary>
+    internal static ITriggerCondition OnLandEntersUnderControlNamingIt(Player builtFor)
+    {
+        var condition = OnLandEntersUnderControl(builtFor);
+        return Triggers.AfterZoneChange((e, ability) =>
+        {
+            if (!condition.Matches(e, ability)) return false;
+            if (ability is TriggeredAbility firing && e.ArrivedCard is Card arrived) firing.SetTriggeringObject(arrived);
+            return true;
+        });
+    }
+
     /// <summary>
     /// CR 603.3 / CR 603.6e — "Whenever an artifact you control enters, …"
     /// The modern reminder-free wording "enters" means a permanent entering

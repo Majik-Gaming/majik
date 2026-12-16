@@ -1,0 +1,4 @@
+card	line	proved by	text
+Perimeter Sergeant	hash	d7c78414400dca78	
+Perimeter Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 3/2
+Perimeter Sergeant	1	family:triggered(attacks;Whenever ~ attacks^ other Humans you control get +1/+0 until end of turn.)	Whenever this creature attacks, other Humans you control get +1/+0 until end of turn.

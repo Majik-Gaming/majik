@@ -1,0 +1,6 @@
+card	line	proved by	text
+Turntimber Grove	hash	f654fb5ab6120424	
+Turntimber Grove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Turntimber Grove	1	family:enters-tapped(this)	This land enters tapped.
+Turntimber Grove	2	family:triggered(enters;When ~ enters^ target creature gets +1/+1 until end of turn.)	When this land enters, target creature gets +1/+1 until end of turn.
+Turntimber Grove	3	family:tap-for-mana(G)	{T}: Add {G}.

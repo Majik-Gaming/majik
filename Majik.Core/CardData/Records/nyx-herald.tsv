@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nyx Herald	hash	03190af38dec292a	
+Nyx Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment Creature — Centaur Shaman 2/3
+Nyx Herald	1	family:triggered(your-step;At the beginning of combat on your turn^ target enchanted creature or enchantment creature you control gets +1/+1 and gains trample until end of turn.)	At the beginning of combat on your turn, target enchanted creature or enchantment creature you control gets +1/+1 and gains trample until end of turn.

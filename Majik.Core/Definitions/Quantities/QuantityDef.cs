@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>
@@ -21,6 +23,9 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
+
+    /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
+    internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
 
     /// <summary>The number for <paramref name="you"/> where no instruction is resolving: a target phrase's
     /// bound, read as the targets are chosen (CR 601.2c) and again as the ability resolves (CR 608.2b).

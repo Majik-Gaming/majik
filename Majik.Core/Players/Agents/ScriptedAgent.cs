@@ -28,6 +28,12 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// </summary>
     public bool PlainAnswers { get; init; }
 
+    /// <summary>
+    /// Answers a target question nothing is queued for: a game whose subject
+    /// asks through a line the test is not about. Null: it throws.
+    /// </summary>
+    public Func<TargetRequest, IReadOnlyList<object>>? OtherTargets { get; set; }
+
     private readonly Queue<PriorityAction> _priorityActions = new();
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<IReadOnlyList<object>> _targets = new();
@@ -234,7 +240,9 @@ public sealed class ScriptedAgent : IPlayerAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         TargetRequestsSeen.Add(request);
-        return Task.FromResult(Pop(_targets, "targets"));
+        return Task.FromResult(_targets.Count == 0 && OtherTargets is { } other
+            ? other(request)
+            : Pop(_targets, "targets"));
     }
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)

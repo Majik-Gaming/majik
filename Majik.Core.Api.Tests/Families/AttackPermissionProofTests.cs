@@ -148,17 +148,18 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
         string[] deferred =
         [
             "Assault Formation", "Dark Maze", "Glade Watcher", "Hightide Hermit", "Nivix Cyclops", "Prismari Pledgemage",
-            "Skyclave Squid", "Stalked Researcher", "Steelclad Spirit", "Territorial Witchstalker", "The Pride of Hull Clade",
+            "Stalked Researcher", "Steelclad Spirit", "Territorial Witchstalker", "The Pride of Hull Clade",
             "Vodalian War Machine", "Wakestone Gargoyle", "Walking Bulwark",
         ];
-        var refused = CardPlayability.RefusedIn(Unlocked.Concat(deferred), repo, seats);
+        // Skyclave Squid has a triggered permission (#6296), outside this activated family.
+        var refused = CardPlayability.RefusedIn(Unlocked.Append("Skyclave Squid").Concat(deferred), repo, seats);
         refused.Select(r => r.Name).Should().BeEquivalentTo(deferred);
         foreach (var item in refused)
         {
             item.Reason.Should().NotBeNullOrWhiteSpace();
             output.WriteLine($"{item.Name}: {item.Reason}");
         }
-        foreach (var name in deferred.Append("Fight or Flight"))
+        foreach (var name in deferred.Append("Fight or Flight").Append("Skyclave Squid"))
         {
             var card = repo.GetByName(name)!;
             PrintedLines.Of(card).Should().OnlyContain(line => Family.Read(card, line.RecordText) == null);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keening Banshee	hash	c2dbf11fdc14dfba	
+Keening Banshee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Spirit 2/2
+Keening Banshee	1	family:combat-keyword(flying)	Flying
+Keening Banshee	2	family:triggered(enters;When ~ enters^ target creature gets -2/-2 until end of turn.)	When this creature enters, target creature gets -2/-2 until end of turn.

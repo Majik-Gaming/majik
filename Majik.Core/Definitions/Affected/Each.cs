@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -34,6 +35,17 @@ public abstract partial record Affected
 
         /// <summary>The printed reference to the source, in a group that names it.</summary>
         public string? SourceReference { get; }
+
+        internal override string? SelfWords => SourceReference;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield, Filter: var held }
+                || Filter != Selector.Permanents(held) || writer.Filter(held) is not { } filter) return null;
+            var each = Distributive ? ", distributive: true" : "";
+            var source = SourceReference is null ? "" : $", sourceReference: {writer.Self(SourceReference)}";
+            return writer.Using("Majik.Core.Targeting", $"new Affected.Each(Selector.Permanents({filter}){each}{source})");
+        }
 
         // The selector already specifies whether a creature is required. A bare creature subtype
         // also describes kindred permanents (CR 109.2, 205.3m); a P/T change waits if necessary (CR 208.3a).

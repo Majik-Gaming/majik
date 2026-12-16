@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valor Singer	hash	70ea38a3c00038d9	
+Valor Singer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Tiefling Bard 2/3
+Valor Singer	1	family:triggered(your-step;Combat Inspiration — At the beginning of combat on your turn^ target creature you control gets +1/+0 until end of turn.)	Combat Inspiration — At the beginning of combat on your turn, target creature you control gets +1/+0 until end of turn.

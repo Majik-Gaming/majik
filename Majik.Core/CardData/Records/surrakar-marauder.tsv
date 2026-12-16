@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surrakar Marauder	hash	e98e06ae89395c55	
+Surrakar Marauder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Surrakar 2/1
+Surrakar Marauder	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains intimidate until end of turn.)	Landfall — Whenever a land you control enters, this creature gains intimidate until end of turn.

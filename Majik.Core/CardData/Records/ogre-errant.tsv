@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ogre Errant	hash	b875c25f36c65713	
+Ogre Errant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre Knight 3/4
+Ogre Errant	1	family:triggered(attacks;Whenever ~ attacks^ another target attacking Knight gains menace until end of turn.)	Whenever this creature attacks, another target attacking Knight gains menace until end of turn.

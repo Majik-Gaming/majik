@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phase Dolphin	hash	43dde2c27a5c4193	
+Phase Dolphin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elemental Whale 1/4
+Phase Dolphin	1	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature can't be blocked this turn.)	Whenever this creature attacks, another target attacking creature can't be blocked this turn.

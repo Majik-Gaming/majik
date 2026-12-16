@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth-Origin Yak	hash	9cc2e12df0e0f26d	
+Earth-Origin Yak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Ox 2/4
+Earth-Origin Yak	1	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 until end of turn.)	When this creature enters, creatures you control get +1/+1 until end of turn.

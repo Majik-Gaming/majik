@@ -1,0 +1,5 @@
+card	line	proved by	text
+Welkin Guide	hash	860edf0ecaadb40f	
+Welkin Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird Cleric 2/2
+Welkin Guide	1	family:combat-keyword(flying)	Flying
+Welkin Guide	2	family:triggered(enters;When ~ enters^ target creature gets +2/+2 and gains flying until end of turn.)	When this creature enters, target creature gets +2/+2 and gains flying until end of turn.

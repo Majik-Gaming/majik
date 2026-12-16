@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyclave Squid	hash	d694bfc2deddb3f1	
+Skyclave Squid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Squid 3/2
+Skyclave Squid	1	family:combat-keyword(defender)	Defender
+Skyclave Squid	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ can attack this turn as though it didn't have defender.)	Landfall — Whenever a land you control enters, this creature can attack this turn as though it didn't have defender.

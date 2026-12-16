@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sandstone Bridge	hash	a12d62a6cb2a4038	
+Sandstone Bridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Sandstone Bridge	1	family:enters-tapped(this)	This land enters tapped.
+Sandstone Bridge	2	family:triggered(enters;When ~ enters^ target creature gets +1/+1 and gains vigilance until end of turn.)	When this land enters, target creature gets +1/+1 and gains vigilance until end of turn.
+Sandstone Bridge	3	family:tap-for-mana(W)	{T}: Add {W}.

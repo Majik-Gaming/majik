@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trained Condor	hash	2fc63f7d7c969657	
+Trained Condor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird 2/1
+Trained Condor	1	family:combat-keyword(flying)	Flying
+Trained Condor	2	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gains flying until end of turn.)	Whenever this creature attacks, another target creature you control gains flying until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fervent Cathar	hash	e99c83f55958816d	
+Fervent Cathar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Knight 2/1
+Fervent Cathar	1	family:combat-keyword(haste)	Haste
+Fervent Cathar	2	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rank and File	hash	ac9142b6b7815b21	
+Rank and File	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie 3/3
+Rank and File	1	family:triggered(enters;When ~ enters^ green creatures get -1/-1 until end of turn.)	When this creature enters, green creatures get -1/-1 until end of turn.

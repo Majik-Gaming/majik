@@ -632,8 +632,6 @@ new ReplacementBus	CardData/Factories/DarkslickShoresTests.cs	5
 Card.Zone.set	CardData/Factories/DarksteelAxeFactoryTests.cs	4
 new ContinuousEffectsService	CardData/Factories/DarksteelAxeFactoryTests.cs	2
 new Player	CardData/Factories/DarksteelAxeFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/DauntlessVeteranFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/DauntlessVeteranFactoryTests.cs	1
 new Player	CardData/Factories/DauntlessVeteranFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/DazeFactoryTests.cs	8
 new EventBus	CardData/Factories/DazeFactoryTests.cs	1
@@ -1721,12 +1719,7 @@ new Player	CardData/Factories/HonestRutsteinFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/HonorOfThePureFactoryTests.cs	6
 new ContinuousEffectsService	CardData/Factories/HonorOfThePureFactoryTests.cs	4
 new Player	CardData/Factories/HonorOfThePureFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/HonoredCropCaptainFactoryTests.cs	2
-new ContinuousEffectsService	CardData/Factories/HonoredCropCaptainFactoryTests.cs	1
-new EventBus	CardData/Factories/HonoredCropCaptainFactoryTests.cs	1
-new Player	CardData/Factories/HonoredCropCaptainFactoryTests.cs	4
-new Stack	CardData/Factories/HonoredCropCaptainFactoryTests.cs	1
-new TriggerManager	CardData/Factories/HonoredCropCaptainFactoryTests.cs	1
+new Player	CardData/Factories/HonoredCropCaptainFactoryTests.cs	2
 new Player	CardData/Factories/HordelingOutburstFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/HorizonSpellbombFactoryTests.cs	11
 new Player	CardData/Factories/HorizonSpellbombFactoryTests.cs	1
@@ -2586,12 +2579,9 @@ new TriggerManager	CardData/Factories/OcelotPrideFactoryTests.cs	3
 new ZoneService	CardData/Factories/OcelotPrideFactoryTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/OfOneMindFactoryTests.cs	2
 new Player	CardData/Factories/OfOneMindFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/OliphantFactoryTests.cs	10
-new ContinuousEffectsService	CardData/Factories/OliphantFactoryTests.cs	2
-new EventBus	CardData/Factories/OliphantFactoryTests.cs	3
-new Player	CardData/Factories/OliphantFactoryTests.cs	3
-new Stack	CardData/Factories/OliphantFactoryTests.cs	2
-new TriggerManager	CardData/Factories/OliphantFactoryTests.cs	2
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/OliphantFactoryTests.cs	5
+new EventBus	CardData/Factories/OliphantFactoryTests.cs	1
+new Player	CardData/Factories/OliphantFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/OminousAsylumFactoryTests.cs	1
 new Player	CardData/Factories/OminousAsylumFactoryTests.cs	2
 new Player	CardData/Factories/OnakkeOgreFactoryTests.cs	1

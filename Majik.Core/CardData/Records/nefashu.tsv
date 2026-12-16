@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nefashu	hash	fa44ce110e336a5b	
+Nefashu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Zombie Mutant 5/3
+Nefashu	1	family:triggered(attacks;Whenever ~ attacks^ up to five target creatures each get -1/-1 until end of turn.)	Whenever this creature attacks, up to five target creatures each get -1/-1 until end of turn.

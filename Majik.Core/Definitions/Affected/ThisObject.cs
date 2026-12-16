@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record Affected
@@ -12,6 +14,11 @@ public abstract partial record Affected
 
         internal override bool OnlyWhileACreature => false;
 
+        internal override string? SelfWords => PrintedReference;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            $"new Affected.ThisObject({writer.Self(PrintedReference)})";
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Source is { Zone: Zones.ZoneType.Battlefield } source && !context.SourceHasLeft
                 ? [source]
@@ -22,6 +29,8 @@ public abstract partial record Affected
     internal sealed record TriggeringPermanent : Affected
     {
         internal override bool OnlyWhileACreature => false;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanent()";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Resolution.TriggeringObject is { Card: Cards.Permanent { Zone: Zones.ZoneType.Battlefield } permanent } named

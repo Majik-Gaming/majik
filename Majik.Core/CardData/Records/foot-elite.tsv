@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foot Elite	hash	c6f154734de6059e	
+Foot Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/B} Creature — Human Ninja 2/4
+Foot Elite	1	family:triggered(attacks;Whenever ~ attacks^ another target creature you control gets +1/+0 and gains indestructible until end of turn.)	Whenever this creature attacks, another target creature you control gets +1/+0 and gains indestructible until end of turn.

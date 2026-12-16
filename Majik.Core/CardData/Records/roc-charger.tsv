@@ -1,0 +1,5 @@
+card	line	proved by	text
+Roc Charger	hash	214f925defcf6595	
+Roc Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Bird 1/3
+Roc Charger	1	family:combat-keyword(flying)	Flying
+Roc Charger	2	family:triggered(attacks;Whenever ~ attacks^ target attacking creature without flying gains flying until end of turn.)	Whenever this creature attacks, target attacking creature without flying gains flying until end of turn.

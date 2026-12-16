@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kiln Walker	hash	403cfd5ed5818cd6	
+Kiln Walker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Phyrexian Construct 0/3
+Kiln Walker	1	family:triggered(attacks;Whenever ~ attacks^ it gets +3/+0 until end of turn.)	Whenever this creature attacks, it gets +3/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Snapping Creeper	hash	593f4ae26172600a	
+Snapping Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Plant 2/3
+Snapping Creeper	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains vigilance until end of turn.)	Landfall — Whenever a land you control enters, this creature gains vigilance until end of turn.

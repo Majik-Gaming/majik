@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dreadwurm	hash	832001fdf8180614	
+Dreadwurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Wurm Horror 5/4
+Dreadwurm	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains indestructible until end of turn.)	Landfall — Whenever a land you control enters, this creature gains indestructible until end of turn.
