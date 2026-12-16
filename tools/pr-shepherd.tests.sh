@@ -4213,6 +4213,15 @@ cp "$FAKE_GH/graphql.json" "$FAKE_GH/seq/4"
 loop 4
 check "a held draft's new head wakes the holder too" test "$(event_count 'WAKE 401 held head changed 0000000 -> beef')" == 1
 check "a hold that was taken off and put on again is a new hold: no change is claimed" test "$(event_count 'WAKE 401 held head changed')" == 1
+fresh0
+world '[{"n":406,"labels":["hold"],"comments":[["<!-- review:start --> Review.",30]]},
+        {"n":407,"labels":["hold"],"labelled":[["hold",60]],"comments":[["<!-- review:start --> Earlier review.",90]]}]'
+loop 1
+world '[{"n":406,"sha":"beef","labels":["hold"],"more_comments":true},
+        {"n":407,"sha":"beef","labels":["hold"],"labelled":[["hold",60]],"comments":[["<!-- review:start --> Earlier review.",90]]}]'
+loop 1
+check "a remembered live review suppresses a held head-change wake" test "$(event_count 'WAKE 406 held head changed')" == 0
+check "a review start older than this hold leaves the head-change wake on" test "$(event_count 'WAKE 407 held head changed')" == 1
 # the quiet time of a held pull request
 fresh0
 world '[{"n":402,"labels":["hold"],"comments":[{"body":"<!-- review:start --> Second review.","posted":30,"assoc":"CONTRIBUTOR"}]}]'
@@ -4265,7 +4274,7 @@ shep --once
 check "and it wakes after the two hours" last_is "WAKE 405 (hold, no activity for 122 min)"
 now_is 1800000000
 
-# ---- a draft whose required checks fail writes RED (majik#6369) -------------------------------------
+# ---- failed required checks write RED (majik#6369, majik#6394) --------------------------------------
 
 # A check is [name, status, conclusion, seconds before the base time it completed]; the
 # base time is 1800000000, and a negative number is that long after it.
@@ -4584,16 +4593,36 @@ red_pass 0 "$(draft 517 "$RED_ALL" '"comments":[["<!-- review:start --> Review."
 check "an approved draft that turns red: RED beside NOT-ENQUEUED" events_are \
     "RED 517 $JOBS|NOT-ENQUEUED 517 a draft is never enqueued (approved head 0000000)"
 
-# -- out of draft: as before, no RED
+# -- out of draft: the same RED event unless the usual watch already handles it
 fresh
-for spec in '{"n":518,"contexts":'"$RED_ALL"'}' \
-    '{"n":519,"contexts":'"$RED_ALL"',"labels":["hold"]}' \
-    '{"n":520,"contexts":'"$RED_ALL"',"comments":[["<!-- review:start --> Review.",900],["<!-- review:approved '"$(sha_of 520)"' -->",600]]}'; do
+red_pass 0 '[{"n":518,"contexts":'"$RED_ALL"'},{"n":519,"contexts":'"$RED_ALL"',"labels":["hold"]},
+             {"n":520,"contexts":'"$RED_ALL"',"comments":[["<!-- review:start --> Review.",900]]},
+             {"n":522,"contexts":'"$RED_ALL"',"labels":["needs-agent"]}]'
+check "out of draft: free, held, and under review are RED on the first pass" events_are \
+    "RED 518 $JOBS|RED 519 $JOBS|RED 520 $JOBS"
+check "one open-list call and no writes for those failures" test "$(cat "$FAKE_GH/graphql-count")" == 1 -a ! -s "$FAKE_GH/calls"
+
+fresh
+red_pass 0 '[{"n":518,"contexts":'"$RED_SHARD"'}]'
+red_pass 599 '[{"n":518,"contexts":'"$RED_SHARD"',"labels":["hold"]}]'
+check "a running shard waits for ten minutes out of draft too" events_are ""
+red_pass 600 '[{"n":518,"contexts":'"$RED_SHARD"',"labels":["hold"]}]'
+check "a held red head is reported at ten minutes" events_are \
+    "RED 518 core-tests (engine) (0000000); built by unknown"
+red_pass 690 "$(draft 518 "$RED_SHARD")"
+check "one RED for the same head across a hold and a return to draft" events_are \
+    "RED 518 core-tests (engine) (0000000); built by unknown"
+
+fresh
+red_pass 700 '[{"n":520,"contexts":'"$RED_ALL"',"comments":[["<!-- review:start --> Review.",900],["<!-- review:approved '"$(sha_of 520)"' -->",600]]}]'
+check "a red approved head reports RED and the reason it was not enqueued" events_are \
+    "RED 520 $JOBS|NOT-ENQUEUED 520 checks failed on the approved head: bot-server-gate (gate), build-test, core-tests (engine), security/snyk"
+
+for owner in '"auto":true' '"queue":true' '"labels":["shepherd"]' '"event":["REMOVED","FAILED_CHECKS",120]'; do
     fresh
-    red_pass 700 "[$spec]"
-    check "out of draft: no RED (${spec:1:8})" test "$(event_count 'RED ')" == 0
+    red_pass 700 '[{"n":518,"contexts":'"$RED_ALL,$owner"'}]'
+    check "the active watch owns the failure ($owner)" test "$(event_count 'RED ')" == 0
 done
-check "the approved head that turned red is still NOT-ENQUEUED" test "$(event_count 'NOT-ENQUEUED 520 ')" == 1
 
 # -- the 45-minute timer is still the fallback
 fresh
