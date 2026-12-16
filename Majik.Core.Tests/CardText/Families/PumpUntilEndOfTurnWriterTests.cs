@@ -153,6 +153,7 @@ public sealed class PumpUntilEndOfTurnWriterTests
     [Theory]
     [InlineData("Target creature gets +1/+0 and gains flying and first strike until end of turn.")]
     [InlineData("Target creature gets +1/+0 and gains your choice of deathtouch or lifelink until end of turn.")]
+    [InlineData("Target creature gets +1/+0 and gains protection from red until end of turn.")]
     [InlineData("Target creature you control gets +1/+0 and gains flying until end of turn.")]
     [InlineData("Target creature gets +01/+0 and gains flying until end of turn.")]
     [InlineData("Target creature gets +1/-0 and gains flying until end of turn.")]
@@ -164,6 +165,18 @@ public sealed class PumpUntilEndOfTurnWriterTests
     {
         var row = Row("Zz Pump Spell", "Instant", line);
         new PumpUntilEndOfTurnFamily().Read(row, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Glorious Charge")]
+    [InlineData("Awaken the Bear")]
+    [InlineData("Kindled Fury")]
+    [InlineData("Mighty Leap")]
+    public void ASpellCitationStandsForItsReadingWithoutTheCard(string name)
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var reading = Written(Pool(name)).Lines.Single().Reading;
+        family.Uncite($"family:{reading.Family}({reading.Parameters})").Should().Be(reading);
     }
 
     [Theory]

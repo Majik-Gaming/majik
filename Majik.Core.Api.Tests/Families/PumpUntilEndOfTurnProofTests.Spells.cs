@@ -294,6 +294,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         army.Select(Stats).Should().Equal(Enumerable.Repeat((2, 2), size));
         game.Services.Effects.RegisteredEffects.Should().HaveCount(prior);
     }
+
     [Theory]
     [InlineData("Ancestors' Aid")]
     [InlineData("Sudden Breakthrough")]
