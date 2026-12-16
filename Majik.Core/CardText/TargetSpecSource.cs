@@ -30,6 +30,14 @@ internal static class TargetSpecSource
         return $"TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
     }
 
+    /// <summary>The namespaces a written filter's own terms need, besides the ones of every target spec: a writer that takes
+    /// a filter from here asks for these too, or the generated file does not compile.</summary>
+    internal static IEnumerable<string> NamespacesOf(string source)
+    {
+        if (source.Contains("ManaColor.", StringComparison.Ordinal)) yield return "Majik.Core.ValueObjects";
+        if (source.Contains("CounterType.", StringComparison.Ordinal)) yield return "Majik.Core.Counters";
+    }
+
     internal static string? WriteFilter(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",

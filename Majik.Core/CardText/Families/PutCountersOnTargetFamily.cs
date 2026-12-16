@@ -161,8 +161,8 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
             + $"            Seq.Of({targetSource})))";
         return target == TargetSpec.CreaturePermanent
             ? AbilitySourceCall.Needing(call, "Majik.Core.Counters", "Majik.Core.Targeting")
-            : AbilitySourceCall.Needing(call, "Majik.Core.Cards.Types", "Majik.Core.CardText.Families",
-                "Majik.Core.Counters", "Majik.Core.Targeting");
+            : AbilitySourceCall.Needing(call, ["Majik.Core.Cards.Types", "Majik.Core.CardText.Families",
+                "Majik.Core.Counters", "Majik.Core.Targeting", .. TargetSpecSource.NamespacesOf(targetSource)]);
     }
 
     /// <summary>The frame a reading stands for, whatever its trigger.</summary>
