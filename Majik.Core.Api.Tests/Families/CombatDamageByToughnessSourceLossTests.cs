@@ -74,8 +74,9 @@ public sealed class CombatDamageByToughnessSourceLossTests
     public void AFaceDownSourceGivesNoRuleAndAnotherMatchKeepsTheAmount()
     {
         using var game = new TestGame(carol: new());
-        var doran = (Permanent)game.Place(game.Alice, "Doran, the Siege Tower");
+        // The first rule registered does not match Alice's creature. The second does.
         var brontodon = (Permanent)game.Place(game.Bob, "Belligerent Brontodon");
+        var doran = (Permanent)game.Place(game.Alice, "Doran, the Siege Tower");
         var mine = Body(game, game.Alice, -2, 4, "Double strike");
         var theirs = Body(game, game.Bob, 5, 1);
         Assert.Equal((4, 8, 1), (mine.CombatDamagePower(), CombatDamageAssignment.EstimateUnblockedDamage(mine), theirs.CombatDamagePower()));
