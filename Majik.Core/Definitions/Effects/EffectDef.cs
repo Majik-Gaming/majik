@@ -31,4 +31,7 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
+
+    /// <summary>Whether resolving the instruction on its source now would change something, for bot activation choices.</summary>
+    internal virtual Func<Game.GameContext, object, bool>? WouldChangeSource => null;
 }

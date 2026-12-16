@@ -268,7 +268,8 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         return AbilitySourceCall.Needing(call, [.. namespaces]);
     }
 
-    private static string? WriteSubject(Affected who, string cardName)
+    /// <summary>The definition source of an effect's subject; null when a generated file would hold rules text.</summary>
+    internal static string? WriteSubject(Affected who, string cardName)
     {
         if (who is Affected.Target { Slot: 0, JoinedSource: null } target)
             return target.Distributive ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";

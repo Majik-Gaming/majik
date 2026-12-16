@@ -160,7 +160,7 @@ public sealed class LiveTable
     private LiveTable(GameFacade facade)
     {
         Facade = facade;
-        Majik.TestSupport.ModalProofReplay.Observe(facade.Game);
+        Majik.TestSupport.ProofCases.Attach(facade.Game);
         Majik.TestSupport.ReturnsBeforeActions.Observe(facade.Game, finding =>
         {
             lock (Problems) Problems.Add(finding);
