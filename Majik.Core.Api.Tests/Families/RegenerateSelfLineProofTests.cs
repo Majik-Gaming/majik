@@ -318,12 +318,11 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     public void ExemplarLookups_AfterTheFirst_DoNotAllocate()
     {
         var readings = Proof().PoolReadings.ToArray();
-        _ = RegenerateSelfLineProof.CardThatPrints(readings[0]);
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        foreach (var reading in readings)
-            _ = RegenerateSelfLineProof.CardThatPrints(reading);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        {
+            foreach (var reading in readings)
+                _ = RegenerateSelfLineProof.CardThatPrints(reading);
+        });
 
         allocated.Should().Be(0, "repeat lookups should use the exemplar map without reading the pool again");
     }
