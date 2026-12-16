@@ -9,6 +9,11 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The Soulshift 1 scenario games use a definition-built fixture, because the card that prints that value has a sibling line
+/// no family reads yet (#5995). Each scenario checks the controller at death (CR 603.10a), the mana-value limit, independent
+/// targets after simultaneous deaths, and a held target that has become a new object (CR 400.7, 608.2b).
+/// </summary>
 public sealed class SoulshiftProof : WholeLineProof<SoulshiftKeywordFamily>, INodeProof<LineReading>
 {
     // The pool repeats only equal numbers. This extra case makes a reordering observable.

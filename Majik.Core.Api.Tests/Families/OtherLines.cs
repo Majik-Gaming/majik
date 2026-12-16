@@ -52,7 +52,7 @@ internal static class OtherLines
                 game.Script(you).QueueTargets([game.Place(opponent, "Grizzly Bears")]);
             else
             {
-                var frame = PutCountersOnTargetFamily.EntersFrame(reading)!;
+                var frame = PutCountersOnTargetFamily.Frame(reading)!;
                 game.Script(you).QueueTargets(PutCountersOnTargetProof.ArrangeTargets(game, you, frame.Targets[0]));
             }
         }

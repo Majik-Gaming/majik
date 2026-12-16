@@ -2,6 +2,61 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr6189-79085007b",
+   "pr": 6189,
+   "base": "415dd19f695280b552c1f10691ab3aa8b8f29d5f",
+   "head": "79085007b6ebaf4e04c95e99c6d14edb4bd5e75e",
+   "digest": "bc9722bbe813c9822319edb3ea232e8779150b75e0c34d0366f2e0dc3f82ac02",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.EntersGainLifeProof"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.EntersGainLifeProofTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SandboxMeasurements"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.SandboxPerfTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.TextProgramPoolGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.TextTriggersInAForkTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "StackObjects.BecomesTargetedGuardTests",
+     "methods": [
+      "OnlyTargetChangeCommitsAndAnnouncesAChange"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/EntersGainLifeProofTests.cs",
+    "Majik.Core.Tests/Simulation/SandboxPerfTests.cs",
+    "Majik.Core.Tests/Simulation/TextProgramPoolGuardTests.cs",
+    "Majik.Core.Tests/Simulation/TextTriggersInAForkTests.cs",
+    "Majik.Core/Abilities/TriggeredAbility.cs",
+    "Majik.Core/Abilities/Triggers.cs",
+    "Majik.Core/CardData/OracleTriggeredAbilityBinder.cs",
+    "Majik.Core/Simulation/TriggerProgram.cs"
+   ],
+   "run": 49657931375
+  },
+  {
    "name": "pr6128-818c11550",
    "pr": 6128,
    "base": "ba1da763fa4890337dc1d633c3f4a920cc29459e",
@@ -1606,6 +1661,110 @@
     "Majik.Core/CardText/DefinitionSource.cs",
     "Majik.Core/CardText/Families/LandfallPumpFamily.cs"
    ]
+  },
+  {
+   "name": "pr6203-bdd148cb5",
+   "pr": 6203,
+   "base": "42a014abf1aeedd52ce5285f868c84851e1aa4c9",
+   "head": "bdd148cb50d110f0bff4d2e0a1303f618abad703",
+   "digest": "0891b8aecb8ed111f7e5d1b76ec26684c5cf21217307a6b049e52ff33d822ea2",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProof"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProofTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.PutCountersEffectFamilyTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.PutCountersOnTargetWriterTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.TargetSpecSourceTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.FrameTriggersInAForkTests",
+     "methods": [
+      "EveryShapeOfTrigger_HasAForkCaseHere"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.CopiedFactoryDepartureTriggersGuardTests",
+     "methods": [
+      "AFactoryTokenCopyFiresTheExpectedTriggersForItsDeparture"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DeckCardBehaviour/enters-trigger-inventory.tsv",
+    "Majik.Core.Api.Tests/Families/OtherLines.cs",
+    "Majik.Core.Api.Tests/Families/PutCountersOnTargetProofTests.Filtered.cs",
+    "Majik.Core.Api.Tests/Families/PutCountersOnTargetProofTests.Triggers.cs",
+    "Majik.Core.Api.Tests/Families/PutCountersOnTargetProofTests.cs",
+    "Majik.Core.Tests/CardText/Families/PutCountersEffectFamilyTests.cs",
+    "Majik.Core.Tests/CardText/Families/PutCountersOnTargetWriterTests.cs",
+    "Majik.Core.Tests/CardText/Families/TargetSpecSourceTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/TriggerDefEntersOrAttacksSelfCase.cs",
+    "Majik.Core.Tests/Definitions/Cases/TriggerDefEntersOrDiesSelfCase.cs",
+    "Majik.Core/Abilities/ThisEntersOrDies.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-put-counters-on-target.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-408d29cba047.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-55cee90f0f7f.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-6495d53b4a7c.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-691efe7726d1.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-978902db49d1.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-a7c904a021be.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-cf07e6b926ae.tsv",
+    "Majik.Core/CardData/Catalog/Facts/row-de8fdb7518b8.tsv",
+    "Majik.Core/CardData/Defined/Generated/AvengingHuntbonder.cs",
+    "Majik.Core/CardData/Defined/Generated/BileVialBoggart.cs",
+    "Majik.Core/CardData/Defined/Generated/GoblinAssaultTeam.cs",
+    "Majik.Core/CardData/Defined/Generated/GuulDrazMucklord.cs",
+    "Majik.Core/CardData/Defined/Generated/HaazdaVigilante.cs",
+    "Majik.Core/CardData/Defined/Generated/LawlessBroker.cs",
+    "Majik.Core/CardData/Defined/Generated/PicardSteadfastCaptain.cs",
+    "Majik.Core/CardData/Defined/Generated/ReputableMerchant.cs",
+    "Majik.Core/CardData/Defined/Generated/SevenTailMentor.cs",
+    "Majik.Core/CardData/Defined/Generated/SparringConstruct.cs",
+    "Majik.Core/CardData/Defined/Generated/SpinalCentipede.cs",
+    "Majik.Core/CardData/Defined/Generated/SteadfastSentry.cs",
+    "Majik.Core/CardData/Defined/Generated/VenerableKnight.cs",
+    "Majik.Core/CardData/OracleTriggeredAbilityBinder.cs",
+    "Majik.Core/CardData/Records/avenging-huntbonder.tsv",
+    "Majik.Core/CardData/Records/bile-vial-boggart.tsv",
+    "Majik.Core/CardData/Records/goblin-assault-team.tsv",
+    "Majik.Core/CardData/Records/guul-draz-mucklord.tsv",
+    "Majik.Core/CardData/Records/haazda-vigilante.tsv",
+    "Majik.Core/CardData/Records/lawless-broker.tsv",
+    "Majik.Core/CardData/Records/picard-steadfast-captain.tsv",
+    "Majik.Core/CardData/Records/reputable-merchant.tsv",
+    "Majik.Core/CardData/Records/seven-tail-mentor.tsv",
+    "Majik.Core/CardData/Records/sparring-construct.tsv",
+    "Majik.Core/CardData/Records/spinal-centipede.tsv",
+    "Majik.Core/CardData/Records/steadfast-sentry.tsv",
+    "Majik.Core/CardData/Records/venerable-knight.tsv",
+    "Majik.Core/CardText/Families/PutCountersEffectFamily.cs",
+    "Majik.Core/CardText/Families/PutCountersOnTargetFamily.cs",
+    "Majik.Core/CardText/TargetSpecSource.cs",
+    "Majik.Core/Counters/CounterType.cs",
+    "Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs",
+    "docs/reference/proofs.md"
+   ],
+   "run": 49661952532
   }
  ]
 }

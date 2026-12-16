@@ -16,6 +16,10 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The named games of <see cref="SoulshiftKeywordFamily"/> (#5995): each playable card plain, under a changed controller, at
+/// three seats and as a token copy (CR 603.10a, 707.2). The scenario games are in <see cref="SoulshiftProof"/>.
+/// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [CatalogOwner(typeof(SoulshiftKeywordFamily))]

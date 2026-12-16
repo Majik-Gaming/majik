@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -14,6 +15,20 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "unit tests of one family's writer, the command over a folder of its own")]
 public sealed class PutCountersOnTargetWriterTests
 {
+    [Theory]
+    [InlineData("Flying")]
+    [InlineData("When this creature enters, put a +1/+1 counter on it.")]
+    [InlineData("When this creature blocks, put a +1/+1 counter on target creature.")]
+    public void TheBinderRejectsUnrelatedTextWithoutAllocating(string text)
+    {
+        PutCountersOnTargetFamily.MayRead(text).Should().BeFalse();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var accepted = PutCountersOnTargetFamily.MayRead(text);
+        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        accepted.Should().BeFalse();
+        bytes.Should().Be(0);
+    }
+
     private static TriggeredAbilityDef Put(int count, TriggerDef? when = null, Affected? who = null, CounterType? kind = null,
         params TargetSpec[] targets) =>
         new(when ?? new TriggerDef.EntersSelf(), new EffectDef.PutCounters(who ?? new Affected.Target(0), kind ?? CounterType.PlusOnePlusOne, count),
@@ -81,7 +96,7 @@ public sealed class PutCountersOnTargetWriterTests
     [Fact]
     public void AnotherTrigger_HasNoWriter()
     {
-        var write = () => DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.DiesSelf())));
+        var write = () => DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
 
         write.Should().Throw<NotSupportedException>();
     }
@@ -129,6 +144,52 @@ public sealed class PutCountersOnTargetWriterTests
         var line = $"When this creature enters, put a -1/-1 counter on {target}.";
         FileOf(Row("Zz Fixture Counter", text: line)).Should().Contain("CounterType.MinusOneMinusOne")
             .And.Contain(filter).And.Contain(count).And.NotContain(line);
+    }
+
+    // #6120, part 3 — each trigger the family reads is a call of its own: the trigger record, the counter's name and the target.
+    [Theory]
+    [InlineData("When this creature dies, put a +1/+1 counter on target creature.", "DiesSelf", "CounterType.PlusOnePlusOne")]
+    [InlineData("Whenever this creature attacks, put a -1/-1 counter on target creature.", "AttacksSelf", "CounterType.MinusOneMinusOne")]
+    [InlineData("When this creature enters or dies, put a +1/+1 counter on target creature.", "EntersOrDiesSelf", "CounterType.PlusOnePlusOne")]
+    [InlineData("Whenever this creature enters or attacks, put a double strike counter on target creature.", "EntersOrAttacksSelf", "CounterType.DoubleStrike")]
+    [InlineData("When this creature dies, put an indestructible counter on target creature.", "DiesSelf", "CounterType.Indestructible")]
+    [InlineData("Whenever this creature attacks, put two first strike counters on target creature.", "AttacksSelf", "CounterType.FirstStrike")]
+    public void EachTrigger_IsWrittenWithItsOwnRecordAndTheCountersName(string line, string trigger, string counter)
+    {
+        var row = Row("Zz Fixture Counter", text: line);
+
+        FileOf(row).Should().Contain($"new TriggerDef.{trigger}()").And.Contain(counter).And.NotContain(line);
+        Written(row).Definition.Faces[0].Abilities.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("When this creature dies, put a +1/+1 counter on target creature an opponent controls.")]
+    [InlineData("Whenever this creature attacks, put a flying counter on target creature and you gain 1 life.")]
+    [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature dies or attacks, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature attacks, put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature dies, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature dies, put a decayed counter on target creature.")]
+    [InlineData("When this creature dies, put a flying counters on target creature.")]
+    [InlineData("When this creature dies, put a Flying counter on target creature.")]
+    public void ATriggerLineOfAnotherShape_IsRefused(string line)
+    {
+        var refused = Refused(Row("Zz Fixture Counter", text: line));
+
+        refused.Should().ContainSingle().Which.Should().Contain("line 1 is not read whole by any family");
+    }
+
+    [Theory]
+    [InlineData("target creature you control", "ObjectFilter.YouControl")]
+    [InlineData("another target attacking creature", "ObjectFilter.Attacking")]
+    [InlineData("another target tapped creature you control", "ObjectFilter.Tapped")]
+    [InlineData("target creature you control with power 2 or less", "ObjectFilter.PowerAtMost(2)")]
+    [InlineData("target creature with power 3 or greater", "ObjectFilter.PowerAtLeast(3)")]
+    public void ATriggerTargetsItsFilters_AreWrittenAsTypedData(string target, string filter)
+    {
+        var line = $"When this creature dies, put a +1/+1 counter on {target}.";
+
+        FileOf(Row("Zz Fixture Counter", text: line)).Should().Contain(filter).And.NotContain(line);
     }
 
     // The frame's own reading and the pool's lines: the whole line is the family's, or no family's.

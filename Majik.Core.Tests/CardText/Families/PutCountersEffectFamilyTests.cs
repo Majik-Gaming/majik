@@ -61,6 +61,47 @@ public sealed class PutCountersEffectFamilyTests
         written.Should().Be(phrase);
     }
 
+    // CR 122.1b: a keyword counter is named by its keyword, in lower case, with "an" before a vowel.
+    [Theory]
+    [InlineData("put a flying counter on target creature", 1, "Flying")]
+    [InlineData("put two first strike counters on target creature", 2, "First strike")]
+    [InlineData("put a double strike counter on target creature", 1, "Double strike")]
+    [InlineData("put an indestructible counter on target creature", 1, "Indestructible")]
+    [InlineData("put a vigilance counter on target creature", 1, "Vigilance")]
+    public void AKeywordCounter_IsReadByItsKeyword_AndRenderedBack(string phrase, int count, string keyword)
+    {
+        var (node, _, written) = Read(phrase);
+
+        node.Should().NotBeNull();
+        node!.Counter.Name.Should().Be(keyword);
+        node.Count.Should().Be(count);
+        written.Should().Be(phrase);
+    }
+
+    [Theory]
+    [InlineData("put a decayed counter on target creature")]
+    [InlineData("put an exalted counter on target creature")]
+    [InlineData("put a Flying counter on target creature")]
+    [InlineData("put an flying counter on target creature")]
+    [InlineData("put a indestructible counter on target creature")]
+    [InlineData("put two flying counter on target creature")]
+    [InlineData("put a first-strike counter on target creature")]
+    [InlineData("put a flying flying counter on target creature")]
+    public void ACounterThatIsNoKeywordTheFamilyReads_IsRefused(string phrase) => Read(phrase).Node.Should().BeNull();
+
+    [Fact]
+    public void EveryKeywordCounterTheFamilyReads_HasAStaticNamedForItInTheCounterType()
+    {
+        foreach (var keyword in new[] { "flying", "first strike", "double strike", "deathtouch", "haste", "hexproof", "indestructible",
+            "lifelink", "menace", "reach", "shadow", "trample", "vigilance" })
+        {
+            var (node, _, _) = Read($"put {(keyword[0] == 'i' ? "an" : "a")} {keyword} counter on target creature");
+            var identifier = string.Concat(keyword.Split(' ').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
+            typeof(CounterType).GetField(identifier)!.GetValue(null).Should().Be(node!.Counter, keyword);
+        }
+    }
+
     [Theory]
     [InlineData("put a +1/+1 counters on target creature")]
     [InlineData("put two +1/+1 counter on target creature")]

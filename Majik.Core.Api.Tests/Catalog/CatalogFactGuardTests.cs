@@ -27,6 +27,7 @@ public sealed class CatalogFactGuardTests
             Directory.CreateDirectory(evidence);
             File.WriteAllText(Path.Combine(evidence, "summary.tsv"), AbilityCatalog.FormatSummary(catalog));
             File.WriteAllText(Path.Combine(evidence, "next.tsv"), AbilityCatalog.FormatNext(catalog));
+            File.WriteAllText(Path.Combine(evidence, "families.tsv"), AbilityCatalog.FormatFamilies(catalog));
         }
     }
 }

@@ -175,8 +175,9 @@ public sealed class AbilityCatalogGuardTests
     public void TheFamiliesFile_HasTheNewColumns_AndTheNextFileIsOrderedByCardsUnlocked()
     {
         var result = AbilityCatalog.Build();
-        AbilityCatalog.FamiliesHeader.Split('\t').Should().EndWith(["kind", "readings", "cells", "exclusions", "per-card form", "blocks"]);
-        AbilityCatalog.FormatFamilies(result).Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().OnlyContain(l => l.Split('\t').Length == 13);
+        AbilityCatalog.FamiliesHeader.Split('\t').Should().EndWith(
+            ["kind", "readings", "cells", "exclusions", "per-card form", "blocks", "rules", "partitions", "reader", "games"]);
+        AbilityCatalog.FormatFamilies(result).Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().OnlyContain(l => l.Split('\t').Length == 17);
 
         result.Next.Should().NotBeEmpty();
         result.Next.Select(u => u.Id).Should().OnlyHaveUniqueItems();

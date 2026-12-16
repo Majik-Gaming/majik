@@ -25,27 +25,27 @@ internal static class DefinitionCases
 
     /// <summary>One instance of each case class of <paramref name="assembly"/> (the planted ones of the registry's and the frame cases' own tests excepted).</summary>
     internal static IReadOnlyList<RecordCase> Discover(Assembly assembly) =>
-        Instantiate(assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }
+        Instantiate<RecordCase>(assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }
             && typeof(RecordCase).IsAssignableFrom(t) && Outermost(t) != typeof(DefinitionCaseRegistryTests)
             && Outermost(t) != typeof(DefinitionFrameCaseTests)));
 
     /// <summary>One instance of each type, in the order of their full names.</summary>
     /// <exception cref="InvalidOperationException">Names an unusable case, including one whose constructor throws.</exception>
-    internal static IReadOnlyList<RecordCase> Instantiate(IEnumerable<Type> types)
+    internal static IReadOnlyList<T> Instantiate<T>(IEnumerable<Type> types) where T : class
     {
         var problems = new List<string>();
-        var made = new List<RecordCase>();
+        var made = new List<T>();
         foreach (var type in types.OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             if (type.ContainsGenericParameters)
-                problems.Add($"{type.FullName}: an open generic class cannot be a case; derive a closed class from RecordCase<T>");
+                problems.Add($"{type.FullName}: an open generic class cannot be a case; use a closed case class");
             else if (type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, Type.EmptyTypes) is null)
                 problems.Add($"{type.FullName}: a case needs a parameterless constructor");
             else
             {
                 try
                 {
-                    made.Add((RecordCase)Activator.CreateInstance(type, nonPublic: true)!);
+                    made.Add((T)Activator.CreateInstance(type, nonPublic: true)!);
                 }
                 catch (TargetInvocationException thrown)
                 {
@@ -159,7 +159,7 @@ internal static class DefinitionCases
         return null;
     }
 
-    private static Type Outermost(Type t) => t.DeclaringType is { } outer ? Outermost(outer) : t;
+    internal static Type Outermost(Type t) => t.DeclaringType is { } outer ? Outermost(outer) : t;
 
     private static string Written(Type t) => t.DeclaringType is { } outer ? Written(outer) + "." + t.Name : t.Name;
 }

@@ -8,6 +8,12 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
 /// mana-only team activations, and mana-only self activations limited to one each turn.</summary>
+/// <remarks>
+/// The creature's own entry reads one unrestricted creature target and fixed nonnegative power and toughness changes (#5991).
+/// Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes
+/// on the stack, and the shared power and toughness effect applies only if that target is still legal (CR 603.3d, 608.2b,
+/// 613.4c). Other printed lines of the card need their own evidence.
+/// </remarks>
 public sealed class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "pump-until-end-of-turn";

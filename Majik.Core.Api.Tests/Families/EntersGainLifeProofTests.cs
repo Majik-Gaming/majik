@@ -38,6 +38,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     private const string Cleric = "Lone Missionary";
     private const string GeneratedCreature = "Amateur Hero";
     private const string Land = "Radiant Fountain";
+    private const string TextLand = "Adventurer's Inn";
     private static EntersGainLifeProof Proof() => new();
 
     [Fact]
@@ -343,18 +344,20 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     [Theory]
     [InlineData(Land)]
     [InlineData(GeneratedCreature)]
+    [InlineData(TextLand)]
     public Task AStackedGain_SurvivesSaveAndReplay(string name) => CheckStackedGain(name, compareBot: false);
 
-    [Theory(Skip = "Blocked by Majik-Gaming/majik#5533")]
+    [Theory]
     [InlineData(Land)]
     [InlineData(GeneratedCreature)]
+    [InlineData(TextLand)]
     public Task AStackedGain_ResolvesInTheBotsCopy(string name) => CheckStackedGain(name, compareBot: true);
 
     private static async Task CheckStackedGain(string name, bool compareBot)
     {
         const int seed = 591;
         GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [name], Battlefield: name == Land ? null : ["Plains", "Plains", "Plains"]),
+            new Seat(Hand: [name], Battlefield: name is Land or TextLand ? null : ["Plains", "Plains", "Plains"]),
             new Seat(), new Seat()).Facade;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
@@ -373,17 +376,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
             ((ITriggeredAbility)live.LiveStack.Top!).Source.Should().BeSameAs(card);
             live.Alice.LifeTotal.Should().Be(20);
 
-            string? forkState = null;
-            if (compareBot)
-            {
-                var copy = SandboxGame.From(live.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
-                    liveStack: live.LiveStack);
-                using (copy.Driver.Open())
-                    await copy.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
-                copy.State.Players.Select(p => p.LifeTotal).Should().Equal(22, 20, 20);
-                live.Alice.LifeTotal.Should().Be(20);
-                forkState = StateFingerprint.Of(copy.State.Players, copy.State.Stack, 0);
-            }
+            var forkState = compareBot ? await ResolveCopy(live) : null;
 
             var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -393,6 +386,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
             replay.LiveStack.Top.Should().BeAssignableTo<ITriggeredAbility>();
             var replayPrompt = await Read(replayPrompts.Reader);
             while (replayPrompts.Reader.TryRead(out var later)) replayPrompt = later;
+            if (compareBot) (await ResolveCopy(replay)).Should().Be(forkState);
 
             var actual = await Finish(live, prompts.Reader, prompt);
             (await Finish(replay, replayPrompts.Reader, replayPrompt)).Should().Be(actual);
@@ -401,6 +395,21 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
         finally
         {
             await stop.CancelAsync();
+        }
+
+        static async Task<string> ResolveCopy(GameFacade source)
+        {
+            var copy = SandboxGame.From(source.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
+                liveStack: source.LiveStack);
+            copy.State.IsComplete.Should().BeTrue();
+            var trigger = (ITriggeredAbility)copy.Game.Services.Stack.Top!;
+            trigger.Controller.Should().BeSameAs(copy.State.Players[0]);
+            ((ICard)trigger.Source).InstanceId.Should().Be(((ICard)((ITriggeredAbility)source.LiveStack.Top!).Source).InstanceId);
+            using (copy.Driver.Open())
+                await copy.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+            copy.State.Players.Select(p => p.LifeTotal).Should().Equal(22, 20, 20);
+            source.Alice.LifeTotal.Should().Be(20);
+            return StateFingerprint.Of(copy.State.Players, copy.State.Stack, copy.Game.Services.Triggers.PendingCount);
         }
 
         GameCommand SetupCommand(PromptDto prompt)

@@ -2,6 +2,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Api.Dtos;
 using Majik.Server.Tests.Profiles;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Server.Tests.Matches;
@@ -135,7 +136,7 @@ public class LayerAgreementInvariantTests : IClassFixture<TestMongoFixture>
         // flaked when the async clock-handoff round-trip ran slow under CI
         // load). The loop still exits the instant the holder converges, so the
         // happy path is unchanged; only the worst-case ceiling is generous.
-        var convergeDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        var convergeDeadline = DateTime.UtcNow + HangGuard.Bound;
         while (DateTime.UtcNow < convergeDeadline)
         {
             holder = h.LatestClockHolderSub();

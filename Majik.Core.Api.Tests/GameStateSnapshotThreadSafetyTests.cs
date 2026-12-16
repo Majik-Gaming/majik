@@ -144,7 +144,7 @@ public sealed class GameStateSnapshotThreadSafetyTests
             await reader;
             handlerSub?.Dispose();
             var drain = System.Diagnostics.Stopwatch.StartNew();
-            while (Volatile.Read(ref outstanding) > 0 && drain.Elapsed < TimeSpan.FromSeconds(30))
+            while (Volatile.Read(ref outstanding) > 0 && drain.Elapsed < HangGuard.Bound)
                 await Task.Delay(5);
         }
         return (new Outcome(result?.Winner?.Name, result?.TurnsPlayed ?? -1, fault), reads, errors);
@@ -259,7 +259,7 @@ public sealed class GameStateSnapshotThreadSafetyTests
         // CR 117.3c — the caster gets priority first; passing hands it to Bob.
         await facade.SubmitAsync(new PassPriorityCommand { PlayerId = facade.Alice.Id });
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var cts = new CancellationTokenSource(HangGuard.Bound);
         var prompt = await bobPrompts.Reader.ReadAsync(cts.Token);
         prompt.ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
 
@@ -276,7 +276,7 @@ public sealed class GameStateSnapshotThreadSafetyTests
         var prompts = System.Threading.Channels.Channel.CreateUnbounded<PromptDto>();
         using var sub = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 10, rng: new GameRandom(4));
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var cts = new CancellationTokenSource(HangGuard.Bound);
         await prompts.Reader.ReadAsync(cts.Token);
 
         await facade.ConcedeAsync(facade.Alice.Id);

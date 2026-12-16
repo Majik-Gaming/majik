@@ -1,0 +1,147 @@
+using FluentAssertions;
+using Majik.Core.Tests.Definitions.Cases;
+using Xunit;
+
+namespace Majik.Core.Tests.Definitions;
+
+[Trait("Category", "Guard")]
+public sealed class DepartureCaseTests
+{
+    private const string Face = "Planted, the Watcher";
+    private const string Dies = "When this creature dies, draw a card.";
+
+    [Theory]
+    [InlineData("named twice", "FirstName", "SecondName")]
+    [InlineData("two rules", "FirstRule", "SecondRule")]
+    [InlineData("name and rule", "FirstName", "FirstRule")]
+    public void TwoClaimsFailWithTheFaceAndBothOriginsInEitherOrder(string overlap, string first, string second)
+    {
+        DepartureCase[] cases = overlap switch
+        {
+            "named twice" => [new FirstName(), new SecondName()],
+            "two rules" => [new FirstRule(), new SecondRule()],
+            _ => [new FirstName(), new FirstRule()],
+        };
+
+        string Message(IEnumerable<DepartureCase> declarations)
+        {
+            var resolve = () => DepartureCases.Resolve(declarations).For(Face, Dies);
+            return resolve.Should().Throw<InvalidOperationException>().Which.Message;
+        }
+
+        var message = Message(cases);
+        message.Should().Be(Message(cases.Reverse())).And.Contain(Face).And.Contain(first).And.Contain(second);
+        if (overlap != "named twice") message.Should().Contain(Dies);
+    }
+
+    [Fact]
+    public void DistinctLinesAddTheirFiringsEvenWhenTheTextIsIdentical()
+    {
+        var cases = DepartureCases.Resolve([new FirstRule(), new SoulshiftDepartureCase()]);
+        var result = cases.For(Face, $"{Dies}\nSoulshift 4, soulshift 4 (Reminder.)\n{Dies}");
+
+        result.Declaration.Should().NotBeNull();
+        result.Firings.Should().Be(new DepartureFirings(4, 4, 0));
+    }
+
+    [Theory]
+    [InlineData(Dies)]
+    [InlineData("When Planted dies, its owner gains 1 life.")]
+    [InlineData("When Planted, the Watcher is put into a graveyard from anywhere, draw a card.")]
+    [InlineData("Whenever this creature leaves the battlefield, gain 1 life.")]
+    [InlineData("When you sacrifice this artifact, draw a card.")]
+    [InlineData("When this creature is exiled, draw a card.")]
+    [InlineData("Soulshift 4 (Reminder.)")]
+    public void PrintedSelfDepartureWithoutACaseFails(string text)
+    {
+        var resolve = () => DepartureCases.Resolve([]).For(Face, text);
+
+        resolve.Should().Throw<InvalidOperationException>().WithMessage($"*{Face}*no departure case*{text}*");
+    }
+
+    [Theory]
+    [InlineData("Whenever another creature dies, draw a card.")]
+    [InlineData("Whenever a creature leaves the battlefield, draw a card.")]
+    [InlineData("Sacrifice this artifact: Draw a card.")]
+    [InlineData("This creature has soulshift 4 as long as it is tapped.")]
+    public void TextThatDoesNotNameItsOwnDepartureNeedsNoDeclaration(string text) =>
+        DepartureCases.Resolve([]).For(Face, text).Declaration.Should().BeNull();
+
+    [Theory]
+    [InlineData(nameof(Departure.Graveyard), 0, 1)]
+    [InlineData(nameof(Departure.Graveyard), 1, 2)]
+    [InlineData(nameof(Departure.Graveyard), 2, 2)]
+    [InlineData(nameof(Departure.Exile), 1, 1)]
+    public void MissingDoubledAndWrongDestinationFiringsNameTheFaceAndDeparture(string scenario, int printed, int copied)
+    {
+        var departure = Enum.Parse<Departure>(scenario);
+        var expected = DepartureCases.Resolve([new FirstName()]).For(Face, Dies);
+
+        expected.FiringProblem(Face, departure, printed, copied).Should().Contain(Face).And.Contain(departure.ToString());
+    }
+
+    [Fact]
+    public void UndeclaredFiringsAndNewlyBuiltWatchersFail()
+    {
+        var noCase = DepartureCases.Resolve([]).For(Face, "");
+        noCase.FiringProblem(Face, Departure.Sacrificed, 1, 1).Should()
+            .Contain(Face).And.Contain(nameof(Departure.Sacrificed)).And.Contain("no departure case");
+
+        var pending = DepartureCases.Resolve([new Pending()]).For(Face, Dies);
+        pending.WatcherProblem(Face, Departure.Graveyard, hasWatcher: false).Should().BeNull();
+        pending.WatcherProblem(Face, Departure.Graveyard, hasWatcher: true).Should()
+            .Contain(Face).And.Contain(nameof(Departure.Graveyard)).And.Contain(nameof(Pending));
+    }
+
+    [Theory]
+    [InlineData(typeof(NoDefault), "parameterless constructor")]
+    [InlineData(typeof(Open<>), "open generic")]
+    [InlineData(typeof(Throws), "constructor threw")]
+    public void AnUnusableCaseFailsByName(Type type, string reason)
+    {
+        var instantiate = () => DefinitionCases.Instantiate<DepartureCase>([type]);
+
+        instantiate.Should().Throw<InvalidOperationException>().WithMessage($"*{type.FullName}*{reason}*");
+    }
+
+    private sealed class FirstName : DepartureCase.Named
+    {
+        internal override IEnumerable<NamedDeparture> Faces() => [new(Face, DepartureFirings.Dies)];
+    }
+
+    private sealed class SecondName : DepartureCase.Named
+    {
+        internal override IEnumerable<NamedDeparture> Faces() => [new(Face, default)];
+    }
+
+    private sealed class Pending : DepartureCase.Named
+    {
+        internal override IEnumerable<NamedDeparture> Faces() => [NamedDeparture.NotBuilt(Face, "The printed trigger is still unproved.")];
+    }
+
+    private sealed class FirstRule : DepartureCase.LineRule
+    {
+        internal override DepartureFirings? Match(string face, string line) => line == Dies ? DepartureFirings.Dies : null;
+    }
+
+    private sealed class SecondRule : DepartureCase.LineRule
+    {
+        internal override DepartureFirings? Match(string face, string line) => line == Dies ? DepartureFirings.Dies : null;
+    }
+
+    private sealed class NoDefault(string face) : DepartureCase.Named
+    {
+        internal override IEnumerable<NamedDeparture> Faces() => [new(face, default)];
+    }
+
+    private sealed class Open<T> : DepartureCase.Named
+    {
+        internal override IEnumerable<NamedDeparture> Faces() => [];
+    }
+
+    private sealed class Throws : DepartureCase.Named
+    {
+        public Throws() => throw new ArgumentException("Planted construction failure.");
+        internal override IEnumerable<NamedDeparture> Faces() => [];
+    }
+}

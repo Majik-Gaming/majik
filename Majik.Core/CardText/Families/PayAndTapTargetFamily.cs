@@ -7,6 +7,11 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A mana payment and a tap of the bearer to tap one creature (CR 107.5, 602.2, 701.26a).</summary>
+/// <remarks>
+/// Generates the whole line "{M}, {T}: Tap target creature." The activation chooses one creature before it pays the mana and
+/// taps the source (CR 601.2c-i, 602.2b). The effect taps the same object if it is still a legal target, and the tap is
+/// attributed to the activation's controller (CR 113.8, 608.2b, 701.26a).
+/// </remarks>
 public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string Wording = ", {T}: Tap target creature.";

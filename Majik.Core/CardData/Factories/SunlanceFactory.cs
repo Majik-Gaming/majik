@@ -29,8 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is now white, the effect is a silent no-op rather than redirecting
 ///   damage.
 ///
-/// Mirrors <see cref="FlameSlashFactory"/> (deal N damage to target creature)
-/// with the nonwhite colour filter used by <see cref="DoomBladeFactory"/>.
+/// Uses a colour filter like <see cref="DoomBladeFactory"/>.
 /// </summary>
 [CardName("Sunlance")]
 public static class SunlanceFactory

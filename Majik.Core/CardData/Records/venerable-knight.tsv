@@ -1,0 +1,4 @@
+card	line	proved by	text
+Venerable Knight	hash	1db1ddd0823a20e1	
+Venerable Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Knight 2/1
+Venerable Knight	1	family:put-counters-on-target(dies;+1/+1;1;target Knight you control)	When this creature dies, put a +1/+1 counter on target Knight you control.

@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Stack;
@@ -15,6 +16,115 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class ActivatedLootAdversarialTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task TheLootingSeatOrdersCompetingDredgesBeforeChoosingADiscard(int order)
+    {
+        using var game = new TestGame(bob: new TestSeat(Deck: ScenarioKit.Library[..8]), carol: new());
+        var source = ScenarioKit.Steal(game, game.Alice, game.Bob, TwoDraws);
+        var imps = Enumerable.Range(0, 2).Select(_ => game.Place(game.Bob, "Stinkweed Imp", ZoneType.Graveyard)).ToArray();
+        var old = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        var library = game.Bob.Zones.Library.GetCards().ToArray();
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        var bob = game.Script(game.Bob);
+        bob.QueueReplacementOrder(order);
+        bob.QueueYesNo(true);
+        bob.QueueFromHand(options =>
+        {
+            options.Should().BeEquivalentTo([old, imps[order], library[5]]);
+            drawn.Should().ContainSingle().Which.Card.Should().BeSameAs(library[5]);
+            return imps[order];
+        });
+
+        Pay(game, game.Bob, "{5}");
+        (await game.ActivateAsync(game.Bob, Ability(source))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bob.ReplacementOrdersAsked.Should().ContainSingle();
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().BeEmpty();
+        game.Script(game.Carol).ReplacementOrdersAsked.Should().BeEmpty();
+        game.Bob.Zones.Hand.GetCards().Should().BeEquivalentTo([old, library[5]]);
+        game.Bob.Zones.Library.GetCards().Should().Equal(library.Skip(6));
+        discarded.Select(e => (e.Player, e.Card, e.WasCost)).Should().Equal((game.Bob, imps[order], false));
+    }
+
+    [Fact]
+    public async Task SimultaneousRemovalLeavesThePaidActivationWithItsController()
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seat);
+        var source = ScenarioKit.Steal(game, game.Alice, game.Bob, OneDraw);
+        var other = game.Place(game.Carol, "Grizzly Bears");
+        var stone = game.Place(game.Carol, "Oblivion Stone");
+        await game.RunTurnAsync(game.Bob, 2);
+        var old = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        var expectedDraw = game.Bob.Zones.Library.GetCards().First();
+        var drawn = game.Record<CardDrawnEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        game.Script(game.Bob).QueueFromHand(old);
+
+        Pay(game, game.Bob, "{1}{U}");
+        (await game.ActivateAsync(game.Bob, Ability(source))).Should().BeTrue();
+        Pay(game, game.Carol, "{5}");
+        (await game.ActivateAsync(game.Carol, stone.Abilities.OfType<IActivatedAbility>().Last())).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var sourceMove = moves.Should().ContainSingle(e => e.Card == source && e.ToZone == ZoneType.Graveyard).Which;
+        sourceMove.Simultaneous.Should().NotBeNull().And.BeSameAs(
+            moves.Should().ContainSingle(e => e.Card == other && e.ToZone == ZoneType.Graveyard).Which.Simultaneous);
+        var draw = drawn.Should().ContainSingle().Which;
+        draw.Timestamp.Should().BeAfter(sourceMove.Timestamp);
+        (draw.Player, draw.Card).Should().Be((game.Bob, expectedDraw));
+        discarded.Select(e => (e.Player, e.Card)).Should().Equal((game.Bob, old));
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DrawAndDiscardTriggersWaitForLootToFinish(bool exileInstead)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var source = (Permanent)game.Place(game.Alice, OneDraw);
+        var sheoldred = game.Place(game.Alice, "Sheoldred, the Apocalypse");
+        var mako = game.Place(game.Alice, "Marauding Mako");
+        var old = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        if (exileInstead) game.Place(game.Bob, "Leyline of the Void");
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        var priorities = game.Record<PriorityReceivedEvent>();
+        var discarded = game.Record<DiscardedEvent>();
+        var priorityCountAtDiscard = -1;
+        game.Script(game.Alice).QueueFromHand(_ =>
+        {
+            game.Services.Triggers.PendingCount.Should().Be(1);
+            firings.Select(e => e.Ability.Source).Should().Equal(sheoldred);
+            game.Services.Stack.GetAll().Should().NotContain(e => e is ITriggeredAbility);
+            priorityCountAtDiscard = priorities.Count;
+            return old;
+        });
+        game.Services.EventBus.Subscribe<DiscardedEvent>(_ =>
+        {
+            priorities.Should().HaveCount(priorityCountAtDiscard);
+            game.Services.Stack.CurrentlyResolving.Should().BeOfType<StackActivation>();
+            game.Services.Stack.GetAll().Should().NotContain(e => e is ITriggeredAbility);
+        });
+        Pay(game, game.Alice, "{1}{U}");
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        firings.Select(e => e.Ability.Source).Should().Equal(sheoldred, mako);
+        firings[0].TriggeringEvent.Should().BeOfType<CardDrawnEvent>();
+        var discard = discarded.Should().ContainSingle().Which;
+        firings[1].TriggeringEvent.Should().BeSameAs(discard);
+        discard.Together.Discards.Should().Equal(discard);
+        old.Zone.Should().Be(exileInstead ? ZoneType.Exile : ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(22);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+    }
+
     [Fact]
     public async Task TheCopyPaysNothingAndLootsForItsControllerAfterTheSourceLeaves()
     {

@@ -19,6 +19,18 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+/// <summary>
+/// The games play each claimed card under its controller, at three seats, as a token copy and after the source has left
+/// (CR 109.5, 113.7a, 707.2). The baseline plays every distinct cost and count. Each sibling line of a card needs its own proof
+/// before the card is playable.
+/// </summary>
+/// <remarks>
+/// The boundary games cover competing dredges, simultaneous removal of the source, and when the draw and discard triggers
+/// go on the stack (CR 121.6, 113.7a, 400.7, 603.2, 603.3). The replay games compare the saved choice and subsequent event
+/// identities. The fork taken before payment and the live game choose opposite discards. At three seats, the games trace a
+/// bystander's deferred concession during dredge (#5009) and the retiring and rebuilding of the discard offer at its own
+/// checkpoint (CR 104.3a, 800.4a).
+/// </remarks>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [CatalogOwner(typeof(ActivatedLootFamily), "family:activated-loot", "row:041a11aff117", "row:8637575a3fa5",
@@ -143,6 +155,39 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     [InlineData(TwoDraws, "{5}", 2, true)]
     public Task PaysFirstThenMayDiscardTheOldOrNewestCard(string name, string mana, int count, bool newest) =>
         Play(name, mana, tap: true, count, newest);
+
+    [Fact]
+    public async Task ManaOnlyLootCanResolveTwiceFromATappedSource()
+    {
+        // Harrier Strix's entry line needs its own proof. Isolate its printed activation here.
+        var card = EmbeddedCardRepository.Shared.GetByName("Harrier Strix")!;
+        var reading = PrintedLines.Of(card).Select(l => Family.Read(card, l.RecordText)).OfType<LineReading>()
+            .Should().ContainSingle().Which;
+        var (mana, tap, count) = ActivatedLootProof.Parameters(reading);
+        tap.Should().BeFalse();
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library));
+        var definition = CardDefinition.Artifact("Loot Fixture", "{0}").WithAbility(Family.Define(reading)!.Value.Single());
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        Majik.Core.Primitives.Fx.Tap(source, game.Alice);
+        var old = game.Place(game.Alice, "Memnite", ZoneType.Hand);
+        var drawn = game.Alice.Zones.Library.GetCards().Take(2).ToArray();
+        var discarded = game.Record<DiscardedEvent>();
+        count.Should().Be(1);
+        foreach (var cardToDiscard in drawn)
+        {
+            Pay(game, game.Alice, mana);
+            (await game.ActivateAsync(game.Alice, Ability(source))).Should().BeTrue();
+            game.Script(game.Alice).QueueFromHand(cardToDiscard);
+        }
+        game.Services.Stack.Count.Should().Be(2);
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        source.IsTapped.Should().BeTrue();
+        game.Alice.Zones.Hand.GetCards().Should().Equal(old);
+        discarded.Select(e => e.Card).Should().Equal(drawn);
+        discarded[0].Together.Should().NotBeSameAs(discarded[1].Together);
+    }
 
     private static async Task Play(string name, string mana, bool tap, int count, bool newest)
     {

@@ -270,6 +270,10 @@ jobs:
             echo '### Top 20 units (rank, id, kind, unlocks, completes, share)'
             echo
             head -n 21 "$RUNNER_TEMP/catalog-evidence/next.tsv" | cut -f1-6 | sed 's/^/    /'
+            echo
+            echo '### Families (family, status, cells, partitions, reader, games)'
+            echo
+            cut -f1,6,10,15-17 "$RUNNER_TEMP/catalog-evidence/families.tsv" | sed 's/^/    /'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Built-in deck coverage
@@ -460,9 +464,13 @@ jobs:
         # an annotation below), since which seeded games reach an open defect
         # moves with bot play. Local runs follow the same rule (#5060). A main
         # push also lists every such entry on one rolling item (job
-        # gate-allow-list-item). The token reads item states; if GitHub still
-        # cannot be read after retries, the gate fails as UNREADABLE (re-run).
+        # gate-allow-list-item). An item whose state GitHub does not give is a
+        # warning here, not a failure, so an outage costs no pull request a
+        # review round; the daily gate on main (gate-allow-list.yml) fails on it.
+        # The mode is explicit: without MAJIK_GATE_UNREADABLE=warn a CI run is
+        # strict (#6206).
         env:
+          MAJIK_GATE_UNREADABLE: warn
           MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
           MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
           GITHUB_TOKEN: ${{ github.token }}

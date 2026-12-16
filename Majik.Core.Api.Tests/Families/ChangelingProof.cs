@@ -13,6 +13,10 @@ namespace Majik.Core.Api.Tests.Families;
 /// Each reading on a definition-built 2/2 (CR 702.73a): in the hand Gilt-Leaf Palace reveals it as an Elf card, and on the
 /// battlefield it is every creature type and Elvish Archdruid pumps it.
 /// </summary>
+/// <remarks>
+/// A characteristic is not an event, so the family has no replacement scenario: the games read the types where the card is
+/// (library, graveyard, exile, hand, then the battlefield or the stack) and nothing replaces them (#5994).
+/// </remarks>
 public sealed class ChangelingProof : WholeLineProof<ChangelingFamily>
 {
     private const string HostName = "Changeling Creature";

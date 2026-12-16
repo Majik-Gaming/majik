@@ -12,6 +12,11 @@ namespace Majik.Core.CardText;
 /// whose controller, as it triggers, draws (CR 603.3a, 109.5). The parameter is the number of cards, 1, 2 or 3. A line on a
 /// creature face of a card with several faces keeps its face in <see cref="LineReading.Rest"/>, as it is printed.
 /// </summary>
+/// <remarks>
+/// <c>DiesSelf</c> binds the stateless <c>ThisLeavesTheBattlefield.Dies</c> condition. It looks back at the card as it left the
+/// battlefield and names it by object identity, so a bot search carries a trigger that is waiting or on the stack. The older
+/// <c>Triggers.OnDies(source)</c> loses such firings in a search (#6048). Save and replay rebuild the firing from commands.
+/// </remarks>
 public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private static readonly Regex Shape = new(@"^When ~ dies, draw (a card|two cards|three cards)\.$", RegexOptions.CultureInvariant);

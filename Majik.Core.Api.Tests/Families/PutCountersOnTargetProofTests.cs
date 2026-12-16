@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -39,6 +40,16 @@ namespace Majik.Core.Api.Tests.Families;
 /// the stack and checked again as it resolves. The counters for each target are placed together through the one
 /// placement path (CR 603.6a, 603.3d, 608.2b, 122.1a, 122.6, 614.16).
 /// </summary>
+/// <remarks>
+/// Part 1 plays each claimed card as printed, under a changed controller, at three seats, as a copy and with the source gone
+/// before resolution (CR 400.7). The <c>enters-filtered</c> partition proves source exclusion, the control and subtype rechecks,
+/// simultaneous deaths, and an independent replacement choice for each target (CR 115.3, 603.3d, 608.2b, 122.6, 614.16, 616.1,
+/// 704.3, 704.5f, 704.5q). Part 3 (<c>dies</c>, <c>attacks</c>, <c>enters-or-dies</c>, <c>enters-or-attacks</c>) proves the
+/// stacked target against every change of it, a source that leaves first, replacements of counters, a creature exiled in
+/// place of dying, a token that dies, a creature that enters and dies together, and a creature put onto the battlefield
+/// attacking, which was never declared (CR 603.3d, 608.2b, 700.4, 704.5f, 614.16, 508.4). Other printed lines of a card need
+/// their own evidence.
+/// </remarks>
 [Trait("Category", "Guard")]
 [PlaysFamily(PutCountersOnTargetFamily.FamilyName)]
 [CatalogOwner(typeof(PutCountersOnTargetFamily), "family:put-counters-on-target", "row:c3599ff0a4c1", "row:06ca92064958", "row:bd9ee4ca4ad4", "row:4f328aa24d87",
@@ -49,6 +60,10 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private const string FamilyId = "line." + PutCountersOnTargetFamily.FamilyName;
     private const string Enters = PutCountersOnTargetFamily.Enters;
     private const string Filtered = PutCountersOnTargetFamily.EntersFiltered;
+    private const string Dies = PutCountersOnTargetFamily.Dies;
+    private const string Attacks = PutCountersOnTargetFamily.Attacks;
+    private const string EntersOrDies = PutCountersOnTargetFamily.EntersOrDies;
+    private const string EntersOrAttacks = PutCountersOnTargetFamily.EntersOrAttacks;
     private const string Beetle = "Bond Beetle";
     private const string Bully = "Iron Bully";
     private const string Moogle = "Cloudbound Moogle";
@@ -87,11 +102,26 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
-        "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
+        "Duskfang Mentor", "Exemplar of Strength", "Fire Nation Salvagers", "Frillscare Mentor", "Hornbash Mentor", "Jukai Preserver", "Keensight Mentor", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
         "Pridemalkin", "Rayblade Trooper", "Rishkar, Peema Renegade", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
-        "Weftblade Enhancer",
+        "Weftblade Enhancer", "Wingspan Mentor",
+    ];
+
+    // The dies, attacks, enters-or-dies and enters-or-attacks lines (#6120, part 3), the cards a game plays today.
+    private static readonly string[] ExpectedTriggers =
+    [
+        "Avenging Huntbonder", "Bile-Vial Boggart", "Goblin Assault Team", "Guul Draz Mucklord", "Haazda Vigilante",
+        "Lawless Broker", "Picard, Steadfast Captain", "Reputable Merchant", "Seven-Tail Mentor", "Sparring Construct",
+        "Spinal Centipede", "Steadfast Sentry", "Venerable Knight",
+    ];
+
+    // Each card has another printed line no family reads yet.
+    private static readonly string[] RefusedTriggers =
+    [
+        "Anafenza, the Foremost", "Bifur, Melodic Rider", "Casey Jones, Back Alley Brute", "Haliya, Ascendant Cadet",
+        "Hunting Moa", "Jet, Freedom Fighter", "Spitting Dilophosaurus",
     ];
 
     private static readonly PutCountersOnTargetFamily Reader = new();
@@ -106,14 +136,18 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         output.WriteLine($"{readings.Length} lines on {readings.Select(r => r.Card.Name).Distinct().Count()} cards");
         var plain = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) == Enters).ToArray();
         plain.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
-        var filtered = readings.Except(plain).Select(c => c.Card.Name).ToArray();
+        var filtered = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) == Filtered)
+            .Select(c => c.Card.Name).ToArray();
         filtered.Should().BeEquivalentTo(ExpectedFiltered.Concat(RefusedFiltered));
+        var triggers = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) is Dies or Attacks or EntersOrDies or EntersOrAttacks)
+            .Select(c => c.Card.Name).ToArray();
+        triggers.Should().BeEquivalentTo(ExpectedTriggers.Concat(RefusedTriggers));
         foreach (var (card, line, reading) in readings)
         {
             Reader.TryRender(reading!).Should().Be(line.RecordText);
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
-        var expected = Expected.Concat(ExpectedFiltered);
+        var expected = Expected.Concat(ExpectedFiltered).Concat(ExpectedTriggers);
         Reader.PlayedCards().Should().BeEquivalentTo(expected);
         Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(expected);
         plain.Select(c => c.Reading!.Parameters).Distinct().Should().BeEquivalentTo(
@@ -133,9 +167,10 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         }
         foreach (var seats in new[] { 2, 3 })
         {
-            var refused = CardPlayability.RefusedIn(Expected.Concat(ExpectedFiltered).Concat(Refused).Concat(RefusedFiltered),
+            var refused = CardPlayability.RefusedIn(
+                Expected.Concat(ExpectedFiltered).Concat(ExpectedTriggers).Concat(Refused).Concat(RefusedFiltered).Concat(RefusedTriggers),
                 EmbeddedCardRepository.Shared, seats);
-            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused.Concat(RefusedFiltered));
+            refused.Select(c => c.Name).Should().BeEquivalentTo(Refused.Concat(RefusedFiltered).Concat(RefusedTriggers));
             foreach (var card in refused)
             {
                 card.Reason.Should().NotBeNullOrWhiteSpace();
@@ -157,7 +192,14 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [InlineData("When this creature enters, put a +1/+1 counter on target creature and you gain 1 life.")]
     [InlineData("When this creature enters the battlefield, put a +1/+1 counter on target creature.")]
     [InlineData("Whenever another creature enters, put a +1/+1 counter on target creature.")]
-    [InlineData("When this creature dies, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature dies, put a +1/+1 counter on target creature an opponent controls.")]
+    [InlineData("When this creature dies, you may put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever another creature dies, put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature attacks, put a +1/+1 counter on this creature.")]
+    [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature dies or attacks, put a +1/+1 counter on target creature.")]
+    [InlineData("When this creature attacks, put a +1/+1 counter on target creature.")]
+    [InlineData("Whenever this creature enters, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature enters, you may put a +1/+1 counter on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counter on this creature.")]
     [InlineData("LEVEL 2-3\nWhen this creature enters, put a +1/+1 counter on target creature.")]
@@ -216,6 +258,10 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Filtered)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Dies)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Attacks)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EntersOrDies)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EntersOrAttacks)]
     public async Task EveryPrintedReadingAndItsMutants()
     {
         var family = FamilyRegistry.Audited.Single(f => f.Id == FamilyId);
@@ -231,22 +277,46 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrDies)]
+    [InlineData(EntersOrAttacks)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Filtered)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Dies)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Attacks)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EntersOrDies)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EntersOrAttacks)]
     public Task EntersUnderAnotherControllersControl(string partition) => Sweep(partition, Variant.ControlChange);
 
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrDies)]
+    [InlineData(EntersOrAttacks)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Filtered)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Dies)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Attacks)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EntersOrDies)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EntersOrAttacks)]
     public Task ThirdSeatChoosesItsOwnTarget(string partition) => Sweep(partition, Variant.ThreeSeats);
 
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]
+    [InlineData(Dies)]
+    [InlineData(Attacks)]
+    [InlineData(EntersOrDies)]
+    [InlineData(EntersOrAttacks)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Enters)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Filtered)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Dies)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Attacks)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = EntersOrDies)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = EntersOrAttacks)]
     public Task TokenCopiesGetTheirOwnEntryTrigger(string partition) => Sweep(partition, Variant.Copy);
 
     private Task Sweep(string partition, Variant variant) => new PutCountersOnTargetProof().Sweep(partition, variant, PlayCard, output,
@@ -764,48 +834,82 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         var bystander = (Creature)game.Place(table.Foe, "Grizzly Bears");
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = Reader.LinesOf(name).Single().Reading;
-        var frame = PutCountersOnTargetFamily.EntersFrame(reading)!;
+        var partition = PutCountersOnTargetProof.Partition(reading);
+        var frame = PutCountersOnTargetFamily.Frame(reading)!;
         var put = (EffectDef.PutCounters)frame.Effect;
         var targets = PutCountersOnTargetProof.ArrangeTargets(game, table.You, frame.Targets[0]);
-        game.Script(table.You).QueueTargets(targets);
         var firings = game.Record<StackObjectAddedEvent>();
+        // Whose it is as it goes on the stack: a source that has since died has no controller to ask (CR 603.3a, 603.10a).
+        var controllers = new List<Player?>();
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(e =>
+        {
+            if (e.StackObject is TriggeredAbility { TargetRequests.Count: 1 } added) controllers.Add(added.Controller);
+        });
+        game.Script(table.You).QueueTargets(targets);
         var before = Snapshot.Of(game);
-        var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
-        if (omitLine)
-            source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
 
-        Permanent entered = source;
-        if (variant == Variant.Copy)
+        Permanent entered;
+        if (PutCountersOnTargetProof.Enters(partition))
         {
-            using var scope = game.Game.EnterScope();
-            entered = TokenFactory.CreateCopies(source, table.You, zones: game.Services.Zones).Single();
-            // Copies use copiable characteristics. Remove the resulting ability before it can be stacked.
-            if (omitLine) game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(0));
-        }
-        else if (variant == Variant.Plain)
-        {
-            game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
-            (await game.CastAsync(table.You, source)).Should().BeTrue();
+            var source = (Permanent)game.Place(table.Owner, name, variant == Variant.Copy ? ZoneType.Battlefield : ZoneType.Hand);
+            if (omitLine)
+                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
+
+            entered = source;
+            if (variant == Variant.Copy)
+            {
+                using var scope = game.Game.EnterScope();
+                entered = TokenFactory.CreateCopies(source, table.You, zones: game.Services.Zones).Single();
+                // Copies use copiable characteristics. Remove the resulting ability before it can be stacked.
+                if (omitLine) game.Services.Triggers.Withdraw(game.Services.Triggers.QueuedSince(0));
+            }
+            else if (variant == Variant.Plain)
+            {
+                game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
+                (await game.CastAsync(table.You, source)).Should().BeTrue();
+            }
+            else
+            {
+                using var scope = game.Game.EnterScope();
+                game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, table.You);
+            }
+
+            targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == 0);
+            if (omitLine && variant == Variant.Copy)
+                PutCountersOnTargetProof.Drop(game, entered);
+            await game.ResolveAsync();
+            entered.Controller.Should().BeSameAs(table.You);
+            entered.Zone.Should().Be(ZoneType.Battlefield);
         }
         else
         {
-            using var scope = game.Game.EnterScope();
-            game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, table.You);
+            entered = table.Put(name);
+            if (omitLine) PutCountersOnTargetProof.Drop(game, entered);
+            targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == 0);
         }
 
-        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == 0);
-        await game.ResolveAsync();
-        var firing = firings.Select(e => e.StackObject).OfType<TriggeredAbility>().Should().ContainSingle().Which;
-        firing.Source.Should().BeSameAs(entered);
-        game.Script(table.You).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Contain(targets);
-        entered.Controller.Should().BeSameAs(table.You);
-        entered.Zone.Should().Be(ZoneType.Battlefield);
-        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
+        // A second event of the same ability, or the only one: the source dies, or attacks (CR 603.2).
+        if (!PutCountersOnTargetProof.IsOnlyEntering(partition))
+            await PutCountersOnTargetProof.Later(game, table.You, table.Foe, partition, entered, targets, frame.Targets[0],
+                alreadyQueued: !PutCountersOnTargetProof.Enters(partition));
+
+        var expected = put.Count * PutCountersOnTargetProof.Firings(partition);
+        var stacked = firings.Select(e => e.StackObject).OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1).ToArray();
+        stacked.Should().HaveCount(PutCountersOnTargetProof.Firings(partition));
+        stacked.Should().OnlyContain(t => ReferenceEquals(t.Source, entered));
+        // The ability is its source's controller's as it triggered (CR 603.3a, 603.10a).
+        controllers.Should().HaveCount(stacked.Length).And.OnlyContain(c => ReferenceEquals(c, table.You));
+        game.Script(table.You).TargetRequestsSeen.Should().HaveCount(stacked.Length)
+            .And.OnlyContain(request => targets.All(target => request.LegalCandidates.Contains(target)));
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
+        if (PutCountersEffectFamily.IsKeyword(put.Counter))
+            targets.Should().OnlyContain(target => Majik.Core.Combat.CombatAbilities.HasKeyword(target, put.Counter.Name));
         bystander.Counters.Count(put.Counter).Should().Be(0);
-        if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
+        if (variant == Variant.ThreeSeats)
+            ScenarioKit.Unchanged(before, Snapshot.Of(game), PutCountersOnTargetProof.Untouched(partition));
         // Counters stay: nothing in the turn takes them off.
-        await game.RunTurnAsync(table.Active);
-        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
+        if (!PutCountersOnTargetProof.Attacks(partition)) await game.RunTurnAsync(table.Active);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
         bystander.Counters.Count(put.Counter).Should().Be(0);
     }
 }
@@ -831,57 +935,148 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
     internal static string Partition(LineReading node) => node.Parameters[..node.Parameters.IndexOf(';')];
 
     public override void Arrange(LineReading node, Scene scene) =>
-        scene.Facts["targets"] = ArrangeTargets(scene.Game, scene.You, PutCountersOnTargetFamily.EntersFrame(node)!.Targets[0]);
+        scene.Facts["targets"] = ArrangeTargets(scene.Game, scene.You, PutCountersOnTargetFamily.Frame(node)!.Targets[0]);
+
+    // The events a partition's ability triggers on: its source entering, dying, attacking (CR 603.2, 603.6a, 603.6c, 508.3a).
+    internal static bool Enters(string partition) =>
+        partition is PutCountersOnTargetFamily.Enters or PutCountersOnTargetFamily.EntersFiltered
+            or PutCountersOnTargetFamily.EntersOrDies or PutCountersOnTargetFamily.EntersOrAttacks;
+
+    internal static bool IsOnlyEntering(string partition) =>
+        partition is PutCountersOnTargetFamily.Enters or PutCountersOnTargetFamily.EntersFiltered;
+
+    internal static bool Dies(string partition) =>
+        partition is PutCountersOnTargetFamily.Dies or PutCountersOnTargetFamily.EntersOrDies;
+
+    internal static bool Attacks(string partition) =>
+        partition is PutCountersOnTargetFamily.Attacks or PutCountersOnTargetFamily.EntersOrAttacks;
+
+    /// <summary>An ability of two events triggers once for each of them (CR 603.2).</summary>
+    internal static int Firings(string partition) =>
+        partition is PutCountersOnTargetFamily.EntersOrDies or PutCountersOnTargetFamily.EntersOrAttacks ? 2 : 1;
+
+    /// <summary>The seats of a game of three that no event of the partition reaches: an attack hurts the player it is
+    /// declared against (CR 102.3, 508.1b).</summary>
+    internal static int[] Untouched(string partition) => Attacks(partition) ? [1] : [0, 1];
 
     internal static Permanent[] ArrangeTargets(TestGame game, Player you, TargetSpec spec)
     {
         // Changeling supplies every supported creature subtype. The ordinary creature also exercises
         // a negative subtype restriction and survives the largest negative placement printed in this partition.
+        var words = TargetPhraseFamily.Print(spec);
+        var tapped = Regex.IsMatch(words, @"\btapped\b");
+        var attacking = Regex.IsMatch(words, @"\battacking\b");
         var target = (Permanent)game.Place(you, "Craw Wurm");
-        var name = TargetEvaluator.Candidates(spec, game.Context(you), new TargetChooser(you)).Contains(target)
+        if (tapped) target.Tap();
+        // An attacker exists only once combat has begun: the creature that is chosen then is a candidate as it attacks.
+        var name = attacking || TargetEvaluator.Candidates(spec, game.Context(you), new TargetChooser(you)).Contains(target)
             ? target.Name : "Universal Automaton";
         var targets = new List<Permanent>();
         if (name == target.Name) targets.Add(target);
         var count = spec.Max == int.MaxValue ? Math.Max(1, spec.Min) : spec.Max;
-        while (targets.Count < count) targets.Add((Permanent)game.Place(you, name));
+        while (targets.Count < count)
+        {
+            var next = (Permanent)game.Place(you, name);
+            if (tapped) next.Tap();
+            targets.Add(next);
+        }
+        foreach (var t in targets) t.ClearSummoningSickness();
         return [.. targets];
+    }
+
+    /// <summary>The printed line is gone from the permanent, and from the triggers the game already listens for.</summary>
+    internal static void Drop(TestGame game, Permanent permanent)
+    {
+        var line = permanent.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1);
+        permanent.RemoveAbility(line);
+        game.Services.Triggers.RetireTriggeredAbility(line);
+    }
+
+    /// <summary>The source's second kind of event, or its only one, after it is on the battlefield: it dies, or it attacks.
+    /// The ability takes the targets queued here and the stack resolves.</summary>
+    internal static async Task Later(TestGame game, Player you, Player foe, string partition, Permanent source,
+        Permanent[] targets, TargetSpec spec, bool alreadyQueued)
+    {
+        // The caller queued the first firing's targets; a second firing, after entering, takes its own.
+        if (!alreadyQueued || Enters(partition)) game.Script(you).QueueTargets(targets);
+        source.ClearSummoningSickness();
+        if (Attacks(partition))
+        {
+            // A creature the ability needs attacking has been declared with it (CR 508.1).
+            var declared = new List<AttackerDeclaration> { new(source, foe) };
+            if (Regex.IsMatch(TargetPhraseFamily.Print(spec), @"\battacking\b"))
+                declared.AddRange(targets.Select(target => new AttackerDeclaration(target, foe)));
+            game.Script(you).QueueAttackers(new CombatPlan(declared));
+            // The turn's untap step untaps what the ability needs tapped: tap it again before combat (CR 502.3).
+            if (Regex.IsMatch(TargetPhraseFamily.Print(spec), @"\btapped\b"))
+                game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+                {
+                    foreach (var target in targets.Where(t => !t.IsTapped)) target.Tap();
+                    return PriorityAction.Pass;
+                });
+            await game.RunTurnAsync(you);
+        }
+        else
+        {
+            DiesDrawProof.Kill(game, source);
+            await game.ResolveAsync();
+        }
     }
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var (game, you) = (scene.Game, scene.You);
-        game.Script(you).QueueTargets((Permanent[])scene.Facts["targets"]!);
+        var partition = Partition(node);
+        var frame = PutCountersOnTargetFamily.Frame(node)!;
+        var targets = (Permanent[])scene.Facts["targets"]!;
+        game.Script(you).QueueTargets(targets);
         scene.Facts["firings"] = game.Record<StackObjectAddedEvent>();
         scene.Facts["events"] = game.Record<CounterAddedEvent>();
+        Permanent source;
         if (Exemplars.Value.TryGetValue(node, out var row)
             && Reader.PlayedCards().Contains(row.Name, StringComparer.Ordinal))
-        {
-            var source = (Permanent)game.Game.CreateCard(you, row.Name);
-            if (omitLine)
-                source.RemoveAbility(source.Abilities.OfType<TriggeredAbility>().Single(a => a.TargetRequests.Count == 1));
-            await game.EnterAsync(you, source);
-        }
+            source = (Permanent)game.Game.CreateCard(you, row.Name);
         else
         {
             // For a valid changed reading or a card with an unproved sibling, build just this frame.
             var builder = CardDefinition.Creature("Fixture", "", 2, 2);
-            if (!omitLine) builder.WithAbility(PutCountersOnTargetFamily.EntersFrame(node)!);
-            await game.EnterAsync(you, (Card)DefinitionBuild.Build(builder.Build(), you));
+            if (!omitLine) builder.WithAbility(frame);
+            source = (Permanent)(Card)DefinitionBuild.Build(builder.Build(), you);
+        }
+        if (omitLine && source.Abilities.OfType<TriggeredAbility>().SingleOrDefault(a => a.TargetRequests.Count == 1) is { } line)
+            source.RemoveAbility(line);
+        if (Enters(partition)) await game.EnterAsync(you, source);
+        else game.Place(you, source);
+        await game.ResolveAsync();
+        if (!IsOnlyEntering(partition))
+        {
+            try
+            {
+                await Later(game, you, game.Bob, partition, source, targets, frame.Targets[0], alreadyQueued: !Enters(partition));
+            }
+            catch (InvalidOperationException e) when (e.Message.Contains("no response was queued", StringComparison.Ordinal))
+            {
+                // The scene was arranged for the reading: a changed one that asks for a target it does not offer differs from it.
+                throw new Xunit.Sdk.XunitException($"{node.Parameters} asks for a target the reading's game does not offer: {e.Message}");
+            }
         }
         await game.ResolveAsync();
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        var partition = Partition(node);
         var targets = (Permanent[])scene.Facts["targets"]!;
-        var put = (EffectDef.PutCounters)PutCountersOnTargetFamily.EntersFrame(node)!.Effect;
+        var put = (EffectDef.PutCounters)PutCountersOnTargetFamily.Frame(node)!.Effect;
+        var firings = Firings(partition);
         ((List<StackObjectAddedEvent>)scene.Facts["firings"]!).Select(e => e.StackObject)
-            .OfType<TriggeredAbility>().Should().ContainSingle();
+            .OfType<TriggeredAbility>().Where(t => t.TargetRequests.Count == 1).Should().HaveCount(firings);
         var placements = (List<CounterAddedEvent>)scene.Facts["events"]!;
-        placements.Select(e => e.Target).Should().BeEquivalentTo(targets);
+        placements.Select(e => e.Target).Should().BeEquivalentTo(Enumerable.Repeat(targets, firings).SelectMany(t => t));
         placements.Should().OnlyContain(e => e.Amount == put.Count && e.CounterType == put.Counter);
-        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count);
-        ScenarioKit.Unchanged(before, after, 1);
+        targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == put.Count * firings);
+        // The creature attacks the one opponent here: that seat's life is what an attack changes.
+        if (!Attacks(partition)) ScenarioKit.Unchanged(before, after, 1);
     }
 
     internal static int Amount(LineReading node) => int.Parse(node.Parameters.Split(';')[2], CultureInfo.InvariantCulture);
