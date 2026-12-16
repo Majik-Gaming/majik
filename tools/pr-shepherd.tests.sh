@@ -4418,6 +4418,55 @@ check "and then it is said" test "$(event_count 'RED 511 ')" == 1
 # over from a previous attempt while a failed job is rerun in the same suite.
 OLD_CI='[1,"FAILURE",1200,[["core-tests (retired leg)","COMPLETED","FAILURE",10],["core-tests (engine)","COMPLETED","FAILURE",10],["build-test","COMPLETED","FAILURE",10]]]'
 NEW_CI='[2,"SUCCESS",1000,[["core-tests (engine)","COMPLETED","SUCCESS",900],["build-test","COMPLETED","SUCCESS",800]]]'
+# ---- current checks on pull requests out of draft (majik#6405) ---------------------
+
+HANDOFF_CHECKS='[["dco","COMPLETED","SUCCESS"],["client-contract","COMPLETED","SUCCESS"]]'
+for runs in "$OLD_CI,$NEW_CI" "$NEW_CI,$OLD_CI"; do
+    fresh
+    ready_prs='[{"n":530,"contexts":'"$CI_GREEN"'},{"n":531,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']},'
+    watched_pr='{"n":532,"auto":true,"updated":300,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']},'
+    reviewed_pr='{"n":533,"started":true,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']},'
+    approval_pr=$(apr 534 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$runs"']')
+    world "$ready_prs$watched_pr$reviewed_pr${approval_pr:1}"
+    loop 1
+    check "control and reopened pull requests both get READY" test "$(event_count 'READY 53[01] ')" == 2
+    check "a watched green run does not retry superseded failures" has "532 WAITING (green; auto-merge on, not queued yet)"
+    check "a watched green run does not call refresh" uncalled "refresh --rerun-flaky 532"
+    check "a reviewed green run with no merge request is UNQUEUED" has "533 UNQUEUED"
+    check "an approved green run enqueues despite superseded failures" called "pr merge 534$MERGE_CALL $(sha_of 534)"
+    check "all five pull requests share one batched read" test "$(cat "$FAKE_GH/graphql-count")" == 1
+done
+
+FIRST_ATTEMPT='["core-tests (engine)","COMPLETED","FAILURE",900,1000],["build-test","COMPLETED","FAILURE",800,850]'
+PASSED_RETRY='["core-tests (engine)","COMPLETED","SUCCESS",500,600],["build-test","COMPLETED","SUCCESS",400,450]'
+for jobs in "$FIRST_ATTEMPT,$PASSED_RETRY" "$PASSED_RETRY,$FIRST_ATTEMPT"; do
+    fresh
+    world "$(apr 535 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":[[1,"SUCCESS",1100,['"$jobs"']]]')"
+    shep --once
+    check "a passed job retry in the same workflow run can enqueue in either order" called "pr merge 535$MERGE_CALL $(sha_of 535)"
+done
+
+PASSED_FIRST='["core-tests (engine)","COMPLETED","SUCCESS",900,1000],["build-test","COMPLETED","SUCCESS",800,850]'
+for retry in '["core-tests (engine)","QUEUED",null]' \
+    '["core-tests (engine)","COMPLETED","SUCCESS",500,600]' \
+    '["core-tests (engine)","COMPLETED","CANCELLED",500,600]' \
+    '["core-tests (engine)","COMPLETED","FAILURE",500,600]'; do
+    fresh
+    # The older result comes last and the aggregate has yet to catch up.
+    run='[1,null,1100,['"$retry,$PASSED_FIRST"']]'
+    approval_pr=$(apr 536 '"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$run"']')
+    world '[{"n":537,"auto":true,"updated":300,"contexts":'"$HANDOFF_CHECKS"',"ci_runs":['"$run"']},'"${approval_pr:1}"
+    shep --once
+    check "a retry without a current green aggregate blocks enqueue ($retry)" no_merge
+    case $retry in
+        *QUEUED*) check "a watched queued retry stays running" has "537 WAITING (running: core-tests (engine))" ;;
+        *FAILURE*) check "a watched current failure still refreshes" called "refresh --rerun-flaky 537" ;;
+        *) check "a finished retry waits for a new build-test" has "537 WAITING (CI jobs done, waiting for build-test" ;;
+    esac
+done
+
+# ---- current checks on drafts -----------------------------------------------------
+
 for runs in "$OLD_CI,$NEW_CI" "$NEW_CI,$OLD_CI"; do
     fresh
     red_pass 700 "$(draft 522 '[["dco","COMPLETED","SUCCESS"]]' "\"ci_runs\":[$runs]")"
