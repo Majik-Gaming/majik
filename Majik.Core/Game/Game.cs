@@ -290,13 +290,13 @@ public sealed partial class Game
             }
         }
 
-        SetUpEnds = (Clock as LogicalClock)?.Now ?? 0;
+        SetUpEnds = checked((int)((Clock as LogicalClock)?.Now ?? 0));
         return Clock;
     }
 
     /// <summary>The last moment of <see cref="Clock"/> the cards of the decks were made by. What has an earlier
     /// one was stamped in the order of the deck lists, which is no public order (CR 401.2).</summary>
-    internal long SetUpEnds { get; set; }
+    internal int SetUpEnds { get; set; }
 
     /// <summary>The id source the game is started with. Before that (the deck
     /// build) the caller's ambient one applies, which is what fixes a replay's
