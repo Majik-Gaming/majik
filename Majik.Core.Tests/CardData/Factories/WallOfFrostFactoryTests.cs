@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Defender keyword marker present.
 /// - Exactly one battlefield-active TriggeredAbility.
 /// - Blocks trigger fires when Wall of Frost is declared as a blocker
-///   (via BlockersDeclaredEvent), and marks the blocked creature to
+///   (through the game's combat record), and marks the blocked creature to
 ///   skip its controller's next untap step (CR 502.3 via
 ///   UntapStepRestrictions).
 /// - Blocks trigger does NOT fire when a different creature blocks.
@@ -128,9 +128,8 @@ public class WallOfFrostFactoryTests : IDisposable
     [Fact]
     public void BlocksTrigger_MarksBlockedCreatureToSkipNextUntapStep()
     {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var triggers = new TriggerManager(stack, _bus);
-        var zones = new ZoneService(_bus);
+        var stack = _game.Services.Stack;
+        var triggers = _game.Services.Triggers;
 
         var wall = WallOfFrostFactory.Create(_alice, triggers);
         wall.Owner!.Game!.Place(wall.Owner!, wall, ZoneType.Battlefield);
@@ -141,12 +140,9 @@ public class WallOfFrostFactoryTests : IDisposable
         attacker.Owner!.Game!.Place(attacker.Owner!, attacker, ZoneType.Battlefield);
 
         // Simulate a combat in which Wall of Frost blocks the attacker.
-        // BlockersDeclaredEvent is the engine hook for "whenever ~ blocks".
-        var combat = LiveAttack.Begin(_bob);
-        LiveAttack.Declare(combat.AttackingPlayer, _alice, attacker);
+        // The combat record raises the block pair (CR 509.3b).
+        LiveAttack.Declare(_bob, _alice, attacker);
         LiveAttack.Block(wall, attacker);
-
-        _bus.Publish(new BlockersDeclaredEvent(combat));
 
         triggers.PendingCount.Should().Be(1, "the blocks trigger fired");
         triggers.PutPendingTriggersOnStack(_alice);
@@ -159,9 +155,8 @@ public class WallOfFrostFactoryTests : IDisposable
     [Fact]
     public void BlocksTrigger_DoesNotTapBlockedCreature()
     {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var triggers = new TriggerManager(stack, _bus);
-        var zones = new ZoneService(_bus);
+        var stack = _game.Services.Stack;
+        var triggers = _game.Services.Triggers;
 
         var wall = WallOfFrostFactory.Create(_alice, triggers);
         wall.Owner!.Game!.Place(wall.Owner!, wall, ZoneType.Battlefield);
@@ -174,11 +169,8 @@ public class WallOfFrostFactoryTests : IDisposable
         // The Wall's ability does NOT tap — only marks skip-untap.
         // Leave untapped to verify no tap side-effect.
 
-        var combat = LiveAttack.Begin(_bob);
-        LiveAttack.Declare(combat.AttackingPlayer, _alice, attacker);
+        LiveAttack.Declare(_bob, _alice, attacker);
         LiveAttack.Block(wall, attacker);
-
-        _bus.Publish(new BlockersDeclaredEvent(combat));
 
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
@@ -190,8 +182,8 @@ public class WallOfFrostFactoryTests : IDisposable
     [Fact]
     public void BlocksTrigger_DoesNotFire_WhenDifferentCreatureBlocks()
     {
-        var stack = new Majik.Core.Stack.Stack(_bus);
-        var triggers = new TriggerManager(stack, _bus);
+        var stack = _game.Services.Stack;
+        var triggers = _game.Services.Triggers;
 
         var wall = WallOfFrostFactory.Create(_alice, triggers);
         wall.Owner!.Game!.Place(wall.Owner!, wall, ZoneType.Battlefield);
@@ -207,11 +199,8 @@ public class WallOfFrostFactoryTests : IDisposable
         attacker.Owner!.Game!.Place(attacker.Owner!, attacker, ZoneType.Battlefield);
 
         // Wall of Frost is NOT in this combat — only the other blocker is.
-        var combat = LiveAttack.Begin(_bob);
-        LiveAttack.Declare(combat.AttackingPlayer, _alice, attacker);
+        LiveAttack.Declare(_bob, _alice, attacker);
         LiveAttack.Block(otherBlocker, attacker);
-
-        _bus.Publish(new BlockersDeclaredEvent(combat));
 
         triggers.PendingCount.Should().Be(0,
             "Wall of Frost's trigger does not fire when a different creature blocks");

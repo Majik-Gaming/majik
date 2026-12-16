@@ -23,5 +23,5 @@ public sealed record GrantedAbilityOrigin(
 {
     // CR 602.5c. A refresh of the same grant keeps its identity. Two paragraphs
     // of one card, or two incarnations of the granting object, are distinct.
-    internal string? UseKey { get; init; }
+    internal Cards.AbilityUseKey? UseKey { get; init; }
 }

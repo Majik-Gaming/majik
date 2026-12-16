@@ -97,7 +97,9 @@ internal static class LiveDefinition
         ObjectFilter.IsBlockedNow => obj is Permanent blocked && blocked.IsBlocked(),
         ObjectFilter.HasName f => CardNames.Has(obj, f.Name),
         ObjectFilter.SharesTheSourcesName => CardNames.Current(obj).Shares(scope.NamesOfSource),
-        ObjectFilter.WithAttached f => obj is Permanent bearer && AnyMatches(bearer.Attachments, f.Attachment, scope),
+        ObjectFilter.WithAttached f => obj is Permanent bearer && (scope.AtDeclaration
+            ? AnyCurrentAttachmentMatches(bearer, f.Attachment, scope)
+            : AnyMatches(bearer.Attachments, f.Attachment, scope)),
         ObjectFilter.IsAttackingAlone => obj is Permanent attacker && CombatStatus.Of(attacker)?.IsAttackingAlone(attacker) == true,
         ObjectFilter.BlocksSource => obj is Permanent blocker && (scope.TargetSource ?? scope.Source?.Ref) is { } source
             && CombatStatus.Of(blocker)?.AttackerRefsBlockedBy(blocker).Contains(source) == true,
@@ -119,6 +121,15 @@ internal static class LiveDefinition
     {
         foreach (var attached in attachments)
             if (Matches(filter, scope, attached)) return true;
+        return false;
+    }
+
+    private static bool AnyCurrentAttachmentMatches(Permanent bearer, ObjectFilter filter, in LiveScope scope)
+    {
+        var attachments = bearer.LiveState.AttachmentList;
+        for (var i = 0; i < attachments.Count; i++)
+            if (attachments[i].Current is Permanent { Zone: ZoneType.Battlefield } attached
+                && Matches(filter, scope, attached)) return true;
         return false;
     }
 

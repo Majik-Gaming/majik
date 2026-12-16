@@ -60,10 +60,10 @@ public partial class Card : ICard
     /// <paramref name="ability"/> was activated on turn
     /// <paramref name="turn"/> (also a <see cref="CardData.TurnFlag"/> of the
     /// object).</summary>
-    internal int TimesActivatedOnTurn(string ability, int turn) =>
+    internal int TimesActivatedOnTurn(AbilityUseKey ability, int turn) =>
         _object?.TimesUsedOnTurn(ability, turn) ?? 0;
 
-    internal void NoteActivatedOnTurn(string ability, int turn) =>
+    internal void NoteActivatedOnTurn(AbilityUseKey ability, int turn) =>
         CurrentObject.NoteUsedOnTurn(ability, turn);
 
     /// <summary>The ledger of the object the card is now, kept by a trigger that

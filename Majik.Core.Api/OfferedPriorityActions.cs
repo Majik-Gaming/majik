@@ -33,7 +33,7 @@ public static class OfferedPriorityActions
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var self = ctx.Self;
-        var offers = PriorityLegalActions.BuildWithOptions(ctx, layers);
+        var offers = PriorityLegalActions.BuildWithOptions(ctx, layers, includeStandaloneMana: false);
         var (dto, options) = offers;
         var result = new List<PriorityAction> { PriorityAction.Pass };
 

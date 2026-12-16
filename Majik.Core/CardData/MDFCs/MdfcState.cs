@@ -1,4 +1,6 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -251,9 +253,11 @@ public sealed class MdfcFace
     public static MdfcFace Permanent(
         string name,
         string manaCost,
+        IReadOnlyList<CardType> types,
+        IReadOnlyList<CardSubtype> subtypes,
         Func<Player, ICard> buildCard,
         Func<Player, Func<object, object>, Majik.Core.Stack.Stack?, ZoneService?, SpellDefinition> buildDefinition) =>
-        new(name, manaCost, isLand: false, (owner, _) => buildCard(owner), buildDefinition, isPermanent: true);
+        new(name, manaCost, isLand: false, (owner, _) => buildCard(owner), buildDefinition, isPermanent: true, types, subtypes);
 
     /// <summary>
     /// Construct a spell face: cast onto the stack with its own cost / effect.
@@ -264,9 +268,10 @@ public sealed class MdfcFace
     public static MdfcFace Spell(
         string name,
         string manaCost,
+        IReadOnlyList<CardType> types,
         Func<Player, ICard> buildCard,
         Func<Player, Func<object, object>, Majik.Core.Stack.Stack?, ZoneService?, SpellDefinition> buildDefinition) =>
-        new(name, manaCost, isLand: false, (owner, _) => buildCard(owner), buildDefinition);
+        new(name, manaCost, isLand: false, (owner, _) => buildCard(owner), buildDefinition, types: types);
 
     private MdfcFace(
         string name,
@@ -274,7 +279,9 @@ public sealed class MdfcFace
         bool isLand,
         Func<Player, ReplacementBus?, ICard> buildCard,
         Func<Player, Func<object, object>, Majik.Core.Stack.Stack?, ZoneService?, SpellDefinition>? buildDefinition,
-        bool isPermanent = false)
+        bool isPermanent = false,
+        IReadOnlyList<CardType>? types = null,
+        IReadOnlyList<CardSubtype>? subtypes = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException(nameof(name));
         Name = name;
@@ -283,25 +290,34 @@ public sealed class MdfcFace
         IsPermanent = isPermanent;
         _buildCard = buildCard ?? throw new ArgumentNullException(nameof(buildCard));
         _buildDefinition = buildDefinition;
+        if (!isLand)
+            _printed = new PrintedBackSpell(Name, ManaCost, types ?? [], subtypes ?? []);
     }
 
-    private Majik.Core.Cards.SpellFace? _spellFace;
+    // Only the printed characteristics are immutable definition data. The build delegates
+    // can close over game state and must still be rebound in a copy.
+    private readonly PrintedBackSpell? _printed;
+
+    internal sealed record PrintedBackSpell : IDefinitionData
+    {
+        internal PrintedBackSpell(string name, string cost, IReadOnlyList<CardType> types, IReadOnlyList<CardSubtype> subtypes) =>
+            Face = new(name, ValueObjects.ManaCost.Parse(cost), new Seq<CardType>(types),
+                new Seq<CardSubtype>(subtypes), FaceSelection.Back);
+
+        internal SpellFace Face { get; }
+    }
 
     /// <summary>
     /// CR 712.8 / 601.2f — the characteristics this face has as a spell (its
     /// name, mana cost and types), so a cost or legality check can read the
     /// card as the spell a back-face cast puts on the stack
     /// (<see cref="Majik.Core.Costs.CostReduction.TotalCost"/>). Null for a
-    /// land face, which is played, not cast. Built once from the face's card.
+    /// land face, which is played, not cast. It is what is printed: the face's
+    /// card is not built to read it, because asking whether a card may be cast
+    /// puts no object in the game.
     /// </summary>
-    public Majik.Core.Cards.SpellFace? SpellFace(Player owner)
-    {
-        if (IsLand) return null;
-        if (_spellFace is { } known) return known;
-        var built = _buildCard(owner, null);
-        return _spellFace = new Majik.Core.Cards.SpellFace(
-            Name, Majik.Core.ValueObjects.ManaCost.Parse(ManaCost), Majik.Core.Cards.CurrentTypes.Types(built).ToList(), Majik.Core.Cards.CurrentTypes.Subtypes(built).ToList(), Majik.Core.Definitions.FaceSelection.Back);
-    }
+    public SpellFace? SpellFace => _printed?.Face;
+
     /// <summary>Materialize a fresh runtime card instance for this face,
     /// owned by <paramref name="owner"/>, wired to <paramref name="replacements"/>
     /// (used by a land face's ETB replacement; ignored by spell faces).</summary>

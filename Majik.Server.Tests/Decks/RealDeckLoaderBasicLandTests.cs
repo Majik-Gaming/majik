@@ -32,10 +32,12 @@ public class RealDeckLoaderBasicLandTests : IClassFixture<TestMongoFixture>
     [InlineData("Swamp", CardSubtype.Swamp, "B")]
     [InlineData("Mountain", CardSubtype.Mountain, "R")]
     [InlineData("Wastes", CardSubtype.Wastes, "C")]
-    public void BindBasicLandMana_AttachesCorrectColor(string name, CardSubtype subtype, string expectedColor)
+    [InlineData("Wastes", null, "C")]
+    [InlineData("Snow-Covered Wastes", null, "C")]
+    public void BindBasicLandMana_AttachesCorrectColor(string name, CardSubtype? subtype, string expectedColor)
     {
         var controller = new Player("Alice", 20);
-        var land = new Land(name, new[] { CardSupertype.Basic }, new[] { subtype });
+        var land = new Land(name, new[] { CardSupertype.Basic }, subtype is { } kind ? [kind] : []);
 
         OracleManaBinder.BindBasicLandMana(land, controller);
 
@@ -77,6 +79,9 @@ public class RealDeckLoaderBasicLandTests : IClassFixture<TestMongoFixture>
     [InlineData("Swamp", "Basic Land — Swamp", "B")]
     [InlineData("Mountain", "Basic Land — Mountain", "R")]
     [InlineData("Wastes", "Basic Land — Wastes", "C")]
+    [InlineData("Wastes", "Basic Land", "C")]
+    [InlineData("Snow-Covered Wastes", "Basic Snow Land", "C")]
+    [InlineData("Snow-Covered Forest", "Basic Snow Land — Forest", "G")]
     public void GameFacade_Create_BasicLand_HasManaAbility(string name, string typeLine, string expectedColor)
     {
         // Materialise a card the same way RealDeckLoader does: via TypeLineParser.
@@ -129,6 +134,9 @@ public class RealDeckLoaderBasicLandTests : IClassFixture<TestMongoFixture>
     [InlineData("Swamp", "Basic Land — Swamp", "B")]
     [InlineData("Mountain", "Basic Land — Mountain", "R")]
     [InlineData("Wastes", "Basic Land — Wastes", "C")]
+    [InlineData("Wastes", "Basic Land", "C")]
+    [InlineData("Snow-Covered Wastes", "Basic Snow Land", "C")]
+    [InlineData("Snow-Covered Forest", "Basic Snow Land — Forest", "G")]
     public async Task LoadAsync_BasicLand_GameFacade_HasManaAbility(
         string landName, string typeLine, string expectedColor)
     {

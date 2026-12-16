@@ -10,8 +10,7 @@ namespace Majik.Core.Cards.Types;
 public static class BasicLandManaColors
 {
     /// <summary>
-    /// CR 305.6 — Mountain→R, Forest→G, Plains→W, Island→U, Swamp→B,
-    /// Wastes→C. Symbols are <see cref="Majik.Core.ValueObjects.ManaCost"/>
+    /// CR 305.6 — Mountain→R, Forest→G, Plains→W, Island→U, Swamp→B. Symbols are <see cref="Majik.Core.ValueObjects.ManaCost"/>
     /// glyphs without braces; pass to <c>ManaCost.Parse</c> verbatim.
     /// </summary>
     public static IReadOnlyDictionary<CardSubtype, string> Map { get; } =
@@ -22,10 +21,9 @@ public static class BasicLandManaColors
             [CardSubtype.Plains] = "W",
             [CardSubtype.Island] = "U",
             [CardSubtype.Swamp] = "B",
-            [CardSubtype.Wastes] = "C",
         };
 
-    /// <summary>True iff <paramref name="subtype"/> is one of the six
+    /// <summary>True iff <paramref name="subtype"/> is one of the five
     /// basic-land subtypes recognized by CR 305.6.</summary>
     public static bool IsBasicLandSubtype(CardSubtype subtype) => Map.ContainsKey(subtype);
 }

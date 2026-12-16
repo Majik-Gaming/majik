@@ -53,7 +53,8 @@ public sealed class BlockingPairRulesPropertyTests
     };
 
     private sealed record Board(
-        TestGame Game, List<Permanent> Attackers, List<Permanent> Blockers, Dictionary<Permanent, Facts> Facts, List<(Rule Rule, Permanent Owner)> Rules);
+        TestGame Game, List<Permanent> Attackers, List<Permanent> Blockers, Dictionary<Permanent, Facts> Facts,
+        List<(Rule Rule, Permanent Owner)> Rules, CombatRestriction? BlackCreaturesRestriction);
 
     private static Permanent Make(TestGame game, Player player, string name, Facts facts)
     {
@@ -70,7 +71,7 @@ public sealed class BlockingPairRulesPropertyTests
         return creature;
     }
 
-    private static Board Deal(System.Random rng, int attackers, int blockers)
+    private static Board Deal(System.Random rng, int attackers, int blockers, CombatRestriction? group, int maxPairRules = int.MaxValue)
     {
         var game = new TestGame();
         var effects = game.Services.Effects;
@@ -94,7 +95,7 @@ public sealed class BlockingPairRulesPropertyTests
         foreach (var creature in attacking.Concat(blocking))
         {
             var onAttacker = attacking.Contains(creature);
-            while (rng.Next(100) < 55)
+            while (rules.Count < maxPairRules && rng.Next(100) < 55)
             {
                 var reads = (Reads)rng.Next(6);
                 var rule = new Rule(0, onAttacker, onAttacker && rng.Next(3) == 0, reads, rng.Next(0, 5));
@@ -108,7 +109,10 @@ public sealed class BlockingPairRulesPropertyTests
                     RuleEffects.CantBlockCreatures(Selector.Source, FilterOf(rule)).Materialize(new FrameBuildContext((Card)creature, 0, effects));
             }
         }
-        return new Board(game, attacking, blocking, facts, rules);
+        if (group is { } restriction)
+            RuleEffects.StaticCombatRestrictions(Selector.Permanents(ObjectFilter.Is(ManaColor.Black)), restriction)
+                .Materialize(new FrameBuildContext((Permanent)game.Place(game.Alice, "Mountain"), 0, effects));
+        return new Board(game, attacking, blocking, facts, rules, group);
     }
 
     // ---- the oracle: the printed words over plain facts -------------------
@@ -117,6 +121,8 @@ public sealed class BlockingPairRulesPropertyTests
     {
         var a = board.Facts[attacker];
         var b = board.Facts[blocker];
+        if (a.Black && board.BlackCreaturesRestriction == CombatRestriction.CannotBeBlocked
+            || b.Black && board.BlackCreaturesRestriction == CombatRestriction.CannotBlock) return false;
         if (a.Flying && !b.Flying) return false; // CR 702.9b: nothing here has reach
         foreach (var (rule, owner) in board.Rules)
         {
@@ -163,8 +169,10 @@ public sealed class BlockingPairRulesPropertyTests
     private static string Describe(BlockPlan plan) =>
         plan.Blockers.Count == 0 ? "no blocks" : string.Join(", ", plan.Blockers.Select(d => $"{d.Blocker.Name}->{d.Attacker.Name}"));
 
-    [Fact]
-    public void ADeclarationIsLegalExactlyWhenNoPairRuleIsBrokenAndTheMostLuresAreObeyed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADeclarationIsLegalExactlyWhenNoPairRuleIsBrokenAndTheMostLuresAreObeyed(bool groupRules)
     {
         var rng = new System.Random(6138);
         var plans = 0;
@@ -172,9 +180,19 @@ public sealed class BlockingPairRulesPropertyTests
         var boardsWithALureAndARule = 0;
         for (var n = 0; n < Boards; n++)
         {
-            using var board = new BoardScope(Deal(rng, rng.Next(1, 4), rng.Next(1, 6)));
+            CombatRestriction? group = groupRules ? (n % 3) switch
+            {
+                0 => CombatRestriction.CannotBlock,
+                1 => CombatRestriction.CannotBeBlocked,
+                _ => null,
+            } : null;
+            using var board = new BoardScope(groupRules ? Deal(rng, rng.Next(5), rng.Next(5), group, group is null ? 4 : 3)
+                : Deal(rng, rng.Next(1, 4), rng.Next(1, 6), null));
             var b = board.Value;
             var effects = b.Game.Services.Effects;
+            var taxes = b.Blockers.SelectMany(blocker => b.Attackers.Select(attacker => (blocker, attacker)))
+                .Where(_ => groupRules && rng.Next(4) == 0).ToHashSet();
+            bool Taxed(Permanent blocker, Permanent attacker) => taxes.Contains((blocker, attacker));
 
             // The offer: every pair the oracle allows is offered, and every pair it forbids is not.
             var offered = CombatDeclarationRules.LegalBlocks(b.Attackers, b.Blockers, effects);
@@ -188,27 +206,29 @@ public sealed class BlockingPairRulesPropertyTests
                 }
 
             var all = AllPlans(b.Attackers, b.Blockers).ToList();
-            var max = all.Where(p => Legal(b, p)).Max(p => Obeyed(b, p));
+            var max = all.Where(p => Legal(b, p) && !p.Blockers.Any(d => Taxed(d.Blocker, d.Attacker))).Max(p => Obeyed(b, p));
             if (max > 0 && b.Rules.Count > 0) boardsWithALureAndARule++;
-            CombatDeclarationRules.MaxBlockRequirements(b.Attackers, b.Blockers, effects)
-                .Should().Be(max, $"board {n}: the most lure requirements a legal declaration obeys");
+            CombatDeclarationRules.MaxBlockRequirements(b.Attackers, b.Blockers, effects, Taxed)
+                .Should().Be(max, $"board {n}: the most lure requirements a free legal declaration obeys");
 
             foreach (var plan in all)
             {
-                var expected = Legal(b, plan) && Obeyed(b, plan) == max;
-                var reason = CombatDeclarationRules.ValidateBlocks(plan, b.Attackers, b.Blockers, effects);
+                var expected = Legal(b, plan) && Obeyed(b, plan) >= max;
+                var reason = CombatDeclarationRules.ValidateBlocks(plan, b.Attackers, b.Blockers, effects, Taxed);
                 (reason is null).Should().Be(expected, $"board {n}, {Describe(plan)}: {reason}");
-                var repaired = CombatDeclarationRules.RepairBlocks(plan, b.Attackers, b.Blockers, effects);
-                CombatDeclarationRules.ValidateBlocks(repaired, b.Attackers, b.Blockers, effects)
+                var repaired = CombatDeclarationRules.RepairBlocks(plan, b.Attackers, b.Blockers, effects, Taxed);
+                CombatDeclarationRules.ValidateBlocks(repaired, b.Attackers, b.Blockers, effects, Taxed)
                     .Should().BeNull($"board {n}: the repair of {Describe(plan)} is {Describe(repaired)}");
+                repaired.Blockers.Where(d => Taxed(d.Blocker, d.Attacker)).Should().BeSubsetOf(plan.Blockers);
                 if (expected) repaired.Blockers.Should().BeEquivalentTo(plan.Blockers, "a legal declaration is kept as it is");
                 plans++;
                 if (plan.Blockers.Any(d => !PairAllowed(b, d.Attacker, d.Blocker))) refusedByAPairRule++;
             }
         }
-        plans.Should().BeGreaterThan(20_000);
+        plans.Should().BeGreaterThan(groupRules ? 1_000 : 20_000);
         refusedByAPairRule.Should().BeGreaterThan(plans / 10, "the generator must produce declarations the pair rules refuse");
-        boardsWithALureAndARule.Should().BeGreaterThan(Boards / 4, "the generator must produce boards with both a lure and a pair rule");
+        if (!groupRules)
+            boardsWithALureAndARule.Should().BeGreaterThan(Boards / 4, "the generator must produce boards with both a lure and a pair rule");
     }
 
     private sealed class BoardScope(Board value) : IDisposable

@@ -60,7 +60,7 @@ public class BrimazKingOfOreskosFactoryTests
             .Count(t => t.Condition is EventTriggerCondition<CreatureAttacksEvent>)
             .Should().Be(1, "the attack token rider");
         card.Abilities.OfType<TriggeredAbility>()
-            .Count(t => t.Condition is EventTriggerCondition<CreatureBlocksEvent>)
+            .Count(t => t.Condition is EventTriggerCondition<AttackerBlockedByCreature>)
             .Should().Be(1, "the block token rider");
     }
 
@@ -104,7 +104,6 @@ public class BrimazKingOfOreskosFactoryTests
         var alice = _game.Alice;
         var bob = _game.Bob;
 
-        var bus = _game.Services.EventBus;
         var stack = _game.Services.Stack;
         var triggers = _game.Services.Triggers;
 
@@ -118,10 +117,7 @@ public class BrimazKingOfOreskosFactoryTests
         brimaz.ClearSummoningSickness();
 
         LiveAttack.Declare(bob, alice, ogre);
-        LiveAttack.Block(brimaz, ogre);
-
-        // CR 509.1h — the per-blocker event the production CombatFlow publishes.
-        bus.Publish(new CreatureBlocksEvent(brimaz, ogre));
+        LiveAttack.Block(brimaz, ogre); // the combat record raises the block pair (CR 509.3b)
 
         ResolveTriggers(triggers, stack, alice);
 
@@ -157,10 +153,7 @@ public class BrimazKingOfOreskosFactoryTests
         while (stack.Count > 0)
         {
             var item = stack.Pop();
-            if (item is TriggeredAbility ta)
-            {
-                foreach (var eff in ta.Effects) eff.Execute();
-            }
+            item!.Resolve(); // the ability itself: its effects read what the firing named
         }
     }
 }

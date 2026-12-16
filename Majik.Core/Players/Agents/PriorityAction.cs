@@ -61,7 +61,13 @@ public abstract record PriorityAction
     /// priority loop treats this as an implicit hold-priority so the same
     /// player gets the next prompt without yielding to the opponent.
     /// </summary>
-    public sealed record ActivateManaAbility(ICard Source, IManaAbility Ability) : PriorityAction;
+    public sealed record ActivateManaAbility(ICard Source, IManaAbility Ability) : PriorityAction
+    {
+        internal ObjectRef? OfferedSource { get; init; }
+        internal IReadOnlyList<IManaAbility>? Alternatives { get; init; }
+
+        internal bool NamesSameObject => OfferedSource is null || Source is Card card && card.Ref == OfferedSource;
+    }
 
     /// <summary>Play a land from hand (special action, doesn't use the stack).</summary>
     public sealed record PlayLand(ICard Land, bool HoldPriority = false) : PriorityAction;

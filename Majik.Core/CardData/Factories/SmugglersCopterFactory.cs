@@ -2,8 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -26,11 +24,9 @@ namespace Majik.Core.CardData.Factories;
 ///   printed 3/3 applies while it is one. Not legendary.
 /// - <b>Flying</b> (CR 702.9): <see cref="KeywordAbility"/> marker consumed
 ///   by <see cref="CombatAbilities.HasFlying"/>.
-/// - <b>Attack-or-block loot trigger</b> (CR 508.1f, CR 509.1g, CR 603.1):
-///   one <see cref="TriggeredAbility"/> whose condition matches BOTH the
-///   per-attacker <see cref="CreatureAttacksEvent"/> AND the
-///   <see cref="BlockersDeclaredEvent"/> when this card appears as a
-///   blocker in that combat. The effect is the canonical "loot 1" —
+/// - <b>Attack-or-block loot trigger</b> (CR 508.3a, 509.3a):
+///   one <see cref="TriggeredAbility"/> on
+///   <see cref="Triggers.AttacksOrBlocksSelf"/>. The effect is the canonical "loot 1" —
 ///   <see cref="Majik.Core.Primitives.Fx.DrawCards"/> 1 then
 ///   <see cref="Majik.Core.Primitives.DiscardChoice"/> 1 under the controller.
 /// - <b>Crew 1</b> (CR 702.122): <see cref="CrewCost"/>, paid through the
@@ -89,17 +85,8 @@ public static class SmugglersCopterFactory
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility("Flying", card, owner));
 
-        // ----------------------------------------------------------------
-        // Attack-or-block loot trigger — CR 508.1f + CR 509.1g, CR 603.1.
-        //   "Whenever Smuggler's Copter attacks or blocks, you may draw a
-        //    card. If you do, discard a card."
-        // One ability, two event shapes. Per CR 603.6c a trigger may be
-        // worded with "or"; we model it as a single TriggeredAbility whose
-        // condition is a disjunction over CreatureAttacksEvent /
-        // BlockersDeclaredEvent that mention this card.
-        // ----------------------------------------------------------------
-        var lootCondition = new AttackOrBlockSelfCondition(card);
-
+        // CR 508.3a, 509.3a — "Whenever this Vehicle attacks or blocks, you
+        // may draw a card. If you do, discard a card." One ability.
         var lootEffect = new Effect(
             $"{CardName}: draw a card, then discard a card",
             async rc =>
@@ -117,7 +104,7 @@ public static class SmugglersCopterFactory
         var lootTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: lootCondition,
+            condition: Triggers.AttacksOrBlocksSelf(),
             effects: new IEffect[] { lootEffect },
             activeZones: new[] { ZoneType.Battlefield });
 
@@ -125,46 +112,5 @@ public static class SmugglersCopterFactory
         triggers?.RegisterTriggeredAbility(lootTrigger);
 
         return card;
-    }
-
-    /// <summary>
-    /// CR 603.6c — a single trigger condition that fires on either
-    /// "<source> attacks" (per-attacker <see cref="CreatureAttacksEvent"/>)
-    /// OR "<source> blocks" (<see cref="BlockersDeclaredEvent"/> whose
-    /// combat lists <paramref name="source"/> as a blocker). Modelled
-    /// inline rather than via two <see cref="EventTriggerCondition{TEvent}"/>
-    /// instances so the printed "attacks or blocks" stays a single ability
-    /// (CR 603.1) and only one stack object is produced per event.
-    /// </summary>
-    private sealed class AttackOrBlockSelfCondition : ITriggerCondition
-    {
-        private readonly ICard _source;
-
-        public AttackOrBlockSelfCondition(ICard source)
-        {
-            _source = source ?? throw new ArgumentNullException(nameof(source));
-        }
-
-        public Type EventType => typeof(GameEvent);
-
-        public bool Matches(GameEvent e, ITriggeredAbility ability)
-        {
-            switch (e)
-            {
-                case CreatureAttacksEvent attack:
-                    // CR 508.1f — "Whenever ~ attacks". Per-attacker shape;
-                    // fires for the declared attacker once.
-                    return ReferenceEquals(attack.Attacker, _source);
-
-                case BlockersDeclaredEvent blockers:
-                    // CR 509.1g — "Whenever ~ blocks": once for a block
-                    // declaration in which this card is a blocker, however
-                    // many creatures it blocks (CR 509.3a).
-                    return blockers.Combat.IsBlocking(_source as Permanent);
-
-                default:
-                    return false;
-            }
-        }
     }
 }
