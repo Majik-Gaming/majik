@@ -216,9 +216,9 @@ internal static class EarlierRecordCases
         protected override TriggerDef.AttacksSelf Make() => new TriggerDef.AttacksSelf();
     }
 
-    internal sealed class TriggerDefCombatDamageToAnOpponentCase : RecordCase<TriggerDef.CombatDamageToAnOpponent>
+    internal sealed class TriggerDefCombatDamageSelfCase : RecordCase<TriggerDef.CombatDamageSelf>
     {
-        protected override TriggerDef.CombatDamageToAnOpponent Make() => new TriggerDef.CombatDamageToAnOpponent();
+        protected override TriggerDef.CombatDamageSelf Make() => new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent);
     }
 
     internal sealed class TriggerDefYourCreaturesHitAPlayerCase : RecordCase<TriggerDef.YourCreaturesHitAPlayer>

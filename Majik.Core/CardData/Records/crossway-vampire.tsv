@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crossway Vampire	hash	9aa0ac77eb9492ad	
+Crossway Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Vampire 3/2
+Crossway Vampire	1	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspiring Captain	hash	f8f0880a5b58986e	
+Inspiring Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 3/3
+Inspiring Captain	1	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 until end of turn.)	When this creature enters, creatures you control get +1/+1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pegasus Courser	hash	243cb52ab6430ef5	
+Pegasus Courser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Pegasus 1/3
+Pegasus Courser	1	family:combat-keyword(flying)	Flying
+Pegasus Courser	2	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature gains flying until end of turn.)	Whenever this creature attacks, another target attacking creature gains flying until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Belligerent Whiptail	hash	86c45ad3bf52f676	
+Belligerent Whiptail	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Wurm 4/2
+Belligerent Whiptail	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains first strike until end of turn.)	Landfall — Whenever a land you control enters, this creature gains first strike until end of turn.

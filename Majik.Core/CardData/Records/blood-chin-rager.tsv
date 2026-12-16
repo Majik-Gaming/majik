@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood-Chin Rager	hash	86d94235022121d4	
+Blood-Chin Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior 2/2
+Blood-Chin Rager	1	family:triggered(attacks;Whenever ~ attacks^ Warrior creatures you control gain menace until end of turn.)	Whenever this creature attacks, Warrior creatures you control gain menace until end of turn.

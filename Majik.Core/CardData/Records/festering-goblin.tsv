@@ -1,0 +1,4 @@
+card	line	proved by	text
+Festering Goblin	hash	ff814fb112384fea	
+Festering Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie Goblin 1/1
+Festering Goblin	1	family:triggered(dies;When ~ dies^ target creature gets -1/-1 until end of turn.)	When this creature dies, target creature gets -1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bolt Hound	hash	5e161107a3d48418	
+Bolt Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Dog 2/2
+Bolt Hound	1	family:combat-keyword(haste)	Haste
+Bolt Hound	2	family:triggered(attacks;Whenever ~ attacks^ other creatures you control get +1/+0 until end of turn.)	Whenever this creature attacks, other creatures you control get +1/+0 until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spider-Man, Web-Spinner	hash	6246c135820f991e	
+Spider-Man, Web-Spinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Spider Human Hero 2/3
+Spider-Man, Web-Spinner	1	family:combat-keyword(double strike)	Double strike
+Spider-Man, Web-Spinner	2	family:combat-keyword(haste)	Haste
+Spider-Man, Web-Spinner	3	family:triggered(attacks;Whenever ~ attacks^ target creature can't block this turn.)	Whenever Spider-Man attacks, target creature can't block this turn.

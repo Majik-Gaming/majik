@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viashino Bladescout	hash	1ce6d6c8e6ced3c6	
+Viashino Bladescout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Lizard Scout 2/1
+Viashino Bladescout	1	family:flash(this)	Flash
+Viashino Bladescout	2	family:triggered(enters;When ~ enters^ target creature gains first strike until end of turn.)	When this creature enters, target creature gains first strike until end of turn.

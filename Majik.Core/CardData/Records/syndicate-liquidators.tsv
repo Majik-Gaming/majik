@@ -1,0 +1,5 @@
+card	line	proved by	text
+Syndicate Liquidators	hash	c066d06ace3614bc	
+Syndicate Liquidators	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Orion Pirate 4/4
+Syndicate Liquidators	1	family:combat-keyword(trample)	Trample
+Syndicate Liquidators	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ put two +1/+1 counters on target creature you control.)	Landfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control.

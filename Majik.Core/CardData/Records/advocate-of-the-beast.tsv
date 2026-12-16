@@ -1,0 +1,4 @@
+card	line	proved by	text
+Advocate of the Beast	hash	4d1a842707907323	
+Advocate of the Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Shaman 2/3
+Advocate of the Beast	1	family:triggered(your-step;At the beginning of your end step^ put a +1/+1 counter on target Beast creature you control.)	At the beginning of your end step, put a +1/+1 counter on target Beast creature you control.

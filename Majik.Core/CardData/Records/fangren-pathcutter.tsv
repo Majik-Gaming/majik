@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fangren Pathcutter	hash	9f1fa8bea5746f0f	
+Fangren Pathcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 4/6
+Fangren Pathcutter	1	family:triggered(attacks;Whenever ~ attacks^ attacking creatures gain trample until end of turn.)	Whenever this creature attacks, attacking creatures gain trample until end of turn.

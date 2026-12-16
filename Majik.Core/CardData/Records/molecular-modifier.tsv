@@ -1,0 +1,4 @@
+card	line	proved by	text
+Molecular Modifier	hash	454b4392f5c9fa1d	
+Molecular Modifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu Artificer 2/2
+Molecular Modifier	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gets +1/+0 and gains first strike until end of turn.)	At the beginning of combat on your turn, target creature you control gets +1/+0 and gains first strike until end of turn.

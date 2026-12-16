@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record QuantityDef
@@ -6,5 +8,8 @@ public abstract partial record QuantityDef
     public sealed record Negated(QuantityDef Inner) : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => -Inner.Evaluate(context);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Inner.SourceIn(writer) is { } inner ? $"new QuantityDef.Negated({inner})" : null;
     }
 }

@@ -1,0 +1,439 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// A triggered line as a game must play it, worked out from its printed words alone: which event fires it, which objects it
+/// names and what happens to them. Nothing here reads the frame or the engine's filters, so a game that passes says the
+/// frame did what the words say (#6296).
+/// </summary>
+internal sealed partial record TriggeredWords(string Trigger, string Subject, int Power, int Toughness,
+    IReadOnlyList<string> Keywords, CounterType? Counter, int Counters, IReadOnlyList<CombatRestriction> Restrictions)
+{
+    /// <summary>Whether the change lasts only while the ability's source is there.</summary>
+    public bool WhileSource { get; init; }
+
+    // CR 702.3b. This is permission to attack, not a change to the creature's keywords.
+    public bool IgnoresDefender { get; init; }
+
+    /// <summary>The player whose Doubling Season doubles the counters put on their permanents (CR 614.1).</summary>
+    public Player? Doubler { get; init; }
+
+    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
+        + @"|deals combat damage to (?:a player|an opponent))|Whenever a land you control enters"
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
+    private static partial Regex Line();
+
+    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?<subject>.+)$")]
+    private static partial Regex Puts();
+
+    [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
+    private static partial Regex Restricts();
+
+    [GeneratedRegex(@"^(?<subject>.+?) (?:gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<kw>.+?))?|gains? (?<kw>.+?))"
+        + @" (?:until end of turn|for as long as .+)$")]
+    private static partial Regex Changes();
+
+    /// <summary>The words of a canonical line: the source is "~".</summary>
+    public static TriggeredWords Of(string line)
+    {
+        var m = Line().Match(line);
+        if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
+        var trigger = m.Groups["trigger"].Value;
+        var effect = m.Groups["effect"].Value;
+        if (Puts().Match(effect) is { Success: true } put)
+        {
+            var n = put.Groups["n"].Value switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => 1 };
+            var kind = put.Groups["kind"].Value;
+            var counter = PutCountersEffectFamily.CounterOf(kind)
+                ?? throw new NotSupportedException($"The games have no {kind} counter.");
+            return new(trigger, put.Groups["subject"].Value, 0, 0, [], counter, n, []);
+        }
+        const string permission = " can attack this turn as though it didn't have defender";
+        if (effect.EndsWith(permission, StringComparison.Ordinal))
+            return new(trigger, effect[..^permission.Length], 0, 0, [], null, 0, []) { IgnoresDefender = true };
+        if (Restricts().Match(effect) is { Success: true } restrict)
+        {
+            CombatRestriction[] what = restrict.Groups["what"].Value switch
+            {
+                "can't be blocked" => [CombatRestriction.CannotBeBlocked],
+                "can't block" => [CombatRestriction.CannotBlock],
+                _ => [CombatRestriction.CannotAttack, CombatRestriction.CannotBlock],
+            };
+            return new(trigger, restrict.Groups["subject"].Value, 0, 0, [], null, 0, what);
+        }
+        if (Changes().Match(effect) is not { Success: true } change)
+            throw new NotSupportedException($"The games cannot play '{effect}'.");
+        var keywords = change.Groups["kw"].Success ? Regex.Split(change.Groups["kw"].Value, ", and |, | and ") : [];
+        return new(trigger, change.Groups["subject"].Value, Signed(change.Groups["p"]), Signed(change.Groups["t"]), keywords,
+            null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal) };
+    }
+
+    private static int Signed(Group group) =>
+        group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+}
+
+/// <summary>One game of one triggered line: a board of creatures that differ in what a line can ask of them, the source's
+/// event, and every permanent compared before and after the ability resolves.</summary>
+internal static class TriggeredLineGames
+{
+    private const string Wurm = "Craw Wurm";
+    private const string Angel = "Serra Angel";
+    private const string Changeling = "Universal Automaton";
+    private const string Bear = "Grizzly Bears";
+    private const string Legend = "Isamaru, Hound of Konda";
+    private const string Enchantment = "Nyxborn Courser";
+    private const string SecondLegend = "Yargle, Glutton of Urborg";
+    private const string Sturdy = "Colossal Dreadmaw";
+    private const string Flier = "Wind Drake";
+
+    /// <summary>The creatures each player has beside the source.</summary>
+    internal sealed record Board(IReadOnlyList<Permanent> Yours, IReadOnlyList<Permanent> Theirs)
+    {
+        public static Board Of(TestGame game, Player you, Player foe) => new(Fill(game, you), Fill(game, foe));
+
+        private static IReadOnlyList<Permanent> Fill(TestGame game, Player player)
+        {
+            var cards = new[] { Wurm, Angel, Changeling, Bear, Legend, Enchantment, Bear, Bear, SecondLegend, Sturdy, Flier }
+                .Select(name => (Permanent)game.Place(player, name)).ToArray();
+            using (game.Game.EnterScope())
+            {
+                cards[6].Counters.Add(CounterType.PlusOnePlusOne, 1);
+                EffectDef.GrantKeywords.GrantTo(cards[7], "Toxic");
+            }
+            foreach (var card in cards) card.ClearSummoningSickness();
+            return cards;
+        }
+    }
+
+    private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender);
+
+    // The line's keywords, and those a changed reading could give instead.
+    private static IEnumerable<string> Watched(TriggeredWords words) =>
+        words.Keywords.Concat(["Flying", "Trample", "Vigilance", "Haste", "Reach", "Lifelink", "Menace"]).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    private static State Read(TestGame game, Permanent p, TriggeredWords words) => new(p.GetEffectivePower(),
+        p.GetEffectiveToughness(),
+        string.Join(",", Watched(words).Select(k => CombatAbilities.HasKeyword(p, k))),
+        words.Counter is { } counter ? p.Counters.Count(counter) : 0,
+        string.Join(",", words.Restrictions.Select(r => game.Services.Effects.HasRestriction(p, r))),
+        game.Services.Effects.CanIgnoreDefender(p));
+
+    private static Dictionary<Permanent, State> Capture(TestGame game, TriggeredWords words) =>
+        game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .ToDictionary(p => p, p => Read(game, p, words));
+
+    /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
+    /// do not know fails them and is never passed over.</summary>
+    internal static bool Picks(string words, Permanent p, Permanent? source, Player you, IReadOnlyCollection<Permanent> attackers)
+    {
+        var rest = words;
+        bool Take(string pattern)
+        {
+            var found = Regex.IsMatch(rest, pattern);
+            if (found) rest = Regex.Replace(rest, pattern, " ").Trim();
+            return found;
+        }
+
+        var ok = true;
+        if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
+        if (Take(@"\bwith flying\b")) ok &= CombatAbilities.HasKeyword(p, "Flying");
+        if (Take(@"\bwith toxic\b")) ok &= CombatAbilities.HasKeyword(p, "Toxic");
+        if (Regex.Match(rest, @"\bwith power (\d+) or (greater|less)\b") is { Success: true } power)
+        {
+            var n = int.Parse(power.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            ok &= power.Groups[2].Value == "greater" ? p.GetEffectivePower() >= n : p.GetEffectivePower() <= n;
+            Take(@"\bwith power \d+ or (greater|less)\b");
+        }
+        if (Take(@"\bwith a \+1/\+1 counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
+        if (Take(@"\bwith a counter on (it|them)\b")) ok &= p.Counters.Count(CounterType.PlusOnePlusOne) > 0;
+        if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
+        if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
+        if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
+        if (Take(@"\blegendary\b")) ok &= p.HasEffectiveSupertype(CardSupertype.Legendary);
+        if (Take(@"\bgreen\b")) ok &= p.GetEffectiveColors().Contains(ManaColor.Green);
+        if (Regex.Match(rest, @"\bnon-(\w+)\b") is { Success: true } non)
+        {
+            ok &= !p.GetEffectiveSubtypes().Contains(Subtype(non.Groups[1].Value));
+            Take(@"\bnon-\w+\b");
+        }
+        if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
+        if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature);
+        if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
+        {
+            ok &= p.GetEffectiveSubtypes().Contains(Subtype(either.Groups[1].Value))
+                || p.GetEffectiveSubtypes().Contains(Subtype(either.Groups[2].Value));
+            Take(@"\bthat's an? \w+ or an? \w+\b");
+        }
+        if (Regex.Match(rest, @"\b(\w+) or (\w+)\b") is { Success: true } one)
+        {
+            ok &= p.GetEffectiveSubtypes().Contains(Subtype(one.Groups[1].Value))
+                || p.GetEffectiveSubtypes().Contains(Subtype(one.Groups[2].Value));
+            Take(@"\b\w+ or \w+\b");
+        }
+        if (Take(@"\b(creatures|creature)\b")) ok &= p.HasType(CardType.Creature);
+        Take(@"\b(permanents|permanent|each|all)\b");
+        foreach (var word in rest.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            ok &= p.GetEffectiveSubtypes().Contains(Subtype(word));
+        return ok;
+    }
+
+    private static CardSubtype Subtype(string word)
+    {
+        var singular = word switch { "Elves" => "Elf", "Wolves" => "Wolf", "Dwarves" => "Dwarf", _ => word };
+        if (Enum.TryParse<CardSubtype>(singular, out var type)
+            || singular.EndsWith('s') && Enum.TryParse(singular[..^1], out type)) return type;
+        throw new NotSupportedException($"The games do not know the word '{word}'.");
+    }
+
+    private static bool IsTargeted(string subject) => Regex.IsMatch(subject, @"\btargets?\b");
+
+    private static bool IsSource(string subject) => subject is "~" or "it";
+
+    private static bool IsHost(string subject) => subject is "enchanted creature" or "equipped creature";
+
+    /// <summary>The objects the ability is to target: of yours when the words say so or need an attacker, else of the
+    /// other player's, which shows the words reach across the table. Null for a line with no target.</summary>
+    private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
+    {
+        var subject = words.Subject;
+        if (!IsTargeted(subject)) return null;
+        var at = Regex.Match(subject, @"\btargets?\b ?");
+        var before = subject[..at.Index];
+        var count = Regex.IsMatch(before, @"\bthree\b") ? 3 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1;
+        var filter = $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim();
+        // A doubled count is seen only on the doubler's own permanent.
+        var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b") || words.Doubler == you;
+        var pool = yours ? board.Yours : board.Theirs;
+        // One the change leaves on the battlefield where there is one, so that its power is seen.
+        var picked = pool.Where(p => Picks(filter, p, source, you, pool.ToArray()))
+            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
+        picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
+        return picked;
+    }
+
+    /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
+    private sealed record Moment(Dictionary<Permanent, State> States, IReadOnlyCollection<Permanent> Named);
+
+    private static Moment Look(TestGame game, TriggeredWords words, Permanent source, Player you, Permanent[]? targets,
+        IReadOnlyCollection<Permanent> attackers, Board board)
+    {
+        var states = Capture(game, words);
+        IReadOnlyCollection<Permanent> named =
+            targets is not null ? targets
+            : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
+            : IsHost(words.Subject) ? [board.Yours[0]]
+            : [.. states.Keys.Where(p => Picks(words.Subject, p, source, you, attackers))];
+        // CR 611.2b: "for as long as you control it" never starts once the source is gone.
+        if (words.WhileSource && !states.ContainsKey(source)) return new(states, []);
+        // A source that has died is no permanent to change (CR 400.7); every other line names something on this board.
+        if (states.ContainsKey(source) || !IsSource(words.Subject))
+            named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
+        return new(states, named);
+    }
+
+    /// <summary>
+    /// The source's event happens and its ability resolves; then every permanent is as the printed words say. <paramref
+    /// name="source"/> is on the battlefield under <paramref name="you"/>, except for an entry, which
+    /// <paramref name="enter"/> makes.
+    /// </summary>
+    public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
+        Permanent? source, bool sourceLeaves = false)
+    {
+        var board = Board.Of(game, you, foe);
+        if (words.Trigger.Contains("~ enters", StringComparison.Ordinal))
+        {
+            // The targets are answered before there is a source: none of the board's creatures is it.
+            var chosen = Chosen(words, board, null, you);
+            if (chosen is not null) game.Script(you).QueueTargets(chosen);
+            // A card that enters during combat finds the attackers already declared (CR 508.1).
+            if (words.Subject.Contains("attacking", StringComparison.Ordinal))
+            {
+                game.SetTurn(you, StepStateType.DeclareAttackers);
+                using var scope = game.Game.EnterScope();
+                LiveAttack.Declare(you, foe, [.. chosen ?? [.. board.Yours]]);
+            }
+            source = enter!();
+            Attach(source, words, board);
+            if (sourceLeaves) Leave(game, source);
+            var before = Look(game, words, source, you, chosen, [], board);
+            await game.ResolveAsync();
+            Compare(game, words, before, Capture(game, words));
+            // A source that has left is there to attack no more.
+            if (sourceLeaves) return;
+        }
+        else
+        {
+            Attach(source!, words, board);
+        }
+
+        var bearer = source!;
+        switch (words.Trigger)
+        {
+            case "When ~ enters":
+                return;
+            case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
+                await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
+                return;
+            case "Whenever ~ deals combat damage to a player" or "Whenever ~ deals combat damage to an opponent":
+                await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves);
+                return;
+            case "When ~ dies":
+                await Happens(game, you, words, bearer, board, () => DiesDrawProof.Kill(game, bearer), sourceLeaves);
+                return;
+            case "Whenever a land you control enters":
+                await Happens(game, you, words, bearer, board, () => game.Enter(you, "Forest"), sourceLeaves);
+                return;
+            default:
+                var step = words.Trigger switch
+                {
+                    "At the beginning of your upkeep" => StepStateType.Upkeep,
+                    "At the beginning of your draw step" => StepStateType.Draw,
+                    "At the beginning of your end step" => StepStateType.End,
+                    "At the beginning of combat on your turn" => StepStateType.BeginningOfCombat,
+                    _ => throw new NotSupportedException($"The games cannot fire '{words.Trigger}'."),
+                };
+                await Step(game, you, words, bearer, board, step, sourceLeaves);
+                return;
+        }
+    }
+
+    // The step begins and the ability is looked at around its resolution, as an attack's is.
+    private static async Task Step(TestGame game, Player you, TriggeredWords words, Permanent source, Board board,
+        StepStateType step, bool sourceLeaves)
+    {
+        game.SetTurn(you);
+        var targets = Chosen(words, board, source, you);
+        if (targets is not null) game.Script(you).QueueTargets(targets);
+        Moment? before = null;
+        Dictionary<Permanent, State>? after = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            if (sourceLeaves) Leave(game, source);
+            before = Look(game, words, source, you, targets, [], board);
+            return PriorityAction.Pass;
+        });
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
+        await game.BeginStepAsync(step);
+        before.Should().NotBeNull($"priority comes in {step} with the ability on the stack");
+        after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
+        Compare(game, words, before!, after!);
+    }
+
+    // CR 113.7a, 400.7: the source is exiled from wherever it is once the ability has triggered.
+    private static void Leave(TestGame game, Permanent source)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCard(source, source.Zone, ZoneType.Exile);
+    }
+
+    // The event, then the board as the ability is about to resolve, then the board once it has.
+    private static async Task Happens(TestGame game, Player you, TriggeredWords words, Permanent source, Board board,
+        Action happen, bool sourceLeaves)
+    {
+        var targets = Chosen(words, board, source, you);
+        if (targets is not null) game.Script(you).QueueTargets(targets);
+        happen();
+        if (sourceLeaves) Leave(game, source);
+        var before = Look(game, words, source, you, targets, [], board);
+        await game.ResolveAsync();
+        Compare(game, words, before, Capture(game, words));
+    }
+
+    // CR 303.4, 301.5: what an Aura or an Equipment names as its host is what it is attached to.
+    private static void Attach(Permanent source, TriggeredWords words, Board board)
+    {
+        if (IsHost(words.Subject) || source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) source.AttachTo(board.Yours[0]);
+    }
+
+    // The attack is the turn's own declaration (CR 508.1), and the ability is looked at around its resolution, in the step
+    // it resolves in, before anything else of the turn.
+    private static async Task Attack(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
+        Board board, StepStateType step, bool sourceLeaves)
+    {
+        // A land, a Vehicle or an artifact attacks only once something has made it a creature (CR 508.1a).
+        if (!source.IsEffectivelyCreature())
+            using (game.Game.EnterScope())
+                TypeEffects.RegisterLandAnimation(game.Services.Effects, source, null, 2, 4, grantsHaste: true);
+        source.ClearSummoningSickness();
+        var targets = Chosen(words, board, source, you);
+        var attackers = new List<Permanent> { source };
+        if (words.Subject.Contains("attacking", StringComparison.Ordinal))
+            attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
+        game.SetTurn(you);
+        if (targets is not null) game.Script(you).QueueTargets(targets);
+        game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
+        Moment? before = null;
+        Dictionary<Permanent, State>? after = null;
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            if (sourceLeaves) Leave(game, source);
+            before = Look(game, words, source, you, targets, attackers, board);
+            return PriorityAction.Pass;
+        });
+        game.Script(you).QueuePriorityAt(step, _ =>
+        {
+            after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(you);
+        before.Should().NotBeNull($"the turn reaches {step}");
+        after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
+        Compare(game, words, before!, after!);
+    }
+
+    private static void Compare(TestGame game, TriggeredWords words, Moment moment, Dictionary<Permanent, State> after)
+    {
+        var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
+            : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
+        foreach (var (permanent, was) in moment.States)
+        {
+            var named = moment.Named.Contains(permanent);
+            var label = $"{permanent.Name} under {permanent.Controller?.Name}, named by '{words.Subject}': {named}";
+            if (!named)
+            {
+                after.Should().ContainKey(permanent, label);
+                after[permanent].Should().Be(was, label);
+                continue;
+            }
+            var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;
+            var counters = words.Counters * doubled;
+            var fromCounters = counterPower * doubled;
+            var toughness = was.Toughness + words.Toughness + fromCounters;
+            if (!after.TryGetValue(permanent, out var now))
+            {
+                toughness.Should().BeLessThanOrEqualTo(0, $"{label}: only a toughness of 0 takes it off (CR 704.5f)");
+                continue;
+            }
+            now.Power.Should().Be(was.Power + words.Power + fromCounters, label);
+            now.Toughness.Should().Be(toughness, label);
+            var had = was.Keywords.Split(',');
+            now.Keywords.Should().Be(string.Join(",", Watched(words)
+                .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
+            now.Counters.Should().Be(was.Counters + counters, label);
+            now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
+            now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);
+        }
+    }
+}

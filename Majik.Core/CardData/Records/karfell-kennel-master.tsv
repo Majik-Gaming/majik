@@ -1,0 +1,4 @@
+card	line	proved by	text
+Karfell Kennel-Master	hash	693be083bbff07b1	
+Karfell Kennel-Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie Berserker 4/4
+Karfell Kennel-Master	1	family:triggered(enters;When ~ enters^ up to two target creatures each get +1/+0 and gain indestructible until end of turn.)	When this creature enters, up to two target creatures each get +1/+0 and gain indestructible until end of turn.

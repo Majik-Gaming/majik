@@ -29,6 +29,9 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     /// battlefield, and the line is not read. Any other is a flavor word, which has no rules meaning (CR 207.2d).</summary>
     internal static bool IsRulesWord(string word) => KeywordNames.TryCanonical(word, out _) || AbilityWords.Contains(word);
 
+    /// <summary>Whether the word is one of the ability words the frames know (CR 207.2c): it has no rules meaning of its own.</summary>
+    internal static bool IsAbilityWord(string word) => AbilityWords.Contains(word);
+
     public string Id => "frame.activated";
 
     public NodeKind Kind => NodeKind.Ability;

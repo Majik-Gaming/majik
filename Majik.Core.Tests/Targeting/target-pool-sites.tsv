@@ -260,7 +260,6 @@ own-pool	CardData/Factories/MurderFactory.cs	1
 own-pool	CardData/Factories/NamelessInversionFactory.cs	1
 own-pool	CardData/Factories/NikoLightOfHopeFactory.cs	1
 own-pool	CardData/Factories/NoxiousRevivalFactory.cs	1
-own-pool	CardData/Factories/OliphantFactory.cs	1
 own-pool	CardData/Factories/OtherworldlyJourneyFactory.cs	1
 own-pool	CardData/Factories/PersistCardFactory.cs	2
 own-pool	CardData/Factories/PlummetFactory.cs	1

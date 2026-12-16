@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ankle Shanker	hash	8a6b0d0d5af01043	
+Ankle Shanker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W}{B} Creature — Goblin Berserker 2/2
+Ankle Shanker	1	family:combat-keyword(haste)	Haste
+Ankle Shanker	2	family:triggered(attacks;Whenever ~ attacks^ creatures you control gain first strike and deathtouch until end of turn.)	Whenever this creature attacks, creatures you control gain first strike and deathtouch until end of turn.

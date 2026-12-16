@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angel of the Dawn	hash	8c34ab5edbc9e7bd	
+Angel of the Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/3
+Angel of the Dawn	1	family:combat-keyword(flying)	Flying
+Angel of the Dawn	2	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 and gain vigilance until end of turn.)	When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.

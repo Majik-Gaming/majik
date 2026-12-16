@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Pangolin	hash	56ac7671ebdb1aad	
+Reckless Pangolin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Pangolin 2/2
+Reckless Pangolin	1	family:triggered(attacks;Whenever ~ attacks^ it gets +1/+1 until end of turn.)	Whenever this creature attacks, it gets +1/+1 until end of turn.

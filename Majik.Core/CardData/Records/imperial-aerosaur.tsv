@@ -1,0 +1,5 @@
+card	line	proved by	text
+Imperial Aerosaur	hash	9afbf2305bc691ec	
+Imperial Aerosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Dinosaur 3/3
+Imperial Aerosaur	1	family:combat-keyword(flying)	Flying
+Imperial Aerosaur	2	family:triggered(enters;When ~ enters^ another target creature you control gets +1/+1 and gains flying until end of turn.)	When this creature enters, another target creature you control gets +1/+1 and gains flying until end of turn.

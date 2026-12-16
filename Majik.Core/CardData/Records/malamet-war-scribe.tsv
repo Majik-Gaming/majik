@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malamet War Scribe	hash	037b254cd86fd812	
+Malamet War Scribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Cat Warrior 4/3
+Malamet War Scribe	1	family:triggered(enters;When ~ enters^ creatures you control get +2/+1 until end of turn.)	When this creature enters, creatures you control get +2/+1 until end of turn.

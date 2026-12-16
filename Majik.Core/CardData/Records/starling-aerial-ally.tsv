@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starling, Aerial Ally	hash	4ff5de212bffc13b	
+Starling, Aerial Ally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Hero 3/4
+Starling, Aerial Ally	1	family:combat-keyword(flying)	Flying
+Starling, Aerial Ally	2	family:triggered(enters;When ~ enters^ another target creature you control gains flying until end of turn.)	When Starling enters, another target creature you control gains flying until end of turn.

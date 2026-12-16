@@ -1,0 +1,4 @@
+card	line	proved by	text
+Luminarch Aspirant	hash	2a9a71fc2e60def4	
+Luminarch Aspirant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 1/1
+Luminarch Aspirant	1	family:triggered(your-step;At the beginning of combat on your turn^ put a +1/+1 counter on target creature you control.)	At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.

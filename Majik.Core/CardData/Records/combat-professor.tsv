@@ -1,0 +1,5 @@
+card	line	proved by	text
+Combat Professor	hash	4a6c031feecabbcd	
+Combat Professor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Cleric 2/3
+Combat Professor	1	family:combat-keyword(flying)	Flying
+Combat Professor	2	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gets +1/+0 and gains vigilance until end of turn.)	At the beginning of combat on your turn, target creature you control gets +1/+0 and gains vigilance until end of turn.

@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>Which word an attachment's text uses for the permanent it is attached to: an Aura's "enchanted creature"
@@ -17,6 +19,9 @@ public abstract partial record Affected
     {
         // CR 303.4m names the attached object. CR 301.5f specifies an attached creature.
         internal override bool OnlyWhileACreature => Attachment == Definitions.Attachment.Equipped;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            $"new Affected.AttachedHost(Attachment.{Attachment})";
 
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.SourceView.Status.CurrentHost is { Zone: Zones.ZoneType.Battlefield } host ? [host] : [];

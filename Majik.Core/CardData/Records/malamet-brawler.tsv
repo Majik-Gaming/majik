@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malamet Brawler	hash	ee8ece77c6032e98	
+Malamet Brawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat Warrior 2/2
+Malamet Brawler	1	family:triggered(attacks;Whenever ~ attacks^ target attacking creature gains trample until end of turn.)	Whenever this creature attacks, target attacking creature gains trample until end of turn.

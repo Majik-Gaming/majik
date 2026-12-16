@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voracious Vampire	hash	99f79be3a45290f7	
+Voracious Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Knight 2/2
+Voracious Vampire	1	family:combat-keyword(menace)	Menace
+Voracious Vampire	2	family:triggered(enters;When ~ enters^ target Vampire you control gets +1/+1 and gains menace until end of turn.)	When this creature enters, target Vampire you control gets +1/+1 and gains menace until end of turn.

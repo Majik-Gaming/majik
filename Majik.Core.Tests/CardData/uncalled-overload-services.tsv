@@ -7,7 +7,6 @@ Aboleth Spawn	TriggerManager	Factory:owner/name/args	-	-
 Abuelo, Ancestral Echo	TriggerManager	Factory:owner/name/args	-	-
 Acidic Slime	TriggerManager	Factory:owner/name/args	-	-
 Adeline, Resplendent Cathar	TriggerManager	Factory:owner/name/args	-	-
-Adventuring Gear	TriggerManager	Factory:owner/name/args	-	-
 Aether Channeler	TriggerManager	Factory:owner/name/args	-	-
 Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
@@ -176,8 +175,6 @@ Curious Cadaver	ZoneService	Factory:owner/name/args	-	-
 Cursecatcher	Stack	Factory:effects	-	-
 Dark Confidant	TriggerManager	Factory:owner/name/args	-	-
 Darksteel Reactor	TriggerManager	Factory:owner/name/args	-	-
-Dauntless Veteran	ContinuousEffectsService	Factory:owner/name/args	-	-
-Dauntless Veteran	TriggerManager	Factory:owner/name/args	-	-
 Deathcap Marionette	TriggerManager	Factory:owner/name/args	-	-
 Decree of Pain	TriggerManager	Factory:owner/name/args	-	-
 Demonic Dread	TriggerManager	Factory:owner/name/args	-	-
@@ -390,7 +387,6 @@ Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
 Honest Rutstein	TriggerManager	Factory:owner/name/args	-	-
 Honest Rutstein	ZoneService	Factory:owner/name/args	-	-
-Honored Crop-Captain	TriggerManager	Factory:owner/name/args	-	-
 Horizon Spellbomb	TriggerManager	Factory:effects	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-
@@ -610,7 +606,6 @@ Oko, Thief of Crowns	ContinuousEffectsService	Factory:owner/name/args	-	-
 Old-Growth Troll	ContinuousEffectsService	Factory:owner/name/args	-	-
 Old-Growth Troll	TriggerManager	Factory:owner/name/args	-	-
 Old-Growth Troll	ZoneService	Factory:owner/name/args	-	-
-Oliphaunt	TriggerManager	Factory:owner/name/args	LivingEnd	-
 Omen of the Sea	TriggerManager	Factory:effects	-	-
 Omnath, Locus of Creation	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Origin Spellbomb	TriggerManager	Factory:effects	-	-

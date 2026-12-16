@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mardu Roughrider	hash	879973e76122f469	
+Mardu Roughrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W}{B} Creature — Orc Warrior 5/4
+Mardu Roughrider	1	family:triggered(attacks;Whenever ~ attacks^ target creature can't block this turn.)	Whenever this creature attacks, target creature can't block this turn.

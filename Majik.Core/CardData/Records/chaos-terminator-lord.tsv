@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaos Terminator Lord	hash	d88bf81eca45c8f0	
+Chaos Terminator Lord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Astartes Warrior 3/3
+Chaos Terminator Lord	1	family:triggered(your-step;Lord of Chaos — At the beginning of combat on your turn^ another target creature you control gains double strike until end of turn.)	Lord of Chaos — At the beginning of combat on your turn, another target creature you control gains double strike until end of turn.

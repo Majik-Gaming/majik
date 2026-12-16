@@ -1,0 +1,5 @@
+card	line	proved by	text
+Death's-Head Buzzard	hash	0f9410256b8ccdff	
+Death's-Head Buzzard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Bird 2/1
+Death's-Head Buzzard	1	family:combat-keyword(flying)	Flying
+Death's-Head Buzzard	2	family:triggered(dies;When ~ dies^ all creatures get -1/-1 until end of turn.)	When this creature dies, all creatures get -1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnfeather Eagle	hash	66f146c24f5e1515	
+Dawnfeather Eagle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Bird 3/3
+Dawnfeather Eagle	1	family:combat-keyword(flying)	Flying
+Dawnfeather Eagle	2	family:triggered(enters;When ~ enters^ creatures you control get +1/+1 and gain vigilance until end of turn.)	When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hornet Harasser	hash	25216fa957df76ee	
+Hornet Harasser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Goblin Shaman 2/2
+Hornet Harasser	1	family:triggered(dies;When ~ dies^ target creature gets -2/-2 until end of turn.)	When this creature dies, target creature gets -2/-2 until end of turn.
