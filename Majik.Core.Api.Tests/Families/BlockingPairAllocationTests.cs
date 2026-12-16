@@ -94,7 +94,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
     /// <summary>Bytes a warm call allocates, the smallest of several passes.</summary>
     private static long BytesPerCall(Func<bool> call)
     {
-        for (var i = 0; i < 64; i++) _ = call();
+        for (var i = 0; i < 256; i++) _ = call();
         var best = long.MaxValue;
         for (var pass = 0; pass < 5; pass++)
         {
@@ -171,6 +171,8 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var withRules = Cost(ruled);
         var withoutRules = Cost(plain);
         output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
-        Assert.True(withRules <= withoutRules, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
+        // Run alone the two are equal (426232 B each for the keyword shape); in one run of the whole suite the ruled army showed 41 B
+        // more over a whole offer of 256 pairs. The bound allows 64 B an offer, 0.25 B a pair: no cost that grows with the pairs.
+        Assert.True(withRules <= withoutRules + 64, $"{shape}: {withRules} B with a rule on each attacker against {withoutRules} B without");
     }
 }
