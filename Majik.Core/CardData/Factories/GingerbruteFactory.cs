@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
@@ -128,10 +129,8 @@ public static class GingerbruteFactory
             {
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
                 if (effectsInPlay == null) return;
-                effectsInPlay.Register(RuleEffects.BlockableOnlyBy(
-                    abilitySource,
-                    blocker => blocker is Creature c && Majik.Core.Combat.CombatAbilities.HasHaste(c),
-                    untilEndOfTurn: true));
+                effectsInPlay.Register(RuleEffects.CantBeBlockedExceptByThisTurn(
+                    abilitySource, ObjectFilter.HasKeyword("Haste")));
             });
 
         var evasionAbility = new ActivatedAbility(

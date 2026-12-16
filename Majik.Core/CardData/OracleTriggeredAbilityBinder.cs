@@ -955,7 +955,7 @@ public static class OracleTriggeredAbilityBinder
     private static ITriggerCondition ConditionOf(TextWhen when, ICard source, Player ctrl) => when switch
     {
         TextWhen.EntersSelf => Triggers.OnEnterBattlefieldSelf(source),
-        TextWhen.DiesSelf => Triggers.OnDies(source),
+        TextWhen.DiesSelf => ThisLeavesTheBattlefield.Dies,
         TextWhen.AttacksSelf => Triggers.OnAttackSelf(source),
         TextWhen.DealsCombatDamageToAPlayerSelf => Triggers.OnCombatDamageToAPlayerSelf(source),
         TextWhen.YourUpkeep => Triggers.OnStepBegin(ctrl, Majik.Core.StateMachine.StepStateType.Upkeep),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goldmeadow Dodger	hash	625c93d869e18809	
+Goldmeadow Dodger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kithkin Rogue 1/1
+Goldmeadow Dodger	1	family:blocking-pair(by;creatures with power 4 or greater)	This creature can't be blocked by creatures with power 4 or greater.

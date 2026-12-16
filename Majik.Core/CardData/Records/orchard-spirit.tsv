@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orchard Spirit	hash	85323ad1db6c94b5	
+Orchard Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spirit 2/2
+Orchard Spirit	1	family:blocking-pair(except;creatures with flying or reach)	This creature can't be blocked except by creatures with flying or reach.

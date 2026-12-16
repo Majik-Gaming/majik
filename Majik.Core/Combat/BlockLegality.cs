@@ -74,79 +74,46 @@ public static class BlockLegality
     /// </summary>
     public static bool CanBlock(Permanent blocker, Permanent attacker, out string reason, ContinuousEffectsService? effects = null)
     {
-        if (blocker.IsBattle)
-        {
-            reason = "a battle can't block";
-            return false;
-        }
-        if (!blocker.IsEffectivelyCreature())
-        {
-            reason = "blocker is not a creature";
-            return false;
-        }
-        if (blocker.IsTapped)
-        {
-            reason = "blocker is tapped";
-            return false;
-        }
-        if (CombatAbilities.HasCantBlock(blocker))
-        {
-            reason = "blocker can't block";
-            return false;
-        }
+        var refusal = Refusal(blocker, attacker, effects);
+        // The words of a restriction between the two carry the rule they come from; a fixed reason is as it was written.
+        reason = refusal is { Rule: not null } ? $"{refusal.Value.Describe(blocker, attacker)} (CR 509.1b)" : refusal?.Describe(blocker, attacker) ?? string.Empty;
+        return refusal is null;
+    }
+
+    /// <summary>CR 509.1a / 509.1b — <see cref="CanBlock"/> without its reason: what an offer asks for each blocker and
+    /// attacker, so that nothing is written for the pairs it leaves out.</summary>
+    public static bool CanBlock(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects) =>
+        Refusal(blocker, attacker, effects) is null;
+
+    /// <summary>The first thing that forbids the pair, or null. The restriction between the two (CR 509.1b) is returned as the
+    /// rule itself: its words are written by <see cref="BlockRefusal.Describe"/> when the refusal is reported, not here.</summary>
+    internal static BlockRefusal? Refusal(Permanent blocker, Permanent attacker, ContinuousEffectsService? effects)
+    {
+        if (blocker.IsBattle) return new("a battle can't block");
+        if (!blocker.IsEffectivelyCreature()) return new("blocker is not a creature");
+        if (blocker.IsTapped) return new("blocker is tapped");
+        if (CombatAbilities.HasCantBlock(blocker)) return new("blocker can't block");
         var fx = effects ?? blocker.ActiveEffects ?? attacker.ActiveEffects;
         if (fx?.HasRestriction(blocker, CombatRestriction.CannotBlock) == true)
-        {
-            reason = "an effect says the blocker can't block";
-            return false;
-        }
+            return new("an effect says the blocker can't block");
         if (fx?.HasRestriction(attacker, CombatRestriction.CannotBeBlocked) == true
             || CombatAbilities.CantBeBlocked(attacker))
-        {
-            reason = "attacker can't be blocked";
-            return false;
-        }
-        if (AttackerProtectedFrom(attacker, blocker, fx))
-        {
-            reason = "attacker has protection from the blocker";
-            return false;
-        }
-        if (EvasionForbids(blocker, attacker, fx) is { } evasion)
-        {
-            reason = evasion;
-            return false;
-        }
+            return new("attacker can't be blocked");
+        if (AttackerProtectedFrom(attacker, blocker, fx)) return new("attacker has protection from the blocker");
+        if (EvasionForbids(blocker, attacker, fx) is { } evasion) return new(evasion);
         if (CombatAbilities.HasFlying(attacker) && !CombatAbilities.CanBlockFlying(blocker))
-        {
-            reason = "attacker has flying; blocker lacks flying or reach";
-            return false;
-        }
+            return new("attacker has flying; blocker lacks flying or reach");
 
-        // CR 509.1b — "This creature can block only creatures with flying"
-        // (Brazen Borrower, Shacklegeist, Pinnacle Emissary's Drone token). The
-        // symmetric counterpart to the flyer check above: such a blocker may be
-        // declared only against a flying attacker.
-        if (CombatAbilities.CanBlockOnlyCreaturesWithFlying(blocker)
-            && !CombatAbilities.HasFlying(attacker))
-        {
-            reason = "blocker can block only creatures with flying; attacker has no flying";
-            return false;
-        }
+        // CR 509.1b — "This creature can block only creatures with flying" (Brazen Borrower, Shacklegeist, Pinnacle
+        // Emissary's Drone token). The symmetric counterpart to the flyer check above: such a blocker may be declared only
+        // against a flying attacker.
+        if (CombatAbilities.CanBlockOnlyCreaturesWithFlying(blocker) && !CombatAbilities.HasFlying(attacker))
+            return new("blocker can block only creatures with flying; attacker has no flying");
 
-        // CR 509.1b — any "can't be blocked except by …" restriction on the
-        // attacker must be satisfied. Restrictions intersect: a would-be
-        // blocker must satisfy EVERY active RuleEffects.BlockableOnlyBy
-        // attached to this attacker. The effect is queried via the
-        // attacker's ActiveEffects service (CR 613); attackers without an
-        // attached service simply have no such restrictions.
-        if (!CantBeBlockedExceptBySatisfied(attacker, blocker))
-        {
-            reason = "attacker has \"can't be blocked except by …\" restriction not satisfied";
-            return false;
-        }
-
-        reason = string.Empty;
-        return true;
+        // CR 509.1b — a restriction between the two ("can't be blocked by F", "can't be blocked except by F", "can't
+        // block F") is data held by the game's effects, asked once for this pair. Restrictions intersect: any one that
+        // forbids the pair forbids it, besides flying, protection and the rest.
+        return fx?.ForbiddenBlock(attacker, blocker) is { } rule ? new(Rule: rule) : null;
     }
 
     /// <summary>CR 702.16f — an attacker with protection from a quality the
@@ -228,20 +195,6 @@ public static class BlockLegality
     {
         var svc = fx ?? p.ActiveEffects;
         return svc is null ? CurrentTypes.Types(p) : svc.Compute(p).Types;
-    }
-
-    /// <summary>
-    /// CR 509.1b — walks the attacker's <see cref="Creature.ActiveEffects"/>
-    /// for every active <c>RuleEffects.BlockableOnlyBy</c> and returns
-    /// true iff EVERY predicate accepts <paramref name="blocker"/>. Multiple
-    /// restrictions intersect — any single one rejecting the blocker forbids
-    /// the block.
-    /// </summary>
-    public static bool CantBeBlockedExceptBySatisfied(Permanent attacker, Permanent blocker)
-    {
-        var svc = attacker.ActiveEffects;
-        if (svc == null) return true;
-        return svc.CanBlockUnderExceptByRestrictions(attacker, blocker);
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Layers;
@@ -525,6 +526,16 @@ public abstract record AbilityChange
     }
 }
 
+/// <summary>Which creature of an attacker and blocker pair a block restriction (CR 509.1b) is on.</summary>
+internal enum BlockSide
+{
+    /// <summary>The restriction is on the attacking creature: it can't be blocked by a creature that matches.</summary>
+    Attacker,
+
+    /// <summary>The restriction is on the blocking creature: it can't block a creature that matches.</summary>
+    Blocker,
+}
+
 /// <summary>What an effect of CR 613.11 changes about the rules. Which objects it
 /// reaches, and the functions it asks, are the live effect's
 /// (<see cref="LayerPart.Rule"/>).</summary>
@@ -552,8 +563,14 @@ public abstract record RuleChange
     /// <summary>CR 509.1b.</summary>
     internal sealed record CantBeBlocked : RuleChange;
 
-    /// <summary>CR 509.1b — "can't be blocked except by ...".</summary>
-    internal sealed record BlockableOnlyBy : RuleChange;
+    /// <summary>
+    /// CR 509.1b — a restriction between one attacker and one blocker, as data: the affected creatures (the
+    /// effect's selector picks them) can't be blocked by, or can't block, a creature that matches
+    /// <paramref name="Other"/>. "Can't be blocked by F" is <c>(Attacker, F)</c>; "can't be blocked except by F" is
+    /// <c>(Attacker, !F)</c>; "can't block F" is <c>(Blocker, F)</c>. <paramref name="Other"/> reads the creature on the
+    /// other side as it is now (CR 613.4) and the effect's source as its source ("with power less than its power").
+    /// </summary>
+    internal sealed record ForbidsBlock(BlockSide Affected, ObjectFilter Other) : RuleChange;
 
     /// <summary>CR 602.5, 605.1a — activated abilities can't be activated.</summary>
     internal sealed record CantActivate(bool ExcludesManaAbilities) : RuleChange;

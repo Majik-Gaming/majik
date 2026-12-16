@@ -4,6 +4,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
@@ -29,18 +30,21 @@ public static class StormHelper
     /// card (<see cref="ICard.AddAbility"/>); the card's zone binds it while the
     /// card is a spell.
     /// </summary>
-    public static TriggeredAbility Build(ICard card, Player controller)
+    internal const string Keyword = "Storm";
+    public static TriggeredAbility Build(ICard card, Player controller) => Build(card, controller, restored: null);
+
+    internal static TriggeredAbility Build(ICard card, Player controller, TriggerIdentity? restored)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(controller);
 
         return new TriggeredAbility(
-            source: card,
+            restored, source: card,
             controller: controller,
             condition: new ThisSpellCast(),
             effects: [new Effect("Storm — copy this spell for each spell cast before it this turn (CR 702.40a)", CopyAsync)],
             // Storm "functions on the stack" (CR 702.40a).
-            activeZones: [ZoneType.Stack]) { KeywordName = "Storm" };
+            activeZones: [ZoneType.Stack]) { KeywordName = Keyword, Program = TriggerProgram.OfKeyword(Keyword) };
     }
 
     private static async ValueTask CopyAsync(ResolutionContext ctx)
@@ -57,7 +61,7 @@ public static class StormHelper
 
     // CR 702.40a — "When you cast this spell". A keyword's own condition, with no state:
     // a copy of the game carries the trigger, waiting or on the stack.
-    private sealed class ThisSpellCast : ICopiableRulesTrigger
+    private sealed class ThisSpellCast : ITriggerCondition
     {
         public Type EventType => typeof(SpellCastEvent);
 

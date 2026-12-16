@@ -44,9 +44,12 @@ public static class Protection
         switch (protectedObject)
         {
             case ICard card:
-                foreach (var p in card.Abilities.OfType<ProtectionAbility>())
+                // Asked for each pair of every block offer (CR 509.1b, 702.16b): an index loop, because a LINQ iterator and a
+                // boxed list enumerator would allocate for each ability the creature has.
+                var abilities = card.Abilities;
+                for (var i = 0; i < abilities.Count; i++)
                 {
-                    if (!p.IsCurrentlyActive) continue;
+                    if (abilities[i] is not ProtectionAbility { IsCurrentlyActive: true } p) continue;
                     foreach (var q in p.Qualities)
                         if (q.Matches(source)) return true;
                 }

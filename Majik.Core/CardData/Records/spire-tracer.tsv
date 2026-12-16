@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spire Tracer	hash	394d26b7849f375d	
+Spire Tracer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Scout 1/1
+Spire Tracer	1	family:blocking-pair(except;creatures with flying or reach)	This creature can't be blocked except by creatures with flying or reach.

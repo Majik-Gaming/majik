@@ -316,7 +316,7 @@ public static class CombatDeclarationRules
         var result = new Dictionary<Permanent, IReadOnlyList<Permanent>>(ReferenceEqualityComparer.Instance);
         foreach (var b in eligibleBlockers.Distinct(ReferenceEqualityComparer.Instance).Cast<Permanent>())
         {
-            var legal = attackers.Where(a => BlockLegality.CanBlock(b, a, out _, effects)).ToList();
+            var legal = attackers.Where(a => BlockLegality.CanBlock(b, a, effects)).ToList();
             if (legal.Count > 0) result[b] = legal;
         }
         return result;
