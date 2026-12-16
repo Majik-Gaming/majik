@@ -6,6 +6,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -17,6 +18,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -37,21 +39,24 @@ public sealed class TargetedDamageForkAndReplayTests
     private static string Fingerprint(Majik.Core.Game.Game game) =>
         StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
 
-    // A spell and its copy, made by the other player, wait on the stack under a doubler and a prevention pool of 2. The copy
-    // resolves first and the order of prevention and doubling is asked of the creature's controller; the original has no
-    // question left. The fork answers one way and the live game the other: each is its own.
+    // The other player retargets the copy to the creature with a prevention pool. Its controller orders prevention and
+    // doubling differently in the two branches. The original hits its own target for eight in both branches (CR 707.10c).
     [Fact]
     public async Task ASpellAndItsCopy_ResolveIndependentlyInTheSandbox_WithTheirOwnShieldPool()
     {
         using var live = new TestGame();
         live.Place(live.Alice, "Furnace of Rath");
+        var originalTarget = (Permanent)live.Place(live.Bob, "Darksteel Myr");
         var myr = (Permanent)live.Place(live.Bob, "Darksteel Myr");
         var shield = new PreventNextNDamageToCreatureShield(myr, 2);
         live.Services.Replacements.Register(shield);
         var spell = live.Place(live.Alice, Spell, ZoneType.Hand);
         live.AddMana(live.Alice, "{2}{R}");
-        (await live.CastAsync(live.Alice, spell, myr)).Should().BeTrue();
-        SpellCopier.PushCopyOfTopSpell(live.Services.Stack, live.Services.Stack.Top!, live.Bob);
+        (await live.CastAsync(live.Alice, spell, originalTarget)).Should().BeTrue();
+        var source = spell.Ref;
+        live.Script(live.Bob).QueueTargets([myr]);
+        await SpellCopier.PushCopyOfTopSpellAsync(live.Services.Stack, live.Services.Stack.Top!,
+            AgentDecisions.Of(live.Script(live.Bob)), live.Context(live.Bob), live.Bob);
         live.Services.Stack.GetAll().Should().HaveCount(2);
 
         var fork = SandboxGame.From(live.Players, new GameRandom(Seed), _ =>
@@ -61,22 +66,29 @@ public sealed class TargetedDamageForkAndReplayTests
             return script;
         }, live.Services.Stack, live.Services.TurnState, EmbeddedCardRepository.Shared);
         fork.State.IsComplete.Should().BeTrue("the spell and its copy are rebuilt from their definitions");
+        var forkStack = fork.State.Stack!;
+        forkStack.GetAll().OfType<StackSpell>().Select(s => s.Controller.Name).Should().Equal("Alice", "Bob");
+        forkStack.Top!.Controller.Name.Should().Be("Bob");
+        var forkOriginalTarget = (Permanent)fork.State.CardMap[originalTarget.InstanceId];
         var forkMyr = (Permanent)fork.State.CardMap[myr.InstanceId];
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
         live.Services.Stack.GetAll().Should().HaveCount(2, "the live stack is untouched");
         (myr.MarkedDamage, shield.RemainingPool).Should().Be((0, 2), "nothing of the fork reached the live creature or its shield");
-        // The copy is the first hit (4: prevent 2, then double 2), the original the second (the shield is spent: doubled 8).
-        forkMyr.MarkedDamage.Should().Be(12);
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be((4, 8));
+        live.Services.TurnState.DamageCount.Should().Be(0);
+        fork.Game.Services.TurnState.DamageCount.Should().Be(2);
 
         live.Script(live.Bob).QueueReplacementOrder(1);
         var hits = live.Record<DamageDealtEvent>();
         await live.ResolveAsync();
 
         // Doubling first, then prevention: 8 - 2 = 6, then 8.
-        hits.Select(h => h.Amount).Should().Equal(6, 8);
-        myr.MarkedDamage.Should().Be(14);
+        hits.Select(h => (h.TargetCard, h.Amount)).Should().Equal((myr, 6), (originalTarget, 8));
+        (myr.MarkedDamage, originalTarget.MarkedDamage).Should().Be((6, 8));
+        live.Services.TurnState.DamageCount.Should().Be(2);
+        live.Services.TurnState.WasDealtDamageBy(originalTarget.Ref, source, combat: false).Should().BeTrue();
         shield.RemainingPool.Should().Be(0);
-        forkMyr.MarkedDamage.Should().Be(12, "the live resolution did not change the fork");
+        (forkMyr.MarkedDamage, forkOriginalTarget.MarkedDamage).Should().Be((4, 8), "the live resolution did not change the fork");
     }
 
     private static GameFacade Position()
@@ -131,8 +143,10 @@ public sealed class TargetedDamageForkAndReplayTests
         do { restored = await Next(replayPrompts); }
         while (atTheReplacementQuestion ? restored.ModeOptions is null : !restored.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)));
         restored.PlayerId.Should().Be(atTheReplacementQuestion ? replay.Bob.Id : replay.Alice.Id);
+        restored.PlayerId.Should().Be(prompt.PlayerId);
         restored.ExpectedKinds.Should().Equal(prompt.ExpectedKinds);
-        restored.ModeOptions.Should().BeEquivalentTo(prompt.ModeOptions);
+        restored.ModeOptions.Should().BeEquivalentTo(prompt.ModeOptions, options => options.WithStrictOrdering());
+        (restored.Candidates ?? []).Select(c => c.InstanceId).Should().BeEquivalentTo((prompt.Candidates ?? []).Select(c => c.InstanceId));
         Wall(live).MarkedDamage.Should().Be(0, "nothing is dealt before the prompt is answered");
         Fingerprint(live.Game).Should().Be(Fingerprint(replay.Game));
 
@@ -152,7 +166,9 @@ public sealed class TargetedDamageForkAndReplayTests
                     : SnapshotReplayTests.NextCommand(game, next);
                 await game.SubmitAsync(command with { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
             }
-            hits.Should().ContainSingle("the spell resolved exactly once").Which.Amount.Should().Be(damage);
+            var hit = hits.Should().ContainSingle("the spell resolved exactly once").Which;
+            (hit.SourceInstanceId, hit.TargetInstanceId, hit.Amount, hit.DamageType)
+                .Should().Be((spell.InstanceId, wall.InstanceId, damage, DamageType.Spell));
             Wall(game).MarkedDamage.Should().Be(damage);
         }
         Fingerprint(live.Game).Should().Be(Fingerprint(replay.Game));

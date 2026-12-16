@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
@@ -65,7 +66,7 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
             throw new NotSupportedException($"The line {Family.TryRender(node)} is not the printed line of {original.Self}.");
         var definition = CardDefinition.Instant(Fixture, "{R}");
         if (!omitLine) definition.WithSpell(Family.DefineSpell(node)!);
-        var spell = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
+        var spell = game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         game.AddMana(you, "{R}");
         var hits = game.Record<DamageDealtEvent>();
         scene.Facts["hits"] = hits;
@@ -73,6 +74,11 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
 
         (await game.CastAsync(you, spell, scene.Facts["victim"]!)).Should().BeTrue("the fixture instant is cast at a creature");
         hits.Should().BeEmpty("nothing is dealt until the spell resolves (CR 608.2)");
+        var request = game.Script(you).TargetRequestsSeen.Should().ContainSingle().Subject;
+        (request.MinTargets, request.MaxTargets).Should().Be((1, 1));
+        request.LegalCandidates.Should().BeEquivalentTo(new[] { scene.Facts["victim"], scene.Facts["bystander"] });
+        scene.Facts["source"] = spell.Ref;
+        scene.Facts["target"] = ((Permanent)scene.Facts["victim"]!).Ref;
         await game.ResolveAsync();
     }
 
@@ -82,10 +88,14 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
         var amount = AmountOf((LineReading)scene.Facts[Original]!);
         var victim = (Permanent)scene.Facts["victim"]!;
         var bystander = (Permanent)scene.Facts["bystander"]!;
-        var spell = (Majik.Core.Cards.ICard)scene.Facts["spell"]!;
+        var spell = (ICard)scene.Facts["spell"]!;
+        var history = scene.Game.Services.TurnState;
 
         var hit = ((List<DamageDealtEvent>)scene.Facts["hits"]!).Should().ContainSingle("the spell deals its damage once").Subject;
         (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((spell, victim, amount, DamageType.Spell));
+        history.DamageCount.Should().Be(1);
+        history.WasDealtDamageBy((ObjectRef)scene.Facts["target"]!, (ObjectRef)scene.Facts["source"]!, combat: false)
+            .Should().BeTrue("the turn records one noncombat hit from the spell");
         if (amount >= VictimToughness) victim.Zone.Should().Be(ZoneType.Graveyard, "lethal damage destroys it (CR 704.5g)");
         else (victim.Zone, victim.MarkedDamage).Should().Be((ZoneType.Battlefield, amount), "the damage stays marked (CR 120.3e)");
         bystander.MarkedDamage.Should().Be(0);
@@ -101,7 +111,7 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
         LineReading With(string parameters) => node with { Parameters = parameters };
         string Of(string amountText, string frame = TargetedDamageFamily.SpellFrame, string target = "creature") => $"{frame};{amountText};{target}";
         yield return With(Of((amount + 1).ToString(CultureInfo.InvariantCulture)));
-        yield return With(Of((amount == 1 ? 2 : amount - 1).ToString(CultureInfo.InvariantCulture)));
+        yield return With(Of((amount - 1).ToString(CultureInfo.InvariantCulture)));
         yield return With(Of("0"));
         yield return With(Of("0" + amount.ToString(CultureInfo.InvariantCulture)));
         yield return With(Of("X"));

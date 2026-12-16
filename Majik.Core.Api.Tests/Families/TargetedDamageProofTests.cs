@@ -5,6 +5,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Rules;
 using Majik.Core.Keywords;
 using Majik.Core.Costs;
@@ -12,6 +13,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Primitives;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -19,6 +21,7 @@ using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
+using StackSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -227,7 +230,6 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Replacement, Partition = Frame)]
     public async Task Replacement_APreventionPoolIsSharedByTwoHits(string name, int amount, int pool, int first, int second)
     {
-        _ = amount;
         using var game = new TestGame();
         var myr = (Permanent)game.Place(game.Bob, "Darksteel Myr");
         var shield = new PreventNextNDamageToCreatureShield(myr, pool);
@@ -236,15 +238,58 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
         foreach (var expected in new[] { first, second })
         {
-            var dealtBefore = hits.Sum(h => h.Amount);
+            var hitsBefore = hits.Count;
             var card = InHand(game, game.Alice, name);
             (await game.CastAsync(game.Alice, card, myr)).Should().BeTrue();
             await game.ResolveAsync();
-            (hits.Sum(h => h.Amount) - dealtBefore).Should().Be(expected, "the pool prevents what it has left of this hit (CR 615.7)");
+            hits.Skip(hitsBefore).Select(hit => hit.Amount).Should().Equal(expected == 0 ? [] : [expected],
+                "the pool prevents what it has left and damage is dealt at most once (CR 615.7)");
             myr.MarkedDamage.Should().Be(hits.Sum(h => h.Amount));
         }
         myr.MarkedDamage.Should().Be(first + second);
         shield.RemainingPool.Should().Be(Math.Max(0, pool - amount * 2));
+    }
+
+    private sealed class PreventNextSorceryHit(Permanent target) : IDamagePrevention
+    {
+        public bool OneShot => true;
+        public object Tag => this;
+        public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
+            intent.Source is ICard source && CurrentTypes.HasType(source, CardType.Sorcery)
+            && ReferenceEquals(intent.TargetCreature, target);
+        public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history) => null;
+    }
+
+    [Fact]
+    public async Task Replacement_AOneShotForSorceryDamageSurvivesUnpreventableDamage()
+    {
+        using var game = new TestGame();
+        var myr = (Permanent)game.Place(game.Bob, "Darksteel Myr");
+        var lynx = game.Place(game.Alice, "Sunspine Lynx");
+        game.Services.Replacements.Register(new PreventNextSorceryHit(myr));
+        var hits = game.Record<DamageDealtEvent>();
+
+        await CastBathe();
+        hits.Should().ContainSingle("damage cannot be prevented while the Lynx is present (CR 615.12)");
+        game.Leave(lynx, ZoneType.Graveyard);
+
+        var other = InHand(game, game.Alice, "Breath of Fire");
+        (await game.CastAsync(game.Alice, other, myr)).Should().BeTrue();
+        await game.ResolveAsync();
+        hits.Select(h => h.Amount).Should().Equal(4, 2);
+
+        await CastBathe();
+        hits.Select(h => h.Amount).Should().Equal(4, 2);
+        await CastBathe();
+        hits.Select(h => h.Amount).Should().Equal(4, 2, 4);
+        myr.MarkedDamage.Should().Be(10);
+
+        async Task CastBathe()
+        {
+            var bathe = InHand(game, game.Alice, "Bathe in Dragonfire");
+            (await game.CastAsync(game.Alice, bathe, myr)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
     }
 
     private sealed class Deferred : StubAgent, IPlayerAgent
@@ -301,28 +346,42 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
     // CR 120.1, 109.5, 707.10: a doubler of "sources you control" doubles the damage of a spell its controller controls, and a
     // copy is controlled by the player who made it, not by the one who cast the original.
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [ProvesFamily(F, Scenario.Copy, Partition = Frame)]
-    public async Task Copy_TheCopyIsDealtByItsControllersSource_NotByTheCasters()
+    public async Task Copy_TheCopyIsDealtByItsControllersSource_NotByTheCasters(bool counterOriginal)
     {
         // The doubler is "a source you control dealing damage to an opponent's permanent": Carol is an opponent of both.
         using var game = new TestGame(carol: new());
         game.Place(game.Bob, "Angrath's Marauders");
-        var myr = (Permanent)game.Place(game.Carol, "Darksteel Myr");
+        var first = (Permanent)game.Place(game.Carol, "Darksteel Myr");
+        var second = (Permanent)game.Place(game.Carol, "Darksteel Myr");
         game.SetTurn(game.Alice);
         var hits = game.Record<DamageDealtEvent>();
+        var casts = game.Record<SpellCastEvent>();
 
-        var spell = await ScenarioKit.Cast(game, game.Alice, "Bathe in Dragonfire", "{2}{R}", myr);
+        var spell = await ScenarioKit.Cast(game, game.Alice, "Bathe in Dragonfire", "{2}{R}", first);
+        var original = (StackSpell)game.Services.Stack.Top!;
         var reverberate = game.Place(game.Bob, ScenarioKit.SpellCopier, ZoneType.Hand);
         game.AddMana(game.Bob, "RR");
-        game.Script(game.Bob).QueueTargets([game.Services.Stack.GetAll().Single()]);
-        game.Script(game.Bob).QueueTargets([myr]);
+        game.Script(game.Bob).QueueTargets([original]);
+        game.Script(game.Bob).QueueTargets([second]);
         (await game.CastAsync(game.Bob, reverberate)).Should().BeTrue("the spell is copied");
+        if (counterOriginal)
+        {
+            // Put the copy on the stack, then counter the original underneath it.
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Bob));
+            Fx.Counter(game.Services.Stack, original);
+        }
         await game.ResolveAsync();
 
-        hits.Select(h => h.Amount).Should().Equal([8, 4], "the copy is Bob's, so Bob's doubler applies to it and not to Alice's original");
+        hits.Select(h => h.Amount).Should().Equal(counterOriginal ? [8] : [8, 4], "Bob's doubler applies to his copy (CR 707.10)");
         hits.Should().OnlyContain(h => ReferenceEquals(h.SourceCard, spell));
-        myr.MarkedDamage.Should().Be(12);
+        (first.MarkedDamage, second.MarkedDamage).Should().Be((counterOriginal ? 0 : 4, 8));
+        casts.Should().HaveCount(2, "copying a spell does not cast it (CR 707.10)");
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+        DamageSourceScope.Current.Should().BeNull();
     }
 
     [Fact]
@@ -386,7 +445,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
             return;
         }
         hits.Should().BeEmpty(leaver == "Alice"
-            ? "the spell left with its owner (CR 800.4a)" : "the only target left with its owner, so the spell is countered (CR 608.2b)");
+            ? "the spell left with its owner (CR 800.4a)" : "the only target left with its owner, so the spell does not resolve (CR 608.2b)");
         bystander.MarkedDamage.Should().Be(0);
         if (leaver == "Carol") spell.Zone.Should().Be(ZoneType.Graveyard);
         else victim.MarkedDamage.Should().Be(0);

@@ -3,6 +3,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -32,10 +33,11 @@ public sealed class TargetedDamageCastingTests
         var t = LiveTable.Create(
             new Seat(Hand: ["Bathe in Dragonfire"], Battlefield: Mountains(mountains)),
             new Seat(Battlefield: ["Tolarian Terror"]));
+        using var facade = t.Facade;
         var spell = t.In(t.Alice, ZoneType.Hand, "Bathe in Dragonfire");
         var terror = t.In(t.Bob, ZoneType.Battlefield, "Tolarian Terror");
         var hits = new List<DamageDealtEvent>();
-        t.Facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
         t.PreferTargets.Add(terror.InstanceId);
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(spell)));
@@ -58,16 +60,47 @@ public sealed class TargetedDamageCastingTests
     public async Task WithNoCreatureToAimAt_TheSpellIsNotCast_AndNothingIsPaid()
     {
         var t = LiveTable.Create(new Seat(Hand: ["Bathe in Dragonfire"], Battlefield: Mountains(3)), new Seat());
+        using var facade = t.Facade;
         var spell = t.In(t.Alice, ZoneType.Hand, "Bathe in Dragonfire");
         var hits = new List<DamageDealtEvent>();
-        t.Facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
 
         await t.RunAsync(t.InMain(() => LiveTable.Cast(spell)));
 
         spell.Zone.Should().Be(ZoneType.Hand);
-        t.Facade.LiveStack.GetAll().Should().BeEmpty();
+        facade.LiveStack.GetAll().Should().BeEmpty();
         t.Alice.Zones.Battlefield.GetCards().Cast<Permanent>().Should().OnlyContain(land => !land.IsTapped);
         hits.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("battle")]
+    [InlineData("spell")]
+    [InlineData("land")]
+    [ExpectsRefusedAnswer(typeof(ChooseTargets))]
+    public async Task ATargetThatIsNotACreatureIsRefusedBeforePayment(string kind)
+    {
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, kind == "spell" ? "Bombard" : "Bathe in Dragonfire", ZoneType.Hand);
+        var wall = game.Place(game.Bob, "Wall of Stone");
+        object illegal;
+        if (kind == "spell")
+        {
+            // Use an instant so it can be offered while the other spell waits.
+            var waiting = game.Place(game.Bob, "Bombard", ZoneType.Hand);
+            game.AddMana(game.Bob, "{2}{R}");
+            (await game.CastAsync(game.Bob, waiting, wall)).Should().BeTrue();
+            illegal = game.Services.Stack.Top!;
+        }
+        else
+            illegal = game.Place(game.Bob, kind == "battle" ? "Invasion of Gobakhan // Lightshield Array" : "Mountain");
+
+        game.AddMana(game.Alice, "{2}{R}");
+        var depth = game.Services.Stack.Count;
+        SpellLines.WasRefused(game, spell, await game.CastAsync(game.Alice, spell, illegal),
+            "the announced object is not a creature permanent (CR 115.1a, 601.2c)");
+        game.Alice.ManaPool.Total.Should().Be(3);
+        game.Services.Stack.Count.Should().Be(depth);
     }
 
     /// <summary>CR 601.2, 732.1: backing out at the target choice puts the card back in hand, spends no mana and deals no damage;
@@ -78,10 +111,11 @@ public sealed class TargetedDamageCastingTests
         var t = LiveTable.Create(
             new Seat(Hand: ["Bathe in Dragonfire"], Battlefield: Mountains(3)),
             new Seat(Battlefield: ["Wall of Stone"]));
+        using var facade = t.Facade;
         var spell = t.In(t.Alice, ZoneType.Hand, "Bathe in Dragonfire");
         var wall = t.In(t.Bob, ZoneType.Battlefield, "Wall of Stone");
         var hits = new List<DamageDealtEvent>();
-        t.Facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+        facade.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
         t.PreferTargets.Add(wall.InstanceId);
         var cancelled = 0;
         t.CancelAt = p => Has(p, nameof(ChooseTargetsCommand)) && cancelled++ == 0;

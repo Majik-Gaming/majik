@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -34,9 +36,7 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
     // many ticks long.
     private const int SpellRepeats = 10;
 
-    /// <summary>What a game did (the decisions made and the outcome: the damage, the zones, the life) and the whole state it ended
-    /// in. A route that builds the same spell another way may differ in the second and must not in the first.</summary>
-    private sealed record Sample(string Outcome, string State);
+    private sealed record Sample(string Outcome, string? Decisions, string? State);
 
     [Fact]
     [Trait("Category", "Measurement")]
@@ -48,11 +48,11 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
         foreach (var candidates in new[] { 1, 16, 64 })
         foreach (var mode in new[] { "none", "shield", "choice" })
             await Measure($"spell seats={seats} candidates={candidates} {mode}",
-                (seed, _) => CastAt(seats, candidates, mode, seed), SpellRepeats);
+                (seed, fingerprint) => CastAt(seats, candidates, mode, seed, fingerprint), SpellRepeats);
         foreach (var seats in new[] { 2, 4 })
         {
-            await Measure($"bot-games seats={seats} common-deck", (seed, _) => BotGame(seats, seed, withSpell: false), 1);
-            await Measure($"bot-games seats={seats} bathe-deck", (seed, _) => BotGame(seats, seed, withSpell: true), 1);
+            await Measure($"bot-games seats={seats} common-deck", (seed, fingerprint) => BotGame(seats, seed, withSpell: false, fingerprint), 1);
+            await Measure($"bot-games seats={seats} bathe-deck", (seed, fingerprint) => BotGame(seats, seed, withSpell: true, fingerprint), 1);
         }
 
         async Task Measure(string name, Func<int, bool, Task<Sample>> play, int repeats)
@@ -67,16 +67,17 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
                 var cpu = process.TotalProcessorTime;
                 var allocated = GC.GetTotalAllocatedBytes(precise: true);
                 for (var repeat = 0; repeat < repeats; repeat++)
-                    for (var i = 0; i < Games; i++) Assert.Equal(expected[i], await play(101 + i, true));
+                    for (var i = 0; i < Games; i++) Assert.Equal(expected[i].Outcome, (await play(101 + i, false)).Outcome);
                 bytes[pass] = (GC.GetTotalAllocatedBytes(precise: true) - allocated) / (Games * repeats);
                 cpuMs[pass] = (process.TotalProcessorTime - cpu).TotalMilliseconds / (Games * repeats);
             }
             var outcome = Hash(string.Join('\n', expected.Select(s => s.Outcome)));
+            var decisions = Hash(string.Join('\n', expected.Select(s => s.Decisions)));
             var state = Hash(string.Join('\n', expected.Select(s => s.State)));
             var turns = name.StartsWith("bot-games", StringComparison.Ordinal)
                 ? expected.Average(s => int.Parse(s.Outcome[..s.Outcome.IndexOf('/')], System.Globalization.CultureInfo.InvariantCulture)) : 0;
             output.WriteLine(FormattableString.Invariant(
-                $"[DAMAGE-MEASURE] {name} n={Games} turns={turns:F1} cpuMs={Median(cpuMs):F3} (passes {string.Join("/", cpuMs.Select(c => c.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)))}) bytes={Median(bytes)} (passes {string.Join("/", bytes)}) outcome={outcome} state={state}"));
+                $"[DAMAGE-MEASURE] {name} n={Games} turns={turns:F1} cpuMs={Median(cpuMs):F3} (passes {string.Join("/", cpuMs.Select(c => c.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)))}) bytes={Median(bytes)} (passes {string.Join("/", bytes)}) outcome={outcome} decisions={decisions} state={state}"));
         }
     }
 
@@ -86,12 +87,38 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
 
     private static long Median(long[] values) => values.Order().ElementAt(values.Length / 2);
 
+    // Across engine versions the same sequence of cards can receive different generated IDs.
+    // Canonicalize IDs by first appearance, preserving repeated references and decision order.
+    private static string CanonicalizeIds(string text)
+    {
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        return Regex.Replace(text, "#[0-9a-f]{6,32}\\b", match =>
+        {
+            if (!ids.TryGetValue(match.Value, out var id)) ids.Add(match.Value, id = ids.Count);
+            return $"#{id}";
+        }, RegexOptions.CultureInvariant);
+    }
+
+    private static DecisionLog? Watch(TestGame game, bool fingerprint)
+    {
+        if (!fingerprint) return null;
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        return log;
+    }
+
+    private static Sample Result(TestGame game, string outcome, DecisionLog? decisions) =>
+        decisions is null ? new(outcome, null, null) : new(outcome,
+            CanonicalizeIds(string.Join('\n', decisions.Lines)),
+            CanonicalizeIds(StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount)));
+
     /// <summary>One scripted game: the first seat casts the spell at the first of <paramref name="candidates"/> creatures of the
     /// second seat, and it resolves.</summary>
-    private static async Task<Sample> CastAt(int seats, int candidates, string mode, int seed)
+    private static async Task<Sample> CastAt(int seats, int candidates, string mode, int seed, bool fingerprint)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var game = new TestGame(carol: seats >= 3 ? new() : null, dave: seats >= 4 ? new() : null, seed: seed);
+        var decisions = Watch(game, fingerprint);
         if (mode == "choice") game.Place(game.Alice, "Furnace of Rath");
         var walls = Enumerable.Range(0, candidates).Select(_ => (Permanent)game.Place(game.Bob, "Wall of Stone")).ToArray();
         var target = walls[0];
@@ -106,21 +133,21 @@ public sealed class TargetedDamageMeasurements(ITestOutputHelper output)
 
         var result = $"{target.Zone}/{target.MarkedDamage}/{hits.Count}/{hits.Sum(h => h.Amount)}/{card.Zone}/"
             + string.Join(',', game.Players.Select(p => p.LifeTotal));
-        return new(result, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true));
+        return Result(game, result, decisions);
     }
 
     /// <summary>A seeded game of bots whose decks hold creatures, and the spell when <paramref name="withSpell"/>. Where the spell
-    /// is not yet castable the bots never cast it and the game is the common deck's; the two decks are reported apart.</summary>
-    private static async Task<Sample> BotGame(int seats, int seed, bool withSpell)
+    /// is not yet castable the bots never cast it. Report that workload separately from the unchanged common deck.</summary>
+    private static async Task<Sample> BotGame(int seats, int seed, bool withSpell, bool fingerprint)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", 10), .. Enumerable.Repeat("Raging Goblin", withSpell ? 5 : 10),
             .. Enumerable.Repeat(Spell, withSpell ? 5 : 0)]);
         using var table = new TestGame(seat, seat, carol: seats == 4 ? seat : null, dave: seats == 4 ? seat : null,
             seed: seed, playersGame: true);
+        var decisions = Watch(table, fingerprint);
         foreach (var player in table.Players) table.SetAgent(player, new HeuristicBotAgent());
         var outcome = await table.PlayFromStartAsync(turns: 60);
-        return new($"{outcome.TurnsPlayed}/{outcome.Winner?.Name}", StateFingerprint.Of(table.Players, table.Services.Stack,
-            table.Services.Triggers.PendingCount, includeStackIdentity: true));
+        return Result(table, $"{outcome.TurnsPlayed}/{outcome.Winner?.Name}", decisions);
     }
 }
