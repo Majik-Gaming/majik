@@ -67,5 +67,6 @@ process-wide-state	Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal	0	1	#5798: a per-thread counter a test resets to bound the states of one payment question, over all its searches
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseOff	0	1	#5808: a test-only switch that flows with its own async context, so tests can compare a payment with and without the plain-source pass
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseStatesTotal	0	1	#5808: a per-thread counter a test resets to bound the states the plain-source pass builds
+process-wide-state	Majik.Core.Costs.ManaPaymentResolver.GroupingOff	0	1	#6467: a test-only switch that flows with its own async context, so tests can compare a payment with and without source grouping
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm+Shape.Known	0	1	#6031: a cache of how each type of a game copy is walked, derived from code only, as SimRebinder keeps
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm.Plain	0	1	#6031: a cache of which types can hold an identity, derived from code only, as SimRebinder keeps
