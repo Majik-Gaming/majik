@@ -209,7 +209,7 @@ public static class TokenFactory
         if (prowessCount > 0 && controller.Game?.Services.Effects is { } effects)
             CardData.KeywordBinder.BindProwess(token, prowessCount, controller, effects);
         if (numbered is not null)
-            CardData.KeywordBinder.BindNumberedTriggers(token, numbered, controller, effects: null, bindMarkers: false);
+            CardData.KeywordBinder.BindNumbered(token, numbered, controller, effects: null, bindMarkers: false);
         // CR 707.2 — what a copy of this token copies: the characteristics
         // the effect that created it gave it.
         token.TokenDefinition = spec;

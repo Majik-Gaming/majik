@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flensing Raptor	hash	b39721bff8cfcea6	
+Flensing Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Phyrexian Bird 2/2
+Flensing Raptor	1	family:combat-keyword(flying)	Flying
+Flensing Raptor	2	family:toxic(1)	Toxic 1
+Flensing Raptor	3	family:triggered(enters;When ~ enters^ another target creature you control with toxic gets +1/+1 and gains flying until end of turn.)	When this creature enters, another target creature you control with toxic gets +1/+1 and gains flying until end of turn.

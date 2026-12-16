@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -74,7 +75,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     /// for all of them and none of them has a writer of its own. Bloodthirst X uses this form: the definition builder
     /// restores X from Bloodthirst's reserved null value (CR 702.54b).</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is AbilityDef.Keyword { Value: null } keyword
+        ability is AbilityDef.Keyword { Value: null } keyword && !KeywordMarkers.IsNumbered(keyword.Name)
             ? new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)})")
             : null;
 }
