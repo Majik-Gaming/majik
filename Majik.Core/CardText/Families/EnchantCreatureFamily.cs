@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -41,18 +40,5 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
     {
         internal override void Materialize(FrameBuildContext context) =>
             context.AddMarker(new KeywordAbility(EnchantCreatureFamily.Keyword, context.Card, context.Card.Owner));
-    }
-
-    internal static void Bind(ICard card, CardEntity entity)
-    {
-        if (card is not Permanent aura || entity.OracleText?.Contains(Keyword, StringComparison.Ordinal) != true) return;
-        // The text binder has its Enchant marker and AuraEnchant reads the restriction from its printed face.
-        if (aura.Abilities.OfType<KeywordAbility>().Any(marker => marker.Keyword is "Enchant" or Keyword)) return;
-        var family = new EnchantCreatureFamily();
-        if (family.Read(entity, Keyword) is null || LineText.UnconditionalParagraph(entity, Keyword) is not { } line) return;
-        new EnchantCreatureDef().Materialize(new FrameBuildContext(aura, 0)
-        {
-            SourceParagraph = new FaceParagraph(line.Number, line.Text),
-        });
     }
 }

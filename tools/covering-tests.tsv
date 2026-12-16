@@ -181,8 +181,8 @@ Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWr
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionInAGameTests	-	#6246: live static combat restrictions in games
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	#6246: whole-line restriction proofs and negative cases
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: attached restrictions in both card build routes
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedRestrictionDeparturesInAGameTests	-	#6247: requirements, the middle of combat, host changes and departures
 Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedCombatRestrictionInAGameTests	-	#6247: exact enchant reading, installed abilities and casting
-Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	-	#6247: the text route retains its existing Enchant marker
 Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.PrintedKeywordsGuardTests	-	#6247: a generated Aura installs the exact printed marker
 Majik.Core/CardText/Families/EnchantCreatureFamily.cs	Majik.Core.Tests	class	CardData.AuraEnchantGuardTests	-	#6247: every Aura without a complete proof remains refused
 Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	#6247: materialize the enchant marker and attached pair frame

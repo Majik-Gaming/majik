@@ -1,8 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.MDFCs;
-using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -137,18 +135,9 @@ public static class DefinitionBuild
         CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers)
     {
         var card = frames.Card;
-        // Generated Enchant creature definitions have one or more abilities per printed paragraph.
-        // Equal counts give a one-to-one correspondence, so the engine can label the frames from the seed face.
-        var paragraphs = face.Printed.Subtypes.Contains(CardSubtype.Aura)
-            && face.Abilities.Any(ability => ability is EnchantCreatureFamily.EnchantCreatureDef)
-            ? LineSplitter.Lines(face.Printed.OracleText) : null;
-        for (var i = 0; i < face.Abilities.Count; i++)
+        foreach (var ability in face.Abilities)
         {
-            var ability = face.Abilities[i];
-            var paragraph = (ability as FrameDef)?.SourceParagraph;
-            if (paragraph is null && paragraphs is not null && paragraphs.Count == face.Abilities.Count)
-                paragraph = new FaceParagraph(paragraphs[i].Number, paragraphs[i].Text);
-            frames.SourceParagraph = paragraph;
+            frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
                 // A keyword that is a triggered ability built from its bearer: the marker on a card being

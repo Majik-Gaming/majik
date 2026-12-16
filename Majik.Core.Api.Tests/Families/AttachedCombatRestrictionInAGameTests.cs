@@ -102,8 +102,6 @@ public sealed class AttachedCombatRestrictionInAGameTests
             Assert.Single(source.Abilities.OfType<KeywordAbility>(), x => x.Keyword == "Enchant creature");
             Assert.Single(source.Abilities.OfType<FrameBuildContext.StaticAbility>());
             Assert.Equal(life > 0 ? 1 : 0, source.Abilities.OfType<TriggeredAbility>().Count());
-            foreach (var line in PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Where(line => line.Number > 0))
-                Assert.Single(source.PrintedAbilitiesOnFace(0, new(line.Number, line.Text)));
 
             // CR 508.1c, 509.1b: the effect changes only the current host.
             Assert.Equal(!stopsCombat, BlockLegality.CanAttack(host, out _));
