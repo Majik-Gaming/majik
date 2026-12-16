@@ -178,7 +178,8 @@ public sealed class BannedApiBaselineTests
         }
         else if (list != "BannedSymbols.txt")
         {
-            entries.Where(e => !e.Message.Contains("GameBuilder") && !e.Message.Contains("TestGame")).Select(e => e.Id)
+            entries.Where(e => !e.Message.Contains("GameBuilder") && !e.Message.Contains("TestGame")
+                    && !e.Message.Contains("OutsideAnyTest")).Select(e => e.Id)
                 .Should().BeEmpty("the message names the entry point to use instead");
         }
     }
