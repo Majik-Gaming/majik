@@ -1,0 +1,5 @@
+card	line	proved by	text
+Primoc Escapee	hash	6d2220ac0fb14e64	
+Primoc Escapee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Bird Beast 4/4
+Primoc Escapee	1	family:combat-keyword(flying)	Flying
+Primoc Escapee	2	family:cycling({2})	Cycling {2}

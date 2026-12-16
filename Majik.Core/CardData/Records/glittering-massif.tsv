@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glittering Massif	hash	6d32aa2ae60e5ae1	
+Glittering Massif	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Mountain Plains
+Glittering Massif	1	family:enters-tapped(this)	This land enters tapped.
+Glittering Massif	2	family:cycling({2})	Cycling {2}
