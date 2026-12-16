@@ -31,7 +31,7 @@ internal sealed class OfferDryRun
         ArgumentNullException.ThrowIfNull(ctx);
         _ctx = ctx;
         _self = self ?? ctx.Self;
-        _payer = new PaymentContext(_self, layers, _self.Bus);
+        _payer = layers is null ? PaymentContext.For(_self) : new PaymentContext(_self, layers, _self.Bus);
         Mana = new ManaAvailability(_payer);
     }
 
@@ -51,14 +51,11 @@ internal sealed class OfferDryRun
     /// <inheritdoc cref="WhyNotActivate(IActivatedAbility)"/>
     public string? WhyNotActivate(LoyaltyAbility ability) => WhyNot(Activatable.Of(ability));
 
-    /// <summary>CR 605.3a — whether the player could activate the mana ability now: the permission to begin
-    /// and its own gates, as a submitted action is judged (<see cref="Services.ManaAbilityActivator.Allows"/>).
-    /// A gate that throws leaves it unlisted.</summary>
-    public bool CanActivateMana(IManaAbility ability)
-    {
-        try { return Services.ManaAbilityActivator.Allows(ability, _self); }
-        catch (InvalidOperationException) { return false; }
-    }
+    internal bool HasImmediateMana(ICard card) => Mana.HasImmediateAbility(card);
+
+    internal bool CanActivateMana(ICard card, IManaAbility ability) => Mana.AllowsImmediately(card, ability);
+
+    internal IReadOnlyList<IManaAbility> ImmediateMana(ICard card) => Mana.ImmediateAbilities(card);
 
     private string? WhyNot(Activatable what) =>
         ProposalPipeline.DryRun(

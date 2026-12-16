@@ -164,9 +164,24 @@ public sealed class CardDefinition
         // (ToCardDefAbility) close over the JSON-effect/cost/trigger builders
         // in CardDefRuntime so the runtime card is byte-identical to the
         // legacy direct-build path.
+        // Legacy land records explicitly encode the reminder-text tap ability.
+        // Interpret one bare declaration per printed type as that type's ability
+        // (CR 305.6). Other declarations retain their own identity and costs.
+        var intrinsic = Types.Any(t => ParseType(t) == CardType.Land)
+            ? subtypes.Distinct().Where(BasicLandManaColors.IsBasicLandSubtype)
+                .ToDictionary(t => BasicLandManaColors.Map[t], StringComparer.Ordinal)
+            : null;
         foreach (var ability in Abilities)
         {
-            builder.WithAbility(ability.ToCardDefAbility());
+            if (ability is ManaAbilityDefinition { Cost: null or "", SpendOnly: null } mana
+                && intrinsic?.Remove(mana.Produces, out var type) == true)
+            {
+                builder.WithAbility(new CardDefManaAbility(type));
+            }
+            else
+            {
+                builder.WithAbility(ability.ToCardDefAbility());
+            }
         }
 
         return builder.Build();

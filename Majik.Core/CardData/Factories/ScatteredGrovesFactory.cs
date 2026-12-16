@@ -98,8 +98,7 @@ public static class ScatteredGrovesFactory
         // {T}: Add {G} or {W}. CR 605.1 — two mana abilities (no stack).
         // One ManaAbility per produced colour.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("G")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("W")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // Cycling {2}. CR 702.32 — "{2}, Discard this card: Draw a card."

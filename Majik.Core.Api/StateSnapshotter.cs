@@ -587,7 +587,7 @@ public static class StateSnapshotter
             Tapped: tapped,
             SummoningSickness: summoningSickness,
             Abilities: SnapshotAbilities(card, card.Abilities, viewer),
-            ProducedManaColors: ComputeProducedManaColors(card),
+            ProducedManaColors: ComputeProducedManaColors(card, zone ?? card.Zone),
             Counters: counters);
     }
 
@@ -638,10 +638,13 @@ public static class StateSnapshotter
     /// Order is fixed WUBRG then C. Hybrid / generic / X / Snow are
     /// excluded from v1; only the five colours plus pure {C} are emitted.
     /// </summary>
-    private static string ComputeProducedManaColors(ICard card)
+    private static string ComputeProducedManaColors(ICard card, ZoneType zone)
     {
         var w = false; var u = false; var b = false; var r = false; var g = false; var c = false;
-        foreach (var ma in card.Abilities.OfType<IManaAbility>())
+        var abilities = zone == ZoneType.Battlefield && card is Permanent permanent
+            ? Majik.Core.Payments.Payment.AbilitiesOf(permanent, layers: null)
+            : card.Abilities.OfType<IManaAbility>();
+        foreach (var ma in abilities)
         {
             var mc = ma.ManaGenerated;
             if (mc == null) continue;

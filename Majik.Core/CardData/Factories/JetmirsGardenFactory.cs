@@ -92,9 +92,7 @@ public static class JetmirsGardenFactory
         // would also feed the L4 mana-derivation pipeline, but the
         // shape-only test surface reads these explicit abilities.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("R")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("G")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("W")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // Cycling {3}. CR 702.32 — "{3}, Discard this card: Draw a card."

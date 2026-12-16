@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -8,7 +7,6 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
-using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
@@ -72,30 +70,16 @@ public class BloodMoonTests
     // -----------------------------------------------------------------------
 
     /// <summary>
-    /// Bayou (nonbasic, printed Forest + Swamp, mana {G} and {B}). Without
-    /// Blood Moon: taps for G or B. With Blood Moon on the battlefield:
-    /// CR 305.6 strips the printed abilities and yields a Mountain mana
-    /// ability ({R}).
+    /// Bayou's Forest and Swamp types give it green and black mana abilities
+    /// (CR 305.6). Blood Moon sets the type to Mountain, leaving only red
+    /// (CR 305.7).
     /// </summary>
     [Fact]
     public void NonbasicLand_UnderBloodMoon_TapsForRed()
     {
-        // Bayou — nonbasic dual land with Forest+Swamp subtypes and
-        // printed {T}: Add {G}, {T}: Add {B}. No Basic supertype.
-        var bayou = new Land(
-            "Bayou",
-            supertypes: null,
-            subtypes: new[] { CardSubtype.Forest, CardSubtype.Swamp });
-        bayou.SetOwner(_alice);
-        bayou.SetController(_alice);
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("G")));
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("B")));
-        // Land onto the battlefield via the real ZoneService so the zone
-        // change is published through the event bus.
-        _zones.MoveCard(bayou, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var bayou = (Permanent)_game.Place(_alice, "Bayou");
 
-        // Baseline: without Blood Moon, EffectiveManaAbilities returns the
-        // printed {G} and {B}.
+        // CR 305.6 — Bayou has one intrinsic ability of each type.
         var baseline = EffectiveManaAbilities.For(bayou, _effects, _alice);
         baseline.Should().HaveCount(2);
         baseline.Should().Contain(a => a.ManaGenerated.Green == 1);
@@ -109,16 +93,15 @@ public class BloodMoonTests
 
         var underBloodMoon = EffectiveManaAbilities.For(bayou, _effects, _alice);
 
-        underBloodMoon.Should().HaveCount(1, "CR 305.6 strips printed abilities and adds {R}");
+        underBloodMoon.Should().HaveCount(1, "Mountain is Bayou's only basic land type under Blood Moon");
         underBloodMoon[0].ManaGenerated.Red.Should().Be(1);
         underBloodMoon[0].ManaGenerated.Green.Should().Be(0);
         underBloodMoon[0].ManaGenerated.Black.Should().Be(0);
     }
 
     /// <summary>
-    /// Forest (Basic supertype, printed {T}: Add {G}). Blood Moon's scope
-    /// excludes basic lands, so Forest should continue to tap for {G}
-    /// even with Blood Moon on the battlefield.
+    /// Forest's Basic supertype excludes it from Blood Moon. It keeps the
+    /// intrinsic {T}: Add {G} granted by its Forest type (CR 305.6).
     /// </summary>
     [Fact]
     public void BasicLand_UnderBloodMoon_Unchanged()
@@ -143,24 +126,14 @@ public class BloodMoonTests
     }
 
     /// <summary>
-    /// Lifecycle: when Blood Moon leaves the battlefield, the Layer 4
-    /// effect is unregistered and previously-affected nonbasic lands
-    /// recover their printed mana abilities (CR 613.1d effect no longer
-    /// applies → subtypes revert to printed → CR 305.6 override no
-    /// longer fires).
+    /// When Blood Moon leaves the battlefield, its layer 4 effect ends.
+    /// Bayou's Forest and Swamp types again give it green and black mana
+    /// abilities (CR 613.1d, 305.6).
     /// </summary>
     [Fact]
-    public void NonbasicLand_AfterBloodMoonLeaves_RegainsPrintedAbilities()
+    public void NonbasicLand_AfterBloodMoonLeaves_RegainsIntrinsicAbilities()
     {
-        var bayou = new Land(
-            "Bayou",
-            supertypes: null,
-            subtypes: new[] { CardSubtype.Forest, CardSubtype.Swamp });
-        bayou.SetOwner(_alice);
-        bayou.SetController(_alice);
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("G")));
-        bayou.AddAbility(new ManaAbility(bayou, _alice, ManaCost.Parse("B")));
-        _zones.MoveCard(bayou, ZoneType.Library, ZoneType.Battlefield, _alice);
+        var bayou = (Permanent)_game.Place(_alice, "Bayou");
 
         var bloodMoon = (Enchantment)_game.Game.CreateCard(_alice, "Blood Moon");
         _zones.MoveCard(bloodMoon, ZoneType.Library, ZoneType.Battlefield, _alice);
@@ -175,7 +148,7 @@ public class BloodMoonTests
         _zones.MoveCard(bloodMoon, ZoneType.Battlefield, ZoneType.Graveyard);
 
         var restored = EffectiveManaAbilities.For(bayou, _effects, _alice);
-        restored.Should().HaveCount(2, "Layer 4 effect dropped → printed abilities apply");
+        restored.Should().HaveCount(2, "Forest and Swamp each give Bayou one ability");
         restored.Should().Contain(a => a.ManaGenerated.Green == 1);
         restored.Should().Contain(a => a.ManaGenerated.Black == 1);
         restored.Should().NotContain(a => a.ManaGenerated.Red == 1);

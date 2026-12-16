@@ -331,3 +331,24 @@ Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Tests	class	CardData.Deflec
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.HangGuardTests	-	#6198: checks the bound and hang diagnostics
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.WallClockInTestsGuardTests	-	#6198: verifies the scan recognises the shared bound
 scripts/banned-api-baseline.py	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer
+Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 605.3a: wire selection, stale source and recovery
+Majik.Core.Api/Priority*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 605.3a: derived mana at priority
+Majik.Core.Api/OfferedPriorityActions.cs	Majik.Bot.Tests	class	Search.LegalActionEnumeratorTests	-	#6199: CR 605.3a: bot branches and payable spells
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current types in payment and priority
+Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourceSearchTests	-	#6199: CR 601.2g: ordered costs and available resources
+Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
+Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
+Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current mana colours in the client snapshot
+Majik.Core/CardData/OracleManaBinder.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: basic deck shells with and without a basic type
+Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: both basic-land binders use the same printed-mana fallback
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.BloodMoonTests	0.1	#6287: one ability per basic type before and after a type change
+Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.BloodMoonTests	0.1	#6287: typed duals acquire exactly one ability per subtype
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/CopyEffects.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
+Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana

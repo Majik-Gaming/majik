@@ -92,8 +92,7 @@ public static class CanyonSloughFactory
         // {T}: Add {B} or {R}. CR 605.1 — two mana abilities (no stack).
         // One ManaAbility per produced colour.
         // ----------------------------------------------------------------
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("B")));
-        land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("R")));
+        Majik.Core.Effects.EffectiveManaAbilities.AttachPrintedTypes(land, owner);
 
         // ----------------------------------------------------------------
         // Cycling {2}. CR 702.32 — "{2}, Discard this card: Draw a card."

@@ -25,7 +25,7 @@ public sealed class EntersAsCopyPoolGuardTests
     [
         "Altered Ego", "Auton Soldier", "Callidus Assassin", "Colossal Clone Master", "Copycrook",
         "Dack's Duplicate", "Dominion Saboteur", "Estrid's Invocation", "Evil Twin", "Flesh Duplicate",
-        "Gigantoplasm", "Hulking Metamorph", "Imposter Mech", "Lazotep Convert", "Machine God's Effigy",
+        "Gigantoplasm", "Hulking Metamorph", "Imposter Mech", "Lazotep Convert",
         "Mercurial Pretender", "Mocking Doppelganger", "Moritte of the Frost", "Omni-Changeling",
         "Phantasmal Image", "Pirated Copy", "Progenitor Mimic", "Sakashima of a Thousand Faces",
         "Sakashima the Impostor", "Superior Spider-Man", "Undercover Operative", "Vesuvan Doppelganger",

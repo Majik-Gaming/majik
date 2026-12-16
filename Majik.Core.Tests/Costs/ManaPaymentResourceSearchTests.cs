@@ -585,7 +585,7 @@ public sealed class ManaPaymentResourceSearchTests(ITestOutputHelper output)
             plain = plain.PayPhyrexian(Array.Empty<ManaColor>());
 
             var options = board.Select(card => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
-                    .Where(ManaPaymentResolver.CouldActivateInSequence)
+                    .Where(a => ManaPaymentResolver.CouldActivateInSequence(a, alice))
                     .SelectMany(a => ProjectedManaAbility.For(a, null, includeFeeders: true, demand: plain.MaximumManaPayment))
                     .ToList())
                 .Where(group => group.Count > 0).ToList();
