@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[Trait("NotAGuard", "plays private games; the reflection walks the objects of one fork")]
 public sealed class PrivateGameThroughFacadeTests
 {
     [Theory]
