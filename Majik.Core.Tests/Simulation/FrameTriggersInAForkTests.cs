@@ -72,7 +72,7 @@ public sealed class FrameTriggersInAForkTests
         ["LandEntersUnderYourControl"] = new(new TriggerDef.LandEntersUnderYourControl(), Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
-        ["CombatDamageToAnOpponent"] = new(new TriggerDef.CombatDamageToAnOpponent(), new EffectDef.DealThatMuchToEachOtherOpponent(),
+        ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
@@ -313,6 +313,85 @@ public sealed class FrameTriggersInAForkTests
     {
         using var scope = game.EnterScope();
         return Of(game, original).GetEffectivePower();
+    }
+
+    // #6296. A hand-written factory must carry the same program as the printed line (CR 603.3).
+    [Theory]
+    [InlineData("Adventuring Gear", 4)]
+    [InlineData("Dauntless Veteran", 3)]
+    [InlineData("Honored Crop-Captain", 3)]
+    [InlineData("Oliphaunt", 4)]
+    public async Task FactoryTrigger_ResolvesInBothCopiesAndInTheGame(string name, int power)
+    {
+        using var live = Game();
+        live.SetTurn(live.Alice);
+        var source = (Permanent)live.Place(live.Alice, name);
+        var bears = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+        if (name == "Adventuring Gear")
+        {
+            source.AttachTo(bears);
+            live.Enter(live.Alice, "Forest");
+        }
+        else
+        {
+            LiveAttack.Declare(live.Alice, live.Bob, source, bears);
+            await Evaluate(live, new CreatureAttacksEvent(source, live.Bob));
+        }
+
+        Assert.Equal(1, live.Services.Triggers.PendingCount);
+        var agents = new Agents();
+        var waiting = Copy(live.Game, supplied: true, agents);
+        if (name == "Oliphaunt")
+        {
+            live.Script(live.Alice).QueueTargets([bears]);
+            agents.BySeat[waiting.Game.Players[0].Id].QueueTargets([Of(waiting.Game, bears)]);
+        }
+        await StackAsync(live);
+        Assert.Equal(1, live.Services.Stack.Count);
+        var stacked = Copy(live.Game, supplied: true);
+        var before = Fingerprint(live.Game);
+        foreach (var copy in new[] { waiting, stacked })
+        {
+            copy.State.StackCopyIssues.Should().BeEmpty();
+            copy.State.OccurrenceIssues.Should().BeEmpty();
+            await DriveAsync(copy);
+            Assert.Equal(power, PowerOf(copy.Game, bears));
+            Assert.Equal(before, Fingerprint(live.Game));
+        }
+        await DriveAsync(live);
+        Assert.Equal(power, PowerOf(live.Game, bears));
+    }
+
+    // CR 603.3a, 603.3d, 608.2b. The shared selector reads the controller in the game resolving
+    // the firing. Only the child loses the chosen creature, so only its trigger has no legal target.
+    [Fact]
+    public async Task YourCreature_IsRecheckedInTheForkThatChangedControl()
+    {
+        using var live = Game();
+        live.Place(live.Alice, "Eidolon of Inspiration");
+        var bears = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+        live.Script(live.Alice).QueueTargets([bears]);
+        await Evaluate(live, new StepStartedEvent(StepStateType.BeginningOfCombat, live.Alice));
+        await StackAsync(live);
+
+        var fork = Copy(live.Game, supplied: true);
+        var child = Copy(fork.Game, supplied: true);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = Assert.IsType<TriggeredAbility>(copy.Game.Services.Stack.Top);
+            Assert.Same(Of(copy.Game, bears), Assert.Single(Assert.Single(firing.ChosenTargets)));
+        }
+        using (child.Game.EnterScope())
+            child.Game.Services.Effects.Register(ControlEffects.Gain(Of(child.Game, bears), child.Game.Players[1]));
+        await DriveAsync(child);
+        Assert.Same(child.Game.Players[1], Of(child.Game, bears).Controller);
+        Assert.Equal(2, PowerOf(child.Game, bears));
+        await DriveAsync(fork);
+        Assert.Equal(4, PowerOf(fork.Game, bears));
+        Assert.Equal(2, PowerOf(live.Game, bears));
+        await DriveAsync(live);
+        Assert.Equal(4, PowerOf(live.Game, bears));
     }
 
     [Theory] // CR 603.3d, 115.1, 400.7: a target chosen as it went on the stack is kept, and not asked for again.

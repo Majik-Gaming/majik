@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wandering Musicians	hash	aa99f0e8db238f63	
+Wandering Musicians	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R/W} Creature — Human Bard Ally 2/5
+Wandering Musicians	1	family:triggered(attacks;Whenever ~ attacks^ creatures you control get +1/+0 until end of turn.)	Whenever this creature attacks, creatures you control get +1/+0 until end of turn.

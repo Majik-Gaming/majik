@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swift Warden	hash	fbb1a057cc486e54	
+Swift Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Merfolk Warrior 3/3
+Swift Warden	1	family:flash(this)	Flash
+Swift Warden	2	family:triggered(enters;When ~ enters^ target Merfolk you control gains hexproof until end of turn.)	When this creature enters, target Merfolk you control gains hexproof until end of turn.

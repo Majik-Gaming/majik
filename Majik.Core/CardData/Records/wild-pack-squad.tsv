@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Pack Squad	hash	437c6e16cb046aec	
+Wild Pack Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Mercenary 2/3
+Wild Pack Squad	1	family:triggered(your-step;At the beginning of combat on your turn^ up to one target creature gains first strike and vigilance until end of turn.)	At the beginning of combat on your turn, up to one target creature gains first strike and vigilance until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dire Fleet Poisoner	hash	816c19f3d2a0f608	
+Dire Fleet Poisoner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Pirate 2/2
+Dire Fleet Poisoner	1	family:flash(this)	Flash
+Dire Fleet Poisoner	2	family:combat-keyword(deathtouch)	Deathtouch
+Dire Fleet Poisoner	3	family:triggered(enters;When ~ enters^ target attacking Pirate you control gets +1/+1 and gains deathtouch until end of turn.)	When this creature enters, target attacking Pirate you control gets +1/+1 and gains deathtouch until end of turn.

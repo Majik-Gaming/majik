@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -13,6 +15,15 @@ public abstract partial record EffectDef
         }
 
         public Seq<EffectDef> Steps { get; }
+
+        internal override string? SelfWords => Steps.Select(step => step.SelfWords).FirstOrDefault(words => words is not null);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            var steps = Steps.Select(step => step.SourceIn(writer)).ToArray();
+            return steps.Contains(null) ? null
+                : $"new EffectDef.Sequence(Seq.Of<EffectDef>({string.Join(",\n                ", steps)}))";
+        }
 
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 

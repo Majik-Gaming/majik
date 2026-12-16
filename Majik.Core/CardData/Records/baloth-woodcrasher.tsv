@@ -1,0 +1,4 @@
+card	line	proved by	text
+Baloth Woodcrasher	hash	e088fb710c8080da	
+Baloth Woodcrasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 4/4
+Baloth Woodcrasher	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gets +4/+4 and gains trample until end of turn.)	Landfall — Whenever a land you control enters, this creature gets +4/+4 and gains trample until end of turn.

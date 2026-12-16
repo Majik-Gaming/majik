@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nagao, Bound by Honor	hash	0c3cead886c6daa2	
+Nagao, Bound by Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Samurai 3/3
+Nagao, Bound by Honor	1	family:bushido(1)	Bushido 1
+Nagao, Bound by Honor	2	family:triggered(attacks;Whenever ~ attacks^ Samurai creatures you control get +1/+1 until end of turn.)	Whenever Nagao attacks, Samurai creatures you control get +1/+1 until end of turn.

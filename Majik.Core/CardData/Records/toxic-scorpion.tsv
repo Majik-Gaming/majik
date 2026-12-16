@@ -1,0 +1,5 @@
+card	line	proved by	text
+Toxic Scorpion	hash	80aea1c13109eaaa	
+Toxic Scorpion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Scorpion 1/1
+Toxic Scorpion	1	family:combat-keyword(deathtouch)	Deathtouch
+Toxic Scorpion	2	family:triggered(enters;When ~ enters^ another target creature you control gains deathtouch until end of turn.)	When this creature enters, another target creature you control gains deathtouch until end of turn.

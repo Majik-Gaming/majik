@@ -16,6 +16,6 @@ public static partial class GrenzosRuffians
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}{R}", 2, 2)
         .WithSubtype(CardSubtype.Goblin)
         .WithKeyword("Melee")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageToAnOpponent(),
+        .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent),
             new EffectDef.DealThatMuchToEachOtherOpponent()));
 }

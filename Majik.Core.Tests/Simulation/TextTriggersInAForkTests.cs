@@ -400,7 +400,8 @@ public sealed class TextTriggersInAForkTests
         live.Script(live.Alice).QueueTargets([victim]);
         var peaks = live.Enter(live.Alice, Peaks);
         await StackAsync(live);
-        ((TriggeredAbility)live.Services.Stack.Top!).Program.Should().BeOfType<TriggerProgram.TextProgram>();
+        // The grammar reads this line (#6296): its firing is a frame's, and its target is held the same way.
+        ((TriggeredAbility)live.Services.Stack.Top!).Program.Should().BeOfType<TriggerProgram.FrameProgram>();
         var before = Fingerprint(live.Game);
 
         var agents = new Agents();

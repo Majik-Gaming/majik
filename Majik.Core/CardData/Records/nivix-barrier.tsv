@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nivix Barrier	hash	a9a1bf79d759ed68	
+Nivix Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Illusion Wall 0/4
+Nivix Barrier	1	family:flash(this)	Flash
+Nivix Barrier	2	family:combat-keyword(defender)	Defender
+Nivix Barrier	3	family:triggered(enters;When ~ enters^ target attacking creature gets -4/-0 until end of turn.)	When this creature enters, target attacking creature gets -4/-0 until end of turn.

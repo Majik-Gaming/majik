@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cosmic Spider-Man	hash	86589e8509f8702f	
+Cosmic Spider-Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B}{R}{G} Legendary Creature — Spider Human Hero 5/5
+Cosmic Spider-Man	1	family:combat-keyword(flying;first strike;trample;lifelink;haste)	Flying, first strike, trample, lifelink, haste
+Cosmic Spider-Man	2	family:triggered(your-step;At the beginning of combat on your turn^ other Spiders you control gain flying^ first strike^ trample^ lifelink^ and haste until end of turn.)	At the beginning of combat on your turn, other Spiders you control gain flying, first strike, trample, lifelink, and haste until end of turn.

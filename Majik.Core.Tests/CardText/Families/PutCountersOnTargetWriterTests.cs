@@ -93,12 +93,13 @@ public sealed class PutCountersOnTargetWriterTests
         write.Should().Throw<NotSupportedException>();
     }
 
+    // #6296 — a trigger that is not the creature's own is the triggered frame's to write, and exactly one writer takes it.
     [Fact]
-    public void AnotherTrigger_HasNoWriter()
+    public void AnotherTrigger_IsWrittenAsTheTriggeredFrame()
     {
-        var write = () => DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
+        var source = DefinitionSource.Write(Hand(Put(1, when: new TriggerDef.LandEntersUnderYourControl())));
 
-        write.Should().Throw<NotSupportedException>();
+        source.Should().Contain("new TriggerDef.LandEntersUnderYourControl()");
     }
 
     [Fact]
@@ -210,12 +211,14 @@ public sealed class PutCountersOnTargetWriterTests
     }
 
     [Fact]
-    public void ANoncreatureSource_IsRefused()
+    public void ANoncreatureSource_IsNotTheCountersFamilys_AndTheTriggeredFrameReadsIt()
     {
+        const string line = "When this Aura enters, put a +1/+1 counter on target creature.";
         var row = Row("Zz Fixture Aura", typeLine: "Enchantment — Aura", cost: "{1}{G}", power: null, toughness: null,
-            text: "Enchant creature\nWhen this Aura enters, put a +1/+1 counter on target creature.");
+            text: "Enchant creature\n" + line);
 
-        Refused(row).Should().NotBeEmpty();
+        new PutCountersOnTargetFamily().Read(row, line).Should().BeNull();
+        new TriggeredLineFamily().Read(row, line).Should().NotBeNull();
     }
 
     [Fact]

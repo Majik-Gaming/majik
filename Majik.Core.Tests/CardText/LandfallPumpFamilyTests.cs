@@ -382,7 +382,8 @@ public sealed class LandfallPumpFamilyTests
     [Fact]
     public void AnotherPumpFrame_HasNoSourceCall()
     {
-        // Another duration, another recipient and a target each leave the writer with no call for them.
+        // Another trigger, another duration and a target the effect does not use leave no writer with a call for them.
+        // The other two are lines the triggered frame reads (#6296), so that writes them.
         var card = DefinitionGenerator.Generate(WriterTestKit.Row("Zz Fixture Plain", "Creature — Dog",
             text: null, cost: "{1}", power: "1", toughness: "1")).Card!;
         var pump = LandfallPumpFamily.Ability(1, 1);
@@ -397,14 +398,22 @@ public sealed class LandfallPumpFamilyTests
                 Seq.Of(TargetSpec.CreaturePermanent)),
             new(pump.When, EffectDef.Pump(new Affected.ThisObject("Zz"), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1))),
         ];
+        var written = new List<int>();
         foreach (var ability in others)
         {
             var other = card with
             {
                 Definition = CardDefinition.Creature("Zz Fixture Plain", "{1}", 1, 1).WithAbility(ability).Build(),
             };
-            var write = () => DefinitionSource.Write(other);
-            write.Should().Throw<NotSupportedException>();
+            try
+            {
+                DefinitionSource.Write(other);
+                written.Add(Array.IndexOf(others, ability));
+            }
+            catch (NotSupportedException)
+            {
+            }
         }
+        written.Should().Equal(3, 4);
     }
 }

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Terror of Mount Velus	hash	96b03ea4e357eabb	
+Terror of Mount Velus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Terror of Mount Velus	1	family:combat-keyword(flying)	Flying
+Terror of Mount Velus	2	family:combat-keyword(double strike)	Double strike
+Terror of Mount Velus	3	family:triggered(enters;When ~ enters^ creatures you control gain double strike until end of turn.)	When this creature enters, creatures you control gain double strike until end of turn.

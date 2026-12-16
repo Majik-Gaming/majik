@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blister Beetle	hash	1d6b9436945e783e	
+Blister Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Insect 1/1
+Blister Beetle	1	family:triggered(enters;When ~ enters^ target creature gets -1/-1 until end of turn.)	When this creature enters, target creature gets -1/-1 until end of turn.

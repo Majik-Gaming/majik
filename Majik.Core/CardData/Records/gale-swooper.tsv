@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gale Swooper	hash	344fa804663b2b67	
+Gale Swooper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Griffin 3/2
+Gale Swooper	1	family:combat-keyword(flying)	Flying
+Gale Swooper	2	family:triggered(enters;When ~ enters^ target creature gains flying until end of turn.)	When this creature enters, target creature gains flying until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vulture, Scheming Scavenger	hash	323ae63018240736	
+Vulture, Scheming Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U/B} Legendary Creature — Human Artificer Villain 4/6
+Vulture, Scheming Scavenger	1	family:combat-keyword(flying)	Flying
+Vulture, Scheming Scavenger	2	family:triggered(attacks;Whenever ~ attacks^ other Villains you control gain flying until end of turn.)	Whenever Vulture attacks, other Villains you control gain flying until end of turn.

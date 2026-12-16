@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devoted Paladin	hash	ab455c1190a301c1	
+Devoted Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Orc Knight 4/4
+Devoted Paladin	1	family:triggered(enters;Beacon of Hope — When ~ enters^ creatures you control get +1/+1 and gain vigilance until end of turn.)	Beacon of Hope — When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.

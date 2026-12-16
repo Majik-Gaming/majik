@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eidolon of Inspiration	hash	dc0b04fad5a04201	
+Eidolon of Inspiration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment Creature — Spirit 2/2
+Eidolon of Inspiration	1	family:triggered(your-step;At the beginning of combat on your turn^ target creature you control gets +2/+0 until end of turn.)	At the beginning of combat on your turn, target creature you control gets +2/+0 until end of turn.

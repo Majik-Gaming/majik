@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arborea Pegasus	hash	2c3edfc530642a3b	
+Arborea Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Pegasus 2/3
+Arborea Pegasus	1	family:combat-keyword(flying)	Flying
+Arborea Pegasus	2	family:triggered(enters;When ~ enters^ target creature gets +1/+1 and gains flying until end of turn.)	When this creature enters, target creature gets +1/+1 and gains flying until end of turn.

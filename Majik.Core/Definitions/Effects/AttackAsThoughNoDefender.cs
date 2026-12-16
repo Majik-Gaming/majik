@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
@@ -21,6 +22,11 @@ public abstract partial record EffectDef
         }
 
         public Affected Who { get; }
+
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Who.SourceIn(writer) is { } who ? $"new EffectDef.AttackAsThoughNoDefender({who})" : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 

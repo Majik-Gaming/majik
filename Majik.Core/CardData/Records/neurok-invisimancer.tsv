@@ -1,0 +1,5 @@
+card	line	proved by	text
+Neurok Invisimancer	hash	9140ccd0fbadf7b5	
+Neurok Invisimancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Human Wizard 2/1
+Neurok Invisimancer	1	family:blocking-restriction(unblockable)	This creature can't be blocked.
+Neurok Invisimancer	2	family:triggered(enters;When ~ enters^ target creature can't be blocked this turn.)	When this creature enters, target creature can't be blocked this turn.

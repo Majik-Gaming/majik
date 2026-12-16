@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Pegasus	hash	0875f74ba2b8fee7	
+Phyrexian Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Phyrexian Pegasus 2/2
+Phyrexian Pegasus	1	family:combat-keyword(flying)	Flying
+Phyrexian Pegasus	2	family:triggered(attacks;Whenever ~ attacks^ another target attacking creature without flying gains flying until end of turn.)	Whenever this creature attacks, another target attacking creature without flying gains flying until end of turn.

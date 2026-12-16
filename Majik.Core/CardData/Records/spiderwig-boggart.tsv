@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spiderwig Boggart	hash	2812d4e9e4e9b702	
+Spiderwig Boggart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Goblin Shaman 2/2
+Spiderwig Boggart	1	family:triggered(enters;When ~ enters^ target creature gains fear until end of turn.)	When this creature enters, target creature gains fear until end of turn.

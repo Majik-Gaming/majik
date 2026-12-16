@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -9,6 +10,9 @@ public abstract partial record EffectDef
     /// text makes a shield. The source that has left, or is a new object since, is not named (CR 400.7).</summary>
     public sealed record Regenerate(Affected Who) : EffectDef
     {
+        internal override string? SelfWords => Who.SelfWords;
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Who.SourceIn(writer) is { } who ? $"new EffectDef.Regenerate({who})" : null;
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override BotIntent Intent => BotIntent.Protection;
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geyser Glider	hash	16265eb5a3409ac5	
+Geyser Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Elemental Beast 4/4
+Geyser Glider	1	family:triggered(land-enters;Landfall — Whenever a land you control enters^ ~ gains flying until end of turn.)	Landfall — Whenever a land you control enters, this creature gains flying until end of turn.

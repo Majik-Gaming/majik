@@ -31,7 +31,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     private static readonly string[] Unlocked =
     [
         "Araba Mothrider", "Battle-Mad Ronin", Retainer, "Inner-Chamber Guard", Avenger, "Kitsune Blademaster",
-        "Kuro's Taken", "Mothrider Samurai", "Nezumi Ronin", "Ronin Cavekeeper", "Ronin Houndmaster",
+        "Kuro's Taken", "Mothrider Samurai", "Nagao, Bound by Honor", "Nezumi Ronin", "Ronin Cavekeeper", "Ronin Houndmaster",
         "Samurai Enforcers", "Silverstorm Samurai", "Sokenzan Spellblade",
     ];
 

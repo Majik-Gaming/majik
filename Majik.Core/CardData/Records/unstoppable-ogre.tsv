@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unstoppable Ogre	hash	2e6c932ade667042	
+Unstoppable Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact Creature — Ogre Warrior 4/1
+Unstoppable Ogre	1	family:triggered(enters;When ~ enters^ target creature can't block this turn.)	When this creature enters, target creature can't block this turn.

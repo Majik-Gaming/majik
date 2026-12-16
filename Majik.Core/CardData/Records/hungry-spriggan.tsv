@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hungry Spriggan	hash	5be15b1ea19a2f3a	
+Hungry Spriggan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Goblin Warrior 1/1
+Hungry Spriggan	1	family:combat-keyword(trample)	Trample
+Hungry Spriggan	2	family:triggered(attacks;Whenever ~ attacks^ it gets +3/+3 until end of turn.)	Whenever this creature attacks, it gets +3/+3 until end of turn.

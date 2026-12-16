@@ -186,20 +186,22 @@ public sealed partial class CombatRestrictionProofTests
     {
         var twoPart = FamilyCards.PoolLines().SelectMany(card => card.Lines
             .Select(line => (card.Card, Line: line, Reading: Family.Read(card.Card, line.RecordText))))
-            .Where(l => l.Reading is not null && Proof.PartitionOf(l.Reading) is Beside or CombatRestrictionThisTurnFamily.AnimationPartition)
+            .Where(l => l.Reading is not null && Proof.PartitionOf(l.Reading) is Beside
+                or CombatRestrictionThisTurnFamily.AnimationPartition or CombatRestrictionThisTurnFamily.LandAnimationPartition)
             .ToArray();
-        twoPart.Select(l => l.Card.Name).Should().Contain(["Dimir Keyrune", .. CombatRestrictionSpellsInAGameTests.Activations]);
+        twoPart.Select(l => l.Card.Name).Should().Contain(["Dimir Keyrune", "Creeping Tar Pit", .. CombatRestrictionSpellsInAGameTests.Activations]);
         foreach (var (card, line, reading) in twoPart)
         {
             FamilyRegistry.LineFamilies.Where(family => family.Read(card, line.RecordText) is not null)
                 .Should().ContainSingle(line.RecordText).Which.Should().BeOfType<CombatRestrictionThisTurnFamily>();
-            var animation = Proof.PartitionOf(reading!) == CombatRestrictionThisTurnFamily.AnimationPartition;
+            var animation = Proof.PartitionOf(reading!) is CombatRestrictionThisTurnFamily.AnimationPartition
+                or CombatRestrictionThisTurnFamily.LandAnimationPartition;
             var effect = Family.DefineSpell(reading!)?.Effect ?? ((ActivatedAbilityDef)Family.Define(reading!)!.Value.Single()).Effect;
             (((EffectDef.Sequence)effect).Steps[0] is EffectDef.AnimateSelf).Should().Be(animation, line.RecordText);
         }
 
         using var game = new TestGame();
-        foreach (var name in CombatRestrictionSpellsInAGameTests.Activations.Append("Dimir Keyrune"))
+        foreach (var name in CombatRestrictionSpellsInAGameTests.Activations.Concat(["Dimir Keyrune", "Creeping Tar Pit"]))
             game.Place(game.Alice, name).Abilities.OfType<ActivatedAbility>()
                 .Should().ContainSingle(name);
     }

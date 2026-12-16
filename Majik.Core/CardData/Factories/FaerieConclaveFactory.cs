@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///       (CR 613.1c — "It's still a land").
 ///     - Layer 7b (<see cref="FaerieConclaveBecomesPTEffect"/>) — set-base
 ///       P/T 1/1 (CR 613.7b). Mirrors the
-///       <see cref="MutavaultBecomesPTEffect"/> / <see cref="CreepingTarPitBecomesPTEffect"/>
+///       <see cref="MutavaultBecomesPTEffect"/>
 ///       / <see cref="HiveOfTheEyeTyrantBecomesPTEffect"/> pattern:
 ///       Faerie Conclave is a <see cref="Land"/> runtime instance, so the
 ///       P/T is recorded for inspection but does not surface through
@@ -198,7 +198,6 @@ public sealed class FaerieConclaveAnimateEffect : ContinuousEffect
 /// effect recording the 1/1 the manland turns into. Same "Land runtime
 /// instance" shim posture as
 /// <see cref="MutavaultBecomesPTEffect"/> /
-/// <see cref="CreepingTarPitBecomesPTEffect"/> /
 /// <see cref="HiveOfTheEyeTyrantBecomesPTEffect"/>:
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a
 /// plain <see cref="PermanentCharacteristics"/> with no P/T fields, so
