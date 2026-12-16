@@ -698,7 +698,7 @@ Card.HasType(CardType)	CardData/Factories/DefileFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/DefileFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/DefileFactory.cs	1
 non-static card lambda	CardData/Factories/DefileFactory.cs	2
-non-static card lambda	CardData/Factories/DeflectingPalmFactory.cs	3
+non-static card lambda	CardData/Factories/DeflectingPalmFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/DeliberateFactory.cs	1
 non-static card lambda	CardData/Factories/DeliberateFactory.cs	1
 non-static card lambda	CardData/Factories/DemandAnswersFactory.cs	2
