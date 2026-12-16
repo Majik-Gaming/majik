@@ -1,6 +1,7 @@
 using System.Reflection;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -156,6 +157,64 @@ public sealed class SeatForkGuardTests
             handles = made!;
             return copy!;
         }
+    }
+
+    /// <summary>CR 400.7, 406.3, 506, 603.7, 607.2a — a face-down object has another name in the fork, whatever it was
+    /// before, and all that refers to it in public does so by that name: the turn's entries, its attack, an effect and
+    /// a delayed trigger on it, and the permanent it was exiled with.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhatRefersToAFaceDownObjectFindsIt(bool hasBeenInAHand)
+    {
+        using var live = new TestGame(bob: new(Deck: ["Grizzly Bears", "Forest", "Swamp"]));
+        using var scope = live.Game.EnterScope();
+        live.SetTurn(live.Bob);
+        var zones = live.Services.Zones;
+        if (hasBeenInAHand)
+        {
+            var moved = live.Bob.Zones.Library.CardsView[0];
+            zones.MoveCard(moved, ZoneType.Library, ZoneType.Hand, live.Bob);
+            zones.MoveCard(moved, ZoneType.Hand, ZoneType.Library);
+            SeatForkNoninterferenceTests.Reorder(live.Bob, [.. Enumerable.Range(0, 3)
+                .OrderBy(i => live.Bob.Zones.Library.CardsView[i] == moved ? 0 : 1)]);
+        }
+        var manifest = ManifestEffect.Resolve(live.Bob, zones)!;
+        live.AddMana(live.Bob, "G");
+        Assert.True(await live.CastAsync(live.Bob, live.Place(live.Bob, "Giant Growth", ZoneType.Hand), manifest));
+        await live.ResolveAsync();
+        // "When target creature is put into your graveyard from the battlefield this turn, return that card to the battlefield."
+        var saffi = (Permanent)live.Place(live.Bob, "Saffi Eriksdotter");
+        Assert.True(await live.ActivateAsync(live.Bob, saffi.Abilities.OfType<ActivatedAbility>().Single(), manifest));
+        await live.ResolveAsync();
+        var courier = (Creature)live.Place(live.Bob, "Bomat Courier");
+        live.Game.BeginCombat(live.Bob).DeclareAttackers([new(manifest, live.Alice), new(courier, live.Alice)]);
+        live.Services.EventBus.Publish(new CreatureAttacksEvent(manifest, live.Alice));
+        live.Services.EventBus.Publish(new CreatureAttacksEvent(courier, live.Alice));
+        while (live.Services.Triggers.PendingCount > 0 || live.Services.Stack.Count > 0) await live.ResolveAsync();
+        var exiled = Assert.Single(live.Bob.Zones.Exile.CardsView);
+
+        var plan = new SeatForkPlan(live.Alice, live.Bob.Zones.Library.CardsView.Append(manifest).Append(exiled)
+            .ToDictionary(card => card, _ => "Elvish Mystic"));
+        Assert.True(SandboxGame.TryFromSeat(live.Players, plan, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            out var made, out var names, out var refusal, liveStack: live.Services.Stack, liveTurnState: live.Services.TurnState), refusal.ToString());
+        var (copy, bob) = (made!, made!.Game.Players[1]);
+        var target = Assert.IsType<ManifestedCreature>(names!.CopyOf(manifest));
+        Assert.Contains(target, bob.Zones.Battlefield.CardsView);
+        Assert.NotEqual(manifest.Ref.CardId, target.Ref.CardId);
+        Assert.Equal(1, target.Ref.Incarnation);
+        Assert.True(copy.Game.Services.TurnState.DidEnterThisTurn(target));
+        Assert.Equal(target.Ref, copy.Game.Combat!.AttackOf(target)!.Attacker);
+        Assert.Same(copy.Game.Players[0], copy.Game.Combat.DefendingPlayerOf(target));
+        Assert.Equal(5, target.GetEffectivePower());
+        var source = Assert.IsAssignableFrom<Creature>(names.CopyOf(courier));
+        Assert.Same(Assert.Single(bob.Zones.Exile.CardsView), Assert.Single(copy.Game.ExileLinks.Of(source.Ref)));
+
+        using (copy.Game.EnterScope()) copy.Game.Services.Zones.MoveCard(target, ZoneType.Battlefield, ZoneType.Graveyard);
+        Assert.Contains(bob.Zones.Graveyard.CardsView, card => card.Name == "Elvish Mystic");
+        using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+        Assert.Contains(bob.Zones.Battlefield.CardsView, card => card.Name == "Elvish Mystic");
+        Assert.Contains(manifest, live.Bob.Zones.Battlefield.CardsView);
     }
 
     [Fact]
