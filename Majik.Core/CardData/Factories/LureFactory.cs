@@ -31,8 +31,8 @@ namespace Majik.Core.CardData.Factories;
 ///   613.6e). The granted marker is the SAME keyword that Breaker of Armies
 ///   carries as a printed <see cref="Majik.Core.Abilities.KeywordAbility"/>, so
 ///   <see cref="Majik.Core.Combat.CombatAbilities.MustBeBlockedByAllAble"/>
-///   reads it through <c>Compute(...).Keywords</c> and the must-block overload
-///   of <c>CombatValidator.IsValidBlockDeclaration</c> enforces it (CR 509.1c).
+///   reads it through <c>Compute(...).Keywords</c> and <see cref="Majik.Core.Combat.BlockRequest"/>
+///   enforces it at declare blockers (CR 509.1c).
 ///
 /// ## Lifecycle
 ///

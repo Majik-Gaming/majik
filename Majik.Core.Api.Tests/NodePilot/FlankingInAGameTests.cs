@@ -2,7 +2,10 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.TestSupport;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -36,6 +39,20 @@ public sealed class FlankingInAGameTests
         fought.DealtBy(first, attacker).Should().Be(1);
         fought.DealtBy(second, attacker).Should().Be(0);
         fought.DealtBy(immune, attacker).Should().Be(2);
+    }
+
+    [Fact]
+    public void Flanking_FromAnAttachedGrantIsOneInstance_CR702_25b()
+    {
+        using var game = new TestGame();
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, "Lure");
+        aura.AttachTo(bears);
+        var effects = game.Services.Effects;
+
+        effects.Register(AbilityEffects.AttachedHas(aura, GrantedAbility.Keyword(Flanking.Keyword)));
+
+        effects.CountKeywordInstances(bears, Flanking.Keyword).Should().Be(1);
     }
 
     [Fact]

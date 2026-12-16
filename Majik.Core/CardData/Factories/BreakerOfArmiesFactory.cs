@@ -19,8 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///   represented as a <see cref="KeywordAbility"/> marker
 ///   (<c>"MustBeBlockedByAllAble"</c>), queried at declare-blockers by
 ///   <see cref="Majik.Core.Combat.CombatAbilities.MustBeBlockedByAllAble"/>
-///   and enforced by the must-block overload of
-///   <c>CombatValidator.IsValidBlockDeclaration</c>. Every untapped creature
+///   and enforced at declare blockers by <see cref="Majik.Core.Combat.BlockRequest"/>. Every untapped creature
 ///   the defending player controls that <em>can legally</em> block this
 ///   attacker (not tapped, not evasion-exempt, no "can't block" / protection
 ///   wall) is forced to block it (CR 509.1g). This is a block
@@ -62,8 +61,8 @@ public static class BreakerOfArmiesFactory
         // "All creatures able to block this creature do so" (CR 509.1c).
         // Represented as a KeywordAbility marker with keyword
         // "MustBeBlockedByAllAble". Enforced at block-declaration time by
-        // CombatValidator's must-block overload, which forces every
-        // defending creature able to legally block this attacker to do so.
+        // BlockRequest, which requires every defending creature able to
+        // legally block this attacker to do so.
         // ----------------------------------------------------------------
         card.AddAbility(new KeywordAbility(
             "MustBeBlockedByAllAble",

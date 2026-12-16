@@ -242,7 +242,7 @@ internal static class LiveDefinition
                     // A grant with an attached ability object can already be in the seed.
                     var numberedTrigger = Abilities.KeywordTriggers.RequiresValue(keyword.Name)
                         || BloodthirstReplacement.IsKeyword(keyword.Name);
-                    if (numberedTrigger || keyword.Name.Equals(Combat.Flanking.Keyword, StringComparison.OrdinalIgnoreCase))
+                    if (numberedTrigger || GrantedAbility.IsCountedByInstance(keyword.Name))
                         chars.Keywords.AddInstance(keyword.Name);
                     else
                         chars.Keywords.Add(keyword.Name);
