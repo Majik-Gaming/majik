@@ -73,6 +73,28 @@ public sealed partial class UnleashEntryInAGameTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task BloodthirstAndUnleashBothApplyInEitherOrder(int first)
+    {
+        using var game = new TestGame();
+        var attacker = game.Place(game.Alice, "Grizzly Bears");
+        BloodthirstLinesInAGameTests.Deal(game, attacker, game.Bob, 1, combat: true);
+        var card = (Permanent)game.Place(game.Alice, Cackler, ZoneType.Graveyard);
+        card.AddAbility(BloodthirstReplacement.Marker(card, game.Alice, 2));
+        var choices = Choices(game);
+        var script = game.Script(game.Alice);
+        script.QueueReplacementOrder(first);
+        script.QueueYesNo(true);
+
+        await Enter(game, card, game.Alice);
+
+        Assert.Equal(3, CountersOn(card));
+        Assert.Single(choices);
+        Assert.Equal(2, Assert.Single(script.ReplacementOrdersAsked).Count);
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
