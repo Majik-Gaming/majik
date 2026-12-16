@@ -5,6 +5,7 @@ using Majik.Core.Effects;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -13,6 +14,13 @@ public abstract partial record EffectDef
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
     public sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
     {
+        internal override string? SelfWords => Who.SelfWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
+            ? writer.Using("Majik.Core.Counters", $"new EffectDef.PutCounters({who}, "
+                + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)})")
+            : null;
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override Cards.BotIntent Intent =>

@@ -7,12 +7,14 @@ namespace Majik.Core.CardText;
 /// <summary>C# source for target specs made of the typed battlefield terms supported by definition writers.</summary>
 internal static class TargetSpecSource
 {
-    internal static string? TryWrite(TargetSpec spec)
+    /// <param name="spec">The target spec.</param>
+    /// <param name="filters">The writer of its filter, for a family that spells more terms than the battlefield ones here.</param>
+    internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters = null)
     {
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec is not { Filter: ZoneSelector { Zone: ZoneType.Battlefield } selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
-            || WriteFilter(selector.Filter) is not { } filter) return null;
+            || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
         try

@@ -1,0 +1,72 @@
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+
+namespace Majik.Core.CardText.Families;
+
+// The C# of the frame, for a generated definition (#6076): each term is spelled or the whole frame is not written.
+public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
+{
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is TriggeredAbilityDef frame && IsOwn(frame) ? Write(frame, cardName) : null;
+
+    // The frames this family defines are the ones its own line reads back to, and no other: an older family's frame names
+    // the source by no word, so its line is not one the grammar reads.
+    private static bool IsOwn(TriggeredAbilityDef frame)
+    {
+        try
+        {
+            return FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static string? SelfOfFrame(TriggeredAbilityDef frame) => frame.When switch
+    {
+        TriggerDef.EntersSelf t => t.PrintedReference,
+        TriggerDef.DiesSelf t => t.PrintedReference,
+        TriggerDef.AttacksSelf t => t.PrintedReference,
+        TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
+        TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
+        TriggerDef.CombatDamageSelf t => t.PrintedReference,
+        _ => frame.Effect.SelfWords,
+    };
+
+    private static AbilitySourceCall? Write(TriggeredAbilityDef frame, string cardName)
+    {
+        var writer = new DefinitionSourceWriter(cardName);
+        if (Trigger(frame.When, writer) is not { } when || frame.Effect.SourceIn(writer) is not { } effect) return null;
+
+        var targets = new List<string>(frame.Targets.Count);
+        foreach (var target in frame.Targets)
+        {
+            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            targets.Add(source);
+        }
+        if (targets.Count > 0)
+            writer.Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
+
+        var rest = targets.Count == 0 ? "" : $",\n            Seq.Of({string.Join(", ", targets)})";
+        var word = frame.Word is null ? "" : $"\n        {{ Word = {DefinitionLiterals.Literal(frame.Word)} }}";
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new TriggeredAbilityDef({when},\n            {effect}{rest}){word})", [.. writer.Namespaces]);
+    }
+
+    private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
+    {
+        TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksSelf t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.LandEntersUnderYourControl => "new TriggerDef.LandEntersUnderYourControl()",
+        TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
+            + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
+        TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
+            ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
+        TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
+        _ => null,
+    };
+}

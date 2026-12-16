@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// that name the source replaced by the mark (CR 201.5) and each comma written "^", since a record's proofs are separated
 /// by commas. The words themselves are <see cref="LineReading.Self"/>. A line that names its source two ways is not read.
 /// </remarks>
-public sealed class TriggeredLineFamily : WholeLineFamily
+public sealed partial class TriggeredLineFamily : WholeLineFamily
 {
     public const string FamilyName = "triggered";
 
@@ -48,13 +48,18 @@ public sealed class TriggeredLineFamily : WholeLineFamily
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !MayRead(text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+        if (card is null || !MayRead(text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || card.Layout is not (null or "normal")) return null;
         var bare = LineText.Bare(text);
+        // A line of a section (a level, a chapter, a mode) is not an ability the card has as printed (CR 716.2a, 700.2).
+        if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || Render(frame) != bare || Canonical(bare, card) is not var (line, self)) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, bare) is not null) return null;
-        return new(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
+        // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
+        var reading = new LineReading(Name, $"{PartitionOf(frame.When)};{line.Replace(Comma, CitedComma)}", self);
+        return Reread(reading) is null ? null : reading;
     }
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
@@ -63,7 +68,7 @@ public sealed class TriggeredLineFamily : WholeLineFamily
     internal static TriggeredAbilityDef? Frame(LineReading reading) => Reread(reading)?.Frame;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        Frame(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+        Frame(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
 
     private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading)
     {

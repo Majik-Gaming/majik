@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>
@@ -22,4 +24,10 @@ public abstract partial record Affected : IDefinitionData
     /// "the chosen creature"): the effect modifies that object (CR 611.2c), and its power and
     /// toughness count whenever it is a creature this turn (CR 208.3).</summary>
     internal virtual bool OnlyWhileACreature => true;
+
+    /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
+    internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
+
+    /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
+    internal virtual string? SelfWords => null;
 }

@@ -11,13 +11,17 @@ namespace Majik.Core.CardText.Families;
 /// record, the effect one sentence the grammar reads, and the targets are those the sentence names, chosen as the ability
 /// is put on the stack (CR 603.3d). The head ends at the one comma where both halves read whole; two readings of one line
 /// are an error. An intervening "if" (CR 603.4), "may" (CR 603.5) and every other word no record carries leave the line
-/// unread. An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
+/// unread, and so does an X (CR 107.3m). An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
     private static partial Regex Printed();
+
+    // CR 107.3m: an X in a permanent's triggered ability is the X of the spell, which no record carries to it.
+    [GeneratedRegex(@"\bX\b")]
+    private static partial Regex VariableX();
 
     private const string Comma = ", ";
 
@@ -37,6 +41,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
+        if (VariableX().IsMatch(m.Groups["body"].Value)) return null;
 
         var body = m.Groups["body"].Value;
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;

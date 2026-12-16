@@ -1,3 +1,5 @@
+using Majik.Core.CardText;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record Affected
@@ -7,6 +9,10 @@ public abstract partial record Affected
     public sealed record Target(int Slot, bool Distributive = false, ThisObject? JoinedSource = null) : Affected
     {
         internal override bool OnlyWhileACreature => false;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            JoinedSource is null
+            ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})" : null;
 
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {

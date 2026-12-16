@@ -42,6 +42,12 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     ];
 
     /// <summary>The counter's printed name, or null for a kind the family does not read.</summary>
+    /// <summary>The C# that names a counter in a generated definition.</summary>
+    internal static string SourceOf(CounterType counter) =>
+        counter == CounterType.PlusOnePlusOne ? "CounterType." + nameof(CounterType.PlusOnePlusOne)
+        : counter == CounterType.MinusOneMinusOne ? "CounterType." + nameof(CounterType.MinusOneMinusOne)
+        : "CounterType." + string.Concat(counter.Name.Split(' ').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+
     internal static string? NameOf(CounterType counter)
     {
         if (counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne) return counter.Name;

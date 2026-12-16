@@ -153,9 +153,7 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
             || TargetSpecSource.TryWrite(target) is not { } targetSource) return null;
 
         var who = target.Max > 1 ? "new Affected.Target(0, Distributive: true)" : "new Affected.Target(0)";
-        var counter = put.Counter == CounterType.PlusOnePlusOne ? "CounterType." + nameof(CounterType.PlusOnePlusOne)
-            : put.Counter == CounterType.MinusOneMinusOne ? "CounterType." + nameof(CounterType.MinusOneMinusOne)
-            : "CounterType." + string.Concat(put.Counter.Name.Split(' ').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+        var counter = PutCountersEffectFamily.SourceOf(put.Counter);
         var call = $"WithAbility(new TriggeredAbilityDef(new TriggerDef.{shape.Source}(),\n"
             + $"            new EffectDef.PutCounters({who}, {counter}, {DefinitionLiterals.Number(put.Count)}),\n"
             + $"            Seq.Of({targetSource})))";

@@ -1,4 +1,5 @@
 using Majik.Core.Layers;
+using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
 
@@ -31,4 +32,10 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
+
+    /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
+    internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
+
+    /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
+    internal virtual string? SelfWords => null;
 }

@@ -147,6 +147,9 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("• Whenever this creature attacks, it gets +2/+0 until end of turn.")]
     // Another object's name is not a self reference.
     [InlineData("Whenever Somebody Else attacks, it gets +2/+0 until end of turn.")]
+    // CR 107.3m: X is the spell's; no record carries it to a triggered ability.
+    [InlineData("When this creature enters, each creature gets -X/-X until end of turn.")]
+    [InlineData("When this creature enters, target creature gets +X/+0 until end of turn.")]
     public void ALineWithAWordNoRecordCarries_IsNotRead(string line) => Read(line).Should().BeNull();
 
     [Theory]
