@@ -470,16 +470,13 @@ public sealed class GameDriver
     /// starting player").</summary>
     private async Task RunOpeningHandCheckAsync(int startingIndex)
     {
-        var leylineAltCost = new OpeningHandLeylineAlternativeCost(_zoneService, _agents);
-        leylineAltCost.Attach(_eventBus!);
+        var leylineAltCost = new OpeningHandLeylineAlternativeCost(_zoneService, _agents).Attach(_eventBus!);
 
         // Leyline subscribes first → reveals run after Leylines settle.
-        var revealLook4 = new OpeningHandRevealLook4Trigger(_agents, _triggerManager);
-        revealLook4.Attach(_eventBus!);
+        var revealLook4 = new OpeningHandRevealLook4Trigger(_agents, _triggerManager).Attach(_eventBus!);
 
         // Chancellor-style "reveal → add mana at first main phase" riders.
-        var revealAddMana = new OpeningHandRevealAddManaTrigger(_agents, _triggerManager);
-        revealAddMana.Attach(_eventBus!);
+        var revealAddMana = new OpeningHandRevealAddManaTrigger(_agents, _triggerManager).Attach(_eventBus!);
 
         foreach (var seat in ApnapOrdering.Players(_players, _players[startingIndex]))
         {
@@ -487,6 +484,13 @@ public sealed class GameDriver
             await _eventBus!.PublishAsync(
                 new Majik.Core.Events.OpeningHandCheckEvent(seat, snapshot));
         }
+
+        // CR 103.6 — opening hands are looked at once. These subscribers hold
+        // every player's agent, so none stays on the bus, where a copy of the
+        // game would take it.
+        _eventBus!.Unsubscribe(leylineAltCost);
+        _eventBus!.Unsubscribe(revealLook4);
+        _eventBus!.Unsubscribe(revealAddMana);
     }
 
     /// <summary>Main turn loop: SBA → loss check → pick next active seat

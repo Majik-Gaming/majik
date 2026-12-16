@@ -164,8 +164,10 @@ public static class GrantedActivatedAbilities
     private static GrantedAbilityOrigin Origin(string text, ICard from, Permanent bearer, ICard grantedBy, string slot) =>
         new(AsTheBearer(text, from.Name, bearer.Name), from.Name, from.InstanceId, grantedBy.Name, grantedBy.InstanceId)
         {
-            UseKey = $"{grantedBy.InstanceId}:{(grantedBy as Card)?.Ref.Incarnation}:{from.InstanceId}:{(from as Card)?.Ref.Incarnation}:{slot}",
+            UseKey = new(slot, ObjectOf(grantedBy), ObjectOf(from)),
         };
+
+    private static ObjectRef ObjectOf(ICard card) => (card as Card)?.Ref ?? new(card.InstanceId, 0);
 
     /// <summary>CR 201.5 — in a granted ability, the name of the card it came
     /// from means the object that has it.</summary>

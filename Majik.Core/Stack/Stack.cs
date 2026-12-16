@@ -454,7 +454,7 @@ public class Stack
             {
                 if (spell.GiftRecipient is not null && restored.GiftRecipient is null)
                     reasons |= StackCopyReason.UnmappedOperand;
-                spell.CopyTargetsInto(restored, Remap, target => new Target(target.Id, target.TargetType,
+                spell.CopyTargetsInto(restored, (raw, _) => Remap(raw), target => new Target(target.Id, target.TargetType,
                     target is Target { TargetObject: { } raw } ? Remap(raw) : Missing(null)));
             }
             if (shell is Spell { Program: { } program } bound && reasons == StackCopyReason.MissingSpellProgram

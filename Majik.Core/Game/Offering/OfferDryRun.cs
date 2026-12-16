@@ -96,7 +96,7 @@ internal sealed class OfferDryRun
 
         // CR 601.3e / 709.3a / 715.3b — judged on the characteristics of the
         // spell as it would be cast.
-        var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace(_self);
+        var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
 
         if (CastDefinitions.Of(card, _self, alternative, back, _ctx) is not { } definition)

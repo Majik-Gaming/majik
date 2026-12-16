@@ -28,7 +28,7 @@ public static class CastFaces
     /// <summary>CR 712.8 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>
     public static SpellFace? BackFace(ICard card, Player caster) =>
-        card is Card { MdfcState.CastableBackFace: { } back } ? back.SpellFace(caster) : null;
+        card is Card { MdfcState.CastableBackFace: { } back } ? back.SpellFace : null;
 
     /// <summary>
     /// CR 601.3e — whether <paramref name="card"/> may be cast as at least one
@@ -56,7 +56,7 @@ public static class CastFaces
         }
         if (CastConvertedCost.Of(card) is { } converted && Judged(concrete, converted.Face(card), meets)) return true;
         return concrete.MdfcState is { CanCastEitherFace: true, CastableBackFace: { IsLand: false } back }
-            && Judged(concrete, back.SpellFace(caster), meets);
+            && Judged(concrete, back.SpellFace, meets);
     }
 
     private static bool Judged(Card card, SpellFace? face, Func<ICard, bool> meets)

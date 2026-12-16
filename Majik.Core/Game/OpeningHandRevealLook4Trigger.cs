@@ -158,12 +158,12 @@ public sealed class OpeningHandRevealLook4Trigger
                 if (peeked.Count == 0) return;
 
                 // "You may": one of the looked-at cards stays on top, or none
-                // and all four are exiled. Asked of the revealer's agent, and
-                // shown only those cards.
-                var pickAgent = _agents.TryGetValue(you, out var a) ? a : null;
-                ICard? keep = pickAgent != null
+                // and all four are exiled. Asked of the revealer, and shown only
+                // those cards. The resolution names who answers: the trigger
+                // keeps no agent, or a copy of the game would get them with it.
+                ICard? keep = ctx.DecisionsOf(you) is { } decisions
                     ? await Majik.Core.Decisions.EffectQuestions.FromLookedAtAsync(
-                        Majik.Core.Decisions.AgentDecisions.Of(pickAgent), you, ctx.Game, peeked, peeked,
+                        decisions, you, ctx.Game, peeked, peeked,
                         "card to keep on top of your library", ctx.Ct).ConfigureAwait(false)
                     : null;
 

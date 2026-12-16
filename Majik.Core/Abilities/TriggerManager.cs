@@ -437,7 +437,7 @@ public class TriggerManager
 
     // CR 603.2 — the waiting firings that used one of a turn's limited number,
     // with the ledger each was counted on: an undone one gives it back (CR 732.1).
-    private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, string Key, int Turn)> _turnUses = new();
+    private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, AbilityUseKey Key, int Turn)> _turnUses = new();
 
     private static int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? 0;
 
