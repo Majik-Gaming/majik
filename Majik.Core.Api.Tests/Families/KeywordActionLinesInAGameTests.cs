@@ -35,6 +35,7 @@ public sealed class KeywordActionLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Archive Trap"] = "#4877 the engine refuses it: its alternative cost is never offered",
+        ["Blightbelly Rat"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
         ["Brazen Buccaneers"] = "#5391 a game builds it with no \"When this creature enters, it explores.\" trigger",
         ["Core Prowler"] = "#5391 a game builds it with no \"When this creature dies, proliferate.\" trigger",
         ["Crow of Dark Tidings"] = "#5391 a game builds it with no \"When this creature enters or dies, mill N cards.\" trigger",

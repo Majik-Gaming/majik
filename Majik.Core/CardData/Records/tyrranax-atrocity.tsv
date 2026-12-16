@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tyrranax Atrocity	hash	8aa6e40c710ffb84	
+Tyrranax Atrocity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Phyrexian Dinosaur 4/4
+Tyrranax Atrocity	1	family:combat-keyword(haste)	Haste
+Tyrranax Atrocity	2	family:toxic(3)	Toxic 3

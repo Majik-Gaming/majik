@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ichorspit Basilisk	hash	c586d0dcf17dda0a	
+Ichorspit Basilisk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Phyrexian Basilisk 1/3
+Ichorspit Basilisk	1	family:combat-keyword(deathtouch)	Deathtouch
+Ichorspit Basilisk	2	family:toxic(1)	Toxic 1
