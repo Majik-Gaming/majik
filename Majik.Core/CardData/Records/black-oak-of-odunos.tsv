@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Oak of Odunos	hash	5a9acb228fa78bf8	
+Black Oak of Odunos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Treefolk 0/5
+Black Oak of Odunos	1	family:combat-keyword(defender)	Defender
+Black Oak of Odunos	2	family:tap-cost-effect(pump;{B}%2C Tap another untapped creature you control;this;+1/+1)	{B}, Tap another untapped creature you control: This creature gets +1/+1 until end of turn.

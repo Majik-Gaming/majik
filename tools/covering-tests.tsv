@@ -453,3 +453,14 @@ Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	cl
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
+Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing
+Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessInAGameTests	-	#6374: printed groups, control, copy and live assignments
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessInAGameTests	-	#6374: lifetime and fork remapping
+Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: assignment and search read the same amount
+Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessInAGameTests	-	#6374: single and shared assignments
+Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessPromptTests	-	#6374: declaration forecasts and assignment totals
+Majik.Bot/Combat/CombatSearch.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
+Majik.Bot/Search/SearchAgent.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
+Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessReplayTests	-	#6374: saved division and replay budget
+Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
+Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessSourceLossTests	-	#6374: the source dies, leaves or is face down

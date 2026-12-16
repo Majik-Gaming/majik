@@ -40,7 +40,10 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick;
+        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
+            | (Who is Affected.Target && Keywords is [{ Name: "First strike" or "Double strike" or "Flying"
+                or "Lifelink" or "Trample" or "Deathtouch" or "Vigilance" or "Reach" or "Haste" or "Menace" }]
+                ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
 
         internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Telethopter	hash	73ee34fadac24ea6	
+Telethopter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Thopter 3/1
+Telethopter	1	family:tap-cost-effect(grant;Tap an untapped creature you control;this;flying)	Tap an untapped creature you control: This creature gains flying until end of turn.

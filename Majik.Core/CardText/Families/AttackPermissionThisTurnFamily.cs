@@ -4,7 +4,7 @@ using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A mana activation that lets its source attack as though it lacked defender, alone or beside a pump.</summary>
+/// <summary>An activation paid with mana or by tapping permanents (CR 602.2b) that lets its source attack as though it lacked defender, alone or beside a pump.</summary>
 public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "attack-permission-this-turn";
@@ -63,8 +63,7 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
     private static ActivatedAbilityDef? FrameOf(LineReading reading)
     {
         if (reading.Family != FamilyName || reading.Self is not { Length: > 0 } self
-            || reading.Parameters.Split(';') is not [var partition, var mana, var pump, var keywords, var rider]
-            || !ManaCostFamily.IsCost(mana)) return null;
+            || reading.Parameters.Split(';') is not [var partition, var cost, var pump, var keywords, var rider]) return null;
 
         const string permission = AttackPermissionEffectFamily.Words;
         var effect = (partition, pump, keywords) switch
@@ -77,7 +76,7 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
         if (effect is null) return null;
         // The citation keeps the self words even when they are the card's printed name (CR 201.5).
         var host = new CardEntity { Name = self, TypeLine = "Creature" };
-        var line = $"{mana}: {effect}." + (rider.Length == 0 ? "" : " " + rider);
+        var line = $"{cost}: {effect}." + (rider.Length == 0 ? "" : " " + rider);
         var frame = ReadFrame(host, line, out var activation);
         return frame is not null && activation.Parameters == reading.Parameters ? frame : null;
     }
@@ -89,7 +88,7 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef frame && Activation.Of(frame) is not null ? Render(frame) : null;
 
-    private readonly record struct Activation(string Mana, Affected.ThisObject Self, TimingDef Timing,
+    private readonly record struct Activation(CostDef Cost, Affected.ThisObject Self, TimingDef Timing,
         EffectDef.ModifyPt? Pump = null, EffectDef.GrantKeywords? Grant = null)
     {
         internal string Parameters
@@ -99,13 +98,13 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
                 var renderer = Grammar.Engine.Start();
                 var pump = Pump is null ? "" : EffectPhrases.Pair(renderer, Pump.Power, Pump.Toughness);
                 var keywords = Grant is null ? "" : EffectPhrases.KeywordList(renderer, Grant.Keywords);
-                return $"{(Pump is null ? Activated : Beside)};{Mana};{pump};{keywords};{ActivationRestrictionText.Print(Timing)}";
+                return $"{(Pump is null ? Activated : Beside)};{renderer.Render(NodeKind.Cost, Cost)};{pump};{keywords};{ActivationRestrictionText.Print(Timing)}";
             }
         }
 
         internal static Activation? Of(ActivatedAbilityDef frame)
         {
-            if (frame is not { Costs: [CostDef.Mana mana], Targets.Count: 0, FlavorWord: null,
+            if (frame is not { Costs: [CostDef.Mana or CostDef.TapPermanents], Targets.Count: 0, FlavorWord: null,
                 Boast: false, MaxSpeed: false, ActivatedFrom: null }
                 || (frame.Timing != TimingDef.AnyTime && frame.Timing != TimingDef.OncePerTurn))
                 return null;
@@ -129,14 +128,16 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
                     || grant.Keywords.Count is < 1 or > 2
                     || grant.Keywords.Any(keyword => keyword != new AbilityDef.Keyword(keyword.Name)))))
                 return null;
-            return new Activation(mana.Cost, self, frame.Timing, pump, grant);
+            return new Activation(frame.Costs[0], self, frame.Timing, pump, grant);
         }
 
         // The subject and the numbers are written as the other this-turn combat effects write them.
         internal AbilitySourceCall? Write(string cardName)
         {
             const string duration = "DurationDef.UntilEndOfTurn";
-            if (CombatRestrictionThisTurnFamily.WriteSubject(Self, cardName) is not { } who) return null;
+            var namespaces = new SortedSet<string>(StringComparer.Ordinal);
+            if (CombatRestrictionThisTurnFamily.WriteSubject(Self, cardName) is not { } who
+                || ActivationCostSource.Write(Cost, cardName, namespaces) is not { } cost) return null;
             var effect = $"new EffectDef.AttackAsThoughNoDefender({who})";
             if (Pump is not null)
             {
@@ -151,9 +152,10 @@ public sealed class AttackPermissionThisTurnFamily : WholeLineFamily, IAbilitySo
                 effect = $"new EffectDef.Sequence(Seq.Of<EffectDef>({first}, {middle}{effect}))";
             }
             var timing = Timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn" : "TimingDef.AnyTime";
-            var call = $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana({DefinitionLiterals.Literal(Mana)})), default,\n"
+            var call = $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({cost}), default,\n"
                 + $"            {effect}, {timing}))";
-            return Pump is null ? new AbilitySourceCall(call) : AbilitySourceCall.Needing(call, "Majik.Core.Layers");
+            if (Pump is not null) namespaces.Add("Majik.Core.Layers");
+            return AbilitySourceCall.Needing(call, [.. namespaces]);
         }
     }
 }

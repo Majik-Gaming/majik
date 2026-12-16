@@ -133,6 +133,11 @@ public sealed partial class AbilityRun
                     break;
                 }
 
+                case CostDef.TapPermanents tap:
+                    _tapPool.Count(p => p.IsTapped).Should().Be(tap.Count, "the cost taps as many as it says (CR 602.2b)");
+                    for (var i = 0; i < _tapMisses.Count; i++)
+                        _tapMisses[i].IsTapped.Should().Be(i == 1, "only the one tapped beforehand is tapped");
+                    break;
                 case CostDef.Discard:
                     _discarded!.Zone.Should().Be(Gone, "the card is discarded (CR 701.9a)");
                     You.Zones.Hand.GetCards().Should().BeEmpty();
