@@ -54,8 +54,13 @@ public sealed record ActivatedAbilityDef : FrameDef
 
     internal override void Materialize(FrameBuildContext context) => Materialize(context, printedLine: null);
 
-    internal void Materialize(FrameBuildContext context, string? printedLine) =>
+    internal void Materialize(FrameBuildContext context, string? printedLine)
+    {
+        // CR 702.122a. Crew is a keyword line: the card carries its marker with the number, as a card built from its text does.
+        if (Effect is EffectDef.BecomeCrewed && Costs is [CostDef.TapTotalPower { Crews: true } tap])
+            context.AddMarker(new KeywordAbility("Crew", context.Card, context.Owner, tap.Power));
         context.Add(Bind(context.Card, context.Owner, printedLine), atMaxSpeed: MaxSpeed);
+    }
 
     internal ActivatedAbility Bind(Cards.ICard card, Players.Player owner, string? printedLine = null)
     {
@@ -66,11 +71,14 @@ public sealed record ActivatedAbilityDef : FrameDef
         // Only a multipart cost can tap both the source and a chosen permanent.
         var cost = new CostContext(card, owner) { TapsSource = Costs.Count > 1 && Costs.Any(part => part is CostDef.TapSelf) };
         var effect = Effect;
+        var description = (labelOnly ? null : printedLine) ?? $"{card.Name}: ability";
+        // A crew line is short: the effect reads with what it does (CR 702.122a).
+        if (effect is EffectDef.BecomeCrewed && printedLine is not null) description = EffectDef.BecomeCrewed.TextOf(printedLine);
         var ability = new ActivatedAbility(
             source: card,
             controller: owner,
             costs: Costs.Select(part => part.Bind(cost)).ToList(),
-            effects: [new BoundEffect(effect, card, (labelOnly ? null : printedLine) ?? $"{card.Name}: ability")],
+            effects: [new BoundEffect(effect, card, description)],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect.Intent)).ToList(),
             canActivateCheckCtx: Timing.Gate,
             sorcerySpeed: Timing.SorcerySpeed,

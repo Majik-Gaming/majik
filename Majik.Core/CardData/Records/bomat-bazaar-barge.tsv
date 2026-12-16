@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bomat Bazaar Barge	hash	5683dd3105e3f80a	
+Bomat Bazaar Barge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Vehicle 5/5
+Bomat Bazaar Barge	1	family:enters-draw(1)	When this Vehicle enters, draw a card.
+Bomat Bazaar Barge	2	family:crew(3)	Crew 3
