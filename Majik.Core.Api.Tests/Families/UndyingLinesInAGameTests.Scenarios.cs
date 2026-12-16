@@ -279,6 +279,8 @@ public sealed partial class UndyingLinesInAGameTests
         var forkBearer = (Permanent)fork.State.CopyOf(bearer);
         var firing = Assert.IsType<TriggeredAbility>(fork.Game.Services.Stack.Top);
         firing.SourceObject.Should().Be(dying);
+        var original = Firings(game).Single();
+        (firing.Id, firing.Timestamp).Should().Be((original.Id, original.Timestamp));
         firing.SourceView(forkBearer).Status.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
 
         using (fork.Driver.Open())
@@ -294,6 +296,62 @@ public sealed partial class UndyingLinesInAGameTests
         await game.ResolveAsync();
         bearer.Zone.Should().Be(ZoneType.Battlefield);
         bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+    }
+
+    /// <summary>CR 603.3a, 702.93a: a copy taken while the trigger waits or is on the stack returns the card to its owner.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ForkReturnsTheCardToItsOwnerFromAWaitingOrStackedTrigger(bool stacked, bool stolen)
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var bearer = (Permanent)game.Place(game.Alice, Ghoul);
+        if (stolen) bearer.ChangeController(game.Bob);
+        game.SetTurn(game.Alice);
+        game.Leave(bearer, ZoneType.Graveyard);
+        game.Services.Triggers.PendingCount.Should().Be(1);
+        if (stacked) await StackPending(game);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Context().TurnState, game.Services.Cards);
+        fork.State.IsComplete.Should().BeTrue();
+        var forkBearer = (Permanent)fork.State.CopyOf(bearer);
+
+        using (fork.Driver.Open())
+        {
+            fork.Driver.SetPosition(fork.State.PlayerFor(game.Alice), 1, StepStateType.PreCombatMain);
+            await fork.Driver.PriorityRoundAsync();
+        }
+
+        forkBearer.Zone.Should().Be(ZoneType.Battlefield);
+        forkBearer.Controller.Should().BeSameAs(fork.State.PlayerFor(game.Alice));
+        forkBearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        bearer.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    /// <summary>CR 400.7, 702.79a, 702.93a: each keyword checks its own counter, and only the first to resolve finds the card.</summary>
+    [Theory]
+    [InlineData(0, 0, 2)]
+    [InlineData(1, 0, 1)]
+    [InlineData(0, 1, 1)]
+    public async Task PersistAndUndyingOnOneCreatureReturnItOnce(int plus, int minus, int firings)
+    {
+        using var game = new TestGame();
+        var finks = (Permanent)game.Place(game.Alice, "Kitchen Finks");
+        EffectDef.GrantKeywords.GrantTo(finks, Keyword);
+        if (plus > 0) CountersService.Add(finks, CounterType.PlusOnePlusOne, plus);
+        if (minus > 0) CountersService.Add(finks, CounterType.MinusOneMinusOne, minus);
+
+        game.Leave(finks, ZoneType.Graveyard);
+        game.Services.Triggers.PendingCount.Should().Be(firings);
+        await game.ResolveAsync();
+
+        finks.Zone.Should().Be(ZoneType.Battlefield);
+        var counters = (Plus: finks.Counters.Count(CounterType.PlusOnePlusOne), Minus: finks.Counters.Count(CounterType.MinusOneMinusOne));
+        (counters.Plus + counters.Minus).Should().Be(1);
+        if (plus > 0) counters.Minus.Should().Be(1);
+        if (minus > 0) counters.Plus.Should().Be(1);
     }
 
     private static ValueTask KillTogether(TestGame game, Permanent[] bearers) =>

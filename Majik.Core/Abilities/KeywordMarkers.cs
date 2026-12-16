@@ -51,7 +51,6 @@ public static class KeywordMarkers
     /// <summary>True for a numbered keyword that works from its markers.</summary>
     internal static bool IsNumbered(string keyword) => Numbered.Contains(keyword);
 
-
     /// <summary>True when an engine reader enforces <paramref name="keyword"/>
     /// from its marker on any card. "Hexproof from [quality]" counts
     /// (CR 702.11d-e).</summary>
