@@ -203,6 +203,10 @@ case "$1 $2" in
                 esac ;;
             *)
                 echo read >>"$FAKE_GH/pr-reads"
+                if [[ ${GH_REFUSE:-0} == 1 ]]; then
+                    echo 'gh: API rate limit exceeded' >&2
+                    exit 1
+                fi
                 answer pr
                 [[ ! -f $FAKE_GH/pr-after ]] || mv "$FAKE_GH/pr-after" "$FAKE_GH/pr" ;;
         esac ;;
@@ -1301,6 +1305,7 @@ branch j-two-a 'echo a >j-two-a.txt'
 branch j-two-b 'echo b >j-two-b.txt'
 branch j-red 'echo red >j-red.txt'
 branch j-slow 'record theirs-j'
+branch j-refused 'echo refused >j-refused.txt'
 branch j-race 'echo race >j-race.txt'
 branch j-stale 'echo stale >j-stale.txt'
 branch j-del 'echo del >j-del.txt'
@@ -1341,12 +1346,14 @@ check "it calls GitHub for nothing" no_gh_call
 check "and pushes nothing" test "$(tip_now j-clean)" == "$H"
 check "the candidate is kept by a private ref of the job" test "$(job_ref job-clean)" == "$(field job-clean candidate)"
 check "as the merge of exactly the head and the pinned main" test "$(parents_of "$(job_ref job-clean)")" == "$(job_ref job-clean) $H $B"
-check "signed off" grep -q 'Signed-off-by: Tester' <<<"$(git log -1 --format=%B "$(job_ref job-clean)")"
+check "signed off without the operator identity, branch name or a local path" test \
+    "$(git log -1 --format=%B "$(job_ref job-clean)")" == \
+    $'Merge main with tools/pr-refresh.sh\n\nSigned-off-by: Majik pr-refresh <pr-refresh@example.invalid>'
 check "the result is versioned and says what it is for" test "$(field job-clean version)/$(field job-clean pr)/$(field job-clean branch)/$(field job-clean head)/$(field job-clean main)/$(field job-clean outcome)" == "1/41/j-clean/$H/$B/prepared"
 check "no worktree, per-process ref or temporary folder is left" no_leftovers
 check "the generators were asked, not run (nothing drifted)" test -z "$(ran_switches)"
 
-pub job-clean 41 j-clean "$H"
+GH_FORBID=1 pub job-clean 41 j-clean "$H"
 cand=$(field job-clean candidate)
 check "a prepared candidate is published" line "REFRESHED 41 (published $cand)"
 check "to the branch, as a fast-forward" test "$(tip_now j-clean)" == "$cand"
@@ -1366,6 +1373,16 @@ check "with LF line ends" test "$(git show "$(job_ref job-gen):$RECORD" | od -c)
 check "as a merge of the head and the pinned main" test "$(parents_of "$(job_ref job-gen)")" == "$(job_ref job-gen) $H $B"
 check "the result names what was rewritten" grep -q "Records/a-card.tsv" <<<"$(field job-gen files)"
 check "nothing was pushed" test "$(tip_now j-gen)" == "$H"
+crlf_blob=$(git rev-parse "$(job_ref job-gen):$RECORD")
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tregenerated-j\n'
+prep job-gen-lf 42 j-gen "$H" "$B"
+check "CRLF and LF writers stage the same blob" test "$(git rev-parse "$(job_ref job-gen-lf):$RECORD")" == "$crlf_blob"
+disc job-gen-lf
+drift MAJIK_UPDATE_CARD_RECORDS $RECORD 'line\t1\tdifferent-j\n'
+prep job-gen-diff 42 j-gen "$H" "$B"
+different_blob=$(git rev-parse --verify "$(job_ref job-gen-diff):$RECORD")
+check "a different row produces a different staged blob" test -n "$different_blob" -a "$different_blob" != "$crlf_blob"
+disc job-gen-diff
 pub job-gen 42 j-gen "$H"
 check "and it is published" line "REGENERATED 42 (published *"
 check "the branch holds main" git -C "$T/origin.git" merge-base --is-ancestor "$B" j-gen
@@ -1414,6 +1431,8 @@ no_drift
 H=$(tip_now j-fail)
 FAKE_DOTNET=fail prep job-fail 48 j-fail "$H" "$B"
 check "a generator that fails needs an agent" line "NEEDS-AGENT 48 *regeneration failed*"
+local_logs_only() { [[ $OUT != *"$TMPDIR"* && $(field job-fail what) != *"$TMPDIR"* ]]; }
+check "local log paths stay out of the new summary and result" local_logs_only
 check "recorded as a failed regeneration" test "$(reason_of job-fail)" == "conflict/regeneration/-"
 check "leaving the branch alone" leaves_nothing job-fail j-fail "$H"
 no_drift
@@ -1485,7 +1504,7 @@ check "the builder pushes during the build: the candidate is prepared for the ol
 check "the builder's push is there" test "$(tip_now j-race)" != "$H"
 builder_head=$(tip_now j-race)
 pub job-race 55 j-race "$H"
-check "publishing is refused: the branch is not at the head the job was made for" line "SKIPPED 55 (the branch moved: it is at $builder_head, *"
+check "publishing is refused: the branch is not at the head the job was made for" line "SKIPPED 55 (the branch moved:*"
 check "the builder's commit stays the head" test "$(tip_now j-race)" == "$builder_head"
 check "the candidate is kept for the watcher to discard" test -n "$(job_ref job-race)"
 disc job-race
@@ -1510,7 +1529,7 @@ H=$(tip_now j-del)
 prep job-del 58 j-del "$H" "$B2"
 git push -q origin :j-del
 pub job-del 58 j-del "$H"
-check "a branch deleted meanwhile is refused" line "SKIPPED 58 (the branch moved: it is at nothing*"
+check "a branch deleted meanwhile is refused" line "SKIPPED 58 (the branch moved:*"
 check "and not made again" test -z "$(git ls-remote "$T/origin.git" refs/heads/j-del)"
 disc job-del
 H=$(tip_now j-rew)
@@ -1533,6 +1552,47 @@ check "one is published" line "REFRESHED 60 *"
 check "and the other is untouched by it" test "$(tip_now j-two-b)" == "$HB"
 pub job-two-b 61 j-two-b "$HB"
 check "and published in its turn" line "REFRESHED 61 *"
+
+# A real receive-pack refusal against the bare origin sends no follow-up transport.
+mkdir -p "$T/observe-bin"
+real_git=$(command -v git)
+cat >"$T/observe-bin/git" <<'GIT'
+#!/usr/bin/env bash
+args=("$@")
+while [[ $1 == -C || $1 == -c ]]; do shift 2; done
+case $1 in
+    push|fetch|ls-remote) echo "$1" >>"$TRANSPORT_CALLS" ;;
+    update-ref)
+        if [[ ${PAUSE_AT_REF:-} == "${2:-}" ]]; then
+            "$REAL_GIT" "${args[@]}" || exit
+            : >"$PAUSE_STARTED"
+            for _ in $(seq 1200); do [[ ! -f $PAUSE_RELEASE ]] || break; sleep 0.1; done
+            exit 0
+        fi ;;
+esac
+exec "$REAL_GIT" "${args[@]}"
+GIT
+chmod +x "$T/observe-bin/git"
+H=$(tip_now j-refused)
+prep job-refused 63 j-refused "$H" "$B2"
+cat >"$T/origin.git/hooks/pre-receive" <<'HOOK'
+#!/usr/bin/env bash
+echo 'You have exceeded a secondary rate limit' >&2
+exit 1
+HOOK
+chmod +x "$T/origin.git/hooks/pre-receive"
+PATH="$T/observe-bin:$PATH" REAL_GIT="$real_git" TRANSPORT_CALLS="$T/publish-calls" \
+    GH_FORBID=1 pub job-refused 63 j-refused "$H"
+check "a server refusal is reported without another remote call" test "$(cat "$T/publish-calls")" == push
+check "the failure is left for the caller to handle" line "SKIPPED 63 (push refused*"
+check "the refusal diagnostic is available to the caller" grep -q 'secondary rate limit' "$T/stderr"
+check "the refused publish makes no GitHub API call" no_gh_call
+check "the refused push keeps the prepared candidate and branch" test \
+    "$(field job-refused outcome)/$(job_ref job-refused)/$(tip_now j-refused)" == "prepared/$(field job-refused candidate)/$H"
+rm "$T/origin.git/hooks/pre-receive"
+git push -q origin "$(job_ref job-refused):refs/heads/j-refused"  # remote acceptance before recording the result
+pub job-refused 63 j-refused "$H"
+check "a candidate already accepted is recorded without changing the branch again" line "REFRESHED 63 (published *"
 
 # -- a candidate or a result that is not what was prepared is not published
 H=$(tip_now j-tamper)
@@ -1567,6 +1627,11 @@ git update-ref refs/pr-refresh-jobs/job-tamper "$fake"
 sed -i "s/^candidate\t.*/candidate\t$fake/" "$JOBS/job-tamper/result"
 pub job-tamper 62 j-tamper "$H"
 check "and one of another main than the result names" line "SKIPPED 62 (the candidate of job job-tamper is not the merge*"
+fake=$(git commit-tree "$tree" -p "$H" -p "$B2" -m unsigned)
+git update-ref refs/pr-refresh-jobs/job-tamper "$fake"
+sed -i "s/^candidate\t.*/candidate\t$fake/" "$JOBS/job-tamper/result"
+pub job-tamper 62 j-tamper "$H"
+check "a two-parent candidate without the automation sign-off is refused" line "SKIPPED 62 (the candidate of job job-tamper lacks the signed automation message)"
 sed -i "s/^candidate\t.*/candidate\t$cand/" "$JOBS/job-tamper/result"
 printf 'extra\tkey\n' >>"$JOBS/job-tamper/result"
 pub job-tamper 62 j-tamper "$H"
@@ -1606,11 +1671,14 @@ prep job-bad x j-old "$(tip_now j-old)" "$B2"
 check "so is a pull request that is no number" line "SKIPPED job-bad (not a pull request number)"
 check "none of those made a job" test ! -e "$JOBS/job-bad" -a ! -e "$T/x"
 for argv in "--prepare job j-old $B2 $B2" "--prepare --dry-run job 1 j-old $B2 $B2" "--prepare --regenerate job 1 j-old $B2 $B2" "--publish job 1 j-old" \
-    "--discard" "--discard a b" "--prepare --publish job 1 j-old $B2 $B2" "--merge-only --branch j-old" "--publish --dry-run job 1 j-old $B2"; do
+    "--discard" "--discard a b" "--prepare --publish job 1 j-old $B2 $B2" "--merge-only --branch j-old" "--publish --dry-run job 1 j-old $B2" \
+    "--publish --no-regenerate job 1 j-old $B2" "--prepare --rerun-flaky job 1 j-old $B2 $B2"; do
     # shellcheck disable=SC2086  # the words are the point
     tools/pr-refresh.sh --jobs-dir "$JOBS" $argv >/dev/null 2>&1; code=$?
     check "a call that does not fit is a usage error: $argv" test "$code" == 2
 done
+tools/pr-refresh.sh --merge-only --regenerate 1 >/dev/null 2>&1; code=$?
+check "merge-only cannot force a regeneration-only commit" test "$code" == 2
 
 # -- an interrupted preparation leaves nothing half done
 no_drift
@@ -1627,13 +1695,41 @@ check "it keeps no candidate" test -z "$(job_ref job-term)"
 check "and no result or folder of a job" test ! -e "$JOBS/job-term"
 check "and the branch is untouched" test "$(tip_now j-slow)" == "$H"
 check "no worktree, ref or temporary folder is left" no_leftovers
-# what a hard kill leaves is dropped by --discard, whatever state it is in
-mkdir -p "$JOBS/job-abandoned"
-git update-ref refs/pr-refresh-jobs/job-abandoned "$(git rev-parse HEAD)"
+# Hard-kill a prepare after the signed merge is reachable but before the result
+# or cleanup. A concurrent prepare of the same job must leave the first alone.
+PATH="$T/observe-bin:$PATH" REAL_GIT="$real_git" TRANSPORT_CALLS="$T/abandoned-calls" \
+    PAUSE_AT_REF=refs/pr-refresh-jobs/job-abandoned PAUSE_STARTED="$T/job-committed" PAUSE_RELEASE="$T/job-release" \
+    tools/pr-refresh.sh --jobs-dir "$JOBS" --prepare job-abandoned 81 j-slow "$H" "$B2" >"$T/kill-out" 2>&1 &
+pid=$!
+for _ in $(seq 150); do [[ -e $T/job-committed ]] && break; sleep 0.2; done
+abandoned=$(job_ref job-abandoned)
+check "the paused job has a candidate, fetch ref and registered worktree" test \
+    -n "$abandoned" -a -n "$(git for-each-ref refs/pr-refresh-job-heads/job-abandoned)" -a "$(git worktree list | wc -l)" == 2
+prep job-abandoned 81 j-slow "$H" "$B2"
+check "a concurrent prepare of the same PR and job is refused" line "SKIPPED 81 (job job-abandoned already exists*"
+check "the first job still owns the candidate" test "$(job_ref job-abandoned)" == "$abandoned"
+GIT_COMMITTER_DATE=2000-01-01T00:00:00Z prep job-contender 81 j-slow "$H" "$B2"
+check "a different job for the same PR can prepare independently" line "PREPARED 81 *"
+check "each job keeps its own candidate" test "$(job_ref job-abandoned)" == "$abandoned" -a "$(job_ref job-contender)" != "$abandoned"
+kill -KILL "$pid" 2>/dev/null
+wait "$pid"; code=$?
+: >"$T/job-release"
+check "the interrupted job actually died before reporting" test "$code" == 137
 pub job-abandoned 81 j-slow "$H"
 check "a job with no result is not published" line "SKIPPED 81 (job job-abandoned has no readable result)"
 disc job-abandoned
 check "and discarding it clears the ref and the folder" test -z "$(job_ref job-abandoned)" -a ! -e "$JOBS/job-abandoned"
+check "and clears the registered worktree and fetch ref" test \
+    "$(git worktree list | wc -l)" == 1 -a -z "$(git for-each-ref refs/pr-refresh-job-heads)"
+prep job-abandoned 81 j-slow "$H" "$B2"
+check "the discarded job can be prepared again" line "PREPARED 81 *"
+pub job-contender 81 j-slow "$H"
+check "the first publication succeeds" line "REGENERATED 81 (published *"
+contender=$(tip_now j-slow)
+pub job-abandoned 81 j-slow "$H"
+check "the competing candidate is stale after the first publication" line "SKIPPED 81 (the branch moved:*"
+check "the stale candidate cannot overwrite the first" test "$(tip_now j-slow)" == "$contender"
+disc job-abandoned
 
 # -- the holder's merge: --merge-only
 no_drift
@@ -1645,6 +1741,10 @@ check "as the merge of its head and main" test "$(parents_of "$(tip_now j-mo)")"
 check "the pull request was read once" test "$(wc -l <"$FAKE_GH/pr-reads")" == 1
 check "no queue action, enqueue, re-run or mutation" not_called
 check "no worktree or ref is left" no_leftovers
+rm -f "$FAKE_GH/pr-reads"
+GH_REFUSE=1 run --merge-only 7 8
+check "the holder command stops its batch on a GitHub refusal" test "$(wc -l <"$FAKE_GH/pr-reads")" == 1
+check "the refusal is reflected in a single summary" test "$(wc -l <<<"$OUT")" == 1
 pr OPEN j-mo MERGEABLE - false -
 run --merge-only 7
 check "one that holds main is left alone" line "SKIPPED 7 (up to date with main)"

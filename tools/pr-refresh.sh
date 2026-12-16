@@ -23,7 +23,7 @@
 #                     re-runs a check. The push is refused when the branch is not at
 #                     the head that was read.
 #   --prepare, --publish, --discard (the watcher's, #6178): the merge in two steps with
-#                     no GitHub call. --prepare merges the pinned main (full SHA) into the
+#                     no GitHub API call. --prepare merges the pinned main (full SHA) into the
 #                     pinned head (full SHA) of the branch in a throwaway worktree, regenerates
 #                     as above, signs the merge commit and does not push; the candidate is
 #                     kept by the private ref refs/pr-refresh-jobs/<job> and a versioned result
@@ -33,9 +33,13 @@
 #                     candidate to the branch, with an ordinary push that a pre-push guard
 #                     refuses unless the branch is still at the head, and only when the
 #                     candidate is the merge of exactly that head and that main and the result
-#                     is under an hour old. --discard drops the ref and the result of a job.
-#                     A job name is letters, digits, dot, dash and underscore. None of the three
-#                     takes --dry-run or --regenerate; --prepare asks for no CI result: a red
+#                     is under an hour old. --discard drops the ref, result and any abandoned
+#                     worktree after the preparing process has stopped. Publish attempts one Git
+#                     push and leaves the result for the caller to reconcile if the push fails.
+#                     A job name starts with a letter or digit and can also contain dots, dashes
+#                     and underscores. None of the three
+#                     takes --dry-run or --regenerate; --merge-only also takes no --regenerate.
+#                     --prepare asks for no CI result: a red
 #                     run on the head does not veto a merge that only brings main in.
 #
 # The tables and their generators are listed in scripts/generated-tables.tsv. A
@@ -52,6 +56,8 @@
 # One summary line per pull request on stdout (progress goes to stderr):
 #   REFRESHED <PR>               main merged and pushed
 #   REGENERATED <PR>             generated files conflicted or drifted: rebuilt and pushed
+#                                --merge-only adds (merge only...) to either line.
+#                                --publish adds (published <sha>) to either line.
 #   RERAN <PR>                   a known flaky failure, or a job that ran into its time
 #                                limit (timeout-minutes, no test failed), run again
 #   DISCARDED <job>              --discard dropped a job
@@ -737,23 +743,26 @@ enqueue() {
 
 remove_worktree() {
     if [[ -n $WORK ]]; then
-        git -C "$ROOT" worktree remove --force "$WORK/wt" >/dev/null 2>&1 || {
+        if [[ -n $JOB_PENDING ]]; then
+            remove_job_worktree "$WORK" || return 1
+        elif ! git -C "$ROOT" worktree remove --force "$WORK/wt" >/dev/null 2>&1; then
             rm -rf "$WORK/wt"
             git -C "$ROOT" worktree prune >/dev/null 2>&1
-        }
+        fi
         rm -rf "$WORK"
         WORK=''
     fi
-    git -C "$ROOT" update-ref -d "refs/pr-refresh/$$" >/dev/null 2>&1
+    git -C "$ROOT" update-ref -d "$FETCH_REF" >/dev/null 2>&1
 }
 
 # What a run leaves behind when it ends, however it ends: its worktree and refs, a
 # push guard, and a job that was begun and not recorded (no result, so no candidate
 # is kept for it).
 cleanup() {
-    remove_worktree
+    local cleaned=1
+    remove_worktree || cleaned=0
     [[ -z $GUARD_DIR ]] || rm -rf "$GUARD_DIR"
-    if [[ -n $JOB_PENDING ]]; then
+    if [[ -n $JOB_PENDING && $cleaned == 1 ]]; then
         git -C "$ROOT" update-ref -d "$JOB_REF_PREFIX/$JOB_PENDING" >/dev/null 2>&1
         rm -rf "${JOBS_DIR:?}/$JOB_PENDING"
     fi
@@ -770,7 +779,7 @@ push() { # push <worktree> <branch> [commit]   (never forced)
 # has moved since.
 fetch_tips() {
     git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/main:refs/remotes/origin/main" >>"$LOG" 2>&1 ||
-        { MERGE_WHAT="could not fetch main"; return 1; }
+        { MERGE_WHAT="could not fetch main" TRANSPORT_FAILED=1; return 1; }
     main=$(git -C "$ROOT" rev-parse refs/remotes/origin/main)
     if [[ -n ${3:-} ]]; then
         if git -C "$ROOT" cat-file -e "$3^{commit}" 2>/dev/null && git -C "$ROOT" merge-base --is-ancestor "$3" "$main"; then
@@ -780,9 +789,9 @@ fetch_tips() {
             return 1
         fi
     fi
-    git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/$1:refs/pr-refresh/$$" >>"$LOG" 2>&1 ||
-        { MERGE_WHAT="could not fetch $1"; return 1; }
-    head=$(git -C "$ROOT" rev-parse "refs/pr-refresh/$$")
+    git -C "$ROOT" fetch --no-tags "$URL" "+refs/heads/$1:$FETCH_REF" >>"$LOG" 2>&1 ||
+        { MERGE_WHAT="could not fetch $1" TRANSPORT_FAILED=1; return 1; }
+    head=$(git -C "$ROOT" rev-parse "$FETCH_REF")
     if [[ -n ${2:-} && $head != "$2" ]]; then
         MERGE=stale MERGE_WHAT="the branch moved: it was at $2 and is at $head"
         return 1
@@ -823,8 +832,12 @@ prepare_merge() {
         return
     fi
 
-    WORK=$(mktemp -d "${TMPDIR:-/tmp}/pr-refresh.XXXXXX") ||
-        { MERGE_WHAT="could not make a temporary folder"; return; }
+    if [[ -n $JOB_PENDING ]]; then
+        WORK=$JOBS_DIR/$JOB_PENDING/work
+    else
+        WORK=$(mktemp -d "${TMPDIR:-/tmp}/pr-refresh.XXXXXX") ||
+            { MERGE_WHAT="could not make a temporary folder"; return; }
+    fi
     wt=$WORK/wt
     git -C "$ROOT" worktree add --detach "$wt" "$head" >>"$LOG" 2>&1 ||
         { MERGE_WHAT="could not make a worktree, see $LOG"; return; }
@@ -923,14 +936,26 @@ prepare_merge() {
         return
     fi
 
-    local message=(-m "Regenerate the generated tables")
-    [[ $behind == 0 ]] || message=(-m "Merge branch 'main' into $branch")
-    local rewritten
-    rewritten=$({ [[ $clean == 1 ]] || printf '%s\n' "$conflicted"; printf '%s\n' "$MERGE_FILES"; } | grep . | sort -u)
-    [[ -z $rewritten ]] ||
-        message+=(-m "Regenerated from the merged tree (tools/pr-refresh.sh):"$'\n'"$(head -60 <<<"$rewritten")")
-    git -C "$wt" commit -s "${message[@]}" >>"$LOG" 2>&1 ||
-        { MERGE=failed MERGE_WHAT="could not commit, see $LOG"; return; }
+    if [[ -n ${3:-} ]]; then
+        # Keep the operator's identity and names from the merged tree out of the public merge message.
+        GIT_AUTHOR_NAME=$MERGE_AUTHOR GIT_COMMITTER_NAME=$MERGE_AUTHOR \
+            GIT_AUTHOR_EMAIL=$MERGE_EMAIL GIT_COMMITTER_EMAIL=$MERGE_EMAIL \
+            git -C "$wt" commit -s -m "$MERGE_SUBJECT" >>"$LOG" 2>&1 ||
+            { MERGE=failed MERGE_WHAT="could not commit, see $LOG"; return; }
+        if ! clean_merge_message "$wt" HEAD; then
+            MERGE=failed MERGE_WHAT="the automation merge message was changed"
+            return
+        fi
+    else
+        local message=(-m "Regenerate the generated tables")
+        [[ $behind == 0 ]] || message=(-m "Merge branch 'main' into $branch")
+        local rewritten
+        rewritten=$({ [[ $clean == 1 ]] || printf '%s\n' "$conflicted"; printf '%s\n' "$MERGE_FILES"; } | grep . | sort -u)
+        [[ -z $rewritten ]] ||
+            message+=(-m "Regenerated from the merged tree (tools/pr-refresh.sh):"$'\n'"$(head -60 <<<"$rewritten")")
+        git -C "$wt" commit -s "${message[@]}" >>"$LOG" 2>&1 ||
+            { MERGE=failed MERGE_WHAT="could not commit, see $LOG"; return; }
+    fi
     MERGE=prepared MERGE_KIND=refreshed
     [[ $clean == 1 && -z $MERGE_FILES ]] || MERGE_KIND=regenerated
     PREP_WT=$wt
@@ -948,7 +973,7 @@ merge_main() {
     [[ -z $BEFORE_PUSH ]] || "$BEFORE_PUSH" || { MERGE=failed; return; }
     if [[ -n $PUSH_EXPECT ]]; then
         guarded_push "$PREP_WT" "$branch" "$(git -C "$PREP_WT" rev-parse HEAD)" "$PUSH_EXPECT" ||
-            { MERGE=failed MERGE_WHAT="push refused (did the branch move?), see $LOG"; return; }
+            { MERGE=failed MERGE_WHAT="push refused (did the branch move?)"; return; }
     else
         push "$PREP_WT" "$branch" ||
             { MERGE=failed MERGE_WHAT="push rejected (did the branch move?), see $LOG"; return; }
@@ -977,6 +1002,10 @@ protected_branch() {
 # key and value to a line; nothing read from a result is ever evaluated.
 
 JOB_REF_PREFIX=refs/pr-refresh-jobs
+JOB_HEAD_PREFIX=refs/pr-refresh-job-heads
+MERGE_AUTHOR='Majik pr-refresh'
+MERGE_EMAIL=pr-refresh@example.invalid
+MERGE_SUBJECT='Merge main with tools/pr-refresh.sh'
 RESULT_VERSION=1
 RESULT_MAX_AGE=${RESULT_MAX_AGE:-3600}  # seconds a prepared candidate may wait to be published
 
@@ -985,11 +1014,27 @@ now() { echo "${REFRESH_NOW:-$(date +%s)}"; }
 # one_line <text> — the text on one line with no control character, cut short.
 one_line() { printf '%s' "$1" | tr '\000-\037\177' '?' | cut -c1-2000; }
 
+job_summary() {
+    local summary=${1//"$LOG.diff"/the local diff}
+    one_line "${summary//"$LOG"/the local log}"
+}
+
+clean_merge_message() {
+    [[ $(git -C "$1" show -s --format=%B "$2" 2>>"$LOG") == "$MERGE_SUBJECT"$'\n\n'"Signed-off-by: $MERGE_AUTHOR <$MERGE_EMAIL>" ]]
+}
+
 full_sha() { [[ $1 =~ ^[0-9a-f]{40}$ ]]; }
-valid_job() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; }
+valid_job() {
+    [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] && git check-ref-format "$JOB_REF_PREFIX/$1"
+}
 # valid_branch <name> — a name a pull request branch can have and a refresh may push to.
 valid_branch() {
     [[ -n $1 && $1 != -* ]] && ! protected_branch "$1" && git check-ref-format "refs/heads/$1" 2>/dev/null
+}
+
+# A killed prepare leaves a job-specific worktree and fetch ref that discard can find.
+remove_job_worktree() {
+    git -C "$ROOT" worktree remove --force "$1/wt" >>"$LOG" 2>&1 || [[ ! -e $1/wt/.git ]]
 }
 
 # write_result <outcome> <kind> <reason> <candidate> <files> <what> — the result of
@@ -1020,10 +1065,13 @@ write_result() {
 # R_outcome R_kind R_reason R_candidate R_files R_what. Non-zero for a file that is
 # missing, has a key it does not know or twice, or lacks one.
 read_result() {
-    local key value seen=' ' count=0
+    local line key value seen=' ' count=0
     R_version='' R_job='' R_pr='' R_branch='' R_head='' R_main='' R_time='' R_outcome='' R_kind='' R_reason='' R_candidate='' R_files='' R_what=''
     [[ -f $1 ]] || return 1
-    while IFS=$'\t' read -r key value || [[ -n $key ]]; do
+    while IFS= read -r line || [[ -n $line ]]; do
+        [[ $line == *$'\t'* ]] || return 1
+        key=${line%%$'\t'*} value=${line#*$'\t'}
+        [[ -n $value && $value != *[[:cntrl:]]* ]] || return 1
         [[ $seen != *" $key "* ]] || return 1
         seen+="$key "
         count=$((count + 1))
@@ -1060,27 +1108,36 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     if [ "$remote_ref" != "refs/heads/$PR_REFRESH_GUARD_BRANCH" ] ||
         [ "$remote_oid" != "$PR_REFRESH_GUARD_OLD" ] ||
         [ "$local_oid" != "$PR_REFRESH_GUARD_NEW" ]; then
-        echo "pr-refresh: refused to push $remote_ref: it is at $remote_oid, not at $PR_REFRESH_GUARD_OLD" >&2
+        echo "pr-refresh: guarded push found an unexpected ref or head" >&2
         exit 1
     fi
 done
-[ "$count" = 1 ]
+[ "$count" -le 1 ] # Git also calls the hook when there is no update to send.
 HOOK
     chmod +x "$1/pre-push"
 }
 
-# guarded_push <repository> <branch> <commit> <head the branch must be at> — the
+# guarded_push <repository> <branch> <commit> <head the branch must be at> [guard folder parent] — the
 # ordinary push, never forced, that fails unless the branch is still at that head.
 guarded_push() {
+    PUSH_MOVED=0
     [[ $DRY_RUN == 0 ]] || { say "dry run: not pushed"; return 0; }
     local n=${GIT_CONFIG_COUNT:-0} status=0
-    GUARD_DIR=$(mktemp -d "${TMPDIR:-/tmp}/pr-refresh-guard.XXXXXX") || return 1
+    GUARD_DIR=$(mktemp -d "${5:-${TMPDIR:-/tmp}}/pr-refresh-guard.XXXXXX") || return 1
     push_guard "$GUARD_DIR" || { rm -rf "$GUARD_DIR"; GUARD_DIR=''; return 1; }
-    env "PR_REFRESH_GUARD_BRANCH=$2" "PR_REFRESH_GUARD_OLD=$4" "PR_REFRESH_GUARD_NEW=$3" \
+    env LC_ALL=C "PR_REFRESH_GUARD_BRANCH=$2" "PR_REFRESH_GUARD_OLD=$4" "PR_REFRESH_GUARD_NEW=$3" \
         "GIT_CONFIG_COUNT=$((n + 1))" "GIT_CONFIG_KEY_$n=core.hooksPath" "GIT_CONFIG_VALUE_$n=$GUARD_DIR" \
-        git -C "$1" push "$URL" "$3:refs/heads/$2" >>"$LOG" 2>&1 || status=$?
+        git -C "$1" -c push.followTags=false push --porcelain "$URL" "$3:refs/heads/$2" >>"$LOG" 2>&1 || status=$?
     rm -rf "$GUARD_DIR"
     GUARD_DIR=''
+    if ((status)); then
+        if grep -qE '^pr-refresh: guarded push found an unexpected ref or head$|^![[:space:]].*\[rejected\] \((fetch first|non-fast-forward|stale info)\)' "$LOG"; then
+            PUSH_MOVED=1
+        else
+            TRANSPORT_FAILED=1
+            tail -n 5 "$LOG" >&2
+        fi
+    fi
     return $status
 }
 
@@ -1093,11 +1150,12 @@ prepare_job() {
     valid_branch "$branch" || { report SKIPPED "(not a branch that is pushed to)"; return; }
     if ! full_sha "$head" || ! full_sha "$main"; then report SKIPPED "(the head and the main are full commit ids)"; return; fi
     J_JOB=$job J_PR=$pr J_BRANCH=$branch J_HEAD=$head J_MAIN=$main
-    if ! mkdir -p "$JOBS_DIR" || ! mkdir "$JOBS_DIR/$job" 2>/dev/null; then
-        report SKIPPED "(job $job already exists or $JOBS_DIR cannot be written)"
+    if ! mkdir -p "$JOBS_DIR" || ! JOBS_DIR=$(cd -- "$JOBS_DIR" && pwd -P) || ! mkdir "$JOBS_DIR/$job" 2>/dev/null; then
+        report SKIPPED "(job $job already exists or the jobs directory cannot be written)"
         return
     fi
     JOB_PENDING=$job
+    FETCH_REF=$JOB_HEAD_PREFIX/$job
 
     prepare_merge "$branch" "$REGEN" "$head" "$main"
     if [[ $MERGE == prepared ]]; then
@@ -1106,6 +1164,9 @@ prepare_job() {
         fi
     fi
     outcome=$MERGE
+    remove_worktree || { report SKIPPED "(could not clean up job $job)"; return; }
+    FETCH_REF=refs/pr-refresh/$$
+    MERGE_WHAT=$(job_summary "$MERGE_WHAT")
     write_result "$outcome" "$MERGE_KIND" "$MERGE_REASON" "$candidate" "$(paste -sd' ' - <<<"$MERGE_FILES")" "$MERGE_WHAT" ||
         { report SKIPPED "(could not write the result of job $job)"; return; }
     JOB_PENDING=''
@@ -1119,7 +1180,7 @@ prepare_job() {
 
 # publish_job <job> <PR> <branch> <head> — pushes the candidate of a prepared job.
 publish_job() {
-    local job=$1 pr=$2 branch=$3 head=$4 parents age remote
+    local job=$1 pr=$2 branch=$3 head=$4 parents age dir
     ID=$pr
     [[ $pr =~ ^[0-9]+$ ]] || { ID=$job; report SKIPPED "(not a pull request number)"; return; }
     valid_job "$job" || { report SKIPPED "(not a job name)"; return; }
@@ -1128,8 +1189,12 @@ publish_job() {
     read_result "$JOBS_DIR/$job/result" || { report SKIPPED "(job $job has no readable result)"; return; }
     [[ $R_version == "$RESULT_VERSION" && $R_job == "$job" && $R_pr == "$pr" && $R_branch == "$branch" && $R_head == "$head" ]] ||
         { report SKIPPED "(the result of job $job is for another pull request, branch or head)"; return; }
-    [[ $R_outcome == prepared ]] || { report SKIPPED "(job $job ended as $R_outcome: nothing to publish)"; return; }
-    full_sha "$R_main" && full_sha "$R_candidate" && [[ $R_time =~ ^[0-9]+$ ]] ||
+    case $R_outcome in
+        prepared) ;;
+        current|conflict|failed|stale|published) report SKIPPED "(job $job ended as $R_outcome: nothing to publish)"; return ;;
+        *) report SKIPPED "(the result of job $job is damaged)"; return ;;
+    esac
+    full_sha "$R_main" && full_sha "$R_candidate" && [[ $R_time =~ ^(0|[1-9][0-9]{0,11})$ && $R_kind =~ ^(refreshed|regenerated)$ ]] ||
         { report SKIPPED "(the result of job $job is damaged)"; return; }
     age=$(($(now) - R_time))
     ((age >= 0 && age <= RESULT_MAX_AGE)) || { report SKIPPED "(the result of job $job is $age s old: prepare it again)"; return; }
@@ -1138,25 +1203,24 @@ publish_job() {
     parents=$(git -C "$ROOT" rev-list --parents -n 1 "$R_candidate" 2>/dev/null) || parents=''
     [[ $parents == "$R_candidate $head $R_main" ]] ||
         { report SKIPPED "(the candidate of job $job is not the merge of that head and that main)"; return; }
+    clean_merge_message "$ROOT" "$R_candidate" ||
+        { report SKIPPED "(the candidate of job $job lacks the signed automation message)"; return; }
+    dir=$(cd -- "$JOBS_DIR/$job" && pwd -P) || { report SKIPPED "(could not open job $job)"; return; }
 
     J_JOB=$job J_PR=$pr J_BRANCH=$branch J_HEAD=$head J_MAIN=$R_main
-    if guarded_push "$ROOT" "$branch" "$R_candidate" "$head"; then
-        :
-    else
-        remote=$(git -C "$ROOT" ls-remote "$URL" "refs/heads/$branch" 2>>"$LOG" | cut -f1)
-        if [[ $remote == "$R_candidate" ]]; then
-            say "the candidate was already pushed"
-        elif [[ $remote != "$head" ]]; then
-            report SKIPPED "(the branch moved: it is at ${remote:-nothing}, the job was made for $head)"
-            return
+    if ! guarded_push "$ROOT" "$branch" "$R_candidate" "$head" "$dir"; then
+        if [[ $PUSH_MOVED == 1 ]]; then
+            report SKIPPED "(the branch moved: the job was made for $head)"
         else
-            tail -n 5 "$LOG" >&2
-            report SKIPPED "(push refused, see $LOG)"
-            return
+            report SKIPPED "(push refused; see the local log)"
         fi
+        return
     fi
-    write_result published "$R_kind" "$R_reason" "$R_candidate" "$R_files" "$R_what" || say "could not mark the job published"
-    git -C "$ROOT" update-ref -d "$JOB_REF_PREFIX/$job" >>"$LOG" 2>&1
+    if write_result published "$R_kind" "$R_reason" "$R_candidate" "$R_files" "$R_what"; then
+        git -C "$ROOT" update-ref -d "$JOB_REF_PREFIX/$job" "$R_candidate" >>"$LOG" 2>&1
+    else
+        say "could not mark the job published"
+    fi
     report "${R_kind^^}" "(published $R_candidate)"
 }
 
@@ -1165,8 +1229,17 @@ discard_job() {
     local job=$1
     ID=$job
     valid_job "$job" || { report SKIPPED "(not a job name)"; return; }
-    git -C "$ROOT" update-ref -d "$JOB_REF_PREFIX/$job" >>"$LOG" 2>&1
-    rm -rf "${JOBS_DIR:?}/$job"
+    if [[ -d $JOBS_DIR/$job ]]; then
+        local dir base
+        base=$(cd -- "$JOBS_DIR" && pwd -P) && dir=$(cd -- "$JOBS_DIR/$job" && pwd -P) &&
+            [[ $dir == "${base%/}/$job" && ! -L $dir/work && ! -L $dir/work/wt ]] && remove_job_worktree "$dir/work" ||
+            { report SKIPPED "(could not remove the worktree of job $job)"; return; }
+    fi
+    git -C "$ROOT" update-ref --stdin >>"$LOG" 2>&1 <<REFS || { report SKIPPED "(could not remove the refs of job $job)"; return; }
+delete $JOB_REF_PREFIX/$job
+delete $JOB_HEAD_PREFIX/$job
+REFS
+    rm -rf "${JOBS_DIR:?}/$job" || { report SKIPPED "(could not remove job $job)"; return; }
     report DISCARDED
 }
 
@@ -1174,11 +1247,11 @@ discard_job() {
 # main is merged in with no queue action.
 refresh_merge_only() {
     local pr=$1 state fork base branch oid mergeable queue auto last id dry='' note
-    read_pr "$pr" || { report SKIPPED "(could not read the pull request, see $LOG)"; return; }
+    read_pr "$pr" || { TRANSPORT_FAILED=1; report SKIPPED "(could not read the pull request; see the local log)"; return; }
     [[ $state == OPEN ]] || { report SKIPPED "(${state,,})"; return; }
     [[ $fork == false ]] || { report SKIPPED "(from a fork)"; return; }
     [[ $base == main ]] || { report SKIPPED "(base is $base, not main)"; return; }
-    ! protected_branch "$branch" || { report SKIPPED "($branch is never pushed to)"; return; }
+    valid_branch "$branch" || { report SKIPPED "($branch is never pushed to)"; return; }
     [[ $queue == - ]] || { report SKIPPED "(in the merge queue as ${queue,,}: settle that first)"; return; }
     [[ $auto == false ]] || { report SKIPPED "(auto-merge is on: turn it off first)"; return; }
     full_sha "$oid" || { report SKIPPED "(could not read its head)"; return; }
@@ -1186,6 +1259,7 @@ refresh_merge_only() {
     PUSH_EXPECT=$oid
     merge_main "$branch" "$REGEN" "$oid"
     PUSH_EXPECT=''
+    MERGE_WHAT=$(job_summary "$MERGE_WHAT")
     [[ $DRY_RUN == 0 ]] || dry="(dry run: nothing pushed)"
     case $MERGE in
         conflict) report NEEDS-AGENT "$MERGE_WHAT" ;;
@@ -1480,8 +1554,9 @@ usage() {
 
 main() {
     RERUN_FLAKY=0 DRY_RUN=0 REGEN=on BEFORE_PUSH='' PUSH_EXPECT='' GUARD_DIR='' JOB_PENDING=''
+    FETCH_REF=refs/pr-refresh/$$ TRANSPORT_FAILED=0
     JOBS_DIR=${PR_REFRESH_JOBS:-${TMPDIR:-/tmp}/pr-refresh-jobs}
-    local by_branch=0 check_only=0 rows_only=0 merge_only=0 prepare=0 publish=0 discard=0 targets=() argument i
+    local by_branch=0 check_only=0 rows_only=0 merge_only=0 prepare=0 publish=0 discard=0 jobs_dir_set=0 targets=() argument i
     while (($#)); do
         argument=$1
         shift
@@ -1497,7 +1572,7 @@ main() {
             --prepare) prepare=1 ;;
             --publish) publish=1 ;;
             --discard) discard=1 ;;
-            --jobs-dir) (($#)) || usage; JOBS_DIR=$1; shift ;;
+            --jobs-dir) (($#)) && [[ -n $1 ]] || usage; JOBS_DIR=$1; jobs_dir_set=1; shift ;;
             -*) usage ;;
             *) targets+=("$argument") ;;
         esac
@@ -1505,9 +1580,12 @@ main() {
     ((${#targets[@]})) || usage
     ((by_branch + check_only + rows_only + merge_only + prepare + publish + discard <= 1)) || usage
     local jobs=$((prepare + publish + discard))
+    ((jobs || !jobs_dir_set)) || usage
+    (( !jobs && !merge_only || !RERUN_FLAKY )) || usage
+    (( !merge_only )) || [[ $REGEN != force ]] || usage
     if ((jobs)); then
-        # A job's arguments are used as given; neither a dry run nor a forced regeneration is one.
-        [[ $DRY_RUN == 0 && $REGEN != force ]] || usage
+        # A job's arguments are used as given. Only prepare chooses regeneration scope.
+        [[ $DRY_RUN == 0 && ( $REGEN == on || $prepare == 1 && $REGEN == off ) ]] || usage
         ((${#targets[@]} == (prepare * 5 + publish * 4 + discard))) || usage
     else
         for i in "${!targets[@]}"; do targets[i]=${targets[i]#\#}; done
@@ -1539,7 +1617,7 @@ main() {
     trap 'exit 130' INT TERM
 
     if ((jobs)); then
-        LOG=$logs/job-${targets[0]//[^A-Za-z0-9._-]/_}-$(date +%Y%m%d-%H%M%S).log
+        LOG=$logs/job-${targets[0]//[^A-Za-z0-9._-]/_}-$(date +%Y%m%d-%H%M%S)-$$.log
         : >"$LOG"
         if ((prepare)); then prepare_job "${targets[@]}"
         elif ((publish)); then publish_job "${targets[@]}"
@@ -1565,6 +1643,7 @@ main() {
             refresh_pr "$ID"
         fi
         remove_worktree
+        (( !merge_only || !TRANSPORT_FAILED )) || break
     done
     ((BROKEN_ANY == 0)) || exit 3
     exit $FAILED_ANY
