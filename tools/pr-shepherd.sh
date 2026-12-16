@@ -36,8 +36,9 @@
 #
 # A draft is its builder's (majik.project#203): never refreshed, labelled or
 # commented on, red or not (but for the refresh of a conflicted one, below).
-# Failed required checks (#6369, #6394): drafts and pull requests out of draft
-# outside the active watch get RED once per head, including held pull requests.
+# Failed required checks (#6369, #6394): drafts, held pull requests and pull
+# requests outside the active watch get RED once per head. An approved head whose
+# NOT-ENQUEUED line names the failed checks gets that line only.
 # The event names failed CI jobs or dco on the current head when every check on the
 # head has finished, build-test and dco among them, or on the first poll at least
 # 10 minutes after the first of those failures completed (GitHub's completedAt).
@@ -151,8 +152,8 @@
 #   WAITING     checks running, or within the grace period of a push (90 s), or
 #               left the queue less than a minute ago
 #   OK          every check is green and nothing is wanted of it
-#   RED         a required check failed (CI job or dco). Drafts and pull requests
-#               outside the active watch get the read-only event above. A watched
+#   RED         a required check failed (CI job or dco). Drafts, held pull requests
+#               and those outside the active watch get the read-only event above. A watched
 #               pull request with a failed check keeps auto-merge on and never queues. Runs
 #               pr-refresh.sh --rerun-flaky once (re-runs a known flaky failure,
 #               rebuilds drifted tables, merges main); what it cannot fix gets
@@ -214,7 +215,9 @@
 #                            conflicts with main in a way the watcher does not
 #                            refresh (why, with the head and its builder), a
 #                            draft refresh failed or could not be pushed three
-#                            times, a held head changed without a live review, or
+#                            times, a held head changed that no live review or
+#                            approval covers (live: a review start with no later
+#                            comment, for at most the review quiet time), or
 #                            a draft has a red client contract with other checks green
 #   RED <number> <failed jobs> (<short head>); built by <provider>
 #                            a required check failed; once for each head
@@ -1122,11 +1125,12 @@ for pr in (node for page in prs for node in page['nodes']):
     # Keep the same state key when a pull request leaves or returns to draft.
     nodes, checks_complete = current_check_nodes(commit, sha)
     check_verdict = head_verdict(nodes, checks_complete)
-    if (pr['isDraft'] or not watched) and needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
+    # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
+    red_why = ''
+    if needs_label not in labels and 'draft-red:%d:%s' % (num, sha) not in state:
         red = red_checks(nodes, checks_complete)
         if red:
-            why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
-            out('RED', num, sha, why)
+            red_why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
 
     # Outside the watch, probe for a green pull request that nobody queued (#173).
     # Labels needs-agent and hold opt out.
@@ -1208,6 +1212,7 @@ for pr in (node for page in prs for node in page['nodes']):
                 n.get('status') == 'COMPLETED' and n.get('conclusion') and not judge(n)[1]))
             if red:
                 note('red', 'checks failed on the approved head: ' + ', '.join(red))
+                red_why = ''
             elif (mergeable and check_verdict == 'ready'
                   and {'build-test', 'dco'} <= {n.get('name') for n in nodes if n.get('conclusion') == 'SUCCESS'}
                   and any(n.get('name') == CONTRACT for n in nodes)):
@@ -1225,7 +1230,14 @@ for pr in (node for page in prs for node in page['nodes']):
                 note('waiting', 'approved, but still waiting after an hour: checks are missing or running, or mergeability is unknown')
         # Held/draft PRs still take their usual HELD, READY and quiet-wake paths.
         if not held and not pr['isDraft'] and (managed or removed_before) and needs_label not in labels:
+            # The watch's own triage is skipped from here on.
+            if red_why:
+                out('RED', num, sha, red_why)
             continue
+
+    # "hold" pauses the watch, so a held pull request is said here even when it is watched.
+    if red_why and (pr['isDraft'] or held or not watched):
+        out('RED', num, sha, red_why)
 
     # A trusted start after this hold and the last return to draft still counts
     # as live until the reviewer approves the current head.
@@ -1235,8 +1247,15 @@ for pr in (node for page in prs for node in page['nodes']):
         if trusted_at >= max(held_since, drafted_at):
             live_review_at = trusted_at
 
+    # For the head-change wake a review is over sooner: any comment after its start
+    # (a verdict, a decline) or the review wait without a new start ends it. A head
+    # that the approval already names needs no new review.
+    reviewing = (live_review_at and now - live_review_at < max(quiet_after, review_quiet)
+                 and not any(epoch(c['createdAt']) > live_review_at for c in pr['comments']['nodes']))
+    approved_here = valid_record and approved_sha == sha.lower()
+
     # A held pull request, draft or not, is its holder's (#6178). Report a conflict
-    # at once, or a new head when no review is live.
+    # at once, or a new head that no live review or approval covers.
     if hold_on:
         if conflicting:
             key = 'held:%d:%s' % (num, sha)
@@ -1248,7 +1267,7 @@ for pr in (node for page in prs for node in page['nodes']):
             # whose quiet timer is its builder's.
             if pr['isDraft']:
                 continue
-        elif not live_review_at and held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
+        elif not (reviewing or approved_here) and held_before and held_before != sha and 'held-head:%d:%s' % (num, sha) not in state:
             why = 'held head changed %s -> %s, notify reviewer and review again' % (short(held_before), short(sha))
             out('PR', num, 'WAITING', why, 'wake:held-head', sha, why, '0')
 

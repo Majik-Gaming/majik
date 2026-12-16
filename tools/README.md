@@ -144,8 +144,9 @@ numbers on the command line limit the pass to them. The holder handles refreshes
 triage on a pull request labelled `hold`, even when it is named on the command line (on a draft the
 label changes nothing).
 The shepherd reports `HELD <number> conflicts with main; the holder refreshes (head <sha7>, notify its reviewer now)` once per head
-commit. It reports `WAKE ... held head changed` when the head moves without a live review. The same trusted, unedited
-`review:start` used for the held quiet timer suppresses that wake while the review is live.
+commit. It reports `WAKE ... held head changed` when the head moves, unless a review is live or the approval already
+names the new head. A review is live here from a trusted, unedited `review:start` (the held quiet timer's rules) until
+any later comment (a verdict or a decline), for at most the review quiet time (120 minutes).
 A loop tracks every pull request it has seen with `hold` and reports when it is merged or
 closed, also after the label is gone; this alone never refreshes or labels it.
 
@@ -207,8 +208,8 @@ The shepherd waits for a scheduled pass to confirm mergeability before reporting
 Other red or conflicted drafts without `needs-agent` wake once per head after `--quiet-after` minutes without a
 new commit or comment, unless the failing client contract has its own wake. The shepherd never marks a draft ready.
 
-<a id="red-drafts"></a>**Failed required checks** (#6369, #6394) get one `RED` event per head on drafts and on pull
-requests out of draft that are outside the active watch above. This includes held pull requests outside that watch.
+<a id="red-drafts"></a>**Failed required checks** (#6369, #6394) get one `RED` event per head on drafts, on held pull
+requests (`hold` pauses the active watch above, also for one selected for it) and on pull requests outside that watch.
 The event uses the batched open-list read and makes no writes to GitHub.
 
 - **What counts:** a failed job from the latest CI run or a failed `dco` on the head read by the poll (failure, time-out
@@ -221,8 +222,9 @@ The event uses the batched open-list read and makes no writes to GitHub.
   `client-contract` keeps its own `WAKE` and gets no `RED`.
 - `needs-agent` suppresses it (said when the label goes, if the head is still red). `hold`, a conflict with `main` and
   an approval do not. A new push re-arms it, the watcher's own refresh included.
-- Pull requests selected for refresh by the active watch, by number or by `--wake-on-merge` use the handling in the table
-  above. A held pull request still has its quiet timer.
+- A pull request out of draft without `hold` that the active watch selects (auto-merge, queue, `shepherd`, a drop, a
+  number or `--wake-on-merge`) uses the handling in the table above.
+- An approved head whose `NOT-ENQUEUED` line names the failed checks gets that line and no `RED`.
 
 **Reviewers** (`Majik-Gaming/majik.project#204`).
 
