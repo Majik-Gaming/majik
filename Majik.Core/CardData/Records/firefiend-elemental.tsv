@@ -1,0 +1,5 @@
+card	line	proved by	text
+Firefiend Elemental	hash	260e76aecef6e208	
+Firefiend Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental 3/2
+Firefiend Elemental	1	family:combat-keyword(haste)	Haste
+Firefiend Elemental	2	family:renown(1)	Renown 1

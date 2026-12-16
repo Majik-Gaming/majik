@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Counters;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -850,6 +851,17 @@ public class Permanent : Card
     {
         get => State.IsMonstrous;
         internal set => State.IsMonstrous = value;
+    }
+
+    /// <summary>CR 702.112b — this battlefield object has become renowned.</summary>
+    public bool IsRenowned => State.IsRenowned;
+
+    internal void BecomeRenowned()
+    {
+        if (State.IsRenowned) return;
+        State.IsRenowned = true;
+        if (Controller is { } controller)
+            controller.Bus?.Publish(new BecameRenownedEvent(this, controller));
     }
 
     /// <summary>True if a loyalty ability (CR 606.5) has been activated

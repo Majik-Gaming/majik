@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knight of the Pilgrim's Road	hash	0930130406e2ca77	
+Knight of the Pilgrim's Road	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 3/2
+Knight of the Pilgrim's Road	1	family:renown(1)	Renown 1

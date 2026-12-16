@@ -1814,8 +1814,9 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
-        // Dungeons are not part of the client's view yet (CR 309).
-        if (e is MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent) return;
+        // Monarch, dungeon and renowned state have no wire events.
+        if (e is MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
+            or Majik.Core.Domain.DomainEvents.BecameRenownedEvent) return;
 
         var type = e.GetType().Name;
         // Snapshot the currently-tracked turn state for the payload builder.

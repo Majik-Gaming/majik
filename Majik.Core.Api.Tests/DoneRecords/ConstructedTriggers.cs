@@ -52,7 +52,7 @@ internal static class ConstructedTriggers
     private static readonly HashSet<string> Triggering = new(StringComparer.OrdinalIgnoreCase)
     {
         "Prowess", "Exalted", "Melee", "Bushido", "Soulshift", "Storm", "Undying", "Persist", "Living weapon",
-        "Battle cry", "Ingest", "Evoke", "Fabricate",
+        "Battle cry", "Ingest", "Evoke", "Fabricate", Renown.Keyword,
     };
 
     /// <summary>The keywords whose behaviour a later item compares. One not listed here fails.</summary>
