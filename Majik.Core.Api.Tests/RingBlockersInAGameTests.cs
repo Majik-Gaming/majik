@@ -6,7 +6,9 @@ using Majik.Core.Combat;
 using Majik.Core.Layers;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -189,6 +191,35 @@ public sealed partial class RingBlockersInAGameTests
         if (response == "blink blocker") first.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFaceDownBlockerTurnedFaceUpInResponseIsStillTheObjectNamed(bool blinkedToo)
+    {
+        using var game = NewGame();
+        var bearer = Body(game, game.Alice, "Bearer", 4, 9);
+        var card = game.Place(game.Bob, "Hill Giant", ZoneType.Library);
+        game.Bob.Zones.Library.RemoveCard(card);
+        var faceDown = ManifestEffect.ManifestCard(game.Bob, card, game.Services.Zones);
+        Tempt(game, bearer, 3);
+        Fight(game, game.Alice, bearer, faceDown);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        var named = false;
+        AtPriority(game, game.Alice, Blocks, () =>
+        {
+            named = RingFirings(game).Single().TriggeringObject?.Object == faceDown.Ref;
+            bearer.Counters.Add(CounterType.MinusOneMinusOne, 4); // deals no combat damage to the blocker
+            var faceUp = faceDown.TryTurnFaceUp()!;
+            if (blinkedToo) Blink(game, faceUp);
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        named.Should().BeTrue();
+        sacrifices.Select(e => e.SacrificedCard).Should().BeEquivalentTo(blinkedToo ? [] : new[] { card },
+            "CR 708.8 keeps the object named, and CR 400.7 ends it");
+    }
+
     [Fact]
     public async Task GorgonRecluseDoesNotDestroyTheNewObjectOfABlinkedBlocker()
     {
@@ -353,6 +384,7 @@ public sealed partial class RingBlockersInAGameTests
         sacrifice.SacrificedCard.Should().BeSameAs(blocker);
         game.Bob.Zones.Graveyard.GetCards().Should().Contain(blocker);
     }
+
     [Fact]
     public async Task TwoFlankingInstancesFireForEveryPairAndBushidoFiresOnce()
     {
