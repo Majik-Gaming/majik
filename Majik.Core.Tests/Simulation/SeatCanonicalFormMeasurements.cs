@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Simulation;
@@ -77,15 +76,20 @@ public sealed class SeatCanonicalFormMeasurements(ITestOutputHelper output)
         for (var i = 0; i < passes; i++)
         {
             var given = arrange();
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            var start = Stopwatch.GetTimestamp();
-            act(given);
-            times[i] = Stopwatch.GetTimestamp() - start;
-            bytes[i] = GC.GetAllocatedBytesForCurrentThread() - before;
+            var pass = i;
+            // #5136 — the one timer. Once: a second rename of one copy would be another measurement.
+            Benchmark.OnceAsync(TimeSpan.MaxValue, () =>
+                {
+                    var before = GC.GetAllocatedBytesForCurrentThread();
+                    act(given);
+                    bytes[pass] = GC.GetAllocatedBytesForCurrentThread() - before;
+                    return Task.CompletedTask;
+                }, elapsed => times[pass] = elapsed.Ticks)
+                .GetAwaiter().GetResult();
         }
 
         Array.Sort(times);
         Array.Sort(bytes);
-        return (times[passes / 2] * 1000d / Stopwatch.Frequency, bytes[passes / 2]);
+        return (TimeSpan.FromTicks(times[passes / 2]).TotalMilliseconds, bytes[passes / 2]);
     }
 }
