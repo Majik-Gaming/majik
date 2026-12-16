@@ -196,6 +196,24 @@ public class DeflectingPalmReentryTests : IDisposable
         Shields.Should().Be(0, "the shield was used up by the prevention");
     }
 
+    // CR 800.4a, three seats. The Palm's own controller left the game: no damage can be dealt to her, so the shield
+    // never applies and deals nothing, and the others' game goes on.
+    [Fact]
+    public async Task ThePalmsControllerHasLeftTheGame_TheShieldDoesNothing_AndTheOthersPlayOn()
+    {
+        await PalmAsync(Alice);
+        var creature = _game.Place(Bob, "Grizzly Bears");
+        using (_game.Game.EnterScope()) _game.Game.Leave(Alice, LeaveReason.Conceded);
+        var dealt = _game.Record<DamageDealtEvent>();
+
+        using (_game.Game.EnterScope()) DamageFunnel.Deal(Alice, 3, creature).Should().Be(0);
+        await BoltAsync(Bob, Carol);
+
+        Carol.LifeTotal.Should().Be(17);
+        Bob.LifeTotal.Should().Be(20, "no rider ran");
+        dealt.Should().ContainSingle().Which.TargetPlayer.Should().BeSameAs(Carol);
+    }
+
     // CR 608.2h, 113.7a. A source that has left the battlefield: what it was and who controlled it is last known information.
     [Fact]
     public async Task TheSourceLeftTheBattlefield_TheRiderStillHitsItsLastKnownController()
