@@ -890,8 +890,10 @@ public sealed record TargetsViewDto(
 /// <param name="RequirementsByDefender">One number per
 /// <paramref name="DefenderIds"/>, in the same order: how many requirements
 /// this creature obeys by attacking that one (CR 508.1d, 802.3a).</param>
-/// <param name="UnblockedCombatDamage">Current potential damage if unblocked, including both strikes.
-/// Null is an older or unavailable estimate. Zero is an estimate of no damage.</param>
+/// <param name="UnblockedCombatDamage">What the creature would assign if unblocked as it is now, never negative:
+/// both strikes of a double striker, toughness where a rule says so (CR 510.1a, 702.4b). It is an estimate:
+/// prevention, replacement and later changes are not in it, and the damage can be dealt as poison or to a permanent.
+/// Null means an engine that does not send it; zero means no damage.</param>
 public sealed record AttackOptionDto(
     Guid AttackerId,
     IReadOnlyList<Guid> DefenderIds,
@@ -935,8 +937,10 @@ public sealed record BlockOptionDto(
 /// it binds only as far as <see cref="PromptDto.RequirementsToObey"/> says
 /// (for example, not at all when fewer than <see cref="MinBlockers"/>
 /// creatures can block it).</param>
-/// <param name="UnblockedCombatDamage">Current potential damage if unblocked, including both strikes.
-/// Null is an older or unavailable estimate. Zero is an estimate of no damage.</param>
+/// <param name="UnblockedCombatDamage">What the creature would assign if unblocked as it is now, never negative:
+/// both strikes of a double striker, toughness where a rule says so (CR 510.1a, 702.4b). It is an estimate:
+/// prevention, replacement and later changes are not in it, and the damage can be dealt as poison or to a permanent.
+/// Null means an engine that does not send it; zero means no damage.</param>
 public sealed record AttackerBlockRuleDto(
     Guid AttackerId,
     int MinBlockers,

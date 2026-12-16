@@ -90,7 +90,7 @@ public static class LibraryPickPolicy
         var hand = self.Zones.Hand.GetCards().ToList();
         var lands = battlefield.Count(c => c is Land);
         var landsInHand = hand.Count(c => c is Land);
-        var ownPower = battlefield.OfType<Creature>().Sum(c => Math.Max(0, c.CombatDamagePower()));
+        var ownPower = battlefield.OfType<Creature>().Sum(c => c.CombatDamagePower());
 
         // Opponent inspection: when a GameContext is threaded through
         // (SearchSpellFactory builds one from ChosenSpellParams.AllPlayers),

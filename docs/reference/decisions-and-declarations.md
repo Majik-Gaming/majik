@@ -70,6 +70,8 @@ At the per-prompt refusal limit or after two unsuccessful coordinated revisions,
 
 Trample over planeswalkers also offers the attacked planeswalker's defending player. Damage to that player requires both lethal for all blockers and damage equal to the planeswalker's loyalty from across the step (CR 702.19c). If the planeswalker has left combat, the defending player is still an eligible recipient after blocker lethal (CR 702.19e).
 
+`Permanent.CombatDamagePower()` is the one answer to how much a creature assigns in a combat damage step (CR 510.1a, 613.11): its toughness while a live `RuleChange.AssignsByToughness` matches it, otherwise its power, and never less than zero. Each step reads it again (CR 510.4). `CombatDamageAssignment.EstimateUnblockedDamage` is the forecast over both strikes that the bots and the declaration prompts (`UnblockedCombatDamage`) use. Power itself does not change: a fight, a power filter, skulk and a crew cost read `GetEffectivePower()`.
+
 ## APNAP order (CR 101.4, 603.3b)
 
 `Majik.Core/Services/ApnapOrdering.cs` is the one place players, and what belongs to them, are put in APNAP order (the active player, then each other player in turn order), at any number of seats: `Players`, `Opponents`, `By` (anything that has a player) and `Triggers` (CR 603.3b: each player's pending triggers in APNAP order, then, in a second pass, the abilities whose condition is another ability triggering, `IAbilityTriggeredCondition`). Do not sort or group by the active player, and do not find a seat by arithmetic on the number of players, anywhere else.

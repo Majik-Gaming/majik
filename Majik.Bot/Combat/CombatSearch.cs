@@ -361,7 +361,7 @@ internal static class CombatSearch
     /// Project combat outcome given an explicit block assignment.
     /// assignment[i] = -1 (blocker i passes) or j in [0, attackers.Count)
     /// (blocker i blocks attackers[j]). When multiple blockers stack on one
-    /// attacker their combined damage for kill determination.
+    /// attacker, their combined damage decides whether it dies.
     /// </summary>
     private static (int botLifeLost, int oppLifeLost, int botPowerKilled, int oppPowerKilled)
         ProjectCombatWithAssignment(
