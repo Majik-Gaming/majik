@@ -76,6 +76,7 @@ public sealed class DestroyTargetSpellsInAGameTests
         using var game = new TestGame();
         var card = InHand(game, name);
         await game.EnterAsync(game.Bob, "Rest in Peace");
+        await game.ResolveAsync();
         var permanent = (Permanent)game.Place(game.Bob, target);
 
         (await game.CastAsync(game.Alice, card, permanent)).Should().BeTrue();

@@ -18,6 +18,7 @@ public abstract partial record EffectDef
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Destroy({who})" : null;
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override BotIntent Intent => BotIntent.Removal;
+        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
         internal override ValueTask Resolve(EffectContext context)
         {
