@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot.Search;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -87,28 +88,20 @@ public sealed class SpellWithNoOneToHelpTests
         opposingLargest.Should().Be(3);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BounceStaysInHandUnlessItCanSaveTheBotsCreature(bool threatened)
+    /// <summary>Returning a threatened permanent saves it (CR 400.7, 608.2b): a bounce is not judged.</summary>
+    [Fact]
+    public async Task ABounceCanSaveTheBotsCreature()
     {
         using var game = Table("Island");
         var creature = game.Place(game.Alice, "Grizzly Bears");
-        var bounce = InHand(game, "Unsummon");
-        if (threatened)
-        {
-            for (var i = 0; i < 3; i++) game.Place(game.Bob, "Swamp");
-            var removal = game.Place(game.Bob, "Murder", ZoneType.Hand);
-            (await game.CastAsync(game.Bob, removal, creature)).Should().BeTrue();
-            LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).Should()
-                .Contain(action => action is PriorityAction.CastSpell && ((PriorityAction.CastSpell)action).Card == bounce);
-            await game.ResolveAsync();
-        }
-        else
-            await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+        InHand(game, "Unsummon");
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Swamp");
+        var removal = game.Place(game.Bob, "Murder", ZoneType.Hand);
 
-        bounce.Zone.Should().Be(threatened ? ZoneType.Graveyard : ZoneType.Hand);
-        creature.Zone.Should().Be(threatened ? ZoneType.Hand : ZoneType.Battlefield);
+        (await game.CastAsync(game.Bob, removal, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(ZoneType.Hand);
     }
 
     [Theory]
@@ -128,25 +121,40 @@ public sealed class SpellWithNoOneToHelpTests
         (botAttacks ? game.Bob.LifeTotal : game.Alice.LifeTotal).Should().Be(botAttacks ? 197 : 19);
     }
 
+    /// <summary>Which spells a cast trigger wants is code the bot can't ask ahead of the cast, so any
+    /// listener of its own leaves an empty boost eligible, as before #6454.</summary>
     [Theory]
-    [InlineData("Glorious Charge", "Plains", "Shrine of Burning Rage", false)]
-    [InlineData("Trumpet Blast", "Mountain", "Shrine of Burning Rage", true)]
-    [InlineData("Trumpet Blast", "Mountain", "Sedgemoor Witch", true)]
-    [InlineData("Trumpet Blast", "Mountain", null, false)]
-    public async Task AnEmptySpellRequiresAMatchingCastPayoff(string spellName, string land, string? payoff, bool casts)
+    [InlineData("Shrine of Burning Rage")]
+    [InlineData(null)]
+    public async Task AnEmptyBoostStaysInHandUnlessACastTriggerMightPayOff(string? payoff)
     {
-        using var game = Table(land);
-        var source = payoff is null ? null : (Permanent)game.Place(game.Alice, payoff);
-        var spell = InHand(game, spellName);
+        using var game = Table("Plains");
+        var spell = InHand(game, "Glorious Charge");
+        if (payoff is not null) game.Place(game.Alice, payoff);
 
-        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
-        spell.Zone.Should().Be(casts ? ZoneType.Graveyard : ZoneType.Hand);
-        if (payoff == "Shrine of Burning Rage")
-            source!.Counters.Count(CounterType.Charge).Should().Be(casts ? 1 : 0);
-        if (payoff == "Sedgemoor Witch")
-            game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
-                .ContainSingle(p => p.IsToken && p.Name == "Pest");
+        spell.Zone.Should().Be(payoff is null ? ZoneType.Hand : ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData("Glorious Charge", false)]
+    [InlineData("Glorious Charge", true)]
+    [InlineData("Giant Growth", false)]
+    [InlineData("Giant Growth", true)]
+    public void AnEmblemsCastTriggerLeavesAnEmptyBoostEligible(string name, bool emblem)
+    {
+        using var game = Table("Plains");
+        game.Place(game.Bob, "Hill Giant");
+        var spell = InHand(game, name);
+        if (emblem)
+        {
+            var trigger = new TriggeredAbility(game.Place(game.Alice, "Wastes"), game.Alice, Triggers.OnSpellCast(),
+                effects: [new Effect("emblem", () => { })]);
+            game.Alice.AddEmblem(new Emblem(game.Alice, "test emblem", [trigger]));
+        }
+
+        EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, spell, free: false).Should().Be(!emblem);
     }
 
     [Fact]

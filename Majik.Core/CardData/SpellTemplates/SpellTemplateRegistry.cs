@@ -51,11 +51,11 @@ public sealed class SpellTemplateRegistry
             is not var (t, def)) return null;
         // A lower-priority template would bind only part of the text.
         if (DefinesXInText(ctx.Entity) && def.HasVariableX) return null;
+        // #6454 — a partial bind's effect is not everything the spell does.
+        if (allowPartial && def.Effect is not null && SpellTemplateCoverage.Unaccounted(t, ctx).Length != 0)
+            def = def with { Effect = null };
         // #4014 — the printed additional cost goes with the definition the
         // template bound (unchanged when the cost is not modelled, #4147).
-        if (allowPartial && (def.Effect is not null || def.GroupPump is not null || def.MovesTarget != default)
-            && SpellTemplateCoverage.Unaccounted(t, ctx).Length != 0)
-            def = def with { Effect = null, GroupPump = null, MovesTarget = default };
         return PrintedAdditionalCost.Attach(def, ctx.Entity, ctx.EventBus)?.WithIntentStamp(t.Intent);
     }
 

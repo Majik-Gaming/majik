@@ -36,7 +36,6 @@ public static class TargetPolicy
         // pick that gets the bot's own card back ("up to three target land
         // cards from your graveyard", BotIntent.Tutor).
         var labelDefaults = request.CandidatesSynthesized && effect.Polarity != TargetPolarity.Beneficial
-            && !(effect.ReturnsToHand && ctx.Stack.Top is not null)
             && !(request.MinTargets == 0 && request.Intent is BotIntent.Removal or BotIntent.Tutor);
         if (request.LegalCandidates.Count == 0 || labelDefaults)
         {
@@ -58,7 +57,7 @@ public static class TargetPolicy
         // Score every candidate so we can both rank-pick and emit alternatives.
         var threat = Threat(ctx, self);
         var scored = request.LegalCandidates
-            .Select(c => (candidate: c, score: effect.CanSave(ctx, self, c) ? 10_000 : Score(c, self, effect, threat)))
+            .Select(c => (candidate: c, score: Score(c, self, effect, threat)))
             .OrderByDescending(s => s.score)
             .ToList();
 
@@ -90,7 +89,7 @@ public static class TargetPolicy
         GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy,
         IBotDecisionSink? sink)
     {
-        var effect = TargetEffect.OfCast(copy.Card, request, copy.Slot, copy.SlotCount);
+        var effect = TargetEffect.OfSpell(copy.Card, request, copy.Slot, copy.SlotCount);
         if (effect.Polarity == TargetPolarity.Unknown) return Array.Empty<object>();
 
         var threat = Threat(ctx, self);

@@ -8,7 +8,7 @@ namespace Majik.Bot.Tests.Heuristic;
 
 /// <summary>
 /// #6454 — a defined instant or sorcery that only boosts creatures is one the bot
-/// can read (<see cref="Majik.Bot.Heuristic.SpellShape"/>): a new wording of a
+/// can read (<see cref="Majik.Core.Game.SpellDefinition.Effect"/>): a new wording of a
 /// pump would otherwise be cast again with no one to help.
 /// </summary>
 [Trait("Category", "Guard")]

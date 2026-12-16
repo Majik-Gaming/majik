@@ -577,15 +577,7 @@ public static class CardDefRuntime
                     built[i] = new SpellTargetedEffect(inner, picks);
                 }
                 return built;
-            })
-        {
-            MovesTarget = effects switch
-            {
-                [ReturnToHandEffectDef] => SpellDefinition.TargetMovement.ReturnToHand,
-                [DestroyTargetEffectDef] => SpellDefinition.TargetMovement.Destroy,
-                _ => default,
-            },
-        };
+            });
     }
 
     /// <summary>

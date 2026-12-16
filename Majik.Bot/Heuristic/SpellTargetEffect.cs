@@ -30,8 +30,7 @@ internal enum TargetPolarity
 /// amount is not printed (X, "equal to …").
 /// </summary>
 internal readonly record struct TargetEffect(
-    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false,
-    bool ReturnsToHand = false)
+    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -42,44 +41,32 @@ internal readonly record struct TargetEffect(
     /// </summary>
     public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request) =>
         ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
-            ? OfCast(cast.Card, request, request.RequirementIndex, request.RequirementCount, cast.Definition)
+            ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)
                 : Unknown;
 
-    public static TargetEffect OfCast(ICard card, TargetRequest request, int slot, int count, SpellDefinition? definition = null)
-    {
-        if (AtSlot(SpellShape.Of(card, definition), slot) is { Polarity: not TargetPolarity.Unknown } typed) return typed;
-        if (OfMovement(definition?.MovesTarget ?? default) is { Polarity: not TargetPolarity.Unknown } move) return move;
-        return Of(card, request, slot, count);
-    }
-
-    public static TargetEffect OfMovement(SpellDefinition.TargetMovement movement) => movement switch
-    {
-        SpellDefinition.TargetMovement.Destroy => new(TargetPolarity.Harmful),
-        SpellDefinition.TargetMovement.ReturnToHand => new(TargetPolarity.Harmful, ReturnsToHand: true),
-        _ => Unknown,
-    };
-
-    public static TargetEffect OfStats(int power, int toughness) => (power, toughness) switch
-    {
-        (>= 0, >= 0) when power != 0 || toughness != 0 => new(TargetPolarity.Beneficial),
-        (<= 0, <= 0) when power != 0 || toughness != 0 => new(TargetPolarity.Harmful),
-        _ => Unknown,
-    };
+    /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
+    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>
+        card is Card { Definition.Faces: [{ Spell.Effect: var effect }] }
+            && OfSlot(effect, slot) is { Polarity: not TargetPolarity.Unknown } typed
+                ? typed
+                : Of(card, request, slot, slotCount);
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
             Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null);
 
-    private static TargetEffect? AtSlot(EffectDef? effect, int slot)
+    /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
+    /// when no instruction is known to touch it, Unknown when two disagree.</summary>
+    public static TargetEffect? OfSlot(EffectDef? effect, int slot)
     {
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;
             foreach (var step in sequence.Steps)
             {
-                if (AtSlot(step, slot) is not { } next) continue;
+                if (OfSlot(step, slot) is not { } next) continue;
                 if (result is { } previous && previous != next) return Unknown;
                 result = next;
             }
@@ -89,11 +76,6 @@ internal readonly record struct TargetEffect(
             return read.Who is Affected.Target { Slot: var index } && index == slot ? Of(read) : null;
         return null;
     }
-
-    /// <summary>Moving to another zone can save the object a hostile stack item targeted (CR 400.7, 608.2b).</summary>
-    public bool CanSave(GameContext ctx, Player self, object candidate) =>
-        ReturnsToHand && candidate is ICard card && ReferenceEquals(card.Controller, self)
-        && ctx.Stack.IsTargetedByAnotherPlayer(self, card);
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 

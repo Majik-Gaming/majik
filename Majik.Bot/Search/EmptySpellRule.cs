@@ -2,66 +2,84 @@ using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Bot.Search;
 
 /// <summary>
 /// #4318 / #3899 / #6454 — the bot's one rule for a spell whose effect would be empty
-/// now or would serve only the opposing side. The spell's own definition describes
-/// what it acts on, including the X the bot would announce.
+/// now (Living End with no creature anywhere, a sweeper with nothing to sweep, X damage
+/// at X = 0), or would only help the other side or hurt its own (Giant Growth with only
+/// an opposing creature). The spell's definition says what it acts on
+/// (<see cref="SpellDefinition.WouldChangeSomething"/>, for the X the bot would announce)
+/// and what it does (<see cref="SpellDefinition.Effect"/>). An effect, mode or cost that
+/// is not known to be useless leaves the spell eligible. Read by
 /// <see cref="LegalActionEnumerator"/> (every priority cast the heuristic and
-/// search agents consider) and the bot's cascade answer use this rule independently
-/// of the engine's legal-action list (CR 601.2, 608.2b).
+/// search agents consider) and by the bot's cascade answer, never by the
+/// engine's own legal-action list: a person may cast a spell that does nothing
+/// (CR 601.2, 608.2b), only the bot does not propose it.
 /// </summary>
 internal static class EmptySpellRule
 {
     [Flags]
     private enum Impact { Empty = 0, CouldHelp = 1, WrongSide = 2 }
 
+    /// <summary>
+    /// Whether casting <paramref name="card"/> now would gain nothing.
+    /// <paramref name="free"/>: the cast pays no mana cost (an
+    /// alternative or free cast), so X is 0 (CR 107.3b), or
+    /// <paramref name="freeX"/> when the alternative cost defines it.
+    /// <paramref name="pools"/>: target pools shared by one decision.
+    /// </summary>
     public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
         TargetPools? pools = null)
     {
         if (ctx.SpellDefinitions?.Invoke(card, self) is not { } definition) return false;
-        // Preserve the engine's existing emptiness probe, including the announced X (CR 107.3b).
         if (definition.WouldChangeSomething is not null)
         {
             int? x = definition.HasVariableX
                 ? (free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card))
                 : null;
-            if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x)))
-                return !CastPayoffs.CouldPayOff(self, card);
+            // Casting for the trigger is legitimate: prowess (CR 702.108a).
+            if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x))) return !HasProwess(self);
         }
 
-        if (definition.Modes.Count > 0 || definition.HasVariableX || definition.AdditionalCostsOrEmpty.Count > 0)
-            return false;
-        var judge = new SpellImpact(ctx, self, card, definition, pools);
-        var impact = definition.GroupPump is { } group
-            ? judge.Group(TargetEffect.OfStats(group.Power, group.Toughness), sweep: group.Group)
-            : definition.MovesTarget != default
-                ? judge.Target(0, TargetEffect.OfMovement(definition.MovesTarget), temporary: false)
-                : judge.Effect(SpellShape.Of(card, definition));
-
+        if (definition.Effect is not { } effect || definition.Modes.Count > 0 || definition.HasVariableX
+            || definition.AdditionalCostsOrEmpty.Count > 0) return false;
+        var impact = new SpellImpact(ctx, self, card, definition, pools).Effect(effect);
         if ((impact & Impact.CouldHelp) != 0) return false;
-        // An intrinsic cast trigger may have its own effect and targets (CR 603.2, 702.40a).
-        if (card.Abilities.Any(a => a is ITriggeredAbility trigger && trigger.Condition.EventType == typeof(SpellCastEvent)
-            && trigger.ActiveZones.Contains(ZoneType.Stack))) return false;
-        return (impact & Impact.WrongSide) != 0 || !CastPayoffs.CouldPayOff(self, card, allowUnknown: true);
+        // Storm and the like: the spell's own cast trigger has its own effect (CR 603.2, 702.40a).
+        if (card.Abilities.Any(OnACast)) return false;
+        return (impact & Impact.WrongSide) != 0 || !HasCastTrigger(self);
     }
+
+    private static bool HasProwess(Player self) =>
+        self.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Any(p => CombatAbilities.HasKeyword(p, "Prowess"));
+
+    /// <summary>Whether a spell cast by <paramref name="self"/> might trigger something of theirs.
+    /// Which spells it wants is code that can't be asked ahead of the cast, so any counts.</summary>
+    private static bool HasCastTrigger(Player self) =>
+        self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(OnACast))
+        || self.Emblems.Any(e => e.Abilities.Any(OnACast));
+
+    private static bool OnACast(IAbility ability) =>
+        ability is ITriggeredAbility { Condition.EventType: var type } && type == typeof(SpellCastEvent);
 
     private readonly record struct SpellImpact(GameContext Ctx, Player Self, ICard Card,
         SpellDefinition Definition, TargetPools? Pools)
     {
-        public Impact Effect(EffectDef? effect)
+        public Impact Effect(EffectDef effect)
         {
             if (effect is EffectDef.Sequence sequence)
             {
+                // Before any target work: a card or a token is worth the cast on its own.
                 if (sequence.Steps.Any(Independent)) return Impact.CouldHelp;
                 var impact = Impact.Empty;
                 foreach (var step in sequence.Steps)
@@ -71,7 +89,7 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
-            return effect?.DescribeRecipientChange() switch
+            return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
                     Target(target.Slot, TargetEffect.Of(change), change.Temporary),
@@ -80,21 +98,17 @@ internal static class EmptySpellRule
             };
         }
 
-        private static bool Independent(EffectDef? effect) => effect is
+        private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;
 
-        public Impact Group(TargetEffect effect, Affected.Each? each = null,
-            Majik.Core.CardData.SpellTemplates.SweepDescription? sweep = null)
+        private Impact Group(TargetEffect effect, Affected.Each each)
         {
-            if (effect.Polarity == TargetPolarity.Unknown) return Impact.CouldHelp;
             var impact = Impact.Empty;
             foreach (var player in Ctx.AllPlayers)
             {
                 foreach (var card in player.Zones.Battlefield.GetCards())
                 {
-                    if (card is not Permanent permanent || (each is not null
-                        ? !each.Includes(permanent, Self)
-                        : !permanent.IsEffectivelyCreature() || !sweep!.Matches(permanent, Self, Ctx.TurnState))) continue;
+                    if (card is not Permanent permanent || !each.Includes(permanent, Self)) continue;
                     if (TargetPolicy.ScoreForEffect(permanent, Self, effect) > 0) return Impact.CouldHelp;
                     impact = Impact.WrongSide;
                 }
@@ -102,10 +116,9 @@ internal static class EmptySpellRule
             return impact;
         }
 
-        public Impact Target(int slot, TargetEffect effect, bool temporary)
+        private Impact Target(int slot, TargetEffect effect, bool temporary)
         {
-            if (effect.Polarity == TargetPolarity.Unknown || slot >= Definition.TargetRequests.Count)
-                return Impact.CouldHelp;
+            if (slot >= Definition.TargetRequests.Count) return Impact.CouldHelp;
             var request = Definition.TargetRequests[slot];
             if (request.DistinctFromRequest is not null || request.ControlledByRequest is not null)
                 return Impact.CouldHelp;
@@ -115,11 +128,12 @@ internal static class EmptySpellRule
             foreach (var candidate in pool)
             {
                 if (candidate is not (Player or ICard or IStackObject or StackEntry)) return Impact.CouldHelp;
-                if ((TargetPolicy.ScoreForEffect(candidate, Self, effect) > 0 || effect.CanSave(Ctx, Self, candidate))
+                if (TargetPolicy.ScoreForEffect(candidate, Self, effect) > 0
                     && TargetEvaluator.Admits(spec, candidate, chooser)) return Impact.CouldHelp;
             }
             if (request.MinTargets == 0) return Impact.Empty;
             if (pool.Count == 0) return Impact.CouldHelp;
+            // On its own turn a boost that ends with it gives the other side nothing.
             return effect.Polarity == TargetPolarity.Beneficial && temporary && ReferenceEquals(Ctx.ActivePlayer, Self)
                 ? Impact.Empty : Impact.WrongSide;
         }

@@ -1,6 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Game;
 using Majik.Core.Players;
 
 namespace Majik.Core.Stack;
@@ -9,7 +8,7 @@ namespace Majik.Core.Stack;
 /// CR 601.2a — a spell whose card has moved to the stack but whose casting is
 /// not finished: its caster is still choosing modes, X, targets or paying
 /// costs (CR 601.2b–h), and the <see cref="Majik.Core.Spells.Spell"/> object
-/// is not pushed yet. Used for state snapshots and the caster's target policy:
+/// is not pushed yet. Display data only, for state snapshots:
 /// <see cref="Stack.GetAll"/>, triggers and rules code never see it.
 /// <see cref="Id"/> is the id the spell gets once it is pushed.
 /// </summary>
@@ -26,7 +25,6 @@ public sealed class CastInProgress
     public ICard Card { get; }
     public Player Caster { get; }
     public Guid Id { get; }
-    public SpellDefinition? Definition { get; internal set; }
 
     /// <summary>The alternative cost or permission the spell is cast with (CR 601.2b), if any.</summary>
     public IAlternativeCost? Alternative { get; }

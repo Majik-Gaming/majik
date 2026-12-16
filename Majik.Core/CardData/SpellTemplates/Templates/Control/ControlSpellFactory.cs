@@ -46,7 +46,7 @@ internal static class ControlSpellFactory
             {
                 if (target is ICard card) await Majik.Core.Primitives.Fx.BounceToHandAsync(card, rc).ConfigureAwait(false);
             }) };
-        }) { MovesTarget = SpellDefinition.TargetMovement.ReturnToHand };
+        });
 
     internal static SpellDefinition ExileTargetSpell(Func<object, object> resolver, string label) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,

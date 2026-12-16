@@ -37,14 +37,9 @@ public sealed record SpellDefinition(
 {
     internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
 
-    /// <summary>Complete typed effect supplied by a definition or a full legacy binding.</summary>
+    /// <summary>Everything the spell does, as data the bot can read. Null when the definition
+    /// only has <see cref="EffectFactory"/>; resolution never reads it.</summary>
     public Definitions.EffectDef? Effect { get; internal init; }
-
-    public (CardData.SpellTemplates.SweepDescription Group, int Power, int Toughness)? GroupPump { get; internal init; }
-
-    public TargetMovement MovesTarget { get; internal init; }
-
-    public enum TargetMovement { Unknown, Destroy, ReturnToHand }
 
     /// <summary>
     /// CR 700.2d / CR 700.2e — true when the caster may pick MORE than one

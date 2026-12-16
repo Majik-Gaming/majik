@@ -50,11 +50,6 @@ public class Stack
     /// </summary>
     public bool IsEmpty => _objects.Count == 0;
 
-    /// <summary>Whether a pending spell or ability controlled by someone else currently targets the object.</summary>
-    public bool IsTargetedByAnotherPlayer(Player player, object target) =>
-        _objects.Any(item => !ReferenceEquals(item.Controller, player)
-            && OntoTheStack.TargetsOf(item).Any(pick => StackEntry.SameTarget(pick, target)));
-
     /// <summary>
     /// Number of objects on the stack.
     /// </summary>

@@ -122,7 +122,7 @@ internal static class CountersSpellFactory
     // for every creature on the battlefield, whoever controls it (#4005).
     // Sign-agnostic.
     internal static SpellDefinition AllCreaturesPumpSpell(
-        int p, int t, Player caster, SweepDescription? who = null)
+        int p, int t, Player caster, ObjectFilter group, SweepDescription? who = null)
     {
         var named = who ?? SweepDescription.Every;
         return new(
@@ -143,7 +143,8 @@ internal static class CountersSpellFactory
         {
             // #4318 — no creature to pump.
             WouldChangeSomething = probe => named.NamesAnyCreature(probe),
-            GroupPump = (named, p, t),
+            // The same group as data (#6454).
+            Effect = EffectDef.Pump(new Affected.Each(Selector.Permanents(group)), new QuantityDef.Fixed(p), new QuantityDef.Fixed(t)),
         };
     }
 
