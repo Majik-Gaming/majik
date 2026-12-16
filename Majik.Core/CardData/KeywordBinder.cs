@@ -155,7 +155,7 @@ public static class KeywordBinder
             if (card is Permanent
                 && (KeywordTriggers.RequiresValue(kw.Name)
                         && (BuiltCard.AsCreature(card) is not null || KeywordTriggers.IsOnAnyPermanent(kw.Name))
-                    || KeywordMarkers.IsNumbered(kw.Name) && kw.Arg is not null))
+                    || HasNumberedMarker(kw.Name) && kw.Arg is not null))
             {
                 (numbered ??= []).Add(kw);
                 continue;
@@ -262,7 +262,10 @@ public static class KeywordBinder
 
     // A keyword whose printed instances each carry a number: the name list of a card has neither the number nor how often.
     private static bool IsBoundByNumber(string keyword) =>
-        KeywordTriggers.RequiresValue(keyword) || KeywordMarkers.IsNumbered(keyword);
+        KeywordTriggers.RequiresValue(keyword) || HasNumberedMarker(keyword);
+
+    private static bool HasNumberedMarker(string keyword) =>
+        KeywordMarkers.IsNumbered(keyword) || keyword == Majik.Core.Definitions.EffectDef.Backup.Keyword;
 
     private static bool IsBloodthirst(PrintedKeyword keyword) =>
         BloodthirstReplacement.IsKeyword(keyword.Name) && (keyword.Parameter == "X"
@@ -295,12 +298,15 @@ public static class KeywordBinder
             var values = group.Where(k => k.Arg is >= 0).ToArray();
             var instances = values.CountBy(k => k.Arg!.Value).ToDictionary();
             var missingMarkers = bindMarkers ? instances : null;
-            var missingTriggers = KeywordTriggers.RequiresValue(group.Key) ? new Dictionary<int, int>(instances) : [];
+            // Reconcile only triggers this binder builds. Backup's entry frames are bound from
+            // the paragraph by OracleTriggeredAbilityBinder, one per printed instance (CR 702.165a).
+            var missingTriggers = KeywordTriggers.RequiresValue(group.Key) ? new Dictionary<int, int>(instances) : null;
             List<IAbility>? surplus = null;
             foreach (var ability in bearer.AbilitiesOnUpFace)
             {
                 if (grants?.Contains(ability) == true) continue;
-                if (ability is TriggeredAbility trigger && string.Equals(trigger.KeywordName, group.Key, StringComparison.OrdinalIgnoreCase)
+                if (missingTriggers is not null && ability is TriggeredAbility trigger
+                    && string.Equals(trigger.KeywordName, group.Key, StringComparison.OrdinalIgnoreCase)
                     && !Consume(missingTriggers, trigger.KeywordValue))
                     (surplus ??= []).Add(trigger);
                 if (missingMarkers is not null && ability is KeywordAbility marker
@@ -325,7 +331,7 @@ public static class KeywordBinder
                         Parameter = kw.Parameter,
                         FromCardData = true,
                     });
-                if (Consume(missingTriggers, value))
+                if (missingTriggers is not null && Consume(missingTriggers, value))
                 {
                     var trigger = KeywordTriggers.Build(kw.Name, bearer, controller, value);
                     bearer.AddAbility(trigger);

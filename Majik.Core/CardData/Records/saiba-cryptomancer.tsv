@@ -1,0 +1,6 @@
+card	line	proved by	text
+Saiba Cryptomancer	hash	2b23489b3b3e35d3	
+Saiba Cryptomancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Moonfolk Ninja 0/1
+Saiba Cryptomancer	1	family:flash(this)	Flash
+Saiba Cryptomancer	2	family:backup(1)	Backup 1
+Saiba Cryptomancer	3	family:static-keyword(hexproof)	Hexproof

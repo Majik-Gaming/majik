@@ -109,6 +109,8 @@ public sealed class PrintedTargetPhrase
         (@"^Fortify\b", "attach to target land you control"),
         (@"^Reinforce (?:[0-9]+|X)\s?—", "put +1/+1 counters on target creature"),
         (@"^Scavenge\b", "put +1/+1 counters on target creature"),
+        // CR 702.165a — one target for each instance.
+        (@"\bBackup [0-9]+", "put +1/+1 counters on target creature"),
         // CR 701.67a — earthbend N: "Target land you control becomes a 0/0 creature ...".
         (@"\bearthbend [0-9X]+", "target land you control becomes a creature"),
     };
