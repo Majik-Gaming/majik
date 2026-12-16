@@ -1,0 +1,5 @@
+card	line	proved by	text
+Alchemist's Vial	hash	dd6b657cfa0d6a75	
+Alchemist's Vial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Alchemist's Vial	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Alchemist's Vial	2	family:combat-restriction-this-turn(activated;{1}+ {T}+ Sacrifice this artifact;target creature;can't attack or block)	{1}, {T}, Sacrifice this artifact: Target creature can't attack or block this turn.

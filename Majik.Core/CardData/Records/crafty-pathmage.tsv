@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crafty Pathmage	hash	87d0c730d52f6aac	
+Crafty Pathmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/1
+Crafty Pathmage	1	family:combat-restriction-this-turn(activated;{T};target creature with power 2 or less;can't be blocked)	{T}: Target creature with power 2 or less can't be blocked this turn.

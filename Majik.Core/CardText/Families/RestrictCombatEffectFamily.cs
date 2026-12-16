@@ -1,0 +1,59 @@
+using System.Collections.Immutable;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>"[one object] can't be blocked / can't block / can't attack or block this turn" (CR 508.1c, 509.1b, 514.2). The
+/// subject is the card itself, a target or the permanent it is attached to; a group and a filtered other side are other
+/// shapes and are not read.</summary>
+public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictCombat>
+{
+    private const string Duration = " this turn";
+
+    /// <summary>The printed verbs, each with the restrictions it stands for.</summary>
+    internal static ImmutableArray<(string Words, Seq<CombatRestriction> Restrictions)> Verbs { get; } =
+    [
+        ("can't be blocked", Seq.Of(CombatRestriction.CannotBeBlocked)),
+        ("can't block", Seq.Of(CombatRestriction.CannotBlock)),
+        ("can't attack or block", Seq.Of(CombatRestriction.CannotAttack, CombatRestriction.CannotBlock)),
+    ];
+
+    public string Id => "effect.restrict-combat";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.RestrictCombat);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 508.1c", "CR 509.1b", "CR 514.2", "CR 400.7", "CR 608.2b"],
+        Item = "Majik-Gaming/majik#6234",
+        // Its lines are proved as whole lines, and each card in a game of its own (line.combat-restriction-this-turn).
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.RestrictCombat? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.Contains("can't ", StringComparison.Ordinal) || !text.EndsWith(Duration, StringComparison.Ordinal)) return null;
+        var body = text[..^Duration.Length];
+        foreach (var (words, restrictions) in Verbs)
+        {
+            if (body.Length <= words.Length + 1 || !body.EndsWith(" " + words, StringComparison.Ordinal)) continue;
+            return EffectPhrases.Subject(grammar, phrase, body[..^(words.Length + 1)])
+                is { } who and (Affected.ThisObject or Affected.Target or Affected.AttachedHost)
+                    ? new EffectDef.RestrictCombat(who, restrictions)
+                    : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>The printed verb of <paramref name="restrictions"/>.</summary>
+    internal static string VerbOf(Seq<CombatRestriction> restrictions) =>
+        Verbs.First(verb => verb.Restrictions == restrictions).Words;
+
+    public string Render(EffectDef.RestrictCombat node, IRenderer renderer) =>
+        $"{renderer.Render(NodeKind.Filter, node.Who)} {VerbOf(node.Restrictions)}{Duration}";
+}

@@ -227,9 +227,9 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
 
     // ── The game ────────────────────────────────────────────────────────
 
-    private sealed record Position(ManifestedCreature FaceDown, ObjectRef DiedFaceDown, Card DiedFaceDownObject, TurnState? TurnState);
+    internal sealed record Position(ManifestedCreature FaceDown, ObjectRef DiedFaceDown, Card DiedFaceDownObject, TurnState? TurnState);
 
-    private static Position Arrange(TestGame game)
+    internal static Position Arrange(TestGame game)
     {
         var (alice, bob) = (game.Alice, game.Bob);
         var zones = game.Services.Zones;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Access Tunnel	hash	63ff04f923569255	
+Access Tunnel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Access Tunnel	1	family:tap-for-mana(C)	{T}: Add {C}.
+Access Tunnel	2	family:combat-restriction-this-turn(activated;{3}+ {T};target creature with power 3 or less;can't be blocked)	{3}, {T}: Target creature with power 3 or less can't be blocked this turn.
