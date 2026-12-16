@@ -1,5 +1,8 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -91,20 +94,67 @@ public sealed class TapManaDefinitionInAGameTests
         elf.IsTapped.Should().BeFalse();
     }
 
+    // CR 601.2g, 605.3, 614.1a: pay during casting, then replace just the colored part of a single activation.
+    [Fact]
+    public async Task FalseDawn_PaidByTwoGeneratedSources_ReplacesOnlyTheGreenOfNantukoElder()
+    {
+        static LiveTable Position() => LiveTable.Create(new(Battlefield: ["Ancient Den", "Mox Sapphire", "Nantuko Elder"],
+            Hand: ["False Dawn"]), new());
+        var table = Position();
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var den = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Ancient Den");
+        var mox = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Mox Sapphire");
+        var elder = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Nantuko Elder");
+        var dawn = table.In(table.Alice, ZoneType.Hand, "False Dawn");
+        table.ManaAnswer = _ => new ChooseManaCommand([den.InstanceId, mox.InstanceId]);
+        GameSnapshot? saved = null;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(dawn), () =>
+        {
+            dawn.Zone.Should().Be(ZoneType.Graveyard);
+            den.IsTapped.Should().BeTrue();
+            mox.IsTapped.Should().BeTrue();
+            elder.IsTapped.Should().BeFalse();
+            table.Alice.ManaPool.IsEmpty.Should().BeTrue();
+            return new ActivateManaAbilityCommand(elder.InstanceId, "G");
+        }, () =>
+        {
+            elder.IsTapped.Should().BeTrue();
+            table.Alice.ManaPool.Counts.Should().Be(Counts("{C}{W}"));
+            facade.LiveStack.Count.Should().Be(0);
+            saved = facade.SaveSnapshot();
+            return null;
+        }));
+
+        table.Problems.Should().BeEmpty();
+        saved.Should().NotBeNull();
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        replay.Alice.ManaPool.Counts.Should().Be(Counts("{C}{W}"));
+        replay.GetState().Players[0].Battlefield.Cards.Where(c => c.Tapped).Select(c => c.Name)
+            .Should().BeEquivalentTo("Ancient Den", "Mox Sapphire", "Nantuko Elder");
+        replay.LiveStack.Count.Should().Be(0);
+    }
+
     // CR 602.2, 108.3, 800.4a: the taken Guardian gives its mana to the player who controls it, and goes home when that
     // player leaves a game of three.
     [Fact]
     public async Task ATakenSource_PaysItsControllerOnly_AndItsOwnerAgainWhenThatPlayerLeaves()
     {
         using var game = new TestGame(carol: new());
-        var guardian = ScenarioKit.Steal(game, game.Alice, game.Carol, "Lotus Guardian");
-        guardian.ClearSummoningSickness();
+        var guardian = (Permanent)game.Place(game.Alice, "Lotus Guardian");
+        game.Services.Effects.Register(ControlEffects.Gain(guardian, game.Carol));
+        guardian.Controller.Should().BeSameAs(game.Carol);
 
         await Tap(game, game.Alice, guardian, "{U}");
         game.Alice.ManaPool.IsEmpty.Should().BeTrue("the owner does not control it");
         guardian.IsTapped.Should().BeFalse();
 
         game.SetTurn(game.Carol);
+        await Tap(game, game.Carol, guardian, "{U}");
+        guardian.IsTapped.Should().BeFalse("control just changed (CR 302.6)");
+        guardian.ClearSummoningSickness();
         (await Tap(game, game.Carol, guardian, "{U}")).Should().BeTrue();
         game.Carol.ManaPool.Counts.Should().Be(Counts("{U}"));
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
@@ -114,6 +164,9 @@ public sealed class TapManaDefinitionInAGameTests
         await concession.WaitAsync(HangGuard.Bound);
 
         game.Game.Departures.Should().ContainSingle().Which.Player.Should().BeSameAs(game.Carol);
+        guardian.Zone.Should().Be(ZoneType.Battlefield);
+        guardian.Controller.Should().BeSameAs(game.Alice);
+        Mana(guardian).Should().OnlyContain(a => a.Controller == game.Alice);
         game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 

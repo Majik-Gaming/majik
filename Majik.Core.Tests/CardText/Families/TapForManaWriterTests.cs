@@ -42,8 +42,40 @@ public sealed class TapForManaWriterTests
     [InlineData("B or B")]
     [InlineData("")]
     [InlineData("X")]
+    [InlineData("G\n")]
+    [InlineData("G or U\n")]
     public void ParametersTheFamilyDoesNotRead_HaveNoDefinitionForm(string parameters) =>
         Family.Define(new LineReading("tap-for-mana", parameters)).Should().BeNull();
+
+    [Fact]
+    public void AReadingWithOtherWords_IsNeverReducedToItsOutput()
+    {
+        Family.Define(new LineReading("another-family", "G")).Should().BeNull();
+        Family.Define(new LineReading("tap-for-mana", "G", Self: "land")).Should().BeNull();
+        Family.Define(new LineReading("tap-for-mana", "any color", Rest: "Activate only once each turn.")).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("{1}, {T}: Add one mana of any color.")]
+    [InlineData("{T}: Add {G} or {W}. This land deals 1 damage to you.")]
+    [InlineData("{T}: Add one mana of any color. Spend this mana only to cast creature spells.")]
+    [InlineData("{T}: Add {G}. Activate only if you control a Forest.")]
+    [InlineData("{T}: Add two mana of any one color.")]
+    [InlineData("{T}: Add one mana of any type.")]
+    [InlineData("{T}: Add {C}.\n{T}: Add {G}.")]
+    public void AnotherCostRiderOrAbility_IsNeverPartOfThePlainLine(string text) =>
+        Family.Read((CardEntity?)null, text).Should().BeNull();
+
+    [Fact]
+    public void TwoPrintedAbilities_StaySeparateAndOrdered()
+    {
+        var card = Card("{T}: Add {C}.\n{T}: Add {G} or {W}.");
+
+        card.Definition.Faces[0].Abilities.Should().Equal(
+            new TapManaDef(Seq.Of("{C}")), new TapManaDef(Seq.Of("{G}", "{W}")));
+        DefinitionSource.Write(card).Should().Contain(
+            "WithAbility(new TapManaDef(Seq.Of(\"{C}\")))\n        .WithAbility(new TapManaDef(Seq.Of(\"{G}\", \"{W}\")))");
+    }
 
     // The writer takes exactly what the family defines: any other list of outputs is another shape.
     [Theory]

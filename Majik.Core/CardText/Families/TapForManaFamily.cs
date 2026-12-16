@@ -28,12 +28,12 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         @"^\{T\}: Add (?:(?<fixed>(?:" + Symbol + @")+)"
         + @"|(?<a>" + Symbol + @") or (?<b>" + Symbol + @")"
         + @"|(?<a>" + Symbol + @"), (?<b>" + Symbol + @"), or (?<c>" + Symbol + @")"
-        + @"|(?<any>one mana of any color))\.$",
+        + @"|(?<any>one mana of any color))\.\z",
         RegexOptions.CultureInvariant);
 
-    private static readonly Regex Fixed = new(@"^[WUBRGC]+$", RegexOptions.CultureInvariant);
+    private static readonly Regex Fixed = new(@"^[WUBRGC]+\z", RegexOptions.CultureInvariant);
 
-    private static readonly Regex Choice = new(@"^[WUBRGC](?: or [WUBRGC]){1,2}$", RegexOptions.CultureInvariant);
+    private static readonly Regex Choice = new(@"^[WUBRGC](?: or [WUBRGC]){1,2}\z", RegexOptions.CultureInvariant);
 
     /// <summary>The five colours "one mana of any color" offers.</summary>
     public static readonly IReadOnlyList<string> AnyColor = ["W", "U", "B", "R", "G"];
@@ -71,7 +71,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>One <see cref="TapManaDef"/> for the line: its outputs are the choices in printed order, each the mana one
     /// activation makes.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(
+        reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
             new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols))));
 
     /// <summary>The record <see cref="Define"/> makes of its own outputs, and nothing else: a record with any other list
