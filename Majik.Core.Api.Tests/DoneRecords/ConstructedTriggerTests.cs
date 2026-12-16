@@ -175,7 +175,7 @@ public sealed class ConstructedTriggerTests
         }
 
         Fails(frame.Build(card, game.Bob), "the controller differs");
-        Fails(new TriggeredAbilityDef(frame.When, EffectDef.Grant(new Affected.Target(0), "Haste"), frame.Targets)
+        Fails(new TriggeredAbilityDef(frame.When, EffectDef.Grant(new Affected.Target(0), "Exalted"), frame.Targets)
             .Build(card, card.Owner!), "the effect differs");
     });
 
