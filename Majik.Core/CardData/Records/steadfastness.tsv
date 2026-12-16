@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steadfastness	hash	80a87483bd93a375	
+Steadfastness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Steadfastness	1	family:pump-until-end-of-turn(spell-team;0;3)	Creatures you control get +0/+3 until end of turn.

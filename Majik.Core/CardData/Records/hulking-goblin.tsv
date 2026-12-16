@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hulking Goblin	hash	01db5fa2d139a86d	
+Hulking Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/2
+Hulking Goblin	1	family:blocking-restriction(cant-block)	This creature can't block.

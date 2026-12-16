@@ -5,6 +5,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -21,10 +22,11 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("When this creature blocks, put a +1/+1 counter on target creature.")]
     public void TheBinderRejectsUnrelatedTextWithoutAllocating(string text)
     {
-        PutCountersOnTargetFamily.MayRead(text).Should().BeFalse();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var accepted = PutCountersOnTargetFamily.MayRead(text);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var accepted = false;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) accepted |= PutCountersOnTargetFamily.MayRead(text);
+        });
         accepted.Should().BeFalse();
         bytes.Should().Be(0);
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Give In to Violence	hash	c0ff34400b82148e	
+Give In to Violence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Give In to Violence	1	family:pump-until-end-of-turn(spell-grant;2;2;Lifelink)	Target creature gets +2/+2 and gains lifelink until end of turn.

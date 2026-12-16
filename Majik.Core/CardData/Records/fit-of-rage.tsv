@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fit of Rage	hash	d6448e4405af5535	
+Fit of Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Fit of Rage	1	family:pump-until-end-of-turn(spell-first-strike;3;3;First strike)	Target creature gets +3/+3 and gains first strike until end of turn.

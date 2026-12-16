@@ -1,0 +1,4 @@
+card	line	proved by	text
+Precise Strike	hash	133d96cb2a1373f5	
+Precise Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Precise Strike	1	family:pump-until-end-of-turn(spell-first-strike;1;0;First strike)	Target creature gets +1/+0 and gains first strike until end of turn.

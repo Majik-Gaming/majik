@@ -21,8 +21,8 @@ namespace Majik.Core.Tests.CardData.SpellTemplates;
 /// groups it never read, and the whole-text check (#3538) looked for dropped
 /// words one at a time, which cannot find a group of several words. These
 /// tests keep the three parts of the fix in place: the check finds dropped
-/// runs, the templates read the two riders, and every keyword-granting spell
-/// a template binds grants its keywords where targeting reads them.
+/// runs, the templates read the two riders, and keyword-granting spells built
+/// by a template or definition grant their keywords where targeting reads them.
 /// </summary>
 [Trait("Category", "Guard")]
 public class DroppedRunCoverageTests(ITestOutputHelper output)
@@ -270,16 +270,17 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
     /// <summary>
     /// The class behind #4730, over the whole pool: every instant or sorcery
     /// whose whole text is "target creature [you control] [gets ±P/±T and]
-    /// gains <keywords> until end of turn" and that a template binds is cast
+    /// gains <keywords> until end of turn" with a template or definition is cast
     /// in a game, and the creature then has each keyword in its computed
     /// characteristics (CR 613.1f), where combat and target legality read
     /// them. Hexproof and shroud are also asked of the targeting check itself.
     /// </summary>
     [Fact]
-    public async Task EveryTemplateBoundKeywordGrant_GrantsItsKeywords_InAGame()
+    public async Task EveryTemplateOrDefinitionKeywordGrant_GrantsItsKeywords_InAGame()
     {
         var failures = new List<string>();
         var proved = 0;
+        var fromDefinitions = 0;
         foreach (var e in Repo.Search(null, false, int.MaxValue))
         {
             if (RefreshedCards.IsRefused(e)) continue;
@@ -292,12 +293,16 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
             if (expected.Count == 0) continue;
 
             using var game = new TestGame();
-            var services = game.Services;
-            var factory = new ScryfallCardFactory(Repo, services.Replacements, services.Effects,
-                services.Triggers, services.EventBus, services.Zones, services.Players);
             var card = game.Place(game.Alice, e.Name, ZoneType.Hand);
-            if (factory.LookupSpellDefinitionWithSource(e.Name, game.Alice, o => o, services.Stack, card).Source
-                != ScryfallCardFactory.SpellDefinitionSource.Template) continue;
+            var definition = card.Definition;
+            if (definition is null)
+            {
+                var services = game.Services;
+                var factory = new ScryfallCardFactory(Repo, services.Replacements, services.Effects,
+                    services.Triggers, services.EventBus, services.Zones, services.Players);
+                if (factory.LookupSpellDefinitionWithSource(e.Name, game.Alice, o => o, services.Stack, card).Source
+                    != ScryfallCardFactory.SpellDefinitionSource.Template) continue;
+            }
 
             var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
             game.SetTurn(game.Alice);
@@ -308,6 +313,12 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
                 {
                     failures.Add($"{e.Name}: the cast was refused ({string.Join("; ", game.Script(game.Alice).ActionsReversed)})");
                     continue;
+                }
+                if (definition is not null)
+                {
+                    var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+                    Assert.Same(definition.Faces[0], spell.Program?.Origin.Face);
+                    fromDefinitions++;
                 }
                 await game.ResolveAsync();
             }
@@ -328,8 +339,10 @@ public class DroppedRunCoverageTests(ITestOutputHelper output)
         }
 
         foreach (var f in failures) output.WriteLine(f);
-        output.WriteLine($"proved: {proved}");
+        output.WriteLine($"proved: {proved} ({fromDefinitions} from definitions)");
         failures.Should().BeEmpty();
-        proved.Should().BeGreaterThan(30, "the sweep must not pass by matching nothing");
+        proved.Should().BeGreaterThan(30, "the sweep must cover the pool across both routes");
+        (proved - fromDefinitions).Should().BePositive("template spells must still grant their keywords in a game");
+        fromDefinitions.Should().BePositive("migrated spells must still grant their keywords in a game");
     }
 }

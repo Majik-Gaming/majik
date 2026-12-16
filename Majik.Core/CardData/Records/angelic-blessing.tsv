@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Blessing	hash	f82f152a90a9ab38	
+Angelic Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Angelic Blessing	1	family:pump-until-end-of-turn(spell-grant;3;3;Flying)	Target creature gets +3/+3 and gains flying until end of turn.

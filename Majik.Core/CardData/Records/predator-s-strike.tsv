@@ -1,0 +1,4 @@
+card	line	proved by	text
+Predator's Strike	hash	c760ae44bbbbd2ad	
+Predator's Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Predator's Strike	1	family:pump-until-end-of-turn(spell-trample;3;3;Trample)	Target creature gets +3/+3 and gains trample until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Survive the Night	hash	9385bd4d8f0177ef	
+Survive the Night	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Survive the Night	1	family:pump-until-end-of-turn(spell-grant;1;0;Indestructible)	Target creature gets +1/+0 and gains indestructible until end of turn.
+Survive the Night	2	family:investigate(you;1)	Investigate.

@@ -425,6 +425,7 @@ Majik.Server/**	Majik.Server.Tests	class	OpenApiContractDriftTests	1.338	CLAUDE.
 Majik.TestSupport/DamageRecursionGuard.cs	Majik.Bot.Tests	class	DeflectingPalmBotTests	-	#6277: bounds the bot's damage rider
 Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DeflectingPalmInAGameTests	-	#6277: bounds damage in facade games and replay
 Majik.TestSupport/DamageRecursionGuard.cs	Majik.Core.Tests	class	CardData.DeflectingPalmReentryTests	2.501	#6277: bounds damage in games and copies
+Majik.TestSupport/AllocationMeasurement.cs	Majik.Core.Tests	class	TestSupportGuards.AllocationMeasurementTests	-	#6439: ignore a one-off allocation and detect per-call allocations
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.HangGuardTests	-	#6198: checks the bound and hang diagnostics
 Majik.TestSupport/HangGuard.cs	Majik.Core.Tests	class	TestSupportGuards.WallClockInTestsGuardTests	-	#6198: verifies the scan recognises the shared bound
 scripts/banned-api-baseline.py	Majik.Core.Tests	class	Analyzers.BannedApiBaselineTests	10.102	mirror: the banned-API ceiling and its analyzer

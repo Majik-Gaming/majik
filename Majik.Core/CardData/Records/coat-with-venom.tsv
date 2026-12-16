@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coat with Venom	hash	5ed5ef301828d492	
+Coat with Venom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Coat with Venom	1	family:pump-until-end-of-turn(spell-grant;1;2;Deathtouch)	Target creature gets +1/+2 and gains deathtouch until end of turn.

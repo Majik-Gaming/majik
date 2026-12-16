@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mighty Leap	hash	e29d12ef1ba95c23	
+Mighty Leap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Mighty Leap	1	family:pump-until-end-of-turn(spell-grant;2;2;Flying)	Target creature gets +2/+2 and gains flying until end of turn.

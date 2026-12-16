@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adamant Will	hash	451722799048af03	
+Adamant Will	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Adamant Will	1	family:pump-until-end-of-turn(spell-grant;2;2;Indestructible)	Target creature gets +2/+2 and gains indestructible until end of turn.

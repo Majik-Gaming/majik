@@ -1,0 +1,4 @@
+card	line	proved by	text
+Great Furnace	hash	d872a9f8b26d2fd2	
+Great Furnace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact Land
+Great Furnace	1	family:tap-for-mana(R)	{T}: Add {R}.
